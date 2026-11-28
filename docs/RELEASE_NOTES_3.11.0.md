@@ -1,8 +1,8 @@
 # FPDB 3.11.0
 
-A minor release: 3.11.0 adds rooms, a redesigned HUD editor, a much richer
-replayer and new reports on top of the fixes, so it takes the minor number
-rather than a patch.
+A minor release: 3.11.0 adds rooms, a Parser Debugger, a redesigned HUD
+editor, a much richer replayer and new reports on top of the fixes, so it
+takes the minor number rather than a patch.
 
 ## New rooms and clients
 
@@ -28,6 +28,24 @@ rather than a patch.
 Some of these rooms are not fully confirmed yet; their issues stay open:
 PokerStars on Sky needs real fixtures (#900), win2day a real export (#891),
 ChampionPoker a Windows install and a tournament export (#926).
+
+## Parser Debugger
+
+A hand that imports wrongly, or not at all, can now be checked and reported
+from fpdb itself.
+
+- **Tools > Parser Debugger** opens a hand history, pasted or from a file, and
+  shows which converter recognises it (or that none does), every parsing step,
+  the converter's contract checks, and each line read, left unread or
+  redundant, colour-coded.
+- Hands that fail or import only partly during Bulk Import or Auto Import are
+  kept with their raw text under *Hands to debug* (stored locally in
+  `~/.fpdb/failed_hands.json`, so they survive a restart) and can be replayed
+  in the debugger at any time.
+- *Save anonymized fixture…* writes a copy of the hand with the players' names
+  replaced, ready to attach to a bug report.
+- The same debugger runs from the command line (`tools/parser_debugger.py`),
+  with a Markdown bug report whose player names are replaced.
 
 ## Importing from PokerTracker 4
 
@@ -87,9 +105,6 @@ ChampionPoker a Windows install and a tournament export (#926).
 
 ## Parsers and import
 
-- A **Parser Debugger** (`tools/parser_debugger.py`) shows everything a
-  converter did with a file, flags redundant lines, and writes an anonymized
-  bug report.
 - English hand-history dates are read whatever the system locale is.
 - Every iPoker hand's gametype is read like the first one's.
 - WPN current-format cash hands are filed by their currency and table.
