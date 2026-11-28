@@ -763,12 +763,18 @@ def _annotate_redundant_rake_lines(converter: Any, hand: Any, recorder: Recorder
 # ---------------------------------------------------------------------------
 
 
-def _failure_kind(error_type: str, message: str) -> tuple[str, str]:
-    """The diagnostic kind and severity of a hand the converter raised on."""
+def _failure_kind(status: str, error_type: str, message: str) -> tuple[str, str]:
+    """The diagnostic kind and severity of a hand the converter raised on.
+
+    ``status`` comes from the exception's class (``_hand_status``), not from its
+    name: FpdbHandPartial and FpdbHandSkipped are aliases of the ...Error
+    classes, so a name test called every partial hand a crash that "would stop
+    the importer", when the importer only sets that hand aside.
+    """
     lowered = message.lower()
-    if error_type == "FpdbHandPartial":
+    if status == "partial":
         return "Partial", ERROR
-    if error_type == "FpdbHandSkipped":
+    if status == "skipped":
         return "Skipped", INFO
     if error_type != "FpdbParseError":
         return "Crash", ERROR
@@ -784,7 +790,7 @@ def _exception_diagnostic(result: HandResult, failure: StepTrace | None) -> Diag
     message = result.error or result.error_type
     failed_step = failure.step if failure is not None else ""
     header_step = failed_step in ("", "determineGameType", "parseHeader", "readHandInfo")
-    kind, severity = _failure_kind(result.error_type, message)
+    kind, severity = _failure_kind(result.status, result.error_type, message)
     if kind == "Crash":
         message = f"{result.error_type}: {message} -- the importer would stop on this file"
     return Diagnostic(

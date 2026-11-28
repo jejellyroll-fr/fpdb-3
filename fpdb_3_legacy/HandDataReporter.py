@@ -625,7 +625,7 @@ class HandDataReporter:
                 print("\n   📝 COMMON ERROR DESCRIPTIONS:")
                 error_descriptions = {
                     "FpdbHandDuplicateError": "Hands already imported in database",
-                    "FpdbHandPartial": "Incomplete hands or incorrect format",
+                    "FpdbHandPartialError": "Incomplete hands or incorrect format",
                     "FpdbParseError": "Hand data parsing errors",
                     "Exception": "Various errors (see details per file)",
                     "ValueError": "Invalid values in data",
