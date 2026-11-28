@@ -20,11 +20,14 @@ hand history directories. Supports multiple platforms (Windows, Linux, macOS)
 and handles multiple hero names per site.
 
 Features:
-- Support for PokerStars (all regions: .com, .fr, .it, .es, .pt, .de)
+- Support for PokerStars (all regions: .com, .fr, .it, .es, .pt, .de, and the
+  retired .uk client's folders on Windows and Wine) and the PokerStars on
+  Betfair skin
 - Winamax detection with account-specific paths
 - iPoker network (all major skins including French FDJ, PMU, Italian, etc.)
 - Americas Cardroom (ACR) and WPN network
 - SealsWithClubs (SwC)
+- Unibet (2026 Relax Gaming client, not the historical iPoker skin)
 - Improved error handling and logging
 - Cross-platform compatibility
 - Multiple hero detection
@@ -37,13 +40,18 @@ Usage:
 
 from __future__ import annotations
 
+import codecs
+import fnmatch
+import ntpath
 import os
 import platform
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from fpdb_3_legacy import Configuration
+from fpdb_3_legacy.iPoker.dispatcher import IPOKER_SKINS
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("detect_installed_sites")
@@ -82,6 +90,27 @@ def get_mac_paths() -> dict[str, str]:
         "app_support": str(home / "Library" / "Application Support"),
         "documents": str(home / "Documents"),
     }
+
+
+#: The encodings the text converters try, in their order (PokerStars, Unibet and
+#: Betclic's ``codepage``); ISO-8859-1, their last, decodes any byte.
+HISTORY_ENCODINGS = ("utf-8", "cp1252")
+
+
+def _decode_history(data: bytes) -> str:
+    """The start of a history file, decoded as its converter would read it.
+
+    A hero name must reach the configuration as the importer will store it: a
+    CP1252 "André" decoded as UTF-8 with replacement characters became "Andr�"
+    and matched no player (#854). The read stops at a byte count, so a UTF-8
+    character cut there is held back instead of failing the whole decode.
+    """
+    for encoding in HISTORY_ENCODINGS:
+        try:
+            return codecs.getincrementaldecoder(encoding)().decode(data, final=False)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("iso-8859-1")
 
 
 class SiteDetector:
@@ -135,9 +164,55 @@ class SiteDetector:
                 return path
         return None
 
+    # How many of the newest files to read, and how much of each, to name the hero.
+    HERO_FILES = 20
+    HERO_BYTES = 16384
+
+    @staticmethod
+    def _text_files(folder: Path) -> list[Path]:
+        """The ``.txt`` files directly in ``folder``; none when it cannot be listed."""
+        try:
+            return [path for path in folder.iterdir() if path.suffix.lower() == ".txt" and path.is_file()]
+        except OSError as e:
+            log.debug("Cannot list %s: %s", folder, e)
+            return []
+
+    def _hero_in_newest(self, files: Iterable[Path], pattern: re.Pattern[str]) -> str:
+        """The ``NAME`` that ``pattern`` finds in the newest of ``files``, or "" when none says."""
+        try:
+            newest = sorted(files, key=lambda path: path.stat().st_mtime, reverse=True)
+        except OSError as e:
+            log.debug("Cannot stat hand-history files: %s", e)
+            return ""
+        for path in newest[: self.HERO_FILES]:
+            try:
+                with path.open("rb") as handle:
+                    # Windows files carry CRLF; normalise before matching, as the
+                    # converters do when reading.
+                    head = _decode_history(handle.read(self.HERO_BYTES)).replace("\r\n", "\n")
+            except OSError as e:
+                log.debug("Cannot read %s: %s", path, e)
+                continue
+            match = pattern.search(head)
+            if match:
+                return match.group("NAME").strip()
+        return ""
+
+
+#: PokerStars skins whose client folder is not named after the skin. PokerStars
+#: on Betfair (#733) keeps its histories under %LOCALAPPDATA%\Betfair.UK, per
+#: PokerTracker 4's documentation for its 4.19 support of the skin.
+POKERSTARS_VARIANT_FOLDERS: dict[str, str] = {"PokerStars on Betfair": "Betfair.UK"}
+
 
 class PokerStarsDetector(SiteDetector):
-    """PokerStars detector supporting all regions (.com, .fr, .it, .es, .pt, .de)."""
+    """PokerStars detector supporting all regions (.com, .fr, .it, .es, .pt, .de) and Betfair."""
+
+    # Only the hero's hole cards are dealt face down to a history: "Dealt to
+    # Hero [Qd 2d]". A stud opponent's upcard is one card a street ("Dealt to
+    # bob [4h]", then "[4h] [5c]"), so two cards or more in one bracket are the
+    # hero's (#854).
+    RE_HERO = re.compile(r"^Dealt to (?P<NAME>.+?) \[[^\]\s]+(?: [^\]\s]+)+\]", re.MULTILINE)
 
     def detect(self) -> dict[str, Any]:
         """Detect PokerStars installation and heroes."""
@@ -161,6 +236,11 @@ class PokerStarsDetector(SiteDetector):
                 "PokerStars.PT",
                 "PokerStars.EU",
                 "PokerStars.DE",
+                "PokerStars on Betfair",
+                # The retired UK client (#889): its folder may still hold
+                # histories to import. No macOS spelling is known, so none
+                # is guessed above.
+                "PokerStars.UK",
             ]
 
         # Detecting all installed variants
@@ -178,37 +258,43 @@ class PokerStarsDetector(SiteDetector):
 
         return {"detected": False, "hhpath": "", "heroname": "", "tspath": ""}
 
-    def _detect_variant(self, variant: str) -> dict[str, Any]:
+    def _detect_variant(self, variant: str) -> dict[str, Any]:  # noqa: C901
         """Detect a specific PokerStars variant."""
         hhpath = None
         tspath = None
+        folder = POKERSTARS_VARIANT_FOLDERS.get(variant, variant)
 
         if self.platform == "Windows":
             paths = get_windows_paths()
             # Modern Windows (Vista+)
             hhpath = self._check_path_exists(
-                str(Path(paths["local_appdata"]) / variant / "HandHistory"),
-                str(Path(paths["appdata"]) / variant / "HandHistory"),
-                str(Path(paths["program_files"]) / variant / "HandHistory"),
-                str(Path(paths["program_files_x86"]) / variant / "HandHistory"),
+                str(Path(paths["local_appdata"]) / folder / "HandHistory"),
+                str(Path(paths["appdata"]) / folder / "HandHistory"),
+                str(Path(paths["program_files"]) / folder / "HandHistory"),
+                str(Path(paths["program_files_x86"]) / folder / "HandHistory"),
             )
             tspath = self._check_path_exists(
-                str(Path(paths["local_appdata"]) / variant / "TournSummary"),
-                str(Path(paths["appdata"]) / variant / "TournSummary"),
-                str(Path(paths["program_files"]) / variant / "TournSummary"),
-                str(Path(paths["program_files_x86"]) / variant / "TournSummary"),
+                str(Path(paths["local_appdata"]) / folder / "TournSummary"),
+                str(Path(paths["appdata"]) / folder / "TournSummary"),
+                str(Path(paths["program_files"]) / folder / "TournSummary"),
+                str(Path(paths["program_files_x86"]) / folder / "TournSummary"),
             )
 
         elif self.platform == "Linux":
             paths = get_linux_paths()
-            # Wine installation
+            # Wine installation. A client that keeps its histories in the user's
+            # AppData, as Betfair's does and the UK one did (#889), has them under
+            # the Wine user's profile.
+            wine_local = sorted(Path(paths["wine_users"]).glob(f"*/AppData/Local/{folder}"))
             hhpath = self._check_path_exists(
-                str(Path(paths["wine_program_files"]) / variant / "HandHistory"),
-                str(Path(paths["wine_program_files_x86"]) / variant / "HandHistory"),
+                str(Path(paths["wine_program_files"]) / folder / "HandHistory"),
+                str(Path(paths["wine_program_files_x86"]) / folder / "HandHistory"),
+                *(str(local / "HandHistory") for local in wine_local),
             )
             tspath = self._check_path_exists(
-                str(Path(paths["wine_program_files"]) / variant / "TournSummary"),
-                str(Path(paths["wine_program_files_x86"]) / variant / "TournSummary"),
+                str(Path(paths["wine_program_files"]) / folder / "TournSummary"),
+                str(Path(paths["wine_program_files_x86"]) / folder / "TournSummary"),
+                *(str(local / "TournSummary") for local in wine_local),
             )
 
         elif self.platform == "Darwin":  # macOS
@@ -241,6 +327,19 @@ class PokerStarsDetector(SiteDetector):
                     "hhpath": final_hhpath,
                     "heroname": hero,
                     "tspath": final_tspath,
+                    "variant": variant,
+                }
+            files = self._text_files(Path(hhpath))
+            if files:
+                # Histories written straight into HandHistory, with no folder
+                # per player: the folder itself is the one to import, and the
+                # newest hands name the hero (#854).
+                hero = self._hero_in_newest(files, self.RE_HERO)
+                return {
+                    "detected": True,
+                    "hhpath": hhpath,
+                    "heroname": hero,
+                    "tspath": tspath or "",
                     "variant": variant,
                 }
 
@@ -338,7 +437,195 @@ IPOKER_NON_PLAYER_FOLDERS = ("cache", "logs", "plugins", "qml", "missions")
 WINDOWS_IPOKER_DATA_DIR_ALIASES: dict[str, tuple[str, ...]] = {
     # New Entain France client (iPoker network since the 2026 migration).
     "Bwin.fr Poker": ("bwin Poker France",),
+    # bet365.fr: the exact directory name is still to be confirmed on a real
+    # install; IPOKER_CLIENT_NAME_PATTERNS below catches the other spellings.
+    "Bet365.fr Poker": ("bet365 Poker France", "bet365.fr Poker", "bet365.fr", "bet365fr"),
+    # ChampionPoker (#926): the client is named "Championpoker Poker", as its
+    # macOS data folder is; IPOKER_CLIENT_NAME_PATTERNS catches other spellings.
+    "ChampionPoker": ("Championpoker Poker", "Championpoker"),
 }
+
+# Skins whose client folder, uninstall entry or macOS container name is not
+# known exactly. Each pattern is matched case-insensitively (fnmatch) against:
+# the folders of %LOCALAPPDATA% and %APPDATA%, the DisplayName of the Windows
+# uninstall entries and the App Paths executables, and the macOS containers.
+# They are the iPoker dispatcher's own folder patterns, so a folder found here
+# is one whose hands the importer files under the same skin. bet365.fr's
+# require the French marker: the international "Bet365 Poker" client is never
+# taken for it.
+IPOKER_CLIENT_NAME_PATTERNS: dict[str, tuple[str, ...]] = {
+    skin.site_name: skin.folder_patterns for skin in IPOKER_SKINS if skin.folder_patterns
+}
+
+# Folders that can hold the iPoker data directory inside a macOS sandbox
+# container, under Data/Library/Application Support.
+# Not confirmed yet (#717): bet365.fr's bundle id and folder name (no Mac to
+# check on). Containers are found by IPOKER_CLIENT_NAME_PATTERNS or by
+# MAC_IPOKER_CONTAINER_HINTS; these names are probed inside them, and any
+# folder matching the patterns is taken when the container can be listed.
+MAC_IPOKER_SUPPORT_DIRS: dict[str, tuple[str, ...]] = {
+    "Bet365.fr Poker": ("bet365.fr Online Poker", "bet365.fr PLAY", "bet365.fr Poker", "bet365 Poker France"),
+    # Confirmed on a real install (#926): container com.championpoker.poker,
+    # hands in "Championpoker Poker/<account>/History/Data/Tables".
+    "ChampionPoker": ("Championpoker Poker",),
+}
+
+# Containers that may belong to a skin even though their name lacks the
+# French marker (one bundle id shared by every bet365 market, for instance).
+# Only the MAC_IPOKER_SUPPORT_DIRS names are probed in those.
+MAC_IPOKER_CONTAINER_HINTS: dict[str, tuple[str, ...]] = {
+    "Bet365.fr Poker": ("*bet365*",),
+}
+
+UNINSTALL_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+UNINSTALL_KEY_WOW64 = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+APP_PATHS_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"
+
+
+def matches_any(name: str, patterns: Iterable[str]) -> bool:
+    """Whether ``name`` matches one of the fnmatch ``patterns``, ignoring case."""
+    folded = name.casefold()
+    return any(fnmatch.fnmatchcase(folded, pattern.casefold()) for pattern in patterns)
+
+
+def matching_subfolders(parent: str | Path, patterns: Iterable[str]) -> list[Path]:
+    """The folders directly under ``parent`` whose name matches ``patterns``, sorted by name.
+
+    A parent that is missing, empty or cannot be listed yields nothing.
+    """
+    patterns = tuple(patterns)
+    if not parent or not patterns:
+        return []
+    try:
+        with os.scandir(parent) as entries:
+            found = [Path(entry.path) for entry in entries if entry.is_dir() and matches_any(entry.name, patterns)]
+    except OSError:
+        return []
+    return sorted(found, key=lambda path: path.name.casefold())
+
+
+def _registry_value(winreg: Any, key: Any, name: str) -> str:
+    try:
+        value, _kind = winreg.QueryValueEx(key, name)
+    except OSError:
+        return ""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _registry_subkeys(winreg: Any, key: Any) -> list[str]:
+    names = []
+    index = 0
+    while True:
+        try:
+            names.append(winreg.EnumKey(key, index))
+        except OSError:
+            return names
+        index += 1
+
+
+def _folder_of_executable(value: str) -> str:
+    """The folder of the executable a registry value names, as in ``"<dir>/client.exe",0``.
+
+    A registry value is a Windows path whatever platform reads it, so it is
+    split the Windows way.
+    """
+    path = value.strip()
+    if path.startswith('"'):
+        path = path[1:].split('"', 1)[0]
+    else:
+        path = path.split(",", 1)[0].strip()
+    return ntpath.dirname(path) if path else ""
+
+
+def ipoker_skin_of(path: str) -> str | None:
+    """The iPoker skin the importer files the hands under ``path`` under, if any names it."""
+    path_lower = path.lower()
+    return next((skin.site_name for skin in IPOKER_SKINS if skin.matches(path_lower)), None)
+
+
+def routed_to(skin: str, candidates: Iterable[str]) -> list[str]:
+    """The ``candidates`` whose hands would not be filed under another skin than ``skin``.
+
+    A folder found by name pattern or through the registry may sit under a
+    generic one ("<install>/bet365/data"): offering it would import the French
+    hands under the international room.
+    """
+    kept = []
+    for candidate in candidates:
+        owner = ipoker_skin_of(candidate)
+        if owner is None or owner == skin:
+            kept.append(candidate)
+        else:
+            log.info("Skipping %s for %s: its hands would be filed under %s", candidate, skin, owner)
+    return kept
+
+
+def windows_registry_install_dirs(patterns: Iterable[str], winreg: Any = None) -> list[str]:
+    """Install folders of the Windows programs whose name matches ``patterns``.
+
+    Reads the uninstall entries of HKCU and HKLM (32-bit view included): the
+    DisplayName is matched, then InstallLocation, or the folder of DisplayIcon,
+    is taken. Also reads the App Paths executables. Nothing is hardcoded: the
+    registry says where the client was installed, whatever drive or folder the
+    user picked. Returns an empty list off Windows or when nothing can be read.
+    """
+    patterns = tuple(patterns)
+    if winreg is None:
+        try:
+            import winreg  # noqa: PLC0415 - only exists on Windows
+        except ImportError:
+            return []
+    if not patterns:
+        return []
+
+    found: list[str] = []
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        for root in (UNINSTALL_KEY, UNINSTALL_KEY_WOW64):
+            found.extend(_uninstall_locations(winreg, hive, root, patterns))
+        found.extend(_app_paths_locations(winreg, hive, patterns))
+    return list(dict.fromkeys(found))
+
+
+def _uninstall_locations(winreg: Any, hive: Any, root: str, patterns: tuple[str, ...]) -> list[str]:
+    found = []
+    try:
+        with winreg.OpenKey(hive, root) as uninstall:
+            for subkey in _registry_subkeys(winreg, uninstall):
+                try:
+                    with winreg.OpenKey(uninstall, subkey) as entry:
+                        if not matches_any(_registry_value(winreg, entry, "DisplayName") or subkey, patterns):
+                            continue
+                        location = _registry_value(winreg, entry, "InstallLocation") or _folder_of_executable(
+                            _registry_value(winreg, entry, "DisplayIcon"),
+                        )
+                except OSError:
+                    continue
+                if location:
+                    found.append(location)
+    except OSError:
+        return []
+    return found
+
+
+def _app_paths_locations(winreg: Any, hive: Any, patterns: tuple[str, ...]) -> list[str]:
+    found = []
+    try:
+        with winreg.OpenKey(hive, APP_PATHS_KEY) as app_paths:
+            for subkey in _registry_subkeys(winreg, app_paths):
+                if not matches_any(subkey, patterns):
+                    continue
+                try:
+                    with winreg.OpenKey(app_paths, subkey) as entry:
+                        location = _registry_value(winreg, entry, "Path") or _folder_of_executable(
+                            _registry_value(winreg, entry, ""),
+                        )
+                except OSError:
+                    continue
+                if location:
+                    found.append(location)
+    except OSError:
+        return []
+    return found
 
 
 class iPokerDetector(SiteDetector):  # noqa: N801
@@ -373,6 +660,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
             "Winamax Poker",  # old iPoker skin
             "Bwin.fr Poker",
             "PartyPoker.fr",
+            "Bet365.fr Poker",
             # UK Skins
             "Red Star Poker",
             "RedStar Poker",
@@ -420,6 +708,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
             "Redbet Poker",
             "Expekt Poker",
             "Coolbet Poker",
+            "ChampionPoker",
             # Network/Generic
             "iPoker",
             "Playtech Poker",
@@ -491,6 +780,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
             for folder in (skin, *WINDOWS_IPOKER_DATA_DIR_ALIASES.get(skin, ())):
                 candidates.append(str(Path(paths["local_appdata"]) / folder / "data"))
                 candidates.append(str(Path(paths["appdata"]) / folder / "data"))
+            candidates.extend(self._windows_pattern_candidates(skin, paths))
             base_path = self._check_path_exists(*candidates)
 
         elif self.platform == "Linux":
@@ -580,6 +870,8 @@ class iPokerDetector(SiteDetector):  # noqa: N801
                 )
                 if party_container:
                     base_path = party_container
+            elif skin in MAC_IPOKER_SUPPORT_DIRS:
+                base_path = self._mac_container_candidate(skin, containers_path, paths)
             elif skin in ["FDJ Poker", "En ligne", "Parions Sport en ligne"]:
                 # FDJ/En ligne on macOS uses a sandboxed container
                 fdj_container = str(
@@ -632,6 +924,44 @@ class iPokerDetector(SiteDetector):  # noqa: N801
                 log.exception("Error detecting iPoker (%s)", skin)
 
         return {"detected": False, "hhpath": "", "heroname": "", "tspath": ""}
+
+    def _windows_pattern_candidates(self, skin: str, paths: dict[str, str]) -> list[str]:
+        """Data directories of ``skin`` found by name pattern and in the registry.
+
+        For a skin whose client folder is not known exactly: any folder of
+        %LOCALAPPDATA% or %APPDATA% matching its patterns, then the install
+        folders the Windows registry records for it.
+        """
+        patterns = IPOKER_CLIENT_NAME_PATTERNS.get(skin)
+        if not patterns:
+            return []
+        candidates: list[str] = []
+        for root in (paths["local_appdata"], paths["appdata"]):
+            candidates.extend(str(folder / "data") for folder in matching_subfolders(root, patterns))
+        for location in windows_registry_install_dirs(patterns):
+            install = Path(location)
+            candidates.append(str(install / "data"))
+            candidates.extend(
+                str(install / folder / "data") for folder in (skin, *WINDOWS_IPOKER_DATA_DIR_ALIASES.get(skin, ()))
+            )
+        return routed_to(skin, candidates)
+
+    def _mac_container_candidate(self, skin: str, containers_path: str, paths: dict[str, str]) -> str | None:
+        """The data folder of ``skin`` in its macOS sandbox container, else in Application Support."""
+        patterns = IPOKER_CLIENT_NAME_PATTERNS.get(skin, ())
+        support_dirs = MAC_IPOKER_SUPPORT_DIRS.get(skin, ())
+        containers = matching_subfolders(containers_path, (*patterns, *MAC_IPOKER_CONTAINER_HINTS.get(skin, ())))
+        candidates: list[str] = []
+        for container in containers:
+            support = container / "Data" / "Library" / "Application Support"
+            candidates.extend(str(support / name) for name in support_dirs)
+            # macOS 14+ often refuses to list another app's container: then
+            # only the names above can be checked.
+            candidates.extend(str(folder) for folder in matching_subfolders(support, patterns))
+        for name in (skin, *support_dirs):
+            candidates.append(str(Path(paths["app_support"]) / name / "data"))
+            candidates.append(str(Path(paths["app_support"]) / name))
+        return self._check_path_exists(*routed_to(skin, candidates))
 
     def _found(self, skin: str, base_path: str, result: dict[str, Any]) -> dict[str, Any]:
         """Return a detected hero folder, recording ``skin`` as protected if its hands cannot be listed."""
@@ -767,6 +1097,8 @@ class iPokerDetector(SiteDetector):  # noqa: N801
                 "mansionpoker": "Mansion Poker",
                 "genting": "Genting Poker",
                 "gentingpoker": "Genting Poker",
+                "bet365.fr": "Bet365.fr Poker",
+                "bet365fr": "Bet365.fr Poker",
                 "bet365": "Bet365 Poker",
                 "bet365poker": "Bet365 Poker",
                 "unibet": "Unibet Poker",
@@ -776,6 +1108,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
                 "netbet": "NetBet Poker",
                 "netbetpoker": "NetBet Poker",
                 "poker770": "Poker770",
+                "championpoker": "ChampionPoker",
             }
 
             # Check each skin folder
@@ -1211,6 +1544,149 @@ class PartyGamingDetector(SiteDetector):
         return detected
 
 
+class UnibetDetector(SiteDetector):
+    """The current Unibet client (2026, Relax Gaming), not the historical iPoker skin "Unibet Poker".
+
+    With "Store hand history locally" turned on, the client writes one file per
+    table or tournament ("H<date> T<table or tournament> ....txt") and the
+    tournament summaries ("TS<date> T<tournament> ....txt") to
+    ``Documents/Unibet Poker/History/Exports/Automatic``, on Windows and macOS
+    alike. Hands requested from the client's History tab land in the
+    ``Manual`` folder beside it, which auto-import must not watch: they repeat
+    hands the Automatic folder already holds.
+
+    The hero is the one player whose name carries the account token,
+    ``name[Unibet_<hex>]``, so the newest files name them.
+    """
+
+    AUTOMATIC = ("Unibet Poker", "History", "Exports", "Automatic")
+    RE_HERO = re.compile(r"^Seat\s[0-9]+:\s(?P<NAME>[^\s\[]+)\[Unibet_[0-9a-fA-F]+\]", re.MULTILINE)
+
+    def _documents_dirs(self) -> list[Path]:
+        """Where the player's Documents folder may be."""
+        candidates = [Path.home() / "Documents"]
+        if self.platform == "Windows":
+            profile = get_windows_paths()["userprofile"]
+            if profile:
+                # OneDrive commonly redirects Documents on Windows.
+                candidates[:0] = [Path(profile) / "Documents", Path(profile) / "OneDrive" / "Documents"]
+        return list(dict.fromkeys(candidates))
+
+    def detect(self) -> dict[str, Any]:
+        """Find the Automatic export folder and the hero who plays from it."""
+        for documents in self._documents_dirs():
+            folder = documents.joinpath(*self.AUTOMATIC)
+            try:
+                if not folder.is_dir():
+                    continue
+            except OSError as e:
+                log.debug("Cannot access %s: %s", folder, e)
+                continue
+            log.info("Found Unibet hand histories at %s", folder)
+            return {"detected": True, "hhpath": str(folder), "heroname": self._hero(folder), "tspath": str(folder)}
+        return {"detected": False, "hhpath": "", "heroname": "", "tspath": ""}
+
+    def _hero(self, folder: Path) -> str:
+        """The hero named in the newest hand-history files, or "" when none says."""
+        return self._hero_in_newest(self._text_files(folder), self.RE_HERO)
+
+
+class BetclicDetector(SiteDetector):
+    """The 2025+ in-house Betclic client, not the historical iPoker skin "Betclic Poker".
+
+    Since its in-house software launched (December 2024), the client no longer
+    saves hands to a fixed local folder: exports are requested from the site
+    and land as ``<account id>_ExportHH_<date>.txt`` in whatever folder the
+    browser downloads to (or wherever the player moves them). The detector
+    therefore scans the usual download/document folders, plus the client's
+    own data folders, for ``*_ExportHH_*.txt`` files whose first lines are a
+    Betclic ``*** HEADER ***`` block.
+
+    The hero is the one player whose seat carries the ``Hero`` tag, so the
+    newest export files name them.
+    """
+
+    EXPORT_GLOB = "*_ExportHH_*.txt"
+    RE_EXPORT_HEAD = re.compile(r"^\*\*\* HEADER \*\*\*\nSite: Betclic", re.MULTILINE)
+    RE_HERO = re.compile(r"^Seat [0-9]+: (?P<NAME>.+) \([^)]*\) \[[^\]]*\bHero\b\]", re.MULTILINE)
+
+    def _candidate_dirs(self) -> list[Path]:
+        candidates: list[Path] = []
+        home = Path.home()
+        if self.platform == "Windows":
+            paths = get_windows_paths()
+            profile = Path(paths["userprofile"]) if paths["userprofile"] else home
+            # OneDrive commonly redirects Documents and Downloads on Windows.
+            candidates += [
+                profile / "Downloads",
+                profile / "Documents",
+                profile / "OneDrive" / "Downloads",
+                profile / "OneDrive" / "Documents",
+            ]
+            for root in (paths["local_appdata"], paths["appdata"]):
+                if root:
+                    candidates += list(Path(root).glob("Betclic*/HandHistory"))
+                    candidates += list(Path(root).glob("Betclic*/History"))
+        elif self.platform == "Darwin":
+            paths = get_mac_paths()
+            candidates += [
+                home / "Downloads",
+                Path(paths["documents"]),
+                home / "Downloads" / "Betclic",
+                Path(paths["app_support"]) / "Betclic Poker" / "HandHistory",
+            ]
+            containers = home / "Library" / "Containers"
+            if containers.is_dir():
+                candidates += list(containers.glob("*betclic*/Data/Documents"))
+                candidates += list(containers.glob("*betclic*/Data/Downloads"))
+        else:
+            candidates += [home / "Downloads", home / "Documents"]
+            share = home / ".local" / "share"
+            if share.is_dir():
+                candidates += list(share.glob("*betclic*/HandHistory"))
+        return list(dict.fromkeys(candidates))
+
+    def _export_files(self, folder: Path) -> list[Path]:
+        try:
+            files = [p for p in folder.glob(self.EXPORT_GLOB) if p.is_file()]
+        except OSError as e:
+            log.debug("Cannot list %s: %s", folder, e)
+            return []
+        confirmed = []
+        for path in files:
+            try:
+                with path.open("rb") as handle:
+                    # Windows exports carry CRLF; normalise before matching the
+                    # header, as the hand-history converter does when reading.
+                    head = handle.read(256).decode("utf-8", errors="replace").replace("\r\n", "\n")
+            except OSError as e:
+                log.debug("Cannot read %s: %s", path, e)
+                continue
+            if self.RE_EXPORT_HEAD.search(head):
+                confirmed.append(path)
+        return confirmed
+
+    def detect(self) -> dict[str, Any]:
+        """Find a folder holding Betclic ``*** HEADER ***`` exports, and the hero."""
+        for folder in self._candidate_dirs():
+            try:
+                if not folder.is_dir():
+                    continue
+            except OSError as e:
+                log.debug("Cannot access %s: %s", folder, e)
+                continue
+            files = self._export_files(folder)
+            if not files:
+                continue
+            log.info("Found Betclic hand-history exports at %s", folder)
+            return {"detected": True, "hhpath": str(folder), "heroname": self._hero(files), "tspath": str(folder)}
+        return {"detected": False, "hhpath": "", "heroname": "", "tspath": ""}
+
+    def _hero(self, files: list[Path]) -> str:
+        """The hero named in the newest export files, or "" when none says."""
+        return self._hero_in_newest(files, self.RE_HERO)
+
+
 class CPNDetector(SiteDetector):
     """CPN/Everygame network detector (anciennement Cake Poker Network)."""
 
@@ -1386,6 +1862,7 @@ SUPPORTED_SITES = (
     "Unibet",
     "KingsClub",
     "BetOnline",
+    "Betclic",
 )
 
 
@@ -1426,6 +1903,8 @@ class DetectInstalledSites:
             "CPN": CPNDetector(self.config),
             "Cake": CPNDetector(self.config),
             "Everygame": CPNDetector(self.config),
+            "Unibet": UnibetDetector(self.config),
+            "Betclic": BetclicDetector(self.config),
         }
 
         # Run detection

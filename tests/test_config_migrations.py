@@ -1,14 +1,20 @@
 """Regressions for stale version-83 HUD files (issue #287)."""
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest.mock import patch
 
 import defusedxml.minidom
 import pytest
 
-from fpdb_3_legacy.config_migrations import reference_errors, upgrade_document, write_upgrade
+from fpdb_3_legacy.config_migrations import _preserve_96_to_97, reference_errors, upgrade_document, write_upgrade
 from fpdb_3_legacy.Configuration import CONFIG_VERSION
 
+PADDY_POWER = "PokerStars on Paddy Power"
+SKY = "PokerStars on Sky"
+SISAL = "PokerStars on Sisal"
+SNAI = "PokerStars on SNAI"
+WIN2DAY = "Win2day Poker"  # v103 (#891): every upgrade gains it
+CHAMPION = "ChampionPoker"  # v104 (#926): every upgrade gains it
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -45,7 +51,9 @@ def test_templates_have_current_version_and_resolve(name):
 
 
 def test_package_template_stays_synchronized_with_root_template():
-    assert (ROOT / "fpdb_3_legacy/HUD_config.xml.example").read_bytes() == (ROOT / "HUD_config.xml.example").read_bytes()
+    assert (ROOT / "fpdb_3_legacy/HUD_config.xml.example").read_bytes() == (
+        ROOT / "HUD_config.xml.example"
+    ).read_bytes()
 
 
 def test_upgrade_preserves_personal_settings_and_repairs_alias():
@@ -133,8 +141,10 @@ def test_upgrade_config_can_be_reloaded_and_does_not_repeat(tmp_path, monkeypatc
     monkeypatch.setattr(configuration, "CONFIG_PATH", str(tmp_path))
     monkeypatch.setattr(configuration, "_find_example_config", lambda _: str(ROOT / "HUD_config.xml.example"))
     path = tmp_path / "HUD_config.xml"
-    old = (ROOT / "HUD_config.xml.example").read_text(encoding="utf-8").replace(
-        f'version="{CONFIG_VERSION}"', 'version="83"', 1
+    old = (
+        (ROOT / "HUD_config.xml.example")
+        .read_text(encoding="utf-8")
+        .replace(f'version="{CONFIG_VERSION}"', 'version="83"', 1)
     )
     old = old.replace('aux="ClassicHud, mucked"', 'aux="Classic_HUD, mucked"')
     path.write_text(old, encoding="utf-8")
@@ -219,3 +229,594 @@ def test_adding_general_defaults_does_not_hide_missing_version(tmp_path, monkeyp
     reloaded = configuration.Config(file=str(path))
     assert reloaded.general["version"] == 0
     assert reloaded.wrongConfigVersion
+
+
+def _v88(hhcs: str):
+    return parse(f"""<FreePokerToolsConfig><general version="88"/>
+      <hhcs>{hhcs}</hhcs></FreePokerToolsConfig>""")
+
+
+def _importers(doc) -> dict:
+    return {node.getAttribute("site"): node.getAttribute("summaryImporter") for node in doc.getElementsByTagName("hhc")}
+
+
+def test_v89_gives_unibet_its_summary_importer():
+    # The development HUD_config.xml declared Unibet without it (#725), so its
+    # tournament summaries were never recognised.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = _v88(
+        '<hhc site="Unibet" converter="UnibetToFpdb"/>'
+        '<hhc site="Winamax" converter="WinamaxToFpdb" summaryImporter="MySummary"/>'
+        '<hhc site="mine" converter="UnibetToFpdb"/>'
+    )
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    assert _importers(updated) == {
+        "Unibet": "UnibetSummary",
+        # An importer the user named is kept; a room the template lacks is left alone.
+        "Winamax": "MySummary",
+        "mine": "",
+        # v91 adds the 2025+ Betclic room (#730) with the template's converter.
+        "Betclic": "",
+        # v94 adds CoinPoker back, import-only (#732).
+        "CoinPoker": "",
+        # v95 adds BetRivers, import-only (#731).
+        "BetRivers": "",
+        # v99 adds the PokerStars on Betfair skin (#733).
+        "PokerStars on Betfair": "PokerStarsSummary",
+        WIN2DAY: "iPokerSummary",
+        CHAMPION: "iPokerSummary",
+    }
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v89_leaves_a_room_on_another_converter_alone():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = _v88('<hhc site="Unibet" converter="SomethingElse"/>')
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    assert _importers(updated) == {
+        "Unibet": "",
+        "Betclic": "",
+        "CoinPoker": "",
+        "BetRivers": "",
+        "PokerStars on Betfair": "PokerStarsSummary",
+        WIN2DAY: "iPokerSummary",
+        CHAMPION: "iPokerSummary",
+    }
+
+
+def test_v90_adds_the_current_unibet_room():
+    # The converter was declared but no <site> (#729), so the room could be
+    # neither enabled nor given a folder.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="89"/>
+      <supported_sites><site site_name="mine"><layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="Unibet" converter="UnibetToFpdb" summaryImporter="UnibetSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v91: Betclic (#730), v94: CoinPoker (#732), v95: BetRivers (#731), v98: Paddy Power (#888),
+    # v99: PokerStars on Betfair (#733), v100: PokerStars.UK (#889), v101: PokerStars on Sky (#887)
+    assert set(sites) == {
+        "mine",
+        "Unibet",
+        "Betclic",
+        "CoinPoker",
+        "BetRivers",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    assert sites["Unibet"].getAttribute("network") == "Unibet"
+    assert sites["Unibet"].getAttribute("enabled") == "False"
+    assert "Unibet_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    # The converter entry the configuration had is kept, not duplicated.
+    assert len([n for n in updated.getElementsByTagName("hhc") if n.getAttribute("site") == "Unibet"]) == 1
+    assert reference_errors(updated) == []
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v91_adds_the_betclic_2025_room():
+    # The 2025+ in-house Betclic client is a new room (#730), separate from the
+    # iPoker skin "Betclic Poker": every configuration lacks it, so the <site>,
+    # its <hhc> entry and the layout set it references come from the template.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="90"/>
+      <supported_sites><site site_name="mine"><layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/><ls name="default"/></layout_sets>
+      <hhcs><hhc site="Betclic Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v94 (#732), v95 (#731), v98 (#888), v99 (#733), v100 (#889), v101 (#887)
+    assert set(sites) == {
+        "mine",
+        "Betclic",
+        "CoinPoker",
+        "BetRivers",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    assert sites["Betclic"].getAttribute("network") == "Betclic"
+    assert sites["Betclic"].getAttribute("enabled") == "False"
+    hhcs = {node.getAttribute("site"): node.getAttribute("converter") for node in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "Betclic Poker": "iPokerToFpdb",
+        "Betclic": "BetclicToFpdb",
+        "CoinPoker": "CoinPokerToFpdb",
+        "BetRivers": "BetRiversToFpdb",
+        "PokerStars on Betfair": "PokerStarsToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v94_adds_coinpoker_back_as_an_import_only_room():
+    # CoinPoker's entries were dropped when the room was switched off; its text
+    # export is importable again (#732), with no HUD.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="93"/>
+      <supported_sites><site site_name="mine"><layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="mine" converter="PokerStarsToFpdb"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v95 adds BetRivers (#731), v98 PokerStars on Paddy Power (#888), v99 PokerStars on Betfair (#733),
+    # v100 PokerStars.UK (#889), v101 PokerStars on Sky (#887)
+    assert set(sites) == {
+        "mine",
+        "CoinPoker",
+        "BetRivers",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    assert sites["CoinPoker"].getAttribute("enabled") == "False"
+    assert sites["CoinPoker"].getAttribute("aux_enabled") == "False"
+    hhcs = {node.getAttribute("site"): node.getAttribute("converter") for node in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "mine": "PokerStarsToFpdb",
+        "CoinPoker": "CoinPokerToFpdb",
+        "BetRivers": "BetRiversToFpdb",
+        "PokerStars on Betfair": "PokerStarsToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert "default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v94_keeps_a_coinpoker_entry_the_configuration_still_has():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="93"/>
+      <supported_sites><site site_name="CoinPoker" screen_name="Hero" HH_path="/my/hands">
+      <layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs/>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {n.getAttribute("site_name"): n for n in updated.getElementsByTagName("site")}
+    assert sites["CoinPoker"].getAttribute("HH_path") == "/my/hands"
+    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
+        "CoinPoker",
+        "BetRivers",
+        "PokerStars on Betfair",
+        WIN2DAY,
+        CHAMPION,
+    ]
+
+
+def test_v95_adds_betrivers_as_an_import_only_room():
+    # BetRivers does not permit third-party HUDs (#731): its files are imported
+    # after the session, so the room arrives off and without a HUD.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="94"/>
+      <supported_sites><site site_name="mine"><layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="mine" converter="PokerStarsToFpdb"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v98, v99, v100, v101
+    assert set(sites) == {
+        "mine",
+        "BetRivers",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    assert sites["BetRivers"].getAttribute("enabled") == "False"
+    assert sites["BetRivers"].getAttribute("aux_enabled") == "False"
+    hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "mine": "PokerStarsToFpdb",
+        "BetRivers": "BetRiversToFpdb",
+        "PokerStars on Betfair": "PokerStarsToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v99_adds_the_pokerstars_on_betfair_skin():
+    # A new PokerStars skin (#733): its own site, off, with Betfair's client
+    # folders, and an <hhc> on the PokerStars converters.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="98"/>
+      <supported_sites><site site_name="PokerStars"><layout_set ls="ps_default"/></site></supported_sites>
+      <layout_sets><ls name="ps_default"/></layout_sets>
+      <hhcs><hhc site="PokerStars" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v100 adds UK (#889), v101 PokerStars on Sky (#887)
+    assert set(sites) == {
+        "PokerStars",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    betfair = sites["PokerStars on Betfair"]
+    assert betfair.getAttribute("enabled") == "False"
+    assert betfair.getAttribute("network") == "PokerStars"
+    assert "Betfair.UK/HandHistory" in betfair.getAttribute("HH_path")
+    assert "Betfair.UK/TournSummary" in betfair.getAttribute("TS_path")
+    hhcs = {n.getAttribute("site"): n.getAttribute("summaryImporter") for n in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "PokerStars": "PokerStarsSummary",
+        "PokerStars on Betfair": "PokerStarsSummary",
+        WIN2DAY: "iPokerSummary",
+        CHAMPION: "iPokerSummary",
+    }
+    # Before PokerStars' own: IdentifySite keeps the last entry of a converter,
+    # and an Excel summary is filed under it as it is.
+    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
+        "PokerStars on Betfair",
+        "PokerStars",
+        WIN2DAY,
+        CHAMPION,
+    ]
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v96_gives_ggpoker_its_summary_importer():
+    # GG declared no summary importer, so its tournament summaries were never
+    # recognised (#868). One the user named is kept.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="95"/>
+      <hhcs><hhc site="GGPoker" converter="GGPokerToFpdb"/>
+      <hhc site="Winamax" converter="WinamaxToFpdb" summaryImporter="MySummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    assert _importers(updated) == {
+        "GGPoker": "GGPokerSummary",
+        "Winamax": "MySummary",
+        # v99 adds the PokerStars on Betfair skin (#733).
+        "PokerStars on Betfair": "PokerStarsSummary",
+        WIN2DAY: "iPokerSummary",
+        CHAMPION: "iPokerSummary",
+    }
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v97_leaves_a_configuration_as_it_was():
+    # v97 only adds the legacy PokerStars.UK room to the shipped HUD_config.xml
+    # (#889); an existing configuration gains nothing from it. Upgraded to the
+    # current version, it gains only what later versions add: v98's PokerStars
+    # on Paddy Power (#888), v99's PokerStars on Betfair (#733), v100's
+    # PokerStars.UK (#889) and v101's PokerStars on Sky (#887).
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    body = """<supported_sites><site site_name="PokerStars" screen_name="alice"/></supported_sites>
+      <layout_sets/>
+      <hhcs><hhc site="PokerStars" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/></hhcs>
+      </FreePokerToolsConfig>"""
+    old = parse('<FreePokerToolsConfig><general version="96"/>' + body)
+    untouched = old.toxml()
+
+    _preserve_96_to_97(old, template)
+
+    assert old.toxml() == untouched
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+    sites = [n.getAttribute("site_name") for n in updated.getElementsByTagName("site")]
+    assert sites == [
+        "PokerStars",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    ]
+    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
+        "PokerStars on Betfair",
+        "PokerStars",
+        WIN2DAY,
+        CHAMPION,
+    ]
+    assert not reference_errors(updated)
+
+
+def test_v100_adds_the_legacy_pokerstars_uk_room():
+    # v97 left PokerStars.UK out of existing configurations (#889), so it could
+    # be neither turned on nor given a screen name. v100 brings it from the
+    # templates: off, on PokerStars' network and layouts, with the UK client's
+    # folders, and no <hhc> (its files go through PokerStars' own entry).
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="99"/>
+      <supported_sites><site site_name="PokerStars" screen_name="alice"/></supported_sites>
+      <layout_sets/>
+      <hhcs><hhc site="PokerStars" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    assert set(sites) == {
+        "PokerStars",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }  # v101-v104
+    uk = sites["PokerStars.UK"]
+    assert uk.getAttribute("enabled") == "False"
+    assert uk.getAttribute("network") == "PokerStars"
+    # The UK client's own folders: a path segment, not a substring.
+    assert PureWindowsPath(uk.getAttribute("HH_path")).parts[-2:] == ("PokerStars.UK", "HandHistory")
+    assert PureWindowsPath(uk.getAttribute("TS_path")).parts[-2:] == ("PokerStars.UK", "TournSummary")
+    assert {n.getAttribute("ls") for n in uk.getElementsByTagName("layout_set")} == {"ps_default"}
+    assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == ["PokerStars", WIN2DAY, CHAMPION]
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v100_keeps_a_uk_entry_the_configuration_already_has():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="99"/>
+      <supported_sites><site site_name="PokerStars.UK" enabled="True" screen_name="alice" HH_path="/my/uk">
+      <layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs/>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    uk = [n for n in updated.getElementsByTagName("site") if n.getAttribute("site_name") == "PokerStars.UK"]
+    assert len(uk) == 1
+    assert uk[0].getAttribute("screen_name") == "alice"
+    assert uk[0].getAttribute("HH_path") == "/my/uk"
+
+
+def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
+    # Paddy Power Poker moved to PokerStars software on 28 October 2026 (#888).
+    # The new client gets its own room, off, on PokerStars' network and layouts,
+    # with no folder (none is documented) and no <hhc>: its files go through the
+    # PokerStars entry already there. The iPoker room is left exactly as it was.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="97"/>
+      <supported_sites>
+      <site site_name="Paddy Power Poker" HH_path="/old/ipoker" network="iPoker"><layout_set ls="custom"/></site>
+      </supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="PokerStars.COM" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
+      <hhc site="Paddy Power Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    # v99 (#733), v100 (#889), v101 (#887)
+    assert set(sites) == {
+        "Paddy Power Poker",
+        "PokerStars on Paddy Power",
+        "PokerStars on Betfair",
+        "PokerStars.UK",
+        "PokerStars on Sky",
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+    }
+    new = sites["PokerStars on Paddy Power"]
+    assert new.getAttribute("enabled") == "False"
+    assert new.getAttribute("network") == "PokerStars"
+    assert new.getAttribute("HH_path") == new.getAttribute("TS_path") == ""
+    assert sites["Paddy Power Poker"].getAttribute("network") == "iPoker"
+    assert sites["Paddy Power Poker"].getAttribute("HH_path") == "/old/ipoker"
+    hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "PokerStars.COM": "PokerStarsToFpdb",
+        "Paddy Power Poker": "iPokerToFpdb",
+        "PokerStars on Betfair": "PokerStarsToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v98_keeps_a_paddy_power_on_pokerstars_entry_the_user_wrote():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="97"/>
+      <supported_sites><site site_name="PokerStars on Paddy Power" enabled="True" HH_path="/my/pp">
+      <layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs/>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    (site,) = [n for n in updated.getElementsByTagName("site") if n.getAttribute("site_name") == PADDY_POWER]
+    assert site.getAttribute("HH_path") == "/my/pp"
+    assert site.getAttribute("enabled") == "True"
+
+
+def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
+    # Sky Poker moved to PokerStars software on 19 November 2026 (#887). The
+    # new client gets its own room, off, on PokerStars' network and layouts,
+    # with no folder (none is documented) and no <hhc>: its files go through the
+    # PokerStars entry already there. The iPoker Sky Poker room is left exactly
+    # as it was, for the old client's hands (site 72).
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="100"/>
+      <supported_sites>
+      <site site_name="Sky Poker" HH_path="/old/ipoker" network="iPoker"><layout_set ls="custom"/></site>
+      </supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="PokerStars.COM" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
+      <hhc site="Sky Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    assert set(sites) == {"Sky Poker", SKY, SISAL, SNAI, WIN2DAY, CHAMPION}  # v102 (#893), v103 (#891), v104 (#926)
+    new = sites[SKY]
+    assert new.getAttribute("enabled") == "False"
+    assert new.getAttribute("network") == "PokerStars"
+    assert new.getAttribute("HH_path") == new.getAttribute("TS_path") == ""
+    assert {n.getAttribute("ls") for n in new.getElementsByTagName("layout_set")} == {"ps_default"}
+    assert sites["Sky Poker"].getAttribute("network") == "iPoker"
+    assert sites["Sky Poker"].getAttribute("HH_path") == "/old/ipoker"
+    hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "PokerStars.COM": "PokerStarsToFpdb",
+        "Sky Poker": "iPokerToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v101_keeps_a_sky_on_pokerstars_entry_the_user_wrote():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="100"/>
+      <supported_sites><site site_name="PokerStars on Sky" enabled="True" HH_path="/my/sky">
+      <layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs/>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    (site,) = [n for n in updated.getElementsByTagName("site") if n.getAttribute("site_name") == SKY]
+    assert site.getAttribute("HH_path") == "/my/sky"
+    assert site.getAttribute("enabled") == "True"
+
+
+def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
+    # Sisal (December 2024) and SNAI (May 2026) moved their Italian clients from
+    # iPoker to the PokerStars Italy network (#893). Each new client gets its own
+    # room, off, on PokerStars' network and layouts, with no folder (none is
+    # documented) and no <hhc>: its files go through the PokerStars entry already
+    # there. The iPoker rooms and PokerStars.IT are left exactly as they were.
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="101"/>
+      <supported_sites>
+      <site site_name="Sisal Poker" HH_path="/old/sisal" network="iPoker"><layout_set ls="custom"/></site>
+      <site site_name="Snai Poker" HH_path="/old/snai" network="iPoker"><layout_set ls="custom"/></site>
+      <site site_name="PokerStars" HH_path="/my/stars" network="PokerStars"><layout_set ls="custom"/></site>
+      </supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs><hhc site="PokerStars" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
+      <hhc site="Sisal Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/></hhcs>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
+    assert set(sites) == {"Sisal Poker", "Snai Poker", "PokerStars", SISAL, SNAI, WIN2DAY, CHAMPION}
+    for name in (SISAL, SNAI):
+        new = sites[name]
+        assert new.getAttribute("enabled") == "False"
+        assert new.getAttribute("network") == "PokerStars"
+        assert new.getAttribute("HH_path") == new.getAttribute("TS_path") == ""
+        assert {n.getAttribute("ls") for n in new.getElementsByTagName("layout_set")} == {"ps_default"}
+    for name, path in (("Sisal Poker", "/old/sisal"), ("Snai Poker", "/old/snai")):
+        assert sites[name].getAttribute("network") == "iPoker"
+        assert sites[name].getAttribute("HH_path") == path
+    assert sites["PokerStars"].getAttribute("HH_path") == "/my/stars"
+    hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
+    assert hhcs == {
+        "PokerStars": "PokerStarsToFpdb",
+        "Sisal Poker": "iPokerToFpdb",
+        WIN2DAY: "iPokerToFpdb",
+        CHAMPION: "iPokerToFpdb",
+    }
+    assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
+    assert not reference_errors(updated)
+    assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
+
+
+def test_v102_keeps_an_italian_entry_the_user_wrote():
+    template = defusedxml.minidom.parse(str(ROOT / "HUD_config.xml.example"))
+    old = parse("""<FreePokerToolsConfig><general version="101"/>
+      <supported_sites><site site_name="PokerStars on Sisal" enabled="True" HH_path="/my/sisal">
+      <layout_set ls="custom"/></site></supported_sites>
+      <layout_sets><ls name="custom"/></layout_sets>
+      <hhcs/>
+      </FreePokerToolsConfig>""")
+
+    updated = upgrade_document(old, template, CONFIG_VERSION)
+
+    (site,) = [n for n in updated.getElementsByTagName("site") if n.getAttribute("site_name") == SISAL]
+    assert site.getAttribute("HH_path") == "/my/sisal"
+    assert site.getAttribute("enabled") == "True"
+    assert [n.getAttribute("site_name") for n in updated.getElementsByTagName("site")].count(SNAI) == 1

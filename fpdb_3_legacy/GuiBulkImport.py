@@ -47,7 +47,7 @@ from fpdb_3_legacy import Configuration, Database, Importer, interlocks
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.RegressionFileComparator import compare_importer_sidecars
+from fpdb_3_legacy.RegressionFileComparator import compare_importer_sidecars, write_hand_sidecars
 
 #    fpdb/FreePokerTools modules
 
@@ -280,7 +280,7 @@ class GuiBulkImport(QWidget):
 
         main_window = getattr(self, "main_window", None) or self.parent()
         if main_window is not None and hasattr(main_window, "refresh_after_import"):
-            main_window.refresh_after_import()
+            main_window.refresh_after_import(data_changed=stored > 0)
 
     @staticmethod
     def _phh_lines(phh) -> str:
@@ -319,6 +319,34 @@ class GuiBulkImport(QWidget):
     def get_vbox(self) -> QVBoxLayout:
         """Return the main widget container."""
         return self.main_layout
+
+    def _failed_import_paths(self) -> list[Path]:
+        """Return paths for files with incomplete imports, including relocated files."""
+        paths = []
+        for original, result in getattr(self.importer, "file_results", {}).items():
+            errors = getattr(result, "errors", 0)
+            incomplete = errors or getattr(result, "partial", 0) or getattr(result, "skipped", 0)
+            if not incomplete:
+                continue
+
+            source = Path(original)
+            if source.is_file():
+                paths.append(source)
+                continue
+
+            # Partial/skipped imports are counted as incomplete for debugging,
+            # but the importer relocates them with successful files unless it
+            # recorded an actual error.
+            failed = bool(errors)
+            enabled_key, directory_key = (
+                ("movefailedfiles", "moveFailedFilesDir") if failed else ("moveimportedfiles", "moveImportedFilesDir")
+            )
+            directory = self.importer.settings.get(directory_key)
+            if self.importer.settings.get(enabled_key) and directory:
+                relocated = Path(directory) / source.name
+                if relocated.is_file():
+                    paths.append(relocated)
+        return paths
 
     def __init__(self, settings: Any, config: Any, sql: Any = None, parent: Any = None) -> None:
         """Initialize the bulk import widget."""
@@ -548,6 +576,66 @@ def _compare_regression_sidecars(filename: str, importer, *, quiet: bool) -> int
     return mismatches
 
 
+def _write_regression_sidecars(filename: str, importer, *, overwrite: bool) -> list[Path]:
+    """Write sidecars from the single hand retained by this importer run."""
+    path = Path(filename)
+    hhc = importer.getCachedHHC(str(path)) or importer.getCachedHHC()
+    hands = hhc.getProcessedHands() if hhc is not None else []
+    return write_hand_sidecars(path, hands, overwrite=overwrite)
+
+
+def _validate_cli_args(args, parser) -> int | None:
+    """Validate headless-import options before touching the database."""
+    if not args.xtables:
+        # Interactive GUI mode is launched by fpdb.pyw; there is nothing to do
+        # when this module is run directly without the CLI flag.
+        parser.print_help()
+        return 0
+    if not args.filename:
+        log.error("CLI bulk import (-x) requires -f <file|dir>")
+        return 2
+    if not os.path.exists(args.filename):
+        log.error("Import path does not exist: %s", args.filename)
+        return 2
+    requirements = (
+        (args.overwrite_regression_sidecars and not args.write_regression_sidecars,
+         "--overwrite-regression-sidecars requires --write-regression-sidecars"),
+        (args.write_regression_sidecars and not args.accept_current_output_as_expected,
+         "--write-regression-sidecars requires --accept-current-output-as-expected"),
+        (args.accept_current_output_as_expected and not args.write_regression_sidecars,
+         "--accept-current-output-as-expected requires --write-regression-sidecars"),
+        (args.write_regression_sidecars and not Path(args.filename).is_file(),
+         "--write-regression-sidecars requires one hand-history file, not a directory"),
+    )
+    for invalid, message in requirements:
+        if invalid:
+            log.error(message)
+            return 2
+    return None
+
+
+def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, skipped: int) -> int:
+    """Write reviewed expected values only after a clean import."""
+    if not args.write_regression_sidecars:
+        return 0
+    if errs or partial or skipped:
+        reason = f"import did not complete cleanly (partial={partial}, skipped={skipped}, errors={errs})"
+        log.warning("Regression sidecars %s: %s", args.filename, reason)
+        print(f"Regression sidecars {args.filename}: could not write: {reason}")
+        return 1
+    try:
+        paths = _write_regression_sidecars(
+            args.filename, importer, overwrite=args.overwrite_regression_sidecars
+        )
+    except (OSError, ValueError, AttributeError) as exc:
+        log.warning("Regression sidecars %s: could not write expected values: %s", args.filename, exc)
+        print(f"Regression sidecars {args.filename}: could not write: {exc}")
+        return 1
+    if not args.quiet:
+        print("Regression sidecars written: " + ", ".join(str(path) for path in paths))
+    return 0
+
+
 def main(argv=None) -> int:
     """CLI entry point for headless bulk import.
 
@@ -580,23 +668,29 @@ def main(argv=None) -> int:
         action="store_true",
         help="compare imported hands with adjacent .hands/.hp/.gt THP sidecar files",
     )
+    parser.add_argument(
+        "--write-regression-sidecars",
+        action="store_true",
+        help="write .hands/.hp/.gt from this import's single parsed hand",
+    )
+    parser.add_argument(
+        "--accept-current-output-as-expected",
+        action="store_true",
+        help="confirm that you independently reviewed this parser output before saving it as a baseline",
+    )
+    parser.add_argument(
+        "--overwrite-regression-sidecars",
+        action="store_true",
+        help="allow --write-regression-sidecars to replace existing expected values",
+    )
     args = parser.parse_args(argv)
 
     Configuration.set_logfile("fpdb-log.txt")
     config = Configuration.Config(file=args.config) if args.config else Configuration.Config()
 
-    if not args.xtables:
-        # Interactive GUI mode is launched by fpdb.pyw; there is nothing to do
-        # when this module is run directly without the CLI flag.
-        parser.print_help()
-        return 0
-
-    if not args.filename:
-        log.error("CLI bulk import (-x) requires -f <file|dir>")
-        return 2
-    if not os.path.exists(args.filename):
-        log.error("Import path does not exist: %s", args.filename)
-        return 2
+    validation_error = _validate_cli_args(args, parser)
+    if validation_error is not None:
+        return validation_error
 
     settings = {"os": "windows" if os.name == "nt" else "linuxmac"}
     settings.update(config.get_db_parameters())
@@ -613,7 +707,7 @@ def main(argv=None) -> int:
     importer = Importer.Importer(caller=None, settings=settings, config=config)
     importer.setThreads(-1)
     importer.setCallHud(False)
-    if args.compare_regression:
+    if args.compare_regression or args.write_regression_sidecars:
         # The comparison reads the parsed hands back off the converter, which the
         # importer only keeps when this is on; without it the flag crashed.
         importer.setFakeCacheHHC(True)
@@ -625,6 +719,10 @@ def main(argv=None) -> int:
 
     phh = importer.phh_summary()
     comparison_errors = 0
+    sidecar_write_errors = 0
+    sidecar_write_errors = _write_sidecars_after_import(
+        args, importer, errs=errs, partial=partial, skipped=skipped
+    )
     if args.compare_regression:
         comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
 
@@ -639,10 +737,11 @@ def main(argv=None) -> int:
         f"Duplicates: {format_number(dups, 0)}, Partial: {format_number(partial, 0)}, "
         f"Skipped: {format_number(skipped, 0)}, Errors: {format_number(errs, 0)}, "
         f"Regression mismatches: {format_number(comparison_errors, 0)}, "
+        f"Sidecar write errors: {format_number(sidecar_write_errors, 0)}, "
         f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
     )
     _print_phh_summary(phh, quiet=args.quiet)
-    return 0 if errs == 0 and comparison_errors == 0 else 1
+    return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
 
 
 def _print_phh_summary(phh, *, quiet: bool) -> None:

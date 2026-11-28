@@ -81,6 +81,47 @@ def test_site_card_get_values_returns_deduped_hero_aliases(qtbot) -> None:
     assert values["hero_aliases"] == ["newmain", "old", "second"]
 
 
+def _betfair_card(qtbot):
+    from fpdb_3_legacy.ModernSitePreferences import ModernSiteCard
+
+    site_config = types.SimpleNamespace(enabled=False, screen_name="", hero_aliases=[], HH_path="", TS_path="")
+    card = ModernSiteCard("PokerStars on Betfair", site_config)
+    qtbot.addWidget(card)
+    return card
+
+
+@pytest.mark.qt
+def test_a_folder_that_names_no_hero_keeps_the_typed_screen_name(qtbot) -> None:
+    """#854: typing the name, then Detect, saved the room with no hero."""
+    card = _betfair_card(qtbot)
+    card.screen_name_input.setText("alice")
+
+    card.apply_detection_results(
+        {
+            "detected": True,
+            "heroname": "",
+            "hhpath": "C:/Betfair.UK/HandHistory",
+            "tspath": "C:/Betfair.UK/TournSummary",
+        }
+    )
+
+    values = card.get_values()
+    assert values["screen_name"] == "alice"
+    assert values["hh_path"] == "C:/Betfair.UK/HandHistory"
+    assert values["ts_path"] == "C:/Betfair.UK/TournSummary"
+    assert values["enabled"] is True
+
+
+@pytest.mark.qt
+def test_a_folder_that_names_its_hero_fills_the_screen_name(qtbot) -> None:
+    card = _betfair_card(qtbot)
+    card.screen_name_input.setText("typo")
+
+    card.apply_detection_results({"detected": True, "heroname": "alice", "hhpath": "C:/hh/alice", "tspath": ""})
+
+    assert card.get_values()["screen_name"] == "alice"
+
+
 BWIN_FR = "/Containers/com.entainpt.bwinpokerfr.app/Data/Library/Application Support/Bwin.fr Online Poker"
 
 
@@ -151,6 +192,47 @@ def test_a_protected_bwin_fr_folder_does_not_take_another_skins_paths(qtbot, mon
     assert card.hh_path_input.text() == ""
     [warning] = warnings
     assert BWIN_FR in warning
+
+
+CHAMPION = "/Containers/com.championpoker.poker/Data/Library/Application Support/Championpoker Poker"
+
+
+@pytest.mark.qt
+def test_the_championpoker_card_detects_through_the_ipoker_detector(qtbot, monkeypatch) -> None:
+    from fpdb_3_legacy import DetectInstalledSites
+    from fpdb_3_legacy.ModernSitePreferences import ModernSiteCard
+
+    asked: list[str] = []
+    found = {
+        "detected": True,
+        "skin": "ChampionPoker",
+        "heroname": "alice",
+        "hhpath": f"{CHAMPION}/alice/History/Data/Tables",
+        "tspath": f"{CHAMPION}/alice/History/Data/Tournaments",
+    }
+    pmu = {"detected": True, "skin": "PMU Poker", "heroname": "bob", "hhpath": "/pmu/bob", "tspath": ""}
+
+    class FakeDetector:
+        def __init__(self, sitename, hero_names=()):
+            asked.append(sitename)
+
+        def get_all_ipoker_skins(self):
+            return [pmu, found]
+
+        def get_protected_ipoker_skins(self):
+            return {}
+
+    monkeypatch.setattr(DetectInstalledSites, "DetectInstalledSites", FakeDetector)
+    site_config = types.SimpleNamespace(enabled=True, screen_name="", hero_aliases=[], HH_path="", TS_path="")
+    card = ModernSiteCard("ChampionPoker", site_config)
+    qtbot.addWidget(card)
+
+    assert card.is_site_detectable()
+    card.detect_clicked()
+
+    assert asked == ["iPoker"]
+    assert card.hh_path_input.text() == found["hhpath"]
+    assert card.get_values()["screen_name"] == "alice"
 
 
 # --------------------------------------------------------------------------- #
@@ -243,3 +325,64 @@ def test_the_data_sources_tab_edits_the_phh_hero_aliases(qtbot) -> None:
     # One name per line: a PHH name is any string, a comma included, matched exactly.
     dia.data_source_inputs["PHH"].setPlainText("koko\n\nSmith, John\n koko76 \nkoko")
     assert dia.get_data_source_changes() == {"PHH": ["koko", "Smith, John", "koko76"]}
+
+
+# --------------------------------------------------------------------------- #
+# Sites tab: disabled rooms                                                    #
+# --------------------------------------------------------------------------- #
+
+
+def _card_order(dia) -> list[str]:
+    layout = dia.sites_layout
+    widgets = (layout.itemAt(i).widget() for i in range(layout.count()))
+    return [w.site_name for w in widgets if w is not None]
+
+
+@pytest.mark.qt
+def test_a_disabled_room_can_be_listed_and_turned_on(qtbot) -> None:
+    """#889: a room arrives off, and the tab listed only rooms that were on."""
+    cfg, dia = _dialog(qtbot)
+    room = "PokerStars.UK"
+    assert not cfg.supported_sites[room].enabled
+
+    assert room not in dia.visible_cards
+
+    dia.show_disabled_cb.setChecked(True)
+    assert room in dia.visible_cards
+    card = dia.site_cards[room]
+    assert not card.enable_toggle.isChecked()
+
+    card.enable_toggle.setChecked(True)
+    dia.show_disabled_cb.setChecked(False)
+    # Turned on, it stays listed, and is saved as on.
+    assert room in dia.visible_cards
+    assert dia.get_changes()[room]["enabled"] is True
+
+
+@pytest.mark.qt
+def test_a_room_turned_off_stays_listed_while_disabled_rooms_are_shown(qtbot) -> None:
+    _cfg, dia = _dialog(qtbot)
+    dia.show_disabled_cb.setChecked(True)
+    room = next(name for name in sorted(dia.enabled_sites))
+
+    dia.site_cards[room].enable_toggle.setChecked(False)
+
+    assert room in dia.visible_cards
+    dia.show_disabled_cb.setChecked(False)
+    assert room not in dia.visible_cards
+
+
+@pytest.mark.qt
+def test_cards_keep_alphabetical_order_when_hidden_ones_stay_in_the_layout(qtbot) -> None:
+    _cfg, dia = _dialog(qtbot)
+    # A search hides the enabled cards it does not match; they stay in the layout.
+    dia.search_input.setText("pokerstars")
+    hidden = set(dia.site_cards) - dia.visible_cards
+    assert hidden
+    # Showing disabled rooms then builds new cards among the hidden ones.
+    dia.show_disabled_cb.setChecked(True)
+    dia.search_input.setText("")
+
+    order = _card_order(dia)
+    assert len(order) > len(hidden)
+    assert order == sorted(order)

@@ -1,17 +1,20 @@
 #!/usr/bin/env python
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QColorDialog,
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QFrame,
     QGridLayout,
@@ -37,15 +40,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import Configuration, dynamic_panels_consent
+from fpdb_3_legacy import Configuration, config_xml, dynamic_panels_consent
 from fpdb_3_legacy.hud_profiles import HudContext, HudProfileResolver, HudProfileRule
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.i18n import translate_hud_category
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.modern_hud_preferences import (
+    editor_state,
+    layout_model,
+    presentation,
+    profile_io,
+    stat_catalog,
+    stat_edit,
+    undo,
+)
 from fpdb_3_legacy.modern_hud_preferences.design_canvas import HudDesignCanvas
 from fpdb_3_legacy.modern_hud_preferences.dialogs import (
     AddStatDialog,
-    BlockPropertiesDialog,
     LayoutSelectionDialog,
     PopupStatEditDialog,
 )
@@ -53,6 +64,11 @@ from fpdb_3_legacy.modern_hud_preferences.preview_widgets import (
     HudPreviewWidget,
     PopupPreviewWidget,
     PopupZoomDialog,
+)
+from fpdb_3_legacy.modern_hud_preferences.stat_catalog_widget import (
+    PopupChoiceCombo,
+    StatCatalogWidget,
+    StatChoiceCombo,
 )
 from fpdb_3_legacy.PopupIcons import AVAILABLE_PROVIDERS
 from fpdb_3_legacy.PopupThemes import AVAILABLE_THEMES
@@ -73,11 +89,12 @@ log = get_logger("modern_hud_preferences.main_dialog")
 #: column at the end so no selector is ever squeezed out of view.
 PANEL_FIELD_BREAKPOINTS = ((1000, 4), (840, 3), (600, 2))
 
-#: Width below which the five profile buttons of the header give way to a single
-#: menu. The five buttons and the profile combo are what set the dialog's
-#: minimum width at 890 px, so the swap has to happen above that or the window
-#: could never be narrowed to the width that needs it.
-NARROW_HEADER_WIDTH = 900
+#: Width below which the six profile buttons of the header give way to a single
+#: menu. The six buttons and the profile combo are what set the dialog's
+#: minimum width, at 986 px with the macOS fonts, so the swap has to happen
+#: above that or the window could never be narrowed to the width that needs
+#: it. It stays below 1024 so a 1024-wide window still shows the buttons.
+NARROW_HEADER_WIDTH = 1010
 
 
 def confirm_dynamic_panels(parent: QWidget | None, path: Any) -> bool:
@@ -100,6 +117,12 @@ def confirm_dynamic_panels(parent: QWidget | None, path: Any) -> bool:
 
 
 class ModernHudPreferences(QDialog):
+    #: The selected item of the current profile, by identity (B11). The Design
+    #: canvas shows it; nothing else holds the selection.
+    _selected_item: dict | None = None
+    #: The selected stat of the shown popup, or BlockPopup cell, by identity (#782).
+    _popup_selected: dict | None = None
+
     def __init__(self, config, parent=None) -> None:
         super().__init__(parent)
         self.config = config
@@ -132,7 +155,7 @@ class ModernHudPreferences(QDialog):
         profile_bar.addWidget(profile_label)
 
         self.profile_combo = QComboBox()
-        # Wide enough to read a profile name, small enough that the five action
+        # Wide enough to read a profile name, small enough that the six action
         # buttons beside it still fit a 1024-wide window. The buttons below take
         # their natural width instead of a 120 px floor each: five floors were
         # the single largest contributor to the dialog's minimum width.
@@ -152,6 +175,9 @@ class ModernHudPreferences(QDialog):
         self.dup_profile_btn = QPushButton(_("📋 Duplicate"))
         self.dup_profile_btn.clicked.connect(self.duplicate_profile)
 
+        self.rename_profile_btn = QPushButton(_("✏️ Rename"))
+        self.rename_profile_btn.clicked.connect(self.rename_profile)
+
         self.del_profile_btn = QPushButton(_("🗑️ Delete"))
         self.del_profile_btn.clicked.connect(self.delete_profile)
 
@@ -163,13 +189,14 @@ class ModernHudPreferences(QDialog):
 
         profile_bar.addWidget(self.add_profile_btn)
         profile_bar.addWidget(self.dup_profile_btn)
+        profile_bar.addWidget(self.rename_profile_btn)
         profile_bar.addWidget(self.del_profile_btn)
         profile_bar.addWidget(self.export_profile_btn)
         profile_bar.addWidget(self.import_profile_btn)
 
-        # The same five actions behind one button, for a window too narrow to
-        # hold them. Five buttons are what set the dialog's minimum width at
-        # 890 px, so a reader who wants the preferences beside their table could
+        # The same six actions behind one button, for a window too narrow to
+        # hold them. Six buttons are what set the dialog's minimum width at
+        # 986 px, so a reader who wants the preferences beside their table could
         # not narrow the window. ``_fit_profile_actions`` swaps between the two
         # as the width changes.
         self.profile_actions_btn = QToolButton()
@@ -197,8 +224,8 @@ class ModernHudPreferences(QDialog):
         self.positional_mode_label.setProperty("class", "subtitle")
         hud_options_bar.addWidget(self.positional_mode_label)
         self.positional_mode_combo = QComboBox()
-        self.positional_mode_combo.addItem("Only current position", "current")
-        self.positional_mode_combo.addItem("Show all (stacked)", "all")
+        self.positional_mode_combo.addItem(_("Only current position"), "current")
+        self.positional_mode_combo.addItem(_("Show all (stacked)"), "all")
         self.positional_mode_combo.setMinimumWidth(180)
         self.positional_mode_combo.currentIndexChanged.connect(self._on_positional_mode_changed)
         hud_options_bar.addWidget(self.positional_mode_combo)
@@ -225,28 +252,28 @@ class ModernHudPreferences(QDialog):
         stats_layout = QHBoxLayout(stats_tab)
         stats_layout.setContentsMargins(0, 10, 0, 0)
 
-        # Statistics splitter
+        # Three panes, as in a design tool (#780): what can go on the HUD on
+        # the left, the panel being edited and the HUD as drawn in the middle,
+        # the selection's properties on the right.
         stats_splitter = QSplitter(Qt.Orientation.Horizontal)
         stats_splitter.setHandleWidth(8)
+        stats_splitter.setChildrenCollapsible(False)
+        self.stats_splitter = stats_splitter
 
-        # Left panel: Statistics table
-        left_panel = QFrame()
-        left_panel.setFrameStyle(QFrame.Shape.StyledPanel)
-        left_layout = QVBoxLayout(left_panel)
-        left_layout.setContentsMargins(15, 15, 15, 15)
-        left_layout.setSpacing(10)
-
-        # PT4-style panel (group) management: list + inline Group Properties.
         self._loading_group = False
         self._current_block_index = 0
-        # The four property zones live in a horizontal splitter so they never
-        # overlap (a QHBoxLayout can collide when min widths exceed the width)
-        # and can be resized like PT4.
-        group_row = QSplitter(Qt.Orientation.Horizontal)
-        group_row.setChildrenCollapsible(False)
+        # The one selected item (B11), by identity: the canvas marks it.
+        self._selected_item = None
+        # Renamed profiles: current name -> name of its <ss> in the file.
+        self._renamed: editor_state.Renames = {}
+        self._loading_item = False
 
-        group_list_col = QVBoxLayout()
-        group_list_col.setContentsMargins(0, 0, 0, 0)
+        # --- Sources: the profile's panels and the stat catalogue ---------------
+        sources = QFrame()
+        sources.setFrameStyle(QFrame.Shape.StyledPanel)
+        sources_layout = QVBoxLayout(sources)
+        sources_layout.setContentsMargins(10, 10, 10, 10)
+        sources_layout.setSpacing(8)
         glh = QHBoxLayout()
         glabel = QLabel(_("Panels"))
         glabel.setProperty("class", "h2")
@@ -260,124 +287,104 @@ class ModernHudPreferences(QDialog):
         self.group_del_btn.clicked.connect(self._group_delete)
         glh.addWidget(self.group_new_btn)
         glh.addWidget(self.group_del_btn)
-        group_list_col.addLayout(glh)
+        sources_layout.addLayout(glh)
         self.group_list = QListWidget()
-        self.group_list.setMinimumWidth(150)
-        self.group_list.setMinimumHeight(140)
+        self.group_list.setMinimumHeight(60)
+        self.group_list.setMaximumHeight(120)
         self.group_list.currentRowChanged.connect(self._on_group_selected)
-        group_list_col.addWidget(self.group_list)
-        _panels_w = QWidget()
-        _panels_w.setLayout(group_list_col)
-        group_row.addWidget(_panels_w)
-
-        self.group_props_box = QGroupBox("Group Properties")
-        self.group_props_box.setMinimumWidth(250)
-        gp = QFormLayout(self.group_props_box)
-        gp.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        gp.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        self.gp_name = QLineEdit()
-        self.gp_name.editingFinished.connect(self._group_prop_changed)
-        gp.addRow("Name:", self.gp_name)
-        self.gp_position = QComboBox()
-        self.gp_position.addItems(["", "SB", "BB", "BTN", "CO", "MP", "EP"])
-        self.gp_position.currentIndexChanged.connect(lambda _i: self._group_prop_changed())
-        gp.addRow("Position:", self.gp_position)
-        self.gp_titlebg = self._group_color_btn("title_bgcolor")
-        gp.addRow("Title bg:", self.gp_titlebg)
-        self.gp_titlefg = self._group_color_btn("title_fgcolor")
-        gp.addRow("Title fg:", self.gp_titlefg)
-        self.gp_border = self._group_color_btn("bordercolor")
-        gp.addRow("Border:", self.gp_border)
-        self.gp_bg = self._group_color_btn("bgcolor")
-        gp.addRow("Panel bg:", self.gp_bg)
-        self.gp_opacity = QSlider(Qt.Orientation.Horizontal)
-        self.gp_opacity.setRange(0, 255)
-        self.gp_opacity.setValue(178)
-        self.gp_opacity.valueChanged.connect(lambda _v: self._group_prop_changed())
-        gp.addRow("Opacity:", self.gp_opacity)
-        group_row.addWidget(self.group_props_box)
-
-        # PT4-style Group Items list + Item Properties / Color Ranges tabs, placed
-        # in the SAME top row so the four property zones sit side-by-side (PT4).
-        self._loading_item = False
-        self._group_item_refs: list = []
-        items_col = QVBoxLayout()
-        items_col.setContentsMargins(0, 0, 0, 0)
-        ilabel = QLabel(_("Items"))
+        sources_layout.addWidget(self.group_list)
+        ilabel = QLabel(_("Available Stats"))
         ilabel.setProperty("class", "h2")
-        items_col.addWidget(ilabel)
-        self.group_items_list = QListWidget()
-        self.group_items_list.setMinimumWidth(150)
-        self.group_items_list.setMinimumHeight(140)
-        self.group_items_list.currentRowChanged.connect(self._on_group_item_selected)
-        items_col.addWidget(self.group_items_list)
+        sources_layout.addWidget(ilabel)
+        # Double-click or Enter adds a stat to the first free cell of the panel
+        # shown in Design; a drag drops it on the cell under the pointer.
+        self.stat_catalog_widget = StatCatalogWidget(self._stat_catalog())
+        self.stat_catalog_widget.setMinimumWidth(180)
+        self.stat_catalog_widget.setMinimumHeight(100)
+        self.stat_catalog_widget.setToolTip(_("Double-click a stat to add it to the panel shown in Design."))
+        self.stat_catalog_widget.stat_activated.connect(self._add_catalog_stat)
+        # The pane is narrow: the stat names get its width, and each
+        # description stays in the stat's tooltip.
+        self.stat_catalog_widget.tree.setColumnHidden(1, True)
+        sources_layout.addWidget(self.stat_catalog_widget, 1)
+        sources.setMinimumWidth(190)
+        stats_splitter.addWidget(sources)
 
-        self.item_props_tabs = QTabWidget()
-        self.item_props_tabs.setMinimumWidth(250)
-        self._item_color_btns: dict[str, QPushButton] = {}
-        # --- Item tab ---
-        item_tab = QWidget()
-        itf = QFormLayout(item_tab)
-        itf.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        itf.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        self.ip_text = QLineEdit()
-        self.ip_text.editingFinished.connect(self._item_prop_changed)
-        itf.addRow("Text:", self.ip_text)
-        self.ip_popup = QLineEdit()
-        self.ip_popup.editingFinished.connect(self._item_prop_changed)
-        itf.addRow("Popup:", self.ip_popup)
-        self.ip_colspan = QSpinBox()
-        self.ip_colspan.setRange(1, 12)
-        self.ip_colspan.valueChanged.connect(lambda _v: self._item_prop_changed())
-        itf.addRow("Span:", self.ip_colspan)
-        self.ip_align = QComboBox()
-        self.ip_align.addItems(["center", "left", "right"])
-        self.ip_align.currentIndexChanged.connect(lambda _i: self._item_prop_changed())
-        itf.addRow("Align:", self.ip_align)
-        self.ip_fg = self._item_color_btn("fg")
-        itf.addRow("Text col:", self.ip_fg)
-        self.ip_bg = self._item_color_btn("bg")
-        itf.addRow("Cell bg:", self.ip_bg)
-        self.item_props_tabs.addTab(item_tab, _("Item Properties"))
-        # --- Color Ranges tab ---
-        cr_tab = QWidget()
-        crf = QFormLayout(cr_tab)
-        crf.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        crf.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        self.ip_loth = QSpinBox()
-        self.ip_loth.setRange(0, 100)
-        self.ip_loth.valueChanged.connect(lambda _v: self._item_prop_changed())
-        crf.addRow("Lo th:", self.ip_loth)
-        self.ip_hith = QSpinBox()
-        self.ip_hith.setRange(0, 100)
-        self.ip_hith.valueChanged.connect(lambda _v: self._item_prop_changed())
-        crf.addRow("Hi th:", self.ip_hith)
-        self.ip_locolor = self._item_color_btn("lo")
-        crf.addRow("Lo col:", self.ip_locolor)
-        self.ip_midcolor = self._item_color_btn("mid")
-        crf.addRow("Mid col:", self.ip_midcolor)
-        self.ip_hicolor = self._item_color_btn("hi")
-        crf.addRow("Hi col:", self.ip_hicolor)
-        self.item_props_tabs.addTab(cr_tab, _("Color Ranges"))
-        _items_w = QWidget()
-        _items_w.setLayout(items_col)
-        group_row.addWidget(_items_w)
-        group_row.addWidget(self.item_props_tabs)
-        # Lists stay compact; the two property forms absorb the extra width.
-        group_row.setStretchFactor(0, 0)
-        group_row.setStretchFactor(1, 1)
-        group_row.setStretchFactor(2, 0)
-        group_row.setStretchFactor(3, 1)
-        group_row.setSizes([190, 330, 210, 360])
-        left_layout.addWidget(group_row)
-
+        # --- Work surface: the panel shown in Design, then the HUD as drawn ------
+        design_pane = QWidget()
+        design_layout = QVBoxLayout(design_pane)
+        design_layout.setContentsMargins(10, 10, 10, 6)
+        design_layout.setSpacing(6)
         # PT4-style design canvas: shows the SELECTED panel only (box-by-box).
         self.design_label = QLabel(_("Design"))
         self.design_label.setProperty("class", "h2")
-        left_layout.addWidget(self.design_label)
+        design_header = QHBoxLayout()
+        design_header.setContentsMargins(0, 0, 0, 0)
+        design_header.addWidget(self.design_label)
+        design_header.addStretch()
+        # The grid of the panel shown below, and the history of the profile (#775).
+        self.add_row_btn = QPushButton(_("+ Row"))
+        self.add_row_btn.setToolTip(_("Add an empty row at the bottom of the panel"))
+        self.add_row_btn.clicked.connect(lambda: self._canvas_grid_edit("insert_row", -1))
+        self.add_col_btn = QPushButton(_("+ Column"))
+        self.add_col_btn.setToolTip(_("Add an empty column on the right of the panel"))
+        self.add_col_btn.clicked.connect(lambda: self._canvas_grid_edit("insert_col", -1))
+        self.undo_btn = QPushButton(_("Undo"))
+        self.undo_btn.setToolTip(_("Undo the last change to this profile (Ctrl+Z)"))
+        self.undo_btn.clicked.connect(self.undo_edit)
+        self.redo_btn = QPushButton(_("Redo"))
+        self.redo_btn.setToolTip(_("Redo the change just undone (Ctrl+Shift+Z)"))
+        self.redo_btn.clicked.connect(self.redo_edit)
+        for button in (self.add_row_btn, self.add_col_btn, self.undo_btn, self.redo_btn):
+            button.setFixedHeight(26)
+            design_header.addWidget(button)
+        design_layout.addLayout(design_header)
+
+        # What to do with the panel: add an item, edit or remove the selected
+        # one, grow the grid. Adding is one menu, so the row stays narrow.
+        # A push button, so the theme draws it like Edit and Remove beside it.
+        self.add_item_btn = QPushButton(_("Add"))
+        self.add_item_btn.setToolTip(_("Add a stat, a text label, a separator line or a panel"))
+        self.add_item_btn.setFixedHeight(26)
+        self.add_item_btn.setMinimumWidth(72)
+        add_menu = QMenu(self.add_item_btn)
+        self.add_stat_action = add_menu.addAction(_("Statistic…"), self.add_stat)
+        self.add_label_action = add_menu.addAction(_("Text label…"), self.add_text_label)
+        self.add_label_action.setToolTip(_("Add a text label (column/row header or caption) to a panel"))
+        self.add_hline_action = add_menu.addAction(_("Separator line"), self.add_hline)
+        self.add_hline_action.setToolTip(_("Add a horizontal separator line (PT4 'Horz Line') to a panel"))
+        add_menu.addSeparator()
+        self.add_block_action = add_menu.addAction(_("Panel…"), self.add_block)
+        self.add_block_action.setToolTip(_("Add a new panel (block) to a multi-panel HUD"))
+        add_menu.setToolTipsVisible(True)
+        self.add_item_btn.setMenu(add_menu)
+        self.edit_stat_btn = QPushButton(_("Edit"))
+        self.edit_stat_btn.setFixedHeight(26)
+        self.edit_stat_btn.clicked.connect(self.edit_stat)
+
+        self.remove_stat_btn = QPushButton(_("Remove"))
+        self.remove_stat_btn.setFixedHeight(26)
+        self.remove_stat_btn.clicked.connect(self.remove_stat)
+        design_actions = QHBoxLayout()
+        design_actions.setContentsMargins(0, 0, 0, 0)
+        design_actions.addWidget(self.add_item_btn)
+        for button in (self.edit_stat_btn, self.remove_stat_btn):
+            design_actions.addWidget(button)
+        design_actions.addStretch()
+        design_layout.addLayout(design_actions)
+        self.design_hint = QLabel(
+            _(
+                "Drag an item to move it, onto another to swap them. Drop a stat from Available Stats "
+                "on an empty cell. Arrows select, Alt+arrows move, Delete removes; right-click a cell "
+                "for rows and columns."
+            )
+        )
+        self.design_hint.setWordWrap(True)
+        self.design_hint.setProperty("class", "caption")
+        design_layout.addWidget(self.design_hint)
         self.design_scroll = QScrollArea()
         self.design_scroll.setWidgetResizable(True)
-        self.design_scroll.setMinimumHeight(240)
+        self.design_scroll.setMinimumHeight(110)
         self.design_scroll.setStyleSheet("QScrollArea{border:1px solid #2c3e46;background:#1d282e;}")
         self._design_host = QWidget()
         self._design_host.setStyleSheet("background:#1d282e;")
@@ -385,122 +392,188 @@ class ModernHudPreferences(QDialog):
         self._design_layout.setContentsMargins(6, 6, 6, 6)
         self._design_layout.setSpacing(10)
         self.design_scroll.setWidget(self._design_host)
-        left_layout.addWidget(self.design_scroll, 2)
+        design_layout.addWidget(self.design_scroll, 1)
         self._design_canvases: list = []
 
-        # Statistics table: kept for selection state + add/edit/remove logic, but
-        # hidden in the PT4 layout (the Items list + design canvas replace it).
-        self.stat_table = QTableWidget(0, 7)
-        self.stat_table.setHorizontalHeaderLabels(["Type", "Row", "Col", "Item", "Span", "Click Action", "Popup"])
-        self.stat_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.stat_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.stat_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.stat_table.setAlternatingRowColors(True)
-        self.stat_table.hide()
-        left_layout.addWidget(self.stat_table)
-
-        # Statistics action buttons
-        stat_btn_frame = QFrame()
-        stat_btn_layout = QHBoxLayout(stat_btn_frame)
-        stat_btn_layout.setContentsMargins(0, 10, 0, 0)
-
-        self.add_stat_btn = QPushButton(_("Add Stat"))
-        self.add_stat_btn.setMinimumHeight(35)
-        self.add_stat_btn.clicked.connect(self.add_stat)
-
-        self.edit_stat_btn = QPushButton(_("Edit"))
-        self.edit_stat_btn.setMinimumHeight(35)
-        self.edit_stat_btn.clicked.connect(self.edit_stat)
-
-        self.remove_stat_btn = QPushButton(_("Remove"))
-        self.remove_stat_btn.setMinimumHeight(35)
-        self.remove_stat_btn.clicked.connect(self.remove_stat)
-
-        self.add_label_btn = QPushButton(_("Add Label"))
-        self.add_label_btn.setMinimumHeight(35)
-        self.add_label_btn.setToolTip(_("Add a text label (column/row header or caption) to a panel"))
-        self.add_label_btn.clicked.connect(self.add_text_label)
-
-        self.add_block_btn = QPushButton(_("Add Block"))
-        self.add_block_btn.setMinimumHeight(35)
-        self.add_block_btn.setToolTip(_("Add a new panel (block) to a multi-panel HUD"))
-        self.add_block_btn.clicked.connect(self.add_block)
-
-        self.block_props_btn = QPushButton(_("Block Props"))
-        self.block_props_btn.setMinimumHeight(35)
-        self.block_props_btn.setToolTip(_("Edit the selected panel's title/border colours, position and label"))
-        self.block_props_btn.clicked.connect(self.edit_block_properties)
-
-        self.add_hline_btn = QPushButton(_("Add Line"))
-        self.add_hline_btn.setMinimumHeight(35)
-        self.add_hline_btn.setToolTip(_("Add a horizontal separator line (PT4 'Horz Line') to a panel"))
-        self.add_hline_btn.clicked.connect(self.add_hline)
-
-        stat_btn_layout.addWidget(self.add_stat_btn)
-        stat_btn_layout.addWidget(self.edit_stat_btn)
-        stat_btn_layout.addWidget(self.remove_stat_btn)
-        stat_btn_layout.addWidget(self.add_label_btn)
-        stat_btn_layout.addWidget(self.add_hline_btn)
-        stat_btn_layout.addWidget(self.add_block_btn)
-        stat_btn_layout.addWidget(self.block_props_btn)
-        stat_btn_layout.addStretch()
-
-        left_layout.addWidget(stat_btn_frame)
-        # Wrap the editor in a scroll area: a vertical scrollbar appears when the
-        # content is taller than the window, and a horizontal one when the window
-        # is too narrow for the property zones. The minimum is the width at which
-        # the four property zones stay legible, not the 1000 px the layout wanted:
-        # that floor alone forced the whole dialog wider than a laptop screen, and
-        # the scroll area already covers the rest by scrolling.
-        left_panel.setMinimumWidth(560)
-        left_scroll = QScrollArea()
-        left_scroll.setWidgetResizable(True)
-        left_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        left_scroll.setWidget(left_panel)
-        stats_splitter.addWidget(left_scroll)
-
-        # Right panel: Visual preview
-        right_panel = QFrame()
-        right_panel.setFrameStyle(QFrame.Shape.StyledPanel)
-        right_layout = QVBoxLayout(right_panel)
-        right_layout.setContentsMargins(15, 15, 15, 15)
-        right_layout.setSpacing(10)
-
-        # Preview header
+        # The HUD as the table draws it, right under the panel being edited.
+        preview_pane = QWidget()
+        preview_layout = QVBoxLayout(preview_pane)
+        preview_layout.setContentsMargins(10, 6, 10, 10)
+        preview_layout.setSpacing(6)
         preview_label = QLabel(_("HUD Preview"))
         preview_label.setProperty("class", "h2")
-        right_layout.addWidget(preview_label)
-
-        # Preview widget, in a scroll area so a large HUD (many stats/columns)
-        # scrolls instead of overflowing and overlapping the preview box.
+        preview_layout.addWidget(preview_label)
+        # In a scroll area so a large HUD (many stats/columns) scrolls instead
+        # of overflowing the strip.
         self.preview = HudPreviewWidget()
-        self.preview.setMinimumSize(300, 280)
+        self.preview.content_floor = (160, 60)
+        self.preview.setMinimumSize(160, 60)
         preview_scroll = QScrollArea()
         preview_scroll.setWidgetResizable(True)
         preview_scroll.setFrameShape(QFrame.Shape.NoFrame)
         preview_scroll.setWidget(self.preview)
-        right_layout.addWidget(preview_scroll)
-
-        # Preview info
-        info_label = QLabel(
+        preview_layout.addWidget(preview_scroll, 1)
+        # What the preview is, on its title rather than in a caption that
+        # would take the strip's height.
+        preview_label.setToolTip(
             _(
                 "The preview uses the same compact label grid as the in-game HUD.\n"
                 "Spacing, font, colors and HUD cell values come from the selected profile.",
             ),
         )
-        info_label.setProperty("class", "caption")
-        info_label.setWordWrap(True)
-        right_layout.addWidget(info_label)
 
-        right_layout.addStretch()
-        stats_splitter.addWidget(right_panel)
+        workspace = QSplitter(Qt.Orientation.Vertical)
+        workspace.setChildrenCollapsible(False)
+        workspace.addWidget(design_pane)
+        workspace.addWidget(preview_pane)
+        workspace.setStretchFactor(0, 3)
+        workspace.setStretchFactor(1, 1)
+        workspace.setSizes([560, 220])
+        self.workspace_splitter = workspace
+        stats_splitter.addWidget(workspace)
 
-        # Give most of the width to the editor (the four property zones need room
-        # so they don't truncate); the preview is secondary. On resize the editor
-        # grows faster than the preview.
-        stats_splitter.setStretchFactor(0, 3)
+        # --- Inspector: the selected item, its panel, the profile's presentation
+        inspector_body = QWidget()
+        inspector_layout = QVBoxLayout(inspector_body)
+        inspector_layout.setContentsMargins(10, 10, 10, 10)
+        inspector_layout.setSpacing(10)
+        item_label = QLabel(_("Selection"))
+        item_label.setProperty("class", "h2")
+        inspector_layout.addWidget(item_label)
+        self.item_props_tabs = QTabWidget()
+        self._item_color_btns: dict[str, QPushButton] = {}
+        # --- Item tab ---
+        item_tab = QWidget()
+        itf = QFormLayout(item_tab)
+        itf.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        itf.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        self.item_props_form = itf
+        # A stat is picked from the catalogue, a label keeps its free text (B15).
+        self.ip_stat = StatChoiceCombo(self._stat_catalog())
+        self.ip_stat.activated.connect(lambda _i: self._item_prop_changed())
+        self.ip_stat.lineEdit().editingFinished.connect(self._item_prop_changed)
+        itf.addRow(_("Statistic:"), self.ip_stat)
+        self.ip_text = QLineEdit()
+        self.ip_text.editingFinished.connect(self._item_prop_changed)
+        itf.addRow(_("Text:"), self.ip_text)
+        self.ip_popup = PopupChoiceCombo()
+        self.ip_popup.setToolTip(_("The popup a click on the stat opens"))
+        self.ip_popup.currentIndexChanged.connect(lambda _i: self._item_prop_changed())
+        itf.addRow(_("Popup:"), self.ip_popup)
+        self.ip_colspan = QSpinBox()
+        self.ip_colspan.setRange(1, 12)
+        self.ip_colspan.valueChanged.connect(lambda _v: self._item_prop_changed())
+        itf.addRow(_("Span:"), self.ip_colspan)
+        self.ip_align = QComboBox()
+        self.ip_align.addItems(["center", "left", "right"])
+        self.ip_align.currentIndexChanged.connect(lambda _i: self._item_prop_changed())
+        itf.addRow(_("Align:"), self.ip_align)
+        self.ip_fg = self._item_color_btn("fg")
+        itf.addRow(_("Text col:"), self.ip_fg)
+        self.ip_bg = self._item_color_btn("bg")
+        itf.addRow(_("Cell bg:"), self.ip_bg)
+        self.item_props_tabs.addTab(item_tab, _("Item Properties"))
+        # --- Color Ranges tab ---
+        cr_tab = QWidget()
+        crf = QFormLayout(cr_tab)
+        crf.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        crf.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        self.ip_use_thresholds = QCheckBox(_("Use thresholds"))
+        self.ip_use_thresholds.toggled.connect(self._item_thresholds_toggled)
+        crf.addRow(self.ip_use_thresholds)
+        self.ip_loth = self._item_threshold_input()
+        crf.addRow(_("Lo th:"), self.ip_loth)
+        self.ip_hith = self._item_threshold_input()
+        crf.addRow(_("Hi th:"), self.ip_hith)
+        # The stat's thresholds when it was selected, and what the tab showed
+        # for them then: an edit writes back only what the user changed (B3).
+        self._item_thresholds_original: dict = {}
+        self._item_thresholds_at_load: dict = {}
+        self._item_thresholds_shown = (0.0, 0.0)
+        self.ip_locolor = self._item_color_btn("lo")
+        crf.addRow(_("Lo col:"), self.ip_locolor)
+        self.ip_midcolor = self._item_color_btn("mid")
+        crf.addRow(_("Mid col:"), self.ip_midcolor)
+        self.ip_hicolor = self._item_color_btn("hi")
+        crf.addRow(_("Hi col:"), self.ip_hicolor)
+        self.item_props_tabs.addTab(cr_tab, _("Color Ranges"))
+        # The inspector is narrow: a combo sized to its longest entry (some stat
+        # labels are long) would push the form past its right edge. An editable
+        # combo reports that width as its minimum whatever its size policy, so
+        # the minimum is set outright.
+        for combo in (self.ip_stat, self.ip_popup, self.ip_align):
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(8)
+            combo.setMinimumWidth(100)
+        inspector_layout.addWidget(self.item_props_tabs)
+        # A panel's own settings: shown only for a profile made of panels.
+        self.group_props_box = QGroupBox(_("Group Properties"))
+        gp = QFormLayout(self.group_props_box)
+        gp.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        gp.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        self.gp_name = QLineEdit()
+        self.gp_name.editingFinished.connect(self._group_prop_changed)
+        gp.addRow(_("Name:"), self.gp_name)
+        self.gp_position = QComboBox()
+        self.gp_position.addItems(["", "SB", "BB", "BTN", "CO", "MP", "EP"])
+        self.gp_position.currentIndexChanged.connect(lambda _i: self._group_prop_changed())
+        gp.addRow(_("Position:"), self.gp_position)
+        self.gp_titlebg = self._group_color_btn("title_bgcolor")
+        gp.addRow(_("Title bg:"), self.gp_titlebg)
+        self.gp_titlefg = self._group_color_btn("title_fgcolor")
+        gp.addRow(_("Title fg:"), self.gp_titlefg)
+        self.gp_border = self._group_color_btn("bordercolor")
+        gp.addRow(_("Border:"), self.gp_border)
+        self.gp_bg = self._group_color_btn("bgcolor")
+        gp.addRow(_("Panel bg:"), self.gp_bg)
+        self.gp_opacity = QSlider(Qt.Orientation.Horizontal)
+        self.gp_opacity.setRange(0, 255)
+        self.gp_opacity.setValue(178)
+        self.gp_opacity.valueChanged.connect(lambda _v: self._group_opacity_changed())
+        gp.addRow(_("Opacity:"), self.gp_opacity)
+        self.gp_fg = self._group_color_btn("fgcolor")
+        gp.addRow(_("Panel text:"), self.gp_fg)
+        self.gp_cell_width = QSpinBox()
+        self.gp_cell_width.setRange(0, 300)
+        self.gp_cell_width.setSpecialValueText(_("Automatic"))
+        self.gp_cell_width.setSuffix(_(" px"))
+        self.gp_cell_width.setToolTip(_("Minimum width of each statistic cell; Automatic keeps the legacy default"))
+        self.gp_cell_width.valueChanged.connect(self._group_cell_width_changed)
+        gp.addRow(_("Cell width:"), self.gp_cell_width)
+        inspector_layout.addWidget(self.group_props_box)
+        # Set once per profile: folded, with what it holds in its header.
+        self.presentation_section = CollapsibleSection(
+            _("Presentation"), expanded=False, tooltip=_("How this profile's cells are drawn")
+        )
+        presentation_layout = QVBoxLayout(self.presentation_section.body())
+        presentation_layout.setContentsMargins(0, 0, 0, 0)
+        presentation_layout.addWidget(self._create_presentation_box())
+        inspector_layout.addWidget(self.presentation_section)
+        inspector_layout.addStretch()
+        inspector = QScrollArea()
+        inspector.setWidgetResizable(True)
+        inspector.setFrameShape(QFrame.Shape.StyledPanel)
+        inspector.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        inspector.setWidget(inspector_body)
+        inspector.setMinimumWidth(270)
+        stats_splitter.addWidget(inspector)
+
+        # Ctrl+Z / Ctrl+Shift+Z for the profile; a text field keeps its own undo.
+        for sequence, slot in (
+            (QKeySequence(QKeySequence.StandardKey.Undo), self.undo_edit),
+            (QKeySequence(QKeySequence.StandardKey.Redo), self.redo_edit),
+            (QKeySequence("Ctrl+Shift+Z"), self.redo_edit),
+        ):
+            shortcut = QShortcut(sequence, stats_tab)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(slot)
+
+        # The canvas takes the extra width; the sources and the inspector keep
+        # theirs.
+        stats_splitter.setStretchFactor(0, 0)
         stats_splitter.setStretchFactor(1, 1)
-        stats_splitter.setSizes([1180, 420])
+        stats_splitter.setStretchFactor(2, 0)
+        stats_splitter.setSizes([280, 780, 340])
         stats_layout.addWidget(stats_splitter)
 
         # Add stats tab
@@ -555,86 +628,159 @@ class ModernHudPreferences(QDialog):
 
         popup_layout.addWidget(popup_select_frame)
 
-        # Popup content area
+        # The same three panes as the Statistics tab (#782): the stat catalogue
+        # on the left, the popup being edited and the popup as drawn in the
+        # middle, the selection's and the popup's properties on the right.
         popup_content_splitter = QSplitter(Qt.Orientation.Horizontal)
         popup_content_splitter.setHandleWidth(8)
+        popup_content_splitter.setChildrenCollapsible(False)
+        self.popup_splitter = popup_content_splitter
 
-        # Left panel: Statistics list
-        left_popup_panel = QFrame()
-        left_popup_panel.setFrameStyle(QFrame.Shape.StyledPanel)
-        # Same reasoning as the statistics editor: the scroll area added below
-        # covers a narrow window, so the floor only has to keep the statistics
-        # list and the item properties readable side by side.
-        left_popup_panel.setMinimumWidth(560)
-        left_popup_layout = QVBoxLayout(left_popup_panel)
-        left_popup_layout.setContentsMargins(12, 12, 12, 12)
-        left_popup_layout.setSpacing(8)
+        # --- Sources: the stat catalogue -------------------------------------------
+        popup_sources = QFrame()
+        popup_sources.setFrameStyle(QFrame.Shape.StyledPanel)
+        popup_sources_layout = QVBoxLayout(popup_sources)
+        popup_sources_layout.setContentsMargins(10, 10, 10, 10)
+        popup_sources_layout.setSpacing(8)
+        popup_catalog_label = QLabel(_("Available Stats"))
+        popup_catalog_label.setProperty("class", "h2")
+        popup_sources_layout.addWidget(popup_catalog_label)
+        self.popup_catalog_widget = StatCatalogWidget(self._stat_catalog())
+        self.popup_catalog_widget.setMinimumWidth(180)
+        self.popup_catalog_widget.setMinimumHeight(100)
+        self.popup_catalog_widget.tree.setColumnHidden(1, True)
+        self.popup_catalog_widget.setToolTip(_("Drag a stat into the popup, or double-click it to add it at the end."))
+        self.popup_catalog_widget.stat_activated.connect(self._append_catalog_stat_to_popup)
+        popup_sources_layout.addWidget(self.popup_catalog_widget, 1)
+        popup_sources.setMinimumWidth(190)
+        popup_content_splitter.addWidget(popup_sources)
 
-        popup_top_splitter = QSplitter(Qt.Orientation.Horizontal)
-        popup_top_splitter.setChildrenCollapsible(False)
-        popup_top_splitter.setMaximumHeight(270)
-        popup_top_splitter.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
-
-        # Statistics list
-        stats_group = QGroupBox("Statistics")
-        stats_layout = QVBoxLayout()
-        stats_layout.setSpacing(6)
-
-        # Stats buttons at the top
-        stats_btn_layout = QHBoxLayout()
-        stats_btn_layout.setContentsMargins(0, 8, 0, 0)
-        stats_btn_layout.setSpacing(10)
-
+        # --- Work surface: the popup's items, then the popup as drawn ----------------
+        popup_design_pane = QWidget()
+        popup_design_layout = QVBoxLayout(popup_design_pane)
+        popup_design_layout.setContentsMargins(10, 10, 10, 6)
+        popup_design_layout.setSpacing(6)
+        popup_design_header = QHBoxLayout()
+        popup_design_header.setContentsMargins(0, 0, 0, 0)
+        design_lbl = QLabel(_("Design"))
+        design_lbl.setProperty("class", "h2")
+        popup_design_header.addWidget(design_lbl)
+        popup_design_header.addStretch()
         self.add_popup_stat_btn = QPushButton(_("➕ Add"))
-        self.add_popup_stat_btn.setMinimumHeight(34)
+        self.add_popup_stat_btn.setFixedHeight(26)
         self.add_popup_stat_btn.clicked.connect(self.add_popup_stat)
 
         self.edit_popup_stat_btn = QPushButton(_("📝 Edit"))
-        self.edit_popup_stat_btn.setMinimumHeight(34)
+        self.edit_popup_stat_btn.setFixedHeight(26)
         self.edit_popup_stat_btn.clicked.connect(self.edit_popup_stat)
 
         self.remove_popup_stat_btn = QPushButton(_("➖ Remove"))
-        self.remove_popup_stat_btn.setMinimumHeight(34)
+        self.remove_popup_stat_btn.setFixedHeight(26)
         self.remove_popup_stat_btn.clicked.connect(self.remove_popup_stat)
-
-        self.move_up_btn = QPushButton(_("↑ Up"))
-        self.move_up_btn.setMinimumHeight(34)
-        self.move_up_btn.clicked.connect(self.move_stat_up)
-
-        self.move_down_btn = QPushButton(_("↓ Down"))
-        self.move_down_btn.setMinimumHeight(34)
-        self.move_down_btn.clicked.connect(self.move_stat_down)
-
-        # PT4-style design canvas: the popup's stats as a vertical chip stack,
-        # synced with the list below and the live preview.
-        design_lbl = QLabel(_("Design"))
-        design_lbl.setProperty("class", "h2")
-        stats_layout.addWidget(design_lbl)
-        self.popup_canvas = HudDesignCanvas()
-        self.popup_canvas.setMinimumHeight(380)
+        for button in (self.add_popup_stat_btn, self.edit_popup_stat_btn, self.remove_popup_stat_btn):
+            popup_design_header.addWidget(button)
+        popup_design_layout.addLayout(popup_design_header)
+        self.popup_design_hint = QLabel(
+            _(
+                "Drag an item to move it; drop a stat from Available Stats where it should go. "
+                "Arrows select, Alt+arrows move, Delete removes, double-click edits."
+            )
+        )
+        self.popup_design_hint.setWordWrap(True)
+        self.popup_design_hint.setProperty("class", "caption")
+        popup_design_layout.addWidget(self.popup_design_hint)
+        # PT4-style design canvas: a classic popup's stats as a list of chips, an
+        # imported BlockPopup as its grid. Drag, keyboard and catalogue drops edit
+        # it (#782).
+        self.popup_canvas = HudDesignCanvas(editable=True)
+        self.popup_canvas.grid_menu = False
+        self.popup_canvas.setMinimumHeight(80)
         self.popup_canvas.item_selected.connect(self._on_popup_canvas_selected)
-        self.popup_canvas.add_to_row.connect(lambda _r: self.add_popup_stat())
-        self.popup_canvas.remove_from_row.connect(self._popup_canvas_remove_row)
-        stats_layout.addWidget(self.popup_canvas, 2)
-
-        stats_btn_layout.addWidget(self.add_popup_stat_btn)
-        stats_btn_layout.addWidget(self.edit_popup_stat_btn)
-        stats_btn_layout.addWidget(self.remove_popup_stat_btn)
-        stats_btn_layout.addWidget(self.move_up_btn)
-        stats_btn_layout.addWidget(self.move_down_btn)
-        stats_btn_layout.addStretch()
-        stats_layout.addLayout(stats_btn_layout)
-
-        # Statistics list: kept for selection state + add/edit/remove/reorder
-        # logic, but hidden — the design canvas above (with submenu labels) is the
-        # visible surface, so the two no longer overlap.
+        self.popup_canvas.item_moved.connect(self._popup_canvas_moved)
+        self.popup_canvas.stat_dropped.connect(self._popup_canvas_stat_dropped)
+        self.popup_canvas.item_removed.connect(self._popup_canvas_removed)
+        self.popup_canvas.item_activated.connect(self._popup_canvas_activated)
+        self.popup_canvas.drop_refused.connect(self._show_status)
+        popup_design_layout.addWidget(self.popup_canvas, 1)
+        # The selection's index for Edit and Remove; never shown (the canvas is).
         self.popup_stats_list = QListWidget()
-        self.popup_stats_list.setAlternatingRowColors(True)
         self.popup_stats_list.hide()
-        stats_layout.addWidget(self.popup_stats_list)
-        stats_group.setLayout(stats_layout)
+        popup_design_layout.addWidget(self.popup_stats_list)
 
-        popup_info_group = QGroupBox("Popup Information")
+        popup_preview_pane = QWidget()
+        right_popup_layout = QVBoxLayout(popup_preview_pane)
+        right_popup_layout.setContentsMargins(10, 6, 10, 10)
+        right_popup_layout.setSpacing(6)
+        preview_header_layout = QHBoxLayout()
+        preview_label = QLabel(_("Popup Preview"))
+        preview_label.setProperty("class", "h3")
+        preview_header_layout.addWidget(preview_label)
+
+        preview_header_layout.addStretch()
+        self.zoom_popup_btn = QPushButton(_("🔍 Real Size"))
+        self.zoom_popup_btn.setToolTip(_("Open preview at 100% real size in a new window"))
+        self.zoom_popup_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.zoom_popup_btn.clicked.connect(self.open_popup_zoom_window)
+        preview_header_layout.addWidget(self.zoom_popup_btn)
+        right_popup_layout.addLayout(preview_header_layout)
+        self.popup_preview = PopupPreviewWidget()
+        self.popup_preview.setMinimumHeight(80)
+        # The preview shares the column with the canvas: its own 300x220 floor
+        # would set the dialog's minimum height.
+        self.popup_preview.scroll_area.setMinimumSize(160, 80)
+        self.popup_preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.popup_preview.double_clicked_callback = self.open_popup_zoom_window
+        right_popup_layout.addWidget(self.popup_preview, 1)
+
+        popup_workspace = QSplitter(Qt.Orientation.Vertical)
+        popup_workspace.setChildrenCollapsible(False)
+        popup_workspace.addWidget(popup_design_pane)
+        popup_workspace.addWidget(popup_preview_pane)
+        popup_workspace.setStretchFactor(0, 3)
+        popup_workspace.setStretchFactor(1, 2)
+        popup_workspace.setSizes([460, 320])
+        self.popup_workspace_splitter = popup_workspace
+        popup_content_splitter.addWidget(popup_workspace)
+
+        # --- Inspector: the selected item, then the popup itself ----------------------
+        popup_inspector_body = QWidget()
+        popup_inspector_layout = QVBoxLayout(popup_inspector_body)
+        popup_inspector_layout.setContentsMargins(10, 10, 10, 10)
+        popup_inspector_layout.setSpacing(10)
+        # PT4-style Item Properties for the selected popup item/cell.
+        self._popup_group: dict | None = None  # loaded BlockPopup group (editable cells)
+        self._popup_item_cell: dict[str, Any] | None = None  # the selected cell dict
+        self._popup_item_mode: str | None = None
+        self.pi_props_box = QGroupBox(_("Item Properties"))
+        pif = QFormLayout(self.pi_props_box)
+        pif.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        pif.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        pif.setVerticalSpacing(5)
+        pif.setContentsMargins(8, 8, 8, 8)
+        self.pi_text = QLineEdit()
+        self.pi_text.editingFinished.connect(self._popup_item_changed)
+        pif.addRow(_("Text / Stat:"), self.pi_text)
+        self.pi_submenu = QLineEdit()
+        self.pi_submenu.editingFinished.connect(self._popup_item_changed)
+        pif.addRow(_("Submenu:"), self.pi_submenu)
+        self.pi_category = QComboBox()
+        self.pi_category.addItems(
+            ["auto", "player_info", "preflop", "flop", "turn", "river", "steal", "aggression", "general"]
+        )
+        self.pi_category.currentTextChanged.connect(self._popup_item_changed)
+        pif.addRow(_("Section:"), self.pi_category)
+        self.pi_type = QLabel(_("—"))
+        pif.addRow(_("Type:"), self.pi_type)
+        self.pi_pos = QLabel(_("—"))
+        pif.addRow(_("Position:"), self.pi_pos)
+        self._popup_item_color_btns: dict[str, QPushButton] = {}
+        self.pi_fg = self._popup_item_color_btn("fg")
+        pif.addRow(_("Foreground:"), self.pi_fg)
+        self.pi_bg = self._popup_item_color_btn("bg")
+        pif.addRow(_("Background:"), self.pi_bg)
+        self.pi_props_box.setEnabled(False)
+        popup_inspector_layout.addWidget(self.pi_props_box)
+        popup_info_group = QGroupBox(_("Popup Information"))
         popup_info_layout = QGridLayout()
         popup_info_layout.setSpacing(6)
         popup_info_layout.setContentsMargins(8, 8, 8, 8)
@@ -666,7 +812,7 @@ class ModernHudPreferences(QDialog):
 
         popup_info_layout.addWidget(QLabel(_("Theme:")), 2, 0)
         self.popup_theme_combo = QComboBox()
-        self.popup_theme_combo.addItem("Default", "")
+        self.popup_theme_combo.addItem(_("Default"), "")
         for theme_name in sorted(AVAILABLE_THEMES):
             self.popup_theme_combo.addItem(theme_name, theme_name)
         self.popup_theme_combo.currentIndexChanged.connect(self.on_popup_theme_changed)
@@ -674,104 +820,27 @@ class ModernHudPreferences(QDialog):
 
         popup_info_layout.addWidget(QLabel(_("Icons:")), 3, 0)
         self.popup_icon_provider_combo = QComboBox()
-        self.popup_icon_provider_combo.addItem("Default", "")
+        self.popup_icon_provider_combo.addItem(_("Default"), "")
         for provider_name in sorted(AVAILABLE_PROVIDERS):
             self.popup_icon_provider_combo.addItem(provider_name, provider_name)
         self.popup_icon_provider_combo.currentIndexChanged.connect(self.on_popup_icon_provider_changed)
         popup_info_layout.addWidget(self.popup_icon_provider_combo, 3, 1)
 
         popup_info_group.setLayout(popup_info_layout)
-        popup_info_group.setMinimumWidth(300)
-        popup_top_splitter.addWidget(popup_info_group)
+        popup_inspector_layout.addWidget(popup_info_group)
+        popup_inspector_layout.addStretch()
+        popup_inspector = QScrollArea()
+        popup_inspector.setWidgetResizable(True)
+        popup_inspector.setFrameShape(QFrame.Shape.StyledPanel)
+        popup_inspector.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        popup_inspector.setWidget(popup_inspector_body)
+        popup_inspector.setMinimumWidth(270)
+        popup_content_splitter.addWidget(popup_inspector)
 
-        # PT4-style Item Properties for the selected popup item/cell.
-        self._popup_group = None  # loaded BlockPopup group (editable cells)
-        self._popup_item_cell: dict[str, Any] | None = None  # the selected cell dict
-        self._popup_item_mode: str | None = None
-        self.pi_props_box = QGroupBox("Item Properties")
-        self.pi_props_box.setMinimumWidth(360)
-        pif = QFormLayout(self.pi_props_box)
-        pif.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        pif.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-        pif.setVerticalSpacing(5)
-        pif.setContentsMargins(8, 8, 8, 8)
-        self.pi_text = QLineEdit()
-        self.pi_text.editingFinished.connect(self._popup_item_changed)
-        pif.addRow("Text / Stat:", self.pi_text)
-        self.pi_submenu = QLineEdit()
-        self.pi_submenu.editingFinished.connect(self._popup_item_changed)
-        pif.addRow("Submenu:", self.pi_submenu)
-        self.pi_category = QComboBox()
-        self.pi_category.addItems(
-            ["auto", "player_info", "preflop", "flop", "turn", "river", "steal", "aggression", "general"]
-        )
-        self.pi_category.currentTextChanged.connect(self._popup_item_changed)
-        pif.addRow("Section:", self.pi_category)
-        self.pi_type = QLabel(_("—"))
-        pif.addRow("Type:", self.pi_type)
-        self.pi_pos = QLabel(_("—"))
-        pif.addRow("Position:", self.pi_pos)
-        self._popup_item_color_btns: dict[str, QPushButton] = {}
-        self.pi_fg = self._popup_item_color_btn("fg")
-        pif.addRow("Foreground:", self.pi_fg)
-        self.pi_bg = self._popup_item_color_btn("bg")
-        pif.addRow("Background:", self.pi_bg)
-        self.pi_props_box.setEnabled(False)
-        popup_top_splitter.addWidget(self.pi_props_box)
-        popup_top_splitter.setStretchFactor(0, 1)
-        popup_top_splitter.setStretchFactor(1, 2)
-        popup_top_splitter.setSizes([360, 520])
-        left_popup_layout.addWidget(popup_top_splitter)
-        left_popup_layout.addWidget(stats_group, 1)
-
-        left_popup_scroll = QScrollArea()
-        left_popup_scroll.setWidgetResizable(True)
-        left_popup_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        left_popup_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        left_popup_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        left_popup_scroll.setWidget(left_popup_panel)
-        popup_content_splitter.addWidget(left_popup_scroll)
-
-        # Right panel: Popup preview
-        right_popup_panel = QFrame()
-        right_popup_panel.setFrameStyle(QFrame.Shape.StyledPanel)
-        right_popup_panel.setMinimumWidth(240)
-        right_popup_layout = QVBoxLayout(right_popup_panel)
-        right_popup_layout.setContentsMargins(12, 12, 12, 12)
-        right_popup_layout.setSpacing(8)
-
-        # Preview section
-        preview_header_layout = QHBoxLayout()
-        preview_label = QLabel(_("Popup Preview"))
-        preview_label.setProperty("class", "h3")
-        preview_header_layout.addWidget(preview_label)
-
-        preview_header_layout.addStretch()
-        self.zoom_popup_btn = QPushButton(_("🔍 Real Size"))
-        self.zoom_popup_btn.setToolTip(_("Open preview at 100% real size in a new window"))
-        self.zoom_popup_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.zoom_popup_btn.clicked.connect(self.open_popup_zoom_window)
-        preview_header_layout.addWidget(self.zoom_popup_btn)
-
-        right_popup_layout.addLayout(preview_header_layout)
-
-        self.popup_preview = PopupPreviewWidget()
-        self.popup_preview.setMinimumHeight(220)
-        self.popup_preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.popup_preview.double_clicked_callback = self.open_popup_zoom_window
-        right_popup_layout.addWidget(self.popup_preview, 1)
-
-        right_popup_scroll = QScrollArea()
-        right_popup_scroll.setWidgetResizable(True)
-        right_popup_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        right_popup_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        right_popup_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        right_popup_scroll.setWidget(right_popup_panel)
-        popup_content_splitter.addWidget(right_popup_scroll)
-        popup_content_splitter.setStretchFactor(0, 6)
+        popup_content_splitter.setStretchFactor(0, 0)
         popup_content_splitter.setStretchFactor(1, 1)
-        popup_content_splitter.setSizes([1280, 260])
-
+        popup_content_splitter.setStretchFactor(2, 0)
+        popup_content_splitter.setSizes([280, 780, 340])
         popup_layout.addWidget(popup_content_splitter)
 
         # Add popup tab
@@ -848,6 +917,13 @@ class ModernHudPreferences(QDialog):
         self.status_label.setProperty("class", "caption")
         bottom_layout.addWidget(self.status_label)
 
+        # Says that Save has something to write, and what (in the tooltip).
+        self.unsaved_label = QLabel()
+        self.unsaved_label.setProperty("class", "caption")
+        self.unsaved_label.setStyleSheet("font-weight: bold;")
+        self.unsaved_label.setVisible(False)
+        bottom_layout.addWidget(self.unsaved_label)
+
         bottom_layout.addStretch()
 
         # Dialog buttons
@@ -878,10 +954,12 @@ class ModernHudPreferences(QDialog):
         self.profiling_checkbox.setChecked(self.original_player_profiling)
         self.profile_in_name_checkbox.setChecked(self.original_profile_in_name)
         self.profile_min_hands_spin.setValue(self.original_profile_min_hands)
+        self.profiling_checkbox.toggled.connect(self._refresh_unsaved_indicator)
+        self.profile_in_name_checkbox.toggled.connect(self._refresh_unsaved_indicator)
+        self.profile_min_hands_spin.valueChanged.connect(self._refresh_unsaved_indicator)
 
-        # Track changes
-        self.original_profiles = self._deep_copy_profiles(self.hud_profiles)
-        self.original_popups = self._deep_copy_popups(self.popup_windows)
+        # Track changes: what Save would write, as it stands now.
+        self._saved_state = self._editor_state(keep=True)
 
         # Update status
         self.update_status()
@@ -894,17 +972,65 @@ class ModernHudPreferences(QDialog):
 
     def update_status(self) -> None:
         """Update status label with current profile info."""
-        if self.profile_combo.currentIndex() >= 0:
-            profile_name = self.profile_combo.currentText()
-            profile = self.hud_profiles.get(profile_name, {})
-            if isinstance(profile, dict):
-                stats = profile.get("stats", [])
-                rows = profile.get("rows", 5)
-                cols = profile.get("cols", 5)
-            else:
-                stats = profile
-                rows = cols = 5
-            self.status_label.setText(f"Profile: {profile_name} | Grid: {rows}×{cols} | Statistics: {len(stats)}")
+        if self.profile_combo.currentIndex() < 0:
+            return
+        profile_name = self.profile_combo.currentText()
+        profile = self.hud_profiles.get(profile_name, {})
+        count = len(profile_io.profile_stats(profile))
+        blocks = profile.get("blocks") if isinstance(profile, dict) else None
+        if blocks:
+            layout = _("Panels: {count}").format(count=len(blocks))
+        else:
+            rows, cols = profile_io.stat_set_size(profile)
+            layout = _("Grid: {rows}×{cols}").format(rows=rows, cols=cols)
+        self.status_label.setText(
+            _("Profile: {name} | {layout} | Statistics: {count}").format(name=profile_name, layout=layout, count=count)
+        )
+        self._refresh_unsaved_indicator()
+
+    def _general_settings(self) -> tuple[Any, ...]:
+        """The General Settings tab's values, in the order they are compared."""
+        widgets = (
+            getattr(self, "profiling_checkbox", None),
+            getattr(self, "profile_in_name_checkbox", None),
+            getattr(self, "profile_min_hands_spin", None),
+        )
+        return tuple(None if w is None else (w.isChecked() if isinstance(w, QCheckBox) else w.value()) for w in widgets)
+
+    def _editor_state(self, *, keep: bool) -> editor_state.EditorState:
+        """Everything Save writes; ``keep`` copies it to compare against later."""
+        enabled = getattr(self, "panel_rules_enabled", None)
+        return editor_state.EditorState.capture(
+            profiles=getattr(self, "hud_profiles", None),
+            popups=getattr(self, "popup_windows", None),
+            settings=self._general_settings(),
+            profile_rules=getattr(self, "profile_rules", ()),
+            panel_rules=getattr(self, "panel_rules", ()),
+            panel_rules_enabled=enabled.isChecked() if enabled is not None else False,
+            panel_fallback=getattr(self, "panel_rules_fallback", ""),
+            keep=keep,
+        )
+
+    def _unsaved_parts(self) -> list[str]:
+        """What changed since the editor opened or last saved."""
+        saved = getattr(self, "_saved_state", None)
+        if saved is None:
+            return []
+        return editor_state.differences(saved, self._editor_state(keep=False))
+
+    def _refresh_unsaved_indicator(self, *_args: Any) -> None:
+        """Show or hide the "unsaved changes" mark of the status bar."""
+        label = getattr(self, "unsaved_label", None)
+        if label is None or getattr(self, "_saved_state", None) is None:
+            return
+        parts = self._unsaved_parts()
+        label.setVisible(bool(parts))
+        label.setText(_("● Unsaved changes") if parts else "")
+        label.setToolTip(
+            _("Changed since the last save: {parts}").format(parts=editor_state.describe_differences(parts))
+            if parts
+            else ""
+        )
 
     def _deep_copy_profiles(self, profiles):
         """Create a deep copy of profiles for change detection."""
@@ -918,18 +1044,9 @@ class ModernHudPreferences(QDialog):
 
         return copy.deepcopy(popups)
 
-    def has_unsaved_changes(self):
-        """Check if there are unsaved changes."""
-        profiling_changed = (
-            self.profiling_checkbox.isChecked() != self.original_player_profiling
-            or self.profile_in_name_checkbox.isChecked() != self.original_profile_in_name
-            or self.profile_min_hands_spin.value() != self.original_profile_min_hands
-        )
-        return (
-            self.hud_profiles != self.original_profiles
-            or self.popup_windows != self.original_popups
-            or profiling_changed
-        )
+    def has_unsaved_changes(self) -> bool:
+        """Whether Save would write anything: profiles, popups, settings or rules (B8)."""
+        return bool(self._unsaved_parts())
 
     def _hud_preview_params(self) -> dict[str, str]:
         ui = getattr(self.config, "ui", None)
@@ -940,142 +1057,51 @@ class ModernHudPreferences(QDialog):
             "font_size": getattr(ui, "font_size", "8") or "8",
         }
 
+    def _settle_unsaved_changes(self) -> str:
+        """Ask what to do with unsaved changes before the editor closes.
+
+        ``"clean"`` (nothing to ask), ``"saved"`` (saved, and the dialog
+        accepted), ``"discard"``, or ``"stay"`` (Cancel, or a failed save).
+        """
+        if not self.has_unsaved_changes():
+            return "clean"
+        reply = QMessageBox.question(
+            self,
+            _("Unsaved Changes"),
+            _("You have unsaved changes. Do you want to save before closing?"),
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+        )
+        if reply == QMessageBox.Save:
+            return "saved" if self.save_changes() else "stay"
+        if reply == QMessageBox.Discard:
+            return "discard"
+        return "stay"
+
+    def reject(self) -> None:
+        """Cancel and Esc ask before losing edits, like closing the window (B7)."""
+        if self._settle_unsaved_changes() in ("clean", "discard"):
+            super().reject()
+
     def closeEvent(self, event) -> None:
         """Handle window close event."""
-        if self.has_unsaved_changes():
-            reply = QMessageBox.question(
-                self,
-                "Unsaved Changes",
-                "You have unsaved changes. Do you want to save before closing?",
-                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
-            )
-
-            if reply == QMessageBox.Save:
-                self.save_changes()
-                if self.result() == QDialog.DialogCode.Accepted:
-                    event.accept()
-                else:
-                    event.ignore()
-            elif reply == QMessageBox.Discard:
-                event.accept()
-            else:
-                event.ignore()
+        if self._settle_unsaved_changes() == "stay":
+            event.ignore()
         else:
             event.accept()
 
     @staticmethod
     def _stat_to_dict(stat, row: int, col: int, panel: str = "") -> dict:
         """Convert a Configuration.Stat into the editor's flat stat dict."""
-        d = {
-            "row": row,
-            "col": col,
-            "stat": getattr(stat, "stat_name", "unknown"),
-            "click": getattr(stat, "click", ""),
-            "popup": getattr(stat, "popup", ""),
-        }
-        if panel:
-            d["panel"] = panel
-        for attr in (
-            "stat_loth",
-            "stat_hith",
-            "stat_locolor",
-            "stat_hicolor",
-            "stat_midcolor",
-            "hudcolor",
-            "hudbgcolor",
-            "hudprefix",
-            "hudsuffix",
-            "display_label",
-            "tip",
-            # The declarative binding of an analytics-backed stat (#309). Empty
-            # for a column-backed stat, written back only when it is set.
-            "data_source",
-            "data_definition",
-            "data_format",
-            "data_min_sample",
-        ):
-            if hasattr(stat, attr):
-                d[attr] = getattr(stat, attr, "")
-        # PT4 cell layout (kept only when non-default to avoid noisy XML).
-        if getattr(stat, "colspan", 1) and int(getattr(stat, "colspan", 1)) != 1:
-            d["colspan"] = int(stat.colspan)
-        if getattr(stat, "align", "") and stat.align != "center":
-            d["align"] = stat.align
-        return d
+        return profile_io.stat_to_dict(stat, row, col, panel)
 
     def _profile_from_stat_set(self, stat_set) -> Any:
         """Convert a Configuration.Stat_sets object into the editor profile."""
-        blocks = getattr(stat_set, "blocks", None)
-        if blocks and len(blocks) > 1:
-            stats = []
-            block_meta = []
-            row_offset = 0
-            total_cols = 0
-            for blk in blocks:
-                bstats = []
-                for pos, stat in blk.stats.items():
-                    stats.append(self._stat_to_dict(stat, pos[0] + row_offset, pos[1], blk.label))
-                    bstats.append(self._stat_to_dict(stat, pos[0], pos[1], blk.label))
-                block_meta.append(
-                    {
-                        "label": blk.label,
-                        "id": getattr(blk, "id", ""),
-                        "scope": getattr(blk, "scope", "player"),
-                        "audience": getattr(blk, "audience", "everyone"),
-                        "position": getattr(blk, "position", ""),
-                        "rows": blk.rows,
-                        "cols": blk.cols,
-                        "bgcolor": getattr(blk, "bgcolor", ""),
-                        "fgcolor": getattr(blk, "fgcolor", ""),
-                        "title_bgcolor": getattr(blk, "title_bgcolor", ""),
-                        "title_fgcolor": getattr(blk, "title_fgcolor", ""),
-                        "bordercolor": getattr(blk, "bordercolor", ""),
-                        "cell_width": getattr(blk, "cell_width", 0),
-                        "x": getattr(blk, "x", 0),
-                        "y": getattr(blk, "y", 0),
-                        "stats": bstats,
-                        # PT4-style text-label items (column/row headers, captions).
-                        "texts": [dict(t) for t in getattr(blk, "texts", [])],
-                        # PT4 "Horz Line" separators.
-                        "hlines": [dict(h) for h in getattr(blk, "hlines", [])],
-                    }
-                )
-                row_offset += blk.rows
-                total_cols = max(total_cols, blk.cols)
-            return {
-                "rows": max(row_offset, 1),
-                "cols": max(total_cols, 1),
-                "xpad": getattr(stat_set, "xpad", 0),
-                "ypad": getattr(stat_set, "ypad", 0),
-                "multiblock": True,
-                # "all" = show every position panel stacked; "current" = only the
-                # panel matching the estimated live position. Editable in the UI.
-                "positional_mode": getattr(stat_set, "positional_mode", "current") or "current",
-                # "" (default), "true" or "false": whether the hero's own stat
-                # windows are drawn. Multi-block HUDs default to hidden.
-                "show_hero_hud": getattr(stat_set, "show_hero_hud", "") or "",
-                "blocks": block_meta,
-                "stats": stats,
-            }
-
-        stats = []
-        if hasattr(stat_set, "stats"):
-            for pos, stat in stat_set.stats.items():
-                stats.append(self._stat_to_dict(stat, pos[0], pos[1], ""))
-
-        if hasattr(stat_set, "rows") and hasattr(stat_set, "cols"):
-            return {
-                "rows": stat_set.rows,
-                "cols": stat_set.cols,
-                "xpad": getattr(stat_set, "xpad", 0),
-                "ypad": getattr(stat_set, "ypad", 0),
-                "stats": stats,
-            }
-        return stats
+        return profile_io.profile_from_stat_set(stat_set)
 
     def load_profiles(self) -> None:
         # Try to load HUD profiles from config (from HUD_config.xml)
         self.hud_profiles = None
+        self._histories: dict[int, tuple[dict, undo.History]] = {}
         # Prefer stat_sets: this is the canonical HUD_config.xml representation
         # and preserves PT4 multi-block <block> panels. Some callers also expose
         # flattened hud_profiles, but those lose the block metadata needed by the
@@ -1172,19 +1198,22 @@ class ModernHudPreferences(QDialog):
         )
         self._loading_popup = False
 
-        # Update stats list
+        self._fill_popup_stats_list(popup_data)
+
+        # Update the WYSIWYG chip canvas + preview.
+        self._rebuild_popup_canvas(popup_data)
+        self.update_popup_preview()
+
+    def _fill_popup_stats_list(self, popup_data) -> None:
+        """The hidden list of the popup's stats: its current row is the selection's index."""
         self.popup_stats_list.clear()
         for stat in popup_data.get("stats", []):
-            stat_text = stat["stat_name"]
+            stat_text = stat.get("stat_name", "")
             if stat.get("category"):
                 stat_text = f"[{translate_hud_category(stat['category'])}] {stat_text}"
             if stat.get("submenu"):
                 stat_text += f" → {stat['submenu']}"
             self.popup_stats_list.addItem(stat_text)
-
-        # Update the WYSIWYG chip canvas + preview.
-        self._rebuild_popup_canvas(popup_data)
-        self.update_popup_preview()
 
     def _rebuild_popup_canvas(self, popup_data) -> None:
         """Render the popup as a WYSIWYG chip canvas.
@@ -1212,16 +1241,19 @@ class ModernHudPreferences(QDialog):
         if popup_data.get("class") == "BlockPopup" and popup_data.get("source") and popup_data.get("group"):
             from fpdb_3_legacy.BlockPopup import load_block_popup
 
-            try:
-                group = load_block_popup(popup_data["source"], popup_data["group"])
-            except (KeyError, OSError, TypeError, ValueError):
-                log.warning(
-                    "Unable to load block popup %s/%s", popup_data["source"], popup_data["group"], exc_info=True
-                )
-                group = None
+            # An edited group stays in the popup's data until Save writes it to
+            # the sidecar (#782): Cancel drops it, the unsaved mark sees it.
+            # Popups naming the same sidecar group share it.
+            group = self._pending_block_group(popup_data)
+            if group is None:
+                try:
+                    group = load_block_popup(popup_data["source"], popup_data["group"])
+                except (KeyError, OSError, TypeError, ValueError):
+                    log.warning(
+                        "Unable to load block popup %s/%s", popup_data["source"], popup_data["group"], exc_info=True
+                    )
+                    group = None
             if group:
-                # Keep the loaded group + its source so Item Properties edits the
-                # real cells and can be saved back to the JSON sidecar.
                 self._popup_group = group
                 self._popup_group_source = popup_data["source"]
                 block = {
@@ -1236,6 +1268,7 @@ class ModernHudPreferences(QDialog):
                             "stat": c["text"],
                             "hudcolor": c.get("fg", ""),
                             "hudbgcolor": c.get("bg", ""),
+                            "_cell": c,
                         }
                         for c in group.get("cells", [])
                         if c["kind"] == "stat"
@@ -1248,6 +1281,7 @@ class ModernHudPreferences(QDialog):
                             "align": "center",
                             "fgcolor": c.get("fg", ""),
                             "bgcolor": c.get("bg", ""),
+                            "_cell": c,
                         }
                         for c in group.get("cells", [])
                         if c["kind"] == "text"
@@ -1256,7 +1290,9 @@ class ModernHudPreferences(QDialog):
                 # Keep the imported grid editor aligned with the Statistics tab:
                 # full chips plus per-row +/- controls, even for dense PT4 grids.
                 self.popup_canvas.compact = False
+                self.popup_canvas.list_mode = False
                 self.popup_canvas.set_block(0, block)
+                self._reselect_popup_entry()
                 return
 
         stats = popup_data.get("stats", [])
@@ -1276,22 +1312,21 @@ class ModernHudPreferences(QDialog):
             "hlines": [],
         }
         self.popup_canvas.compact = False
+        self.popup_canvas.list_mode = True
         self.popup_canvas.set_block(0, block)
+        self._reselect_popup_entry()
 
     def _on_popup_canvas_selected(self, payload) -> None:
         """A popup chip was clicked -> select the list row and, for a BlockPopup,
         load the cell into the Item Properties panel."""
         _bi, kind, ref = payload
-        if kind == "text" and "rowcol" in ref:
-            row, col = ref["rowcol"]
-        else:
-            row, col = ref.get("row"), ref.get("col")
+        row = ref["rowcol"][0] if kind == "text" and "rowcol" in ref else ref.get("row")
+        self._popup_selected = self._popup_entry(ref)
         if row is not None and 0 <= row < self.popup_stats_list.count():
             self.popup_stats_list.setCurrentRow(row)
-        # BlockPopup: edit the real grid cell at (row, col).
-        if self._popup_group is not None and row is not None and col is not None:
-            cell = next((c for c in self._popup_group.get("cells", []) if c["row"] == row and c["col"] == col), None)
-            self._load_popup_item(cell)
+        # BlockPopup: edit the real grid cell the chip stands for.
+        if self._popup_group is not None:
+            self._load_popup_item(ref.get("_cell") if isinstance(ref, dict) else None)
             return
         stat = ref.get("_popup_stat") if isinstance(ref, dict) else None
         if stat is not None:
@@ -1321,7 +1356,7 @@ class ModernHudPreferences(QDialog):
         self.pi_category.setCurrentText("auto")
         self.pi_category.setEnabled(False)
         self.pi_type.setText(_("Stat") if cell.get("kind") == "stat" else _("Text"))
-        self.pi_pos.setText(f"row {cell.get('row', 0)}, col {cell.get('col', 0)}")
+        self.pi_pos.setText(_("row {row}, col {col}").format(row=cell.get("row", 0), col=cell.get("col", 0)))
         self.pi_fg.setEnabled(True)
         self.pi_bg.setEnabled(True)
         self._style_color_btn(self.pi_fg, cell.get("fg", ""))
@@ -1340,7 +1375,7 @@ class ModernHudPreferences(QDialog):
         category = str(stat.get("category", "") or "auto")
         self.pi_category.setCurrentText(category if self.pi_category.findText(category) >= 0 else "auto")
         self.pi_type.setText(_("Stat"))
-        self.pi_pos.setText(f"row {row}, col 0" if row is not None else "row —, col 0")
+        self.pi_pos.setText(_("row {row}, col {col}").format(row="—" if row is None else row, col=0))
         self.pi_fg.setEnabled(False)
         self.pi_bg.setEnabled(False)
         self._style_color_btn(self.pi_fg, "")
@@ -1363,6 +1398,8 @@ class ModernHudPreferences(QDialog):
             self._after_popup_stat_edit()
         else:
             cell["text"] = self.pi_text.text()
+            if cell.get("kind") == "stat" and "stat" in cell:
+                cell["stat"] = cell["text"].strip()
             self._after_popup_item_edit()
 
     def _pick_popup_item_color(self, role: str) -> None:
@@ -1372,7 +1409,7 @@ class ModernHudPreferences(QDialog):
             return
         key = "fg" if role == "fg" else "bg"
         current = cell.get(key, "")
-        col = QColorDialog.getColor(QColor(current) if current else QColor("#ffffff"), self, "Pick colour")
+        col = QColorDialog.getColor(QColor(current) if current else QColor("#ffffff"), self, _("Pick colour"))
         if not col.isValid():
             return
         cell[key] = col.name()
@@ -1380,56 +1417,235 @@ class ModernHudPreferences(QDialog):
         self._after_popup_item_edit()
 
     def _after_popup_item_edit(self) -> None:
-        """Write the edited group back to its JSON sidecar and re-render the canvas
-        + preview (which both reload from that JSON)."""
+        """Keep the edited BlockPopup group with its popup and redraw the canvas and preview.
+
+        The sidecar is written by Save (:meth:`_write_block_popup_groups`), so an
+        edit can be cancelled like any other.
+        """
+        popup = self._current_popup()
+        if popup is not None and self._popup_group is not None:
+            # Every popup naming this sidecar group holds the same edited grid:
+            # Save writes it once, and no popup's edits overwrite another's.
+            key = (popup.get("source", ""), popup.get("group", ""))
+            for other in self.popup_windows.values():
+                if (other.get("source", ""), other.get("group", "")) == key:
+                    other["block_group"] = self._popup_group
+        self._rebuild_popup_canvas(popup or {})
+        self.update_popup_preview()
+
+    def _pending_block_group(self, popup_data: dict) -> dict | None:
+        """The edited, unsaved grid of the sidecar group ``popup_data`` names, if any."""
+        key = (popup_data.get("source", ""), popup_data.get("group", ""))
+        if popup_data.get("block_group") is not None:
+            return popup_data["block_group"]
+        for other in self.popup_windows.values():
+            if (other.get("source", ""), other.get("group", "")) == key and other.get("block_group") is not None:
+                return other["block_group"]
+        return None
+
+    def _write_block_popup_groups(self) -> None:
+        """Write each edited BlockPopup group into its JSON sidecar (on Save)."""
         import json
 
-        src = getattr(self, "_popup_group_source", "")
-        grp = self._popup_group
-        if src and grp:
-            try:
-                with open(src, encoding="utf-8") as fh:
-                    data = json.load(fh)
-                for i, g in enumerate(data.get("popup_groups", [])):
-                    if g.get("name") == grp.get("name"):
-                        data["popup_groups"][i] = grp
-                        break
-                with open(src, "w", encoding="utf-8") as fh:
-                    json.dump(data, fh, indent=2)
-            except Exception:
-                log.exception("popup item edit: failed to write %s", src)
-        name = self.popup_combo.currentText()
-        self._rebuild_popup_canvas(self.popup_windows.get(name, {}))
-        self.update_popup_preview()
+        written: set[tuple[str, str]] = set()
+        for popup in self.popup_windows.values():
+            group = popup.get("block_group")
+            source = popup.get("source", "")
+            key = (source, popup.get("group", ""))
+            if group is None or not source or key in written:
+                continue
+            written.add(key)
+            with open(source, encoding="utf-8") as fh:
+                data = json.load(fh)
+            groups = data.setdefault("popup_groups", [])
+            index = next((i for i, g in enumerate(groups) if g.get("name") == group.get("name")), None)
+            if index is None:
+                groups.append(group)
+            else:
+                groups[index] = group
+            with open(source, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, indent=2)
+        for popup in self.popup_windows.values():
+            popup.pop("block_group", None)
 
     def _after_popup_stat_edit(self) -> None:
-        name = self.popup_combo.currentText()
-        popup_data = self.popup_windows.get(name, {})
-        current_row = self.popup_stats_list.currentRow()
-        self.popup_stats_list.clear()
-        for stat in popup_data.get("stats", []):
-            stat_text = stat.get("stat_name", "")
-            if stat.get("category"):
-                stat_text = f"[{stat['category']}] {stat_text}"
-            if stat.get("submenu"):
-                stat_text += f" → {stat['submenu']}"
-            self.popup_stats_list.addItem(stat_text)
+        """Redraw the popup after an edit of its stats, keeping the selection."""
+        popup_data = self._current_popup() or {}
+        self._fill_popup_stats_list(popup_data)
         self._rebuild_popup_canvas(popup_data)
-        if 0 <= current_row < len(popup_data.get("stats", [])):
-            self.popup_stats_list.setCurrentRow(current_row)
-            self.popup_canvas.select_ref(popup_data["stats"][current_row])
-            self._load_popup_stat_item(popup_data["stats"][current_row], current_row)
         self.update_popup_preview()
 
-    def _popup_canvas_remove_row(self, row) -> None:
-        """- on a popup chip row: remove that stat."""
+    # --- Popup canvas edits (#782) -----------------------------------------------
+    def _current_popup(self) -> dict | None:
         if self.popup_combo.currentIndex() < 0:
+            return None
+        return self.popup_windows.get(self.popup_combo.currentText())
+
+    @staticmethod
+    def _popup_entry(ref: Any) -> dict | None:
+        """The popup stat, or BlockPopup cell, a canvas chip stands for."""
+        if not isinstance(ref, dict):
+            return None
+        return ref.get("_popup_stat") or ref.get("_cell")
+
+    def _reselect_popup_entry(self) -> None:
+        """Select again, after a redraw, the chip of the selected stat or cell.
+
+        A BlockPopup is read again from its sidecar on each redraw, so its cells
+        are new dicts: the selected one is found again by its place.
+        """
+        entry = getattr(self, "_popup_selected", None)
+        if entry is None:
             return
-        popup_name = self.popup_combo.currentText()
-        stats = self.popup_windows.get(popup_name, {}).get("stats", [])
-        if 0 <= row < len(stats):
-            stats.pop(row)
-            self.on_popup_selected(self.popup_combo.currentIndex())
+        chips = self.popup_canvas.chips
+        chip = next((c for c in chips if self._popup_entry(c.item_ref) is entry), None)
+        if chip is None and "kind" in entry:
+            place = (entry.get("kind"), entry.get("row"), entry.get("col"))
+            chip = next(
+                (
+                    c
+                    for c in chips
+                    if (cell := c.item_ref.get("_cell")) is not None
+                    and (cell.get("kind"), cell.get("row"), cell.get("col")) == place
+                ),
+                None,
+            )
+        if chip is None:
+            return
+        self.popup_canvas.select_ref(chip.item_ref)
+        self._on_popup_canvas_selected((0, chip.kind, chip.item_ref))
+
+    def _popup_canvas_moved(self, ref, row: int, col: int) -> None:
+        """A chip was dropped elsewhere on the popup canvas, or moved with Alt+arrow."""
+        popup = self._current_popup()
+        entry = self._popup_entry(ref)
+        if popup is None or entry is None:
+            return
+        if self._popup_group is not None:
+            self._move_block_popup_cell(ref, row, col)
+            return
+        # A classic popup is a list: the stat takes the place it was dropped on.
+        stats = popup.get("stats", [])
+        old = next((index for index, stat in enumerate(stats) if stat is entry), None)
+        if old is None:
+            return
+        new = max(0, min(row, len(stats) - 1))
+        if new != old:
+            stats.insert(new, stats.pop(old))
+        self._popup_selected = entry
+        self._after_popup_stat_edit()
+
+    def _move_block_popup_cell(self, ref: dict, row: int, col: int) -> None:
+        """Move a BlockPopup cell on its grid, as a Statistics panel's item moves."""
+        block = self.popup_canvas.container
+        group = self._popup_group
+        if group is None or layout_model.move(block, ref, row, col) == "refused":
+            self._show_status(_("No room there: the items would overlap."))
+            return
+        for kind, item in layout_model.items(block):
+            cell = item.get("_cell")
+            if cell is not None:
+                cell["row"], cell["col"] = layout_model.position(kind, item)
+        group["rows"] = max(int(group.get("rows", 1) or 1), int(block.get("rows", 1) or 1))
+        group["cols"] = max(int(group.get("cols", 1) or 1), int(block.get("cols", 1) or 1))
+        self._popup_selected = ref.get("_cell")
+        self._after_popup_item_edit()
+
+    def _popup_stat_name(self, key: str) -> str | None:
+        """The fpdb name of a catalogue stat a popup can show; None (said why) otherwise."""
+        entry = self._stat_catalog().get(key)
+        if entry is None:
+            return None
+        if entry.origin == "analytics":
+            # A popup names its stats: it has nowhere to keep an analytics
+            # stat's data_* binding.
+            self._show_status(_("Analytics stats go in HUD panels, not in popups."))
+            return None
+        return entry.name
+
+    def _popup_canvas_stat_dropped(self, key: str, row: int, col: int) -> None:
+        """A stat of Available Stats dropped on the popup: it goes in where it fell."""
+        if self._popup_group is not None:
+            self._add_block_popup_stat(key, (row, col))
+        else:
+            self._insert_popup_stat(key, row)
+
+    def _append_catalog_stat_to_popup(self, key: str) -> None:
+        """Double-click or Enter in Available Stats: at the end, or a grid's first free cell."""
+        popup = self._current_popup()
+        if popup is None:
+            return
+        if self._popup_group is not None:
+            self._add_block_popup_stat(key, None)
+        else:
+            self._insert_popup_stat(key, len(popup.get("stats", [])))
+
+    def _add_block_popup_stat(self, key: str, at: tuple[int, int] | None) -> None:
+        """Put a catalogue stat in a BlockPopup cell: the HUD shows its value there."""
+        name = self._popup_stat_name(key)
+        if name is not None:
+            self._add_block_popup_cell(name, at)
+
+    def _add_block_popup_cell(self, stat: str, at: tuple[int, int] | None) -> None:
+        group = self._popup_group
+        block = self.popup_canvas.container
+        if group is None:
+            return
+        row, col = at if at is not None else layout_model.first_free_cell(block)
+        if not layout_model.can_place(block, row, col):
+            self._show_status(_("Cell already used: drop the stat on an empty cell."))
+            return
+        cell = {"kind": "stat", "text": stat, "stat": stat, "row": row, "col": col, "fg": "", "bg": ""}
+        group.setdefault("cells", []).append(cell)
+        group["rows"] = max(int(group.get("rows", 1) or 1), row + 1)
+        group["cols"] = max(int(group.get("cols", 1) or 1), col + 1)
+        self._popup_selected = cell
+        self._after_popup_item_edit()
+
+    def _remove_block_popup_cell(self, cell: dict | None) -> None:
+        group = self._popup_group
+        if group is None or cell is None:
+            return
+        group["cells"] = [c for c in group.get("cells", []) if c is not cell]
+        self._popup_selected = None
+        self._after_popup_item_edit()
+
+    def _insert_popup_stat(self, key: str, index: int) -> None:
+        name = self._popup_stat_name(key)
+        popup = self._current_popup()
+        if name is None or popup is None:
+            return
+        stat = {"stat_name": name, "submenu": ""}
+        stats = popup.setdefault("stats", [])
+        stats.insert(max(0, min(index, len(stats))), stat)
+        self._popup_selected = stat
+        self._after_popup_stat_edit()
+
+    def _popup_canvas_removed(self, ref) -> None:
+        """Delete on the popup canvas: the selected stat goes."""
+        popup = self._current_popup()
+        entry = self._popup_entry(ref)
+        if popup is None or entry is None:
+            return
+        if self._popup_group is not None:
+            self._remove_block_popup_cell(entry)
+            return
+        stats = popup.get("stats", [])
+        popup["stats"] = [stat for stat in stats if stat is not entry]
+        self._popup_selected = None
+        self._after_popup_stat_edit()
+
+    def _popup_selected_index(self) -> int:
+        """Where the selected stat sits in the shown popup; -1 for none."""
+        popup = self._current_popup() or {}
+        entry = self._popup_selected
+        found = next((i for i, stat in enumerate(popup.get("stats", [])) if stat is entry), None)
+        return found if found is not None else self.popup_stats_list.currentRow()
+
+    def _popup_canvas_activated(self, ref) -> None:
+        """Double-click or Enter on a popup chip: edit it."""
+        self._popup_selected = self._popup_entry(ref)
+        self.edit_popup_stat()
 
     def on_popup_class_changed(self, new_class) -> None:
         """Handle popup class change (ignored while loading to avoid corrupting
@@ -1461,6 +1677,7 @@ class ModernHudPreferences(QDialog):
             self.update_popup_preview()
 
     def update_popup_preview(self) -> None:
+        self._refresh_unsaved_indicator()
         """Update the popup preview display."""
         if self.popup_combo.currentIndex() < 0:
             return
@@ -1479,6 +1696,7 @@ class ModernHudPreferences(QDialog):
             group,
             popup_data.get("theme", ""),
             popup_data.get("icon_provider", ""),
+            popup_data.get("block_group"),
         )
 
     def open_popup_zoom_window(self) -> None:
@@ -1500,6 +1718,7 @@ class ModernHudPreferences(QDialog):
             theme_name=popup_data.get("theme", ""),
             icon_provider_name=popup_data.get("icon_provider", ""),
             parent=self,
+            block_group=popup_data.get("block_group"),
         )
         dlg.exec()
 
@@ -1509,6 +1728,8 @@ class ModernHudPreferences(QDialog):
         profile = self.hud_profiles.get(name) if self.hud_profiles else None
         if isinstance(profile, dict):
             profile["positional_mode"] = self.positional_mode_combo.currentData() or "current"
+        self._refresh_unsaved_indicator()
+        self._record_history()
 
     def _on_show_hero_changed(self, checked: bool) -> None:
         """Store the hero-HUD visibility on the current profile."""
@@ -1516,15 +1737,217 @@ class ModernHudPreferences(QDialog):
         profile = self.hud_profiles.get(name) if self.hud_profiles else None
         if isinstance(profile, dict):
             profile["show_hero_hud"] = "true" if checked else "false"
+        self._refresh_unsaved_indicator()
+        self._record_history()
+
+    # --- Profile presentation (#764) ------------------------------------------
+    def _create_presentation_box(self) -> QGroupBox:
+        """The profile's presentation controls and its read-only HUD window.
+
+        One field per row: the box sits in the narrow inspector, under the
+        "Presentation" section that titles it.
+        """
+        box = QGroupBox()
+        self.presentation_box = box
+        grid = QGridLayout(box)
+        grid.setHorizontalSpacing(10)
+
+        self.presentation_mode_combo = QComboBox()
+        self.presentation_mode_combo.addItem(_("Standard"), presentation.MODE_STANDARD)
+        self.presentation_mode_combo.addItem(_("Rich text"), presentation.MODE_RICH)
+        self.presentation_mode_combo.setToolTip(
+            _("Rich text draws each value in bold with a smaller, dimmed prefix and suffix.")
+        )
+        self.presentation_mode_combo.currentIndexChanged.connect(self._on_presentation_mode_changed)
+        grid.addWidget(QLabel(_("Mode:")), 0, 0)
+        grid.addWidget(self.presentation_mode_combo, 0, 1)
+
+        self.font_size_label = QLabel(_("Font size:"))
+        self.font_size_spin = QSpinBox()
+        self.font_size_spin.setRange(0, presentation.FONT_SIZE_MAX)
+        self.font_size_spin.setSuffix(_(" pt"))
+        self.font_size_spin.setToolTip(
+            _("Point size of this profile's cells. The lowest value uses the HUD window's size.")
+        )
+        self.font_size_spin.valueChanged.connect(self._on_presentation_font_size_changed)
+        grid.addWidget(self.font_size_label, 1, 0)
+        grid.addWidget(self.font_size_spin, 1, 1)
+
+        # xpad / ypad: pixels the HUD adds to its default gaps (#770).
+        self.padding_labels: dict[str, QLabel] = {}
+        self.padding_spins: dict[str, QSpinBox] = {}
+        for offset, (attr, label, tip) in enumerate(
+            (
+                ("xpad", _("Column gap:"), _("Pixels added to the HUD's default gap between columns.")),
+                ("ypad", _("Row gap:"), _("Pixels added to the HUD's default gap between rows.")),
+            )
+        ):
+            spin = QSpinBox()
+            spin.setRange(0, presentation.PADDING_MAX)
+            spin.setPrefix("+")
+            spin.setSuffix(_(" px"))
+            spin.setToolTip(tip)
+            spin.valueChanged.connect(partial(self._on_presentation_padding_changed, attr))
+            caption = QLabel(label)
+            caption.setToolTip(tip)
+            grid.addWidget(caption, 2 + offset, 0)
+            grid.addWidget(spin, 2 + offset, 1)
+            self.padding_labels[attr] = caption
+            self.padding_spins[attr] = spin
+
+        self.hud_handler_label = QLabel()
+        self.hud_handler_label.setWordWrap(True)
+        self.hud_handler_label.setProperty("class", "caption")
+        grid.addWidget(self.hud_handler_label, 4, 0, 1, 2)
+
+        self.rich_text_support_label = QLabel()
+        self.rich_text_support_label.setWordWrap(True)
+        self.rich_text_support_label.setProperty("class", "caption")
+        self.rich_text_support_label.hide()
+        grid.addWidget(self.rich_text_support_label, 5, 0, 1, 2)
+
+        grid.setColumnStretch(1, 1)
+        self._loading_presentation = False
+        self._presentation_handlers: list[presentation.HandlerUse] = []
+        return box
+
+    def _profile_handlers(self, name: str) -> list[presentation.HandlerUse]:
+        return presentation.hud_handlers_for(getattr(self, "config", None), name)
+
+    def _profile_preview_params(self, name: str, profile: Any) -> dict[str, Any]:
+        """The preview's HUD parameters, with this profile's mode and font size."""
+        params: dict[str, Any] = dict(self._hud_preview_params())
+        size = presentation.font_size_of(profile)
+        if not size:
+            try:
+                fallback = int(params.get("font_size") or 8)
+            except (TypeError, ValueError):
+                fallback = 8
+            size = presentation.handler_font_size(self._profile_handlers(name), fallback)
+        params["font_size"] = size
+        params["rich_text"] = presentation.mode_of(profile) == presentation.MODE_RICH
+        return params
+
+    def _describe_handlers(self, uses: list[presentation.HandlerUse]) -> str:
+        if not uses:
+            return _(
+                "HUD window: no game is mapped to this profile (a profile rule may still pick it). "
+                "The window handler is set per game, not here."
+            )
+        handlers = "; ".join(f"{use.name} ({', '.join(use.games)})" for use in uses)
+        return _("HUD window: {handlers}. The window handler is set per game, not here.").format(handlers=handlers)
+
+    def _load_presentation_controls(self, name: str, profile: Any) -> None:
+        """Show ``profile``'s presentation settings without marking an edit."""
+        if getattr(self, "presentation_box", None) is None:
+            return
+        uses = self._profile_handlers(name)
+        self._presentation_handlers = uses
+        default_size = self._profile_preview_params(name, {})["font_size"]
+        self._loading_presentation = True
+        try:
+            mode = presentation.mode_of(profile)
+            self.presentation_mode_combo.setCurrentIndex(max(0, self.presentation_mode_combo.findData(mode)))
+            self.font_size_spin.setSpecialValueText(_("Default ({size} pt)").format(size=default_size))
+            size = presentation.font_size_of(profile)
+            # A size above the usual bound is still one the HUD draws: widen the
+            # range rather than show (and later save) a clamped value.
+            self.font_size_spin.setMaximum(max(presentation.FONT_SIZE_MAX, size))
+            self.font_size_spin.setValue(size)
+            for attr, spin in self.padding_spins.items():
+                pixels = presentation.padding_of(profile, attr)
+                spin.setMaximum(max(presentation.PADDING_MAX, pixels))
+                spin.setValue(pixels)
+        finally:
+            self._loading_presentation = False
+        self.hud_handler_label.setText(self._describe_handlers(uses))
+        self.presentation_box.setEnabled(isinstance(profile, dict))
+        self._apply_presentation_visibility(mode)
+        self._refresh_presentation_summary()
+
+    def _refresh_presentation_summary(self) -> None:
+        """Say in the folded section's header what the presentation is set to."""
+        section = getattr(self, "presentation_section", None)
+        if section is None:
+            return
+        parts = [self.presentation_mode_combo.currentText()]
+        if not self.font_size_spin.isHidden():
+            parts.append(self.font_size_spin.text())
+        section.set_summary(" · ".join(part for part in parts if part))
+
+    def _apply_presentation_visibility(self, mode: str) -> None:
+        """Hide what has no effect in ``mode``."""
+        fields = presentation.visible_fields(mode)
+        self.font_size_label.setVisible("font_size" in fields)
+        self.font_size_spin.setVisible("font_size" in fields)
+        for attr, spin in self.padding_spins.items():
+            self.padding_labels[attr].setVisible(attr in fields)
+            spin.setVisible(attr in fields)
+        plain = presentation.handlers_without_rich_text(self._presentation_handlers)
+        show_support = "rich_text_support" in fields and bool(plain)
+        if show_support:
+            self.rich_text_support_label.setText(
+                _("Only {rich} draws rich text: {handlers} will show this profile as standard text.").format(
+                    rich=presentation.RICH_TEXT_CLASS, handlers=", ".join(plain)
+                )
+            )
+        self.rich_text_support_label.setVisible(show_support)
+
+    def _edited_presentation_profile(self) -> tuple[str, dict[str, Any]] | None:
+        """The current profile, unless the controls are only being loaded."""
+        if getattr(self, "_loading_presentation", False):
+            return None
+        name = self.profile_combo.currentText()
+        profile = self.hud_profiles.get(name) if self.hud_profiles else None
+        return (name, profile) if isinstance(profile, dict) else None
+
+    def _on_presentation_mode_changed(self, _index: int) -> None:
+        """Store the mode alone: the other fields keep what they hold."""
+        edited = self._edited_presentation_profile()
+        if edited is None:
+            return
+        mode = self.presentation_mode_combo.currentData() or presentation.MODE_STANDARD
+        presentation.set_mode(edited[1], mode)
+        self._apply_presentation_visibility(mode)
+        self._redraw_presentation_preview(*edited)
+
+    def _on_presentation_font_size_changed(self, value: int) -> None:
+        """Store the font size alone."""
+        edited = self._edited_presentation_profile()
+        if edited is None:
+            return
+        presentation.set_font_size(edited[1], value)
+        self._redraw_presentation_preview(*edited)
+
+    def _on_presentation_padding_changed(self, attr: str, value: int) -> None:
+        """Store one of the two paddings alone."""
+        edited = self._edited_presentation_profile()
+        if edited is None:
+            return
+        presentation.set_padding(edited[1], attr, value)
+        self._redraw_presentation_preview(*edited)
+
+    def _redraw_presentation_preview(self, name: str, profile: dict[str, Any]) -> None:
+        """Redraw the preview after an edit and update the "unsaved changes" mark."""
+        self.preview.set_hud_params(
+            xpad=profile.get("xpad", 0),
+            ypad=profile.get("ypad", 0),
+            **self._profile_preview_params(name, profile),
+        )
+        self._refresh_presentation_summary()
+        self._refresh_unsaved_indicator()
+        self._record_history()
 
     def on_profile_selected(self, index) -> None:
         if index < 0 or index >= self.profile_combo.count():
-            self.stat_table.setRowCount(0)
+            self._selected_item = None
             self.preview.set_stats([])
             self.update_status()
             return
         name = self.profile_combo.currentText()
         profile = self.hud_profiles.get(name, {})
+        # The history starts from the profile as first shown, before any edit.
+        self._history(profile)
         self._refresh_panel_stat_blocks()
 
         # Reflect this profile's positional-panel mode in the combo (multi-block
@@ -1548,7 +1971,7 @@ class ModernHudPreferences(QDialog):
             elif raw in ("false", "no", "0", "off"):
                 show_hero = False
             else:
-                show_hero = not (isinstance(profile, dict) and profile.get("multiblock"))
+                show_hero = profile_io.hero_shown_by_default(profile)
             self.show_hero_checkbox.blockSignals(True)
             self.show_hero_checkbox.setChecked(show_hero)
             self.show_hero_checkbox.blockSignals(False)
@@ -1568,85 +1991,11 @@ class ModernHudPreferences(QDialog):
             xpad = profile.get("xpad", 0)
             ypad = profile.get("ypad", 0)
 
+        self._load_presentation_controls(name, profile)
+
         # Update grid size
-        self.preview.set_hud_params(xpad=xpad, ypad=ypad, **self._hud_preview_params())
+        self.preview.set_hud_params(xpad=xpad, ypad=ypad, **self._profile_preview_params(name, profile))
         self.preview.set_grid(rows, cols)
-
-        # Build the table rows: stats plus PT4-style text-label items (column/row
-        # headers, captions). For multi-panel profiles the texts live per block
-        # with local positions, so offset them to the same stacked grid as stats.
-        # self._row_items maps each table row -> (block_index|None, kind, ref dict)
-        # so add/edit/remove operate on the actual block item (block-aware), which
-        # is what gets saved for multi-panel profiles.
-        entries: list[tuple[Any, Any, Any, int | None, str, Any]] = []
-        blocks = profile.get("blocks") if isinstance(profile, dict) else None
-        if blocks:
-            row_offset = 0
-            for bi, blk in enumerate(blocks):
-                for s in blk.get("stats", []):
-                    entries.append((s.get("row", 0) + row_offset, s.get("col", 0), s, bi, "stat", s))
-                for t in blk.get("texts", []):
-                    disp = {
-                        "row": t["rowcol"][0] + row_offset,
-                        "col": t["rowcol"][1],
-                        "stat": f"🔤 {t['label']}" if t["label"] else "🔤 (label)",
-                        "is_text": True,
-                    }
-                    entries.append((t["rowcol"][0] + row_offset, t["rowcol"][1], disp, bi, "text", t))
-                for h in blk.get("hlines", []):
-                    disp = {
-                        "row": h["rowcol"][0] + row_offset,
-                        "col": h["rowcol"][1],
-                        "stat": "──── (line)",
-                        "is_text": True,
-                    }
-                    entries.append((h["rowcol"][0] + row_offset, h["rowcol"][1], disp, bi, "hline", h))
-                row_offset += blk.get("rows", 1)
-            entries.sort(key=lambda x: (x[0], x[1]))
-        else:
-            entries = [(s.get("row", 0), s.get("col", 0), s, None, "stat", s) for s in stats]
-        table_rows = [(gr, gc, disp) for gr, gc, disp, _bi, _k, _r in entries]
-        self._row_items = [(bi, kind, ref) for _gr, _gc, _d, bi, kind, ref in entries]
-
-        # Update table
-        row_items = getattr(self, "_row_items", [])
-        self.stat_table.setRowCount(len(table_rows))
-        for i, (_r, _c, stat) in enumerate(table_rows):
-            kind = row_items[i][1] if i < len(row_items) else "stat"
-            ref = row_items[i][2] if i < len(row_items) else stat
-
-            type_item = QTableWidgetItem({"text": "Label", "hline": "Line"}.get(kind, "Stat"))
-            type_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.stat_table.setItem(i, 0, type_item)
-
-            row_item = QTableWidgetItem(str(stat["row"]))
-            row_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.stat_table.setItem(i, 1, row_item)
-
-            col_item = QTableWidgetItem(str(stat["col"]))
-            col_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.stat_table.setItem(i, 2, col_item)
-
-            stat_item = QTableWidgetItem(stat["stat"])
-            if stat.get("is_text"):
-                stat_item.setToolTip(_("Text label (header / caption) — not a stat"))
-            self.stat_table.setItem(i, 3, stat_item)
-
-            span_item = QTableWidgetItem(str(int(ref.get("colspan", 1) or 1)))
-            span_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.stat_table.setItem(i, 4, span_item)
-
-            click_item = QTableWidgetItem(stat.get("click", ""))
-            self.stat_table.setItem(i, 5, click_item)
-
-            popup_item = QTableWidgetItem(stat.get("popup", ""))
-            self.stat_table.setItem(i, 6, popup_item)
-
-            if stat.get("stat_locolor") or stat.get("stat_hicolor"):
-                stat_item.setToolTip(
-                    f"Colors configured: Low={stat.get('stat_locolor', 'none')}, "
-                    f"High={stat.get('stat_hicolor', 'none')}",
-                )
 
         # Multi-panel profile -> render stacked, coloured, titled boxes; otherwise
         # the classic single grid. Never let a preview failure leave it blank:
@@ -1676,6 +2025,7 @@ class ModernHudPreferences(QDialog):
         except Exception:
             log.exception("HUD group list rebuild failed")
         self.update_status()
+        self._refresh_history_buttons()
 
     def _rebuild_design_canvas(self, profile) -> None:
         """Render the design canvas for the *currently selected* panel only.
@@ -1686,6 +2036,12 @@ class ModernHudPreferences(QDialog):
         """
         if not hasattr(self, "_design_layout"):
             return
+        # A keyboard edit redraws the canvas: the new one takes the focus back so
+        # the next arrow, Alt+arrow or Delete still reaches it.
+        focused = QApplication.focusWidget()
+        had_focus = focused is not None and any(
+            old is focused or old.isAncestorOf(focused) for old in getattr(self, "_design_canvases", [])
+        )
         # Clear previous canvas. Detach AND delete so an old canvas never lingers
         # as a stray top-level window (setParent(None) alone leaves it floating).
         self._design_canvases = []
@@ -1693,6 +2049,9 @@ class ModernHudPreferences(QDialog):
             item = self._design_layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                # Hidden first: the show a layout queues for a widget just added
+                # would otherwise pop the detached canvas up as its own window.
+                w.hide()
                 w.setParent(None)
                 w.deleteLater()
         blocks = profile.get("blocks") if isinstance(profile, dict) else None
@@ -1701,81 +2060,200 @@ class ModernHudPreferences(QDialog):
             block = blocks[bi]
             canvas_index = bi
         else:
-            block = {
-                "label": "",
-                "rows": profile.get("rows", 1) if isinstance(profile, dict) else 1,
-                "cols": profile.get("cols", 1) if isinstance(profile, dict) else 1,
-                "stats": profile.get("stats", []) if isinstance(profile, dict) else profile,
-                "texts": [],
-                "hlines": [],
-            }
+            # The profile itself: what the canvas shows is what an edit changes.
+            block = self._item_container(profile, None)
             canvas_index = 0
         # Keep the section header in sync with the selected panel.
         if hasattr(self, "design_label"):
             label = block.get("label", "")
-            self.design_label.setText(f"Design — {label}" if label else "Design")
-        canvas = HudDesignCanvas()
+            self.design_label.setText(_("Design — {label}").format(label=label) if label else _("Design"))
+        canvas = HudDesignCanvas(editable=True)
+        canvas.selected_ref = self._selected_item
         canvas.set_block(canvas_index, block)
         canvas.item_selected.connect(self._on_canvas_item_selected)
-        canvas.add_to_row.connect(lambda row, b=canvas_index: self._canvas_add_item(b, row))
-        canvas.remove_from_row.connect(lambda row, b=canvas_index: self._canvas_remove_item(b, row))
+        canvas.item_moved.connect(self._canvas_item_moved)
+        canvas.stat_dropped.connect(self._canvas_stat_dropped)
+        canvas.item_removed.connect(self._canvas_item_removed)
+        canvas.item_activated.connect(self._canvas_item_activated)
+        canvas.grid_edit.connect(self._canvas_grid_edit)
+        canvas.drop_refused.connect(self._show_status)
         self._design_layout.addWidget(canvas)
         self._design_canvases.append(canvas)
         self._design_layout.addStretch()
+        if had_focus:
+            # A widget added to a shown layout appears only later, and a hidden
+            # one cannot take the focus.
+            canvas.show()
+            canvas.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _refresh_profile(self, select: dict | None = None, *, record: bool = True) -> None:
+        """Redraw the current profile after an edit, keeping the selection (B11).
+
+        ``select`` makes another item the selection, typically the one just
+        added. The panel that holds the selected item is shown, and the item is
+        selected again by identity once the views are rebuilt.
+        """
+        if select is not None:
+            self._selected_item = select
+        _name, profile = self._current_profile()
+        where = editor_state.locate(profile, self._selected_item)
+        if where is not None and where[0] is not None:
+            self._current_block_index = where[0]
+        self.on_profile_selected(self.profile_combo.currentIndex())
+        if record:
+            self._record_history()
+        else:
+            self._refresh_history_buttons()
+
+    def _select_item(self, ref) -> None:
+        """Make ``ref`` the selection: the canvas marks it, Item Properties shows it."""
+        if ref is None or ref is self._selected_item:
+            return
+        _name, profile = self._current_profile()
+        where = editor_state.locate(profile, ref)
+        if where is None:
+            return
+        self._selected_item = ref
+        block_index, kind = where
+        if block_index is not None and block_index != self._current_block_index and hasattr(self, "group_list"):
+            # Showing another panel redraws the canvas, which marks the item.
+            self.group_list.setCurrentRow(block_index)
+            return
+        self._show_selected_item(kind, ref)
 
     def _on_canvas_item_selected(self, payload) -> None:
-        """A chip was clicked -> select the matching row in the stat table."""
+        """A chip was clicked -> it becomes the selection everywhere."""
         _bi, _kind, ref = payload
-        items = getattr(self, "_row_items", [])
-        for row, (_b, _k, r) in enumerate(items):
-            if r is ref:
-                self.stat_table.setCurrentCell(row, 0)
-                break
+        self._select_item(ref)
 
-    def _canvas_add_item(self, block_index, row) -> None:
-        """+ on a canvas row: add a stat into that block's row (next free col)."""
-        name, profile = self._current_profile()
+    # --- Design canvas edits (#775) ------------------------------------------
+    def _shown_container(self):
+        """The panel the Design canvas shows, as ``(profile, container)``."""
+        _name, profile = self._current_profile()
         if profile is None:
-            return
-        container = self._item_container(profile, block_index)
-        cols = max(1, int(container.get("cols", 4)))
-        used = {
-            c
-            for (r, c) in (
-                [(s.get("row", 0), s.get("col", 0)) for s in container.get("stats", [])]
-                + [tuple(t["rowcol"]) for t in container.get("texts", [])]
-                + [tuple(h["rowcol"]) for h in container.get("hlines", [])]
-            )
-            if r == row
-        }
-        col = next((c for c in range(cols) if c not in used), cols - 1)
-        dlg = AddStatDialog(max_rows=max(cols, row + 1), max_cols=cols, parent=self)
-        dlg.row_input.setCurrentText(str(row))
-        dlg.col_input.setCurrentText(str(col))
-        if dlg.exec():
-            stat = dlg.get_stat()
-            container.setdefault("stats", []).append(stat)
-            container["rows"] = max(int(container.get("rows", 1)), int(stat["row"]) + 1)
-            container["cols"] = max(int(container.get("cols", 1)), int(stat["col"]) + 1)
-            self.on_profile_selected(self.profile_combo.currentIndex())
+            return None, None
+        blocks = profile.get("blocks") if isinstance(profile, dict) else None
+        block_index = min(max(self._current_block_index, 0), len(blocks) - 1) if blocks else None
+        return profile, self._item_container(profile, block_index)
 
-    def _canvas_remove_item(self, block_index, row) -> None:
-        """− on a canvas row: remove the right-most item of that row."""
+    def _canvas_item_moved(self, ref, row: int, col: int) -> None:
+        """A chip was dropped on a cell, or moved with Alt+arrow."""
+        _profile, container = self._shown_container()
+        if container is None:
+            return
+        if layout_model.move(container, ref, row, col) == "refused":
+            self._show_status(_("No room there: the items would overlap."))
+            return
+        self._refresh_profile(select=ref)
+
+    def _canvas_stat_dropped(self, key: str, row: int, col: int) -> None:
+        """A stat of Available Stats was dropped on a cell."""
+        entry = self._stat_catalog().get(key)
+        _profile, container = self._shown_container()
+        if entry is None or container is None:
+            return
+        stat = entry.new_item(row, col)
+        if "default" in self._popup_names():
+            stat["popup"] = "default"
+        if not layout_model.add(container, "stat", stat, row, col):
+            self._show_status(_("Cell already used: drop the stat on an empty cell."))
+            return
+        self._refresh_profile(select=stat)
+
+    def _canvas_item_removed(self, ref) -> None:
+        """Delete on the canvas: the selected item goes."""
+        _profile, container = self._shown_container()
+        if container is None or not layout_model.remove(container, ref):
+            return
+        self._selected_item = None
+        self._refresh_profile()
+
+    def _canvas_item_activated(self, ref) -> None:
+        """Double-click or Enter on a chip: edit it."""
+        self._select_item(ref)
+        self.edit_stat()
+
+    def _canvas_grid_edit(self, operation: str, index: int) -> None:
+        """Insert or delete a row or column of the shown panel; -1 is past the last one."""
+        _profile, container = self._shown_container()
+        if container is None or operation not in ("insert_row", "insert_col", "delete_row", "delete_col"):
+            return
+        if index < 0:
+            index = int(container.get("rows" if operation == "insert_row" else "cols", 1) or 1)
+        if not getattr(layout_model, operation)(container, index):
+            self._show_status(_("Only an empty row or column can be deleted."))
+            return
+        self._refresh_profile()
+
+    def _show_status(self, text: str) -> None:
+        """A message in the status bar, until the next redraw."""
+        label = getattr(self, "status_label", None)
+        if label is not None and text:
+            label.setText(text)
+
+    # --- Undo and redo (#775) ------------------------------------------------
+    def _history(self, profile) -> undo.History | None:
+        """The history of a profile, started from how it is now.
+
+        Histories follow the profile dict, not its name: a rename keeps them,
+        and a profile deleted, reloaded or created again under the same name
+        starts afresh. Each entry holds its profile so its id is never reused.
+        """
+        if not isinstance(profile, dict):
+            return None
+        histories = self.__dict__.setdefault("_histories", {})
+        entry = histories.get(id(profile))
+        if entry is None or entry[0] is not profile:
+            entry = histories[id(profile)] = (profile, undo.History(profile))
+        return entry[1]
+
+    def _forget_history(self, profile) -> None:
+        self.__dict__.get("_histories", {}).pop(id(profile), None)
+
+    def _record_history(self) -> None:
+        """Note the current profile as a step to undo, if it changed."""
+        _name, profile = self._current_profile()
+        history = self._history(profile)
+        if history is not None:
+            history.record(profile)
+        self._refresh_history_buttons()
+
+    def _refresh_history_buttons(self) -> None:
+        _name, profile = self._current_profile()
+        history = self._history(profile)
+        for button, enabled in (
+            (getattr(self, "undo_btn", None), history is not None and history.can_undo),
+            (getattr(self, "redo_btn", None), history is not None and history.can_redo),
+        ):
+            if button is not None:
+                button.setEnabled(bool(enabled))
+
+    def _restore_profile(self, state) -> None:
+        """Put a state of the history back, keeping the profile dict itself."""
         name, profile = self._current_profile()
-        if profile is None:
+        path = editor_state.item_path(profile, self._selected_item)
+        profile.clear()
+        profile.update(state)
+        self._selected_item = editor_state.item_at(profile, path)
+        self._refresh_profile(record=False)
+
+    def undo_edit(self) -> None:
+        _name, profile = self._current_profile()
+        history = self._history(profile)
+        state = history.undo(profile) if history is not None else None
+        if state is None:
+            self._show_status(_("Nothing to undo."))
             return
-        container = self._item_container(profile, block_index)
-        candidates = []
-        for key in ("stats", "texts", "hlines"):
-            for it in container.get(key, []):
-                r, c = (it.get("row", 0), it.get("col", 0)) if key == "stats" else it["rowcol"]
-                if r == row:
-                    candidates.append((c, key, it))
-        if not candidates:
+        self._restore_profile(state)
+
+    def redo_edit(self) -> None:
+        _name, profile = self._current_profile()
+        history = self._history(profile)
+        state = history.redo(profile) if history is not None else None
+        if state is None:
+            self._show_status(_("Nothing to redo."))
             return
-        _c, key, victim = max(candidates, key=lambda x: x[0])
-        container[key].remove(victim)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        self._restore_profile(state)
 
     # --- PT4-style group (panel) list + Group Properties -----------------
     def _group_color_btn(self, attr: str) -> QPushButton:
@@ -1789,7 +2267,7 @@ class ModernHudPreferences(QDialog):
 
     @staticmethod
     def _style_color_btn(btn: QPushButton, colour: str) -> None:
-        btn.setText(colour or "(none)")
+        btn.setText(colour or _("(none)"))
         btn.setStyleSheet(f"background:{colour};" if colour else "")
 
     @staticmethod
@@ -1818,33 +2296,33 @@ class ModernHudPreferences(QDialog):
     def _populate_group_list(self, profile) -> None:
         self._loading_group = True
         self.group_list.clear()
-        blocks = profile.get("blocks") if isinstance(profile, dict) else None
-        if blocks:
-            for b in blocks:
-                self.group_list.addItem(b.get("label") or "(unnamed)")
-        else:
-            self.group_list.addItem("(single grid)")
+        self.group_list.addItems(editor_state.panel_labels(profile))
         count = self.group_list.count()
         bi = self._current_block_index if 0 <= self._current_block_index < count else 0
         self.group_list.setCurrentRow(bi)
         self._loading_group = False
         self._on_group_selected(bi)
 
+    def _show_group_props(self, shown: bool) -> None:
+        """Group Properties holds a panel's settings: none for a single grid (#780)."""
+        self.group_props_box.setEnabled(shown)
+        self.group_props_box.setVisible(shown)
+
     def _on_group_selected(self, row) -> None:
         if row is None or row < 0:
-            self.group_props_box.setEnabled(False)
+            self._show_group_props(False)
             return
         self._current_block_index = row
         _name, profile = self._current_profile()
         blocks = profile.get("blocks") if isinstance(profile, dict) else None
         if blocks and row < len(blocks):
-            self.group_props_box.setEnabled(True)
+            self._show_group_props(True)
             self._load_group_props(blocks[row])
-            self._populate_group_items(blocks[row])
+            self._sync_item_selection(blocks[row])
         else:
-            self.group_props_box.setEnabled(False)
+            self._show_group_props(False)
             flat = {"stats": profile.get("stats", []) if isinstance(profile, dict) else [], "texts": [], "hlines": []}
-            self._populate_group_items(flat)
+            self._sync_item_selection(flat)
         # Show the selected panel's grid on the design canvas + preview (box-by-box).
         if profile is not None:
             try:
@@ -1862,6 +2340,8 @@ class ModernHudPreferences(QDialog):
             self._style_color_btn(btn, block.get(attr, ""))
         op = self._opacity_of(block.get("bgcolor", ""))
         self.gp_opacity.setValue(op if op is not None else 178)
+        if getattr(self, "gp_cell_width", None) is not None:
+            self.gp_cell_width.setValue(int(block.get("cell_width", 0) or 0))
         self._loading_group = False
 
     def _selected_block(self):
@@ -1878,7 +2358,7 @@ class ModernHudPreferences(QDialog):
         if block is None:
             return
         initial = QColor(*self._rgb_of(block.get(attr, "")))
-        col = QColorDialog.getColor(initial, self, "Pick colour")
+        col = QColorDialog.getColor(initial, self, _("Pick colour"))
         if not col.isValid():
             return
         if attr == "bgcolor":
@@ -1897,6 +2377,25 @@ class ModernHudPreferences(QDialog):
             return
         block["label"] = self.gp_name.text()
         block["position"] = self.gp_position.currentText()
+        self._refresh_after_group_edit()
+
+    def _group_cell_width_changed(self, value: int) -> None:
+        """The panel's minimum cell width; 0 is the HUD's own default."""
+        if self._loading_group:
+            return
+        _bi, block = self._selected_block()
+        if block is None or int(block.get("cell_width", 0) or 0) == value:
+            return
+        block["cell_width"] = value
+        self._refresh_after_group_edit()
+
+    def _group_opacity_changed(self) -> None:
+        """The opacity slider: the alpha of the panel background, and only that."""
+        if self._loading_group:
+            return
+        _bi, block = self._selected_block()
+        if block is None:
+            return
         r, g, b = self._rgb_of(block.get("bgcolor", ""))
         block["bgcolor"] = f"rgba({r}, {g}, {b}, {self.gp_opacity.value()})"
         self._refresh_after_group_edit()
@@ -1906,13 +2405,19 @@ class ModernHudPreferences(QDialog):
         without rebuilding the table or resetting the group selection."""
         _name, profile = self._current_profile()
         item = self.group_list.currentItem()
-        if item is not None:
-            item.setText(self.gp_name.text() or "(unnamed)")
+        labels = editor_state.panel_labels(profile)
+        row = self.group_list.currentRow()
+        if item is not None and 0 <= row < len(labels):
+            # From the profile, not the name field: a flat profile has no
+            # panel name, and its entry stays "(single grid)" (B12).
+            item.setText(labels[row])
         try:
             self._rebuild_design_canvas(profile)
         except Exception:
             log.exception("design canvas refresh failed")
         self._preview_selected_block()
+        self.update_status()
+        self._record_history()
 
     def _preview_selected_block(self) -> None:
         """Show only the selected panel in the HUD preview (matches the canvas)."""
@@ -1942,11 +2447,11 @@ class ModernHudPreferences(QDialog):
         if not blocks or not (0 <= bi < len(blocks)):
             return
         if len(blocks) <= 1:
-            QMessageBox.information(self, "Delete Panel", "A profile needs at least one panel.")
+            QMessageBox.information(self, _("Delete Panel"), _("A profile needs at least one panel."))
             return
         del blocks[bi]
         self._current_block_index = max(0, bi - 1)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        self._refresh_profile()
 
     # --- PT4-style Group Items list + Item Properties --------------------
     def _item_color_btn(self, role: str) -> QPushButton:
@@ -1979,51 +2484,87 @@ class ModernHudPreferences(QDialog):
             return {"bg": "color"}.get(role)
         return None
 
-    def _populate_group_items(self, block) -> None:
-        if not hasattr(self, "group_items_list"):
+    def _item_threshold_input(self) -> QDoubleSpinBox:
+        spin = QDoubleSpinBox()
+        spin.setDecimals(stat_edit.DECIMALS)
+        spin.setRange(stat_edit.MINIMUM, stat_edit.MAXIMUM)
+        spin.valueChanged.connect(lambda _v: self._item_prop_changed())
+        return spin
+
+    def _item_threshold_values(self) -> dict:
+        """``stat_loth`` / ``stat_hith`` as the Color Ranges tab now reads them."""
+        return stat_edit.threshold_values(
+            self._item_thresholds_original,
+            self.ip_use_thresholds.isChecked(),
+            self._item_thresholds_shown,
+            (self.ip_loth.value(), self.ip_hith.value()),
+        )
+
+    def _enable_item_thresholds(self, is_stat: bool) -> None:
+        on = is_stat and self.ip_use_thresholds.isChecked()
+        self.ip_use_thresholds.setEnabled(is_stat)
+        for w in (self.ip_loth, self.ip_hith, self.ip_locolor, self.ip_midcolor, self.ip_hicolor):
+            w.setEnabled(on)
+
+    def _item_thresholds_toggled(self, checked: bool) -> None:
+        self._enable_item_thresholds(True)
+        if self._loading_item:
             return
-        self._loading_item = True
-        self.group_items_list.clear()
-        self._group_item_refs = []
-        rows = []
-        for s in (block or {}).get("stats", []):
-            rows.append((s.get("row", 0), s.get("col", 0), "stat", s, f"Stat: {s.get('stat', '')}"))
-        for t in (block or {}).get("texts", []):
-            rows.append((t["rowcol"][0], t["rowcol"][1], "text", t, f"Text: {t.get('label', '') or '(label)'}"))
-        for h in (block or {}).get("hlines", []):
-            rows.append((h["rowcol"][0], h["rowcol"][1], "hline", h, "Horz Line"))
-        rows.sort(key=lambda x: (x[0], x[1]))
-        for _r, _c, kind, ref, label in rows:
-            self.group_items_list.addItem(label)
-            self._group_item_refs.append((kind, ref))
-        self._loading_item = False
-        if self._group_item_refs:
-            self.group_items_list.setCurrentRow(0)
-        else:
-            self._clear_item_props()
+        kind, ref = self._current_item()
+        if kind == "stat" and checked:
+            # A colour range needs its two colours: give a stat that has none
+            # the usual red and green, as the Edit Stat dialog does.
+            for role, key, colour in (
+                ("lo", "stat_locolor", stat_edit.DEFAULT_LOW_COLOR),
+                ("hi", "stat_hicolor", stat_edit.DEFAULT_HIGH_COLOR),
+            ):
+                if not ref.get(key):
+                    ref[key] = colour
+                    self._style_color_btn(self._item_color_btns[role], colour)
+        self._item_prop_changed()
+
+    def _sync_item_selection(self, block) -> None:
+        """Keep the selection when the shown panel holds it, else select its first item."""
+        items = sorted(
+            layout_model.items(block or {}),
+            key=lambda found: layout_model.position(found[0], found[1]),
+        )
+        keep = next(((kind, ref) for kind, ref in items if ref is self._selected_item), None)
+        if keep is None and items:
+            keep = items[0]
+        if keep is None:
+            self._selected_item = None
+            if self._has_item_props():
+                self._clear_item_props()
+            return
+        self._selected_item = keep[1]
+        self._show_selected_item(*keep)
 
     def _current_item(self):
-        row = self.group_items_list.currentRow()
-        if 0 <= row < len(self._group_item_refs):
-            return self._group_item_refs[row]
-        return None, None
+        """``(kind, ref)`` of the selected item; ``(None, None)`` when there is none."""
+        _name, profile = self._current_profile()
+        where = editor_state.locate(profile, self._selected_item)
+        if where is None:
+            return None, None
+        return where[1], self._selected_item
 
-    def _on_group_item_selected(self, row) -> None:
-        if row is None or not (0 <= row < len(self._group_item_refs)):
-            return
-        kind, ref = self._group_item_refs[row]
-        self._load_item_props(kind, ref)
+    def _has_item_props(self) -> bool:
+        """False for a dialog built without the Item Properties form (headless tests)."""
+        return getattr(self, "ip_text", None) is not None
+
+    def _show_selected_item(self, kind: str, ref: dict) -> None:
+        """Show the selected item in Item Properties and mark it on the canvas."""
+        if self._has_item_props():
+            self._load_item_props(kind, ref)
         for cv in getattr(self, "_design_canvases", []):
             cv.select_ref(ref)
-        for trow, (_b, _k, r) in enumerate(getattr(self, "_row_items", [])):
-            if r is ref:
-                self.stat_table.setCurrentCell(trow, 0)
-                break
 
     def _clear_item_props(self) -> None:
         self._loading_item = True
         self.ip_text.clear()
         self.ip_popup.clear()
+        if getattr(self, "ip_stat", None) is not None:
+            self.ip_stat.setCurrentText("")
         for btn in getattr(self, "_item_color_btns", {}).values():
             self._style_color_btn(btn, "")
         self._loading_item = False
@@ -2032,31 +2573,38 @@ class ModernHudPreferences(QDialog):
         self._loading_item = True
         for w in (self.ip_text, self.ip_popup, self.ip_align, self.ip_colspan, self.ip_fg, self.ip_bg):
             w.setEnabled(True)
+        self._show_stat_or_text_row(kind == "stat")
         # Keep the Color Ranges tab itself clickable; only its controls are
         # stat-specific (disabled for text/line items, which have no thresholds).
         is_stat = kind == "stat"
         self.item_props_tabs.setTabEnabled(1, True)
-        for w in (self.ip_loth, self.ip_hith, self.ip_locolor, self.ip_midcolor, self.ip_hicolor):
-            w.setEnabled(is_stat)
         if not is_stat:
+            self.ip_use_thresholds.setChecked(False)
             for v in (self.ip_loth, self.ip_hith):
                 v.setValue(0)
             for b in (self.ip_locolor, self.ip_midcolor, self.ip_hicolor):
                 self._style_color_btn(b, "")
         if kind == "stat":
+            if getattr(self, "ip_stat", None) is not None:
+                self.ip_stat.show_item(ref)
             self.ip_text.setText(ref.get("stat", ""))
-            self.ip_popup.setText(ref.get("popup", ""))
+            self._show_popup(ref.get("popup", ""))
             self.ip_colspan.setValue(int(ref.get("colspan", 1) or 1))
             self._set_combo(self.ip_align, ref.get("align", "center"))
             self._style_color_btn(self.ip_fg, ref.get("hudcolor", ""))
             self._style_color_btn(self.ip_bg, ref.get("hudbgcolor", ""))
-            self.ip_loth.setValue(int(float(ref.get("stat_loth") or 0)))
-            self.ip_hith.setValue(int(float(ref.get("stat_hith") or 0)))
+            self.ip_use_thresholds.setChecked(stat_edit.has_thresholds(ref))
+            self.ip_loth.setValue(stat_edit.shown_value(ref.get("stat_loth"), stat_edit.DEFAULT_LOW))
+            self.ip_hith.setValue(stat_edit.shown_value(ref.get("stat_hith"), stat_edit.DEFAULT_HIGH))
+            self._item_thresholds_original = {key: ref.get(key, "") for key in stat_edit.THRESHOLD_KEYS}
+            self._item_thresholds_shown = (self.ip_loth.value(), self.ip_hith.value())
+            self._item_thresholds_at_load = self._item_threshold_values()
             self._style_color_btn(self.ip_locolor, ref.get("stat_locolor", ""))
             self._style_color_btn(self.ip_midcolor, ref.get("stat_midcolor", ""))
             self._style_color_btn(self.ip_hicolor, ref.get("stat_hicolor", ""))
         elif kind == "text":
             self.ip_text.setText(ref.get("label", ""))
+            self._show_popup("")
             self.ip_popup.setEnabled(False)
             self.ip_colspan.setValue(int(ref.get("colspan", 1) or 1))
             self._set_combo(self.ip_align, ref.get("align", "center"))
@@ -2065,11 +2613,13 @@ class ModernHudPreferences(QDialog):
         else:  # hline
             self.ip_text.setText(_("Horz Line"))
             self.ip_text.setEnabled(False)
+            self._show_popup("")
             self.ip_popup.setEnabled(False)
             self.ip_align.setEnabled(False)
             self.ip_colspan.setValue(max(1, int(ref.get("colspan", 0) or 1)))
             self._style_color_btn(self.ip_fg, "")
             self._style_color_btn(self.ip_bg, ref.get("color", ""))
+        self._enable_item_thresholds(is_stat)
         self._loading_item = False
 
     def _item_prop_changed(self) -> None:
@@ -2079,25 +2629,113 @@ class ModernHudPreferences(QDialog):
         if ref is None:
             return
         if kind == "stat":
-            ref["stat"] = self.ip_text.text()
-            ref["popup"] = self.ip_popup.text()
-            ref["colspan"] = self.ip_colspan.value()
-            ref["align"] = self.ip_align.currentText()
-            ref["stat_loth"] = str(self.ip_loth.value()) if self.ip_loth.value() else ""
-            ref["stat_hith"] = str(self.ip_hith.value()) if self.ip_hith.value() else ""
+            if not self._apply_item_stat(ref):
+                return
+            stat_edit.apply_changes(ref, {"popup": self._popup_value()})
+            self._apply_item_layout(ref)
+            stat_edit.apply_changes(
+                ref,
+                stat_edit.edit_target(
+                    self._item_thresholds_original, self._item_thresholds_at_load, self._item_threshold_values()
+                ),
+            )
         elif kind == "text":
             ref["label"] = self.ip_text.text()
-            ref["colspan"] = self.ip_colspan.value()
-            ref["align"] = self.ip_align.currentText()
+            self._apply_item_layout(ref)
         else:  # hline
             ref["colspan"] = self.ip_colspan.value()
-        item = self.group_items_list.currentItem()
-        if item is not None:
-            if kind == "stat":
-                item.setText(f"Stat: {ref.get('stat', '')}")
-            elif kind == "text":
-                item.setText(f"Text: {ref.get('label', '') or '(label)'}")
         self._refresh_after_group_edit()
+
+    def _apply_item_layout(self, ref: dict) -> None:
+        """Write the span and alignment only when they differ from what the item draws.
+
+        A field left without a change (focus moving through the form) must not
+        add ``colspan="1"`` or ``align="center"`` and count as an unsaved edit.
+        """
+        if self.ip_colspan.value() != int(ref.get("colspan", 1) or 1):
+            ref["colspan"] = self.ip_colspan.value()
+        if self.ip_align.currentText() != (ref.get("align") or "center"):
+            ref["align"] = self.ip_align.currentText()
+
+    # --- Stat and popup lists (B15) ----------------------------------------
+    def _stat_catalog(self) -> stat_catalog.StatCatalog:
+        """The catalogue of stats, built once per dialog."""
+        catalog = getattr(self, "_catalog", None)
+        if catalog is None:
+            catalog = stat_catalog.build_catalog()
+            self._catalog = catalog
+        return catalog
+
+    def _popup_names(self) -> list[str]:
+        return sorted(getattr(self, "popup_windows", None) or {})
+
+    def _stat_dialog_lists(self) -> dict[str, Any]:
+        """What Add/Edit Statistic offers: the catalogue and the configuration's popups."""
+        return {"catalog": self._stat_catalog(), "popup_names": self._popup_names()}
+
+    def _show_stat_or_text_row(self, is_stat: bool) -> None:
+        """A stat shows the Statistic list, a label or line the Text field."""
+        form = getattr(self, "item_props_form", None)
+        if form is None or getattr(self, "ip_stat", None) is None:
+            return
+        form.setRowVisible(self.ip_stat, is_stat)
+        form.setRowVisible(self.ip_text, not is_stat)
+
+    def _show_popup(self, current: str) -> None:
+        if isinstance(self.ip_popup, PopupChoiceCombo):
+            self.ip_popup.set_options(self._popup_names(), current)
+        else:
+            self.ip_popup.setText(current)
+
+    def _popup_value(self) -> str:
+        if isinstance(self.ip_popup, PopupChoiceCombo):
+            return self.ip_popup.value()
+        return self.ip_popup.text()
+
+    def _apply_item_stat(self, ref: dict) -> bool:
+        """Write the Statistic list's choice into the stat; False when it names no stat.
+
+        A name the catalogue lacks is refused and the list shows the stat again,
+        unless it is the name the stat already had, which is kept as it is.
+        """
+        combo = getattr(self, "ip_stat", None)
+        if combo is None:
+            return True
+        entry = combo.chosen_entry()
+        if entry is not None:
+            # The same stat again (focus left the list, say) keeps the cell's own
+            # data_* values: an analytics cell may carry its own format.
+            if entry != self._stat_catalog().entry_for_item(ref):
+                stat_edit.apply_changes(ref, stat_catalog.stat_values(entry))
+            return True
+        typed = combo.currentText().strip()
+        if typed == ref.get("stat", ""):
+            return True
+        self._loading_item = True
+        try:
+            combo.show_item(ref)
+        finally:
+            self._loading_item = False
+        self.status_label.setText(
+            _("There is no statistic called \"{name}\". Pick one from the list.").format(name=typed)
+        )
+        return False
+
+    def _add_catalog_stat(self, key: str) -> None:
+        """Put the catalogue's stat in the first free cell of the panel shown in Design."""
+        entry = self._stat_catalog().get(key)
+        name, profile = self._current_profile()
+        if entry is None or profile is None:
+            return
+        blocks = profile.get("blocks") if isinstance(profile, dict) else None
+        block_index = min(max(self._current_block_index, 0), len(blocks) - 1) if blocks else None
+        container = self._item_container(profile, block_index)
+        row, col = layout_model.first_free_cell(container)
+        stat = entry.new_item(row, col)
+        if "default" in self._popup_names():
+            stat["popup"] = "default"
+        layout_model.add(container, "stat", stat, row, col)
+        self._refresh_profile(select=stat)
 
     def _pick_item_color(self, role: str) -> None:
 
@@ -2108,7 +2746,7 @@ class ModernHudPreferences(QDialog):
         if key is None:
             return
         current = ref.get(key, "")
-        col = QColorDialog.getColor(QColor(current) if current else QColor("#ffffff"), self, "Pick colour")
+        col = QColorDialog.getColor(QColor(current) if current else QColor("#ffffff"), self, _("Pick colour"))
         if not col.isValid():
             return
         ref[key] = col.name()
@@ -2123,21 +2761,21 @@ class ModernHudPreferences(QDialog):
 
         # Name input
         name_input = QLineEdit()
-        layout.addRow("Profile name:", name_input)
+        layout.addRow(_("Profile name:"), name_input)
 
         # Rows input
         rows_input = QSpinBox()
         rows_input.setMinimum(1)
         rows_input.setMaximum(10)
         rows_input.setValue(3)
-        layout.addRow("Rows:", rows_input)
+        layout.addRow(_("Rows:"), rows_input)
 
         # Columns input
         cols_input = QSpinBox()
         cols_input.setMinimum(1)
         cols_input.setMaximum(10)
         cols_input.setValue(2)
-        layout.addRow("Columns:", cols_input)
+        layout.addRow(_("Columns:"), cols_input)
 
         # Buttons
         btn_box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -2146,16 +2784,25 @@ class ModernHudPreferences(QDialog):
         layout.addRow(btn_box)
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            name = name_input.text()
-            if name and name not in self.hud_profiles:
-                rows = rows_input.value()
-                cols = cols_input.value()
-                # Store profile with matrix size info
-                self.hud_profiles[name] = {"rows": rows, "cols": cols, "stats": []}
-                self.profile_combo.addItem(name)
-                self.profile_combo.setCurrentIndex(self.profile_combo.count() - 1)
-                # Update preview grid size
-                self.preview.set_grid(rows, cols)
+            name = name_input.text().strip()
+            if self._refuse_profile_name(name, _("Cannot create the profile")):
+                return
+            rows = rows_input.value()
+            cols = cols_input.value()
+            # Store profile with matrix size info
+            self.hud_profiles[name] = {"rows": rows, "cols": cols, "stats": []}
+            self.profile_combo.addItem(name)
+            self.profile_combo.setCurrentIndex(self.profile_combo.count() - 1)
+            # Update preview grid size
+            self.preview.set_grid(rows, cols)
+
+    def _refuse_profile_name(self, name: str, title: str, current: str | None = None) -> bool:
+        """Say why ``name`` cannot name a profile and return True; False when it can (B17)."""
+        problem = editor_state.name_problem(name, self.hud_profiles, current=current)
+        if problem is None:
+            return False
+        QMessageBox.warning(self, title, problem)
+        return True
 
     def duplicate_profile(self) -> None:
         if self.profile_combo.currentIndex() < 0:
@@ -2163,29 +2810,76 @@ class ModernHudPreferences(QDialog):
         name = self.profile_combo.currentText()
         from PySide6.QtWidgets import QInputDialog
 
-        new_name, ok = QInputDialog.getText(self, "Duplicate Profile", "New profile name:")
-        if ok and new_name and new_name not in self.hud_profiles:
-            import copy
+        new_name, ok = QInputDialog.getText(self, _("Duplicate Profile"), _("New profile name:"))
+        if not ok:
+            return
+        new_name = new_name.strip()
+        if self._refuse_profile_name(new_name, _("Cannot duplicate the profile")):
+            return
+        import copy
 
-            self.hud_profiles[new_name] = copy.deepcopy(self.hud_profiles[name])
-            self.profile_combo.addItem(new_name)
-            self.profile_combo.setCurrentIndex(self.profile_combo.count() - 1)
+        self.hud_profiles[new_name] = copy.deepcopy(self.hud_profiles[name])
+        self.profile_combo.addItem(new_name)
+        self.profile_combo.setCurrentIndex(self.profile_combo.count() - 1)
+
+    def rename_profile(self) -> None:
+        """Give the current profile another name; the rules that name it follow.
+
+        The profile keeps its place, its ``<ss>`` is renamed on Save, and the
+        game defaults that name it are pointed at the new name then too.
+        """
+        from PySide6.QtWidgets import QInputDialog
+
+        index = self.profile_combo.currentIndex()
+        if index < 0:
+            return
+        old = self.profile_combo.currentText()
+        new_name, ok = QInputDialog.getText(self, _("Rename Profile"), _("New profile name:"), text=old)
+        if not ok:
+            return
+        new = new_name.strip()
+        if new == old or self._refuse_profile_name(new, _("Cannot rename the profile"), current=old):
+            return
+        editor_state.rename_profile(self.hud_profiles, old, new)
+        editor_state.record_rename(self._renamed, old, new)
+        for attribute in ("profile_rules", "panel_rules"):
+            rules = getattr(self, attribute, None)
+            if rules is not None:
+                rules[:] = editor_state.rename_in_rules(rules, old, new)
+        self.profile_combo.setItemText(index, new)
+        for combo in (getattr(self, "rule_profile_combo", None), getattr(self, "panel_rule_profile_combo", None)):
+            found = combo.findData(old) if combo is not None else -1
+            if combo is not None and found >= 0:
+                combo.setItemText(found, new)
+                combo.setItemData(found, new)
+        if hasattr(self, "profile_rules_table"):
+            self._refresh_profile_rules_table()
+        if hasattr(self, "panel_rules_table"):
+            self._refresh_panel_rules_table()
+        self.update_status()
 
     def delete_profile(self) -> None:
         if self.profile_combo.currentIndex() < 0:
             return
         name = self.profile_combo.currentText()
         if (
-            QMessageBox.question(self, "Delete Profile", f"Delete profile '{name}'?", QMessageBox.Yes | QMessageBox.No)
+            QMessageBox.question(
+                self,
+                _("Delete Profile"),
+                _("Delete profile '{name}'?").format(name=name),
+                QMessageBox.Yes | QMessageBox.No,
+            )
             == QMessageBox.Yes
         ):
             current_index = self.profile_combo.currentIndex()
+            self._forget_history(self.hud_profiles[name])
             del self.hud_profiles[name]
+            editor_state.forget_profile(self._renamed, name)
             self.profile_combo.removeItem(current_index)
             if self.profile_combo.count() > 0:
                 self.profile_combo.setCurrentIndex(0)
             else:
-                self.stat_table.setRowCount(0)
+                self._selected_item = None
                 self.preview.set_stats([])
 
     def find_popup_node(self, name):
@@ -2215,19 +2909,16 @@ class ModernHudPreferences(QDialog):
 
         filename, _filter = QFileDialog.getSaveFileName(
             self,
-            "Export HUD Profile",
+            _("Export HUD Profile"),
             os.path.expanduser(f"~/{profile_name}.xml"),
-            "XML Files (*.xml);;FPDB HUD Files (*.fpdbhud)",
+            _("XML Files (*.xml);;FPDB HUD Files (*.fpdbhud)"),
         )
 
         if not filename:
             return
 
         try:
-            import xml.dom.minidom
-
-            impl = xml.dom.minidom.getDOMImplementation()
-            pkg_doc = impl.createDocument(None, "fpdb_hud_package", None)
+            pkg_doc = config_xml.new_document("fpdb_hud_package")
             root = pkg_doc.documentElement
             assert root is not None
             root.setAttribute("version", "1.0")
@@ -2243,12 +2934,15 @@ class ModernHudPreferences(QDialog):
             if ss_node is None:
                 QMessageBox.warning(
                     self,
-                    "Export Warning",
-                    "The current profile is not saved to the configuration yet. Please save your changes before exporting.",
+                    _("Export Warning"),
+                    _(
+                        "The current profile is not saved to the configuration yet. "
+                        "Please save your changes before exporting.",
+                    ),
                 )
                 return
 
-            root.appendChild(pkg_doc.importNode(ss_node, True))
+            root.appendChild(config_xml.import_node(pkg_doc, ss_node))
 
             # 2. Gather referenced Popups
             popup_names = set()
@@ -2275,7 +2969,7 @@ class ModernHudPreferences(QDialog):
             if collected_popups:
                 popups_container = pkg_doc.createElement("popup_windows")
                 for p_name, pu_node in sorted(collected_popups.items()):
-                    popups_container.appendChild(pkg_doc.importNode(pu_node, True))
+                    popups_container.appendChild(config_xml.import_node(pkg_doc, pu_node))
                 root.appendChild(popups_container)
 
             # 3. Export selected Layout Sets
@@ -2287,8 +2981,8 @@ class ModernHudPreferences(QDialog):
             if layout_sets:
                 reply = QMessageBox.question(
                     self,
-                    "Export Layout Coordinates",
-                    "Do you want to include custom table coordinates (Layout Sets) in this HUD package?",
+                    _("Export Layout Coordinates"),
+                    _("Do you want to include custom table coordinates (Layout Sets) in this HUD package?"),
                     QMessageBox.Yes | QMessageBox.No,
                 )
                 if reply == QMessageBox.Yes:
@@ -2301,22 +2995,27 @@ class ModernHudPreferences(QDialog):
                 for ls_name in sorted(selected_layouts):
                     ls_node = self.find_layout_set_node(ls_name)
                     if ls_node:
-                        layouts_container.appendChild(pkg_doc.importNode(ls_node, True))
+                        layouts_container.appendChild(config_xml.import_node(pkg_doc, ls_node))
                 root.appendChild(layouts_container)
 
             with open(filename, "w", encoding="utf-8") as f:
                 f.write(pkg_doc.toprettyxml(indent="    "))
 
             QMessageBox.information(
-                self, "Export Successful", f"HUD profile '{profile_name}' exported successfully to:\n{filename}"
+                self,
+                _("Export Successful"),
+                _("HUD profile '{name}' exported successfully to:\n{path}").format(name=profile_name, path=filename),
             )
         except Exception as e:  # intentional broad catch
-            QMessageBox.critical(self, "Export Error", f"An error occurred while exporting HUD profile:\n{e}")
+            QMessageBox.critical(
+                self,
+                _("Export Error"),
+                _("An error occurred while exporting HUD profile:\n{error}").format(error=e),
+            )
 
     def import_profile(self) -> None:
         import os
 
-        import defusedxml.minidom
         from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
         from fpdb_3_legacy.hud_package import (
@@ -2327,9 +3026,9 @@ class ModernHudPreferences(QDialog):
 
         filename, _filter = QFileDialog.getOpenFileName(
             self,
-            "Import HUD Profile",
+            _("Import HUD Profile"),
             os.path.expanduser("~"),
-            "PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files (*.fpdbhud);;All Files (*)",
+            _("PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files (*.fpdbhud);;All Files (*)"),
         )
 
         if not filename:
@@ -2342,25 +3041,25 @@ class ModernHudPreferences(QDialog):
             return
 
         try:
-            import_doc = defusedxml.minidom.parse(filename)
+            import_doc = config_xml.parse_file(filename)
             root = import_doc.documentElement
             assert root is not None
             if root.tagName != "fpdb_hud_package":
                 QMessageBox.critical(
-                    self, "Import Error", "Invalid package file. The root element must be <fpdb_hud_package>."
+                    self, _("Import Error"), _("Invalid package file. The root element must be <fpdb_hud_package>.")
                 )
                 return
 
             # 1. Process ss (Stat Set)
             ss_nodes = root.getElementsByTagName("ss")
             if not ss_nodes:
-                QMessageBox.critical(self, "Import Error", "No HUD profile (stat set) found in the package.")
+                QMessageBox.critical(self, _("Import Error"), _("No HUD profile (stat set) found in the package."))
                 return
 
             ss_node = ss_nodes[0]
             imported_name = ss_node.getAttribute("name")
             if not imported_name:
-                QMessageBox.critical(self, "Import Error", "Imported HUD profile has no name.")
+                QMessageBox.critical(self, _("Import Error"), _("Imported HUD profile has no name."))
                 return
 
             overwrite_profile = False
@@ -2370,10 +3069,10 @@ class ModernHudPreferences(QDialog):
             if imported_name in self.hud_profiles:
                 msg_box = QMessageBox(self)
                 msg_box.setWindowTitle(_("Profile Conflict"))
-                msg_box.setText(f"A HUD profile named '{imported_name}' already exists.")
+                msg_box.setText(_("A HUD profile named '{name}' already exists.").format(name=imported_name))
 
-                overwrite_btn = msg_box.addButton("Overwrite", QMessageBox.ButtonRole.DestructiveRole)
-                rename_btn = msg_box.addButton("Rename", QMessageBox.ButtonRole.ActionRole)
+                overwrite_btn = msg_box.addButton(_("Overwrite"), QMessageBox.ButtonRole.DestructiveRole)
+                rename_btn = msg_box.addButton(_("Rename"), QMessageBox.ButtonRole.ActionRole)
                 cancel_btn = msg_box.addButton(QMessageBox.StandardButton.Cancel)
 
                 msg_box.setDefaultButton(rename_btn)
@@ -2385,8 +3084,8 @@ class ModernHudPreferences(QDialog):
                 elif clicked_btn == rename_btn:
                     new_name, ok = QInputDialog.getText(
                         self,
-                        "Rename Imported Profile",
-                        f"Enter new name for imported profile '{imported_name}':",
+                        _("Rename Imported Profile"),
+                        _("Enter new name for imported profile '{name}':").format(name=imported_name),
                         text=f"{imported_name}_imported",
                     )
                     if not ok or not new_name:
@@ -2394,8 +3093,8 @@ class ModernHudPreferences(QDialog):
                     while new_name in self.hud_profiles:
                         new_name, ok = QInputDialog.getText(
                             self,
-                            "Rename Imported Profile",
-                            f"Name '{new_name}' already exists. Enter another name:",
+                            _("Rename Imported Profile"),
+                            _("Name '{name}' already exists. Enter another name:").format(name=new_name),
                             text=f"{new_name}_1",
                         )
                         if not ok or not new_name:
@@ -2422,7 +3121,7 @@ class ModernHudPreferences(QDialog):
                     else:
                         msg_box = QMessageBox(self)
                         msg_box.setWindowTitle(_("Popup Conflict"))
-                        msg_box.setText(f"Popup window '{pu_name}' already exists.")
+                        msg_box.setText(_("Popup window '{name}' already exists.").format(name=pu_name))
 
                         yes_btn = msg_box.addButton(QMessageBox.StandardButton.Yes)
                         yes_to_all_btn = msg_box.addButton(QMessageBox.StandardButton.YesToAll)
@@ -2467,9 +3166,12 @@ class ModernHudPreferences(QDialog):
                     else:
                         msg_box = QMessageBox(self)
                         msg_box.setWindowTitle(_("Layout Conflict"))
-                        msg_box.setText(f"Layout coordinates for site layout '{ls_name}' already exist.")
+                        msg_box.setText(_("Layout coordinates for site layout '{name}' already exist.").format(name=ls_name))
                         msg_box.setInformativeText(
-                            "Do you want to overwrite your existing layout coordinates for this site with the imported ones?"
+                            _(
+                                "Do you want to overwrite your existing layout coordinates "
+                                "for this site with the imported ones?",
+                            ),
                         )
 
                         yes_btn = msg_box.addButton(QMessageBox.StandardButton.Yes)
@@ -2524,7 +3226,7 @@ class ModernHudPreferences(QDialog):
             # is therefore preserved.
             indent = self.config.doc.createTextNode("\n        ")
             stat_sets_node.appendChild(indent)
-            merged_ss = self.config.doc.importNode(ss_node, True)
+            merged_ss = config_xml.import_node(self.config.doc, ss_node)
             stat_sets_node.appendChild(merged_ss)
             for secondary_ss in ss_nodes[1:]:
                 secondary_name = secondary_ss.getAttribute("name")
@@ -2532,7 +3234,7 @@ class ModernHudPreferences(QDialog):
                     continue
                 indent = self.config.doc.createTextNode("\n        ")
                 stat_sets_node.appendChild(indent)
-                stat_sets_node.appendChild(self.config.doc.importNode(secondary_ss, True))
+                stat_sets_node.appendChild(config_xml.import_node(self.config.doc, secondary_ss))
 
             # B. Apply Popups
             popup_windows_nodes = self.config.doc.getElementsByTagName("popup_windows")
@@ -2551,7 +3253,7 @@ class ModernHudPreferences(QDialog):
 
                     indent = self.config.doc.createTextNode("\n        ")
                     pw_node.appendChild(indent)
-                    merged_pu = self.config.doc.importNode(pu_node, True)
+                    merged_pu = config_xml.import_node(self.config.doc, pu_node)
                     pw_node.appendChild(merged_pu)
 
             # C. Apply Layout Sets
@@ -2571,7 +3273,7 @@ class ModernHudPreferences(QDialog):
 
                     indent = self.config.doc.createTextNode("\n        ")
                     lss_node.appendChild(indent)
-                    merged_ls = self.config.doc.importNode(ls_node, True)
+                    merged_ls = config_xml.import_node(self.config.doc, ls_node)
                     lss_node.appendChild(merged_ls)
 
             # D. Apply game bindings carried by package version 1.1. A stat set
@@ -2643,7 +3345,11 @@ class ModernHudPreferences(QDialog):
             show_package_import(self, new_profile_name, root)
 
         except Exception as e:  # intentional broad catch
-            QMessageBox.critical(self, "Import Error", f"An error occurred while importing HUD profile:\n{e}")
+            QMessageBox.critical(
+                self,
+                _("Import Error"),
+                _("An error occurred while importing HUD profile:\n{error}").format(error=e),
+            )
 
     def _import_pt4hud(self, filename: str) -> None:
         """Import a PokerTracker 4 .pt4hud layout into the config and refresh the UI."""
@@ -2664,7 +3370,11 @@ class ModernHudPreferences(QDialog):
             self.reload_parent_config()
         except Exception as e:  # intentional broad catch
             log.exception("PT4 .pt4hud import failed")
-            QMessageBox.critical(self, "Import Error", f"Could not import {filename}:\n{e}")
+            QMessageBox.critical(
+                self,
+                _("Import Error"),
+                _("Could not import {path}:\n{error}").format(path=filename, error=e),
+            )
             return
 
         from fpdb_3_legacy.pt4hud_dialogs import show_import_summary
@@ -2698,14 +3408,7 @@ class ModernHudPreferences(QDialog):
         if self.profile_combo.currentIndex() < 0:
             return None, None
         name = self.profile_combo.currentText()
-        profile = self.hud_profiles[name]
-
-        # Handle both old and new format
-        if isinstance(profile, list):
-            # Old format - return the list directly
-            return name, profile
-        # New format - return the stats list
-        return name, profile.get("stats", [])
+        return name, profile_io.profile_stats(self.hud_profiles[name])
 
     def _current_profile(self):
         """Return (name, profile) for the selected profile, or (None, None)."""
@@ -2728,63 +3431,55 @@ class ModernHudPreferences(QDialog):
         return {"stats": profile}
 
     def _selected_row_item(self):
-        """(block_index, kind, ref) for the selected table row, or None."""
-        items = getattr(self, "_row_items", [])
-        row = self.stat_table.currentRow()
-        if 0 <= row < len(items):
-            return items[row]
-        return None
+        """``(block_index, kind, ref)`` of the selected item, or None."""
+        _name, profile = self._current_profile()
+        where = editor_state.locate(profile, self._selected_item)
+        if where is None:
+            return None
+        return where[0], where[1], self._selected_item
 
     def add_stat(self) -> None:
-        name, profile = self._current_profile()
-        if profile is None:
+        """Add a stat to the first free cell of the panel shown in Design.
+
+        The canvas places it: drag it, or move it with Alt+arrows, from there.
+        """
+        _profile, container = self._shown_container()
+        if container is None:
             return
-        # Add to the block of the selected row (or the first block / flat list).
-        sel = self._selected_row_item()
-        block_index = sel[0] if sel else (0 if isinstance(profile, dict) and profile.get("blocks") else None)
-        container = self._item_container(profile, block_index)
-        max_rows = int(container.get("rows", 5)) or 5
-        max_cols = int(container.get("cols", 5)) or 5
-        dlg = AddStatDialog(max_rows=max_rows, max_cols=max_cols, parent=self)
+        dlg = AddStatDialog(parent=self, **self._stat_dialog_lists())
         if dlg.exec():
             stat = dlg.get_stat()
-            container.setdefault("stats", []).append(stat)
-            container["rows"] = max(int(container.get("rows", 1)), int(stat["row"]) + 1)
-            container["cols"] = max(int(container.get("cols", 1)), int(stat["col"]) + 1)
-            self.on_profile_selected(self.profile_combo.currentIndex())
+            row, col = layout_model.first_free_cell(container)
+            layout_model.add(container, "stat", stat, row, col)
+            self._refresh_profile(select=stat)
 
     def edit_stat(self) -> None:
-        name, profile = self._current_profile()
-        if profile is None:
-            return
         sel = self._selected_row_item()
         if sel is None:
             return
-        block_index, kind, ref = sel
+        _block_index, kind, ref = sel
         if kind == "text":
             from PySide6.QtWidgets import QInputDialog
 
-            new_label, ok = QInputDialog.getText(self, "Edit Text Label", "Label:", text=ref.get("label", ""))
+            new_label, ok = QInputDialog.getText(self, _("Edit Text Label"), _("Label:"), text=ref.get("label", ""))
             if ok:
                 ref["label"] = new_label
-                self.on_profile_selected(self.profile_combo.currentIndex())
+                self._refresh_profile()
             return
         if kind == "hline":
             from PySide6.QtGui import QColor
             from PySide6.QtWidgets import QColorDialog
 
-            col = QColorDialog.getColor(QColor(ref.get("color") or "#d7b500"), self, "Line colour")
+            col = QColorDialog.getColor(QColor(ref.get("color") or "#d7b500"), self, _("Line colour"))
             if col.isValid():
                 ref["color"] = col.name()
-                self.on_profile_selected(self.profile_combo.currentIndex())
+                self._refresh_profile()
             return
-        container = self._item_container(profile, block_index)
-        max_rows = int(container.get("rows", 5)) or 5
-        max_cols = int(container.get("cols", 5)) or 5
-        dlg = AddStatDialog(stat=ref, max_rows=max_rows, max_cols=max_cols, parent=self)
+        dlg = AddStatDialog(stat=ref, parent=self, **self._stat_dialog_lists())
         if dlg.exec():
-            ref.update(dlg.get_stat())  # ref is the block's stat dict -> edit persists
-            self.on_profile_selected(self.profile_combo.currentIndex())
+            # Only what the user changed (B1); the cell stays where the canvas put it.
+            stat_edit.apply_changes(ref, dlg.get_stat())
+            self._refresh_profile()
 
     def remove_stat(self) -> None:
         name, profile = self._current_profile()
@@ -2798,20 +3493,23 @@ class ModernHudPreferences(QDialog):
         lst = container.get({"text": "texts", "hline": "hlines"}.get(kind, "stats"), [])
         if ref in lst:
             lst.remove(ref)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        self._refresh_profile()
 
     def _next_free_cell(self, container) -> tuple[int, int]:
         """First free (row, col) in a block/profile container."""
-        cols = max(1, int(container.get("cols", 4)))
-        used = {(s.get("row", 0), s.get("col", 0)) for s in container.get("stats", [])}
-        used |= {tuple(t["rowcol"]) for t in container.get("texts", [])}
-        used |= {tuple(h["rowcol"]) for h in container.get("hlines", [])}
-        r = 0
-        while True:
-            for cc in range(cols):
-                if (r, cc) not in used:
-                    return r, cc
-            r += 1
+        return layout_model.first_free_cell(container)
+
+    def _block_container(self, profile, block_index):
+        """The block that receives a new label or line.
+
+        Labels and lines exist only inside a ``<block>``: a flat profile is
+        turned into a one-block profile first, so the item is shown and saved
+        instead of landing in a list nothing reads.
+        """
+        if isinstance(profile, dict) and not profile.get("blocks"):
+            self._current_block_index = 0
+            return profile_io.ensure_blocks(profile)[0]
+        return self._item_container(profile, block_index)
 
     def add_text_label(self) -> None:
         from PySide6.QtWidgets import QInputDialog
@@ -2821,16 +3519,14 @@ class ModernHudPreferences(QDialog):
             return
         sel = self._selected_row_item()
         block_index = sel[0] if sel else (0 if isinstance(profile, dict) and profile.get("blocks") else None)
-        container = self._item_container(profile, block_index)
-        label, ok = QInputDialog.getText(self, "Add Text Label", "Label text (e.g. column header, caption):")
+        label, ok = QInputDialog.getText(self, _("Add Text Label"), _("Label text (e.g. column header, caption):"))
         if not ok or not label.strip():
             return
-        r, cc = self._next_free_cell(container)
-        container.setdefault("texts", []).append(
-            {"rowcol": (r, cc), "label": label.strip(), "colspan": 1, "align": "center", "fgcolor": "", "bgcolor": ""},
-        )
-        container["rows"] = max(int(container.get("rows", 1)), r + 1)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        container = self._block_container(profile, block_index)
+        r, cc = layout_model.first_free_cell(container)
+        text = {"label": label.strip(), "colspan": 1, "align": "center", "fgcolor": "", "bgcolor": ""}
+        layout_model.add(container, "text", text, r, cc)
+        self._refresh_profile(select=text)
 
     def add_hline(self) -> None:
         name, profile = self._current_profile()
@@ -2838,12 +3534,11 @@ class ModernHudPreferences(QDialog):
             return
         sel = self._selected_row_item()
         block_index = sel[0] if sel else (0 if isinstance(profile, dict) and profile.get("blocks") else None)
-        container = self._item_container(profile, block_index)
-        r, _cc = self._next_free_cell(container)
+        container = self._block_container(profile, block_index)
         # A separator takes its own row and spans the whole panel width (colspan 0).
-        container.setdefault("hlines", []).append({"rowcol": (r, 0), "colspan": 0, "color": ""})
-        container["rows"] = max(int(container.get("rows", 1)), r + 1)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        hline = {"colspan": 0, "color": ""}
+        layout_model.add(container, "hline", hline, layout_model.first_free_row(container), 0)
+        self._refresh_profile(select=hline)
 
     def add_block(self) -> None:
         from PySide6.QtWidgets import QInputDialog
@@ -2851,7 +3546,7 @@ class ModernHudPreferences(QDialog):
         name, profile = self._current_profile()
         if not isinstance(profile, dict):
             return
-        label, ok = QInputDialog.getText(self, "Add Block", "New panel (block) name:")
+        label, ok = QInputDialog.getText(self, _("Add Block"), _("New panel (block) name:"))
         if not ok:
             return
         cols = int(profile.get("cols", 4)) or 4
@@ -2896,138 +3591,22 @@ class ModernHudPreferences(QDialog):
             }
         )
         profile["multiblock"] = True
-        self.on_profile_selected(self.profile_combo.currentIndex())
-
-    def edit_block_properties(self) -> None:
-        from PySide6.QtWidgets import QMessageBox
-
-        name, profile = self._current_profile()
-        if not isinstance(profile, dict):
-            return
-        blocks = profile.get("blocks")
-        if not blocks:
-            QMessageBox.information(self, "Block Properties", "This profile has no panels. Use Add Block first.")
-            return
-        sel = self._selected_row_item()
-        bi = sel[0] if sel and sel[0] is not None else 0
-        dlg = BlockPropertiesDialog(blocks[bi], parent=self)
-        if dlg.exec():
-            blocks[bi].update(dlg.get_props())
-            self.on_profile_selected(self.profile_combo.currentIndex())
+        self._refresh_profile()
 
     def _append_stat_node(self, parent_node, stat: dict, row: int, col: int) -> None:
-        stat_node = self.config.doc.createElement("stat")
-        stat_node.setAttribute("_rowcol", f"({row + 1},{col + 1})")
-        stat_node.setAttribute("_stat_name", stat.get("stat", ""))
-        stat_node.setAttribute("click", stat.get("click", ""))
-        stat_node.setAttribute("popup", stat.get("popup", "default"))
-        stat_node.setAttribute("tip", stat.get("tip", ""))
-        if stat.get("display_label"):
-            stat_node.setAttribute("display_label", stat["display_label"])
-        stat_node.setAttribute("hudprefix", stat.get("hudprefix", ""))
-        stat_node.setAttribute("hudsuffix", stat.get("hudsuffix", ""))
-        stat_node.setAttribute("hudcolor", stat.get("hudcolor", ""))
-        stat_node.setAttribute("hudbgcolor", stat.get("hudbgcolor", ""))
-        stat_node.setAttribute("stat_loth", stat.get("stat_loth", ""))
-        stat_node.setAttribute("stat_hith", stat.get("stat_hith", ""))
-        stat_node.setAttribute("stat_locolor", stat.get("stat_locolor", ""))
-        stat_node.setAttribute("stat_hicolor", stat.get("stat_hicolor", ""))
-        stat_node.setAttribute("stat_midcolor", stat.get("stat_midcolor", ""))
-        # PT4 cell layout (written only when non-default to keep XML clean).
-        if int(stat.get("colspan", 1) or 1) > 1:
-            stat_node.setAttribute("colspan", str(int(stat["colspan"])))
-        if stat.get("align") and stat["align"] != "center":
-            stat_node.setAttribute("align", stat["align"])
-        # An analytics-backed stat (#309) says where its number comes from, so a
-        # configuration is self-describing rather than depending on what the
-        # build knew when it was written.
-        for attr in ("data_source", "data_definition", "data_format", "data_min_sample"):
-            if stat.get(attr):
-                stat_node.setAttribute(attr, str(stat[attr]))
-        parent_node.appendChild(stat_node)
+        profile_io.append_stat_node(self.config.doc, parent_node, stat, row, col)
 
     def _append_hline_node(self, parent_node, hline: dict) -> None:
         """Write a PT4-style <hline> separator item within a block."""
-        rc = hline.get("rowcol", (0, 0))
-        node = self.config.doc.createElement("hline")
-        node.setAttribute("_rowcol", f"({int(rc[0]) + 1},{int(rc[1]) + 1})")
-        if hline.get("colspan"):
-            node.setAttribute("colspan", str(int(hline["colspan"])))
-        if hline.get("color"):
-            node.setAttribute("color", hline["color"])
-        parent_node.appendChild(node)
+        profile_io.append_hline_node(self.config.doc, parent_node, hline)
 
     def _append_text_node(self, parent_node, text: dict) -> None:
         """Write a PT4-style <text> label item within a block."""
-        rc = text.get("rowcol", (0, 0))
-        node = self.config.doc.createElement("text")
-        node.setAttribute("_rowcol", f"({int(rc[0]) + 1},{int(rc[1]) + 1})")
-        node.setAttribute("label", text.get("label", ""))
-        if int(text.get("colspan", 1)) > 1:
-            node.setAttribute("colspan", str(int(text.get("colspan", 1))))
-        if text.get("align"):
-            node.setAttribute("align", text["align"])
-        if text.get("fgcolor"):
-            node.setAttribute("fgcolor", text["fgcolor"])
-        if text.get("bgcolor"):
-            node.setAttribute("bgcolor", text["bgcolor"])
-        parent_node.appendChild(node)
+        profile_io.append_text_node(self.config.doc, parent_node, text)
 
     def _write_profile_stats(self, stat_set_node, profile_data, rows: int, cols: int) -> None:
         """Write a profile as flat <stat> nodes or PT4-style <block> nodes."""
-        stat_set_node.setAttribute("rows", str(rows))
-        stat_set_node.setAttribute("cols", str(cols))
-
-        while stat_set_node.firstChild:
-            stat_set_node.removeChild(stat_set_node.firstChild)
-
-        blocks = profile_data.get("blocks") if isinstance(profile_data, dict) else None
-        if blocks:
-            for block in blocks:
-                stat_set_node.appendChild(self.config.doc.createTextNode("\n            "))
-                block_node = self.config.doc.createElement("block")
-                for attr in (
-                    "label",
-                    "id",
-                    "scope",
-                    "audience",
-                    "position",
-                    "bgcolor",
-                    "fgcolor",
-                    "title_bgcolor",
-                    "title_fgcolor",
-                    "bordercolor",
-                ):
-                    if block.get(attr) is not None:
-                        block_node.setAttribute(attr, str(block.get(attr, "")))
-                block_node.setAttribute("rows", str(block.get("rows", 1)))
-                block_node.setAttribute("cols", str(block.get("cols", cols)))
-                block_node.setAttribute("x", str(block.get("x", 0)))
-                block_node.setAttribute("y", str(block.get("y", 0)))
-                if int(block.get("cell_width", 0) or 0) > 0:
-                    block_node.setAttribute("cell_width", str(int(block["cell_width"])))
-
-                for text in block.get("texts", []):
-                    block_node.appendChild(self.config.doc.createTextNode("\n                "))
-                    self._append_text_node(block_node, text)
-                for hline in block.get("hlines", []):
-                    block_node.appendChild(self.config.doc.createTextNode("\n                "))
-                    self._append_hline_node(block_node, hline)
-                for stat in block.get("stats", []):
-                    block_node.appendChild(self.config.doc.createTextNode("\n                "))
-                    self._append_stat_node(block_node, stat, int(stat.get("row", 0)), int(stat.get("col", 0)))
-                if block.get("stats") or block.get("texts") or block.get("hlines"):
-                    block_node.appendChild(self.config.doc.createTextNode("\n            "))
-                stat_set_node.appendChild(block_node)
-            stat_set_node.appendChild(self.config.doc.createTextNode("\n        "))
-            return
-
-        stats = profile_data if isinstance(profile_data, list) else profile_data.get("stats", [])
-        for stat in stats:
-            stat_set_node.appendChild(self.config.doc.createTextNode("\n            "))
-            self._append_stat_node(stat_set_node, stat, int(stat["row"]), int(stat["col"]))
-        if stats:
-            stat_set_node.appendChild(self.config.doc.createTextNode("\n        "))
+        profile_io.write_profile_items(self.config.doc, stat_set_node, profile_data, rows, cols)
 
     @staticmethod
     def _fill_rule_combo(combo: QComboBox, values: list[str]) -> None:
@@ -3166,8 +3745,12 @@ class ModernHudPreferences(QDialog):
             ]
             self._refresh_profile_rules_table()
 
+    def _known_profile_names(self) -> set[str]:
+        """The profiles a rule may name: the editor's, renames and all, once loaded."""
+        return set(getattr(self, "hud_profiles", None) or getattr(self.config, "stat_sets", {}) or {})
+
     def _refresh_profile_rules_table(self) -> None:
-        known_profiles = set(getattr(self.config, "stat_sets", {}) or {})
+        known_profiles = self._known_profile_names()
         self.profile_rules_table.setRowCount(len(self.profile_rules))
         for row, rule in enumerate(self.profile_rules):
             self.profile_rules_table.setRowHeight(row, 36)
@@ -3176,8 +3759,8 @@ class ModernHudPreferences(QDialog):
                 rule.game,
                 rule.game_type,
                 rule.limit_type,
-                "ANY" if rule.seats is None else str(rule.seats),
-                "ANY" if rule.players is None else str(rule.players),
+                _("ANY") if rule.seats is None else str(rule.seats),
+                _("ANY") if rule.players is None else str(rule.players),
                 rule.speed,
                 rule.profile,
             ]
@@ -3247,7 +3830,7 @@ class ModernHudPreferences(QDialog):
             return
         context = self._preview_context()
         winner = HudProfileResolver(self.profile_rules).matching_rule(context)
-        known_profiles = set(getattr(self.config, "stat_sets", {}) or {})
+        known_profiles = self._known_profile_names()
 
         if winner is not None:
             text = _("{profile} — from the rule {selectors}").format(
@@ -3261,6 +3844,7 @@ class ModernHudPreferences(QDialog):
             if default is None:
                 text += "\n" + _("Pick a Game (and Format) to see the default that would apply.")
         self.profile_preview_label.setText(text)
+        self._refresh_unsaved_indicator()
 
     # ------------------------------------------------------------------ #
     # Dynamic panels (#309): the panel rules of #298, editable.
@@ -3352,7 +3936,8 @@ class ModernHudPreferences(QDialog):
         rooms_note = QLabel(
             _(
                 "Some rooms forbid statistics that change with the hand: fpdb asks once before turning "
-                "them on, and never shows them at PokerStars tables."
+                "them on, and shows them only in rooms whose reviewed rules allow them. None does yet: "
+                "you can build and preview rules here, and tables keep the static HUD."
             )
         )
         rooms_note.setWordWrap(True)
@@ -3514,15 +4099,16 @@ class ModernHudPreferences(QDialog):
         return (
             self.add_profile_btn,
             self.dup_profile_btn,
+            self.rename_profile_btn,
             self.del_profile_btn,
             self.export_profile_btn,
             self.import_profile_btn,
         )
 
     def _fit_profile_actions(self, width: int) -> None:
-        """Five buttons, or one menu when the window cannot hold them.
+        """Six buttons, or one menu when the window cannot hold them.
 
-        Both arrangements carry the same five actions; the menu only changes how
+        Both arrangements carry the same six actions; the menu only changes how
         many clicks they cost, and it is what lets the dialog be narrowed past
         the width the buttons need.
         """
@@ -3919,6 +4505,7 @@ class ModernHudPreferences(QDialog):
                 mark = "✔" if outcome.shown else ("∅" if not outcome.matched else "⊘")
                 lines.append(f"{mark} {outcome.panel}: {outcome.reason}")
         self.panel_preview_label.setText("\n".join(lines))
+        self._refresh_unsaved_indicator()
 
     def _refresh_panel_stat_choices(self) -> None:
         from fpdb_3_legacy import hud_panel_editor as editor
@@ -3939,7 +4526,7 @@ class ModernHudPreferences(QDialog):
             self.panel_stat_combo.addItem(f"{choice.label} [{choice.origin()}]", editor.choice_key(choice))
         section = getattr(self, "panel_stat_section", None)
         if section is not None:
-            section.set_summary(f"{len(self.panel_stat_choices)} available")
+            section.set_summary(_("{count} available").format(count=len(self.panel_stat_choices)))
         self._refresh_panel_stat_blocks()
         self._update_panel_stat_detail()
 
@@ -3980,22 +4567,19 @@ class ModernHudPreferences(QDialog):
             return
         block_index = self.panel_stat_block_combo.currentData()
         container = self._item_container(profile, block_index)
-        stats = container.setdefault("stats", [])
-        row = len(stats)
-        attributes = editor.stat_entry_attributes(choice, grid=(row, 0))
+        row, col = layout_model.first_free_cell(container)
+        attributes = editor.stat_entry_attributes(choice, grid=(row, col))
         item = {
             "row": row,
-            "col": 0,
+            "col": col,
             "stat": choice.name,
             "click": "",
             "popup": "",
         }
         for key, value in attributes.items():
             item[key if key != "name" else "stat"] = value
-        stats.append(item)
-        container["rows"] = max(int(container.get("rows", 1) or 1), row + 1)
-        container["cols"] = max(int(container.get("cols", 1) or 1), 1)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+        layout_model.add(container, "stat", item, row, col)
+        self._refresh_profile(select=item)
 
     def _import_panel_rules(self) -> None:
         from PySide6.QtWidgets import QFileDialog
@@ -4095,27 +4679,30 @@ class ModernHudPreferences(QDialog):
             except (TypeError, ValueError):
                 block_index = None
             container = self._item_container(profile, block_index)
-            stats = container.setdefault("stats", [])
-            row = int(entry.get("row", len(stats)) or len(stats))
-            col = int(entry.get("col", 0) or 0)
+            # The file's cell when it is free, else the first free one: a taken
+            # cell would hold two stats, and the HUD keeps only one of them.
+            try:
+                row, col = int(entry["row"]), int(entry["col"])
+            except (KeyError, TypeError, ValueError):
+                row, col = -1, -1
+            if not layout_model.can_place(container, row, col):
+                row, col = layout_model.first_free_cell(container)
             item = {"row": row, "col": col, "stat": choice.name, "click": "", "popup": ""}
             item.update(editor.stat_entry_attributes(choice, grid=(row, col)))
             item.update({key: value for key, value in entry.items() if key.startswith("data_")})
-            stats.append(item)
-            container["rows"] = max(int(container.get("rows", 1) or 1), row + 1)
-            container["cols"] = max(int(container.get("cols", 1) or 1), col + 1)
-        self.on_profile_selected(self.profile_combo.currentIndex())
+            layout_model.add(container, "stat", item, row, col)
+        self._refresh_profile()
 
     def _dynamic_panels_answers(self) -> Any:
         return dynamic_panels_consent.consent_path(getattr(self.config, "file", None))
 
     def _dynamic_panels_toggled(self, on: bool) -> None:
         """Ticking -- or importing rules, which ticks -- asks first; a no unticks."""
-        if not on or confirm_dynamic_panels(self, self._dynamic_panels_answers()):
-            return
-        self.panel_rules_enabled.blockSignals(True)
-        self.panel_rules_enabled.setChecked(False)
-        self.panel_rules_enabled.blockSignals(False)
+        if on and not confirm_dynamic_panels(self, self._dynamic_panels_answers()):
+            self.panel_rules_enabled.blockSignals(True)
+            self.panel_rules_enabled.setChecked(False)
+            self.panel_rules_enabled.blockSignals(False)
+        self._refresh_unsaved_indicator()
 
     def _persist_panel_rules(self) -> None:
         """Hand the rules to the configuration, or leave it exactly as it was.
@@ -4137,7 +4724,8 @@ class ModernHudPreferences(QDialog):
             raise ValueError(duplicates[0].message)
         setter(self.panel_rules, fallback=self.panel_rules_fallback, enabled=enabled)
 
-    def save_changes(self) -> None:
+    def save_changes(self) -> bool:
+        """Write everything and close; False (and a message) when it failed."""
         try:
             # We need to update the XML directly for the stat sets
             if hasattr(self.config, "doc") and self.config.doc:
@@ -4151,14 +4739,22 @@ class ModernHudPreferences(QDialog):
                 else:
                     stat_sets_node = stat_sets_nodes[0]
 
+                # A renamed profile keeps its <ss>, renamed in place, and the
+                # game defaults that named it follow. The nodes are found by
+                # their names in the file before any of them is renamed.
+                renames = getattr(self, "_renamed", {})
+                existing: dict[str, Any] = {}
+                for ss_node in self.config.doc.getElementsByTagName("ss"):
+                    existing.setdefault(ss_node.getAttribute("name"), ss_node)
+                editor_state.follow_renames(self.config.doc, renames)
+                editor_state.follow_renames_in_games(getattr(self.config, "supported_games", None), renames)
+
                 # For each profile, update or create the stat set in XML
                 for profile_name, profile_data in self.hud_profiles.items():
-                    # Find or create the stat set node
-                    stat_set_node = None
-                    for ss_node in self.config.doc.getElementsByTagName("ss"):
-                        if ss_node.getAttribute("name") == profile_name:
-                            stat_set_node = ss_node
-                            break
+                    source = editor_state.file_name_for(profile_name, renames)
+                    stat_set_node = existing.get(source) if source is not None else None
+                    if stat_set_node is not None:
+                        stat_set_node.setAttribute("name", profile_name)
 
                     if stat_set_node is None:
                         # Create new stat set node if it doesn't exist
@@ -4170,25 +4766,10 @@ class ModernHudPreferences(QDialog):
                         stat_set_node.setAttribute("name", profile_name)
                         stat_sets_node.appendChild(stat_set_node)
 
-                    # Handle both old and new format
-                    if isinstance(profile_data, list):
-                        # Old format - list of stats
-                        rows = 5
-                        cols = 5
-                    else:
-                        # New format - dict with rows/cols/stats
-                        rows = profile_data.get("rows", 5)
-                        cols = profile_data.get("cols", 5)
-                        # Persist the positional-panel mode for multi-block HUDs.
-                        if profile_data.get("multiblock"):
-                            stat_set_node.setAttribute(
-                                "positional_mode", profile_data.get("positional_mode", "current") or "current"
-                            )
-                        # Persist hero-HUD visibility when explicitly set.
-                        if profile_data.get("show_hero_hud"):
-                            stat_set_node.setAttribute("show_hero_hud", profile_data["show_hero_hud"])
-
+                    profile_io.write_stat_set_attributes(stat_set_node, profile_data)
+                    rows, cols = profile_io.stat_set_size(profile_data)
                     self._write_profile_stats(stat_set_node, profile_data, rows, cols)
+                self._renamed = {}
 
                 # Add final newline after all stat sets
                 if (
@@ -4219,7 +4800,7 @@ class ModernHudPreferences(QDialog):
                 if popup_windows_nodes:
                     popup_windows_node = popup_windows_nodes[0]
                     # Clear existing popup nodes
-                    while popup_windows_node.firstChild:
+                    while popup_windows_node.firstChild is not None:
                         popup_windows_node.removeChild(popup_windows_node.firstChild)
                 else:
                     # Create popup_windows section
@@ -4298,34 +4879,40 @@ class ModernHudPreferences(QDialog):
                 # runtime precedence semantics tied to one implementation.
                 duplicates = HudProfileResolver(self.profile_rules).duplicate_selectors()
                 if duplicates:
-                    raise ValueError("Duplicate HUD profile selectors")
+                    raise ValueError(_("Duplicate HUD profile selectors"))
                 self.config.set_hud_profile_rules(self.profile_rules)
 
             self._persist_panel_rules()
 
+            # Edited BlockPopup grids live in their JSON sidecars.
+            self._write_block_popup_groups()
+
             # Save to file
             if hasattr(self.config, "save"):
                 self.config.save()
-                # Update original profiles and popups after successful save
-                self.original_profiles = self._deep_copy_profiles(self.hud_profiles)
-                self.original_popups = self._deep_copy_popups(self.popup_windows)
-                self.original_player_profiling = self.profiling_checkbox.isChecked()
-                self.original_profile_in_name = self.profile_in_name_checkbox.isChecked()
-                self.original_profile_min_hands = self.profile_min_hands_spin.value()
-                QMessageBox.information(self, "Success", "HUD configuration saved successfully!")
+                # What is on disk now is what later edits are compared with.
+                self._saved_state = self._editor_state(keep=True)
+                self._refresh_unsaved_indicator()
+                QMessageBox.information(self, _("Success"), _("HUD configuration saved successfully!"))
             else:
-                QMessageBox.warning(self, "Warning", "Could not save to file. Config save method not available.")
+                QMessageBox.warning(
+                    self,
+                    _("Warning"),
+                    _("Could not save to file. Config save method not available."),
+                )
 
             self.accept()
+            return True
 
         except Exception as e:  # intentional broad catch: GUI save-profiles boundary surfaces failure in a dialog
-            QMessageBox.critical(self, "Error", f"Failed to save HUD profiles:\n{e!s}")
+            QMessageBox.critical(self, _("Error"), _("Failed to save HUD profiles:\n{error}").format(error=e))
+            return False
 
     def add_popup(self) -> None:
         """Add a new popup window."""
         from PySide6.QtWidgets import QInputDialog
 
-        name, ok = QInputDialog.getText(self, "New Popup", "Enter popup name:")
+        name, ok = QInputDialog.getText(self, _("New Popup"), _("Enter popup name:"))
         if ok and name and name not in self.popup_windows:
             self.popup_windows[name] = {
                 "name": name,
@@ -4344,12 +4931,17 @@ class ModernHudPreferences(QDialog):
         current_name = self.popup_combo.currentText()
         from PySide6.QtWidgets import QInputDialog
 
-        new_name, ok = QInputDialog.getText(self, "Duplicate Popup", "New popup name:")
+        new_name, ok = QInputDialog.getText(self, _("Duplicate Popup"), _("New popup name:"))
         if ok and new_name and new_name not in self.popup_windows:
             import copy
 
-            self.popup_windows[new_name] = copy.deepcopy(self.popup_windows[current_name])
+            original = self.popup_windows[current_name]
+            self.popup_windows[new_name] = copy.deepcopy(original)
             self.popup_windows[new_name]["name"] = new_name
+            # A BlockPopup copy names the same sidecar group: it shares the
+            # original's unsaved grid rather than a copy of it.
+            if original.get("block_group") is not None:
+                self.popup_windows[new_name]["block_group"] = original["block_group"]
             self.popup_combo.addItem(new_name)
             self.popup_combo.setCurrentText(new_name)
 
@@ -4360,8 +4952,8 @@ class ModernHudPreferences(QDialog):
         popup_name = self.popup_combo.currentText()
         reply = QMessageBox.question(
             self,
-            "Delete Popup",
-            f"Are you sure you want to delete the popup '{popup_name}'?",
+            _("Delete Popup"),
+            _("Are you sure you want to delete the popup '{name}'?").format(name=popup_name),
             QMessageBox.Yes | QMessageBox.No,
         )
 
@@ -4380,16 +4972,28 @@ class ModernHudPreferences(QDialog):
         dialog = PopupStatEditDialog(parent=self)
         if dialog.exec():
             stat_data = dialog.get_stat_data()
+            if self._popup_group is not None:
+                # A grid takes the stat in its first free cell.
+                name = str(stat_data.get("stat_name", "")).strip()
+                if name:
+                    self._add_block_popup_cell(name, None)
+                return
             popup_name = self.popup_combo.currentText()
             self.popup_windows[popup_name]["stats"].append(stat_data)
-            self.on_popup_selected(self.popup_combo.currentIndex())
+            self._popup_selected = stat_data
+            self._after_popup_stat_edit()
 
     def edit_popup_stat(self) -> None:
         """Edit selected stat in current popup."""
         if self.popup_combo.currentIndex() < 0:
             return
+        if self._popup_group is not None:
+            # A grid cell is edited in Item Properties.
+            self.pi_text.setFocus()
+            self.pi_text.selectAll()
+            return
 
-        current_row = self.popup_stats_list.currentRow()
+        current_row = self._popup_selected_index()
         if current_row < 0:
             return
 
@@ -4401,51 +5005,25 @@ class ModernHudPreferences(QDialog):
         dialog = PopupStatEditDialog(stats[current_row], parent=self)
         if dialog.exec():
             stats[current_row] = dialog.get_stat_data()
-            self.on_popup_selected(self.popup_combo.currentIndex())
+            self._popup_selected = stats[current_row]
+            self._after_popup_stat_edit()
 
     def remove_popup_stat(self) -> None:
         """Remove selected stat from current popup."""
         if self.popup_combo.currentIndex() < 0:
             return
+        if self._popup_group is not None:
+            self._remove_block_popup_cell(self._popup_selected)
+            return
 
-        current_row = self.popup_stats_list.currentRow()
+        current_row = self._popup_selected_index()
         if current_row < 0:
             return
 
         popup_name = self.popup_combo.currentText()
         self.popup_windows[popup_name]["stats"].pop(current_row)
-        self.on_popup_selected(self.popup_combo.currentIndex())
-
-    def move_stat_up(self) -> None:
-        """Move selected stat up in the list."""
-        if self.popup_combo.currentIndex() < 0:
-            return
-
-        current_row = self.popup_stats_list.currentRow()
-        if current_row <= 0:
-            return
-
-        popup_name = self.popup_combo.currentText()
-        stats = self.popup_windows[popup_name]["stats"]
-        stats[current_row], stats[current_row - 1] = stats[current_row - 1], stats[current_row]
-        self.on_popup_selected(self.popup_combo.currentIndex())
-        self.popup_stats_list.setCurrentRow(current_row - 1)
-
-    def move_stat_down(self) -> None:
-        """Move selected stat down in the list."""
-        if self.popup_combo.currentIndex() < 0:
-            return
-
-        current_row = self.popup_stats_list.currentRow()
-        popup_name = self.popup_combo.currentText()
-        stats = self.popup_windows[popup_name]["stats"]
-
-        if current_row < 0 or current_row >= len(stats) - 1:
-            return
-
-        stats[current_row], stats[current_row + 1] = stats[current_row + 1], stats[current_row]
-        self.on_popup_selected(self.popup_combo.currentIndex())
-        self.popup_stats_list.setCurrentRow(current_row + 1)
+        self._popup_selected = None
+        self._after_popup_stat_edit()
 
 
 # --- Popup Stat Edit Dialog ---

@@ -26,18 +26,11 @@ import functools
 import json
 import re
 import struct
+import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-try:  # Python 3.11+
-    import tomllib as _toml
-except ModuleNotFoundError:  # pragma: no cover - exercised only on <3.11
-    try:
-        import tomli as _toml  # type: ignore[no-redef]
-    except ModuleNotFoundError:  # pragma: no cover
-        _toml = None  # type: ignore[assignment]
 
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -441,10 +434,16 @@ def _resolve_fact(col_sql: str) -> tuple[str, dict[str, Any] | None, float]:
 
 
 def _apply_expression_aliases(expr: str) -> tuple[str, list[str], list[str]]:
-    """Replace the PT4 sub-expressions FPDB answers with one column: ``(expr, fpdb inputs, notes)``."""
+    """Replace the PT4 sub-expressions FPDB answers with one column: ``(expr, fpdb inputs, notes)``.
+
+    The longest alias goes first: PT4 4.19's VPIP denominator ``cnt_hands -
+    cnt_walks - cnt_p_no_action`` starts with the older ``cnt_hands - cnt_walks``,
+    which would otherwise leave its bomb-pot term behind, unmapped (#727).
+    """
     inputs: list[str] = []
     notes: list[str] = []
-    for alias, spec in PT4_EXPRESSION_ALIASES.items():
+    by_length = sorted(PT4_EXPRESSION_ALIASES.items(), key=lambda item: len(item[0].split()), reverse=True)
+    for alias, spec in by_length:
         pattern = r"\s*".join(re.escape(token) for token in alias.split())
         if re.search(pattern, expr):
             expr = re.sub(pattern, spec["fpdb"], expr)
@@ -721,10 +720,10 @@ class ImportReport:
 
 def _load_existing_descriptors(dest_file: Path) -> dict[str, dict[str, Any]]:
     """Read already-written descriptors from ``dest_file`` keyed by name (for merge)."""
-    if not dest_file.exists() or _toml is None:
+    if not dest_file.exists():
         return {}
     try:
-        doc = _toml.loads(dest_file.read_text(encoding="utf-8"))
+        doc = tomllib.loads(dest_file.read_text(encoding="utf-8"))
         stats = doc.get("stat", [])
         if isinstance(stats, dict):
             stats = [stats]

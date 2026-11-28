@@ -21,6 +21,7 @@ from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy import Card
+from fpdb_3_legacy.action_events import cap_limit_cents
 from fpdb_3_legacy.derived_stats_base import (
     ANTE_ALL_IN_POSITION,
     CENTS_MULTIPLIER,
@@ -67,12 +68,12 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
 
             # Cash out fees - convert from Decimal to cents for database storage
             # and set cash out flag
-            if hasattr(hand, "cashOutFees") and player_name in hand.cashOutFees:
-                player_stats["cashOutFee"] = int(CENTS_MULTIPLIER * hand.cashOutFees[player_name])
-                player_stats["isCashOut"] = True
-            else:
-                player_stats["cashOutFee"] = 0
-                player_stats["isCashOut"] = False
+            # A cash-out is flagged by its amount as well as its fee: GGPoker and
+            # PartyPoker print no fee, and their cash-outs were never flagged.
+            fees = getattr(hand, "cashOutFees", None) or {}
+            amounts = getattr(hand, "cashOutAmounts", None) or {}
+            player_stats["cashOutFee"] = int(CENTS_MULTIPLIER * fees[player_name]) if player_name in fees else 0
+            player_stats["isCashOut"] = player_name in fees or player_name in amounts
 
     def _assemblePlayerActionCounts(self, hand: Any) -> None:
         """Count each player's actions on every street after preflop."""
@@ -408,6 +409,21 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                     # Update the player's startCash if it wasn't set
                     if self.handsplayers[player_name].get("startCash", 0) == 0:
                         self.handsplayers[player_name]["startCash"] = stack
+
+        # On a cap table nobody can put more than the cap into one hand, so the
+        # effective stack of the hand is min(starting stack, cap) (#734).
+        # ``hand.stacks`` has already been drawn down by the action, so the
+        # starting stack is read from the player tuple; the stored startCash
+        # stays the real one.
+        cap = cap_limit_cents(hand)
+        if cap > 0:
+            for player in hand.players:
+                name = player[1]
+                if name in player_stacks and len(player) > MIN_PLAYER_TUPLE_LENGTH:
+                    with contextlib.suppress(ValueError, TypeError, IndexError):
+                        start = int(CENTS_MULTIPLIER * Decimal(str(player[2])))
+                        if start > 0:
+                            player_stacks[name] = min(start, cap)
 
         # Calculate effective stack for each player individually
         # Using formula: min(player_stack, max(opponent_stacks))

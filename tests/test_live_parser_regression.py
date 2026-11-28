@@ -10,11 +10,14 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.AbsoluteToFpdb import Absolute
+from fpdb_3_legacy.BetclicToFpdb import Betclic
 from fpdb_3_legacy.BetfairToFpdb import Betfair
 from fpdb_3_legacy.BetOnlineToFpdb import BetOnline
+from fpdb_3_legacy.BetRiversToFpdb import BetRivers
 from fpdb_3_legacy.BossToFpdb import Boss
 from fpdb_3_legacy.BovadaToFpdb import Bovada
 from fpdb_3_legacy.CakeToFpdb import Cake
+from fpdb_3_legacy.CoinPokerToFpdb import CoinPoker
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.EnetToFpdb import Enet
 from fpdb_3_legacy.EntractionToFpdb import Entraction
@@ -45,6 +48,7 @@ TOUR_REGRESSION_FILES = ROOT / "regression-test-files" / "tour"
 MANIFEST_PATH = FIXTURES / "live_parser_snapshots.json"
 
 ROOMS = {
+    "betclic": (Betclic, sorted((FIXTURES / "betclic").rglob("*.txt"))),
     "bovada": (Bovada, sorted((FIXTURES / "bovada").rglob("*.txt"))),
     "cake": (Cake, sorted((FIXTURES / "cake").rglob("*.txt"))),
     "ggpoker": (GGPoker, sorted((FIXTURES / "ggpoker").rglob("*.txt"))),
@@ -76,10 +80,12 @@ def test_fulltilt_player_regex_compilation_does_not_mutate_class_metadata() -> N
 REGRESSION_SITES = {
     "Absolute": Absolute,
     "BetOnline": BetOnline,
+    "BetRivers": BetRivers,
     "Betfair": Betfair,
     "Boss": Boss,
     "Bovada": Bovada,
     "Cake": Cake,
+    "CoinPoker": CoinPoker,
     "Enet": Enet,
     "Entraction": Entraction,
     "Everest": Everest,
@@ -191,6 +197,11 @@ POT_EQUATION_EXCEPTIONS = {
     "pokerstars/holdem/cashed_out.txt",
     "regression/BetOnline/Flop/NLHE-10max-USD-0.01-0.02-201605.winner.no.show.txt",
     "regression/BetOnline/Flop/PLO-10max-USD-0.05-0.10-201209.txt",
+    # EV Cashout: like PokerStars, the pot is not credited to the player who
+    # cashed out -- the cash-out is, outside the pot.
+    "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.ev.cashout.txt",
+    "regression/GGPoker/Flop/PLO-6max-USD-0.05-0.10-202611.ev.cashout.cash.drop.txt",
+    "regression/GGPoker/Flop/PLO-6max-USD-0.05-0.10-202611.past.midnight.cashout.rit.txt",
     "regression/Stars/Flop/2025-NL-6max-USD-0.05-0.10.cashout.txt",
     "regression/Stars/Flop/6+Holdem-6max-USD-0.25-0.25.multiple.Cash.Out.txt",
     "regression/Stars/Flop/6-Card-PLO-6max-USD-0.05-0.10-202111.cash.out.txt",

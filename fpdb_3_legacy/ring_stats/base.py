@@ -11,7 +11,9 @@ import contextlib
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QMessageBox, QTabWidget
 
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.ring_stats.styles import get_modern_qss
+from fpdb_3_legacy.work_priority import interactive_work
 
 
 class DbWorker(QThread):
@@ -44,7 +46,11 @@ class DbWorker(QThread):
         DbWorker._started.append(self)
         super().start(*args, **kwargs)
 
-    def run(self) -> None:  # noqa: PLR0915
+    def run(self) -> None:
+        with interactive_work(f"database-query:{self.query_name}"):
+            self._run_query()
+
+    def _run_query(self) -> None:  # noqa: PLR0915
         import logging
         import time
         log = logging.getLogger("DbWorker")
@@ -157,8 +163,8 @@ class ModernStatsWidget(QTabWidget):
         """Comportement par défaut lors d'une erreur de base de données."""
         QMessageBox.critical(
             self,
-            "Erreur Base de Données",
-            f"Une erreur est survenue lors du chargement des statistiques :\n\n{error_message}",
+            _("Database error"),
+            _("The statistics could not be loaded:") + "\n\n" + error_message,
         )
 
     def shutdown_workers(self) -> None:

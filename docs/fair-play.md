@@ -38,10 +38,11 @@ program.
 | **HUD** (and FastHUD on fast-fold tables) | Your database; the operating system's list of windows, for each table's title and position | Statistics on the players at the table, computed from the hands in your database: rates such as VPIP or 3-bet, sample sizes, notes |
 | **Popups** | Your database | More statistics on one player, when you click their HUD |
 | **Auto Notes** | Your database | Notes on players, from rules you wrote, built from hands already imported |
-| **Dynamic HUD panels** — off until you turn them on, never at PokerStars tables | The current hand as fpdb knows it (see below) | Which group of a player's historical statistics shows, chosen by the situation: preflop, single-raised pot, facing a c-bet… |
-| **Winamax live context** | Winamax's own client log, and the table's accessibility tree (the request a screen reader makes) | Seats and the current street, used to place the HUD and pick dynamic panels |
+| **Dynamic HUD panels** — off until you turn them on, and only in a room whose reviewed rules allow them: none yet | The current hand as fpdb knows it (see below) | Which group of a player's historical statistics shows, chosen by the situation: preflop, single-raised pot, facing a c-bet… |
+| **Position panels** | The seat's position in the hand being played | Only in a room whose reviewed rules allow a positional HUD: none yet. Elsewhere every position panel shows, stacked |
+| **Winamax live context** | Winamax's own client log, and the table's accessibility tree (the request a screen reader makes) | Seats and the current street, used to place the HUD; the street is not used to pick panels while Winamax has not approved them |
 | **Session Guard** | Your imported hands | Your session's result, duration and hands, and an alert when a limit you set is reached. Informational only ([session-guard.md](session-guard.md)) |
-| **Live capture** (SwC client tap, CoinPoker packets) — off until you turn it on, and kept in its own package | The client's own traffic | Nothing at the table: it turns the traffic into hands to import ([live-capture.md](live-capture.md)) |
+| **Live capture** (SwC client tap) — off until you turn it on, and kept in its own package | The client's own traffic | Nothing at the table: it turns the traffic into hands to import ([live-capture.md](live-capture.md)) |
 
 Everything a HUD shows is a player's *history*: what they did in the hands your
 database holds. Dynamic panels choose which part of that history to show, but
@@ -51,11 +52,16 @@ show you. How live each source is, and what fpdb refuses to guess, is in
 
 Turning dynamic panels on asks first, with what the rooms below say about them,
 and the HUD ignores panel rules until you have said yes, whatever wrote them: a
-HUD package, the pack gallery or a hand edit of `HUD_config.xml`. At PokerStars
-tables, on every regional site (PokerStars.FR, .ES, .COM…), the HUD never shows
-them, yes or not. The answer is kept in
-`dynamic-panels-consent.json`, beside `HUD_config.xml`; deleting it turns them
-off again, at the next update of a table already showing them.
+HUD package, the pack gallery or a hand edit of `HUD_config.xml`. The answer is
+kept in `dynamic-panels-consent.json`, beside `HUD_config.xml`; deleting it
+turns them off again, at the next update of a table already showing them.
+
+A yes never overrides a room. fpdb decides, room by room and in code, whether
+the HUD may show position-bound panels, dynamic panels and live context at its
+tables, and a room nobody has reviewed gets the static HUD only. PokerStars on
+every regional site, Winamax, the iPoker network under every skin's own name,
+and every other room keep the static HUD today:
+[what the HUD does in each room](hud-room-compatibility.md).
 
 The All-in or Fold stat set includes averages of the equity and EV players had
 in their *past* all-ins (EqK, EqR and their EV stats). They describe finished
@@ -92,8 +98,36 @@ pointer, not advice: follow the link and read the current version.
 
 | Room | Its rules | What concerns fpdb |
 | --- | --- | --- |
-| PokerStars | [Prohibited programs, tools and services](https://www.pokerstars.com/poker/room/prohibited/) | Statistics shown in game may come only from hands you played, and may not change automatically with the game state: fpdb never shows dynamic panels at its tables. Equity, ICM and range tools, reference material and GTO solutions are prohibited while PokerStars runs, even with no table open. |
-| Winamax | [Règlement poker](https://www.winamax.fr/cgu-poker?LICENSE=FR), "Aide extérieure au jeu" | Trackers that store your own statistics and the opponent statistics you gathered while playing are listed as allowed. Dynamic range software, equity and ICM calculators, solvers and "certain dynamic features of Hand2Note" are listed as prohibited: **ask Winamax's integrity team before turning dynamic panels on**. Anything not listed needs their prior approval. |
+| PokerStars | [Prohibited programs, tools and services](https://www.pokerstars.com/poker/room/prohibited/) | Statistics shown in game may come only from hands you played, and may not change automatically with the game state: fpdb never shows dynamic or position-bound panels at its tables. Equity, ICM and range tools, reference material and GTO solutions are prohibited while PokerStars runs, even with no table open. |
+| Winamax | [Règlement poker](https://www.winamax.fr/cgu-poker?LICENSE=FR), "Aide extérieure au jeu" | Trackers that store your own statistics and the opponent statistics you gathered while playing are listed as allowed. Dynamic range software, equity and ICM calculators, solvers and "certain dynamic features of Hand2Note" are listed as prohibited. Anything not listed needs their prior approval: fpdb keeps dynamic and position-bound panels off at Winamax tables until its integrity team approves them. |
+| iPoker (Betclic Poker, PMU Poker, FDJ Poker, Bet365.fr Poker, Barrière Poker, Unibet Poker, Win2day Poker, ChampionPoker and the other skins) | No official network page reviewed yet | Third-party HUD documentation reports positional and dynamic HUDs as not allowed on the network: fpdb keeps them off under every skin's name. |
 | GGPoker | No official page found; [reported 18 October 2026](https://www.pokernews.com/news/2026/10/ggpoker-bans-huds-52622.htm) | Reported to prohibit all third-party poker software, HUDs included, while its client runs. Importing hand histories after the session is a separate question: check with GGPoker. |
-| CoinPoker | No official page found; [reported June 2026](https://www.pokerlistings.com/news/hud-is-done-coinpoker-updated-policies-for-third-party-tools-software) | Reported to prohibit HUD and tracking software while its client runs. fpdb's CoinPoker support is switched off. |
-| Any other room | Its terms of service, often a "third-party tools" or "fair play" page | Check before using the HUD, and again before turning on dynamic panels or a live capture. |
+| Unibet.fr | [Règlement poker Unibet.fr](https://xauth.unibet.fr/fr/document/4/poker/pdf?operateur=34), article on fair play (read 13 November 2026) | Prohibits real-time assistance (advice, actions, optimal-strategy calculators), "software compiling and analysing opponents' game data (data mining…)" and seating scripts. It does not name trackers or HUDs, and the client itself offers an optional opponent-tendency service. Whether an HUD that shows statistics from your own hands counts as data mining is **not stated: ask Unibet's support before relying on it**. Keep your database to hands you played. fpdb keeps dynamic and position-bound panels off at Unibet tables until Unibet confirms what it may do. Unibet may scan for running software. |
+| CoinPoker | No official page found; [reported June 2026](https://www.pokerlistings.com/news/hud-is-done-coinpoker-updated-policies-for-third-party-tools-software) | Reported to prohibit HUD and tracking software while its client runs. fpdb imports CoinPoker's exported hand histories after the session only: no HUD, Auto Import or live capture runs for it. Accounts were reported closed and balances withheld in mid-2026, with poor communication from the room: fpdb's support for the file import is not a recommendation to play there. |
+| BetRivers | No official page found; PokerTracker support (2026-02-27) reports that it does not permit third-party HUDs | fpdb imports BetRivers' exported hand histories after the session only: no HUD or Auto Import runs for it. |
+| ACR Poker / WPN (Americas Cardroom, BlackChipPoker, TruePoker, Ya Poker, WinningPoker) | [Security & Game Integrity Policies](https://www.acrpoker.eu/security/), read 6 November 2026 | Numeric HUD statistics are allowed only from hands you played, with nothing from the hand in play (§4.1.3). fpdb shows only the static HUD at these tables, and only hands one of your configured screen names played feed it. See [ACR / WPN in detail](#acr--wpn-in-detail). |
+| Any other room | Its terms of service, often a "third-party tools" or "fair play" page | Check before using the HUD or a live capture. Until a room is reviewed, fpdb shows only the static HUD at its tables. |
+
+### ACR / WPN in detail
+
+From ACR Poker's [Security & Game Integrity Policies](https://www.acrpoker.eu/security/),
+read 27 November 2026 (#719). This is how fpdb reads them, **not an approval by
+ACR**: their rules prevail and may change.
+
+| Rule | What it says | What fpdb does | Status |
+| --- | --- | --- | --- |
+| §4.1.3 | HUDs with numeric statistics, only from hands you took part in, nothing from the hand in play | Static HUD only at WPN tables. Its statistics come from completed, imported hands that one of **your configured WPN screen names** played. Any other hand (an imported archive, someone else's history, which names its own hero) is kept but feeds no HUD statistic: not at import, not in session statistics, not when the HUD cache is rebuilt, and a database imported before this rule has its WPN rows refilled once. Without a configured WPN screen name, no WPN hand feeds the HUD | Allowed, enforced |
+| §4.1.5, §4.1.8 | Bankroll and leak tracking; automatic notes from your own hands | Reports after the session. Auto-notes are written only from hands one of **your configured WPN screen names** played, like the HUD statistics; the notes a database made from other WPN hands before this rule are removed once (the hands stay) | Allowed, enforced |
+| §4.2.1–4.2.4 | No bots, live recommendations, current-hand odds or real-time ICM/Nash/EV/GTO assistance | fpdb has none at the table: the preflop advisor, ranges and solver tools are post-session study screens, not HUD panels | Not offered |
+| §4.2.5–4.2.6 | No automatic, context-sensitive chart retrieval during play | Dynamic panels, which pick statistics by situation, are off at WPN tables whatever the consent | Off |
+| §4.2.7, §4.2.10 | No mass datamining of hands you did not play; no automated seat selection | fpdb collects nothing itself and has no seating tool; hands you did not play reach neither the HUD nor the auto-notes | Not offered |
+| §4.2.8 | No hotkeys conditioned on the live situation | fpdb defines no table hotkeys | Not offered |
+| §4.2.11 | Do not alter or cover the client's own table graphics | The HUD draws its own windows beside or over the table; where they sit is up to the layout you choose. Keep them off the client's graphics | Your layout |
+| §4.3.1–4.3.3 | Virtual machines, remote access and some environments are restricted | Outside fpdb's control | Your setup |
+| §4.3.0 | A broad ban on third-party software, next to §4.1's permissions | fpdb does not read it as overriding §4.1, but has no written clarification | **Pending ACR clarification** |
+
+Manual check for a new table layout: open a cash and a tournament table at the
+client's default size and resized, and make sure no HUD block or popup covers
+the action buttons, the cards, the pot or the client's own indicators. Record
+results per skin and layout using the
+[ACR / WPN validation record](acr-wpn-validation.md).

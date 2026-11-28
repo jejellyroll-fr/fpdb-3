@@ -9,8 +9,10 @@ from types import ModuleType
 from typing import cast
 
 from fpdb_3_legacy.AbsoluteToFpdb import Absolute
+from fpdb_3_legacy.BetclicToFpdb import Betclic
 from fpdb_3_legacy.BetfairToFpdb import Betfair
 from fpdb_3_legacy.BetOnlineToFpdb import BetOnline
+from fpdb_3_legacy.BetRiversToFpdb import BetRivers
 from fpdb_3_legacy.BossToFpdb import Boss
 from fpdb_3_legacy.BovadaSummary import BovadaSummary
 from fpdb_3_legacy.BovadaToFpdb import Bovada
@@ -22,6 +24,7 @@ from fpdb_3_legacy.EverestToFpdb import Everest
 from fpdb_3_legacy.EverleafToFpdb import Everleaf
 from fpdb_3_legacy.FullTiltPokerSummary import FullTiltPokerSummary
 from fpdb_3_legacy.FulltiltToFpdb import Fulltilt
+from fpdb_3_legacy.GGPokerSummary import GGPokerSummary
 from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
 from fpdb_3_legacy.iPokerSummary import iPokerSummary
@@ -51,7 +54,9 @@ from fpdb_3_legacy.WinningToFpdb import Winning
 LEGACY_MODULE_REGISTRY: dict[str, str] = {
     "AbsoluteToFpdb": "fpdb_3_legacy.AbsoluteToFpdb",
     "BetfairToFpdb": "fpdb_3_legacy.BetfairToFpdb",
+    "BetclicToFpdb": "fpdb_3_legacy.BetclicToFpdb",
     "BetOnlineToFpdb": "fpdb_3_legacy.BetOnlineToFpdb",
+    "BetRiversToFpdb": "fpdb_3_legacy.BetRiversToFpdb",
     "BossToFpdb": "fpdb_3_legacy.BossToFpdb",
     "BovadaSummary": "fpdb_3_legacy.BovadaSummary",
     "BovadaToFpdb": "fpdb_3_legacy.BovadaToFpdb",
@@ -63,6 +68,7 @@ LEGACY_MODULE_REGISTRY: dict[str, str] = {
     "EverleafToFpdb": "fpdb_3_legacy.EverleafToFpdb",
     "FullTiltPokerSummary": "fpdb_3_legacy.FullTiltPokerSummary",
     "FulltiltToFpdb": "fpdb_3_legacy.FulltiltToFpdb",
+    "GGPokerSummary": "fpdb_3_legacy.GGPokerSummary",
     "GGPokerToFpdb": "fpdb_3_legacy.GGPokerToFpdb",
     "KingsClubToFpdb": "fpdb_3_legacy.KingsClubToFpdb",
     "MergeSummary": "fpdb_3_legacy.MergeSummary",
@@ -91,7 +97,9 @@ LEGACY_MODULE_REGISTRY: dict[str, str] = {
 
 PARSER_CLASS_REGISTRY: dict[str, type[HandHistoryConverter]] = {
     "Absolute": Absolute,
+    "Betclic": Betclic,
     "BetOnline": BetOnline,
+    "BetRivers": BetRivers,
     "Betfair": Betfair,
     "Boss": Boss,
     "Bovada": Bovada,
@@ -124,6 +132,7 @@ PARSER_CLASS_REGISTRY: dict[str, type[HandHistoryConverter]] = {
 SUMMARY_CLASS_REGISTRY: dict[str, type[TourneySummary]] = {
     "BovadaSummary": BovadaSummary,
     "FullTiltPokerSummary": FullTiltPokerSummary,
+    "GGPokerSummary": GGPokerSummary,
     "MergeSummary": MergeSummary,
     "PacificPokerSummary": PacificPokerSummary,
     "PokerStarsSummary": PokerStarsSummary,

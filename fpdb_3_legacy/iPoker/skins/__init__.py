@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fpdb_3_legacy.iPoker.skins.barriere import BarriereIPoker
 from fpdb_3_legacy.iPoker.skins.bet365 import Bet365IPoker
+from fpdb_3_legacy.iPoker.skins.bet365_fr import Bet365FrIPoker
 from fpdb_3_legacy.iPoker.skins.bet_at_home import BetAtHomeIPoker
 from fpdb_3_legacy.iPoker.skins.betclic import BetclicIPoker
 from fpdb_3_legacy.iPoker.skins.betfair import BetfairIPoker
@@ -11,6 +12,7 @@ from fpdb_3_legacy.iPoker.skins.betfred import BetfredIPoker
 from fpdb_3_legacy.iPoker.skins.betsafe import BetsafeIPoker
 from fpdb_3_legacy.iPoker.skins.betsson import BetssonIPoker
 from fpdb_3_legacy.iPoker.skins.casino_barcelona import CasinoBarcelonaIPoker
+from fpdb_3_legacy.iPoker.skins.champion_poker import ChampionPokerIPoker
 from fpdb_3_legacy.iPoker.skins.chilipoker import ChilipokerIPoker
 from fpdb_3_legacy.iPoker.skins.coolbet import CoolbetIPoker
 from fpdb_3_legacy.iPoker.skins.coral import CoralIPoker
@@ -47,10 +49,12 @@ from fpdb_3_legacy.iPoker.skins.sportium import SportiumIPoker
 from fpdb_3_legacy.iPoker.skins.titan import TitanIPoker
 from fpdb_3_legacy.iPoker.skins.unibet import UnibetIPoker
 from fpdb_3_legacy.iPoker.skins.william_hill import WilliamHillIPoker
+from fpdb_3_legacy.iPoker.skins.win2day import Win2dayIPoker
 from fpdb_3_legacy.iPoker.skins.winner import WinnerIPoker
 
 __all__ = [
     "BarriereIPoker",
+    "Bet365FrIPoker",
     "Bet365IPoker",
     "BetAtHomeIPoker",
     "BetfairIPoker",
@@ -59,6 +63,7 @@ __all__ = [
     "BetsafeIPoker",
     "BetssonIPoker",
     "CasinoBarcelonaIPoker",
+    "ChampionPokerIPoker",
     "ChilipokerIPoker",
     "CoolbetIPoker",
     "CoralIPoker",
@@ -95,5 +100,6 @@ __all__ = [
     "TitanIPoker",
     "UnibetIPoker",
     "WilliamHillIPoker",
+    "Win2dayIPoker",
     "WinnerIPoker",
 ]

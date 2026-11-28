@@ -21,14 +21,18 @@ from __future__ import annotations
 
 This module provides functionality to parse PokerStars hand history files
 and convert them into FPDB database format. It supports multiple PokerStars
-skins including .COM, .FR, .IT, .ES, .PT, .EU, and .DE variants.
+skins including .COM, .FR, .IT, .ES, .PT, .EU, and .DE variants, and Paddy
+Power's, Sky Poker's, Sisal's and SNAI's clients on PokerStars software (filed
+by their configured folders, #888, #887, #893).
 
 The converter handles various game types including Hold'em, Omaha, Stud,
 Draw games, and tournaments across different betting structures.
 """
 
 
+import contextlib
 import datetime
+import os
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -51,6 +55,23 @@ SITE_POKERSTARS_ES = 35
 SITE_POKERSTARS_PT = 36
 SITE_POKERSTARS_EU = 37
 SITE_POKERSTARS_DE = 130
+# PokerStars on Betfair (2026): PokerStars histories headed "Betfair" (#733, #854).
+SITE_POKERSTARS_BETFAIR = 143
+# The standalone PokerStars UK client, retired on 7 October 2026 when its players
+# moved to PokerStars on Betfair (143, #733). Historical imports only (#889).
+SITE_POKERSTARS_UK = 145
+# Paddy Power Poker's client on PokerStars software, opened on 28 October 2026
+# (#888). The older iPoker client keeps its own room, Paddy Power Poker (65).
+SITE_POKERSTARS_PADDY_POWER = 146
+# Sky Poker's client on PokerStars software, opened on 19 November 2026 (#887).
+# The older iPoker client keeps its own room, Sky Poker (72).
+SITE_POKERSTARS_SKY = 147
+# Sisal's and SNAI's Italian clients on the PokerStars Italy network (#893):
+# Sisal since December 2024, SNAI since May 2026. Their older iPoker clients keep
+# their own rooms, Sisal Poker (73) and Snai Poker (76), and PokerStars' own
+# Italian client stays PokerStars.IT (34).
+SITE_POKERSTARS_SISAL = 148
+SITE_POKERSTARS_SNAI = 149
 SITE_BOVADA = 19
 SITE_MERGE = 26
 STUD_HOLE_CARDS_COUNT = 3
@@ -64,10 +85,69 @@ POKERSTARS_SKIN_IDS = {
     "PokerStars.PT": SITE_POKERSTARS_PT,
     "PokerStars.EU": SITE_POKERSTARS_EU,
     "PokerStars.DE": SITE_POKERSTARS_DE,
+    "PokerStars on Betfair": SITE_POKERSTARS_BETFAIR,
+    "PokerStars.UK": SITE_POKERSTARS_UK,
+    "PokerStars on Paddy Power": SITE_POKERSTARS_PADDY_POWER,
+    "PokerStars on Sky": SITE_POKERSTARS_SKY,
+    "PokerStars on Sisal": SITE_POKERSTARS_SISAL,
+    "PokerStars on SNAI": SITE_POKERSTARS_SNAI,
 }
+
+# Skins whose client no longer exists, with the last day it dealt a hand. A hand
+# dated after it cannot come from that client, whatever its folder or hero
+# mapping says: a UK player's PokerStars on Betfair hands keep the same screen
+# name, and may be saved next to the old ones (#889).
+POKERSTARS_RETIRED_SKINS: dict[str, datetime.date] = {
+    "PokerStars.UK": datetime.date(2026, 10, 7),
+}
+
+# Skins whose client opened after PokerStars' own, with the first day it dealt a
+# hand. A hand dated before it cannot come from that client, whatever its folder
+# or hero mapping says: a Paddy Power player may have played PokerStars under
+# the same screen name before the move (#888), and so may a Sky player (#887).
+# Sisal's and SNAI's moves are known to the month only (#893): Sisal's players
+# were migrated through December 2024, and SNAI's client is reported on the
+# network from 2 May 2026. Their first day is the first of that month, so no
+# hand of the new client is turned away; a hand from the months before is.
+POKERSTARS_SKIN_FIRST_DAYS: dict[str, datetime.date] = {
+    "PokerStars on Paddy Power": datetime.date(2026, 10, 28),
+    "PokerStars on Sky": datetime.date(2026, 11, 19),
+    "PokerStars on Sisal": datetime.date(2024, 12, 1),
+    "PokerStars on SNAI": datetime.date(2026, 5, 1),
+}
+
+# Skins filed by the folder the user configured for them. Nothing in their files
+# names the skin and no default client folder is documented, so fpdb guesses
+# none: the folder the user set as the skin's HH or TS path is the provenance
+# (#888, #887, #893). A copy of the files anywhere else is filed by its
+# content, as PokerStars.COM for GBP stakes or PokerStars.IT for an Italian
+# (ADM ID) header, unless its hero is mapped to the skin.
+POKERSTARS_CONFIGURED_PATH_SKINS: tuple[str, ...] = (
+    "PokerStars on Paddy Power",
+    "PokerStars on Sky",
+    "PokerStars on Sisal",
+    "PokerStars on SNAI",
+)
+
+_HEADER_DATE = re.compile(r"\b(?P<Y>\d{4})/(?P<M>\d{1,2})/(?P<D>\d{1,2})\b")
+# PokerStars on Betfair writes PokerStars histories under its own name:
+# "Betfair Hand #N: ..." and "Betfair Tournament #N, ..." (#733, #854). The
+# 2010s Betfair Poker client's "***** Betfair Poker Hand History" is BetfairToFpdb's.
+_BETFAIR_HEADER = re.compile(r"^\ufeff?Betfair\s(?:Hand|Tournament)\s\#\d+", re.MULTILINE)
 
 # Path patterns for skin detection
 POKERSTARS_PATH_PATTERNS = [
+    # Betfair's client writes under %LOCALAPPDATA%\Betfair.UK\HandHistory and
+    # \TournSummary. Its own headers name it (_BETFAIR_HEADER, #854); the
+    # folder files the PokerStars-headed files kept there (#733). Matched as a
+    # whole folder name: a screen name or Windows user containing "Betfair" is
+    # not the client.
+    ("/betfair.uk/", "PokerStars on Betfair"),
+    # The UK client wrote under %LOCALAPPDATA%\PokerStars.UK\HandHistory and
+    # \TournSummary. Its histories name no skin, so only that folder tells them
+    # from PokerStars.COM's (#889). Matched as a whole folder name, and never
+    # "pokerstarsuk": no client is known to have used that spelling.
+    ("/pokerstars.uk/", "PokerStars.UK"),
     ("pokerstars.fr", "PokerStars.FR"),
     ("pokerstars.it", "PokerStars.IT"),
     ("pokerstars.es", "PokerStars.ES"),
@@ -336,7 +416,7 @@ class PokerStars(HandHistoryConverter):
     # Static regexes
     re_game_info = re.compile(
         """
-          (?P<SITE>PokerStars|POKERSTARS|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
+          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
           (\\{{.*\\}}\\s+)?((?P<TOUR>((Zoom|Rush)\\s)?(Tournament|TOURNAMENT))\\s\\#                # tournament info
           (?P<TOURNO>\\d+),\\s(Table\\s\\#(?P<HIVETABLE>\\d+),\\s)?
           # here's how I plan to use LS
@@ -387,7 +467,7 @@ class PokerStars(HandHistoryConverter):
     )
 
     re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+        r"(PokerStars|POKERSTARS|Betfair|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
     )
     re_split_hands = re.compile("(?:\\s?\n){2,}")
     re_tail_split_hands = re.compile("(\n\n\n+)")
@@ -628,16 +708,97 @@ class PokerStars(HandHistoryConverter):
         Returns:
             tuple[str, int]: The detected skin name and site ID.
         """
-        # First, check whether the hero has a mapping configured
-        if hero_result := self._detectSkinByHero(hand_text):
+        # Betfair's client names itself in every header: nothing can override that.
+        if _BETFAIR_HEADER.search(hand_text[:2000]):
+            return "PokerStars on Betfair", SITE_POKERSTARS_BETFAIR
+
+        # Then, check whether the hero has a mapping configured
+        if (hero_result := self._detectSkinByHero(hand_text)) and self._skinWasOpen(hero_result[0], hand_text):
             return hero_result
 
+        # Then the folder the user configured for a skin with no known folder
+        if (
+            file_path
+            and (configured := self._detectSkinByConfiguredPath(file_path))
+            and self._skinWasOpen(configured[0], hand_text)
+        ):
+            return configured
+
         # Then try to detect the path
-        if file_path and (path_result := self._detectSkinByPath(file_path)):
+        if (
+            file_path
+            and (path_result := self._detectSkinByPath(file_path))
+            and self._skinWasOpen(path_result[0], hand_text)
+        ):
             return path_result
 
         # Finally, analyze content
         return self._detectSkinByContent(hand_text)
+
+    def _detectSkinByConfiguredPath(self, file_path: str) -> tuple[str, int] | None:
+        """The skin whose configured HH or TS folder holds ``file_path``, for skins filed that way.
+
+        Only :data:`POKERSTARS_CONFIGURED_PATH_SKINS` are looked up: their client
+        folder is not known, so the user's configuration is the only place it is
+        named. The folder must hold the file, not merely share a prefix with
+        its path. The most specific configured folder wins.
+        """
+        supported = getattr(getattr(self, "config", None), "supported_sites", None) or {}
+        norm_path = os.path.normcase(os.path.abspath(file_path))
+        best: tuple[int, str] | None = None
+        for skin_name in POKERSTARS_CONFIGURED_PATH_SKINS:
+            site = supported.get(skin_name)
+            if site is None:
+                continue
+            for cfg_path in (getattr(site, "HH_path", ""), getattr(site, "TS_path", "")):
+                if not cfg_path or not str(cfg_path).strip():
+                    continue
+                folder = os.path.normcase(os.path.abspath(os.path.expanduser(str(cfg_path))))
+                if norm_path.startswith(folder.rstrip(os.sep) + os.sep) and (best is None or len(folder) > best[0]):
+                    best = (len(folder), skin_name)
+        if best is None:
+            return None
+        return best[1], POKERSTARS_SKIN_IDS[best[1]]
+
+    @staticmethod
+    def _skinWasOpen(skin_name: str, hand_text: str) -> bool:
+        """Whether ``skin_name``'s client could have dealt the hand in ``hand_text``.
+
+        A skin with a first day or a last day can say no. A hand whose every
+        header date is before a skin's first day, or after its last day, comes
+        from somewhere else (for the UK client, PokerStars on Betfair). The
+        latest date counts against a first day and the earliest against a last
+        day, so a hand dealt across midnight in one of the header's two zones is
+        not turned away. A hand with no readable date is given the benefit of
+        the doubt: its folder or hero mapping is all there is to go on.
+        """
+        first_day = POKERSTARS_SKIN_FIRST_DAYS.get(skin_name)
+        last_day = POKERSTARS_RETIRED_SKINS.get(skin_name)
+        if first_day is None and last_day is None:
+            return True
+        dates = []
+        for match in _HEADER_DATE.finditer(hand_text[:2000]):
+            with contextlib.suppress(ValueError):
+                dates.append(datetime.date(int(match["Y"]), int(match["M"]), int(match["D"])))
+        if not dates:
+            return True
+        if first_day is not None and max(dates) < first_day:
+            log.warning(
+                "Hand dated %s is before %s opened on %s: not filed under it",
+                max(dates).isoformat(),
+                skin_name,
+                first_day.isoformat(),
+            )
+            return False
+        if last_day is not None and min(dates) > last_day:
+            log.warning(
+                "Hand dated %s is after %s closed on %s: not filed under it",
+                min(dates).isoformat(),
+                skin_name,
+                last_day.isoformat(),
+            )
+            return False
+        return True
 
     def _detectSkinByContent(self, hand_text: str) -> tuple[str, int]:
         """Detects PokerStars skin using hand text content.
@@ -953,8 +1114,8 @@ class PokerStars(HandHistoryConverter):
         elif mg["SITE"] == "PokerBros":
             self.sitename = "PokerBros"
             self.site_id = 29
-        elif mg["SITE"] in ("PokerStars", "POKERSTARS"):
-            # Detection of specific PokerStars skin
+        elif mg["SITE"] in ("PokerStars", "POKERSTARS", "Betfair"):
+            # Detection of specific PokerStars skin (a "Betfair Hand #" header names its own)
             self.sitename, self.site_id = self.detectPokerStarsSkin(
                 hand_text,
                 self.in_path if hasattr(self, "in_path") else None,

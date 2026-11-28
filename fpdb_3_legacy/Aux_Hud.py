@@ -1,6 +1,4 @@
 #    Copyright 2011-2012,  Ray E. Barker
-from __future__ import annotations
-
 #
 #    This program is free software; you can redistribute it and/or modify
 #    it under the terms of the GNU General Public License as published by
@@ -17,10 +15,14 @@ from __future__ import annotations
 #    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 """A simple HUD display for FreePokerTools/fpdb HUD."""
 
-########################################################################
+from __future__ import annotations
 
+########################################################################
 #    Standard Library modules
 import contextlib
+import json
+import logging
+import os
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -39,9 +41,21 @@ from PySide6.QtWidgets import (
 )
 
 #    FreePokerTools modules
-from fpdb_3_legacy import Aux_Base, Configuration, Popup, Stats
+from fpdb_3_legacy import Aux_Base, Configuration, Hud, Popup, Stats
+from fpdb_3_legacy.config_hud_layouts import grid_spacing
 from fpdb_3_legacy.hud_options_panel import COMPACT_STYLE, HudOptionsPanel, bound_combo, fit_to_content
 from fpdb_3_legacy.hud_profiles import HudPositionScope
+
+# The position vocabulary and the position-bound visibility rule live in
+# ``hud_situation`` (#298), which the dynamic panel layer also needs. They are
+# re-exported here because this is where callers have always imported them, and
+# so the two layers cannot disagree about what "B" means.
+from fpdb_3_legacy.hud_situation import (  # noqa: F401  # pylint: disable=unused-import
+    block_visible,
+    block_visible_for,
+    is_dynamic_only,
+    normalize_position,
+)
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger, hud_trace
 
@@ -52,42 +66,98 @@ log = get_logger("hud_main")
 BlockKey = tuple[int | str, int]
 WindowKey = str | BlockKey
 
-import json
-import logging
-import os
-
 
 class HUDLayoutPositionsStore:
+    """On-disk store of user-dragged HUD positions, in canonical coordinates.
+
+    Writes go through a temp file plus os.replace(), with bounded retries for
+    the transient locks Windows puts on files (antivirus, search indexer,
+    another process mid-read). Every failure is reported to the caller:
+    set_position() returns whether the write actually landed, and a file that
+    could not be parsed at load time is moved aside instead of being silently
+    overwritten by the next save, which would destroy every saved position.
+    """
+
+    SAVE_RETRIES = 3
+    RETRY_DELAY_S = 0.05
+
     def __init__(self) -> None:
         self.path = os.path.join(os.path.expanduser("~"), ".fpdb", "HUD_layout_positions.json")
         self.data: dict[str, Any] = {"version": 2, "positions": {}}
+        self.load_error = False
         self.load()
 
-    def load(self) -> None:
-        if os.path.exists(self.path):
-            try:
-                with open(self.path, encoding="utf-8") as f:
-                    self.data = json.load(f)
-            except Exception:
-                log.exception("Error loading HUD layout positions JSON")
+    def load(self) -> bool:
+        """Read the positions file. Returns False when it exists but cannot be parsed.
 
-    def save(self) -> None:
+        On failure the store stays empty but remembers the failure: save()
+        then preserves the unreadable file under a .corrupt name rather than
+        replacing it with an empty store.
+        """
+        if not os.path.exists(self.path):
+            self.load_error = False
+            return True
         try:
-            os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            temp_path = self.path + ".tmp"
-            with open(temp_path, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2)
-            os.replace(temp_path, self.path)
+            with open(self.path, encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                msg = "positions file is not a JSON object"
+                raise ValueError(msg)
+            data.setdefault("positions", {})
+            self.data = data
+            self.load_error = False
+            return True
         except Exception:
-            log.exception("Error saving HUD layout positions JSON")
+            self.load_error = True
+            log.exception("Error loading HUD layout positions JSON; the file is kept untouched")
+            return False
+
+    def save(self) -> bool:
+        """Write the store atomically. Returns True only when the file on disk holds the data."""
+        for attempt in range(1, self.SAVE_RETRIES + 1):
+            try:
+                os.makedirs(os.path.dirname(self.path), exist_ok=True)
+                if getattr(self, "load_error", False) and os.path.exists(self.path):
+                    # Never overwrite a file we could not parse: move it aside
+                    # so the positions in it stay recoverable.
+                    aside = f"{self.path}.corrupt"
+                    os.replace(self.path, aside)
+                    log.warning("Unreadable HUD layout positions file moved to %s", aside)
+                temp_path = self.path + ".tmp"
+                with open(temp_path, "w", encoding="utf-8") as f:
+                    json.dump(self.data, f, indent=2)
+                os.replace(temp_path, self.path)
+                self.load_error = False
+                return True
+            except (PermissionError, OSError):
+                # Windows locks the file transiently (antivirus, indexer, a
+                # second process reading it); retry briefly before giving up.
+                if attempt == self.SAVE_RETRIES:
+                    log.exception("Error saving HUD layout positions JSON after %d attempts", attempt)
+                    return False
+                import time  # local import: keeps the module's import block untouched
+
+                time.sleep(self.RETRY_DELAY_S * attempt)
+            except Exception:
+                log.exception("Error saving HUD layout positions JSON")
+                return False
+        return False
 
     @staticmethod
     def _v1_key(site: str, layout: str, stat_set: str, max_seats: int, seat: str | int, block_id: str | int) -> str:
         return f"{site}/{layout}/{stat_set}/{max_seats}/{seat}/{block_id}"
 
     def get_position(
-        self, site: str, layout: str, stat_set: str, max_seats: int, seat: str | int, block_id: str | int,
-        *, game: str = "all", game_type: str = "all",
+        self,
+        site: str,
+        layout: str,
+        stat_set: str,
+        max_seats: int,
+        seat: str | int,
+        block_id: str | int,
+        *,
+        game: str = "all",
+        game_type: str = "all",
     ) -> tuple[int, int] | None:
         scope = HudPositionScope(site, game, game_type, max_seats, stat_set, layout)
         positions = self.data.setdefault("positions", {})
@@ -162,7 +232,8 @@ class HUDLayoutPositionsStore:
         *,
         game: str = "all",
         game_type: str = "all",
-    ) -> None:
+    ) -> bool:
+        """Record a position. Returns False when it could not be persisted."""
         if game == "all" and game_type == "all":
             # Compatibility seam for old callers and, more importantly, for
             # loading files produced by fpdb versions before scoped positions.
@@ -172,7 +243,7 @@ class HUDLayoutPositionsStore:
             key = scope.key(seat, block_id)
             self.data["version"] = 2
         self.data.setdefault("positions", {})[key] = {"x": x, "y": y}
-        self.save()
+        return self.save()
 
 
 # Block positions used to be filed under this instead of the layout set's own
@@ -198,13 +269,6 @@ _ALIGN = {
     "center": Qt.AlignmentFlag.AlignCenter,
     "right": Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
 }
-
-
-# The position vocabulary and the position-bound visibility rule live in
-# ``hud_situation`` (#298), which the dynamic panel layer also needs. They are
-# re-exported here because this is where callers have always imported them, and
-# so the two layers cannot disagree about what "B" means.
-from fpdb_3_legacy.hud_situation import block_visible, block_visible_for, normalize_position  # noqa: E402,F401
 
 
 def false_attr(value: Any) -> bool:
@@ -274,6 +338,18 @@ class SimpleHUD(Aux_Base.AuxSeats):
         self._build_legacy_grid_arrays()
         self._build_block_layouts()
 
+        # Which positions the player explicitly dragged, so "Save layout"
+        # pins only those to the positions store instead of freezing every
+        # computed default (which would make later XML edits ineffective).
+        # The profile the marks were made under is remembered too: a mark
+        # from profile A must not be written under profile B's name.
+        self._dragged_block_keys: set[BlockKey] = set()
+        self._dragged_classic_slots: set[Any] = set()
+        self._dragged_marks_profile: tuple[str, str, int, str | None] | None = None
+        # The last room refusal logged, so each is said once, not on every redraw.
+        self._positional_refusal_logged: str | None = None
+        self._panel_refusal_logged: str | None = None
+
     @staticmethod
     def _hud_font_scale(value: Any, default: float) -> float:
         try:
@@ -283,13 +359,44 @@ class SimpleHUD(Aux_Base.AuxSeats):
 
     def _positional_mode(self) -> str:
         """'all' (show every position panel, stacked) or 'current' (only the
-        panel matching the live position). Defaults to 'current'."""
+        panel matching the live position). Defaults to 'current'.
+
+        Always 'all' at a table of a room whose policy refuses a positional HUD
+        (#756): every position panel shows, stacked, so what a seat displays
+        does not change with the hand being played. Asked on every update, so
+        no profile switch or configuration edit gets around it.
+        """
+        if self._positional_refusal():
+            return "all"
         config_stat_set = getattr(self.config, "stat_sets", {}).get(self.game_params.name)
         for stat_set in (self.game_params, config_stat_set):
             mode = getattr(stat_set, "positional_mode", "") if stat_set is not None else ""
             if mode:
                 return str(mode).strip().lower()
         return "current"
+
+    def _room_site(self) -> tuple[str | None, str]:
+        """This table's site and the network ``HUD_config.xml`` gives it."""
+        from fpdb_3_legacy import hud_room_policy
+
+        site = getattr(getattr(self, "hud", None), "site", None)
+        return site, hud_room_policy.network_hint(getattr(self, "config", None), site)
+
+    def _positional_refusal(self) -> str | None:
+        """Why this table's room refuses a positional HUD, or None (#756)."""
+        try:
+            from fpdb_3_legacy import hud_room_policy
+
+            site, network = self._room_site()
+            refused = hud_room_policy.why_not("positional_hud", site, network)
+        except Exception:  # intentional broad catch: fail closed, never break the HUD
+            log.exception("HUD room policy could not be read; position panels shown stacked")
+            refused = "the room policy could not be read"
+        if refused and refused != getattr(self, "_positional_refusal_logged", None):
+            # Said once, not on every redraw.
+            log.info("Position panels shown stacked at this %s table: %s", getattr(self.hud, "site", ""), refused)
+        self._positional_refusal_logged = refused
+        return refused
 
     # -- context-aware dynamic panels (#298) --------------------------------
 
@@ -305,8 +412,8 @@ class SimpleHUD(Aux_Base.AuxSeats):
 
         Configured rules are still None here until the user said yes after
         reading what rooms say about them, and always at a table of a room
-        that forbids them (#647): whatever wrote the rules, this is the one
-        place every table asks.
+        whose policy does not allow them (#647, #756): whatever wrote the
+        rules, this is the one place every table asks.
         """
         profile = getattr(self.game_params, "name", "default")
         try:
@@ -316,10 +423,12 @@ class SimpleHUD(Aux_Base.AuxSeats):
             # Asked before the cache, on every update: a yes given meanwhile
             # applies, and a yes withdrawn -- the answer file deleted -- stops a
             # table that already shows panels.
+            site, network = self._room_site()
             refused = (
                 dynamic_panels_consent.why_not_at(
-                    getattr(self.hud, "site", None),
+                    site,
                     dynamic_panels_consent.consent_path(getattr(self.config, "file", None)),
+                    network,
                 )
                 if configured
                 else None
@@ -687,6 +796,20 @@ class SimpleHUD(Aux_Base.AuxSeats):
         blk = self.block_layouts[block_index]
         return int(blk.get("x", 0) or 0), int(blk.get("y", 0) or 0)
 
+    def _block_store_id(self, block_index: int) -> str | int:
+        """Stable store identity of a block: its configured ``id`` when it has
+        one, else its index.
+
+        The index is only a fallback: a profile that is edited without being
+        renamed can reorder or delete its blocks, and an index-keyed position
+        would then land on a different panel. Blocks without an id keep the
+        historical index behaviour.
+        """
+        blocks = getattr(self, "block_layouts", None) or []
+        if not isinstance(block_index, int) or block_index >= len(blocks):
+            return block_index
+        return blocks[block_index].get("id") or block_index
+
     def _hero_display_seat(self) -> int | None:
         fav_seat = self.hud.site_parameters["fav_seat"].get(self.hud.max, 0)
         for key in self.hud.stat_dict:
@@ -757,14 +880,27 @@ class SimpleHUD(Aux_Base.AuxSeats):
     # layout size), a resize A->B->A round-trips a window back to exactly A.
 
     def _ensure_reference(self) -> None:
-        """Freeze the reference layout size once, from the config layout.
+        """Freeze the reference layout geometry once, from the config layout.
 
         Shared with Hud.resize_windows via hud.ref_layout_*, so both the resize
-        path and the block windows divide by the same stable denominator.
+        path and the block windows divide by the same stable denominator. The
+        locations and common are frozen too (not just the size), so seat anchors
+        read back from ref_layout_locations stay in the unscaled reference space
+        even after the live layout has been scaled or dragged.
         """
-        if not getattr(self.hud, "ref_layout_width", None):
-            self.hud.ref_layout_width = self.hud.layout.width or 792
-            self.hud.ref_layout_height = self.hud.layout.height or 546
+        hud = self.hud
+        if not getattr(hud, "ref_layout_width", None):
+            hud.ref_layout_width = getattr(hud.layout, "width", None) or 792
+            hud.ref_layout_height = getattr(hud.layout, "height", None) or 546
+        if not getattr(hud, "ref_layout_locations", None):
+            location = getattr(hud.layout, "location", None)
+            if location is not None:
+                # list() is enough: the entries are immutable (int, int) tuples
+                hud.ref_layout_locations = list(location)
+        if getattr(hud, "ref_layout_common", None) is None:
+            common = getattr(hud.layout, "common", None)
+            if common is not None:
+                hud.ref_layout_common = common
 
     @property
     def scale_factors(self) -> tuple[float, float]:
@@ -849,16 +985,35 @@ class SimpleHUD(Aux_Base.AuxSeats):
         """
         return getattr(getattr(self.hud, "layout_set", None), "name", "default")
 
-    def _block_profile(self) -> tuple[str, str, int]:
+    def _stat_set_signature(self) -> str | None:
+        """Content signature of the active profile, for cache invalidation.
+
+        Best-effort: a config that cannot answer just means the block-position
+        cache is keyed by name only, as before.
+        """
+        sig_fn = getattr(getattr(self, "config", None), "stat_set_signature", None)
+        if callable(sig_fn):
+            try:
+                return sig_fn(getattr(self.game_params, "name", "default"))
+            except Exception:  # intentional broad catch: signature is best-effort
+                log.debug("Could not compute the stat-set signature", exc_info=True)
+                return None
+        return None
+
+    def _block_profile(self) -> tuple[str, str, int, str | None]:
         """What a remembered block position belongs to.
 
         Block keys are (seat, block index), which mean different things under a
         different stat set: block 2 of one profile is not block 2 of another.
+        The content signature is part of the identity too, so an edit of the
+        profile that keeps its name (reordered blocks, changed offsets) still
+        invalidates positions remembered for the previous content.
         """
         return (
             self._layout_name(),
             getattr(self.game_params, "name", "default"),
             self.hud.max,
+            self._stat_set_signature(),
         )
 
     def _keep_block_positions_for_this_table(self) -> None:
@@ -876,13 +1031,31 @@ class SimpleHUD(Aux_Base.AuxSeats):
         rule: what the player moved on this table stays on this table, and the
         shared store only seeds blocks this table has no position for yet.
 
-        The positions are dropped when the profile changes, since the keys no
-        longer describe the same blocks.
+        The positions are dropped when the profile changes -- by name or by
+        content -- since the keys no longer describe the same blocks.
         """
         profile = self._block_profile()
         if getattr(self, "_block_positions_profile", None) != profile or not hasattr(self, "block_positions"):
             self.block_positions: dict[BlockKey, tuple[int, int]] = {}
             self._block_positions_profile = profile
+
+    def _note_dragged(self, *, block_key: BlockKey | None = None, classic_slot: Any = None) -> None:
+        """Record an explicit drag under the current profile identity.
+
+        Marks left over from a different profile (different name or different
+        content) are dropped first, so a drag made under profile A is never
+        persisted under profile B's name by save_layout() -- which would pin
+        a computed default of B the player never customized there.
+        """
+        profile = self._block_profile()
+        if getattr(self, "_dragged_marks_profile", None) != profile:
+            self._dragged_block_keys = set()
+            self._dragged_classic_slots = set()
+            self._dragged_marks_profile = profile
+        if block_key is not None:
+            self._dragged_block_keys.add(block_key)
+        if classic_slot is not None:
+            self._dragged_classic_slots.add(classic_slot)
 
     def _canonical_for(self, key: BlockKey) -> tuple[int, int]:
         """Canonical position for a block window.
@@ -902,7 +1075,12 @@ class SimpleHUD(Aux_Base.AuxSeats):
         return self._default_canonical(key)
 
     def _stored_position(self, seat: int | str, block_index: int) -> tuple[int, int] | None:
-        """A block's saved position, if one was ever saved."""
+        """A block's saved position, if one was ever saved.
+
+        Looked up under the block's stable id when it has one, with the
+        historical index-keyed entry as a read-only fallback so positions
+        saved before a block gained its id still apply.
+        """
         game = getattr(self.hud, "poker_game", "all")
         game_type = getattr(self.hud, "game_type", "all")
         kwargs = {
@@ -910,18 +1088,26 @@ class SimpleHUD(Aux_Base.AuxSeats):
             "game_type": game_type if isinstance(game_type, str) else "all",
         }
         store = get_positions_store()
+        block_id = self._block_store_id(block_index)
         args = (
             self.hud.site,
             self._layout_name(),
             getattr(self.game_params, "name", "default"),
             self.hud.max,
             seat,
-            block_index,
+            block_id,
         )
         try:
-            return store.get_position(*args, **kwargs)  # type: ignore[arg-type]
+            position = store.get_position(*args, **kwargs)  # type: ignore[arg-type]
         except TypeError:
-            return store.get_position(*args)
+            position = store.get_position(*args)
+        if position is None and block_id != block_index:
+            args = (*args[:5], block_index)
+            try:
+                position = store.get_position(*args, **kwargs)  # type: ignore[arg-type]
+            except TypeError:
+                position = store.get_position(*args)
+        return position
 
     def _claim_legacy_block_positions(self) -> None:
         """Take over the blocks saved before layouts were told apart.
@@ -948,7 +1134,11 @@ class SimpleHUD(Aux_Base.AuxSeats):
             log.info("Moved %d saved block position(s) onto layout %s", moved, layout_name)
 
     def _persist_position_override(self, seat: Any, position: tuple[int, int]) -> bool:
-        """Persist classic HUD drags in the same scoped v2 store as blocks."""
+        """Persist classic HUD drags in the same scoped v2 store as blocks.
+
+        Returns whether the write landed on disk; False lets the base class
+        fall back to writing the shared XML layout instead of losing the drag.
+        """
         if self._uses_block_windows():
             return False
         shared = getattr(getattr(self.hud, "layout_set", None), "layout", {}).get(self.hud.max)
@@ -956,7 +1146,8 @@ class SimpleHUD(Aux_Base.AuxSeats):
         stat_set = getattr(self.game_params, "name", "default")
         game = getattr(self.hud, "poker_game", "all")
         game_type = getattr(self.hud, "game_type", "all")
-        get_positions_store().set_position(
+        self._note_dragged(classic_slot=seat)
+        persisted = get_positions_store().set_position(
             self.hud.site,
             self._layout_name(),
             stat_set,
@@ -968,10 +1159,18 @@ class SimpleHUD(Aux_Base.AuxSeats):
             game=game if isinstance(game, str) else "all",
             game_type=game_type if isinstance(game_type, str) else "all",
         )
-        return True
+        if not persisted:
+            log.warning("Classic HUD position for seat %s kept in memory but not persisted to disk", seat)
+        return persisted
 
     def _apply_classic_position_overrides(self) -> None:
-        """Overlay scoped user positions on top of the shipped XML layout."""
+        """Overlay scoped user positions on top of the shipped XML layout.
+
+        The overrides are written into the frozen reference as well as the
+        live layout: Hud.resize_windows() rebuilds layout.location from
+        ref_layout_locations, so an override present only in the live layout
+        would be wiped by the next table move/resize.
+        """
         store = get_positions_store()
         stat_set = getattr(self.game_params, "name", "default")
         game = getattr(self.hud, "poker_game", "all")
@@ -980,21 +1179,30 @@ class SimpleHUD(Aux_Base.AuxSeats):
             "game": game if isinstance(game, str) else "all",
             "game_type": game_type if isinstance(game_type, str) else "all",
         }
+        ref_locations = getattr(self.hud, "ref_layout_locations", None)
         for seat in range(1, self.hud.max + 1):
             position = store.get_position(
                 self.hud.site, self._layout_name(), stat_set, self.hud.max, seat, "classic", **kwargs
             )
             if position is not None:
                 self.hud.layout.location[seat] = position
+                if ref_locations is not None and 0 <= seat < len(ref_locations):
+                    ref_locations[seat] = position
         common = store.get_position(
             self.hud.site, self._layout_name(), stat_set, self.hud.max, "common", "classic", **kwargs
         )
         if common is not None:
             self.hud.layout.common = common
+            if getattr(self.hud, "ref_layout_common", None) is not None:
+                self.hud.ref_layout_common = common
 
     def create(self) -> None:
         """Create classic one-window seats or PT4-style one-window-per-block seats."""
         if not self._uses_block_windows():
+            # Freeze the reference before scaling anything, so the JSON
+            # overrides below land in both the live layout and the frozen
+            # reference that resize_windows() rebuilds from.
+            self._ensure_reference()
             self._apply_classic_position_overrides()
             super().create()
             return
@@ -1008,19 +1216,27 @@ class SimpleHUD(Aux_Base.AuxSeats):
         self._discard_previous_windows()
         self._keep_block_positions_for_this_table()
         self._claim_legacy_block_positions()
-        # Unscaled reference seat anchors, captured once. Kept separate from the
-        # live layout.location (which Hud.resize_windows rescales) so canonical
-        # defaults stay stable across resizes.
+        # Unscaled reference seat anchors, captured once. Read from the frozen
+        # reference (not the live layout.location, which resize_windows
+        # rescales) so canonical defaults stay stable across resizes and
+        # rebuilds -- reading them off the live layout after a resize made a
+        # rebuild apply the scale factor a second time.
         self._seat_anchor_ref: dict[int, tuple[int, int]] = {}
         self._ensure_reference()
+        ref_locations = getattr(self.hud, "ref_layout_locations", None)
+        ref_common = getattr(self.hud, "ref_layout_common", None)
+        live_locations = getattr(self.hud.layout, "location", None)
+        anchor_source = ref_locations if ref_locations is not None else live_locations
+        if anchor_source is None:
+            anchor_source = [(0, 0)] * (self.hud.max + 1)
 
-        x, y = self.hud.layout.common
+        x, y = ref_common if ref_common is not None else getattr(self.hud.layout, "common", (0, 0))
         self.m_windows["common"] = self.create_common(x, y)
         self.hud.layout.common = self.create_scale_position(x, y)
 
         # Create player seat windows
         for seat in range(1, self.hud.max + 1):
-            anchor = self.hud.layout.location[self.adj[seat]]
+            anchor = anchor_source[self.adj[seat]]
             self._seat_anchor_ref[seat] = anchor
             self.positions[seat] = self.create_scale_position(*anchor)
             for block_index, blk in enumerate(self.block_layouts):
@@ -1179,25 +1395,31 @@ class SimpleHUD(Aux_Base.AuxSeats):
         stat_set = getattr(self.game_params, "name", "default")
         game = getattr(self.hud, "poker_game", "all")
         game_type = getattr(self.hud, "game_type", "all")
-        args = (self.hud.site, layout_name, stat_set, self.hud.max, seat, block_index, canonical_x, canonical_y)
+        block_id = self._block_store_id(block_index)
+        args = (self.hud.site, layout_name, stat_set, self.hud.max, seat, block_id, canonical_x, canonical_y)
         kwargs = {
             "game": game if isinstance(game, str) else "all",
             "game_type": game_type if isinstance(game_type, str) else "all",
         }
         try:
-            store.set_position(*args, **kwargs)  # type: ignore[arg-type]
+            persisted = store.set_position(*args, **kwargs)  # type: ignore[arg-type]
         except TypeError:
-            store.set_position(*args)
+            persisted = store.set_position(*args)
+        if not persisted:
+            log.warning(
+                "Block position for seat %s block %r kept in memory but not persisted to disk",
+                seat,
+                block_id,
+            )
 
+        self._note_dragged(block_key=(seat, block_index))
         self.block_positions[(seat, block_index)] = (canonical_x, canonical_y)
         self._propagate_block_position(seat, block_index, (canonical_x, canonical_y))
         self._log_block_window_position(
             "drag-save", seat, block_index, (canonical_x, canonical_y), (new_abs_position.x(), new_abs_position.y())
         )
 
-    def _propagate_block_position(
-        self, seat: int | str, block_index: int, position: tuple[int, int]
-    ) -> None:
+    def _propagate_block_position(self, seat: int | str, block_index: int, position: tuple[int, int]) -> None:
         """Mirror a block drag only to open HUDs with the exact same scope."""
         parent = getattr(self.hud, "parent", None)
         source_scope = getattr(self.hud, "position_scope", None)
@@ -1219,30 +1441,45 @@ class SimpleHUD(Aux_Base.AuxSeats):
     def save_layout(self, *_args: Any) -> None:
         """Save the current HUD layout configuration.
 
-        This method saves the positions of all HUD elements for the current table layout to the configuration.
+        Only positions the player actually dragged are pinned to the positions
+        store: writing every computed default would freeze them into the JSON,
+        after which edits of the XML offsets would never show up. Profile
+        definitions (block x/y offsets) are deliberately NOT rewritten here --
+        they belong to the profile in HUD_config.xml, and the renderer's
+        block_layouts never change, so rewriting them could only resurrect
+        stale values over newer XML edits.
         """
         if isinstance(getattr(self.hud, "position_scope", None), HudPositionScope):
+            marks_current = getattr(self, "_dragged_marks_profile", None) == self._block_profile()
+            dragged_blocks: set[Any] = getattr(self, "_dragged_block_keys", set()) if marks_current else set()
+            dragged_slots: set[Any] = getattr(self, "_dragged_classic_slots", set()) if marks_current else set()
             if self._uses_block_windows():
                 store = get_positions_store()
                 stat_set = getattr(self.game_params, "name", "default")
                 for (seat, block_index), position in self.block_positions.items():
-                    store.set_position(
+                    if (seat, block_index) not in dragged_blocks:
+                        continue  # not dragged: the XML default stays authoritative
+                    persisted = store.set_position(
                         self.hud.site,
                         self._layout_name(),
                         stat_set,
                         self.hud.max,
                         seat,
-                        block_index,
+                        self._block_store_id(block_index),
                         position[0],
                         position[1],
                         game=self.hud.poker_game,
                         game_type=self.hud.game_type,
                     )
+                    if not persisted:
+                        log.warning("Block position %s/%s not persisted to disk", seat, block_index)
             else:
                 for display_seat, position in self.positions.items():
                     slot = "common" if display_seat == "common" else self.adj[int(display_seat)]
-                    self._persist_position_override(slot, position)
-            self._save_block_offsets()
+                    if slot not in dragged_slots:
+                        continue  # not dragged: the XML default stays authoritative
+                    if not self._persist_position_override(slot, position):
+                        log.warning("Classic position for slot %s not persisted to disk", slot)
             log.info("Scoped HUD layout saved successfully")
             return
 
@@ -1255,21 +1492,7 @@ class SimpleHUD(Aux_Base.AuxSeats):
             self.hud.table.width,
             self.hud.table.height,
         )
-        self._save_block_offsets()
         log.info("Layout saved successfully")
-
-    def _save_block_offsets(self) -> None:
-        if not self._uses_block_windows():
-            return
-        stat_set_node = self.config.get_stat_set_node(self.game_params.name)
-        if stat_set_node is None:
-            return
-        block_nodes = stat_set_node.getElementsByTagName("block")
-        for idx, block_node in enumerate(block_nodes):
-            if idx >= len(self.block_layouts):
-                break
-            block_node.setAttribute("x", str(int(self.block_layouts[idx].get("x", 0) or 0)))
-            block_node.setAttribute("y", str(int(self.block_layouts[idx].get("y", 0) or 0)))
 
 
 class SimpleStatWindow(Aux_Base.SeatWindow):
@@ -1404,8 +1627,11 @@ class SimpleStatWindow(Aux_Base.SeatWindow):
                 )
                 cl.addWidget(title)
             grid = QGridLayout()
-            grid.setHorizontalSpacing(2 if multi else 4)
-            grid.setVerticalSpacing(1)
+            column_gap, row_gap = grid_spacing(
+                getattr(self.aw, "xpad", 0), getattr(self.aw, "ypad", 0), multi_panel=multi
+            )
+            grid.setHorizontalSpacing(column_gap)
+            grid.setVerticalSpacing(row_gap)
             grid.setContentsMargins(1 if multi else 0, 1 if multi else 0, 1 if multi else 0, 0)
             box: list[list[SimpleStat | EmptyStat | None]] = [[None] * blk["ncols"] for _ in range(blk["nrows"])]
             btexts = blk.get("texts", [])
@@ -1440,7 +1666,9 @@ class SimpleStatWindow(Aux_Base.SeatWindow):
                     if show_headers:
                         full_tip = blk["tips"][r][c] or ""
                         display_labels = blk.get("display_labels") or []
-                        display_label = display_labels[r][c] if r < len(display_labels) and c < len(display_labels[r]) else ""
+                        display_label = (
+                            display_labels[r][c] if r < len(display_labels) and c < len(display_labels[r]) else ""
+                        )
                         label = self.aw.aw_class_label(display_label or full_tip)
                         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
                         label.setFont(header_font)
@@ -1558,8 +1786,14 @@ class SimpleStatWindow(Aux_Base.SeatWindow):
         for box, (container, block) in zip(self.stat_boxes, self.block_widgets, strict=False):
             if selection is not None:
                 visible = block_visible_for(block, selection, player_pos)
+            elif show_all_positions:
+                # "all" stacks the position panels -- the profile's choice, or a
+                # room that refuses a positional HUD (#756) -- but a dynamic-only
+                # block still waits for a selection naming it: with panels off
+                # the profile keeps its static core.
+                visible = not is_dynamic_only(block.get("position", ""))
             else:
-                visible = True if show_all_positions else block_visible(block.get("position", ""), player_pos)
+                visible = block_visible(block.get("position", ""), player_pos)
             container.setVisible(visible)
             if not visible:
                 continue
@@ -2100,12 +2334,10 @@ class SimpleTablePopupMenu(QWidget):
         self.delete_event()
 
         try:
-            self.parentwin.aw.game_params = new_game_params
-            self.parentwin.aw.destroy()
-            self.parentwin.aw.refresh_stats_layout()
-            self.parentwin.aw.create()
-            if hasattr(self.parentwin.hud, "stat_dict"):
-                self.parentwin.aw.update_gui(None)
+            # One rebuild path for the table menu and the config poll alike:
+            # it recomputes the position scope, resets the layout geometry
+            # from the shared layout set, and recreates the aux windows.
+            Hud.rebuild_with_stat_set(self.parentwin.hud, new_game_params)
             log.info("HUD rebuilt with new stat set: %s", new_stat_set)
         except Exception as e:  # intentional broad catch: switch fallback must leave no duplicate windows.
             log.info("Rebuilding HUD failed, restarting to apply stat set '%s': %s", new_stat_set, e)
@@ -2137,6 +2369,10 @@ class SimpleTablePopupMenu(QWidget):
         hud.supported_games_parameters = dict(hud.supported_games_parameters)
         hud.supported_games_parameters["game_stat_set"] = stat_set
         hud.position_scope = HudPositionScope.from_hud(hud)
+        # #741: remember the content now on the felt, the same way HUD
+        # creation and a rebuild do, so HUD_main can tell a later edit of this
+        # profile in the file from a layout-only write.
+        hud.applied_stat_set_signature = (new_stat_set, hud.config.stat_set_signature(new_stat_set))
 
         overrides = getattr(hud.parent, "_table_stat_set_overrides", None)
         if isinstance(overrides, dict):

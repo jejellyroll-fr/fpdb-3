@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QLabel
 from fpdb_3_legacy import Aux_Base, Configuration, Hud, db_profile
 from fpdb_3_legacy.hud_diagnostics import session_id
 from fpdb_3_legacy.hud_main_base import HUDCreationArgs, HudMainBase, log
-from fpdb_3_legacy.hud_profiles import HudContext, HudPositionScope
+from fpdb_3_legacy.hud_profiles import HudContext
 from fpdb_3_legacy.hud_window_registry import ClaimOutcome
 from fpdb_3_legacy.loggingFpdb import hud_trace
 from fpdb_3_legacy.SmartHudManager import RestartReason
@@ -70,6 +70,16 @@ class HudMainHudsMixin(HudMainBase):
             return None
         return (stat.st_mtime, stat.st_size)
 
+    def _stat_set_signatures(self) -> dict[str, str]:
+        """Serialize every <ss> of the current DOM, keyed by profile name."""
+        signatures: dict[str, str] = {}
+        doc = getattr(self.config, "doc", None)
+        if doc is None:
+            return signatures
+        for ss_node in doc.getElementsByTagName("ss"):
+            signatures[ss_node.getAttribute("name")] = ss_node.toxml()
+        return signatures
+
     def refresh_profiles_from_config(self) -> int:
         """Re-apply the profile rules to open tables after a config change.
 
@@ -78,6 +88,10 @@ class HudMainHudsMixin(HudMainBase):
         the signal. Rebuilding a HUD destroys and recreates its windows, which
         the player sees, so only tables whose effective profile actually
         changed are touched -- saving an unrelated preference rebuilds nothing.
+        The comparison is against the content each HUD displays, recorded
+        where it was applied, not against the DOM: a layout save can reload
+        the file ahead of this poll (#741), and the DOM would then already
+        hold the new content.
 
         Returns the number of tables rebuilt.
         """
@@ -97,60 +111,90 @@ class HudMainHudsMixin(HudMainBase):
         # player may have changed from the table menu, so they keep it.
         self.hud_params = self.config.get_hud_ui_parameters()
 
+        new_signatures = self._stat_set_signatures()
         rebuilt = 0
         for temp_key, hud in list(self.hud_dict.items()):
-            if self._reapply_profile(temp_key, hud):
+            if self._reapply_profile(temp_key, hud, new_signatures):
                 rebuilt += 1
         if rebuilt:
             log.info("Config change applied: %d table(s) rebuilt with a new HUD profile", rebuilt)
         return rebuilt
 
-    def _reapply_profile(self, temp_key: str, hud: Hud.Hud) -> bool:
-        """Rebuild one table if the rules now select a different profile."""
+    def _reapply_profile(
+        self,
+        temp_key: str,
+        hud: Hud.Hud,
+        new_signatures: dict[str, str] | None = None,
+    ) -> bool:
+        """Rebuild one table if its effective profile changed name or content.
+
+        The content a table already displays is what its HUD recorded where
+        the profile was applied -- creation, the table menu, a rebuild. The
+        DOM cannot serve as the "before" half of the comparison: a layout
+        save also reloads the file, which would make an already saved edit
+        look applied before any table saw it (#741).
+        """
         context = getattr(hud, "hud_context", None)
         if context is None:
             return False
-        table_key = getattr(getattr(hud, "table", None), "key", None)
-        if table_key is not None and self.get_table_stat_set_override(table_key, hud.poker_game, hud.game_type):
-            # The table menu is an explicit, session-only choice by the player.
-            return False
+        if new_signatures is None:
+            new_signatures = self._stat_set_signatures()
+        applied = getattr(hud, "applied_stat_set_signature", None)
 
-        params = self.config.get_supported_games_parameters(hud.poker_game, hud.game_type, context)
-        new_stat_set = params.get("game_stat_set") if isinstance(params, dict) else None
-        if new_stat_set is None:
-            return False
-        current = (hud.supported_games_parameters or {}).get("game_stat_set")
-        if getattr(new_stat_set, "name", None) == getattr(current, "name", None):
-            return False
+        table_key = getattr(getattr(hud, "table", None), "key", None)
+        override = None
+        if table_key is not None:
+            override = self.get_table_stat_set_override(table_key, hud.poker_game, hud.game_type)
+
+        if override is not None:
+            # The table menu is an explicit, session-only choice by the player:
+            # the profile stays, but a content edit of that profile in the file
+            # still has to reach the table (#741). The signature is keyed by the
+            # override name, not by the stat set object's own name attribute.
+            new_stat_set = self.config.stat_sets.get(override)
+            if new_stat_set is None or applied == (override, new_signatures.get(override)):
+                return False
+            new_name: str | None = override
+        else:
+            params = self.config.get_supported_games_parameters(hud.poker_game, hud.game_type, context)
+            new_stat_set = params.get("game_stat_set") if isinstance(params, dict) else None
+            if new_stat_set is None:
+                return False
+            current = (hud.supported_games_parameters or {}).get("game_stat_set")
+            new_name = getattr(new_stat_set, "name", None)
+            # Same profile, same content as displayed: a layout-only write rebuilds nothing.
+            if (
+                new_name is not None
+                and new_name == getattr(current, "name", None)
+                and applied == (new_name, new_signatures.get(new_name))
+            ):
+                return False
 
         try:
             self._rebuild_hud_with_stat_set(hud, new_stat_set)
         except Exception:  # intentional broad catch: a failed rebuild must leave no orphan windows
-            log.exception("Rebuilding %s for profile %s failed; restarting it", temp_key, new_stat_set.name)
+            log.exception("Rebuilding %s for profile %s failed; restarting it", temp_key, new_name)
             self.kill_hud(None, temp_key)
+            return True  # the table was restarted, not left on the old profile
+        # What the table displays now, so the next refresh compares against
+        # this instead of trusting the DOM to still be what was applied (#741).
+        if new_name is not None:
+            hud.applied_stat_set_signature = (new_name, new_signatures.get(new_name))
+        else:
+            hud.applied_stat_set_signature = None
         return True
 
     @staticmethod
     def _rebuild_hud_with_stat_set(hud: Hud.Hud, stat_set: Any) -> None:
         """Swap a HUD onto another profile, the way the table menu does.
 
-        The scope is recomputed with the profile because saved positions are
-        filed under it: a table that changes profile has to read the positions
-        belonging to the new one, not keep pointing at the old one's.
+        Delegates to Hud.rebuild_with_stat_set so the config poll and the
+        table menu share one rebuild: the scope is recomputed with the profile
+        because saved positions are filed under it, and the live layout is
+        reset from the shared layout set so the new profile starts from its
+        own defaults instead of the previous profile's dragged positions.
         """
-        hud.supported_games_parameters = dict(hud.supported_games_parameters)
-        hud.supported_games_parameters["game_stat_set"] = stat_set
-        hud.position_scope = HudPositionScope.from_hud(hud)
-        for aux in list(getattr(hud, "aux_windows", [])):
-            if not hasattr(aux, "refresh_stats_layout"):
-                continue  # Mucked and friends carry no stat-set layout
-            aux.game_params = stat_set
-            aux.destroy()
-            aux.refresh_stats_layout()
-            aux.create()
-            if getattr(hud, "stat_dict", None):
-                aux.update_gui(None)
-        log.info("Table %s rebuilt with HUD profile %s", getattr(hud, "table_name", "?"), stat_set.name)
+        Hud.rebuild_with_stat_set(hud, stat_set)
 
     def create_HUD(self, args: HUDCreationArgs) -> None:
         """Create a new HUD for a table.
@@ -219,6 +263,9 @@ class HudMainHudsMixin(HudMainBase):
         Separate from ``create_HUD`` only so that the claim can be undone as a
         whole when any part of the build fails.
         """
+        hud_kwargs: dict[str, Any] = {"context": args.context}
+        if args.hud_params is not None:
+            hud_kwargs["hud_params"] = args.hud_params
         self.hud_dict[args.temp_key] = Hud.Hud(
             self,
             args.table,
@@ -226,7 +273,7 @@ class HudMainHudsMixin(HudMainBase):
             args.poker_game,
             args.game_type,
             self.config,
-            args.context,
+            **hud_kwargs,
         )
         self.hud_dict[args.temp_key].table_name = args.temp_key
         self.hud_dict[args.temp_key].stat_dict = args.stat_dict
@@ -646,6 +693,7 @@ class HudMainHudsMixin(HudMainBase):
             return
 
         log.debug("create new hud for hand %s", new_hand_id)
+        hud_params = self._hud_params_for_new_table(game_type, tour_number)
         # Everything below that reads the database is skipped both for the
         # placeholder and when the caller brought its own statistics.
         from_database = stats is None and not loading
@@ -654,11 +702,11 @@ class HudMainHudsMixin(HudMainBase):
         elif loading:
             stat_dict = {}
         else:
-            self.db_connection.init_hud_stat_vars(self.hud_params["hud_days"], self.hud_params["h_hud_days"])
+            self.db_connection.init_hud_stat_vars(hud_params["hud_days"], hud_params["h_hud_days"])
             stat_dict = self.db_connection.get_stats_from_hand(
                 new_hand_id,
                 game_type,
-                self.hud_params,
+                hud_params,
                 self.hero_ids[site_id],
                 num_seats,
                 poker_game=hud_poker_game,
@@ -767,6 +815,7 @@ class HudMainHudsMixin(HudMainBase):
                 ),
                 hand_instance=prepared.hand_instance if prepared is not None else None,
                 loading=loading,
+                hud_params=hud_params,
             )
             self.create_HUD(args)
             if args.temp_key in self.hud_dict:

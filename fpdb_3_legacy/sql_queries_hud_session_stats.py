@@ -18,6 +18,8 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.street0VPI as SIGNED)                  AS vpip,
                        cast(hp2.street0AggrChance as SIGNED)           AS pfr_opp,
                        cast(hp2.street0Aggr as SIGNED)                 AS pfr,
+                       cast(hp2.raiseFirstInChance as SIGNED)     AS rfi_opp_0,
+                       cast(hp2.raisedFirstIn as SIGNED)          AS rfi_0,
                        cast(hp2.street0CalledRaiseChance as SIGNED)    AS CAR_opp_0,
                        cast(hp2.street0CalledRaiseDone as SIGNED)      AS CAR_0,
                        cast(hp2.street0_3BChance as SIGNED)            AS TB_opp_0,
@@ -103,6 +105,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.foldToStreet4CBDone as SIGNED)         AS f_cb_4,
                        cast(hp2.totalProfit as SIGNED)                  AS net,
                        cast(gt.bigblind as SIGNED)                      AS bigblind,
+                       gt.currency                                      AS currency,
                        cast(hp2.street1CheckCallRaiseChance as SIGNED) AS ccr_opp_1,
                        cast(hp2.street1CheckCallDone as SIGNED)        AS cc_1,
                        cast(hp2.street1CheckRaiseDone as SIGNED)       AS cr_1,
@@ -199,6 +202,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                 /* check activeseats once this data returned (don't want to do that here as it might
                    assume a session ended just because the number of seats dipped for a few hands)
                 */
+                <hero_hands_only>
                 AND   (   /* 2 separate parts for hero and opponents */
                           (    hp2.playerId != %s
                            AND h2.seats between %s and %s
@@ -225,6 +229,8 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.street0VPI as <signed>integer)                  AS vpip,
                        cast(hp2.street0AggrChance as <signed>integer)           AS pfr_opp,
                        cast(hp2.street0Aggr as <signed>integer)                 AS pfr,
+                       cast(hp2.raiseFirstInChance as <signed>integer)     AS rfi_opp_0,
+                       cast(hp2.raisedFirstIn as <signed>integer)          AS rfi_0,
                        cast(hp2.street0CalledRaiseChance as <signed>integer)    AS CAR_opp_0,
                        cast(hp2.street0CalledRaiseDone as <signed>integer)      AS CAR_0,
                        cast(hp2.street0_3BChance as <signed>integer)            AS TB_opp_0,
@@ -310,6 +316,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.foldToStreet4CBDone as <signed>integer)         AS f_cb_4,
                        cast(hp2.totalProfit as <signed>bigint)                  AS net,
                        cast(gt.bigblind as <signed>bigint)                      AS bigblind,
+                       gt.currency                                      AS currency,
                        cast(hp2.street1CheckCallRaiseChance as <signed>integer) AS ccr_opp_1,
                        cast(hp2.street1CheckCallDone as <signed>integer)        AS cc_1,
                        cast(hp2.street1CheckRaiseDone as <signed>integer)       AS cr_1,
@@ -407,6 +414,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                 /* check activeseats once this data returned (don't want to do that here as it might
                    assume a session ended just because the number of seats dipped for a few hands)
                 */
+                <hero_hands_only>
                 AND   (   /* 2 separate parts for hero and opponents */
                           (    hp2.playerId != %s
                            AND h2.seats between %s and %s
@@ -433,6 +441,8 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.street0VPI as <signed>integer)                  AS vpip,
                        cast(hp2.street0AggrChance as <signed>integer)           AS pfr_opp,
                        cast(hp2.street0Aggr as <signed>integer)                 AS pfr,
+                       cast(hp2.raiseFirstInChance as <signed>integer)     AS rfi_opp_0,
+                       cast(hp2.raisedFirstIn as <signed>integer)          AS rfi_0,
                        cast(hp2.street0CalledRaiseChance as <signed>integer)    AS CAR_opp_0,
                        cast(hp2.street0CalledRaiseDone as <signed>integer)      AS CAR_0,
                        cast(hp2.street0_3BChance as <signed>integer)            AS TB_opp_0,
@@ -518,6 +528,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                        cast(hp2.foldToStreet4CBDone as <signed>integer)         AS f_cb_4,
                        cast(hp2.totalProfit as <signed>integer)                 AS net,
                        cast(gt.bigblind as <signed>integer)                     AS bigblind,
+                       gt.currency                                      AS currency,
                        cast(hp2.street1CheckCallRaiseChance as <signed>integer) AS ccr_opp_1,
                        cast(hp2.street1CheckCallDone as <signed>integer)        AS cc_1,
                        cast(hp2.street1CheckRaiseDone as <signed>integer)       AS cr_1,
@@ -615,6 +626,7 @@ def hud_session_stats_queries(db_server: str) -> dict[str, str]:
                 /* check activeseats once this data returned (don't want to do that here as it might
                    assume a session ended just because the number of seats dipped for a few hands)
                 */
+                <hero_hands_only>
                 AND   (   /* 2 separate parts for hero and opponents */
                           (    hp2.playerId != %s
                            AND h2.seats between %s and %s

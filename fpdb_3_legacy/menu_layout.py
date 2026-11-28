@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fpdb_3_legacy.disabled_sites import is_site_disabled
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as translate
 
@@ -147,12 +146,10 @@ def menu_layout() -> tuple[Menu, ...]:
                     "dia_tracker_migration",
                     tip=N_("Bring your hands over from PokerTracker 4 or Holdem Manager 3"),
                 ),
-                # The capture tab exists only to feed CoinPoker; it stays out of
-                # the menu while that room's support is switched off.
-                *(
-                    ()
-                    if is_site_disabled("CoinPoker")
-                    else (MenuItem(N_("CoinPoker Live Capture"), "tab_coinpoker_capture"),)
+                MenuItem(
+                    N_("PokerTracker 4 Notes…"),
+                    "dia_tracker_notes",
+                    tip=N_("Add PokerTracker 4 player notes and tags to fpdb's notes, never overwriting one"),
                 ),
             ),
         ),
@@ -166,6 +163,11 @@ def menu_layout() -> tuple[Menu, ...]:
                 MenuItem(N_("Research Browser"), "tab_research_browser"),
                 MenuItem(N_("Hand Viewer"), "tab_hand_viewer"),
                 MenuItem(N_("Session Stats"), "tab_session_stats", "Ctrl+S"),
+                MenuItem(
+                    N_("Results Calendar"),
+                    "tab_results_viewer",
+                    tip=N_("Cash results per day, week and month, with their profit curves"),
+                ),
             ),
         ),
         Menu(
@@ -222,10 +224,15 @@ def menu_layout() -> tuple[Menu, ...]:
                     tip=N_("Turn on or off the captures that read hands from a poker client itself"),
                 ),
                 MenuItem(
+                    N_("Parser Debugger…"),
+                    "show_parser_debugger",
+                    tip=N_("Everything a converter reads from a hand history, and where it fails"),
+                    separator_before=True,
+                ),
+                MenuItem(
                     N_("Logger Dev Tool"),
                     "show_logger_dev_tool",
                     tip=N_("Advanced logger manager"),
-                    separator_before=True,
                 ),
             ),
         ),

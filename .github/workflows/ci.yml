@@ -65,7 +65,7 @@ jobs:
         # Prints each language's completion; fails when locale/fpdb.pot or a
         # catalogue lags the source (fix: python tools/update_pot.py --merge).
         run: |
-          sudo apt-get install -y gettext
+          bash .github/scripts/apt-install.sh gettext
           python tools/update_pot.py --check
       - name: Verify technical-debt inventory
         run: python tools/todo_inventory.py --check
@@ -128,6 +128,10 @@ jobs:
 
   test:
     runs-on: ${{ matrix.os }}
+    # A green run takes 18 to 40 minutes (Windows is the slowest). The bound is
+    # a backstop for a hang outside the Qt steps, which carry their own limits:
+    # without it a stuck runner sits until GitHub's 6-hour default.
+    timeout-minutes: 75
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
@@ -144,16 +148,8 @@ jobs:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
-          # The hosted image may include third-party feeds (for example
-          # packages.microsoft.com) that can return 403 and fail the whole
-          # update even though these dependencies come from Ubuntu itself.
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
-          else
-            # A runner image without the deb822 Ubuntu sources: plain update.
-            sudo apt-get update
-          fi
-          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+          # Ubuntu sources only, with a fallback mirror: see the script.
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
       - name: Install dependencies
         run: |
           uv pip install --system -e ".[test]"
@@ -161,11 +157,6 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
-      - name: Run tests (no GUI)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen
@@ -175,10 +166,14 @@ jobs:
           # runner without requiring a live poker client.
           python -m pytest -q -m "not qt" tests/test_fast_fold_replay.py tests/test_fast_fold_clockwise_mapping_and_cleanup.py tests/test_fast_fold_display_optimization.py tests/test_fast_fold_engine.py tests/test_winamax_ax_seats.py tests/test_windows_fast_fold_resolver.py
 
-      - name: Check FastHUD coverage has not dropped
+      - name: Run tests (no GUI) and check FastHUD coverage has not dropped
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
+          # This is the whole no-GUI suite, run once: it used to run a second
+          # time here just to measure these modules, which cost 10 to 28
+          # minutes on every runner (#765).
+          #
           # The Fast-Fold HUD's own modules are held at 100%, statements and
           # branches. They stand in for the platform APIs rather than calling
           # them, so this holds on every runner -- which is the point: a
@@ -188,20 +183,31 @@ jobs:
           # One line, no backslash continuations: this job also runs on
           # windows-latest, where the default shell is PowerShell and a
           # trailing "\" makes it read the next line as a unary operator.
-          python -m pytest -q -p no:pytest-qt -m "not qt and not perf" --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
+          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
 
+      # Offscreen Qt can block forever (a modal .exec(), a wait on a thread that
+      # never finishes): on 2026-11-21 the FastHUD step sat on macos-latest for
+      # over four hours until it was cancelled by hand. Two limits bound that.
+      # pytest-timeout fails a single test after 120 s -- the slowest one takes
+      # about 10 s -- and its "thread" method dumps every thread's stack and
+      # names the test even when the hang is inside Qt's C++ event loop, where
+      # a signal handler would never run. The step limit is the backstop.
       - name: Run FastHUD Qt regression tests (offscreen)
         if: runner.os != 'Windows'
+        # Under 10 seconds on a green run.
+        timeout-minutes: 10
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m pytest -q -m qt tests/test_HUD_main.py
+          python -m pytest -q -m qt --timeout=120 --timeout-method=thread tests/test_HUD_main.py
       - name: Run Qt regression tests (offscreen)
         if: runner.os == 'Linux'
+        # 4 to 8 minutes on a green run.
+        timeout-minutes: 25
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m pytest -m "qt and not perf" --tb=short
+          python -m pytest -m "qt and not perf" --tb=short --durations=25 --timeout=120 --timeout-method=thread
       # The perf tests assert wall-clock budgets, some as tight as 5 ms for a
       # loop of pure-Python work. Hosted runners are shared and noisy -- the
       # Windows ones especially -- so as a required check on all three they
@@ -235,13 +241,7 @@ jobs:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
-          else
-            # A runner image without the deb822 Ubuntu sources: plain update.
-            sudo apt-get update
-          fi
-          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
       - name: Install fpdb dependencies
         run: |
           uv pip install --system -e ".[test]"
@@ -251,11 +251,11 @@ jobs:
           python_tag="cp${{ matrix.python-version }}"
           python_tag="${python_tag//./}"
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            wheel="pypoker_eval-1.2.0-${python_tag}-${python_tag}-macosx_11_0_arm64.whl"
+            wheel="pypoker_eval-1.3.3-${python_tag}-${python_tag}-macosx_11_0_arm64.whl"
           else
-            wheel="pypoker_eval-1.2.0-${python_tag}-${python_tag}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+            wheel="pypoker_eval-1.3.3-${python_tag}-${python_tag}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
           fi
-          url="https://github.com/jejellyroll-fr/poker-eval/releases/download/v1.2.0/${wheel}"
+          url="https://github.com/jejellyroll-fr/poker-eval/releases/download/v1.3.3/${wheel}"
           # GitHub's release CDN answers 503 often enough to redden a build on
           # its own, and uv's own retries span about ten seconds -- shorter
           # than such a blip tends to last. Spacing a few attempts turns it
@@ -287,6 +287,9 @@ jobs:
 
   coverage:
     runs-on: ubuntu-latest
+    # Write access for the badge step only, which runs on development pushes.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
@@ -298,13 +301,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - name: Install system dependencies
         run: |
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
-          else
-            # A runner image without the deb822 Ubuntu sources: plain update.
-            sudo apt-get update
-          fi
-          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
       - name: Install dependencies
         run: |
           uv pip install --system -e ".[test]"
@@ -319,7 +316,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m pytest -m "qt and not perf" --cov --cov-append --cov-report= --tb=short
+          python -m pytest -m "qt and not perf" --cov --cov-append --cov-report= --tb=short --durations=25
       - name: Render coverage reports
         run: |
           python -m coverage json -o coverage.json
@@ -327,6 +324,25 @@ jobs:
           python -m coverage report --skip-covered
       - name: Enforce coverage ratchet
         run: python tools/coverage_ratchet.py --check coverage.json
+      # The README's coverage badge reads coverage.json on the orphan `badges`
+      # branch through shields.io. One commit, replaced on each push to
+      # development, so the branch only ever holds the latest figure.
+      - name: Publish the coverage badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          badge_dir="$RUNNER_TEMP/badges"
+          mkdir -p "$badge_dir"
+          python tools/coverage_badge.py coverage.json "$badge_dir/coverage.json"
+          cd "$badge_dir"
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "Coverage badge for ${GITHUB_SHA::8}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -377,13 +393,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
       - name: Install system dependencies
         run: |
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
-          else
-            # A runner image without the deb822 Ubuntu sources: plain update.
-            sudo apt-get update
-          fi
-          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
       - name: Install database test dependencies
         run: uv pip install --system -e ".[test-no-gui]"
       - name: Exercise live schemas, HUD transactions, and cross-backend migration
@@ -462,13 +472,7 @@ jobs:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
-          else
-            # A runner image without the deb822 Ubuntu sources: plain update.
-            sudo apt-get update
-          fi
-          sudo apt-get install -y libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
       - name: Install dependencies
         run: |
           uv pip install --system -e ".[build]"
@@ -477,20 +481,27 @@ jobs:
       - name: Build with PyInstaller
         shell: bash
         run: |
-          # numpy is only reached through import_module() in Database.py, so
-          # PyInstaller cannot see it. Without the explicit hidden import the
-          # HUD build ships none of its Python modules while the merged
-          # distribution still exposes numpy's compiled sub-packages, and
-          # "import numpy" then yields an empty namespace package.
+          # numpy and pokereval are reached through import_module(), so
+          # PyInstaller cannot reliably see them. Include both explicitly; the
+          # equity smoke module below then proves the frozen native backend can
+          # evaluate a PLO5 hand instead of silently falling back to no EV.
           if [ "${{ runner.os }}" = "Windows" ]; then
-            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import comtypes --hidden-import comtypes.client --hidden-import fpdb_3_legacy.capture.coinpoker_live_capture --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy;fpdb_3_legacy" --add-data "gfx;gfx" --add-data "icons;icons" --add-data "fonts;fonts" --add-data "locale;locale" --add-data "HUD_config.xml;." "fpdb_3_legacy/fpdb.pyw"
-            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import comtypes --hidden-import comtypes.client --hidden-import fpdb_3_legacy.capture.coinpoker_live_capture --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy;fpdb_3_legacy" --add-data "gfx;gfx" --add-data "icons;icons" --add-data "fonts;fonts" --add-data "locale;locale" --add-data "HUD_config.xml;." "fpdb_3_legacy/HUD_main.pyw"
+            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import pokereval --hidden-import fpdb_3_legacy.equity_smoke --hidden-import comtypes --hidden-import comtypes.client --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy;fpdb_3_legacy" --add-data "gfx;gfx" --add-data "icons;icons" --add-data "fonts;fonts" --add-data "locale;locale" --add-data "HUD_config.xml;." "fpdb_3_legacy/fpdb.pyw"
+            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import pokereval --hidden-import fpdb_3_legacy.equity_smoke --hidden-import comtypes --hidden-import comtypes.client --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy;fpdb_3_legacy" --add-data "gfx;gfx" --add-data "icons;icons" --add-data "fonts;fonts" --add-data "locale;locale" --add-data "HUD_config.xml;." "fpdb_3_legacy/HUD_main.pyw"
           else
-            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import fpdb_3_legacy.capture.coinpoker_live_capture --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy:fpdb_3_legacy" --add-data "gfx:gfx" --add-data "icons:icons" --add-data "fonts:fonts" --add-data "locale:locale" --add-data "HUD_config.xml:." "fpdb_3_legacy/fpdb.pyw"
-            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import fpdb_3_legacy.capture.coinpoker_live_capture --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy:fpdb_3_legacy" --add-data "gfx:gfx" --add-data "icons:icons" --add-data "fonts:fonts" --add-data "locale:locale" --add-data "HUD_config.xml:." "fpdb_3_legacy/HUD_main.pyw"
+            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import pokereval --hidden-import fpdb_3_legacy.equity_smoke --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy:fpdb_3_legacy" --add-data "gfx:gfx" --add-data "icons:icons" --add-data "fonts:fonts" --add-data "locale:locale" --add-data "HUD_config.xml:." "fpdb_3_legacy/fpdb.pyw"
+            python -m PyInstaller --noconfirm --onedir --windowed --log-level=DEBUG --paths=fpdb_3_legacy --paths=. --additional-hooks-dir=tools/pyinstaller_hooks --hidden-import numpy --hidden-import pokereval --hidden-import fpdb_3_legacy.equity_smoke --hidden-import fpdb_3_legacy.Aux_Hud --hidden-import fpdb_3_legacy.Aux_Classic_Hud --hidden-import fpdb_3_legacy.Mucked --icon="gfx/tribal.jpg" --add-data "fpdb_3_legacy:fpdb_3_legacy" --add-data "gfx:gfx" --add-data "icons:icons" --add-data "fonts:fonts" --add-data "locale:locale" --add-data "HUD_config.xml:." "fpdb_3_legacy/HUD_main.pyw"
           fi
       - name: Bundle HUD inside fpdb
         run: python tools/bundle_pyinstaller_hud.py dist
+      - name: Smoke-test packaged PLO5 equity backend
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            dist/fpdb/fpdb.exe --run-module fpdb_3_legacy.equity_smoke
+          else
+            dist/fpdb/fpdb --run-module fpdb_3_legacy.equity_smoke
+          fi
       - name: Package build artifact
         shell: bash
         env:
@@ -555,17 +566,9 @@ jobs:
             target: aarch64-apple-darwin
             executable: fpdb
             artifact: fpdb-pyoxidizer-macos-arm64
-          # Windows is built again (it was dropped for Issue #225) so the
-          # single-interpreter bundle can be compared against the PyInstaller
-          # one. PyInstaller stays the supported Windows distribution.
-          - label: Windows x64
-            os: windows-latest
-            pyoxidizer_host: x86_64-pc-windows-msvc
-            pyoxidizer_archive: zip
-            pyoxidizer_sha256: c1b757bc7c64921b38bf5fd70d2a2e2f591d36fe1cae3b5722822c08f651ba7b
-            target: x86_64-pc-windows-msvc
-            executable: fpdb.exe
-            artifact: fpdb-pyoxidizer-windows-x64
+          # No Windows bundle (#457): Windows ships PyInstaller alone, and the
+          # CPython 3.11 archive PyOxidizer embeds names OpenSSL DLLs it does
+          # not contain there (astral-sh/python-build-standalone#473).
     steps:
       - uses: actions/checkout@v4
       - name: Validate macOS release credentials
@@ -663,12 +666,8 @@ jobs:
           fi
           python -c "import hashlib, pathlib, sys; actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest(); assert actual == sys.argv[2], actual" \
             "$pyoxidizer_archive" "${{ matrix.pyoxidizer_sha256 }}"
-          if [[ "$pyoxidizer_archive" == *.zip ]]; then
-            python -m zipfile -e "$pyoxidizer_archive" "$RUNNER_TEMP"
-          else
-            mkdir -p "$pyoxidizer_dir"
-            tar -xzf "$pyoxidizer_archive" --strip-components=1 -C "$pyoxidizer_dir"
-          fi
+          mkdir -p "$pyoxidizer_dir"
+          tar -xzf "$pyoxidizer_archive" --strip-components=1 -C "$pyoxidizer_dir"
           echo "$pyoxidizer_dir" >> "$GITHUB_PATH"
       - name: Compile translation catalogs
         run: python tools/compile_translations.py

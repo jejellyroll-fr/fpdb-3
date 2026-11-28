@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fpdb-3"
-version = "3.10.0"
+version = "3.11.0"
 description = "Free Poker Database (FPDB-3) - Legacy Python Implementation"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -35,10 +35,7 @@ dependencies = [
     # ship with the application. Left as an extra, a packaged build could only
     # ever open SQLite or MySQL.
     "psycopg[binary]>=3.1.0",
-    # tomllib's backport, for the PHH import (#381) on the Python 3.10 the PyOxidizer
-    # builds embed; every other install runs 3.11+, where tomllib is in the stdlib.
-    "tomli>=2.0.1; python_version < '3.11'",
-    "pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@v1.2.0",
+    "pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@v1.3.3",
 ]
 
 [project.optional-dependencies]
@@ -55,6 +52,8 @@ test = [
     "pytest>=8.3.2",
     "pytest-qt>=4.0.2",
     "pytest-cov>=5.0.0",
+    # CI bounds each offscreen Qt test with --timeout, so a hang names its test.
+    "pytest-timeout>=2.3.1",
     "httpx>=0.28.0",
     "hypothesis>=6.100.0",
     "psycopg[binary]>=3.1.0",
@@ -122,22 +121,9 @@ ignore = [
     "E501",
     "E731",
     "E713",
-    # UP017 rewrites `timezone.utc` to `datetime.UTC`, which requires 3.11.
-    # requires-python says >=3.11, but the shipped binaries do not run on it:
-    # PyOxidizer 0.24 cannot link CPython 3.11+ and embeds 3.10.14 (see
-    # pyoxidizer.bzl), where `datetime.UTC` does not exist. Applying this rule
-    # would reintroduce the exact import that breaks every packaged build.
-    "UP017",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Both rules read the 3.11 floor from requires-python and conclude the 3.10
-# fallback is dead code: UP036 calls the version block outdated, UP042 forbids
-# the str/Enum mix that *is* StrEnum before 3.11. The packaged builds run 3.10
-# (see the UP017 note above), so the block is live there. Confined to this file
-# so both rules keep applying everywhere else.
-"fpdb/compat.py" = ["UP036", "UP042"]
-
 # Legacy display/SQL formatting uses width-sensitive percent specifiers that
 # require dedicated migrations rather than unsafe mechanical rewrites.
 "fpdb_3_legacy/Mucked.py" = ["UP031"]
@@ -243,7 +229,6 @@ ignore = [
 "fpdb_3_legacy/backfill_autonotes.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/backfill_boards.py" = ["C901", "PLR0912"]
 "fpdb_3_legacy/backfill_showdown.py" = ["C901", "PLR0912", "PLR0915"]
-"fpdb_3_legacy/coinpoker_hand_builder.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/fpdb.pyw" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/http_capture_actions.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/http_capture_diff.py" = ["C901"]
@@ -350,6 +335,7 @@ module = [
     "fpdb_3_legacy.stats_display",
     "fpdb_3_legacy.stats_financial",
     "fpdb_3_legacy.stats_formatting",
+    "fpdb_3_legacy.stats_guide_data",
     "fpdb_3_legacy.stats_knockout",
     "fpdb_3_legacy.stats_postflop",
     "fpdb_3_legacy.stats_preflop",
@@ -410,7 +396,7 @@ omit = [
 [tool.briefcase]
 project_name = "Free Poker Database 3"
 bundle = "org.fpdb"
-version = "3.10.0"
+version = "3.11.0"
 
 [tool.briefcase.app.fpdb]
 formal_name = "FPDB"
@@ -436,7 +422,7 @@ requires = [
     # Likewise for PostgreSQL.
     "psycopg[binary]>=3.1.0",
     # Native equity backend used by the equity calculator and AoF tools.
-    "pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@v1.2.0",
+    "pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@v1.3.3",
     "pyqtgraph>=0.13.0",
 ]
 

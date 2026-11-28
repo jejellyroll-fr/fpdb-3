@@ -14,15 +14,7 @@
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 # In the "official" distribution you can find the license in agpl-3.0.txt.
 
-import datetime
 import sys
-
-# The packaged builds embed CPython 3.10.14 (PyOxidizer 0.24 cannot link 3.11+),
-# where datetime.UTC does not exist. Install the alias before importing anything
-# that reads it. fpdb_3_legacy/__init__.py does the same for every other entry
-# point; this covers the frozen executable, whose __main__ is this file.
-if not hasattr(datetime, "UTC"):
-    datetime.UTC = datetime.timezone.utc
 
 from fpdb_3_legacy.subprocess_launch import dispatch_hud_main, dispatch_multiprocessing, dispatch_run_module
 
@@ -67,6 +59,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenuBar,
     QMessageBox,
     QPushButton,
     QScrollArea,
@@ -99,7 +92,6 @@ from fpdb_3_legacy import (
 from fpdb_3_legacy import __version__ as PACKAGE_VERSION
 from fpdb_3_legacy.ConfigInitializer import ensure_config_initialized
 from fpdb_3_legacy.ConfigurationManager import ConfigurationManager
-from fpdb_3_legacy.disabled_sites import is_site_disabled
 from fpdb_3_legacy.Exceptions import FpdbError
 from fpdb_3_legacy.GuiConfigObserver import GuiConfigObserver
 from fpdb_3_legacy.hud_options_panel import HudOptionsDialog
@@ -369,8 +361,11 @@ class fpdb(QMainWindow):
                 pending_changes = config_manager.check_pending_changes(self.config)
                 config_manager._pending_changes = pending_changes
 
-            self.config.save()
-            self.reload_config()
+            # Reload only when the write persisted: a failed save keeps the
+            # edits in memory for a retry, and reloading the unchanged file
+            # would discard them (#752).
+            if self.save_config():
+                self.reload_config()
 
     def dia_auto_note_rules(self, widget, data=None) -> None:
         """Open the automatic-note rule configuration dialog."""
@@ -436,7 +431,9 @@ class fpdb(QMainWindow):
                 pending_changes = config_manager.check_pending_changes(self.config)
                 config_manager._pending_changes = pending_changes
 
-            self.config.save()
+            # No second save here: save_changes already persisted the dialog's
+            # DOM, and writing again from a config that reload_config is about
+            # to replace would risk rewriting a stale DOM (#741).
             self.reload_config()
 
     def dia_hud_options(self, widget, data=None) -> None:
@@ -447,7 +444,7 @@ class fpdb(QMainWindow):
         dia = HudOptionsDialog(self.config.get_hud_ui_parameters(), self)
         if dia.exec():
             self.config.set_hud_ui_parameters(dia.option_values())
-            self.config.save()
+            self.save_config()
         dia.deleteLater()
 
     def dia_import_pt4hud(self, widget, data=None) -> None:
@@ -471,8 +468,8 @@ class fpdb(QMainWindow):
             from fpdb_3_legacy import pt4hud
 
             summary = pt4hud.import_to_config(path, self.config)
-            self.config.save()
-            self.reload_config()
+            if self.save_config():
+                self.reload_config()
         except Exception as e:
             log.exception("Failed to import .pt4hud")
             QMessageBox.critical(self, "Import failed", f"Could not import {path}:\n{e}")
@@ -711,8 +708,8 @@ class fpdb(QMainWindow):
                 pending_changes = config_manager.check_pending_changes(self.config)
                 config_manager._pending_changes = pending_changes
 
-            self.config.save()
-            self.reload_config()
+            if self.save_config():
+                self.reload_config()
 
     def update_site_stats(self, checkboxes) -> None:
         """Update the statistics label."""
@@ -952,7 +949,7 @@ class fpdb(QMainWindow):
                 if cb.isChecked():
                     filterGames.append(game)
             self.config.editImportFilters(",".join(filterGames))
-            self.config.save()
+            self.save_config()
 
     def dia_dump_db(self, widget, data=None) -> None:
         filename = "database-dump.sql"
@@ -1314,8 +1311,8 @@ class fpdb(QMainWindow):
                 pending_changes = config_manager.check_pending_changes(self.config)
                 config_manager._pending_changes = pending_changes
 
-            self.config.save()
-            self.reload_config()
+            if self.save_config():
+                self.reload_config()
 
     # The following methods are now managed by ModernSitePreferences
     # but are kept for compatibility with other part of code
@@ -1325,22 +1322,30 @@ class fpdb(QMainWindow):
         checkbox.setChecked(True)
 
     def reload_hud_displays(self) -> None:
-        """Reloads all active HUD displays."""
-        log.info("Reloading all active HUD displays...")
-        reloaded_huds = 0
-        for thread in self.threads:
-            if isinstance(thread, GuiAutoImport.GuiAutoImport):
-                try:
-                    thread.reload_hud_config()
-                    reloaded_huds += 1
-                except Exception as e:
-                    log.error(f"Error reloading HUD in thread {thread}: {e}", exc_info=True)
+        """Tell the user that HUD displays pick up config changes on their own.
 
-        if reloaded_huds > 0:
-            log.info(f"Successfully reloaded {reloaded_huds} HUD displays.")
-            self.statusBar().showMessage(f"{reloaded_huds} HUD displays reloaded", 3000)
-        else:
-            log.info("No active HUD displays found to reload.")
+        The HUD subprocesses poll HUD_config.xml (fingerprint check with the
+        tables) and rebuild the affected tables themselves, so there is no
+        per-thread entry point to call here; reload_hud_config() never existed
+        on GuiAutoImport and only logged an AttributeError (#741).
+        """
+        log.info("HUD displays reload HUD_config.xml changes on their own file poll.")
+        self.statusBar().showMessage("HUD displays pick up config changes automatically", 3000)
+
+    def save_config(self) -> bool:
+        """Persist self.config, telling the user when the write failed.
+
+        A failed write must not pass silently: the in-memory edits would then
+        look saved while the file keeps the old content, and a later save from
+        a stale DOM would wipe them (#741).
+        """
+        try:
+            self.config.save()
+            return True
+        except OSError as e:
+            log.exception("Could not save %s", self.config.file)
+            self.warning_box(f"Could not save the configuration to {self.config.file}:\n{e}")
+            return False
 
     def reload_config(self) -> None:
         """Reloads the configuration with dynamic reload support."""
@@ -1436,6 +1441,34 @@ class fpdb(QMainWindow):
         """Copy the date selected in ``calendar`` to ``entry`` and close the dialog."""
         entry.setDate(calendar.selectedDate())
         win.accept()
+
+    def _add_title_and_menu_bars(self) -> None:
+        """Stack the replacement title bar and the menu bar on the central layout.
+
+        On macOS the menu bar is the native one. Everywhere else the window is
+        frameless, so the title bar must be the topmost row: it carries the
+        window buttons and the drag handler. ``QLayout.setMenuBar`` reserves a
+        strip above the layout's contents and used to put the menu bar over the
+        title bar (#823), so the menu bar is added as an ordinary second row.
+
+        That row is a menu bar of our own, not ``QMainWindow.menuBar()``: once
+        the window's menu bar is moved into another layout, ``menuBar()`` no
+        longer finds it and creates a fresh one at the top of the window, which
+        is the bar ``createMenuBar`` would then fill. ``menuBar`` is overridden
+        below to return this one.
+        """
+        self.custom_title_bar = CustomTitleBar(self)
+        self.central_layout.addWidget(self.custom_title_bar)
+        if sys.platform == "darwin":
+            self.setMenuBar(self.menuBar())
+        else:
+            self.menu_bar = QMenuBar(self.central_widget)
+            self.central_layout.addWidget(self.menu_bar)
+
+    def menuBar(self) -> QMenuBar:
+        """The menu bar in the central layout off macOS, the window's otherwise."""
+        menu_bar = getattr(self, "menu_bar", None)
+        return menu_bar if menu_bar is not None else super().menuBar()
 
     def createMenuBar(self) -> None:
         """Build the menu bar from the declarative layout in ``menu_layout``."""
@@ -1571,6 +1604,21 @@ class fpdb(QMainWindow):
         else:
             action.triggered.connect(callback)
         return action
+
+    def show_parser_debugger(self, widget=None, data=None) -> None:
+        """Open the Parser Debugger (#903): what a converter reads from a hand history."""
+        from fpdb_3_legacy.parser_debugger_dialog import show_parser_debugger
+
+        dialog = getattr(self, "parser_debugger", None)
+        try:
+            if dialog is not None and dialog.isVisible():
+                dialog.raise_()
+                dialog.activateWindow()
+                return
+        except RuntimeError:  # the window was closed and deleted
+            pass
+        # Kept so the modeless window is not garbage-collected while open.
+        self.parser_debugger = show_parser_debugger(self.config, self)
 
     def show_logger_dev_tool(self) -> None:
         """Open the advanced logger development tool."""
@@ -1922,13 +1970,14 @@ class fpdb(QMainWindow):
         self.lockTakenBy = None
         log.info("Global lock released.")
 
-    def refresh_after_import(self) -> None:
-        """Rebuild the filter panels of open stats tabs after an import.
+    def refresh_after_import(self, *, data_changed: bool = True) -> None:
+        """Rebuild open filters and invalidate Hand Viewer results after an import.
 
         Each stats tab builds its Filters panel once from the database state at
         creation time, so newly imported games/limits/currencies/tournament types
         stay invisible until the tab is reopened. Called by the import widgets
-        when an import finishes.
+        when an import finishes. A visible stale viewer refreshes immediately;
+        a background viewer refreshes the next time its tab is activated.
         """
         for thread in self.threads:
             filters = getattr(thread, "filters", None)
@@ -1940,6 +1989,19 @@ class fpdb(QMainWindow):
                         "Failed to refresh filters for %s",
                         thread.__class__.__name__,
                     )
+            if data_changed and hasattr(thread, "mark_stale"):
+                thread.mark_stale()
+                if self.nb.currentWidget() is thread:
+                    thread.refresh_if_stale()
+
+    def _tab_activated(self, index: int) -> None:
+        """Refresh a Hand Viewer when a stale tab becomes visible."""
+        if index < 0:
+            return
+        tab = self.nb.widget(index)
+        refresh = getattr(tab, "refresh_if_stale", None)
+        if callable(refresh):
+            refresh()
 
     def tab_auto_import(self, widget, data=None) -> None:
         """Opens the auto import tab."""
@@ -1970,18 +2032,11 @@ class fpdb(QMainWindow):
         wizard = GuiTrackerMigration(self.settings, self.config, self.sql, self)
         wizard.exec()
 
-    def tab_coinpoker_capture(self, widget, data=None) -> None:
-        """Open the CoinPoker live packet-capture tab."""
-        if is_site_disabled("CoinPoker"):
-            log.info("CoinPoker support is disabled; not opening the live capture tab")
-            return
-        if self._capture_missing():
-            return
-        self.open_tab(
-            "CoinPoker Capture",
-            lambda module: module.GuiCoinPokerCapture(self.config, self),
-            module="fpdb_3_legacy.capture.GuiCoinPokerCapture",
-        )
+    def dia_tracker_notes(self, widget=None, data=None) -> None:
+        """Import ▸ PokerTracker 4 Notes: add PT4 player notes to fpdb's (#618)."""
+        from fpdb_3_legacy.tracker_notes_dialog import GuiTrackerNotes
+
+        GuiTrackerNotes(self.config, self.sql, self).exec()
 
     def tab_auto_notes_workbench(self, widget, data=None) -> None:
         """Open the automatic notes workbench tab."""
@@ -2108,6 +2163,15 @@ class fpdb(QMainWindow):
 
         self.open_tab("Session Stats", build, module="fpdb_3_legacy.GuiSessionViewer")
 
+    def tab_results_viewer(self, widget, data=None) -> None:
+        """Opens the Results calendar (#827)."""
+
+        def build(module):
+            colors = self.get_theme_colors()
+            return module.ResultsCalendar(self.config, self.sql, self, colors=colors)
+
+        self.open_tab("Results Calendar", build, module="fpdb_3_legacy.results_calendar")
+
     def tab_hand_viewer(self, widget, data=None) -> None:
         self.open_tab("Hand Viewer", lambda: GuiHandViewer.GuiHandViewer(self.config, self.sql, self))
 
@@ -2119,6 +2183,7 @@ class fpdb(QMainWindow):
         snapshot of the running build, so a second copy would only duplicate the
         first.
         """
+
         def build(module):
             return module.GuiVersionInfo(
                 config=self.config,
@@ -2412,31 +2477,18 @@ class fpdb(QMainWindow):
         defy = min(sg.height(), defy)
         self.resize(defx, defy)
 
-        if sys.platform == "darwin":
-            pass
-        else:
-            # Create custom title bar
-            self.custom_title_bar = CustomTitleBar(self)
         # Create central widget and layout
         self.central_widget = QWidget(self)
         self.central_layout = QVBoxLayout(self.central_widget)
         self.central_layout.setContentsMargins(0, 0, 0, 0)
         self.central_layout.setSpacing(0)
 
-        if sys.platform == "darwin":
-            # Add title bar and menu bar to layout
-            self.custom_title_bar = CustomTitleBar(self)
-            self.central_layout.addWidget(self.custom_title_bar)
-            self.setMenuBar(self.menuBar())
-        else:
-            # Add title bar and menu bar to layout
-            self.central_layout.addWidget(self.custom_title_bar)
-            self.menu_bar = self.menuBar()
-            self.central_layout.setMenuBar(self.menu_bar)
+        self._add_title_and_menu_bars()
 
         self.nb: QTabWidget = QTabWidget()
         self.nb.setTabsClosable(True)
         self.nb.tabCloseRequested.connect(self.close_tab)
+        self.nb.currentChanged.connect(self._tab_activated)
         self.central_layout.addWidget(self.nb)
         self.setCentralWidget(self.central_widget)
 

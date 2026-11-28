@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Configuration, Importer, live_capture_consent
+from fpdb_3_legacy.disabled_sites import is_site_import_only
 from fpdb_3_legacy.hud_diagnostics import session_id
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.interlocks import (
@@ -104,6 +105,12 @@ class AutoImportThread(QThread):
         self.importer = importer
         self.db_write_lock = db_write_lock
 
+    def request_cancel(self) -> None:
+        """Stop at the next parsed-hand or completed-file boundary."""
+        request_cancel = getattr(self.importer, "request_cancel", None)
+        if callable(request_cancel):
+            request_cancel()
+
     def run(self) -> None:
         # Held for the whole cycle: the importer's database is one connection
         # with one set of bulk buffers, and the live SwC hand callback would
@@ -120,6 +127,9 @@ class AutoImportThread(QThread):
                 return
             self.importer.autoSummaryGrab()
             self.importer.runUpdated()
+            self.finished.emit()
+        except Importer.BackgroundWorkCancelled:
+            log.info("Auto-import worker cancelled at a safe boundary.")
             self.finished.emit()
         except Exception as e:  # intentional broad catch: Qt worker thread surfaces any failure via the error signal
             self.error.emit(str(e))
@@ -528,6 +538,7 @@ class GuiAutoImport(QWidget):
         self.importtimer: QTimer | None = None
         self.import_thread: AutoImportThread | None = None
         self.swc_tailing_thread: SwCNativeTailingThread | None = None
+        self.swc_client_process: subprocess.Popen[Any] | None = None
         self.swc_attach_thread: SwCWindowsAttachThread | None = None
         # Cancelled attach workers still unwinding. They are parentless -- CLI
         # mode skips QWidget.__init__, so nothing but a reference can own one --
@@ -809,6 +820,9 @@ class GuiAutoImport(QWidget):
             self.progressBar.setVisible(True)
             self.progressBar.setMaximum(0)  # Indeterminate progress
 
+            clear_cancel = getattr(self.importer, "clear_cancel", None)
+            if callable(clear_cancel):
+                clear_cancel()
             self.import_thread = AutoImportThread(self.importer, db_write_lock=self.db_write_lock)
             self.import_thread.finished.connect(self.import_finished)
             self.import_thread.error.connect(self.import_error)
@@ -850,6 +864,7 @@ class GuiAutoImport(QWidget):
         """
         if self.import_thread is None or not self.import_thread.isRunning():
             return True
+        self.import_thread.request_cancel()
         if self.import_thread.wait(STOP_WAIT_MS):
             return True
         log.warning("AutoImport: import worker did not stop in time; leaving it to finish.")
@@ -1035,8 +1050,49 @@ class GuiAutoImport(QWidget):
                     self.swc_attach_thread.attached.connect(self._on_swc_tap_attached)
                     self.swc_attach_thread.start()
             else:
-                build_tap(check_executable=False)
+                if _platform.system() == "Darwin":
+                    # macOS uses launch-time interposition. Building the library
+                    # and tailing the archive cannot attach it to a client that
+                    # is already open, so start the client with the capture
+                    # environment when it is not running. Never close an active
+                    # client on the user's behalf: a table may be in play.
+                    from fpdb_3_legacy.capture.swc_client import launch_client, running_client_pids
 
+                    active_pids = running_client_pids()
+                    if active_pids:
+                        joined = ", ".join(str(pid) for pid in active_pids)
+                        self.addText(
+                            _(
+                                "\nSwC is already running (pid {pids}). On macOS the capture tap is loaded "
+                                "only when SwC starts, so this client cannot be newly attached. The raw-file "
+                                "reader will monitor for data; if the archive does not grow, close SwC after "
+                                "the game and start it again through FPDB."
+                            ).format(pids=joined),
+                            "warning",
+                        )
+                    else:
+                        self.swc_client_process = launch_client(
+                            DEFAULT_ARCHIVE, include_outbound=True, consent=consent
+                        )
+                        self.addText(
+                            _("\nSwC launched with the capture tap preloaded; waiting for table traffic."),
+                            "info",
+                        )
+                else:
+                    # Linux also needs launch-time interposition. Build the tap
+                    # here for the externally launched client, but make clear
+                    # that neither building it nor starting the reader loads it
+                    # into an already-running process.
+                    build_tap(check_executable=False)
+                    self.addText(
+                        _(
+                            "\nSwC tap built. Linux must start SwC with the capture preload; "
+                            "the raw-file reader alone does not confirm capture."
+                        ),
+                        "info",
+                    )
+
+            reader_started = False
             tailer = self.swc_tailing_thread
             if tailer is None or not tailer.isRunning() or tailer.stopping:
                 # A thread still draining its last poll is finished with, not
@@ -1046,7 +1102,12 @@ class GuiAutoImport(QWidget):
                 self.swc_tailing_thread = SwCNativeTailingThread(DEFAULT_ARCHIVE, parent=self)
                 self.swc_tailing_thread.hand_imported.connect(self._on_swc_native_hand_imported)
                 self.swc_tailing_thread.start()
-                self.addText(_("\nSwC Native Live HUD tailing thread started."), "poker")
+                reader_started = True
+            if reader_started:
+                self.addText(
+                    _("\nSwC raw-file reader started; this alone does not confirm that the client tap is writing."),
+                    "poker",
+                )
         except Exception as e:
             log.warning("Could not start SwC native capture: %s", e)
             self.addText(
@@ -1627,6 +1688,11 @@ class GuiAutoImport(QWidget):
                 log.warning("Skipping auto-import for misconfigured site %s (missing config: %s)", site, e)
                 continue
             if not params.get("enabled", False):
+                continue
+            # Auto-import feeds the HUD while the room's client runs; an
+            # import-only room's files go through Bulk Import instead (#732).
+            if is_site_import_only(site):
+                log.info("Not watching %s: its hand histories are bulk-imported only", site)
                 continue
 
             try:

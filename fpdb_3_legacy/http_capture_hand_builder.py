@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from decimal import Decimal
 from io import StringIO
@@ -80,6 +81,7 @@ ACTION_METHOD_BY_TYPE = {
     "calls": "addCall",
     "bets": "addBet",
     "raises": "addRaiseTo",
+    "completes": "addComplete",
     "folds": "addFold",
     "checks": "addCheck",
     "collects": "addCollectPot",
@@ -229,7 +231,7 @@ def build_hand_operations(hand_data: dict[str, Any]) -> list[dict[str, Any]]:
                     "source": "actions",
                 }
             )
-        elif method == "addRaiseTo":
+        elif method in {"addRaiseTo", "addComplete"}:
             operations.append(
                 {
                     "method": method,
@@ -364,6 +366,9 @@ def _board_streets(hand_data: dict[str, Any]) -> dict[str, list[str]]:
         return _community_cards_by_street(hand_data)
 
     streets: dict[str, list[str]] = {}
+    community = hand_data.get("community")
+    if isinstance(community, dict) and community.get("PREFLOP"):
+        streets["PREFLOP"] = list(community["PREFLOP"])
     for index, board in enumerate(boards):
         if not isinstance(board, dict):
             continue
@@ -488,7 +493,7 @@ def validate_hand_operations(operations: list[dict[str, Any]]) -> list[str]:
                 errors.append(f"operation {index}: seat {args[0]} is already held by '{seat_holders[args[0]]}'")
             else:
                 seat_holders[args[0]] = args[1]
-        elif method in {"addCall", "addBet", "addRaiseTo", "addFold", "addCheck"}:
+        elif method in {"addCall", "addBet", "addRaiseTo", "addComplete", "addFold", "addCheck"}:
             if len(args) < 2 or args[0] in (None, "", "UNKNOWN") or args[1] in (None, ""):
                 errors.append(f"operation {index}: {method} requires street and player")
         elif method in {"addBlind", "addAnte", "addCollectPot"}:
@@ -609,12 +614,15 @@ def _apply_tournament_fields(hand: Any, hand_data: dict[str, Any]) -> None:
 
 
 def _apply_special_hand_fields(hand: Any, hand_data: dict[str, Any]) -> None:
-    """Copy run-it-twice / bomb-pot / splash / cashout data onto the Hand object.
+    """Copy run-it-twice and bomb-pot data onto the Hand object.
 
     The board *cards* are already placed by the operation plan; here we set the
     scalar flags DerivedStats reads at store time. ``runItTimes`` must reflect the
     real number of boards so every board is encoded into the ``Boards`` table,
     whether they come from running it twice or from a bomb-pot double board.
+
+    Splash and EV cash-out keys were set only by CoinPoker's live capture,
+    removed in #732; its text converter sets those Hand fields itself.
     """
     boards = hand_data.get("boards")
     board_count = len(boards) if isinstance(boards, list) else 0
@@ -624,41 +632,6 @@ def _apply_special_hand_fields(hand: Any, hand_data: dict[str, Any]) -> None:
     bomb_pot = hand_data.get("bomb_pot")
     if bomb_pot:
         hand.bombPot = int(bomb_pot)
-
-    splash_pot = hand_data.get("splash_pot")
-    if splash_pot:
-        hand.splashPot = int(splash_pot)
-
-    for entry in hand_data.get("cashout", []) or []:
-        player = entry.get("player")
-        if not player:
-            continue
-        try:
-            amount = Decimal(str(entry.get("amount", "0")))
-            fee = Decimal(str(entry.get("fee", "0")))
-        except (ValueError, ArithmeticError):
-            continue
-        # Added, not replaced. A player insured in a hand with a side pot is
-        # paid once per pot, and assigning kept only the last of them -- the
-        # earlier payouts vanished from their winnings.
-        hand.cashOutAmounts[player] = hand.cashOutAmounts.get(player, Decimal(0)) + amount
-        hand.cashOutFees[player] = hand.cashOutFees.get(player, Decimal(0)) + fee
-        hand.cashedOut = True
-        hand.isCashOut = True
-
-    # Splash money is paid beside the pot, so it travels beside it too: not in
-    # a bet, not in a collection, and never in the rake.
-    for entry in hand_data.get("splash_winnings") or []:
-        player = entry.get("player")
-        if not player:
-            continue
-        try:
-            amount = Decimal(str(entry.get("amount", "0")))
-        except (ValueError, ArithmeticError):
-            continue
-        if not hasattr(hand, "splashWinnings"):
-            hand.splashWinnings = {}
-        hand.splashWinnings[player] = hand.splashWinnings.get(player, Decimal(0)) + amount
 
 
 def render_fpdb_hand(hand: Any) -> str:
@@ -711,17 +684,24 @@ def import_fpdb_hand(
     # revisits because it marks the hand imported before inserting it.
     decisions = _generate_aof_decisions(hand)
     notes = _generate_auto_notes(hand, db)
-    hand.updateSessionsCache(db, None, doinsert)
-    hand.insertHands(db, file_id, doinsert, printtest)
-    hand.updateCardsCache(db, None, doinsert)
-    hand.updatePositionsCache(db, None, doinsert)
-    hand.updateHudCache(db, doinsert)
-    hand.updateTourneyResults(db)
-    hand.insertHandsPlayers(db, doinsert, printtest)
-    hand.insertHandsActions(db, doinsert, printtest)
-    hand.insertHandsStove(db, doinsert)
-    hand.insertHandsShowdown(db, doinsert)
-    hand.insertHandsCashout(db, doinsert)
+    # One transaction for the whole hand (#684). storeHand commits its Hands
+    # row as soon as it is written unless a transaction is open, which left a
+    # window where the hand was durable with no players and no actions: a
+    # failure there stranded it, and the local-first worker's reconciliation
+    # could push it to the server half-written, for good. Inside a transaction
+    # those intermediate commits are deferred to its end.
+    with _hand_transaction(db, doinsert):
+        hand.updateSessionsCache(db, None, doinsert)
+        hand.insertHands(db, file_id, doinsert, printtest)
+        hand.updateCardsCache(db, None, doinsert)
+        hand.updatePositionsCache(db, None, doinsert)
+        hand.updateHudCache(db, doinsert)
+        hand.updateTourneyResults(db)
+        hand.insertHandsPlayers(db, doinsert, printtest)
+        hand.insertHandsActions(db, doinsert, printtest)
+        hand.insertHandsStove(db, doinsert)
+        hand.insertHandsShowdown(db, doinsert)
+        hand.insertHandsCashout(db, doinsert)
     if doinsert:
         # The hand is made durable on its own, before anything is attempted
         # for its notes. Storing them inside this transaction and letting the
@@ -729,10 +709,20 @@ def import_fpdb_hand(
         # Hands row with no players and no actions, which the pump never comes
         # back for. A PlayerAutoNotes table that is missing or briefly
         # unavailable would otherwise destroy every live hand that followed.
+        # (The transaction above already committed, unless a caller's own
+        # transaction encloses this one: then this is deferred to its end too.)
         db.commit()
     _store_auto_notes(db, notes, doinsert)
     hand.aof_decision_ids = _store_aof_decisions(db, decisions, doinsert)
     return hand
+
+
+def _hand_transaction(db: Any, doinsert: bool) -> AbstractContextManager[Any]:
+    """The database's transaction for one stored hand; nothing when it stores nothing."""
+    transaction = getattr(db, "transaction", None)
+    if doinsert and callable(transaction):
+        return transaction()
+    return nullcontext()
 
 
 def _generate_aof_decisions(hand: Any) -> list:

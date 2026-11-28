@@ -18,10 +18,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.Aux_Classic_Hud import _compact_stat_html
 from fpdb_3_legacy.Aux_Hud import SimpleLabel
+from fpdb_3_legacy.config_hud_layouts import grid_spacing
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.i18n import translate_hud_category, translate_hud_label
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.modern_hud_preferences import stat_edit
 from fpdb_3_legacy.PopupIcons import get_icon_provider, get_stat_category
 from fpdb_3_legacy.PopupThemes import get_theme
 
@@ -54,47 +57,50 @@ class ColorPreviewWidget(QWidget):
         self.use_mid_color = use_mid_color
         self.update()
 
+    def positions(self) -> tuple[float, float, float, float]:
+        """(start, end, low, high): the bar's value range and where each threshold sits on it, 0-1."""
+        start, end = stat_edit.preview_span(self.low_threshold, self.high_threshold)
+        width = (end - start) or 1.0
+
+        def at(value: float) -> float:
+            return min(1.0, max(0.0, (value - start) / width))
+
+        return start, end, at(self.low_threshold), at(self.high_threshold)
+
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         width = self.width()
         height = self.height()
+        start, end, low, high = self.positions()
 
         # Draw gradient background
         gradient = QLinearGradient(0, 0, width, 0)
-
-        if self.use_mid_color:
-            # Three color gradient
-            gradient.setColorAt(0.0, self.low_color)
-            gradient.setColorAt(self.low_threshold / 100.0, self.low_color)
-            gradient.setColorAt(self.low_threshold / 100.0 + 0.01, self.mid_color)
-            gradient.setColorAt(self.high_threshold / 100.0 - 0.01, self.mid_color)
-            gradient.setColorAt(self.high_threshold / 100.0, self.high_color)
-            gradient.setColorAt(1.0, self.high_color)
-        else:
-            # Two color gradient
-            gradient.setColorAt(0.0, self.low_color)
-            gradient.setColorAt(self.low_threshold / 100.0, self.low_color)
-            gradient.setColorAt(self.high_threshold / 100.0, self.high_color)
-            gradient.setColorAt(1.0, self.high_color)
+        gradient.setColorAt(0.0, self.low_color)
+        gradient.setColorAt(low, self.low_color)
+        if self.use_mid_color and high - low > 0.02:
+            gradient.setColorAt(low + 0.01, self.mid_color)
+            gradient.setColorAt(high - 0.01, self.mid_color)
+        gradient.setColorAt(high, self.high_color)
+        gradient.setColorAt(1.0, self.high_color)
 
         painter.fillRect(0, 0, width, height, gradient)
 
         # Draw threshold markers
         painter.setPen(QPen(QColor(Qt.GlobalColor.black), 2))
-        low_x = int(width * self.low_threshold / 100)
-        high_x = int(width * self.high_threshold / 100)
+        low_x = int(width * low)
+        high_x = int(width * high)
 
         painter.drawLine(low_x, 0, low_x, height)
         painter.drawLine(high_x, 0, high_x, height)
 
         # Draw labels
         painter.setFont(QFont("Arial", 9))
-        painter.drawText(5, height - 5, "0")
-        painter.drawText(low_x - 15, height - 5, f"{self.low_threshold}")
-        painter.drawText(high_x - 15, height - 5, f"{self.high_threshold}")
-        painter.drawText(width - 25, height - 5, "100")
+        painter.drawText(5, height - 5, stat_edit.format_value(start))
+        painter.drawText(low_x - 15, height - 5, stat_edit.format_value(self.low_threshold))
+        painter.drawText(high_x - 15, height - 5, stat_edit.format_value(self.high_threshold))
+        painter.drawText(width - 35, height - 5, stat_edit.format_value(end))
 
 
 # --- Visual HUD Preview Widget ---
@@ -102,6 +108,9 @@ class HudPreviewWidget(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setMinimumSize(360, 320)
+        #: The smallest size the widget keeps around the HUD it draws; a
+        #: preview strip lowers it to stay short (#780).
+        self.content_floor = (280, 240)
         self.grid_rows = 5
         self.grid_cols = 5
         self.xpad = 0
@@ -110,6 +119,8 @@ class HudPreviewWidget(QWidget):
         self.hud_fgcolor = "#ffffff"
         self.hud_font = "Sans"
         self.hud_font_size = 8
+        # The profile's rich_text mode: cells drawn as ClassicStat draws them.
+        self.rich_text = False
         self.preview_scale = 1.45
         self.stats: list[dict[str, Any]] = []  # List of dicts: {row, col, stat, click, popup}
         self.blocks: list[dict[str, Any]] = []  # Multi-panel layout: list of block dicts (styled boxes)
@@ -207,6 +218,7 @@ class HudPreviewWidget(QWidget):
         fgcolor: str = "#ffffff",
         font: str = "Sans",
         font_size: int | str = 8,
+        rich_text: bool = False,
     ) -> None:
         self.xpad = int(xpad or 0)
         self.ypad = int(ypad or 0)
@@ -214,6 +226,7 @@ class HudPreviewWidget(QWidget):
         self.hud_fgcolor = fgcolor or "#ffffff"
         self.hud_font = font or "Sans"
         self.hud_font_size = int(font_size or 8)
+        self.rich_text = bool(rich_text)
         self._rebuild_hud_window()
 
     def _clear_hud_outer(self) -> None:
@@ -263,7 +276,11 @@ class HudPreviewWidget(QWidget):
             f"color:{fg};{bg_rule}padding:0px 3px;border:none;}}",
         )
         value = sample_value
-        if stat_name:
+        if stat_name and self.rich_text and stat_name != "player_note":
+            # The same markup the live HUD's ClassicStat uses in rich-text mode.
+            lab.setTextFormat(Qt.TextFormat.RichText)
+            value = _compact_stat_html(stat.get("hudprefix", ""), sample_value, stat.get("hudsuffix", ""), fg)
+        elif stat_name:
             value = f"{stat.get('hudprefix', '')}{value}{stat.get('hudsuffix', '')}"
         lab.setText(value)
         # The package's own tip when it has one: a preview whose cells cannot
@@ -291,6 +308,12 @@ class HudPreviewWidget(QWidget):
         except (TypeError, ValueError):
             return ""
 
+    def _apply_grid_spacing(self, grid: QGridLayout, *, multi_panel: bool) -> None:
+        """The live HUD's gaps, the profile's xpad / ypad included, at the preview's scale."""
+        column_gap, row_gap = grid_spacing(self.xpad, self.ypad, multi_panel=multi_panel)
+        grid.setHorizontalSpacing(round(column_gap * self.preview_scale))
+        grid.setVerticalSpacing(max(1, round(row_gap * self.preview_scale)))
+
     def _build_flat_grid(self) -> QWidget:
         host = QWidget()
         bg = self._qss_color(self.hud_bgcolor, "#000000")
@@ -299,8 +322,7 @@ class HudPreviewWidget(QWidget):
             "border:1px solid #4b335e;}QLabel{border:none;}QToolTip{}",
         )
         grid = QGridLayout(host)
-        grid.setHorizontalSpacing(round(4 * self.preview_scale))
-        grid.setVerticalSpacing(max(1, round(self.preview_scale)))
+        self._apply_grid_spacing(grid, multi_panel=False)
         grid.setContentsMargins(
             round(2 * self.preview_scale),
             round(2 * self.preview_scale),
@@ -343,8 +365,7 @@ class HudPreviewWidget(QWidget):
 
         grid_host = QWidget()
         grid = QGridLayout(grid_host)
-        grid.setHorizontalSpacing(round(4 * self.preview_scale))
-        grid.setVerticalSpacing(max(1, round(self.preview_scale)))
+        self._apply_grid_spacing(grid, multi_panel=len(self.blocks) > 1)
         grid.setContentsMargins(2, 2, 2, 2)
         bstats = block.get("stats", [])
         btexts = block.get("texts", [])
@@ -426,7 +447,8 @@ class HudPreviewWidget(QWidget):
         content_w = max(size.width(), self.hud_window.width(), 1)
         content_h = max(size.height(), self.hud_window.height(), 1)
         margin = 16
-        self.setMinimumSize(max(280, content_w + margin), max(240, content_h + margin))
+        floor_w, floor_h = self.content_floor
+        self.setMinimumSize(max(floor_w, content_w + margin), max(floor_h, content_h + margin))
         avail_w = max(self.width(), content_w + margin)
         avail_h = max(self.height(), content_h + margin)
         self.hud_window.setGeometry(
@@ -556,6 +578,7 @@ class PopupPreviewWidget(QWidget):
         group: str = "",
         theme_name: str = "",
         icon_provider_name: str = "",
+        block_group: dict | None = None,
     ) -> None:
         self.clear_preview()
         self.popup_frame.setStyleSheet("""
@@ -570,7 +593,7 @@ class PopupPreviewWidget(QWidget):
         # BlockPopup (imported PT4 popup group): render its text/stat grid.
         if popup_class == "BlockPopup" or (group and source):
             self.scroll_area.setWidgetResizable(False)
-            self._build_block_popup(popup_name, source, group)
+            self._build_block_popup(popup_name, source, group, block_group)
             self._finalize_popup_frame()
             return
 
@@ -637,7 +660,7 @@ class PopupPreviewWidget(QWidget):
                 widget.deleteLater()
 
     def _add_empty_state(self, popup_name: str) -> None:
-        label = QLabel(f"{popup_name}\nNo popup stats configured")
+        label = QLabel("\n".join((popup_name, _("No popup stats configured"))))
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setStyleSheet("color:#ffffff;font-weight:700;padding:18px;")
         self.popup_layout.addWidget(label)
@@ -654,7 +677,7 @@ class PopupPreviewWidget(QWidget):
             except Exception:
                 log.exception("popup preview: failed to load charts from %s", source)
         if not charts:
-            self._add_empty_state(f"{popup_name}\n(range chart data unavailable)")
+            self._add_empty_state("\n".join((popup_name, _("(range chart data unavailable)"))))
             return
         for chart in charts:
             self.popup_layout.addWidget(build_grid_widget(chart, cell_px=28))
@@ -663,18 +686,22 @@ class PopupPreviewWidget(QWidget):
         chart_height = 13 * cell_pitch + 30
         self.popup_frame.setMinimumSize(13 * cell_pitch + 28, len(charts) * chart_height + 18)
 
-    def _build_block_popup(self, popup_name: str, source: str, group: str) -> None:
-        """Render an imported PT4 popup group (text/stat grid) in the preview."""
+    def _build_block_popup(self, popup_name: str, source: str, group: str, block_group: dict | None = None) -> None:
+        """Render an imported PT4 popup group (text/stat grid) in the preview.
+
+        ``block_group`` is the group as the editor holds it, edited and not saved
+        yet; without it the group is read from its sidecar.
+        """
         from fpdb_3_legacy.BlockPopup import build_block_popup_widget, load_block_popup
 
-        data = None
-        if source and group:
+        data = block_group
+        if data is None and source and group:
             try:
                 data = load_block_popup(source, group)
             except Exception:
                 log.exception("popup preview: failed to load group %s from %s", group, source)
         if not data:
-            self._add_empty_state(f"{popup_name}\n(popup group data unavailable)")
+            self._add_empty_state("\n".join((popup_name, _("(popup group data unavailable)"))))
             return
         cell_px = 22 if int(data.get("cols", 1) or 1) >= 10 else 26
         self.popup_layout.addWidget(build_block_popup_widget(data, cell_px=cell_px))
@@ -800,6 +827,7 @@ class PopupZoomDialog(QDialog):
         theme_name: str = "",
         icon_provider_name: str = "",
         parent: QWidget | None = None,
+        block_group: dict | None = None,
     ) -> None:
         super().__init__(parent)
         self.popup_name = popup_name
@@ -857,7 +885,7 @@ class PopupZoomDialog(QDialog):
         self.preview_widget = PopupPreviewWidget()
         self.preview_widget.scroll_area.setMinimumSize(0, 0)
         self.preview_widget.set_popup(
-            popup_name, popup_class, stats, source, group, theme_name, icon_provider_name
+            popup_name, popup_class, stats, source, group, theme_name, icon_provider_name, block_group
         )
 
         self.scroll_area.setWidget(self.preview_widget)

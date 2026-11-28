@@ -3,7 +3,7 @@
     <!-- config_wrap_len  is preferred max line length in this file, -1 means no max
          day_start        is time that logical day starts, e.g. 5 means that any play
                           between 00:00 and 04:59:59 counts as being on the previous day -->
-    <general version="87" config_wrap_len="-1" day_start="5" ui_language="system" config_difficulty="expert"/>
+    <general version="104" config_wrap_len="-1" day_start="5" ui_language="system" config_difficulty="expert"/>
 
     <import callFpdbHud="True" interval="5" fastStoreHudCache="False" saveActions="True" cacheSessions="False" sessionTimeout="30" publicDB="False"/>
 
@@ -92,10 +92,17 @@
         <col col_name="rvafq" disp_all="True" disp_posn="True" col_title="RvAFq" xalignment="1.0" field_format="%3.1f" field_type="str"/>
         <col col_name="pofafq" disp_all="False" disp_posn="False" col_title="PoFAFq" xalignment="1.0" field_format="%3.1f" field_type="str"/>
         <col col_name="net" disp_all="True" disp_posn="True" col_title="Net($)" xalignment="1.0" field_format="%6.2f" field_type="cash"/>
+        <col col_name="evnet" disp_all="True" disp_posn="True" col_title="All-in EV($)" xalignment="1.0" field_format="%6.2f" field_type="cash"/>
+        <col col_name="evbbper100" disp_all="True" disp_posn="True" col_title="EV bb/100" xalignment="1.0" field_format="%4.2f" field_type="str"/>
+        <col col_name="luck" disp_all="True" disp_posn="True" col_title="Net − EV($)" xalignment="1.0" field_format="%6.2f" field_type="cash"/>
+        <col col_name="evhands" disp_all="True" disp_posn="True" col_title="EV hands" xalignment="1.0" field_format="%1.0f" field_type="str"/>
+        <col col_name="allinhands" disp_all="True" disp_posn="True" col_title="EV eligible" xalignment="1.0" field_format="%1.0f" field_type="str"/>
+        <col col_name="evcoverage" disp_all="True" disp_posn="True" col_title="EV coverage %" xalignment="1.0" field_format="%4.1f" field_type="str"/>
         <col col_name="bbper100" disp_all="True" disp_posn="True" col_title="bb/100" xalignment="1.0" field_format="%4.2f" field_type="str"/>
         <col col_name="rake" disp_all="True" disp_posn="True" col_title="Rake($)" xalignment="1.0" field_format="%6.2f" field_type="cash"/>
         <col col_name="bb100xr" disp_all="True" disp_posn="True" col_title="bbxr/100" xalignment="1.0" field_format="%4.2f" field_type="str"/>
-        <col col_name="stddev" disp_all="True" disp_posn="True" col_title="Std. Dev." xalignment="1.0" field_format="%4.2f" field_type="str"/>
+        <col col_name="variance" disp_all="False" disp_posn="False" col_title="Variance / hand²" xalignment="1.0" field_format="%5.2f" field_type="str"/>
+        <col col_name="stddev" disp_all="True" disp_posn="True" col_title="Std Dev / hand" xalignment="1.0" field_format="%4.2f" field_type="str"/>
     </gui_cash_stats>
 
 <!-- These values determine what stats are displayed in the HUD
@@ -278,6 +285,32 @@
             <fav max="10" fav_seat="0"/>
         </site>
 
+        <site site_name="Unibet" network="Unibet" enabled="False" HH_path="" TS_path="" screen_name="YOUR SCREEN NAME HERE" site_path="" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="Unibet_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="3" fav_seat="0"/>
+            <fav max="4" fav_seat="0"/>
+            <fav max="5" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="7" fav_seat="0"/>
+            <fav max="8" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+
+        <site site_name="Betclic" network="Betclic" enabled="False" HH_path="" TS_path="" screen_name="YOUR SCREEN NAME HERE" site_path="" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="3" fav_seat="0"/>
+            <fav max="4" fav_seat="0"/>
+            <fav max="5" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="7" fav_seat="0"/>
+            <fav max="8" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+
         <site site_name="Everest" enabled="False" HH_path="C:/Program Files/Everest/HandHistory/YOUR SCREEN NAME HERE/" screen_name="YOUR SCREEN NAME HERE" site_path="C:/Program Files/Everest/" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
             <layout_set game_type="all" ls="everest_default"/>
             <fav max="2" fav_seat="0"/>
@@ -323,6 +356,18 @@
         </site>
 
         <site site_name="iPoker" enabled="False" HH_path="C:/Program Files/iPoker/HandHistory/YOUR SCREEN NAME HERE/" screen_name="YOUR SCREEN NAME HERE" site_path="C:/Program Files/iPoker/" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="ipoker_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="4" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="7" fav_seat="0"/>
+            <fav max="8" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+
+        <!-- bet365.fr (iPoker): paths are left empty, Detect fills them in from the installed client. -->
+        <site site_name="Bet365.fr Poker" network="iPoker" enabled="False" HH_path="" TS_path="" screen_name="YOUR SCREEN NAME HERE" site_path="" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
             <layout_set game_type="all" ls="ipoker_default"/>
             <fav max="2" fav_seat="0"/>
             <fav max="4" fav_seat="0"/>
@@ -384,6 +429,124 @@
         <site site_name="WinningPoker" enabled="False" screen_name="Hero" site_path="C:/AmericasCardroom/" HH_path="C:/AmericasCardroom/" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
             <email fetchType="request-summary" host="YOUR_EMAIL_SERVER" username="YOUR_EMAIL_USERNAME" password="YOUR_EMAIL_PASSWORD" useSsl="True" folder="INBOX"/>
             <layout_set game_type="all" ls="winning_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="4" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="7" fav_seat="0"/>
+            <fav max="8" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- CoinPoker is import-only (#732): Bulk Import reads its exported
+             hand histories; no HUD, auto-import or live capture runs for it. -->
+        <site site_name="CoinPoker" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="CoinPoker">
+            <layout_set game_type="all" ls="default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+        </site>
+        <!-- BetRivers is import-only (#731): Bulk Import reads its exported hand
+             histories; the room does not permit third-party HUDs. -->
+        <site site_name="BetRivers" enabled="False" screen_name="" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="BetRivers">
+            <layout_set game_type="all" ls="default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+        </site>
+        <!-- PokerStars on Betfair (#733): native PokerStars histories, filed under
+             their own room by the folder Betfair's client writes them to. Turn on
+             saving in the client: Settings -> Playing History. -->
+        <site site_name="PokerStars on Betfair" enabled="False" screen_name="" site_path="" HH_path="C:/Users/YOUR_OS_USER/AppData/Local/Betfair.UK/HandHistory/" TS_path="C:/Users/YOUR_OS_USER/AppData/Local/Betfair.UK/TournSummary/" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- PokerStars on Paddy Power (#888): Paddy Power Poker's client on PokerStars
+             software since 28 October 2026, apart from the iPoker Paddy Power Poker
+             room. No default folder is set: none is documented yet. Set the HH and
+             TS paths to the folders the client saves to; hands found there, dated
+             from 28 October 2026, are filed under this room. -->
+        <site site_name="PokerStars on Paddy Power" enabled="False" screen_name="" site_path="" HH_path="" TS_path="" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- PokerStars on Sky (#887): Sky Poker's client on PokerStars software since
+             19 November 2026, apart from the iPoker Sky Poker room. No default folder
+             is set: none is documented yet. Set the HH and TS paths to the folders the
+             client saves to; hands found there, dated from 19 November 2026, are filed
+             under this room. -->
+        <site site_name="PokerStars on Sky" enabled="False" screen_name="" site_path="" HH_path="" TS_path="" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- PokerStars on Sisal (#893): Sisal's Italian client on the PokerStars Italy
+             network since December 2024, apart from the iPoker Sisal Poker room. No
+             default folder is set: none is documented yet. Set the HH and TS paths to
+             the folders the client saves to; hands found there, dated from 1 December
+             2024, are filed under this room. -->
+        <site site_name="PokerStars on Sisal" enabled="False" screen_name="" site_path="" HH_path="" TS_path="" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- PokerStars on SNAI (#893): SNAI's Italian client on the PokerStars Italy
+             network since May 2026, apart from the iPoker Snai Poker room. No default
+             folder is set: none is documented yet. Set the HH and TS paths to the
+             folders the client saves to; hands found there, dated from 1 May 2026, are
+             filed under this room. -->
+        <site site_name="PokerStars on SNAI" enabled="False" screen_name="" site_path="" HH_path="" TS_path="" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- PokerStars.UK (#889): the standalone UK client, retired on 7 October 2026
+             when its players moved to PokerStars on Betfair. Historical imports only:
+             hands from this folder dated after that day are not filed here. -->
+        <site site_name="PokerStars.UK" enabled="False" screen_name="" site_path="" HH_path="C:\Users\YOUR_OS_USER\AppData\Local\PokerStars.UK\HandHistory\" TS_path="C:\Users\YOUR_OS_USER\AppData\Local\PokerStars.UK\TournSummary" aux_enabled="True" hud_menu_xshift="20" hud_menu_yshift="-20" network="PokerStars">
+            <layout_set game_type="ring" ls="ps_default"/>
+            <layout_set game_type="tour" ls="ps_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- Win2day Poker (#891): win2day (Austria) on the iPoker network, apart from
+             win2day's first client (Boss Media, 2008), whose files still go through the
+             Boss converter. No default folder is set: the client's directory names are
+             not confirmed yet. Set the HH and TS paths to the folders the client saves
+             to. Soko hands are refused, never imported as five-card stud. -->
+        <site site_name="Win2day Poker" network="iPoker" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="ipoker_default"/>
+            <fav max="2" fav_seat="0"/>
+            <fav max="4" fav_seat="0"/>
+            <fav max="6" fav_seat="0"/>
+            <fav max="7" fav_seat="0"/>
+            <fav max="8" fav_seat="0"/>
+            <fav max="9" fav_seat="0"/>
+            <fav max="10" fav_seat="0"/>
+        </site>
+        <!-- ChampionPoker (#926): a crypto-oriented room on the iPoker network.
+             No default folder is set: the client's directory names are not
+             confirmed yet. Set the HH and TS paths to the folders the client saves to. -->
+        <site site_name="ChampionPoker" network="iPoker" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="True" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="ipoker_default"/>
             <fav max="2" fav_seat="0"/>
             <fav max="4" fav_seat="0"/>
             <fav max="6" fav_seat="0"/>
@@ -1753,10 +1916,93 @@
                 <location common="1" x="316" y="237"/>
             </layout>
         </ls>
+        <ls name="Unibet_default">
+            <layout max="2" height="546" width="792">
+                <location seat="1" x="681" y="221"/>
+                <location seat="2" x="2" y="221"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="3" height="546" width="792">
+                <location seat="1" x="681" y="221"/>
+                <location seat="2" x="2" y="221"/>
+                <location seat="3" x="162" y="413"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="4" height="546" width="792">
+                <location seat="1" x="573" y="41"/>
+                <location seat="2" x="512" y="411"/>
+                <location seat="3" x="162" y="413"/>
+                <location seat="4" x="112" y="41"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="5" height="546" width="792">
+                <location seat="1" x="573" y="41"/>
+                <location seat="2" x="512" y="411"/>
+                <location seat="3" x="162" y="413"/>
+                <location seat="4" x="112" y="41"/>
+                <location seat="5" x="32" y="291"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="6" height="546" width="792">
+                <location seat="1" x="663" y="48"/>
+                <location seat="2" x="664" y="293"/>
+                <location seat="3" x="563" y="402"/>
+                <location seat="4" x="120" y="401"/>
+                <location seat="5" x="32" y="291"/>
+                <location seat="6" x="12" y="46"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="7" height="546" width="792">
+                <location seat="1" x="643" y="99"/>
+                <location seat="2" x="660" y="290"/>
+                <location seat="3" x="633" y="393"/>
+                <location seat="4" x="427" y="409"/>
+                <location seat="5" x="224" y="393"/>
+                <location seat="6" x="-4" y="290"/>
+                <location seat="7" x="-4" y="100"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="8" height="546" width="792">
+                <location seat="1" x="573" y="41"/>
+                <location seat="2" x="681" y="221"/>
+                <location seat="3" x="686" y="338"/>
+                <location seat="4" x="512" y="411"/>
+                <location seat="5" x="162" y="413"/>
+                <location seat="6" x="3" y="339"/>
+                <location seat="7" x="2" y="221"/>
+                <location seat="8" x="112" y="41"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="9" height="546" width="792">
+                <location seat="1" x="663" y="48"/>
+                <location seat="2" x="694" y="205"/>
+                <location seat="3" x="682" y="325"/>
+                <location seat="4" x="630" y="393"/>
+                <location seat="5" x="429" y="410"/>
+                <location seat="6" x="231" y="392"/>
+                <location seat="7" x="8" y="332"/>
+                <location seat="8" x="10" y="204"/>
+                <location seat="9" x="10" y="48"/>
+                <location common="1" x="323" y="232"/>
+            </layout>
+            <layout max="10" height="546" width="792">
+                <location seat="1" x="531" y="14"/>
+                <location seat="2" x="678" y="66"/>
+                <location seat="3" x="669" y="278"/>
+                <location seat="4" x="682" y="351"/>
+                <location seat="5" x="508" y="411"/>
+                <location seat="6" x="183" y="411"/>
+                <location seat="7" x="11" y="352"/>
+                <location seat="8" x="1" y="277"/>
+                <location seat="9" x="6" y="65"/>
+                <location seat="10" x="159" y="11"/>
+                <location common="1" x="316" y="237"/>
+            </layout>
+        </ls>
     </layout_sets>
 
     <stat_sets>
-        <ss name="draw_default" rows="2" cols="3" xpad="1" ypad="0">
+        <ss name="draw_default" rows="2" cols="3" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="vpip" popup="default" tip="" click=""/>
             <stat _rowcol="(1,2)" _stat_name="pfr" popup="default" tip="" click=""/>
             <stat _rowcol="(1,3)" _stat_name="ffreq1" popup="default" tip="" click=""/>
@@ -1765,7 +2011,7 @@
             <stat _rowcol="(2,3)" _stat_name="wmsd" popup="default" tip="" click=""/>
         </ss>
 
-        <ss name="stud_default" rows="3" cols="2" xpad="1" ypad="0">
+        <ss name="stud_default" rows="3" cols="2" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="playershort" popup="default" tip="" click="" hudcolor="#98FFB0" hudprefix="" hudsuffix=""/>
             <stat _rowcol="(1,2)" _stat_name="n" popup="default" tip="" click=""/>
             <stat _rowcol="(2,1)" _stat_name="vpip" popup="default" tip="" click="" stat_loth="20" stat_locolor="#408000" stat_hith="40" stat_hicolor="#F05000"/>
@@ -1774,7 +2020,7 @@
             <stat _rowcol="(3,2)" _stat_name="ffreq1" popup="default" tip="" click=""/>
         </ss>
 
-        <ss name="aof_default" rows="4" cols="4" xpad="1" ypad="0" rich_text="True" font_size="10">
+        <ss name="aof_default" rows="4" cols="4" xpad="0" ypad="0" rich_text="True" font_size="10">
             <stat _rowcol="(1,1)" _stat_name="playershort" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="" click="open_comment_dialog" hudcolor="#98FFB0"/>
             <stat _rowcol="(1,2)" _stat_name="player_note" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="Notes" click="open_comment_dialog"/>
             <stat _rowcol="(1,3)" _stat_name="n" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="H " hudsuffix="" tip="" click=""/>
@@ -1791,7 +2037,7 @@
             <stat _rowcol="(4,2)" _stat_name="aof_splash_freq" popup="aof_profile" hudbgcolor="#0F2942" hudprefix="Spl% " hudsuffix="" tip="" click=""/>
             <stat _rowcol="(4,3)" _stat_name="aof_showdowns" popup="aof_profile" hudbgcolor="#0F2942" hudprefix="sd " hudsuffix="" tip="" click=""/>
         </ss>
-        <ss name="aof_advanced" rows="6" cols="4" xpad="1" ypad="0" rich_text="True" font_size="10">
+        <ss name="aof_advanced" rows="6" cols="4" xpad="0" ypad="0" rich_text="True" font_size="10">
             <stat _rowcol="(1,1)" _stat_name="playershort" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="" click="open_comment_dialog" hudcolor="#98FFB0"/>
             <stat _rowcol="(1,2)" _stat_name="player_note" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="Notes" click="open_comment_dialog"/>
             <stat _rowcol="(1,3)" _stat_name="n" popup="aof_profile" hudbgcolor="#0F172A" hudprefix="H " hudsuffix="" tip="" click=""/>
@@ -1817,7 +2063,7 @@
             <stat _rowcol="(6,3)" _stat_name="aof_showdowns" popup="aof_profile" hudbgcolor="#111827" hudprefix="sd " hudsuffix="" tip="" click=""/>
         </ss>
 
-        <ss name="plo_pro_html" rows="5" cols="4" xpad="1" ypad="0" rich_text="True" font_size="10">
+        <ss name="plo_pro_html" rows="5" cols="4" xpad="0" ypad="0" rich_text="True" font_size="10">
             <!-- Row 1: Player Identity & Session Info -->
             <stat _rowcol="(1,1)" _stat_name="playershort" popup="plo_popup_full" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="" click="open_comment_dialog" hudcolor="#98FFB0"/>
             <stat _rowcol="(1,2)" _stat_name="player_note" popup="plo_popup_full" hudbgcolor="#0F172A" hudprefix="" hudsuffix="" tip="Notes" click="open_comment_dialog"/>
@@ -1849,7 +2095,7 @@
             <stat _rowcol="(5,4)" _stat_name="wtsd" popup="plo_popup_showdown" hudbgcolor="#2D1A37" hudprefix="WT " tip="Went to Showdown" click="" stat_loth="24" stat_locolor="#4CC9F0" stat_midcolor="#F2F4E6" stat_hith="32" stat_hicolor="#FF6B6B"/>
         </ss>
 
-        <ss name="omaha_default" rows="3" cols="2" xpad="1" ypad="0">
+        <ss name="omaha_default" rows="3" cols="2" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="playershort" popup="default" tip="" click="" hudcolor="#98FFB0" hudprefix="" hudsuffix=""/>
             <stat _rowcol="(1,2)" _stat_name="n" popup="default" tip="" click=""/>
             <stat _rowcol="(2,1)" _stat_name="vpip" popup="default" tip="" click="" stat_loth="20" stat_locolor="#408000" stat_hith="40" stat_hicolor="#F05000"/>
@@ -1858,7 +2104,7 @@
             <stat _rowcol="(3,2)" _stat_name="ffreq1" popup="default" tip="" click=""/>
         </ss>
 
-        <ss name="holdem_default" rows="3" cols="3" xpad="1" ypad="0">
+        <ss name="holdem_default" rows="3" cols="3" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="vpip" popup="default" tip="" click="" stat_hicolor="#F05000" stat_hith="40" stat_locolor="#408000" stat_loth="25"/>
             <stat _rowcol="(1,2)" _stat_name="pfr" popup="default" tip="" click="" stat_hicolor="#F05000" stat_hith="35" stat_locolor="#408000" stat_loth="20"/>
             <stat _rowcol="(1,3)" _stat_name="three_B" popup="default" tip="" click="" stat_hicolor="#F05000" stat_hith="13" stat_locolor="#408000" stat_loth="4"/>
@@ -1871,7 +2117,7 @@
         </ss>
 
         <!-- ring-game config with context popups (seppone)-->
-        <ss cols="3" name="holdem_ring_classic" rows="3" xpad="1" ypad="0">
+        <ss cols="3" name="holdem_ring_classic" rows="3" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="vpip" popup="default" stat_hicolor="#F05000" stat_hith="40" stat_locolor="#408000" stat_loth="25" tip="" click=""/>
             <stat _rowcol="(1,2)" _stat_name="pfr" popup="default" stat_hicolor="#F05000" stat_hith="35" stat_locolor="#408000" stat_loth="20" tip="" click=""/>
             <stat _rowcol="(1,3)" _stat_name="three_B" popup="default" stat_hicolor="#F05000" stat_hith="13" stat_locolor="#408000" stat_loth="4" tip="" click=""/>
@@ -1883,7 +2129,7 @@
             <stat _rowcol="(3,3)" _stat_name="totalprofit" popup="default" stat_hicolor="#408000" stat_hith="0" stat_locolor="#F05000" stat_loth="0" tip="" click=""/>
         </ss>
 
-        <ss cols="3" name="holdem_ring" rows="4" xpad="1" ypad="0">
+        <ss cols="3" name="holdem_ring" rows="4" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="blank" popup="default"/>
             <stat _rowcol="(1,2)" _stat_name="playershort" hudcolor="#7F9476" hudprefix="" hudsuffix="" popup="holdring_main" tip=""/>
             <stat _rowcol="(1,3)" _stat_name="n" hudcolor="#7F9476" popup="pophands" tip="" hudprefix="(" hudsuffix=")"/>
@@ -1898,7 +2144,7 @@
             <stat _rowcol="(4,3)" _stat_name="a_freq_123_0" hudcolor="#ECEBD0" popup="popagg" stat_hicolor="#D86C1D" stat_hith="65" stat_locolor="#5ec265" stat_loth="20" hudprefix="afr:" hudsuffix="%" tip=""/>
         </ss>
 
-        <ss cols="3" name="holdem_tour_classic" rows="3" xpad="1" ypad="0">
+        <ss cols="3" name="holdem_tour_classic" rows="3" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="vpip" popup="default" stat_hicolor="#F05000" stat_hith="40" stat_locolor="#408000" stat_loth="25" tip="" click=""/>
             <stat _rowcol="(1,2)" _stat_name="pfr" popup="default" stat_hicolor="#F05000" stat_hith="35" stat_locolor="#408000" stat_loth="20" tip="" click=""/>
             <stat _rowcol="(1,3)" _stat_name="three_B" popup="default" stat_hicolor="#F05000" stat_hith="13" stat_locolor="#408000" stat_loth="4" tip="" click=""/>
@@ -1910,7 +2156,7 @@
             <stat _rowcol="(3,3)" _stat_name="m_ratio" popup="default" click="" stat_hicolor="#408000" hudcolor="#FFFC00" stat_hith="19.99" stat_locolor="#FF0000" stat_loth="9.99" tip=""/>
         </ss>
 
-        <ss cols="3" name="holdem_tour" rows="3" xpad="1" ypad="0">
+        <ss cols="3" name="holdem_tour" rows="3" xpad="0" ypad="0">
             <stat _rowcol="(1,1)" _stat_name="vpip_0" hudcolor="#ECEBD0" popup="poppreflop" hudprefix="vpi:" stat_hicolor="#D86C1D" stat_hith="40" stat_locolor="#5ec265" stat_loth="25" tip=""/>
             <stat _rowcol="(1,2)" _stat_name="pfr_0" hudcolor="#ECEBD0" popup="poppreflop" hudprefix="pfr:" stat_hicolor="#D86C1D" stat_hith="35" stat_locolor="#5ec265" stat_loth="20" tip=""/>
             <stat _rowcol="(1,3)" _stat_name="three_B_0" hudcolor="#ECEBD0" popup="pop3bet" hudprefix="3bp:" stat_hicolor="#D86C1D" stat_hith="13" stat_locolor="#5ec265" stat_loth="4" tip=""/>
@@ -2267,11 +2513,15 @@
 
 
     <hhcs>
+        <hhc site="PokerStars on Betfair" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
         <hhc site="PokerStars" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
         <hhc site="PartyPoker" converter="PartyPokerToFpdb"/>
         <hhc site="Betfair" converter="BetfairToFpdb"/>
         <hhc site="Merge" converter="MergeToFpdb" summaryImporter="MergeSummary"/>
         <hhc site="iPoker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
+        <hhc site="Bet365.fr Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
+        <hhc site="Win2day Poker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
+        <hhc site="ChampionPoker" converter="iPokerToFpdb" summaryImporter="iPokerSummary"/>
         <hhc site="Winamax" converter="WinamaxToFpdb" summaryImporter="WinamaxSummary"/>
         <hhc site="PacificPoker" converter="PacificPokerToFpdb" summaryImporter="PacificPokerSummary"/>
         <hhc site="Cake" converter="CakeToFpdb"/>
@@ -2279,9 +2529,12 @@
         <hhc site="Bovada" converter="BovadaToFpdb" summaryImporter="BovadaSummary"/>
         <hhc site="SealsWithClubs" converter="SealsWithClubsToFpdb"/>
         <hhc site="WinningPoker" converter="WinningToFpdb" summaryImporter="WinningSummary"/>
-        <hhc site="GGPoker" converter="GGPokerToFpdb"/>
+        <hhc site="GGPoker" converter="GGPokerToFpdb" summaryImporter="GGPokerSummary"/>
         <hhc site="KingsClub" converter="KingsClubToFpdb"/>
         <hhc site="Unibet" converter="UnibetToFpdb" summaryImporter="UnibetSummary"/>
+        <hhc site="Betclic" converter="BetclicToFpdb"/>
+        <hhc site="CoinPoker" converter="CoinPokerToFpdb"/>
+        <hhc site="BetRivers" converter="BetRiversToFpdb"/>
     </hhcs>
 
 

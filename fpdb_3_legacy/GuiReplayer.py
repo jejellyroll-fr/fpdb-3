@@ -21,11 +21,11 @@ import os
 import time
 from collections import Counter
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from math import cos, hypot, pi, sin
 from typing import Any
 
-import defusedxml.minidom
+import defusedxml.ElementTree
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
@@ -34,19 +34,43 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QSlider,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand
-from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity
+from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
+from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
+from fpdb_3_legacy.hand_share import big_blind, supports_bb_amounts
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog
 from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_hand
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
+from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
+from fpdb_3_legacy.replay_inspector import (
+    INSPECTOR_COLLAPSED_WIDTH,
+    INSPECTOR_MIN_WIDTH,
+    ReplayInspector,
+    TimelineRow,
+)
+from fpdb_3_legacy.replayer_decision import HeroDecision, action_decision, hero_decision
+from fpdb_3_legacy.replayer_panel import (
+    CallFigures,
+    DecisionPanel,
+    PanelSection,
+    actor_section,
+    bet_section,
+    bounty_section,
+    cash_allin_section,
+    icm_section,
+    spr_section,
+)
 
 # import L10n
 # _ = L10n.get_translation()
@@ -59,6 +83,8 @@ CARD_WIDTH = 70
 PLAYER_PANEL_WIDTH = 184
 PLAYER_PANEL_HEIGHT = 50
 CONTROL_RESERVED_HEIGHT = 175
+INSPECTOR_DEFAULT_WIDTH = 370
+CANVAS_BOTTOM_MARGIN = 12  # under the table in its own canvas: the controls are below it
 HEADER_HEIGHT = 92
 TIMELINE_WIDTH = 280
 TIMELINE_MIN_WINDOW_WIDTH = 1500
@@ -71,20 +97,61 @@ DEALER_BUTTON_BASE_SIZE = 32
 
 _RANK_VALUE = {r: i for i, r in enumerate("23456789TJQKA", start=2)}
 
+# The first betting round of each game family: SPR there is measured against
+# the blinds, antes or bring-in only, so the replayer shows it from the next
+# street on (#826). The hand's own actionStreets take precedence.
+_FIRST_ROUND_STREETS = frozenset({"BLINDSANTES", "PREFLOP", "DEAL", "SECOND", "THIRD"})
+DECISION_LINE_COLOR = "#7dd3fc"
+
+
+def format_spr(values: tuple[Decimal, ...]) -> str:
+    """One SPR, or the range of the per-opponent SPRs of a multiway pot.
+
+    A matchup already all-in (nothing behind at the start of the street) has
+    no decision left and is left out; with none left the text is empty.
+    """
+
+    def short(value: Decimal) -> str:
+        return format_number(value, 2).rstrip("0").rstrip(".,")
+
+    values = tuple(value for value in values if value > 0)
+    if not values:
+        return ""
+    low, high = short(min(values)), short(max(values))
+    return low if low == high else f"{low}–{high}"
+
 
 def _is_real_card(card: str) -> bool:
     return bool(card) and card not in {"0", "0x"} and len(card) == 2 and card[0] in _RANK_VALUE
 
 
-def format_replay_amount(value: Decimal | int | float, currency: str) -> str:
-    """Format real money with its currency and tournament/play chips as numbers."""
+def format_replay_amount(
+    value: Decimal | int | float, currency: str, blind: Decimal | None = None, *, show_plus: bool = False
+) -> str:
+    """Format real money with its currency and tournament/play chips as numbers.
+
+    With *blind*, the amount is counted in big blinds instead (#824): rounded to
+    the hundredth, without trailing zeros, as the shared hand writes it.
+    """
+    if blind:
+        ratio = (Decimal(str(value)) / blind).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP).normalize()
+        decimals = max(0, -int(ratio.as_tuple().exponent))
+        return f"{format_number(ratio, decimals, show_plus=show_plus)} BB"
     if currency in {"", "T$", "play"}:
-        return format_number(value)
-    return format_currency(value, currency)
+        return format_number(value, show_plus=show_plus)
+    return format_currency(value, currency, show_plus=show_plus)
 
 
 def replay_hero_equity(frame, hero_name: str, game: str, *, backend=None, iterations: int = 20_000) -> Decimal | None:
     """Return hero equity for a replay frame when every live pocket is known."""
+    estimate = replay_hero_estimate(frame, hero_name, game, backend=backend, iterations=iterations)
+    return estimate[0] if estimate is not None else None
+
+
+def replay_hero_estimate(
+    frame, hero_name: str, game: str, *, backend=None, iterations: int = 20_000
+) -> tuple[Decimal, bool | None] | None:
+    """Hero equity for a replay frame, and whether every board was enumerated (False: simulated)."""
     active_players = [player for player in frame.players if player.action != "folds"]
     if len(active_players) < 2:
         return None
@@ -106,10 +173,14 @@ def replay_hero_equity(frame, hero_name: str, game: str, *, backend=None, iterat
         if street in visible_streets:
             board.extend(card for card in (frame.board.get(street) or []) if _is_real_card(card))
     try:
+        if game == "fusion":
+            # The replay players hold their final Fusion pockets from the start;
+            # the engine deals the hole cards still to come (#818).
+            pockets = fusion_pockets(pockets, board)
         result = calculate_equity(game, pockets, board, iterations=iterations, backend=backend)
     except (EquityUnavailableError, RuntimeError, ValueError):
         return None
-    return result.players[hero_index].equity
+    return result.players[hero_index].equity, getattr(result, "exhaustive", None)
 
 
 def _rank_five(cards: list[str]) -> tuple:
@@ -524,10 +595,17 @@ def build_replay_layout(
     player_names: list[str],
     hero_name: str | None = None,
     category: str = "",
+    *,
+    timeline: bool = True,
+    reserved_bottom: int = CONTROL_RESERVED_HEIGHT,
 ) -> ReplayLayout:
-    """Compute a responsive table layout independent from the old fixed pixels."""
-    usable_bottom = height - CONTROL_RESERVED_HEIGHT
-    has_timeline = width >= TIMELINE_MIN_WINDOW_WIDTH
+    """Compute a responsive table layout independent from the old fixed pixels.
+
+    The replayer paints the table in a canvas of its own beside the inspector
+    (#872): no timeline to leave room for, and the controls are below it.
+    """
+    usable_bottom = height - reserved_bottom
+    has_timeline = timeline and width >= TIMELINE_MIN_WINDOW_WIDTH
     timeline_width = min(340, max(260, int(width * 0.16))) if has_timeline else 0
     right_reserved = timeline_width + TABLE_MARGIN * 2 if has_timeline else TABLE_MARGIN
     table_area_width = max(360, width - TABLE_MARGIN - right_reserved)
@@ -711,13 +789,26 @@ def resolve_replayer_db(config, querylist, mainwin, db=None):
     return Database.Database(config, sql=querylist)
 
 
+class ReplayCanvas(QWidget):
+    """The table, painted by the replayer in a widget of its own beside the inspector (#872)."""
+
+    def __init__(self, replayer: GuiReplayer) -> None:
+        super().__init__(replayer)
+        self._replayer = replayer
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.setMinimumSize(560, 420)
+
+    def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
+        self._replayer.paint_canvas(self)
+
+
 class GuiReplayer(QWidget):
     """A Replayer to replay hands."""
 
     def __init__(self, config, querylist, mainwin, handlist, db=None) -> None:
         QWidget.__init__(self, None)
         self.resize(1800, 1080)
-        self.setMinimumSize(800, 600)
+        self.setMinimumSize(900, 620)
         self.conf = config
         self.main_window = mainwin
         self.sql = querylist
@@ -727,6 +818,7 @@ class GuiReplayer(QWidget):
         self.handlist = handlist
         self.handidx = 0
         self.Heroes = ""
+        self.info = ""  # header line of the hand being replayed
         self.setWindowTitle(_("FPDB Hand Replayer"))
 
         self.replayBox = QVBoxLayout()
@@ -777,7 +869,37 @@ class GuiReplayer(QWidget):
 
         self.showCards = QCheckBox(_("Hide Cards"))
         self.showCards.setChecked(True)
+        self.showCards.toggled.connect(self._hidden_cards_changed)
         self.buttonBox2.addWidget(self.showCards)
+
+        # Amounts in big blinds rather than money or chips (#824, after thecrawler1's
+        # fork); remembered between sessions, and only offered for a hand that has one.
+        self.replay_blind: Decimal | None = None
+        self.bb_amounts_box = QCheckBox(_("Big blinds"))
+        self.bb_amounts_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.bb_amounts_box.setChecked(self._remembered_bb_amounts())
+        self.bb_amounts_box.setEnabled(False)
+        self.bb_amounts_box.setToolTip(_("Show stacks, bets and pots in big blinds"))
+        self.bb_amounts_box.toggled.connect(self.bb_amounts_toggled)
+        self.buttonBox2.addWidget(self.bb_amounts_box)
+
+        # Decision metrics (#826): the hero's by default, every player's on demand.
+        self.all_decisions = QCheckBox(_("Odds for all players"))
+        self.all_decisions.setToolTip(
+            _("Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not only the hero")
+        )
+        self.all_decisions.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.all_decisions.toggled.connect(self._decision_options_changed)
+        self.buttonBox2.addWidget(self.all_decisions)
+
+        # The decision panel's pot breakdown, models and assumptions (#872).
+        self.detailed_analysis = QCheckBox(_("Detailed analysis"))
+        self.detailed_analysis.setToolTip(
+            _("Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and each figure's assumptions")
+        )
+        self.detailed_analysis.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.detailed_analysis.toggled.connect(self._decision_options_changed)
+        self.buttonBox2.addWidget(self.detailed_analysis)
 
         self.deckLabel = QLabel(_("Deck:"))
         self.deckLabel.setStyleSheet("font-weight: 600; color: #9aa5ad; margin-left: 10px;")
@@ -797,6 +919,16 @@ class GuiReplayer(QWidget):
         self.deckPreview.setFixedSize(72, 38)
         self.deckPreview.setToolTip(_("Current card deck preview"))
         self.buttonBox2.addWidget(self.deckPreview)
+
+        # The hand's phases and actions, each one a click away (#825, after
+        # thecrawler1's fork); also opened and closed with A.
+        self.history_dialog: ReplayHistoryDialog | None = None
+        self.history_button = QPushButton(_("History..."))
+        self.history_button.setToolTip(_("List the hand's actions and jump to one of them (A)"))
+        self.history_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.history_button.setEnabled(False)
+        self.history_button.clicked.connect(self.history_clicked)
+        self.buttonBox2.addWidget(self.history_button)
 
         # The hand being replayed, for sharing; an OFC replay has none.
         self.shared_hand: Any = None
@@ -831,7 +963,26 @@ class GuiReplayer(QWidget):
         self.stateSlider.valueChanged.connect(self.slider_changed)
         self.stateSlider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
-        self.replayBox.addStretch()
+        # The table and, beside it, the inspector: the decision and the actions so far (#872).
+        # The table is never covered; the inspector can be resized or folded to a strip.
+        self.canvas = ReplayCanvas(self)
+        self.inspector = ReplayInspector()
+        self.inspector.seek_requested.connect(self.inspector_seek)
+        self.inspector.detailed_toggled.connect(self.detailed_analysis.setChecked)
+        self.inspector.collapsed_changed.connect(self.inspector_collapsed)
+        self.inspector.action_requested.connect(self.inspector_action)
+        self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.main_splitter.setObjectName("replayerSplitter")
+        self.main_splitter.setChildrenCollapsible(False)
+        self.main_splitter.setHandleWidth(8)
+        self.main_splitter.addWidget(self.canvas)
+        self.main_splitter.addWidget(self.inspector)
+        self.main_splitter.setStretchFactor(0, 1)
+        self.main_splitter.setStretchFactor(1, 0)
+        self.main_splitter.setSizes([900, INSPECTOR_DEFAULT_WIDTH])
+        self._inspector_open_width = INSPECTOR_DEFAULT_WIDTH
+        self.main_splitter.splitterMoved.connect(self._inspector_resized)
+        self.replayBox.addWidget(self.main_splitter, 1)
         self.replayBox.addWidget(self.stateSlider, False)
         self.replayBox.addLayout(self.playbackBox)
         self.replayBox.addLayout(self.buttonBox)
@@ -854,6 +1005,48 @@ class GuiReplayer(QWidget):
         self._apply_replayer_style()
         self._update_deck_preview()
         self.show()
+
+    def _remembered_bb_amounts(self) -> bool:
+        getter = getattr(self.conf, "get_replayer_amounts_in_bb", None)
+        try:
+            # Only a real "yes" turns it on: a configuration without the setting stays in money.
+            return callable(getter) and getter() is True
+        except (AttributeError, TypeError, ValueError):
+            return False
+
+    def _active_big_blind(self) -> Decimal | None:
+        """The big blind amounts are counted in, or None to show money or chips."""
+        if getattr(self, "replay_mode", "hand") != "hand":
+            return None
+        toggle = getattr(self, "bb_amounts_box", None)
+        if toggle is None or not toggle.isChecked():
+            return None
+        return getattr(self, "replay_blind", None)
+
+    def _amount(self, value: Decimal | int | float, *, show_plus: bool = False) -> str:
+        """An amount of the hand being replayed, in big blinds when they are shown."""
+        return format_replay_amount(value, self.currency_code, blind=self._active_big_blind(), show_plus=show_plus)
+
+    def _sync_bb_amounts_toggle(self) -> None:
+        available = self.replay_blind is not None
+        self.bb_amounts_box.setEnabled(available)
+        if available:
+            self.bb_amounts_box.setToolTip(_("Show stacks, bets and pots in big blinds"))
+        else:
+            self.bb_amounts_box.setToolTip(_("This hand has no big blind to count amounts in"))
+
+    def bb_amounts_toggled(self, checked: bool) -> None:
+        setter = getattr(self.conf, "set_replayer_amounts_in_bb", None)
+        if callable(setter):
+            try:
+                setter(checked)
+            except OSError as exc:
+                # Only the preference could not be written; the replay itself is unaffected.
+                log.warning("Could not save the replayer's big-blind setting: %s", exc)
+        if getattr(self, "replay_mode", None) == "hand" and self.shared_hand is not None:
+            self.info = self._format_hand_info(self.shared_hand)
+        self._refresh_inspector()
+        self.update()
 
     def _ensure_replayer_assets(self) -> None:
         self.cardwidth = CARD_WIDTH
@@ -1010,6 +1203,21 @@ class GuiReplayer(QWidget):
             """,
         )
         self.deckLabel.setStyleSheet(f"font-weight: 600; color: {muted}; margin-left: 10px;")
+        inspector = getattr(self, "inspector", None)
+        if inspector is not None:
+            inspector.apply_theme(
+                {
+                    "panel": panel,
+                    "border": border,
+                    "text": text,
+                    "muted": muted,
+                    "accent": accent,
+                    "accent_soft": active_bg,
+                    "tile": background,
+                    "row": panel_hover if dark else background,
+                    "dark": "1" if dark else "0",
+                }
+            )
         self._update_deck_preview()
         self.update()
 
@@ -1026,10 +1234,10 @@ class GuiReplayer(QWidget):
             self._hero_site_cache = {}
             path = os.path.join(Configuration.Config().config_path, "HUD_config.xml")
             try:
-                doc = defusedxml.minidom.parse(path)
-                for site_node in doc.getElementsByTagName("site"):
-                    site_name = site_node.getAttribute("site_name")
-                    self._hero_site_cache[site_name] = site_node.getAttribute("screen_name")
+                root = defusedxml.ElementTree.parse(path).getroot()
+                for site_node in root.iter("site"):
+                    site_name = site_node.get("site_name", "")
+                    self._hero_site_cache[site_name] = site_node.get("screen_name", "")
             except Exception as exc:
                 log.warning("Unable to read HUD screen names for replayer: %s", exc)
         return self._hero_site_cache.get(str(sitename), "")
@@ -1076,10 +1284,10 @@ class GuiReplayer(QWidget):
             f"{limit} {category} {hand.gametype['bb']}{hand.gametype['currency']} "
             f"hand n° {hand.handid} played on {hand.sitename}"
         )
-        return info + self._special_pot_suffix(hand)
+        return info + self._special_pot_suffix(hand, self._active_big_blind())
 
     @staticmethod
-    def _special_pot_suffix(hand) -> str:
+    def _special_pot_suffix(hand, blind: Decimal | None = None) -> str:
         """Header markers for bomb pots and splash pots (amounts stored in cents)."""
         currency = hand.gametype.get("currency", "")
         markers = []
@@ -1087,7 +1295,9 @@ class GuiReplayer(QWidget):
             markers.append("Bomb pot")
         splash = getattr(hand, "splashPot", 0)
         if splash:
-            markers.append(f"Splash pot: {Decimal(splash) / 100:.2f}{currency}")
+            amount = Decimal(splash) / 100
+            shown = format_replay_amount(amount, currency, blind=blind) if blind else f"{amount:.2f}{currency}"
+            markers.append(f"Splash pot: {shown}")
         return ("  ·  " + "  ·  ".join(markers)) if markers else ""
 
     _RUN_IT_STREETS = frozenset(f"{s}{n}" for s in ("FLOP", "TURN", "RIVER") for n in (1, 2, 3))
@@ -1242,29 +1452,29 @@ class GuiReplayer(QWidget):
     def _draw_ofc_header(self, painter: QPainter) -> None:
         painter.setPen(QColor("#eef3f7"))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
-        painter.drawText(QRectF(28, 18, self.width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
+        painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
         state = self.states[self.stateSlider.value()] if self.states else None
         label = self._ofc_state_label(state) if state else "Result"
         actor = f"  ·  {state.actor}" if state and state.actor else ""
         painter.setFont(QFont("Helvetica", 10, QFont.Weight.DemiBold))
         painter.setPen(QColor("#9aa5ad"))
         painter.drawText(
-            QRectF(28, 48, self.width() - 56, 24),
+            QRectF(28, 48, self._canvas_width() - 56, 24),
             Qt.AlignmentFlag.AlignLeft,
             f"{label}{actor}  ·  step {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
         )
 
     def _ofc_table_rect(self) -> QRectF:
-        right_margin = TIMELINE_WIDTH + 68 if self.width() >= TIMELINE_MIN_WINDOW_WIDTH else 28
+        right_margin = TIMELINE_WIDTH + 68 if self._canvas_width() >= TIMELINE_MIN_WINDOW_WIDTH else 28
         return QRectF(
             28,
             HEADER_HEIGHT,
-            max(620, self.width() - right_margin - 28),
-            max(360, self.height() - HEADER_HEIGHT - CONTROL_RESERVED_HEIGHT - 18),
+            max(620, self._canvas_width() - right_margin - 28),
+            max(360, self._canvas_height() - HEADER_HEIGHT - self._reserved_bottom() - 18),
         )
 
     def _draw_ofc_table(self, painter: QPainter, table_rect: QRectF) -> None:
-        painter.fillRect(self.rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
+        painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
         rail = QLinearGradient(table_rect.topLeft(), table_rect.bottomRight())
         rail.setColorAt(0, QColor("#57636c"))
         rail.setColorAt(0.45, QColor("#11161a"))
@@ -1468,10 +1678,10 @@ class GuiReplayer(QWidget):
     def _draw_ofc_timeline(self, painter: QPainter, state: OFCReplayState) -> None:
         width = 280
         rect = QRectF(
-            self.width() - width - 28,
+            self._canvas_width() - width - 28,
             HEADER_HEIGHT,
             width,
-            self.height() - HEADER_HEIGHT - CONTROL_RESERVED_HEIGHT - 18,
+            self._canvas_height() - HEADER_HEIGHT - self._reserved_bottom() - 18,
         )
         if rect.x() < 680:
             return
@@ -1758,6 +1968,7 @@ class GuiReplayer(QWidget):
             button.style().polish(button)
         self.prevButton.setEnabled(self.stateSlider.value() > 0)
         self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
+        self._refresh_inspector()
 
     def _draw_cards(
         self,
@@ -1898,7 +2109,7 @@ class GuiReplayer(QWidget):
         painter.restore()
 
     def _draw_table(self, painter: QPainter, layout: ReplayLayout) -> None:
-        painter.fillRect(self.rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
+        painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
         outer = QLinearGradient(layout.table_rect.topLeft(), layout.table_rect.bottomRight())
         outer.setColorAt(0, QColor("#565e66"))
         outer.setColorAt(0.5, QColor("#161a1f"))
@@ -1944,13 +2155,13 @@ class GuiReplayer(QWidget):
     def _draw_header(self, painter: QPainter) -> None:
         painter.setPen(QColor("#eef3f7"))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
-        painter.drawText(QRectF(28, 18, self.width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
+        painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
         state = self.states[self.stateSlider.value()] if self.states else None
         street = self._button_street_name(getattr(state, "street", None)) or "START"
         painter.setFont(QFont("Helvetica", 10, QFont.Weight.DemiBold))
         painter.setPen(QColor("#9aa5ad"))
         painter.drawText(
-            QRectF(28, 48, self.width() - 56, 24),
+            QRectF(28, 48, self._canvas_width() - 56, 24),
             Qt.AlignmentFlag.AlignLeft,
             f"{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
         )
@@ -2041,11 +2252,9 @@ class GuiReplayer(QWidget):
             # Pot already collected (hand conclusion): nothing to display.
             return
         if len(pots) <= 1:
-            pot_text = f"Pot: {format_replay_amount(pot_total, self.currency_code)}"
+            pot_text = f"Pot: {self._amount(pot_total)}"
         else:
-            pot_text = "\n".join(
-                f"{label}: {format_replay_amount(amount, self.currency_code)}" for label, amount in pots
-            )
+            pot_text = "\n".join(f"{label}: {self._amount(amount)}" for label, amount in pots)
 
         pot_rect = layout.pot_rect
         if not board_cards:
@@ -2079,7 +2288,7 @@ class GuiReplayer(QWidget):
         street: str | None,
         is_final_frame: bool,
     ) -> None:
-        table_area_height = max(300, self.height() - CONTROL_RESERVED_HEIGHT - HEADER_HEIGHT - TABLE_MARGIN)
+        table_area_height = max(300, self._canvas_height() - self._reserved_bottom() - HEADER_HEIGHT - TABLE_MARGIN)
         card_scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, table_area_height / 520))
 
         name_font_size = max(8, int(10 * card_scale))
@@ -2133,7 +2342,7 @@ class GuiReplayer(QWidget):
 
         painter.setPen(text)
         painter.setFont(QFont("Helvetica", name_font_size, QFont.Weight.Bold))
-        stack_text = f"{player.name}  {format_replay_amount(player.stack, self.currency_code)}"
+        stack_text = f"{player.name}  {self._amount(player.stack)}"
         name_rect = QRectF(
             seat.panel_rect.x() + 6,
             seat.panel_rect.y() + 2,
@@ -2144,16 +2353,16 @@ class GuiReplayer(QWidget):
 
         action_text = player.action or ""
         if player.justacted and player.action == "collected" and player.chips:
-            action_text = f"collected {format_replay_amount(player.chips, self.currency_code)}"
+            action_text = f"collected {self._amount(player.chips)}"
         elif player.allin and player.action not in (None, "collected", "folds"):
             action_text = f"{action_text} all-in".strip()
         if is_final_frame and player.cashout is not None:
-            action_text = f"cashout {format_replay_amount(player.cashout, self.currency_code)}"
+            action_text = f"cashout {self._amount(player.cashout)}"
         if is_final_frame and player.splash:
             # Appended rather than substituted: the seat has to show both, or
             # the amount read off the box no longer matches what the player
             # actually took off the table.
-            splash_text = f"+{format_replay_amount(player.splash, self.currency_code)} splash"
+            splash_text = f"+{self._amount(player.splash)} splash"
             action_text = f"{action_text}  {splash_text}".strip()
         painter.setPen(accent if player.justacted else QColor("#9aa5ad"))
         painter.setFont(QFont("Helvetica", action_font_size, QFont.Weight.DemiBold))
@@ -2188,7 +2397,7 @@ class GuiReplayer(QWidget):
             card_h = getattr(self, "render_card_height", self.cardheight)
             lift = int(card_h * 0.18) + 4
             cards_above_panel = seat.cards_rect.center().y() < seat.panel_rect.center().y()
-            usable_bottom = self.height() - CONTROL_RESERVED_HEIGHT
+            usable_bottom = self._canvas_height() - self._reserved_bottom()
             if cards_above_panel:
                 outer_top = seat.panel_rect.bottom() + 6
                 inner_top = seat.cards_rect.top() - lift - pill_h - 6
@@ -2217,7 +2426,7 @@ class GuiReplayer(QWidget):
             painter.drawText(
                 seat.bet_rect,
                 Qt.AlignmentFlag.AlignCenter,
-                format_replay_amount(player.chips, self.currency_code),
+                self._amount(player.chips),
             )
 
         if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat and not self.dealer.isNull():
@@ -2234,59 +2443,68 @@ class GuiReplayer(QWidget):
             )
 
     def _timeline_entries(self, max_entries: int = 10) -> list[str]:
-        entries = []
+        """The last lines of the timeline: each action so far, then the showdown at the end."""
+        return [text for _index, text, _verb in GuiReplayer._timeline_items(self)][-max_entries:]
+
+    def _timeline_items(self) -> list[tuple[int, str, str]]:
+        """Each action up to the step shown, then the showdown: (step, text, verb or "result")."""
+        entries: list[tuple[int, str, str]] = []
         states_shown = self.states[: self.stateSlider.value() + 1]
-        for state in states_shown:
+        for index, state in enumerate(states_shown):
             for player in state.players.values():
                 if player.justacted and player.action:
                     allin_suffix = " (all-in)" if player.allin and player.action != "collected" else ""
                     if player.action == "collected" and player.chips:
-                        entries.append(
-                            f"{player.name}: collected {format_replay_amount(player.chips, self.currency_code)}"
-                        )
+                        text = f"{player.name}: collected {self._amount(player.chips)}"
                     elif player.chips and player.action not in {"folds", "checks"}:
-                        amount = format_replay_amount(player.chips, self.currency_code)
-                        entries.append(f"{player.name}: {player.action} {amount}{allin_suffix}")
+                        amount = self._amount(player.chips)
+                        text = f"{player.name}: {player.action} {amount}{allin_suffix}"
                     else:
-                        entries.append(f"{player.name}: {player.action}{allin_suffix}")
-        # At the showdown frame, append each revealed combination and any cashout.
-        if states_shown and getattr(states_shown[-1], "ended", False):
-            hand = self.replay_model.hand
-            showdown_strings = getattr(hand, "showdownStrings", {}) or {}
-            collectees = getattr(hand, "collectees", {}) or {}
-            combinations = dict(showdown_strings)
-            evaluated_players = {}
-            if hand.gametype.get("category", "").lower() == "studhilo":
-                frame = self._frame_from_state(states_shown[-1])
-                evaluated_players = {player.name: player for player in frame.players}
-                for player in frame.players:
-                    if player.hi_winner or player.lo_winner:
-                        combinations.setdefault(player.name, "")
-            for name, combo in combinations.items():
-                suffix = " (wins)" if name in collectees else ""
-                player = evaluated_players.get(name)
-                if player is not None and (player.hi_winner or player.lo_winner):
-                    result = " / ".join(
-                        part
-                        for part, won in (("HI winner", player.hi_winner), ("LO winner", player.lo_winner))
-                        if won
-                    )
-                    if combo:
-                        suffix = f" ({result})"
-                    else:
-                        combo, suffix = result, ""
+                        text = f"{player.name}: {player.action}{allin_suffix}"
+                    entries.append((index, text, str(player.action).split(" ", 1)[0]))
+        entries.extend(self._showdown_result_items(states_shown))
+        return entries
+
+    def _showdown_result_items(self, states_shown) -> list[tuple[int, str, str]]:
+        """At the showdown frame: each revealed combination, any cashout and splash, as result lines."""
+        entries: list[tuple[int, str, str]] = []
+        if not states_shown or not getattr(states_shown[-1], "ended", False):
+            return entries
+        last = len(states_shown) - 1
+        hand = self.replay_model.hand
+        showdown_strings = getattr(hand, "showdownStrings", {}) or {}
+        collectees = getattr(hand, "collectees", {}) or {}
+        combinations = dict(showdown_strings)
+        evaluated_players = {}
+        if hand.gametype.get("category", "").lower() == "studhilo":
+            frame = self._frame_from_state(states_shown[-1])
+            evaluated_players = {player.name: player for player in frame.players}
+            for player in frame.players:
+                if player.hi_winner or player.lo_winner:
+                    combinations.setdefault(player.name, "")
+        for name, combo in combinations.items():
+            suffix = " (wins)" if name in collectees else ""
+            shown = evaluated_players.get(name)
+            if shown is not None and (shown.hi_winner or shown.lo_winner):
+                result = " / ".join(
+                    part for part, won in (("HI winner", shown.hi_winner), ("LO winner", shown.lo_winner)) if won
+                )
                 if combo:
-                    entries.append(f"{name}: {combo}{suffix}")
-            for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
-                entries.append(f"{name}: cashout {format_replay_amount(amount, self.currency_code)}")
-            # The splash is added by the room, not won from the other players,
-            # so it is its own line rather than part of what was collected --
-            # the collected figure balances against the bets and would stop
-            # balancing if this were folded into it.
-            for name, amount in (getattr(hand, "splashWinnings", {}) or {}).items():
-                if amount:
-                    entries.append(f"{name}: splash +{format_replay_amount(amount, self.currency_code)}")
-        return entries[-max_entries:]
+                    suffix = f" ({result})"
+                else:
+                    combo, suffix = result, ""
+            if combo:
+                entries.append((last, f"{name}: {combo}{suffix}", "result"))
+        for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
+            entries.append((last, f"{name}: cashout {self._amount(amount)}", "result"))
+        # The splash is added by the room, not won from the other players,
+        # so it is its own line rather than part of what was collected --
+        # the collected figure balances against the bets and would stop
+        # balancing if this were folded into it.
+        for name, amount in (getattr(hand, "splashWinnings", {}) or {}).items():
+            if amount:
+                entries.append((last, f"{name}: splash +{self._amount(amount)}", "result"))
+        return entries
 
     def _current_action_summary(self, frame: ReplayFrame) -> str:
         acted = [player for player in frame.players if player.justacted and player.action]
@@ -2295,9 +2513,9 @@ class GuiReplayer(QWidget):
         player = acted[-1]
         allin_suffix = " (all-in)" if player.allin and player.action != "collected" else ""
         if player.action == "collected" and player.chips:
-            return f"{player.name} collected {format_replay_amount(player.chips, self.currency_code)}"
+            return f"{player.name} collected {self._amount(player.chips)}"
         if player.chips and player.action not in {"folds", "checks"}:
-            amount = format_replay_amount(player.chips, self.currency_code)
+            amount = self._amount(player.chips)
             return f"{player.name} {player.action} {amount}{allin_suffix}"
         return f"{player.name} {player.action}{allin_suffix}"
 
@@ -2320,19 +2538,35 @@ class GuiReplayer(QWidget):
         facing_call = call_amount > 0 and frame.pot > 0
         pot_odds_pct = None
         pot_odds_ratio = None
+        pot_before_call = final_pot = None
         if facing_call:
             pot_after_call = frame.pot + call_amount
             if pot_after_call > 0:
                 pot_odds_pct = (call_amount / pot_after_call) * Decimal(100)
                 pot_odds_ratio = frame.pot / call_amount
+                pot_before_call, final_pot = frame.pot, pot_after_call
+        decision = self._capped_decision(current_index)
+        if decision is not None and decision.pot_odds_pct:
+            call_amount, pot_odds_pct = decision.call_amount, decision.pot_odds_pct
+            pot_odds_ratio = (Decimal(100) - decision.pot_odds_pct) / decision.pot_odds_pct
+            pot_before_call, final_pot = decision.pot_before_call, decision.final_pot
+            facing_call = True
 
         hand = getattr(getattr(self, "replay_model", None), "hand", None)
         category = hand.gametype.get("category", "") if hand else ""
         game_info = Card.games.get(category)
         game = (game_info[1] if game_info else None) or category or (hand.gametype.get("base", "") if hand else "")
-        equity = None
+        if category == "fusion":
+            # Card.games evaluates a Fusion showdown as Omaha; equity needs the
+            # engine's own Fusion game, which deals the hole cards still to come.
+            game = "fusion"
+        if game_info and game_info[0] == "draw" and frame.street != game_info[4]:
+            # A draw hand shown before the last draw is not the one it will play:
+            # its equity depends on draws poker-eval does not play (#831).
+            game = None
+        estimate = None
         if game:
-            cache: dict[Any, Decimal | None] = getattr(self, "_equity_cache", None) or {}
+            cache: dict[Any, tuple[Decimal, bool | None] | None] = getattr(self, "_equity_cache", None) or {}
             self._equity_cache = cache
             key = (
                 game,
@@ -2341,13 +2575,15 @@ class GuiReplayer(QWidget):
                 tuple((street, tuple(frame.board.get(street) or [])) for street in ("FLOP", "TURN", "RIVER")),
             )
             if key not in cache:
-                cache[key] = replay_hero_equity(frame, self.Heroes, game)
-            equity = cache[key]
+                cache[key] = replay_hero_estimate(frame, self.Heroes, game)
+            estimate = cache[key]
 
-        call_equity_pct = (equity * Decimal(100)) if equity is not None else None
-        push_equity_pct = (equity * Decimal(100)) if equity is not None else None
-        call_edge_pts = (call_equity_pct - pot_odds_pct) if (call_equity_pct is not None and pot_odds_pct is not None) else None
-        is_allin = any(player.allin for player in frame.players if player.action != "folds")
+        # One equity for the hand, whatever the hero does next: the same figure
+        # was shown as "Call Eq" and "Push Eq", as if two actions were priced (#872).
+        hand_equity_pct = estimate[0] * Decimal(100) if estimate is not None else None
+        equity_diff_pts = (
+            hand_equity_pct - pot_odds_pct if (hand_equity_pct is not None and pot_odds_pct is not None) else None
+        )
 
         return {
             "hero": hero,
@@ -2355,34 +2591,152 @@ class GuiReplayer(QWidget):
             "facing_call": facing_call,
             "pot_odds_pct": pot_odds_pct,
             "pot_odds_ratio": pot_odds_ratio,
-            "call_equity_pct": call_equity_pct,
-            "call_edge_pts": call_edge_pts,
-            "push_equity_pct": push_equity_pct,
-            "is_allin": is_allin,
+            "pot_before_call": pot_before_call,
+            "final_pot": final_pot,
+            "hand_equity_pct": hand_equity_pct,
+            "equity_exhaustive": estimate[1] if estimate is not None else None,
+            "equity_diff_pts": equity_diff_pts,
             "is_hero_turn": self._next_actor_name(current_index) == self.Heroes,
         }
 
-    def _hero_odds_summary(self, frame: ReplayFrame, current_index: int) -> str:
-        metrics = self._hero_decision_metrics(frame, current_index)
-        if not metrics.get("is_hero_turn"):
-            return ""
-        parts = []
+    def _replay_decision(self, current_index: int, name: str) -> HeroDecision | None:
+        """The decision metrics of `name` at a replay step, or None without replay states."""
+        states = getattr(self, "states", None)
+        if not states or not 0 <= current_index < len(states) or getattr(self, "replay_mode", "hand") == "ofc":
+            return None
+        return hero_decision(states, current_index, name)
+
+    def _capped_decision(self, current_index: int) -> HeroDecision | None:
+        """The hero's call from the replay states, or None.
+
+        The call is capped at the hero's stack and, all-in, the pot at what that
+        call can win, side money excluded (#826).
+        """
+        decision = self._replay_decision(current_index, self.Heroes)
+        if decision is None or decision.mode != "call" or not decision.pot_odds_pct:
+            return None
+        return decision
+
+    def _capped_hero_call(self, current_index: int) -> tuple[Decimal, Decimal, Decimal] | None:
+        """The hero's call from the replay states: (amount, pot odds %, ratio), or None."""
+        decision = self._capped_decision(current_index)
+        if decision is None or decision.pot_odds_pct is None:
+            return None
+        odds = decision.pot_odds_pct
+        return decision.call_amount, odds, (Decimal(100) - odds) / odds
+
+    def _show_all_decisions(self) -> bool:
+        checkbox = getattr(self, "all_decisions", None)
+        return bool(checkbox is not None and checkbox.isChecked())
+
+    def _shows_spr(self, street: str | None) -> bool:
+        """SPR from the second betting round on: before, the pot is only blinds and antes."""
+        if not street:
+            return False
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        action_streets = list(getattr(hand, "actionStreets", None) or [])
+        first_round = set(action_streets[:2]) if len(action_streets) >= 2 else _FIRST_ROUND_STREETS
+        return street not in first_round
+
+    def _show_detailed(self) -> bool:
+        checkbox = getattr(self, "detailed_analysis", None)
+        return bool(checkbox is not None and checkbox.isChecked())
+
+    def _is_tournament(self) -> bool:
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        return bool(hand is not None and hand.gametype.get("type") == "tour")
+
+    def _decision_sections(self, frame: ReplayFrame, current_index: int) -> list[PanelSection]:
+        """The bet just made and the decision of who acts next, at a replay step (#826, #872).
+
+        The hero's by default: the bet the hero just made, then the hero's next
+        decision with the hand's equity. With "Odds for all players" checked,
+        the same for whoever bets or acts next.
+        """
+        states = getattr(self, "states", None)
+        if not states or not 0 <= current_index < len(states) or getattr(self, "replay_mode", "hand") == "ofc":
+            return []
+        if getattr(states[current_index], "ended", False):
+            return []
+        sections = [self._bet_section(current_index), self._actor_section(frame, current_index)]
+        return [section for section in sections if section is not None]
+
+    def _bet_section(self, current_index: int) -> PanelSection | None:
+        """The bet or raise just made: its size, and what it asks of a lone opponent."""
+        state = self.states[current_index]
+        bettor = next(
+            (
+                name
+                for name, player in state.players.items()
+                if player.justacted and player.action in {"bets", "raises"}
+            ),
+            None,
+        )
+        if not bettor or not (self._show_all_decisions() or bettor == self.Heroes):
+            return None
+        bet = hero_decision(self.states, current_index, bettor)
+        if bet.mode != "bet" or bet.bet_pct is None:
+            return None
+        return bet_section(
+            bettor,
+            bet.action,
+            bet_pct=bet.bet_pct,
+            mdf_pct=bet.mdf_pct,
+            fold_equity_pct=bet.fold_equity_pct,
+            multiway=len(bet.effective) > 1,
+        )
+
+    def _actor_section(self, frame: ReplayFrame, current_index: int) -> PanelSection | None:
+        """The player about to act: the call they face, the hero's hand equity, the street's SPR."""
+        hero = self.Heroes
+        shows_spr = self._shows_spr(self.states[current_index].street)
+        actor, decision = action_decision(self.states, current_index, hero)
+        if not actor or not (self._show_all_decisions() or actor == hero):
+            # Someone else acts: the hero's street SPR stays in view while live.
+            hero_spr = hero_decision(self.states, current_index, hero).spr
+            spr = format_spr(hero_spr) if shows_spr else ""
+            return spr_section(hero, spr, spr_values=hero_spr)
+        spr = format_spr(decision.spr) if shows_spr else ""
+        tournament = self._is_tournament()
+        metrics = self._hero_decision_metrics(frame, current_index) if actor == hero else {}
+        equity_pct = metrics.get("hand_equity_pct")
+        exhaustive = metrics.get("equity_exhaustive")
+        if decision.mode != "call":
+            return actor_section(
+                actor,
+                amount=self._amount,
+                equity_pct=equity_pct,
+                equity_exhaustive=exhaustive,
+                spr=spr,
+                spr_values=decision.spr,
+            )
+        opponents = len(decision.effective)
         if metrics.get("facing_call"):
-            call_amt = format_replay_amount(metrics["call_amount"], self.currency_code)
-            odds_pct = format_number(metrics["pot_odds_pct"], 1)
-            ratio = format_number(metrics["pot_odds_ratio"], 1)
-            parts.append(f"Hero call {call_amt} · pot odds {odds_pct}% ({ratio}:1)")
-        if metrics.get("call_equity_pct") is not None:
-            eq_pct = format_number(metrics["call_equity_pct"], 1)
-            parts.append(f"Call Eq {eq_pct}%")
-            if metrics.get("call_edge_pts") is not None:
-                edge = format_number(metrics["call_edge_pts"], 1, show_plus=True)
-                parts.append(f"edge {edge} pts")
-        if metrics.get("push_equity_pct") is not None:
-            push_pct = format_number(metrics["push_equity_pct"], 1)
-            label = "Push/All-in Eq" if metrics.get("is_allin") else "Push Eq"
-            parts.append(f"{label} {push_pct}%")
-        return " · ".join(parts)
+            # The hero's call as the summary always priced it, capped when all-in.
+            call = CallFigures(
+                call_amount=metrics["call_amount"],
+                pot_odds_pct=metrics["pot_odds_pct"],
+                pot_before_call=metrics.get("pot_before_call"),
+                final_pot=metrics.get("final_pot"),
+                facing_pct=decision.bet_pct,
+                equity_pct=equity_pct,
+                equity_exhaustive=exhaustive,
+                opponents=opponents,
+            )
+        else:
+            call = CallFigures(
+                call_amount=decision.call_amount,
+                pot_odds_pct=decision.pot_odds_pct,
+                pot_before_call=decision.pot_before_call,
+                final_pot=decision.final_pot,
+                facing_pct=decision.bet_pct,
+                equity_pct=equity_pct,
+                equity_exhaustive=exhaustive,
+                opponents=opponents,
+            )
+        return actor_section(
+            actor, amount=self._amount, call=call, spr=spr, spr_values=decision.spr, tournament=tournament
+        )
 
     def _hand_tourney_id(self, hand) -> int | None:
         """The stored tournament of the hand, whose payouts the dialog edits; None otherwise."""
@@ -2409,6 +2763,7 @@ class GuiReplayer(QWidget):
         """Price the hand again with the structure just stored or cleared."""
         if changed and self.shared_hand is not None:
             self.hand_icm = self._price_hand_icm(self.shared_hand)
+            self._refresh_inspector()
             self.update()
 
     def _price_hand_icm(self, hand):
@@ -2431,200 +2786,165 @@ class GuiReplayer(QWidget):
             log.exception("Bounty pricing failed for hand %s", self.shared_hand_id)
             return None
 
-    def _bounty_line(self, frame: ReplayFrame) -> tuple[str, str] | None:
-        """The summary's bounty line once the hero is all-in in a knockout tournament: (text, colour)."""
-        priced = getattr(self, "hand_bounty", None)
-        if priced is None or not any(player.allin for player in frame.players if player.action != "folds"):
-            return None
-        hero = next((player for player in frame.players if player.name == self.Heroes), None)
-        if hero is None or hero.action == "folds":
-            return None
-        allin = priced.allin
-        if allin is None:
-            quiet = {"not a tournament hand", "not a knockout tournament", "no all-in in this hand"}
-            return None if priced.reason in quiet else (_("Bounty: %s") % priced.reason, "#9aa5ad")
-        if self.Heroes not in allin.players:
-            return None
+    def _price_cash_allin(self, hand) -> tuple[Any, str]:
+        """A cash hand's all-in priced in chips -- the multiway case ICM leaves to tournaments (#872)."""
+        if hand.gametype.get("type") == "tour":
+            return None, "not a tournament hand"
+        try:
+            from fpdb_3_legacy.hand_icm import allin_confrontation
 
-        def money(value) -> str:
-            sign = "+" if value >= 0 else ""
-            return sign + (format_currency(value, allin.currency) if allin.currency else format_number(value, 2))
+            return allin_confrontation(hand)
+        except Exception:  # intentional broad catch: a pricing failure must not stop the replay
+            log.exception("Cash all-in pricing failed for hand %s", self.shared_hand_id)
+            return None, "pricing failed"
 
-        if not allin.collects[self.Heroes]:
-            text = _("Bounty EV %(ev)s: winning does not bust your opponent") % {"ev": money(0)}
-            return text, "#9aa5ad"
-        text = _("Bounty EV %(ev)s") % {"ev": money(allin.bounty_ev[self.Heroes])}
-        if allin.head_ev[self.Heroes]:
-            text += " " + _("(%(head)s to your own bounty)") % {"head": money(allin.head_ev[self.Heroes])}
-        if allin.adjusted_chip_ev is not None:
-            text += " · " + _("bounty-adjusted chip EV %(chips)s") % {
-                "chips": format_number(allin.adjusted_chip_ev[self.Heroes], 0, show_plus=True)
-            }
-        return text, "#4ade80"
+    def _decision_options_changed(self, _checked: bool = False) -> None:
+        """ "Odds for all players" or "Detailed analysis" changed: show the decision again."""
+        self._refresh_inspector()
+        self.update()
 
-    def _icm_line(self, frame: ReplayFrame) -> tuple[str, str] | None:
-        """The summary's ICM line once the hero is all-in in a tournament: (text, colour)."""
-        priced = getattr(self, "hand_icm", None)
-        if priced is None or not any(player.allin for player in frame.players if player.action != "folds"):
-            return None
-        hero = next((player for player in frame.players if player.name == self.Heroes), None)
-        if hero is None or hero.action == "folds":
-            return None
-        allin = priced.allin
-        if allin is None:
-            quiet = {"not a tournament hand", "no all-in in this hand"}
-            return None if priced.reason in quiet else (_("ICM: %s") % priced.reason, "#9aa5ad")
-        if self.Heroes not in allin.players:
-            return None
-        ev = allin.icm_ev[self.Heroes]
-        text = _("ICM $EV %(ev)s · result %(result)s · chip EV %(chips)s") % {
-            "ev": format_number(ev, 2, show_plus=True),
-            "result": format_number(allin.icm_result[self.Heroes], 2, show_plus=True),
-            "chips": format_number(allin.chip_ev[self.Heroes], 0, show_plus=True),
+    def _hidden_cards_changed(self, _checked: bool = False) -> None:
+        """The history hides or shows the villains' cards with the table."""
+        self._refresh_inspector()
+        self._refresh_history(rebuild=True)
+        self.update()
+
+    def inspector_collapsed(self, collapsed: bool) -> None:
+        """Give the table the room the inspector frees, or take back the width it had.
+
+        The splitter keeps a child's share when only its width limits change, which left the
+        folded strip where the panel's left edge was, mid-window, with an empty band beside it.
+        """
+        total = sum(self.main_splitter.sizes())
+        width = INSPECTOR_COLLAPSED_WIDTH if collapsed else self._inspector_open_width
+        self.main_splitter.setSizes([max(total - width, 0), width])
+
+    def _inspector_resized(self, *_args) -> None:
+        # The width the user dragged the open inspector to, given back when it opens again.
+        if not self.inspector.collapsed:
+            self._inspector_open_width = max(self.main_splitter.sizes()[1], INSPECTOR_MIN_WIDTH)
+
+    def inspector_action(self, action: str) -> None:
+        """A step the inspector offers: entering the payouts ICM waits on."""
+        if action == "payouts":
+            self.payouts_clicked()
+
+    def inspector_seek(self, index: int) -> None:
+        """Go to the step of an action clicked in the inspector's history."""
+        if getattr(self, "states", None) and 0 <= index < len(self.states):
+            self.stateSlider.setValue(index)
+
+    def _step_label(self) -> str:
+        state = self.states[self.stateSlider.value()] if self.states else None
+        street = self._button_street_name(getattr(state, "street", None)) or "START"
+        return _("%(street)s · action %(step)s/%(total)s") % {
+            "street": street.capitalize(),
+            "step": self.stateSlider.value() + 1,
+            "total": max(1, len(self.states)),
         }
-        if allin.table_only:
-            text += " " + _("(this table taken as the whole field)")
-        return text, "#4ade80" if ev >= 0 else "#ff6b6b"
 
-    def _draw_summary(self, painter: QPainter, frame: ReplayFrame, layout: ReplayLayout, current_index: int) -> None:
-        metrics = self._hero_decision_metrics(frame, current_index)
-        has_metrics = bool(
-            metrics.get("is_hero_turn")
-            and (metrics.get("facing_call") or metrics.get("push_equity_pct") is not None)
-        )
-        icm_line = self._icm_line(frame)
-        bounty_line = self._bounty_line(frame)
-        box_height = (78 if has_metrics else 56) + (22 if icm_line else 0) + (22 if bounty_line else 0)
-        summary_width = min(640, max(320, layout.table_rect.width() * 0.48))
-        if layout.timeline_rect.isNull():
-            x = self.width() - summary_width - 28
-        else:
-            x = layout.timeline_rect.x() - summary_width - 16
-        x = max(28, x)
-        rect = QRectF(x, 12, summary_width, box_height)
-        painter.setPen(QPen(QColor("#46505a"), 1))
-        painter.setBrush(QColor("#171d22"))
-        painter.drawRoundedRect(rect, 8, 8)
-
-        # Line 1: Action Summary
-        painter.setFont(QFont("Helvetica", 10, QFont.Weight.Bold))
-        painter.setPen(QColor("#eef3f7"))
-        painter.drawText(
-            QRectF(rect.x() + 12, rect.y() + 6, rect.width() - 24, 20),
-            Qt.AlignmentFlag.AlignLeft,
-            self._current_action_summary(frame),
-        )
-
-        if bounty_line:
-            # Above the ICM line, or last: the bounty a knockout all-in can win (#447).
-            painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-            painter.setPen(QColor(bounty_line[1]))
-            painter.drawText(
-                QRectF(rect.x() + 12, rect.y() + box_height - (48 if icm_line else 26), rect.width() - 24, 20),
-                Qt.AlignmentFlag.AlignLeft,
-                bounty_line[0],
-            )
-
-        if icm_line:
-            # Last line of the box: prize equity next to the chip figures (#446).
-            painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-            painter.setPen(QColor(icm_line[1]))
-            painter.drawText(
-                QRectF(rect.x() + 12, rect.y() + box_height - 26, rect.width() - 24, 20),
-                Qt.AlignmentFlag.AlignLeft,
-                icm_line[0],
-            )
-
-        if not has_metrics:
-            painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-            painter.setPen(QColor("#9aa5ad"))
-            painter.drawText(
-                QRectF(rect.x() + 12, rect.y() + 28, rect.width() - 24, 20),
-                Qt.AlignmentFlag.AlignLeft,
-                "Use arrows/space to review decisions",
-            )
+    def _refresh_inspector(self) -> None:
+        """Show the step's decision and the actions so far in the inspector (#872)."""
+        inspector = getattr(self, "inspector", None)
+        if inspector is None:
             return
-
-        # Line 2: Pot Odds & Call Equity
-        line2_parts = []
-        if metrics.get("facing_call"):
-            call_amt = format_replay_amount(metrics["call_amount"], self.currency_code)
-            odds_pct = format_number(metrics["pot_odds_pct"], 1)
-            ratio = format_number(metrics["pot_odds_ratio"], 1)
-            line2_parts.append(f"Pot Odds: {odds_pct}% ({ratio}:1) [Call {call_amt}]")
-        if metrics.get("call_equity_pct") is not None:
-            eq_pct = format_number(metrics["call_equity_pct"], 1)
-            line2_parts.append(f"Call Eq: {eq_pct}%")
-            if metrics.get("call_edge_pts") is not None:
-                edge = format_number(metrics["call_edge_pts"], 1, show_plus=True)
-                line2_parts.append(f"Edge: {edge} pts")
-
-        if line2_parts:
-            painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-            edge_val = metrics.get("call_edge_pts")
-            color = QColor("#ffe769")
-            if edge_val is not None:
-                color = QColor("#4ade80") if edge_val >= 0 else QColor("#ff6b6b")
-            painter.setPen(color)
-            painter.drawText(
-                QRectF(rect.x() + 12, rect.y() + 28, rect.width() - 24, 20),
-                Qt.AlignmentFlag.AlignLeft,
-                "  ·  ".join(line2_parts),
-            )
-
-        # Line 3: Push / All-in Equity
-        line3_parts = []
-        if metrics.get("push_equity_pct") is not None:
-            push_pct = format_number(metrics["push_equity_pct"], 1)
-            label = "Push/All-in Eq" if metrics.get("is_allin") else "Push Eq"
-            line3_parts.append(f"{label}: {push_pct}%")
-
-        if line3_parts:
-            painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-            painter.setPen(QColor("#a78bfa"))
-            painter.drawText(
-                QRectF(rect.x() + 12, rect.y() + 50, rect.width() - 24, 20),
-                Qt.AlignmentFlag.AlignLeft,
-                "  ·  ".join(line3_parts),
-            )
-
-    def _draw_timeline(self, painter: QPainter, layout: ReplayLayout) -> None:
-        if layout.timeline_rect.isNull():
+        hand_replay = getattr(self, "replay_mode", "hand") == "hand" and bool(getattr(self, "states", None))
+        # An OFC replay has no betting decision to inspect: its own timeline is painted.
+        inspector.setVisible(hand_replay)
+        if not hand_replay:
             return
-        painter.setPen(QPen(QColor("#46505a"), 1))
-        painter.setBrush(QColor("#171d22"))
-        painter.drawRoundedRect(layout.timeline_rect, 7, 7)
-        painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
-        painter.setPen(QColor("#eef3f7"))
-        painter.drawText(layout.timeline_rect.adjusted(14, 12, -14, -12), Qt.AlignmentFlag.AlignTop, "Action timeline")
+        index = self.stateSlider.value()
+        frame = self._frame_from_state(self.states[index])
+        inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
+        inspector.set_timeline(self._inspector_timeline(), index)
 
-        row_height = 32
-        max_entries = max(4, int((layout.timeline_rect.height() - 54) // row_height))
-        painter.setFont(QFont("Helvetica", 10, QFont.Weight.Medium))
-        y = layout.timeline_rect.y() + 44
-        for index, entry in enumerate(self._timeline_entries(max_entries=max_entries)):
-            entry_rect = QRectF(layout.timeline_rect.x() + 10, y, layout.timeline_rect.width() - 20, row_height - 4)
-            action = entry.split(": ", 1)[1] if ": " in entry else entry
-            if index % 2 == 0:
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QColor("#20272d"))
-                painter.drawRoundedRect(entry_rect, 4, 4)
-            painter.setPen(action_colors(action.split(" ", 1)[0])[2])
-            painter.drawText(
-                entry_rect.adjusted(8, 0, -8, 0),
-                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                entry,
-            )
-            y += row_height
+    def _inspector_timeline(self) -> list[TimelineRow]:
+        """The history entries up to the step shown, as timeline rows (#825, #872).
 
-    def paintEvent(self, event) -> None:  # noqa: F811
+        The entries carry the action verb, so each line is coloured and given its
+        glyph from the action itself, never parsed back out of its text.
+        """
+        current = self.stateSlider.value()
+        rows: list[TimelineRow] = []
+        for entry in self._history_entries():
+            if entry.index > current:
+                break
+            if entry.kind == PHASE:
+                rows.append(TimelineRow(entry.index, "street", entry.text))
+            elif entry.kind == ACTION:
+                rows.append(TimelineRow(entry.index, "action", entry.text, entry.action or ""))
+            else:  # the end of the hand, and what each winner collected
+                rows.append(TimelineRow(entry.index, "result", entry.text, entry.action or ""))
+        for index, text, _verb in self._showdown_result_items(self.states[: current + 1]):
+            rows.append(TimelineRow(index, "result", text))
+        return rows
+
+    def _hero_in_all_in(self, frame: ReplayFrame) -> bool:
+        """Whether the money is in with the hero still in the hand: ICM and bounty are priced then."""
+        if not any(player.allin for player in frame.players if player.action != "folds"):
+            return False
+        hero = next((player for player in frame.players if player.name == self.Heroes), None)
+        return hero is not None and hero.action != "folds"
+
+    def _bounty_section(self, frame: ReplayFrame) -> PanelSection | None:
+        """The bounty a knockout all-in can win (#447), once the hero is in it."""
+        if not self._hero_in_all_in(frame):
+            return None
+        return bounty_section(getattr(self, "hand_bounty", None), self.Heroes)
+
+    def _icm_section(self, frame: ReplayFrame) -> PanelSection | None:
+        """The all-in in prize equity (#446), once the hero is in it."""
+        if not self._hero_in_all_in(frame):
+            return None
+        return icm_section(getattr(self, "hand_icm", None), self.Heroes)
+
+    def _cash_allin_section(self, frame: ReplayFrame) -> PanelSection | None:
+        """The all-in of a cash hand in chips, once the hero is in it: the cash twin of the ICM section."""
+        if self._is_tournament() or not self._hero_in_all_in(frame):
+            return None
+        return cash_allin_section(
+            getattr(self, "cash_allin", None),
+            self.Heroes,
+            lambda value: self._amount(value, show_plus=True),
+            reason=getattr(self, "cash_allin_reason", ""),
+        )
+
+    def _decision_panel(self, frame: ReplayFrame, current_index: int) -> DecisionPanel:
+        """The summary under the action: the decision, then the all-in priced, then the bounty (#872)."""
+        sections = self._decision_sections(frame, current_index)
+        # Last: the cash all-in in chips, prize equity (#446), then the bounty a knockout
+        # all-in can win (#447), each in its own section and units: never added together.
+        for extra in (self._cash_allin_section(frame), self._icm_section(frame), self._bounty_section(frame)):
+            if extra is not None:
+                sections.append(extra)
+        hint = "" if sections else _("Use the arrows or space to review the decisions")
+        return DecisionPanel(self._current_action_summary(frame), tuple(sections), hint)
+
+    def _canvas_width(self) -> int:
+        canvas = getattr(self, "canvas", None)
+        return canvas.width() if canvas is not None else self.width()
+
+    def _canvas_height(self) -> int:
+        canvas = getattr(self, "canvas", None)
+        return canvas.height() if canvas is not None else self.height()
+
+    def _canvas_rect(self):
+        canvas = getattr(self, "canvas", None)
+        return canvas.rect() if canvas is not None else self.rect()
+
+    def _reserved_bottom(self) -> int:
+        """The room the controls take under the table: none once the table has a canvas of its own."""
+        return CANVAS_BOTTOM_MARGIN if getattr(self, "canvas", None) is not None else CONTROL_RESERVED_HEIGHT
+
+    def paint_canvas(self, widget: QWidget) -> None:
+        """Paint the table in the canvas: header, felt, board, seats (#872: no overlay over them)."""
         if not getattr(self, "states", None):
             return
         if not getattr(self, "replay_model", None):
             return
         self._ensure_replayer_assets()
 
-        painter = QPainter(self)
+        painter = QPainter(widget)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         if getattr(self, "replay_mode", "hand") == "ofc":
             self._paint_ofc_replay(painter)
@@ -2634,7 +2954,15 @@ class GuiReplayer(QWidget):
         frame.players = order_players_clockwise(frame.players, self.Heroes)
         player_names = [player.name for player in frame.players]
         category = self.replay_model.hand.gametype.get("category", "")
-        layout = build_replay_layout(self.width(), self.height(), player_names, self.Heroes, category)
+        layout = build_replay_layout(
+            self._canvas_width(),
+            self._canvas_height(),
+            player_names,
+            self.Heroes,
+            category,
+            timeline=False,
+            reserved_bottom=self._reserved_bottom(),
+        )
         self.render_card_width = layout.card_width
         self.render_card_height = layout.card_height
         self.render_card_spacing = layout.card_spacing
@@ -2642,13 +2970,11 @@ class GuiReplayer(QWidget):
 
         self._draw_table(painter, layout)
         self._draw_header(painter)
-        self._draw_summary(painter, frame, layout, self.stateSlider.value())
         self._draw_board(painter, frame, layout)
         for player in frame.players:
             seat = layout.seats.get(player.name)
             if seat is not None:
                 self._draw_player(painter, player, seat, layout, frame.street, is_final_frame)
-        self._draw_timeline(painter, layout)
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
@@ -2663,7 +2989,11 @@ class GuiReplayer(QWidget):
         self.shared_hand_id = None
         self.hand_icm = None
         self.hand_bounty = None
+        self.cash_allin = None
+        self.cash_allin_reason = ""
         self.shared_tourney_id = None
+        self.replay_blind = None
+        self._sync_bb_amounts_toggle()
         self.shareButton.setEnabled(False)
         self.reviewButton.setEnabled(False)
         self.payoutsButton.setEnabled(False)
@@ -2684,10 +3014,12 @@ class GuiReplayer(QWidget):
             self.shared_hand_id = int(entry) if str(entry).isdigit() else None
             self.currency = hand.sym
             self.currency_code = str(hand.gametype.get("currency", "USD"))
+            self.replay_blind = big_blind(hand) if supports_bb_amounts(hand) else None
             self.Heroes = hand.hero or self._resolve_hero(hand.sitename)
             self.replay_model = self._build_replay_model(hand)
             self.hand_icm = self._price_hand_icm(hand)
             self.hand_bounty = self._price_hand_bounty(hand)
+            self.cash_allin, self.cash_allin_reason = self._price_cash_allin(hand)
             self.shared_tourney_id = self._hand_tourney_id(hand)
             # Legacy hands without a hero seat: share them from the same point
             # of view the replayer shows, without writing it into the hand.
@@ -2698,6 +3030,7 @@ class GuiReplayer(QWidget):
         self.shareButton.setEnabled(self.shared_hand is not None)
         self.reviewButton.setEnabled(self.shared_hand is not None)
         self.payoutsButton.setEnabled(self.shared_tourney_id is not None)
+        self._sync_bb_amounts_toggle()
 
         for idx in reversed(list(range(self.buttonBox.count()))):
             item = self.buttonBox.takeAt(idx)
@@ -2731,6 +3064,12 @@ class GuiReplayer(QWidget):
         self.stateSlider.setMaximum(max(0, len(self.states) - 1))
         self.stateSlider.setValue(0)
         self._sync_replayer_controls()
+        self.history_button.setEnabled(not is_ofc)
+        if is_ofc:
+            if self.history_dialog is not None:
+                self.history_dialog.close()
+        else:
+            self._refresh_history(rebuild=True)
         self.update()
 
     def share_clicked(self) -> None:
@@ -2782,7 +3121,60 @@ class GuiReplayer(QWidget):
         if getattr(self, "states", None):
             self._sync_replayer_controls()
             self._maybe_start_fold_animation(value)
+            self._refresh_history()
         self.update()
+
+    def _history_blind(self) -> Decimal | None:
+        """The big blind the history counts amounts in, once the replayer can show them (#824)."""
+        active_big_blind = getattr(self, "_active_big_blind", lambda: None)
+        return active_big_blind()
+
+    def _history_entries(self) -> list:
+        if getattr(self, "replay_mode", "hand") != "hand" or not getattr(self, "states", None):
+            return []
+        return replay_history_entries(
+            self.states, self.currency_code, blind=self._history_blind(), shows_cards=self._history_shows_cards
+        )
+
+    def _history_shows_cards(self, name: str) -> bool:
+        """Whether the history may show *name*'s cards: the hero's always, the others' unless the table hides them."""
+        toggle = getattr(self, "showCards", None)
+        return name == self.Heroes or toggle is None or not toggle.isChecked()
+
+    def _refresh_history(self, rebuild: bool = False) -> None:
+        """Keep an open history on the state shown, rebuilt for a new hand or amount unit."""
+        dialog = getattr(self, "history_dialog", None)
+        if dialog is None or not dialog.isVisible():
+            return
+        blind = self._history_blind()
+        if rebuild or blind != dialog.blind:
+            dialog.set_entries(self._history_entries(), self.stateSlider.value(), blind)
+        else:
+            dialog.sync(self.stateSlider.value())
+
+    def history_seek(self, index: int) -> None:
+        """Show the state an entry of the history points at."""
+        if self.playing:
+            self.play_clicked(False)
+        self.stateSlider.setValue(max(0, min(self.stateSlider.maximum(), index)))
+
+    def history_clicked(self, _checked: bool = False) -> None:
+        """Open the action history, or close it when it is already open."""
+        if getattr(self, "replay_mode", "hand") != "hand" or not getattr(self, "states", None):
+            return
+        if self.history_dialog is not None and self.history_dialog.isVisible():
+            self.history_dialog.close()
+            return
+        if self.history_dialog is None:
+            self.history_dialog = ReplayHistoryDialog(self, self.history_seek, self.keyPressEvent)
+            # Amounts follow the big-blind toggle where the replayer has one (#824).
+            toggle = getattr(self, "bbAmounts", None)
+            if toggle is not None and hasattr(toggle, "toggled"):
+                toggle.toggled.connect(lambda _checked: self._refresh_history())
+        self.history_dialog.show()
+        self._refresh_history(rebuild=True)
+        self.history_dialog.raise_()
+        self.history_dialog.activateWindow()
 
     def _maybe_start_fold_animation(self, value) -> None:
         """Trigger fold (muck) and draw (discard) animations for this frame."""
@@ -2853,6 +3245,8 @@ class GuiReplayer(QWidget):
             self.stateSlider.setValue(0)
         elif event.key() == Qt.Key.Key_End:
             self.stateSlider.setValue(self.stateSlider.maximum())
+        elif event.key() == Qt.Key.Key_A and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+            self.history_clicked()
         elif event.key() == Qt.Key.Key_Up:
             if self.handidx < len(self.handlist) - 1:
                 self.play_hand(self.handidx + 1)
@@ -2887,6 +3281,16 @@ class GuiReplayer(QWidget):
                 break
 
 
+def _room_money(hand) -> Decimal:
+    """The room-funded pot seed in displayed units (``Hand.pot.stp``), 0 without one."""
+    return max(Decimal(0), Decimal(pot_seed_cents(hand)) / 100)
+
+
+def _table_cap(hand) -> Decimal:
+    """The per-hand cap of a cap table in displayed units, 0 on any other table."""
+    return max(Decimal(0), Decimal(cap_limit_cents(hand)) / 100)
+
+
 class TableState:
     def __init__(self, hand) -> None:
         self.pot = Decimal(0)
@@ -2901,6 +3305,13 @@ class TableState:
         self.allinThisStreet = False
         self.ended = False
         self.newpot = Decimal()
+        # Money the room puts in the pot (Winamax Escape/heads-up splash,
+        # BetRivers STP via Hand.addSTP): in the pot, in nobody's stack.
+        # The decision arithmetic counts it, as the room pays it out (#843).
+        self.room_money = _room_money(hand)
+        # The most one player may put into the hand on a cap table, 0 elsewhere:
+        # chips behind above it cannot be bet, so effective stacks stop there.
+        self.cap = _table_cap(hand)
 
         self.players = {}
         # print ('hand.players', hand.players)
@@ -2979,6 +3390,8 @@ class TableState:
         elif action[1] == "ante":
             self.pot += action[2]
             player.stack -= action[2]
+            # Dead money the player always contests: pot odds keep it whole (#826).
+            player.antes += action[2]
             self.newpot += action[2]
         elif action[1] == "discards":
             player.action = (player.action or "") + " " + str(action[2])
@@ -3116,6 +3529,7 @@ class Player:
         self.stack = Decimal(stack)
         self.startStack = Decimal(stack)
         self.chips = Decimal(0)
+        self.antes = Decimal(0)
         self.seat = seat
         self.name = name
         self.action: str | None = None

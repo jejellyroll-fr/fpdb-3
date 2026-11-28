@@ -1,16 +1,30 @@
-# FPDB-3 Standalone Legacy (Python)
+# FPDB-3 — Free Poker Database
 
-Version 3.10.0 — release preparation.
+[![Release](https://img.shields.io/github/v/release/jejellyroll-fr/fpdb-3?sort=semver)](https://github.com/jejellyroll-fr/fpdb-3/releases/latest)
+[![CI](https://github.com/jejellyroll-fr/fpdb-3/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/jejellyroll-fr/fpdb-3/actions/workflows/ci.yml?query=branch%3Adevelopment)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjejellyroll-fr%2Ffpdb-3%2Fbadges%2Fcoverage.json)](https://github.com/jejellyroll-fr/fpdb-3/actions/workflows/ci.yml?query=branch%3Adevelopment)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#-prebuilt-downloads)
+[![Downloads](https://img.shields.io/github/downloads/jejellyroll-fr/fpdb-3/total)](https://github.com/jejellyroll-fr/fpdb-3/releases)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/mQJwt4NpUz)
 
-See the [3.10.0 release notes](docs/RELEASE_NOTES_3.10.0.md) for tournament ICM,
-the PokerTracker 4 and Holdem Manager 3 import, the research and study tools,
-pack sharing and the HUD reliability work.
+A free, open-source poker tracker and HUD. fpdb imports your hand histories from 28 rooms into a
+database you own, shows a real-time HUD over your tables, and gives you reports, graphs, a hand
+replayer, tournament ICM and study tools afterwards. No account, no upload, no telemetry.
+
+**Version 3.11.0 — released 28 November 2026.** Download it from the
+[3.11.0 release](https://github.com/jejellyroll-fr/fpdb-3/releases/tag/v3.11.0), and see the
+[release notes](docs/RELEASE_NOTES_3.11.0.md) for the new rooms (PokerStars skins, bet365.fr,
+win2day, ChampionPoker, Betclic's new client, Unibet.fr's 2026 client, BetRivers), the redesigned
+HUD editor, the replayer's inspector and decision panel, the PokerTracker 4 database import and
+the new Results Calendar and Tourney Stats.
 
 The original FPDB-3 Python application: hand-history parsers, PySide6 GUI, statistics engine, and the HUD overlay. This repository hosts the standalone, self-contained legacy Python stack. It has been separated from the `fpdb-new` monorepo by removing all Rust and modern FastAPI components to keep it lightweight, fast, and easy to run.
 
 ## ✨ Highlights
 
-- **Hand-History Import & Analysis** from 26 poker rooms. See [PARSER_SUPPORT.md](PARSER_SUPPORT.md) for which converters are covered by golden snapshots and which are kept only for historical archives.
+- **Hand-History Import & Analysis** from 28 poker rooms. See [PARSER_SUPPORT.md](PARSER_SUPPORT.md) for which converters are covered by golden snapshots and which are kept only for historical archives.
 - **Live capture** for rooms that write no hand-history files: SwC Poker (HTTP and native desktop), iPoker. The captures that reach into a client are off until you turn them on ([docs/live-capture.md](docs/live-capture.md)).
 - **Real-Time HUD** overlay with draggable multiblock stats, positional panels, and a per-profile hero toggle. It shows players' history, never a recommended action, and never acts in the client: see [what fpdb does while you play](docs/fair-play.md) and check your room's rules first.
 - **FastHUD for fast-fold tables** with deterministic seat rotation, single-renderer ownership,
@@ -150,6 +164,7 @@ them:
 | [Analytics concepts](docs/analytics-concepts.md) | opportunity, sample, SPR, pot type, realized vs EV |
 | [Advanced HUD guide](docs/hud-advanced-guide.md) | the reference packages and popups |
 | [Dynamic HUD guide](docs/hud-dynamic-guide.md) | panels, thresholds, what is truly live |
+| [What the HUD does in each room](docs/hud-room-compatibility.md) | static, positional and dynamic HUD, room by room |
 | [Reference HUD design system](docs/hud-design-system.md) | what each colour means, samples, panel titles |
 | [Screenshots](docs/screenshots.md) | what each picture shows and how to regenerate it |
 | [research-browser.md](docs/research-browser.md), [query-engine.md](docs/query-engine.md), [dynamic-panels.md](docs/dynamic-panels.md), [stat-definitions.md](docs/stat-definitions.md), [icm.md](docs/icm.md) | implementation reference |
@@ -170,6 +185,9 @@ runtime — no install step. On macOS, read [docs/macos-gatekeeper.md](docs/maco
 release artifacts are Developer ID signed and notarized only when the repository's macOS release
 credentials are configured; otherwise the workflow publishes an ad-hoc artifact with the limitations
 described there.
+
+Running from source on a Mac instead (an Intel Mac, or to follow `development`)? `./install_macos.sh`
+sets it up in one step: see [docs/macos-install.md](docs/macos-install.md).
 
 ### Update notice
 
@@ -207,6 +225,20 @@ To translate:
 Developers who add or change a translatable string run `python tools/update_pot.py --merge`; CI
 fails when the template or a catalogue lags the source.
 
+## 🔗 Related projects
+
+- [poker-eval](https://github.com/jejellyroll-fr/poker-eval) — the C hand evaluator behind fpdb's
+  equity calculations, used through its `pypoker-eval` binding (see
+  [Native equity engine](#native-equity-engine)).
+- [PreflopAdvisor](https://github.com/jejellyroll-fr/PreflopAdvisor) — reads PLO and PLO8 Monker
+  preflop simulations. fpdb sends a replayed hand to it for a solver review.
+- [fpdb-3-packs](https://github.com/jejellyroll-fr/fpdb-3-packs) — the gallery of HUD packages and
+  stat packs that *Tools ▸ Get packs* installs from. Share yours there.
+- [PokerKit](https://github.com/uoftcprg/pokerkit) — defines the PHH hand-history format fpdb
+  imports, and is the reference fpdb follows for PHH betting rules.
+- [FPDB on SourceForge](https://sourceforge.net/projects/fpdb/) — the original Free Poker Database,
+  which fpdb-3 continues.
+
 ## Credits
 
 FPDB-3 continues the original FPDB project, whose history predates the Python
@@ -217,6 +249,14 @@ code, documentation, translations, testing and community support.
 The Python 3 continuation is credited to MegaphoneJon and ChazDazzle, with
 contributions from Bruno Duyé, Carl Gherardi and Samuele Fiorin (`sf-87`),
 and current maintenance, release and documentation work by jejellyroll-fr.
+
+Several features come from the fork of Gabriel Alves de Lisboa
+([`thecrawler1`](https://github.com/thecrawler1/fpdb-3)): the replayer's
+amounts in big blinds, its action history and its decision metrics (SPR, bet
+sizing, MDF, fold equity), the results calendar, and the Hand Viewer's bounded
+cache, hand-number search and faster profit curves. The decision metrics
+module is contributed as written in the fork; the others were rewritten on
+fpdb-3 from that work.
 
 ### Existing clones after a history rewrite
 
@@ -244,21 +284,17 @@ The available packagers depend on the platform:
   identity is required for reliable Screen Recording and Accessibility grants.
 - Linux ships both the PyOxidizer single-interpreter build and the PyInstaller
   directory distribution.
-- Windows ships the PyInstaller directory distribution, and builds the
-  PyOxidizer single-interpreter bundle again (`fpdb-pyoxidizer-windows-x64`,
-  restored after Issue #225). PyInstaller remains the supported Windows
-  distribution: the PyOxidizer bundle is there to be compared against it, and
-  it is not what HUD timing depends on -- how fast a Fast-Fold HUD fills in is
-  decided by whether the client's chairs can be read from the table window (see
-  `fpdb_3_legacy/winamax_ax_seats.py`), not by the packager.
+- Windows ships only the PyInstaller directory distribution. The PyOxidizer
+  bundle was dropped with the move to CPython 3.11 (#457): that Windows archive
+  cannot be embedded. HUD timing does not depend on the packager anyway -- how
+  fast a Fast-Fold HUD fills in is decided by whether the client's chairs can be
+  read from the table window (see `fpdb_3_legacy/winamax_ax_seats.py`).
 
 ## 🔧 Requirements
 
 - Source installation: Python 3.11+ (3.13 recommended).
-- PyOxidizer binaries: no system Python is required; the current PyOxidizer
-  0.24 configuration embeds CPython 3.10.14 because it cannot link CPython
-  3.11+. This is an implementation detail of the bundle, not the supported
-  source-installation minimum.
+- PyOxidizer binaries: no system Python is required; they embed CPython
+  3.11.10, the newest PyOxidizer 0.24 can link (see `pyoxidizer.bzl`).
 - OS: Linux, Windows, macOS
 - HUD: X11 (Linux), native window support (Windows/macOS)
 - A C compiler and CMake — the equity engine is a native extension built at install time (see below)
@@ -277,6 +313,11 @@ pip install -e .[test]
 uv pip install -e .[test]
 ```
 
+On macOS, `./install_macos.sh` does all of this in one step — Homebrew Python 3.13 and CMake,
+the virtual environment (an existing `.venv`, uv-made included, is reused), the native equity
+engine and a Finder launcher. See [docs/macos-install.md](docs/macos-install.md). The script comes
+from [thegreatgabbsy](https://github.com/thegreatgabbsy)'s fork.
+
 On Windows PowerShell, create and activate the environment with
 `py -3 -m venv .venv` and `.venv\Scripts\Activate.ps1`, then run the same
 `pip install` command.
@@ -287,7 +328,7 @@ Platform/feature extras: `.[linux]`, `.[windows]`, `.[macos]`, `.[postgresql]`, 
 
 Equity calculations (AoF analyses, hand replayer EV) use the
 [pypoker-eval](https://github.com/jejellyroll-fr/poker-eval) C extension. It is a **required**
-dependency, pinned to `v1.2.0`, and pip builds it from source during the install above — which is
+dependency, pinned in `pyproject.toml`, and pip builds it from source during the install above — which is
 why a C compiler and CMake are needed. See [docs/EQUITY_ENGINE.md](docs/EQUITY_ENGINE.md).
 
 ## ▶️ Run

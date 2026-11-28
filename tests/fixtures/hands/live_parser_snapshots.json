@@ -1,4 +1,20 @@
 {
+  "betclic/nlhe_cash_2026.txt": {
+    "hand_count": 4,
+    "sha256": "de8a7b09455901cf3d5c65d496272b1000d29391ee969a1e50e6bc81ba54d22e"
+  },
+  "betclic/plo_cash_2026.txt": {
+    "hand_count": 8,
+    "sha256": "1f3a36f998367251a005074f04ba65418a5ac17e3481b4d89e7abd9b48989643"
+  },
+  "betclic/sko_tournament_2026.txt": {
+    "hand_count": 29,
+    "sha256": "dd03e5c348e2d4ef150b7aa996307835b9443b4e991ed9412cf0f0bda8763282"
+  },
+  "betclic/spin_rush_2026.txt": {
+    "hand_count": 76,
+    "sha256": "23f1c621973569fc9d21b592bc3e0ccb13ea93ba37ea08adf7b61e6644051948"
+  },
   "bovada/ignition.txt": {
     "hand_count": 1,
     "sha256": "b24ae7da9bb643f0de505b79148a7d82382230007451eb71459017a9d7518478"
@@ -15,13 +31,25 @@
     "hand_count": 1,
     "sha256": "4827570a78716a49cc3c1cd0e5db5439af299a2045b135beb0d353324c41e25e"
   },
+  "ggpoker/mtt_ante_in_header.txt": {
+    "hand_count": 1,
+    "sha256": "2dacc46ef7b75848f7f1ae7a8d17f71def4b4862ae619d021f617aeeda22ee29"
+  },
   "ggpoker/nlh_cash_6max.txt": {
     "hand_count": 3,
     "sha256": "7ac5acea349db15f0f6d2df11afc86fb493cfa0c510a366e2aff8fa553228a30"
   },
+  "ggpoker/plo5_mtt_omaha5.txt": {
+    "hand_count": 2,
+    "sha256": "778c8be0da5253209db8bd5ab3b2efdcba8b96c9289d48e36084c6a7bd70ef57"
+  },
   "ggpoker/plo_cash.txt": {
     "hand_count": 13,
     "sha256": "da786ff423e1263ecf166d42c6c85d3da5d43bd52ed5f0e01c49774c0740e17b"
+  },
+  "ggpoker/spin_gold_2025.txt": {
+    "hand_count": 10,
+    "sha256": "5bbf3b2db374a07bc8fb2f7f892d84c7013f95a2442496e198b4c6ec552c1230"
   },
   "kingclub/5card_plo.txt": {
     "hand_count": 1,
@@ -70,6 +98,10 @@
   "pokerstars/holdem/Sample.txt": {
     "hand_count": 1,
     "sha256": "e5dbecf34603a770d82d28925f88d449ea0931c56e8cf22d7d0205d52ddef06d"
+  },
+  "pokerstars/holdem/cash_nl_3way_allin.txt": {
+    "hand_count": 1,
+    "sha256": "41dc0a226ba50167e35356b4517e47fce0107ae417261f807931bbe90f9c1638"
   },
   "pokerstars/holdem/cash_nl_6max.txt": {
     "hand_count": 1,
@@ -283,6 +315,14 @@
     "hand_count": 17,
     "sha256": "fd692600d80541f6827c763132ab494c1a02a6763f7af1d64573cb21426796b1"
   },
+  "regression/BetRivers/Flop/NLHE-4max-USD-0.25-0.50-202602.big.splash.synthetic.txt": {
+    "hand_count": 1,
+    "sha256": "6a06aa1f88ebdab906b71b39b3dd28bd39a9cb896248cf82bbfe065740364e27"
+  },
+  "regression/BetRivers/Flop/NLHE-6max-USD-2026.stp.showdown.synthetic.txt": {
+    "hand_count": 2,
+    "sha256": "3f19f4e565d2197dfbf6f4aa8929865095a9cf40e4883fb1c179c4c7516814b4"
+  },
   "regression/Betfair/Flop/PLO-6max-USD-0.05-0.10-200909.All.in.river.splitpot.txt": {
     "hand_count": 1,
     "sha256": "f36079214f782825a88ea777744dfe235d274c18a1e8df8ff24a2c91ffe6e515"
@@ -349,11 +389,11 @@
   },
   "regression/Bovada/Flop/FLHE-9max-USD - $8-$16 - 201307.all.in.blind.txt": {
     "hand_count": 1,
-    "sha256": "42b22f34c5be8902a9c7734a6674dd723abd70221eaf7dcb4c70fc858abaffaa"
+    "sha256": "6a628f638cb6aa666f6d5badcdeec62f4eb88edbe5aeea05ccb83b3bba1e2b0b"
   },
   "regression/Bovada/Flop/LHE-2max-USD - $30-$60 - 201301.HU.all.in.big.txt": {
     "hand_count": 1,
-    "sha256": "7380306d64cbbfe9f9608c569f0a875eb4c0cbfcda88f2e9144885e8a1b9c87c"
+    "sha256": "390fca60eb7db76656ca9054c9d2ebe57c150f69fabf5f252731cb080e2e5775"
   },
   "regression/Bovada/Flop/LHE-9max-USD - $20-$40 - 201204.limit.blinds.txt": {
     "hand_count": 1,
@@ -413,7 +453,7 @@
   },
   "regression/Bovada/Flop/NLHE-USD-ZONE - $0.02-$0.05 - 201411.Allin.blind.txt": {
     "hand_count": 1,
-    "sha256": "5d36b4d8fe20cf1c20f2d43f3b050795a367039a545db3fd9062e3de1e314ba6"
+    "sha256": "c661f4e576ceecbad1fa088c3eeac0d8374226c8b627f17aa88d91089b599be2"
   },
   "regression/Bovada/Flop/PLO-USD-2.00-4.00-201205.multiway.allin.txt": {
     "hand_count": 1,
@@ -429,15 +469,15 @@
   },
   "regression/Bovada/Stud/7-Stud-USD-2.00-4.00-201205.txt": {
     "hand_count": 4,
-    "sha256": "74c47ddaa608f7019dd8fb6255ffd5a40cdda56df6946f47af01219ef00c047c"
+    "sha256": "a675321f08f0566838aa3b348431a485da253d164915fd21e620ace9aaf2bbed"
   },
   "regression/Bovada/Stud/7-StudHL-USD-0.25-0.50-201209.txt": {
     "hand_count": 1,
-    "sha256": "ccfff59404874545da1861bc70c8f27544ce3952019cad34fdddb14e5b035987"
+    "sha256": "67f45d3066e579597b29148d8d9147e5a6bc49af5f71d64272f95d14efaa6bd6"
   },
   "regression/Bovada/Stud/7-StudHL-USD-RING-$5-$10,$1.25Ante-201404.txt": {
     "hand_count": 1,
-    "sha256": "3c47d1c7be7b04f6f6d3d9ce722ad963fa77e77da31a48c1f745cf7adb9b9702"
+    "sha256": "42bae79c2cbb19ce48f85e0724c37e5cf3b014a7f3e2849f53b9395e5af8bfb1"
   },
   "regression/Cake/Flop/LHE-6max-USD-3.00-6.00-201207.datetime.dashes.txt": {
     "hand_count": 1,
@@ -486,6 +526,42 @@
   "regression/Cake/Flop/PLO-6max-EUR-0.20-0.41-201209.round.penny.txt": {
     "hand_count": 1,
     "sha256": "f5f11ff23d1cbc762c5371fba4c65a856511d24f84e0af6013ff04eeec24cff9"
+  },
+  "regression/CoinPoker/Flop/NLHE-6max-USD-0.01-0.02-202607.txt": {
+    "hand_count": 2,
+    "sha256": "818f702d76e6d5c90bcc0a12586dd6e296d80a22b22c0d4c8cf2992c5cd45c00"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.autobb.straddle.txt": {
+    "hand_count": 5,
+    "sha256": "7e8bdbab1aa1264966afaa6674598a4cd1db118ef36dcc9a99f91e29466d581e"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.bomb.pot.double.board.txt": {
+    "hand_count": 3,
+    "sha256": "3667c5d987f5a983977604f70c53f0d67a60423b34af5afad5243b5a284816fd"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.ev.cashout.txt": {
+    "hand_count": 3,
+    "sha256": "8e965d931113af9b1a389345674bd63fca3c94501256672b30c6d0be562505a9"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.run.twice.txt": {
+    "hand_count": 2,
+    "sha256": "7410129d8ff28d2c04ee7efb26d1e482cb006cd6c1a6fc6c7012c8a5fb0b8ca8"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.splash.txt": {
+    "hand_count": 3,
+    "sha256": "93c091c1f93b8a9f9263a7817a382ee73fa5567538d6f4353f3cd8f71aecd8e3"
+  },
+  "regression/CoinPoker/Flop/PLO-6max-USD-0.01-0.02-202607.txt": {
+    "hand_count": 4,
+    "sha256": "9be75848720565341e15c202bfac2feb7689a944958b140e1453c09343bcc26e"
+  },
+  "regression/CoinPoker/Flop/PLO5-6max-USD-0.01-0.02-202607.txt": {
+    "hand_count": 2,
+    "sha256": "e00903b9e2009efc913ce20fab1d21edca2b994c5c63a0ca9557e3bc11b3b60a"
+  },
+  "regression/CoinPoker/Flop/PLO6-6max-USD-0.01-0.02-202607.txt": {
+    "hand_count": 1,
+    "sha256": "027d559713c5f0bfcdc006194cf8eb3c89b62c1f24dc0732f2328d3352096313"
   },
   "regression/Enet/Flop/NLHE-6max-EUR-0.05-0.10-201210.post.dead.txt": {
     "hand_count": 1,
@@ -826,6 +902,14 @@
   "regression/GGPoker/Flop/PLO-6max-USD-0.01-0.02-202104.STP.txt": {
     "hand_count": 1,
     "sha256": "b4ec9948c65e94af0da7a3ea080769d92030f0090ac656092b27138c3208c5ed"
+  },
+  "regression/GGPoker/Flop/PLO-6max-USD-0.05-0.10-202611.ev.cashout.cash.drop.txt": {
+    "hand_count": 5,
+    "sha256": "ee3b1bd84c58b63989dcbba9240e03dd62375d03b3781922940a38c48643d7de"
+  },
+  "regression/GGPoker/Flop/PLO-6max-USD-0.05-0.10-202611.past.midnight.cashout.rit.txt": {
+    "hand_count": 5,
+    "sha256": "789cee24f6942e1d274228c6096935321591ce8f405b0dc14bf65ced657447d6"
   },
   "regression/GGPoker/Flop/PLO-6max-USD-0.5-1.00-202006.txt": {
     "hand_count": 13,
@@ -1213,15 +1297,15 @@
   },
   "regression/OnGame/Draw/5-Carddraw-PL-USD-1.00-1.00-201111.No.Street.Delimiter.txt": {
     "hand_count": 1,
-    "sha256": "e2666b052c1fd3ebbffc563a054988cc0e15c3f9bd9500e1a25f3300b89cdb3d"
+    "sha256": "12c803ecb63e210e41a952dd6f0312015fc2a8a2c75097245d35484d8d7bf3c6"
   },
   "regression/OnGame/Draw/5-Carddraw-USD-0.05-0.10-201009.Sample.txt": {
     "hand_count": 4,
-    "sha256": "f1bf6e98ba1d409941417ed29c4dbfcc08294687f67c78d8061480e05c8a9661"
+    "sha256": "bb24d916de8aad199d481b407f01df6eeb52c1e09167bb536cef251855c0f8b1"
   },
   "regression/OnGame/Draw/5-Carddraw-USD-1-2-201109.Goalwin.Sample.txt": {
     "hand_count": 10,
-    "sha256": "62a974e093cbd6f25755277a812cefc43ed954f58b18766912b9efea9a99fe76"
+    "sha256": "2e289905777fb786ea4f4b13f12adfde686146c9e5039bc1a78938722cec9428"
   },
   "regression/OnGame/Flop/LHE-9max-USD-0.50-1.00-201008.All-in.with.showdown.txt": {
     "hand_count": 1,
@@ -1699,9 +1783,21 @@
     "hand_count": 1,
     "sha256": "fd1327a6341047c698ec065358d054a358a8e41b3a94038dee44eac6e5211b28"
   },
+  "regression/SealsWithClubs/Flop/PLO-8max-mBTC-0.02-0.04-nonword-player-name-20261108.txt": {
+    "hand_count": 2,
+    "sha256": "c03ae298d8ce0ca95d5a6d4459b5b9c3c554ff6cbaa3395fc7ed676ec2b98686"
+  },
+  "regression/SealsWithClubs/Flop/PLO-8max-mBTC-0.04-0.08-double-board-bomb-pot-20261108.txt": {
+    "hand_count": 1,
+    "sha256": "6fc94336dae9e90172dd070126a21e48064a468e7cc1f2324169bf88db90d0d2"
+  },
   "regression/SealsWithClubs/Flop/PLO-9max-mBTC-1.00-1.00-201304.txt": {
     "hand_count": 1,
     "sha256": "34220ca06981ece42e67f62aae80713211d7ed803fca7b2bc14a07baa5ff5912"
+  },
+  "regression/SealsWithClubs/Flop/Pineapple-8max-tour-20261108.txt": {
+    "hand_count": 1,
+    "sha256": "80458aa6ef7a1053df9ff52ed6cf6dd404803f40900c1f0d1d00dbae7d148ce3"
   },
   "regression/Stars/Draw/2-7 Single Draw-NL-USD-0.25-0.50-201106.allin.txt": {
     "hand_count": 1,
@@ -2111,6 +2207,10 @@
     "hand_count": 1,
     "sha256": "4a46ad4a0cde22fe2cac2dcb0264b85fae8e3351b65e9673480379805d56ad7e"
   },
+  "regression/Unibet/Flop/PLO-6max-EUR-0.03-0.05-202611.new.player.and.missed.blinds.txt": {
+    "hand_count": 2,
+    "sha256": "ed019eb88e673b4c8d55b3a78438fe7d0894398a48071301293e3d1e89983c9b"
+  },
   "regression/Winamax/Draw/Triple Draw 2-7-FL-6max-EUR-25-50-201611._8games_.txt": {
     "hand_count": 1,
     "sha256": "f8761e8d1252020226e9af7135a3e636d0cdecd6e35b11d6d5d8a77e55ecab4c"
@@ -2237,7 +2337,7 @@
   },
   "regression/Winning/7Stud-8max-USD-0.04-0.08-201907.CASHID-TN-Gorham GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "888f6e42f419ddff6e2c80a325866bec4603335c963769c59fb40fb3be3cd011"
+    "sha256": "d1245772832408b4822cf32fd11734832fc7198387d5b6a2fa42996870706721"
   },
   "regression/Winning/Flop/6+Holdem-6-max-USD-0.02-0.05-201902.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -2249,7 +2349,7 @@
   },
   "regression/Winning/Flop/LO8-6max-USD-20-40-201907.CASHID-TN-St{FULLSTOP} Lucie GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "a3d89139e858e91077783e4b34abb2a452f29cf2d21155b81320c27e682113e3"
+    "sha256": "67d53c717045382169d28f733a42e20ddc41e54a1775403cd1639c02a4c1e87e"
   },
   "regression/Winning/Flop/NLHE-6max-USD-0.01-0.02-201608.Cap.HH00000000 G0.txt": {
     "hand_count": 3,
@@ -2265,7 +2365,7 @@
   },
   "regression/Winning/Flop/NLHE-6max-USD-0.05-0.10-201906.RUSHID-TN-Blitz Poker GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "aecc88195dcf7f65fa469a49ad608a99b2897b968f0b59274ed158e69a06d1b5"
+    "sha256": "c33006ba0d82dac65ec3b50eb1f4143b83a053eb905af9ef48336ae337d9ec22"
   },
   "regression/Winning/Flop/NLHE-6max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -2273,15 +2373,15 @@
   },
   "regression/Winning/Flop/NLHE-9max-USD-0.01-0.02-201911.CASHID-TN-Miramar (Cap) GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "5c3575eec4c082691bf8f66a0de83770d7593ca5a458d2d7b930f7062b22d414"
+    "sha256": "46779426c2bb9f2022230c59bac56b30cfb4dfa3f2eea80d5303a563df506df3"
   },
   "regression/Winning/Flop/NLHE-9max-USD-0.02-0.05-202104.post.dead.txt": {
     "hand_count": 1,
-    "sha256": "f6313a28fb234cb6394259bcd6d91773e5ea1c0614b22db34f226297274552fe"
+    "sha256": "60d709948befb766061cbf7c5b3b1c44aaf3fa59872a8e0ab221914d6202407d"
   },
   "regression/Winning/Flop/NLHE-9max-USD-0.02-0.05-202104.walk.txt": {
     "hand_count": 1,
-    "sha256": "002a75c9ea801c51d0a3f05ff1a00a9d90f130cdbd876427026d81750ae26ba5"
+    "sha256": "2ee6df888d93ef80fd5f2f66887f017b4c133da651bd7f74521ffef471ce4749"
   },
   "regression/Winning/Flop/NLHE-9max-USD-1.00-2.00-201612.Unknown.Player.Acts.HH20160621 G30997753.txt": {
     "hand_count": 2,
@@ -2293,11 +2393,11 @@
   },
   "regression/Winning/Flop/NLO8-6max-USD-3-6-202104.RIT.txt": {
     "hand_count": 1,
-    "sha256": "a08637a8c4295be811b8ae1fc7a998560395b76618216adc8a26374a434e2154"
+    "sha256": "aefc9f7e1c3ee7212744136f7382a5af59402bdeff5caaf7167403017e7b8bfa"
   },
   "regression/Winning/Flop/NLO8-6max-USD-3-6-202104.walk.txt": {
     "hand_count": 1,
-    "sha256": "3fc7059dcd4184e3254887d5a142d0e86471c65ea242acbe812eefe58f2a591a"
+    "sha256": "b1223a999bb9c2f66e5610c43c665c1048c45edfb1784f6eab43d2d2c871c7b8"
   },
   "regression/Winning/Flop/PLO-6max-USD-0.01-0.02-201608.Short.HH00000000 G0.txt": {
     "hand_count": 2,
@@ -2305,7 +2405,7 @@
   },
   "regression/Winning/Flop/PLO-6max-USD-5.00-10.00-201504.capped.HH00000000 G0.txt": {
     "hand_count": 1,
-    "sha256": "a15e303fdb43b323294d0d8afe317b4895d9e2e65a417118468f335974132462"
+    "sha256": "782fe313cf91a9b1a46503836edd8d8f3fff6bca6dbdb75623913e5d4069d627"
   },
   "regression/Winning/Flop/PLO-USD-2.50-5.00-201505.no.hero.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -2333,7 +2433,7 @@
   },
   "regression/Winning/LO8-6max-USD-20-40-201907.CASHID-TN-St{FULLSTOP} Lucie GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "a3d89139e858e91077783e4b34abb2a452f29cf2d21155b81320c27e682113e3"
+    "sha256": "67d53c717045382169d28f733a42e20ddc41e54a1775403cd1639c02a4c1e87e"
   },
   "regression/Winning/NLHE-6max-USD-0.01-0.02-201608.Cap.HH00000000 G0.txt": {
     "hand_count": 3,
@@ -2349,7 +2449,7 @@
   },
   "regression/Winning/NLHE-6max-USD-0.05-0.10-201906.RUSHID-TN-Blitz Poker GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "aecc88195dcf7f65fa469a49ad608a99b2897b968f0b59274ed158e69a06d1b5"
+    "sha256": "c33006ba0d82dac65ec3b50eb1f4143b83a053eb905af9ef48336ae337d9ec22"
   },
   "regression/Winning/NLHE-6max-play-5.00-10.00-201608.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -2357,7 +2457,7 @@
   },
   "regression/Winning/NLHE-9max-USD-0.01-0.02-201911.CASHID-TN-Miramar (Cap) GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "5c3575eec4c082691bf8f66a0de83770d7593ca5a458d2d7b930f7062b22d414"
+    "sha256": "46779426c2bb9f2022230c59bac56b30cfb4dfa3f2eea80d5303a563df506df3"
   },
   "regression/Winning/NLHE-9max-USD-1.00-2.00-201612.Unknown.Player.Acts.HH20160621 G30997753.txt": {
     "hand_count": 2,
@@ -2373,7 +2473,7 @@
   },
   "regression/Winning/PLO-6max-USD-5.00-10.00-201504.capped.HH00000000 G0.txt": {
     "hand_count": 1,
-    "sha256": "a15e303fdb43b323294d0d8afe317b4895d9e2e65a417118468f335974132462"
+    "sha256": "782fe313cf91a9b1a46503836edd8d8f3fff6bca6dbdb75623913e5d4069d627"
   },
   "regression/Winning/PLO-USD-2.50-5.00-201505.no.hero.HH00000000 G0.txt": {
     "hand_count": 1,
@@ -2405,11 +2505,15 @@
   },
   "regression/Winning/Stud/7Stud-8max-USD-0.04-0.08-201907.CASHID-TN-Gorham GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "888f6e42f419ddff6e2c80a325866bec4603335c963769c59fb40fb3be3cd011"
+    "sha256": "d1245772832408b4822cf32fd11734832fc7198387d5b6a2fa42996870706721"
+  },
+  "regression/Winning/Stud/7StudHL-8max-USD-0.10-0.20-202607.five.card.showdown.CASHID-TN-Braselton GAMETYPE.txt": {
+    "hand_count": 2,
+    "sha256": "292ff908fb7f32226017c4c8a48c5962a14572b71e81759bc171aef1a11fb686"
   },
   "regression/Winning/Stud/7StudHL-8max-USD-0.10-0.20-202607.six.card.showdown.CASHID-TN-Braselton GAMETYPE.txt": {
     "hand_count": 1,
-    "sha256": "a438dee49cf21cf6eaa874edaa9062fe76f55fb8d41293637be33054f7b4a0ba"
+    "sha256": "615bcbc8fb72d71a360e9253e4b7ef44b650d7fd5d47edcbc2fb1a4853084eea"
   },
   "regression/iPoker/Flop/5CPLO-EUR-0.05-0.10-202105.new.date.format.txt": {
     "hand_count": 1,
@@ -2429,7 +2533,7 @@
   },
   "regression/iPoker/Flop/LHE-10max-USD-0.10-0.20-201107.player.sitting.out.xml": {
     "hand_count": 30,
-    "sha256": "e2c9f4392f2e1d3cdda7cf22d6a1eb7ff60de37a722871dba83f514c6e005206"
+    "sha256": "9af350e1fb710ff9f5f706eb40caa36972859a435c40144bff67f36b70991417"
   },
   "regression/iPoker/Flop/LHE-5-10-10-20-USD-201103.HEM.archive.txt": {
     "hand_count": 2,
@@ -2449,7 +2553,7 @@
   },
   "regression/iPoker/Flop/NLHE-6max-EUR-0.01-0.02-202607.tablesize.in.session.header.xml": {
     "hand_count": 2,
-    "sha256": "9297c88d82cb66898de65c5b4ba3d1597c5585ccba95f37bd335cb5d19a5f420"
+    "sha256": "010bffaf629c773d22951d2893fe040b14cc760b814a75a2554d60673d1e5a15"
   },
   "regression/iPoker/Flop/NLHE-6max-USD-0.01-0.02-201111.Spanish.sample.xml": {
     "hand_count": 1,
@@ -2486,6 +2590,10 @@
   "regression/iPoker/Flop/NLHE-USD-0.10-0.20.201112.post.both.txt": {
     "hand_count": 1,
     "sha256": "f3fc454eb38abc00f5857963be48df69217108c381166ae2968733588248291b"
+  },
+  "regression/iPoker/Flop/PLO-EUR-0.02-0.04-202611.ChampionPoker.anonymous.seats.xml": {
+    "hand_count": 8,
+    "sha256": "a40d49484d75e4aef976081bea48c436f78d7cec8aafce853cf2e0e8f045e891"
   },
   "regression/iPoker/Flop/PLO-EUR-0.10-0.20-201207.CNY.currency.txt": {
     "hand_count": 1,
@@ -2529,15 +2637,39 @@
   },
   "regression/iPoker/Stud/7-StudHL-EUR-0.05-0.10-201405.txt": {
     "hand_count": 5,
-    "sha256": "3a9feda66ef3578c2644b78217055aa8f45801f5fc7abe444dfc8dad622b3790"
+    "sha256": "e79c0fa2e1fc485e309cab057b0d18c89a110e665639bae1146b41afc0568cda"
   },
   "regression/iPoker/Stud/7-StudL-USD-0.05-0.10-201009.txt": {
     "hand_count": 2,
-    "sha256": "41d12e0cd22708cc790f1fcaa672cbcde646208b4acabd5bfa916fb9249f4c66"
+    "sha256": "197868530dc965e84040e0a4bf1aaf63ee68171c5afe71f8e0c1dcb01a934383"
+  },
+  "unibet/automatic_plo_cash_2026.txt": {
+    "hand_count": 2,
+    "sha256": "bb9bc807627710eed0263c10aef8d513121c1561d38809240b90cfb9f5a36430"
   },
   "unibet/banzai.txt": {
     "hand_count": 1,
     "sha256": "4a46ad4a0cde22fe2cac2dcb0264b85fae8e3351b65e9673480379805d56ad7e"
+  },
+  "unibet/manual_export_cash_plo_banzai_2026.txt": {
+    "hand_count": 11,
+    "sha256": "c49973debdbefc9cff7146bbc5b42ca917df988665ebe345aa55ddfd1fed7504"
+  },
+  "unibet/manual_export_plo_cash_sitting_out_2026.txt": {
+    "hand_count": 5,
+    "sha256": "8b92a698872c7cf234caedbf7cd02f49377593719bdbff60101236ef7a90632b"
+  },
+  "unibet/manual_export_power_spin_025_2026.txt": {
+    "hand_count": 2,
+    "sha256": "ea36993313b43059b43453e40b25d55ba35c94cc457b36ea45ba265933efd7a4"
+  },
+  "unibet/manual_export_power_spin_1_2026.txt": {
+    "hand_count": 4,
+    "sha256": "47c7055f136a47a3f1bbc317bba0404f46b3cde0a6a68632215c5ddbc21153f4"
+  },
+  "unibet/power_spin_2026.txt": {
+    "hand_count": 8,
+    "sha256": "ccbdceabcf0968972dcae3da90e1aed0a4361ee395b92b9090098aae82e704ab"
   },
   "winamax/nlhe_cash.txt": {
     "hand_count": 1,
@@ -2545,6 +2677,10 @@
   },
   "winning/modern_cash.txt": {
     "hand_count": 1,
-    "sha256": "5c3575eec4c082691bf8f66a0de83770d7593ca5a458d2d7b930f7062b22d414"
+    "sha256": "46779426c2bb9f2022230c59bac56b30cfb4dfa3f2eea80d5303a563df506df3"
+  },
+  "winning/plo8_cap_2026.txt": {
+    "hand_count": 1,
+    "sha256": "c854664333379479371581837171846f225a47ac5c1e2102aa6ec65523706d89"
   }
 }

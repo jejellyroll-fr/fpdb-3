@@ -215,12 +215,15 @@ class DatabaseConnectionMixin:
     if TYPE_CHECKING:
         # Declared as callables rather than stub methods: pylint reads a stub's
         # empty body as a method that returns nothing.
+        apply_site_ids: Callable[[Any], None]
         close_worker_pool: Callable[..., None]
         connect: Callable[..., None]
         ensure_feature_tables_on_connect: Callable[..., None]
         get_cursor: Callable[..., Any]
         get_sites: Callable[..., None]
         recreate_tables: Callable[..., None]
+        refresh_hero_hands_only_hudcache: Callable[[], None]
+        drop_hero_hands_only_autonotes: Callable[[], None]
 
     def connection_params_changed(self, c: Any) -> bool:
         """Return whether ``c`` points at a different database than the live one."""
@@ -250,6 +253,9 @@ class DatabaseConnectionMixin:
             return False
 
         self.config = c
+        # The reloaded config holds only its <site_ids> section, a copy written
+        # once: give it back the Sites rows read at connect time (#889).
+        self.apply_site_ids(c)
         self.import_options = c.get_import_parameters()
         gen = c.get_general_params()
         self.day_start = float(gen["day_start"]) if "day_start" in gen else 0.0
@@ -286,6 +292,26 @@ class DatabaseConnectionMixin:
         self.build_full_hudcache = not self.import_options["fastStoreHudCache"]
         self.cacheSessions = self.import_options["cacheSessions"]
         self.callHud = self.import_options["callFpdbHud"]
+
+        # ACR/WPN statistics and auto-notes from the user's own hands only
+        # (#719): a database filled before the rule has those rooms' HUD cache
+        # refilled and their other hands' auto-notes removed, once. Here rather
+        # than with the schema migrations, which run before the cache settings
+        # above are known.
+        if (
+            hasattr(self, "refresh_hero_hands_only_hudcache")
+            and self.is_connected()
+            and not getattr(self, "wrongDbVersion", False)
+        ):
+            for step, what in (
+                (self.refresh_hero_hands_only_hudcache, "refresh the ACR/WPN HUD cache rows"),
+                (self.drop_hero_hands_only_autonotes, "remove the ACR/WPN auto-notes of hands the user did not play"),
+            ):
+                try:
+                    step()
+                except Exception:  # noqa: BLE001 - best-effort like the schema migrations.
+                    log.warning("Could not %s", what, exc_info=True)
+                    self.rollback()
 
         # self.hud_hero_style = 'T'  # Duplicate set of vars just for hero - not used yet.
         # self.hud_hero_hands = 2000 # Idea is that you might want all-time stats for others

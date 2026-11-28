@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QFrame,
     QGridLayout,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QTableWidget,
@@ -25,9 +27,12 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.modern_hud_preferences import stat_catalog, stat_edit
 from fpdb_3_legacy.modern_hud_preferences.preview_widgets import ColorPreviewWidget
+from fpdb_3_legacy.modern_hud_preferences.stat_catalog_widget import PopupChoiceCombo, StatChoiceCombo
 
 log = get_logger("modern_hud_preferences.dialogs")
 
@@ -36,11 +41,11 @@ class BlockPropertiesDialog(QDialog):
 
     _POSITIONS = ["", "SB", "BB", "BTN", "CO", "MP", "EP"]
     _COLOR_FIELDS = (
-        ("bgcolor", "Panel background"),
-        ("fgcolor", "Panel text"),
-        ("title_bgcolor", "Title background"),
-        ("title_fgcolor", "Title text"),
-        ("bordercolor", "Border"),
+        ("bgcolor", N_("Panel background:")),
+        ("fgcolor", N_("Panel text:")),
+        ("title_bgcolor", N_("Title background:")),
+        ("title_fgcolor", N_("Title text:")),
+        ("bordercolor", N_("Border:")),
     )
 
     def __init__(self, block: dict, parent=None) -> None:
@@ -51,7 +56,7 @@ class BlockPropertiesDialog(QDialog):
 
         form = QFormLayout(self)
         self.label_input = QLineEdit(block.get("label", ""))
-        form.addRow("Label:", self.label_input)
+        form.addRow(_("Label:"), self.label_input)
 
         self.pos_combo = QComboBox()
         self.pos_combo.addItems(self._POSITIONS)
@@ -60,15 +65,15 @@ class BlockPropertiesDialog(QDialog):
             self.pos_combo.addItem(cur)
         self.pos_combo.setCurrentText(cur)
         self.pos_combo.setToolTip(_("Show this panel only for a villain in this position (blank = always)"))
-        form.addRow("Show for position:", self.pos_combo)
+        form.addRow(_("Show for position:"), self.pos_combo)
 
         self.cell_width_spin = QSpinBox()
         self.cell_width_spin.setRange(0, 300)
-        self.cell_width_spin.setSpecialValueText("Automatic")
-        self.cell_width_spin.setSuffix(" px")
+        self.cell_width_spin.setSpecialValueText(_("Automatic"))
+        self.cell_width_spin.setSuffix(_(" px"))
         self.cell_width_spin.setValue(int(block.get("cell_width", 0) or 0))
         self.cell_width_spin.setToolTip(_("Minimum width of each statistic cell; Automatic keeps the legacy default"))
-        form.addRow("Cell width:", self.cell_width_spin)
+        form.addRow(_("Cell width:"), self.cell_width_spin)
 
         self._btns = {}
         for key, caption in self._COLOR_FIELDS:
@@ -76,7 +81,7 @@ class BlockPropertiesDialog(QDialog):
             btn.clicked.connect(lambda _=False, k=key: self._pick(k))
             self._btns[key] = btn
             self._refresh_btn(key)
-            form.addRow(f"{caption}:", btn)
+            form.addRow(_(caption), btn)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -86,7 +91,7 @@ class BlockPropertiesDialog(QDialog):
     def _pick(self, key: str) -> None:
 
         initial = QColor(self._colors[key]) if self._colors[key] else QColor("#ffffff")
-        col = QColorDialog.getColor(initial, self, "Pick colour")
+        col = QColorDialog.getColor(initial, self, _("Pick colour"))
         if col.isValid():
             self._colors[key] = col.name()
             self._refresh_btn(key)
@@ -94,7 +99,7 @@ class BlockPropertiesDialog(QDialog):
     def _refresh_btn(self, key: str) -> None:
         colour = self._colors[key]
         btn = self._btns[key]
-        btn.setText(colour or "(none)")
+        btn.setText(colour or _("(none)"))
         btn.setStyleSheet(f"background:{colour};" if colour else "")
 
     def get_props(self) -> dict:
@@ -107,173 +112,43 @@ class BlockPropertiesDialog(QDialog):
 
 
 class AddStatDialog(QDialog):
-    def __init__(self, stat=None, max_rows=5, max_cols=5, parent=None) -> None:
+    def __init__(  # noqa: PLR0915 - one form, built in order
+        self, stat=None, parent=None, *, catalog=None, popup_names=None
+    ) -> None:
         super().__init__(parent)
+        # The stat and the popup are picked from lists (B15): the catalogue of
+        # stats, and the popups the configuration defines.
+        self.catalog = catalog if catalog is not None else stat_catalog.build_catalog()
+        self.popup_names = list(popup_names or [])
         self.setWindowTitle(_("Add/Edit Statistic"))
         self.setMinimumWidth(600)
 
-        # Initialize color values
-        self.locolor = "#ff0000"
-        self.midcolor = "#ffff00"
-        self.hicolor = "#00ff00"
+        # The stat as it was, and its colours: "" is "not set", which an edit
+        # must keep (B1). Turning a colour range on fills in the usual ones.
+        self._stored = dict(stat or {})
+        self.locolor = self._stored.get("stat_locolor") or ""
+        self.midcolor = self._stored.get("stat_midcolor") or ""
+        self.hicolor = self._stored.get("stat_hicolor") or ""
 
         # Main layout
         main_layout = QVBoxLayout(self)
         main_layout.setSpacing(10)
         main_layout.setContentsMargins(15, 15, 15, 15)
 
-        # Position and statistic section
-        position_group = QGroupBox("Position and Statistic")
+        # The statistic. Its cell is the Design canvas's business: a new stat
+        # takes the first free cell there, and is dragged from it.
+        position_group = QGroupBox(_("Statistic"))
         position_layout = QGridLayout()
         position_layout.setSpacing(10)
-
-        # Row and column selection
-        position_layout.addWidget(QLabel(_("Grid Position:")), 0, 0)
-
-        pos_frame = QFrame()
-        pos_layout = QHBoxLayout(pos_frame)
-        pos_layout.setContentsMargins(0, 0, 0, 0)
-
-        pos_layout.addWidget(QLabel(_("Row:")))
-        self.row_input = QComboBox()
-        self.row_input.addItems([str(i) for i in range(max_rows)])
-        self.row_input.setMinimumWidth(60)
-        pos_layout.addWidget(self.row_input)
-
-        pos_layout.addSpacing(20)
-        pos_layout.addWidget(QLabel(_("Column:")))
-        self.col_input = QComboBox()
-        self.col_input.addItems([str(i) for i in range(max_cols)])
-        self.col_input.setMinimumWidth(60)
-        pos_layout.addWidget(self.col_input)
-        pos_layout.addStretch()
-
-        position_layout.addWidget(pos_frame, 0, 1, 1, 2)
-
-        # Statistic selection
-        position_layout.addWidget(QLabel(_("Statistic:")), 1, 0)
-        self.stat_input = QComboBox()
-        self.stat_input.setEditable(True)
-        stat_names = [
-            "vpip",
-            "pfr",
-            "3bet",
-            "fold_3bet",
-            "wtsd",
-            "wmsd",
-            "flafq",
-            "turn_afq",
-            "river_afq",
-            "cb1",
-            "cb2",
-            "cb3",
-            "ffreq1",
-            "ffreq2",
-            "ffreq3",
-            "agg",
-            "agg_freq",
-            "agg_fact",
-            "cbet",
-            "steal",
-            "f_steal",
-            "bbvpip",
-            "hands",
-            "balance",
-            "profit100",
-            "bb100",
-            "rake100",
-            "variance100",
-            "three_B",
-            "three_B_flop",
-            "three_B_turn",
-            "three_B_river",
-            "fold_to_three_B_flop",
-            "fold_to_three_B_turn",
-            "fold_to_three_B_river",
-            "four_B",
-            "four_B_flop",
-            "four_B_turn",
-            "four_B_river",
-            "open_flop",
-            "open_turn",
-            "open_river",
-            "float_turn",
-            "float_river",
-            "face_raise_preflop",
-            "face_raise_flop",
-            "face_raise_turn",
-            "face_raise_river",
-            "first_raise_flop",
-            "first_raise_turn",
-            "first_raise_river",
-            "fold_flop",
-            "fold_turn",
-            "fold_river",
-            "fold_to_squeeze",
-            "face_limpers",
-            "straddle",
-            "fold_to_allin",
-            "f_bet_facing",
-            "t_bet_facing",
-            "r_bet_facing",
-            "p_2bet_facing",
-            "p_3bet_facing",
-            "p_4bet_facing",
-            "f_bet_made",
-            "t_bet_made",
-            "r_bet_made",
-            "f_spr",
-            "t_spr",
-            "r_spr",
-            "p_raise_made",
-            "f_raise_made",
-            "t_raise_made",
-            "r_raise_made",
-            "f_2bet_facing",
-            "f_3bet_facing",
-            "f_4bet_facing",
-            "t_2bet_facing",
-            "t_3bet_facing",
-            "t_4bet_facing",
-            "r_2bet_facing",
-            "r_3bet_facing",
-            "r_4bet_facing",
-            "p_raise_facing",
-            "f_raise_facing",
-            "t_raise_facing",
-            "r_raise_facing",
-            "p_raise_made_2",
-            "f_raise_made_2",
-            "t_raise_made_2",
-            "r_raise_made_2",
-            "p_5bet_facing",
-            "amt_blind",
-            "amt_bet_p",
-            "amt_bet_f",
-            "amt_bet_t",
-            "amt_bet_r",
-            "amt_bet_ttl",
-            "totalprofit",
-            "playershort",
-            "n",
-            "wtsd",
-            "wmsd",
-            "saw_f",
-            "cb_flop",
-            "cb_turn",
-            "cb_river",
-            "f_cb1",
-            "f_cb2",
-            "f_cb3",
-        ]
-        self.stat_input.addItems(sorted(stat_names))
-        position_layout.addWidget(self.stat_input, 1, 1, 1, 2)
+        position_layout.addWidget(QLabel(_("Statistic:")), 0, 0)
+        self.stat_input = StatChoiceCombo(self.catalog)
+        position_layout.addWidget(self.stat_input, 0, 1, 1, 2)
 
         position_group.setLayout(position_layout)
         main_layout.addWidget(position_group)
 
         # Actions section
-        actions_group = QGroupBox("Actions")
+        actions_group = QGroupBox(_("Actions"))
         actions_layout = QGridLayout()
         actions_layout.setSpacing(10)
 
@@ -283,17 +158,25 @@ class AddStatDialog(QDialog):
         actions_layout.addWidget(self.click_input, 0, 1)
 
         actions_layout.addWidget(QLabel(_("Popup:")), 1, 0)
-        self.popup_input = QLineEdit()
-        self.popup_input.setPlaceholderText(_("Optional: Popup to show on hover"))
+        self.popup_input = PopupChoiceCombo()
+        self.popup_input.setToolTip(_("The popup a click on the stat opens"))
         actions_layout.addWidget(self.popup_input, 1, 1)
 
         actions_group.setLayout(actions_layout)
         main_layout.addWidget(actions_group)
 
         # Color configuration section
-        color_group = QGroupBox("Color Configuration")
+        color_group = QGroupBox(_("Color Configuration"))
         color_layout = QVBoxLayout()
         color_layout.setSpacing(10)
+
+        # Colour ranges are optional: a stat without thresholds keeps its
+        # plain text colour, and editing it must not give it one.
+        self.use_thresholds = QCheckBox(_("Colour the value by thresholds"))
+        self.use_thresholds.setToolTip(
+            _("Below the low threshold the value takes the low colour, above the high one the high colour")
+        )
+        color_layout.addWidget(self.use_thresholds)
 
         # Color thresholds grid
         threshold_layout = QGridLayout()
@@ -307,17 +190,12 @@ class AddStatDialog(QDialog):
         low_layout.setContentsMargins(0, 0, 0, 0)
 
         low_layout.addWidget(QLabel(_("Values below")))
-        self.loth_input = QSpinBox()
-        self.loth_input.setRange(0, 100)
-        self.loth_input.setValue(20)
-        self.loth_input.setMinimumWidth(70)
-        self.loth_input.valueChanged.connect(self.update_preview)
+        self.loth_input = self._threshold_input(stat_edit.DEFAULT_LOW)
         low_layout.addWidget(self.loth_input)
         low_layout.addWidget(QLabel(_("show as")))
 
         self.locolor_btn = QPushButton()
         self.locolor_btn.setFixedSize(80, 30)
-        self.locolor_btn.setStyleSheet(f"background-color: {self.locolor};")
         self.locolor_btn.clicked.connect(lambda: self.choose_color("low"))
         low_layout.addWidget(self.locolor_btn)
         low_layout.addStretch()
@@ -332,17 +210,12 @@ class AddStatDialog(QDialog):
         high_layout.setContentsMargins(0, 0, 0, 0)
 
         high_layout.addWidget(QLabel(_("Values above")))
-        self.hith_input = QSpinBox()
-        self.hith_input.setRange(0, 100)
-        self.hith_input.setValue(60)
-        self.hith_input.setMinimumWidth(70)
-        self.hith_input.valueChanged.connect(self.update_preview)
+        self.hith_input = self._threshold_input(stat_edit.DEFAULT_HIGH)
         high_layout.addWidget(self.hith_input)
         high_layout.addWidget(QLabel(_("show as")))
 
         self.hicolor_btn = QPushButton()
         self.hicolor_btn.setFixedSize(80, 30)
-        self.hicolor_btn.setStyleSheet(f"background-color: {self.hicolor};")
         self.hicolor_btn.clicked.connect(lambda: self.choose_color("high"))
         high_layout.addWidget(self.hicolor_btn)
         high_layout.addStretch()
@@ -351,7 +224,6 @@ class AddStatDialog(QDialog):
 
         # Optional middle color
         self.use_midcolor = QCheckBox(_("Use middle color for values between thresholds"))
-        self.use_midcolor.toggled.connect(self.toggle_midcolor)
         threshold_layout.addWidget(self.use_midcolor, 2, 0, 1, 2)
 
         mid_frame = QFrame()
@@ -361,20 +233,26 @@ class AddStatDialog(QDialog):
         mid_layout.addWidget(QLabel(_("Middle color:")))
         self.midcolor_btn = QPushButton()
         self.midcolor_btn.setFixedSize(80, 30)
-        self.midcolor_btn.setStyleSheet(f"background-color: {self.midcolor};")
         self.midcolor_btn.clicked.connect(lambda: self.choose_color("mid"))
-        self.midcolor_btn.setEnabled(False)
         mid_layout.addWidget(self.midcolor_btn)
         mid_layout.addStretch()
 
         threshold_layout.addWidget(mid_frame, 3, 0, 1, 2)
+
+        self._threshold_widgets = (
+            self.loth_input,
+            self.hith_input,
+            self.locolor_btn,
+            self.hicolor_btn,
+            self.use_midcolor,
+        )
 
         color_layout.addLayout(threshold_layout)
         color_group.setLayout(color_layout)
         main_layout.addWidget(color_group)
 
         # Color preview
-        preview_group = QGroupBox("Color Preview")
+        preview_group = QGroupBox(_("Color Preview"))
         preview_layout = QVBoxLayout()
         preview_layout.setContentsMargins(10, 10, 10, 5)
 
@@ -403,85 +281,161 @@ class AddStatDialog(QDialog):
 
         main_layout.addLayout(button_layout)
 
+        # A new stat opens the usual popup when the configuration has it.
+        default_popup = "default" if "default" in self.popup_names else ""
+        self.popup_input.set_options(self.popup_names, stat.get("popup", "") if stat else default_popup)
         if stat:
-            self.row_input.setCurrentText(str(stat["row"]))
-            self.col_input.setCurrentText(str(stat["col"]))
-            self.stat_input.setCurrentText(stat["stat"])
+            self.stat_input.show_item(stat)
             self.click_input.setText(stat.get("click", ""))
-            self.popup_input.setText(stat.get("popup", ""))
+            self.use_thresholds.setChecked(stat_edit.has_thresholds(stat))
+            self.loth_input.setValue(stat_edit.shown_value(stat.get("stat_loth"), stat_edit.DEFAULT_LOW))
+            self.hith_input.setValue(stat_edit.shown_value(stat.get("stat_hith"), stat_edit.DEFAULT_HIGH))
+            self.use_midcolor.setChecked(bool(self.midcolor))
+        self._shown_at_load = (self.loth_input.value(), self.hith_input.value())
 
-            # Load color settings if available
-            if "stat_loth" in stat and stat["stat_loth"]:
-                self.loth_input.setValue(int(float(stat["stat_loth"])))
-            if "stat_hith" in stat and stat["stat_hith"]:
-                self.hith_input.setValue(int(float(stat["stat_hith"])))
-            if stat.get("stat_locolor"):
-                self.locolor = stat["stat_locolor"]
-                self.locolor_btn.setStyleSheet(f"background-color: {self.locolor};")
-            if stat.get("stat_hicolor"):
-                self.hicolor = stat["stat_hicolor"]
-                self.hicolor_btn.setStyleSheet(f"background-color: {self.hicolor};")
-            if stat.get("stat_midcolor"):
-                self.midcolor = stat["stat_midcolor"]
-                self.midcolor_btn.setStyleSheet(f"background-color: {self.midcolor};")
-                self.use_midcolor.setChecked(True)
-                self.midcolor_btn.setEnabled(True)
+        for colour_type in ("low", "mid", "high"):
+            self._show_color(colour_type)
+        self._enable_threshold_widgets()
+        self.loth_input.valueChanged.connect(self.update_preview)
+        self.hith_input.valueChanged.connect(self.update_preview)
+        self.use_thresholds.toggled.connect(self.toggle_thresholds)
+        self.use_midcolor.toggled.connect(self.toggle_midcolor)
+
+        # What the form says before the user touches it: get_stat() returns
+        # only what differs from it.
+        self._at_load = self._form_values()
 
         # Initial preview update
         self.update_preview()
 
+    @staticmethod
+    def _threshold_input(value: float) -> QDoubleSpinBox:
+        spin = QDoubleSpinBox()
+        spin.setDecimals(stat_edit.DECIMALS)
+        spin.setRange(stat_edit.MINIMUM, stat_edit.MAXIMUM)
+        spin.setValue(value)
+        spin.setMinimumWidth(90)
+        return spin
+
+    def _show_color(self, colour_type: str) -> None:
+        colour, btn = {
+            "low": (self.locolor, self.locolor_btn),
+            "mid": (self.midcolor, self.midcolor_btn),
+            "high": (self.hicolor, self.hicolor_btn),
+        }[colour_type]
+        btn.setText("" if colour else _("(none)"))
+        btn.setStyleSheet(f"background-color: {colour};" if colour else "")
+
+    def _enable_threshold_widgets(self) -> None:
+        on = self.use_thresholds.isChecked()
+        for widget in self._threshold_widgets:
+            widget.setEnabled(on)
+        self.midcolor_btn.setEnabled(on and self.use_midcolor.isChecked())
+
     def choose_color(self, color_type) -> None:
-        color = QColorDialog.getColor()
+        current = {"low": self.locolor, "mid": self.midcolor, "high": self.hicolor}[color_type]
+        color = QColorDialog.getColor(QColor(current) if current else QColor("#ffffff"), self)
         if color.isValid():
             if color_type == "low":
                 self.locolor = color.name()
-                self.locolor_btn.setStyleSheet(f"background-color: {self.locolor};")
             elif color_type == "mid":
                 self.midcolor = color.name()
-                self.midcolor_btn.setStyleSheet(f"background-color: {self.midcolor};")
             elif color_type == "high":
                 self.hicolor = color.name()
-                self.hicolor_btn.setStyleSheet(f"background-color: {self.hicolor};")
+            self._show_color(color_type)
             self.update_preview()
 
+    def toggle_thresholds(self, checked) -> None:
+        """Turning colour ranges on gives a stat without colours the usual red and green."""
+        if checked:
+            if not self.locolor:
+                self.locolor = stat_edit.DEFAULT_LOW_COLOR
+                self._show_color("low")
+            if not self.hicolor:
+                self.hicolor = stat_edit.DEFAULT_HIGH_COLOR
+                self._show_color("high")
+        self._enable_threshold_widgets()
+        self.update_preview()
+
     def toggle_midcolor(self, checked) -> None:
-        self.midcolor_btn.setEnabled(checked)
+        if checked and not self.midcolor:
+            self.midcolor = stat_edit.DEFAULT_MID_COLOR
+            self._show_color("mid")
+        self._enable_threshold_widgets()
         self.update_preview()
 
     def update_preview(self) -> None:
-        low_threshold = self.loth_input.value()
-        high_threshold = self.hith_input.value()
-        use_mid_color = self.use_midcolor.isChecked()
-
         self.color_preview.set_colors(
-            self.locolor,
-            self.midcolor,
-            self.hicolor,
-            low_threshold,
-            high_threshold,
-            use_mid_color,
+            self.locolor or stat_edit.DEFAULT_LOW_COLOR,
+            self.midcolor or stat_edit.DEFAULT_MID_COLOR,
+            self.hicolor or stat_edit.DEFAULT_HIGH_COLOR,
+            self.loth_input.value(),
+            self.hith_input.value(),
+            self.use_midcolor.isChecked(),
         )
 
-    def get_stat(self):
-        stat = {
-            "row": int(self.row_input.currentText()),
-            "col": int(self.col_input.currentText()),
-            "stat": self.stat_input.currentText(),
+    def _form_values(self) -> dict:
+        """Every attribute the form shows, as the stat would store it."""
+        values = {
             "click": self.click_input.text(),
-            "popup": self.popup_input.text(),
-            "stat_loth": str(self.loth_input.value()),
-            "stat_hith": str(self.hith_input.value()),
-            "stat_locolor": self.locolor,
-            "stat_hicolor": self.hicolor,
+            "popup": self.popup_input.value(),
         }
+        values.update(self._stat_values())
+        values.update(
+            stat_edit.threshold_values(
+                self._stored,
+                self.use_thresholds.isChecked(),
+                self._shown_at_load,
+                (self.loth_input.value(), self.hith_input.value()),
+            )
+        )
+        values["stat_locolor"] = self.locolor
+        values["stat_hicolor"] = self.hicolor
+        values["stat_midcolor"] = self.midcolor if self.use_midcolor.isChecked() else ""
+        return values
 
-        # Only add midcolor if it's enabled
-        if self.use_midcolor.isChecked():
-            stat["stat_midcolor"] = self.midcolor
-        else:
-            stat["stat_midcolor"] = ""
+    def _stat_values(self) -> dict:
+        """The stat's name, and its data_* attributes when the catalogue knows it."""
+        entry = self.stat_input.chosen_entry()
+        if entry is not None:
+            return stat_catalog.stat_values(entry)
+        return {"stat": self.stat_input.currentText().strip()}
 
-        return stat
+    def accept(self) -> None:
+        """Refuse a stat the catalogue does not know, unless the stat already had it."""
+        text = self.stat_input.currentText().strip()
+        known = self.stat_input.chosen_entry() is not None
+        if not known and (not text or text != self._stored.get("stat", "")):
+            QMessageBox.warning(
+                self,
+                _("Unknown statistic"),
+                _("There is no statistic called \"{name}\". Pick one from the list.").format(name=text)
+                if text
+                else _("Pick a statistic from the list."),
+            )
+            return
+        super().accept()
+
+    def get_stat(self) -> dict:
+        """What the user set.
+
+        Editing a stat returns only the attributes the user changed, so that
+        applying them leaves everything else -- unset colours, a threshold
+        written ``12.5`` or ``140`` -- as it was. Adding one returns its name,
+        click and popup, plus the colour range when the user set one; the
+        editor gives it its cell.
+        """
+        values = self._form_values()
+        if self._stored:
+            changed = stat_edit.changes(self._at_load, values)
+            # Another stat takes its whole binding: the data_* values the cell
+            # held were the old stat's, even where they match the new entry's
+            # catalogue defaults. The same stat keeps the cell's own values.
+            entry = self.stat_input.chosen_entry()
+            if entry is not None and entry != self.catalog.entry_for_item(self._stored):
+                changed.update(stat_catalog.stat_values(entry))
+            return changed
+        return {key: value for key, value in values.items() if value != "" or key in ("click", "popup")}
 
 
 # --- Layout Selection Dialog for Exporting ---
@@ -571,14 +525,14 @@ class PopupStatEditDialog(QDialog):
         self.stat_name_input = QLineEdit()
         if stat_data:
             self.stat_name_input.setText(stat_data.get("stat_name", ""))
-        layout.addRow("Statistic Name:", self.stat_name_input)
+        layout.addRow(_("Statistic Name:"), self.stat_name_input)
 
         # Submenu (optional)
         self.submenu_input = QLineEdit()
         self.submenu_input.setPlaceholderText(_("Optional: Submenu name for hierarchical popups"))
         if stat_data:
             self.submenu_input.setText(stat_data.get("submenu", ""))
-        layout.addRow("Submenu:", self.submenu_input)
+        layout.addRow(_("Submenu:"), self.submenu_input)
 
         self.category_combo = QComboBox()
         self.category_combo.addItems(
@@ -587,7 +541,7 @@ class PopupStatEditDialog(QDialog):
         if stat_data and stat_data.get("category"):
             self.category_combo.setCurrentText(stat_data["category"])
         self.category_combo.setToolTip(_("Override the automatic section used by ModernSubmenu"))
-        layout.addRow("Section:", self.category_combo)
+        layout.addRow(_("Section:"), self.category_combo)
 
         # Dialog buttons
         btn_box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -619,32 +573,32 @@ class PopupEditDialog(QDialog):
         main_layout.setContentsMargins(20, 20, 20, 20)
 
         # Basic info section
-        info_group = QGroupBox("Popup Information")
+        info_group = QGroupBox(_("Popup Information"))
         info_layout = QFormLayout()
 
         # Name input
         self.name_input = QLineEdit()
         if popup_data:
             self.name_input.setText(popup_data["name"])
-        info_layout.addRow("Popup Name:", self.name_input)
+        info_layout.addRow(_("Popup Name:"), self.name_input)
 
         # Class selection
         self.class_combo = QComboBox()
         self.class_combo.addItems(["default", "Submenu", "Multicol"])
         if popup_data:
             self.class_combo.setCurrentText(popup_data["class"])
-        info_layout.addRow("Popup Class:", self.class_combo)
+        info_layout.addRow(_("Popup Class:"), self.class_combo)
 
         info_group.setLayout(info_layout)
         main_layout.addWidget(info_group)
 
         # Statistics section
-        stats_group = QGroupBox("Statistics")
+        stats_group = QGroupBox(_("Statistics"))
         stats_layout = QVBoxLayout()
 
         # Stats table
         self.stats_table = QTableWidget(0, 2)
-        self.stats_table.setHorizontalHeaderLabels(["Statistic Name", "Submenu"])
+        self.stats_table.setHorizontalHeaderLabels([_("Statistic Name"), _("Submenu")])
         self.stats_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.stats_table.setMinimumHeight(250)
         stats_layout.addWidget(self.stats_table)

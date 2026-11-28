@@ -229,6 +229,9 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute(
             "INSERT INTO Sites (id,name,code) VALUES ('130', 'PokerStars.DE', 'PS')",
         )
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('143', 'PokerStars on Betfair', 'PS')")
+        # The retired PokerStars UK client, for historical imports (#889)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('145', 'PokerStars.UK', 'PS')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('3', 'Everleaf', 'EV')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('4', 'Boss', 'BM')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('5', 'OnGame', 'OG')")
@@ -325,7 +328,24 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('57', 'FDJ Poker', 'IP')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('58', 'Poker770', 'IP')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('131', 'Betclic Poker', 'IP')")
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('132', 'Bet365.fr Poker', 'IP')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('140', 'CoinPoker', 'CP')")
+        # The 2025+ in-house client, separate from the iPoker skin 'Betclic Poker' (131) (#730)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('142', 'Betclic', 'BC')")
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('144', 'BetRivers', 'BR')")
+        # Paddy Power on PokerStars software (#888), apart from the iPoker skin 'Paddy Power Poker' (65)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('146', 'PokerStars on Paddy Power', 'PS')")
+        # Sky Poker on PokerStars software (#887), apart from the iPoker skin 'Sky Poker' (72)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('147', 'PokerStars on Sky', 'PS')")
+        # Sisal and SNAI on the PokerStars Italy network (#893), apart from their
+        # iPoker skins 'Sisal Poker' (73) and 'Snai Poker' (76)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('148', 'PokerStars on Sisal', 'PS')")
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('149', 'PokerStars on SNAI', 'PS')")
+        # win2day on iPoker (#891); its Boss Media era hands stay under 'Boss' (4).
+        # 150 is taken by the PHH data source (phh_import.PHH_SITE_ID).
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('151', 'Win2day Poker', 'IP')")
+        # ChampionPoker on iPoker (#926)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('152', 'ChampionPoker', 'IP')")
         c.execute(
             "INSERT INTO Sites (id,name,code) VALUES ('59', 'NetBet Poker', 'IP')",
         )

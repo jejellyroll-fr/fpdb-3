@@ -34,6 +34,19 @@ Configuration.set_logfile("fpdb-log.txt")
 log = get_logger("hand")
 
 HAND_DECIMAL_ERRORS = (InvalidOperation, TypeError, ValueError)
+# A seven-card stud player starts with two down cards and one up card.
+STUD_FIRST_STREET_CARDS = 3
+
+# Rooms whose parser puts room money into the pot with addSTP and records the
+# amount in a Hands column (in cents). HandsActions has no row for that money,
+# so Hand.select has to put it back before totalling the pot, or the rebuilt
+# pot comes out short of what the winners collected.
+# Other rooms are left out on purpose: CoinPoker credits its splash beside the
+# pot, and CoinPoker/SWC bomb pots are antes already stored as actions.
+STP_COLUMNS_BY_SITE: dict[str, tuple[str, ...]] = {
+    "Winamax": ("bombPot", "splashPot"),  # heads-up turbo pot, Escape splash
+    "BetRivers": ("splashPot",),
+}
 
 
 def canonical_datetime_utc(value):
@@ -242,6 +255,10 @@ class Hand:
         self.collected: list[Any] = []
         self.collectees: dict[str, Decimal] = {}
         self.koCounts: dict[str, int] = {}
+        # Bounty money actually won, in hundredths -- kept apart from koCounts
+        # (a knockout *count*): reports read koWinnings first and fall back to
+        # koCount * koBounty, so mixing the two double-counts or loses the money.
+        self.koWinnings: dict[str, int] = {}
         self.endBounty: dict[str, Decimal] = {}
 
         # Sets of players
@@ -258,6 +275,7 @@ class Hand:
         self.rake: Decimal | int | None = None
         self.bombPot = 0  # Bomb pot amount in cents (0 = no bomb pot)
         self.splashPot = 0  # Splash pot amount in cents (0 = no splash pot)
+        self.layeredAntes = False  # True when trimmed antes count as each player's own contribution (#886)
         # Who actually took the splash, in currency units. The total above says
         # what the room put on the table; this says where it went, which is the
         # only half the replayer can attribute to a seat.
@@ -379,31 +397,18 @@ class Hand:
             log.exception(f"'{self.handid}': Major failure while adding holecards: '{e}'")
             raise FpdbParseError
 
-    def prepInsert(self, db, printtest=False) -> None:
-        #####
-        # Players, Gametypes, TourneyTypes are all shared functions that are needed for additional tables
-        # These functions are intended for prep insert eventually
-        #####
+    def syncMaxSeats(self) -> None:
+        """Make ``maxseats`` and ``gametype['maxSeats']`` agree, the game type winning."""
         if self.gametype.get("maxSeats") is None:
             if self.maxseats is not None:
                 self.gametype["maxSeats"] = self.maxseats
         else:
             self.maxseats = self.gametype["maxSeats"]
-        self.playerIds = db.getSqlPlayerIDs(
-            [p[1] for p in self.players],
-            self.siteId,
-            self.hero,
-        )
-        self.dbid_gt = db.getSqlGameTypeId(
-            self.siteId,
-            self.gametype,
-            printdata=printtest,
-        )
 
-        # Gametypes
+    def gametypeRow(self) -> tuple:
+        """The GameTypes row of this hand, without asking the database for its id."""
         hilo = Card.games[self.gametype["category"]][2]
-
-        self.gametyperow = (
+        return (
             self.siteId,
             self.gametype["currency"],
             self.gametype["type"],
@@ -424,8 +429,27 @@ class Hand:
             self.gametype["homeGame"],
             self.gametype["split"],
         )
-        # Note: the above data is calculated in db.getGameTypeId
-        #       Only being calculated above so we can grab the testdata
+
+    def prepInsert(self, db, printtest=False) -> None:
+        #####
+        # Players, Gametypes, TourneyTypes are all shared functions that are needed for additional tables
+        # These functions are intended for prep insert eventually
+        #####
+        self.syncMaxSeats()
+        self.playerIds = db.getSqlPlayerIDs(
+            [p[1] for p in self.players],
+            self.siteId,
+            self.hero,
+        )
+        self.dbid_gt = db.getSqlGameTypeId(
+            self.siteId,
+            self.gametype,
+            printdata=printtest,
+        )
+
+        # Note: the row is calculated in db.getGameTypeId as well; it is kept on
+        # the hand so the regression sidecars (.gt) can be compared to it.
+        self.gametyperow = self.gametypeRow()
         if self.tourNo is not None:
             self.tourneyTypeId = db.getSqlTourneyTypeIDs(self)
             self.tourneyId = db.getSqlTourneyIDs(self)
@@ -617,16 +641,40 @@ class Hand:
         db.updateTourneyPlayerBounties(self)
 
     def updateHudCache(self, db, doinsert=False) -> None:
-        """Function to update the HudCache."""
-        if self.callHud:
-            db.storeHudCache(
-                self.dbid_gt,
-                self.gametype,
-                self.playerIds,
-                self.startTime,
-                self.handsplayers,
-                doinsert,
-            )
+        """Function to update the HudCache.
+
+        At a room that allows HUD statistics only from the user's own hands
+        (ACR/WPN, #719), a hand none of the user's configured screen names
+        played -- an imported archive, someone else's history, which names its
+        own hero -- is kept in the database but does not feed the HUD.
+
+        Such a hand adds no statistics, but when it is the last of its batch
+        (``doinsert``) it still flushes what the earlier hands buffered:
+        ``storeHudCache`` writes its bulk buffer only on ``doinsert``, and the
+        next ``resetBulkCache`` would otherwise drop it.
+        """
+        if not self.callHud:
+            return
+        handsplayers = self.handsplayers
+        if self._hero_absent_where_required():
+            log.debug("Hand %s: no hero at a %s table, kept out of the HUD cache", self.handid, self.sitename)
+            if not doinsert:
+                return
+            handsplayers = {}
+        db.storeHudCache(
+            self.dbid_gt,
+            self.gametype,
+            self.playerIds,
+            self.startTime,
+            handsplayers,
+            doinsert,
+        )
+
+    def _hero_absent_where_required(self) -> bool:
+        """The room wants the HUD fed by the user's hands only, and none of the user's names played this one."""
+        from fpdb_3_legacy.hud_room_policy import kept_from_hud
+
+        return kept_from_hud(self, getattr(self, "config", None))
 
     def updateSessionsCache(self, db, tz, doinsert=False) -> None:
         """Function to update the Sessions."""
@@ -829,6 +877,12 @@ class Hand:
         # created before these columns simply return nothing, keeping the 0 default.
         self.bombPot = hand_info.get("bombpot", 0) or 0
         self.splashPot = hand_info.get("splashpot", 0) or 0
+        self.layeredAntes = bool(hand_info.get("layeredantes", 0))
+        for column in STP_COLUMNS_BY_SITE.get(self.sitename, ()):
+            cents = getattr(self, column)
+            if cents:
+                self.addSTP(str(Decimal(cents) / 100))
+                break
         # self.startTime currently unused in the replayer and commented out.
         # However a startTime is needed for a valid output by writeHand:
         if isinstance(hand_info["starttime"], datetime.datetime):
@@ -975,7 +1029,7 @@ class Hand:
                 f"Hand.select():: name: '{name}' street: '{street}' act: '{act}' bet: '{bet}'",
             )
             if act == 1:  # Ante
-                self.addAnte(name, bet)
+                self.addAnte(name, bet, pooled=not self.layeredAntes)
             elif act == 2:  # Small Blind
                 self.addBlind(name, "small blind", bet)
             elif act == 3:  # Second small blind
@@ -1001,7 +1055,15 @@ class Hand:
             elif act == 13:  # Bringin
                 getattr(self, "addBringIn")(name, bet)
             elif act == 14:  # Complete
-                getattr(self, "addComplete")(street, name, bet)
+                raise_to = row.get("raiseto")
+                complete_to = bet
+                if raise_to is not None:
+                    try:
+                        if Decimal(str(raise_to)) > 0:
+                            complete_to = str(raise_to)
+                    except (ArithmeticError, ValueError):
+                        pass
+                getattr(self, "addComplete")(street, name, complete_to)
             elif act == 15:
                 self.addBlind(name, "straddle", bet)
             elif act == 16:
@@ -1011,6 +1073,8 @@ class Hand:
             else:
                 log.warning(f"unknown action: '{act}'")
 
+        if self.layeredAntes:
+            self._apply_layered_ante_uncalled()
         self.totalPot()
         if self.totalpot is None:
             raise FpdbParseError("Pot calculation did not produce a total")
@@ -1151,7 +1215,15 @@ class Hand:
         amount = Decimal(amount)
         self.pot.setSTP(amount)
 
-    def addAnte(self, player, ante) -> None:
+    def addAnte(self, player, ante, *, pooled: bool = True) -> None:
+        """Post an ante.
+
+        ``pooled`` antes are common money: every player still in can win all of
+        them. An ante that is not pooled counts as the player's own contribution,
+        so the side pots cut it like any bet: a player who could only ante part
+        of it wins back only what the others matched of it -- PokerKit's ante
+        trimming, which a PHH hand asks for with ``ante_trimming_status`` (#419).
+        """
         log.debug(f"BLINDSANTES {player} antes {ante}")
         if player is not None:
             ante = ante.replace(",", "")  # some sites have commas
@@ -1161,7 +1233,10 @@ class Hand:
             self.stacks[player] -= ante
             act = (player, "ante", ante, self.stacks[player] == 0)
             self.actions["BLINDSANTES"].append(act)
-            self.pot.addCommonMoney(player, ante)
+            if pooled:
+                self.pot.addCommonMoney(player, ante)
+            else:
+                self.pot.addMoney(player, ante)
             self.pot.addAntes(player, ante)
             if "ante" not in list(self.gametype.keys()) or self.gametype["ante"] < ante:
                 self.gametype["ante"] = ante
@@ -1438,6 +1513,39 @@ class Hand:
         self.checkPlayerExists(player, "addUncalled")
         self.stacks[player] += amount
         self.pot.removeMoney(player, amount)
+
+    def addUncalledAnte(self, player, amount) -> None:
+        """Give back the part of an ante that no other ante covered.
+
+        Antes are common money, so the returned part comes out of it rather
+        than out of the street bets that addUncalled adjusts.
+        """
+        log.debug(f"BLINDSANTES {player} uncalled ante {amount}")
+        amount = Decimal(str(amount).replace(",", ""))
+        self.checkPlayerExists(player, "addUncalledAnte")
+        self.stacks[player] += amount
+        self.pot.common[player] -= amount
+        self.pot.antes[player] -= amount
+
+    def _apply_layered_ante_uncalled(self) -> None:
+        """Return per-street uncalled surpluses when layered antes sit in committed (#886).
+
+        With layered antes inside ``pot.committed``, ``totalPot()`` cannot tell an
+        unmatched street bet from a folded player's larger ante. Compute each
+        betting street's top-vs-second surplus from ``self.bets`` identically to
+        ``phh_import._Builder._street_surplus`` and apply ``addUncalled``.
+        """
+        for street in self.actionStreets:
+            if street == "BLINDSANTES":
+                continue
+            totals = [(player, sum(amounts, Decimal(0))) for player, amounts in self.bets.get(street, {}).items()]
+            ordered = sorted(totals, key=lambda item: item[1], reverse=True)
+            if not ordered:
+                continue
+            top, top_bet = ordered[0]
+            second_bet = ordered[1][1] if len(ordered) > 1 else Decimal(0)
+            if top_bet > second_bet:
+                self.addUncalled(street, top, str(top_bet - second_bet))
 
     def sittingOut(self) -> None:
         dealtIn = set()
@@ -2769,87 +2877,78 @@ class StudHand(Hand):
                     shown=shown,
                     mucked=mucked,
                 )
-            # Six cards is enough to place a seven-stud hand: they are the two
-            # down cards followed by the four up cards, and the seventh-street
-            # card is only added when the room actually lists it. Requiring all
-            # seven silently dropped every showdown from rooms that print six
-            # (ACR shows "[7h 6s 8h 4c 5c 5s]" and leaves the last card to the
-            # deal line). The player's down cards were then never recorded, so
-            # join_holecards handed back his up cards twice over -- an
-            # impossible hand that made the hi/lo evaluation fail, leaving
-            # assembleHandsPots with no pot rows to write after it had already
-            # zeroed the rake.
-            if len(cards) > 5:
-                self.addHoleCards(
-                    "THIRD",
-                    player,
-                    open=[cards[2]],
-                    closed=cards[0:2],
-                    shown=shown,
-                    mucked=mucked,
-                )
-                self.addHoleCards(
-                    "FOURTH",
-                    player,
-                    open=[cards[3]],
-                    closed=[cards[2]],
-                    shown=shown,
-                    mucked=mucked,
-                )
-                self.addHoleCards(
-                    "FIFTH",
-                    player,
-                    open=[cards[4]],
-                    closed=cards[2:4],
-                    shown=shown,
-                    mucked=mucked,
-                )
-                self.addHoleCards(
-                    "SIXTH",
-                    player,
-                    open=[cards[5]],
-                    closed=cards[2:5],
-                    shown=shown,
-                    mucked=mucked,
-                )
-                if len(cards) > 6:
-                    self.addHoleCards(
-                        "SEVENTH",
-                        player,
-                        open=[],
-                        closed=[cards[6]],
-                        shown=shown,
-                        mucked=mucked,
-                    )
-                else:
-                    # Six cards listed: the seventh is only in the deal line,
-                    # which recorded it as an up card. join_holecards reads a
-                    # non-hero's seventh street from the *closed* slot, where the
-                    # deal line leaves its running list of earlier up cards --
-                    # returning them a second time and building an impossible
-                    # hand. Keep just the seventh card, in the slot that is read.
-                    # Idempotent: this runs once from readShowdownActions and
-                    # again from readShownCards. The deal line leaves the card
-                    # open with the earlier up cards closed beside it; once
-                    # normalised the closed slot holds that single card, and a
-                    # second pass must keep it rather than clear it.
-                    seventh = self.holecards.get("SEVENTH", {}).get(player)
-                    last_card = None
-                    if seventh:
-                        if seventh[0]:
-                            last_card = seventh[0][0]
-                        elif len(seventh[1]) == 1:
-                            last_card = seventh[1][0]
-                    self.addHoleCards(
-                        "SEVENTH",
-                        player,
-                        open=[],
-                        closed=[last_card] if last_card else [],
-                        shown=shown,
-                        mucked=mucked,
-                    )
+            # A seven-stud showdown does not always list all seven cards. ACR
+            # prints six and leaves the seventh-street card to the deal line;
+            # a player all-in on 5th street is shown with only five -- his two
+            # down cards and the up cards known when he went all-in
+            # ("[6s Qd Qs Ad 4d]"), the 6th- and 7th-street cards being in the
+            # deal lines alone. Requiring more cards silently dropped those
+            # showdowns: the down cards were never recorded, so join_holecards
+            # handed back the up cards twice over -- an impossible hand that
+            # made the hi/lo evaluation fail, leaving assembleHandsPots with no
+            # pot rows to write after it had already zeroed the rake.
+            #
+            # The first two cards are the down cards and the rest are up cards
+            # in street order; streets the showdown leaves out are completed
+            # from the deal lines the parser has already recorded.
+            elif self.gametype["category"] != "5_studhi" and len(cards) > 2:
+                self._addStudShownCards(cards, player, shown, mucked)
         if string is not None:
             self.showdownStrings[player] = string
+
+    def _addStudShownCards(self, cards, player, shown, mucked) -> None:
+        """Place a seven-stud showdown of three to seven cards on its streets."""
+        closed_cards = cards[0:2]
+        up_cards = list(cards[2:6])
+        for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH")[len(up_cards) :]:
+            # The deal line leaves the street's new up card open, with the
+            # earlier up cards closed beside it -- the layout written below,
+            # so a second pass (this runs from readShowdownActions and again
+            # from readShownCards) reads back the same card.
+            dealt = self.holecards.get(street, {}).get(player)
+            if not dealt or not dealt[0]:
+                break
+            up_cards.append(dealt[0][0])
+        for i, street in enumerate(("THIRD", "FOURTH", "FIFTH", "SIXTH")[: len(up_cards)]):
+            self.addHoleCards(
+                street,
+                player,
+                open=[up_cards[i]],
+                closed=closed_cards if street == "THIRD" else up_cards[0:i],
+                shown=shown,
+                mucked=mucked,
+            )
+        if len(cards) > 6:
+            last_card = cards[6]
+        else:
+            # The seventh card is only in the deal line, which recorded it as
+            # an up card. join_holecards reads a non-hero's seventh street from
+            # the *closed* slot, where the deal line leaves its running list of
+            # earlier up cards -- returning them a second time and building an
+            # impossible hand. Keep just the seventh card, in the slot that is
+            # read. Idempotent: once normalised the closed slot holds that
+            # single card, and a second pass must keep it rather than clear it.
+            seventh = self.holecards.get("SEVENTH", {}).get(player)
+            last_card = None
+            if seventh:
+                if seventh[0]:
+                    last_card = seventh[0][0]
+                elif len(seventh[1]) == 1:
+                    last_card = seventh[1][0]
+            if last_card is None and len(up_cards) == 4 and self.streets.get("SEVENTH"):
+                # Six cards are placed and 7th street was dealt, so a seventh
+                # card went to the player face down: record it as unknown and
+                # keep a seven-card hand. A hand won on 6th street (the player
+                # shows six cards, nobody is dealt a seventh) gets no such card.
+                last_card = "0x"
+        self.addHoleCards(
+            "SEVENTH",
+            player,
+            open=[],
+            closed=[last_card] if last_card else [],
+            shown=shown,
+            mucked=mucked,
+        )
 
     def addPlayerCards(self, player, street, open=None, closed=None) -> None:
         """Assigns observed cards to a player.
@@ -3041,29 +3140,70 @@ class StudHand(Hand):
                 if len(holecards) < 2:
                     holecards = ["0x", *holecards]
                 return holecards
-            if player == self.hero:
+            # A non-hero whose down cards were shown -- at showdown, or when he
+            # reveals after winning before 7th street ("shows [3d 3s 5h 4h]" on
+            # 4th) -- already has them at the head of the list, like the hero.
+            # Padding with two more unknown down cards would push his real ones
+            # into the up-card positions and invent cards he was never dealt.
+            third = self.holecards["THIRD"].get(player)
+            downs_known = third is not None and len(third) > 1 and len(third[1]) == 2 and "0x" not in third[1]
+            if player == self.hero or downs_known:
                 if len(holecards) < 3:
                     holecards = ["0x", "0x", *holecards]
                 else:
                     return holecards
-            elif len(holecards) == 7:
+            elif len(holecards) == 7 or self._stud_downcards_known(player):
+                # Some rooms (Bovada/Bodog) print every player's down cards, so
+                # a villain who folds on 4th, 5th or 6th street has all their cards
+                # known and nothing to pad (#869).
                 return holecards
             elif len(holecards) <= 4:
                 # Non hero folded before showdown, add first two downcards
                 holecards = ["0x", "0x", *holecards]
             else:
-                log.warning(
-                    f"join_holecards: # of holecards should be either < 4, 4 or 7 - 5 and 6 should be impossible for anyone who is not a hero\njoin_holecards: holecards({player}): {holecards}",
+                self._warn_holecards_once(
+                    player,
+                    "count",
+                    f"join_holecards: hand {self.handid}: {len(holecards)} known cards but no down card "
+                    f"for {player}: {holecards}",
                 )
             if holecards == ["0x", "0x"]:
-                log.warning(
-                    f"join_holecards: Player '{player}' appears not to have been dealt a card",
+                self._warn_holecards_once(
+                    player,
+                    "not_dealt",
+                    f"join_holecards: hand {self.handid}: player '{player}' appears not to have been dealt a card",
                 )
                 # If a player is listed but not dealt a card in a cash game this can occur
                 # Noticed in FTP Razz hand. Return 3 empty cards in this case
                 holecards = ["0x", "0x", "0x"]
             return holecards
         return " ".join(holecards)
+
+    def _stud_downcards_known(self, player) -> bool:
+        """Tell whether the player's first-street down cards were recorded.
+
+        The first street holds two down cards and one up card. When the room
+        shows a villain only their up card, that street holds one card.
+        """
+        first_street = self.holecards.get("THIRD", {}).get(player)
+        if not first_street:
+            return False
+        open_cards, closed_cards = first_street[0], first_street[1]
+        return len(open_cards) + len(closed_cards) >= STUD_FIRST_STREET_CARDS
+
+    def _warn_holecards_once(self, player, kind: str, message: str) -> None:
+        """Log a join_holecards warning once per hand, player and kind.
+
+        join_holecards(asList=True) runs from several import stages (derived
+        stats, starting hands, the stove, the pots, auto-notes), so the same
+        warning used to come out four times for one hand (#869).
+        """
+        warned = self.__dict__.setdefault("_holecard_warnings", set())
+        key = (player, kind)
+        if key in warned:
+            return
+        warned.add(key)
+        log.warning(message)
 
 
 class Pot:

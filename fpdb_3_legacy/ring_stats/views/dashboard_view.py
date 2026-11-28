@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.ring_stats.views.widgets import GapMeter, KpiCard
 
@@ -23,6 +24,7 @@ class ProfitGraphWidget(pg.PlotWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.showGrid(x=True, y=True, alpha=0.3)
+        enable_large_curve_rendering(self)
         self.update_style()
 
     def update_style(self) -> None:
@@ -33,9 +35,10 @@ class ProfitGraphWidget(pg.PlotWidget):
         grid_color = c.get("grid", "#4a5568")
 
         self.setBackground(bg_color)
-        self.setTitle(f"<span style='color:{text_color}; font-size:10pt; font-weight:bold;'>Évolution du Profit</span>")
+        title = _("Profit over time")
+        self.setTitle(f"<span style='color:{text_color}; font-size:10pt; font-weight:bold;'>{title}</span>")
         self.setLabel("left", "Profit ($ / BB)", **{"color": text_color, "font-size": "8pt"})
-        self.setLabel("bottom", "Mains Jouées", **{"color": text_color, "font-size": "8pt"})
+        self.setLabel("bottom", _("Hands played"), **{"color": text_color, "font-size": "8pt"})
         axis_pen = pg.mkPen(color=grid_color, width=1)
         self.getAxis("left").setPen(axis_pen)
         self.getAxis("bottom").setPen(axis_pen)
@@ -115,12 +118,12 @@ class DashboardTab(QWidget):
         self.kpi_layout.setSpacing(12)
 
         # KPI Cards individuelles
-        self.card_hands = KpiCard("Mains Jouées", "0")
-        self.card_net = KpiCard("Profit Net", "0.00 €", value_type="normal")
+        self.card_hands = KpiCard(_("Hands played"), "0")
+        self.card_net = KpiCard(_("Net profit"), "0.00", value_type="normal")
         self.card_vpip = KpiCard("VPIP", "0.0%")
         self.card_pfr = KpiCard("PFR", "0.0%")
         self.card_3bet = KpiCard("3Bet", "0.0%")
-        self.card_agg = KpiCard("Agression (AF)", "0.00")
+        self.card_agg = KpiCard(_("Aggression (AF)"), "0.00")
 
         # Placement dans la grille (2 lignes, 3 colonnes)
         self.kpi_layout.addWidget(self.card_hands, 0, 0)

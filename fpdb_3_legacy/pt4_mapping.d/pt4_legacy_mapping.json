@@ -20,6 +20,7 @@
     "flg_vpip_opp":          { "fpdb": "street0VPIChance", "scale": 1 },
     "flg_p_open":            { "fpdb": "street0Aggr", "scale": 1 },
     "flg_p_open_opp":        { "fpdb": "street0AggrChance", "scale": 1 },
+    "_note_first_raise": "FPDB raisedFirstIn is raise-first-in: the first raise into an unopened pot (#796). PT4 flg_p_first_raise also counts a first raise after limpers, so a stat built on it translates under FPDB's narrower definition.",
     "flg_p_first_raise":     { "fpdb": "raisedFirstIn", "scale": 1 },
     "flg_p_first_raise_opp": { "fpdb": "raiseFirstInChance", "scale": 1 },
     "flg_p_2bet":            { "fpdb": "street0_2BDone", "scale": 1 },
@@ -77,6 +78,10 @@
 
   "expressions": {
     "_comment": "Sub-expressions of a PT4 value expression that fpdb answers with one column of its own, under the definition the note states.",
+    "cnt_hands - cnt_walks - cnt_p_no_action": {
+      "fpdb": "street0VPIChance",
+      "note": "PT4's VPIP opportunity is every hand but a walk or a hand the player saw the flop without acting preflop, which since PT4 4.19 leaves bomb pots out; fpdb counts a bomb pot as a VPIP opportunity, and leaves out a blind that is all-in before acting, or folds without having called or raised."
+    },
     "cnt_hands - cnt_walks": {
       "fpdb": "street0VPIChance",
       "note": "PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a blind that is all-in before acting, or folds without having called or raised."

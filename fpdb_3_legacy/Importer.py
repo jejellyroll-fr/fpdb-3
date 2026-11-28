@@ -17,11 +17,11 @@ from __future__ import annotations
 import builtins
 import contextlib
 import datetime
-import json
 import os
 import re
 import shutil
 import sys
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from time import process_time, time
@@ -45,6 +45,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
 from fpdb_3_legacy.phh_import import PHH_SITE_NAME, PHHImportResult, is_phh_path, phh_file_name
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
+from fpdb_3_legacy.work_priority import BackgroundWorkCancelled, background_checkpoint, background_work
 
 zmq: Any = _zmq
 
@@ -145,12 +146,6 @@ def _start_orphan_timer() -> None:
         _orphan_timer.start(ORPHAN_POLL_MS)
 
 
-#: Prefix marking a ZMQ message that carries a live action instead of a hand id
-#: (#336). A hand id is a bare string, so the receiver tells the two apart by
-#: this prefix; the JSON payload behind it is built by the capture and routed by
-#: HUD_main to the HUD whose table it names.
-LIVE_ACTION_PREFIX = "live:"
-
 # Round-trip profiling (off unless FPDB_DB_PROFILE=1). Module-level rather than
 # per-Importer: the profile it reports is process-wide anyway, and a profiling
 # hook must not be something the import path can trip over.
@@ -217,24 +212,6 @@ class ZMQSender:
         except zmq.ZMQError as e:
             log.exception(f"Failed to send hand ID {hand_id}: {e}")
 
-    def send_live_action(self, payload) -> None:
-        """Send one live action payload to the HUD, best effort (#336).
-
-        ``payload`` is a JSON-able dict naming the hand, the table and the room's
-        own action record. Actions arrive many per hand and the stream never
-        stops for them, so a full queue drops the action with a warning rather
-        than blocking the capture: the next action describes the table at least
-        as well as the one lost, and the hand-refresh path remains behind it.
-        """
-        try:
-            message = LIVE_ACTION_PREFIX + json.dumps(payload, default=str)
-            self.socket.send_string(message, zmq.NOBLOCK)
-            log.debug("Sent live action for hand %s via ZMQ", payload.get("hand_id"))
-        except zmq.Again:
-            log.warning("ZMQ queue full, dropping a live action for hand %s", payload.get("hand_id"))
-        except (zmq.ZMQError, TypeError, ValueError) as e:
-            log.warning("Could not send a live action for hand %s: %s", payload.get("hand_id"), e)
-
     def close(self) -> None:
         """Close the ZMQ socket and terminate the context.
 
@@ -279,7 +256,7 @@ def is_valid_import_file(filepath: str) -> bool:
     Checks for:
     1. Hidden files (starting with .)
     2. Common system files
-    3. Known binary/ignored extensions
+    3. Known binary, documentation, and ignored extensions
 
     Args:
         filepath: The full path to the file.
@@ -342,6 +319,7 @@ def is_valid_import_file(filepath: str) -> bool:
         ".flv",
         ".wmv",
         # Documents/Office (excluding xls/xlsx which are supported)
+        ".md",
         ".pdf",
         ".doc",
         ".docx",
@@ -427,6 +405,7 @@ class Importer:
         self.faobs = None  # File as one big string
         self.mode = None
         self.pos_in_file: dict[str, int] = {}  # dict to remember how far we have read in the file
+        self._cancel_event = threading.Event()
 
         # Configuration of default parameters
         self.callHud = self.config.get_import_parameters().get("callFpdbHud")
@@ -828,7 +807,11 @@ class Importer:
         if self.idsite.get_fobj(filename):
             fpdbfile = self.idsite.filelist[filename]
         else:
-            log.warning(f"siteId Failed for: '{filename}'")
+            reason = self.idsite.unsupported_reason(filename)
+            if reason:
+                log.warning(f"Not imported: '{filename}': {reason}")
+            else:
+                log.warning(f"siteId Failed for: '{filename}'")
             self.failed_files.remember(filename)
             return False
 
@@ -1006,6 +989,7 @@ class Importer:
         Returns:
             tuple: A tuple containing the number of stored, duplicate, partial, skipped, and error hands, and the total import duration in seconds.
         """
+        self._cancel_event.clear()
         if self._local_first_sync is not None:
             self._local_first_sync.start()
 
@@ -1068,6 +1052,25 @@ class Importer:
 
     # end def runImport
 
+    def request_cancel(self) -> None:
+        """Ask the current import to stop at its next safe boundary."""
+        self._cancel_event_for_run().set()
+
+    def clear_cancel(self) -> None:
+        """Prepare an importer for a new run after a previous stop request."""
+        self._cancel_event_for_run().clear()
+
+    def _cancel_event_for_run(self) -> threading.Event:
+        """Return the run's cancellation event, including for legacy test doubles."""
+        event = getattr(self, "_cancel_event", None)
+        if event is None:
+            event = threading.Event()
+            self._cancel_event = event
+        return event
+
+    def _cancel_requested(self) -> bool:
+        return self._cancel_event_for_run().is_set()
+
     def runPostImport(self) -> None:
         """Perform post-import cleanup operations on the database.
 
@@ -1129,6 +1132,8 @@ class Importer:
         hands_in_db = self.database.getHandCount()
         try:
             for f in self.filelist:
+                if self._cancel_requested():
+                    break
                 if not has_callbacks:
                     ProgressDialog.progress_update(f, str(hands_in_db))
                 else:
@@ -1138,9 +1143,10 @@ class Importer:
                     prefetch.before_import(f)
 
                 try:
-                    (stored, duplicates, partial, skipped, errors, ttime, detected) = self._import_despatch(
-                        self.filelist[f]
-                    )
+                    with background_work("bulk-import-file"):
+                        (stored, duplicates, partial, skipped, errors, ttime, detected) = self._import_despatch(
+                            self.filelist[f]
+                        )
                     # Periodic latency report when FPDB_LATENCY_LOG_INTERVAL is set (#680).
                     latency_profile.maybe_log()
                     # The parser's room when it found one: a PokerTracker-format file is
@@ -1178,17 +1184,25 @@ class Importer:
                         ttime,
                         self.filelist[f].fileId,
                     )
+                except BackgroundWorkCancelled:
+                    self.database.rollback()
+                    log.info("Bulk import cancelled at a safe file boundary.")
+                    break
                 except Exception as e:  # intentional broad catch: file import must isolate per-file failures.
                     self.database.rollback()
                     log.exception(f"A fatal error occurred while processing file: {f}. Error: {e}")
                     self.file_results[f] = FileImportResult(_site_name(self.filelist[f]), errors=1)
                     toterrors += 1
                     self._relocate_processed_file(f, failed=True)
+                    background_checkpoint("bulk-import-file")
                     continue
 
                 # Optionally archive the file once processed: successful imports go to
                 # the "imported" directory, files that produced errors to the "failed" one.
                 self._relocate_processed_file(f, failed=errors > 0)
+                # Files are the current import transaction boundary. Yield only
+                # after offsets, duplicate handling and the transaction are settled.
+                background_checkpoint("bulk-import-file")
         finally:
             if prefetch is not None:
                 prefetch.close()
@@ -1401,7 +1415,14 @@ class Importer:
             return
 
         with db_profile.scope("import_cycle"):
-            self._run_updated_cycle()
+            try:
+                self._run_updated_cycle()
+            except BackgroundWorkCancelled:
+                # A cancelled file has not committed. Earlier files may have,
+                # so close any open transaction and reconcile their caches.
+                log.info("Auto-import cycle cancelled at a safe boundary.")
+                self.database.rollback()
+                self.runPostImport()
         _profile_reporter.maybe_log()
 
     def _run_updated_cycle(self) -> None:
@@ -1415,6 +1436,8 @@ class Importer:
             )
 
         for f in list(self.filelist):
+            if self._cancel_requested():
+                break
             tracked_file = self.filelist.get(f)
             if tracked_file is None:
                 continue
@@ -1422,13 +1445,23 @@ class Importer:
                 stat_info = os.stat(f)
                 if f in self.updatedsize:  # we should be able to assume that if we're in size, we're in time as well
                     if stat_info.st_size > self.updatedsize[f] or stat_info.st_mtime > self.updatedtime[f]:
+                        if stat_info.st_size < self.updatedsize[f] and f in self.pos_in_file:
+                            # The client truncated or recreated its export (#729):
+                            # the old offset points past the new content and would
+                            # skip every hand written since. Re-read from the start;
+                            # hands already stored are duplicate-safe by hand id.
+                            log.info(f"{f} shrank, re-reading it from the start")
+                            self.pos_in_file[f] = 0
                         if not os.path.isdir(f):
                             log.debug(f"os.path.basename: {os.path.basename(f)}")
                             log.debug(f"self.caller: {self.caller}")
 
-                        (stored, duplicates, partial, skipped, errors, ttime, detected_sitename) = (
-                            self._import_despatch(tracked_file)
-                        )
+                        with background_work("auto-import-file"):
+                            (stored, duplicates, partial, skipped, errors, ttime, detected_sitename) = (
+                                self._import_despatch(tracked_file)
+                            )
+                        # Auto-import offsets are updated by the completed file;
+                        # pause here so a user query never waits behind the next file.
                         self.logImport(
                             "auto",
                             f,
@@ -1492,6 +1525,9 @@ class Importer:
                             log.debug(f"self.caller2: {self.caller}")
                         self.updatedsize[f] = stat_info.st_size
                         self.updatedtime[f] = time()
+                        # A completed file is now fully accounted for; only
+                        # then may cancellation interrupt the next unit.
+                        background_checkpoint("auto-import-file", self._cancel_event_for_run())
                 elif os.path.isdir(f) or (time() - stat_info.st_mtime) < 60:
                     self.updatedsize[f] = 0
                     self.updatedtime[f] = 0
@@ -1565,6 +1601,21 @@ class Importer:
                 # Reuse the Importer's connection without making standalone
                 # hand parsing open a database by itself.
                 setattr(hhc, "db", self.database)
+            def capture_failed_hand(**record: Any) -> None:
+                # Keep the failure queue (and its Qt dialog) out of the normal
+                # successful import path; the module loads only for an error.
+                from fpdb_3_legacy.failed_hand_debug import failed_hands
+
+                failed_hands.add(
+                    site=getattr(hhc, "sitename", None) or fpdb_site.name,
+                    converter=type(hhc).__name__,
+                    source=str(fpdbfile.path),
+                    mode=self.mode or "unknown",
+                    **record,
+                )
+
+            hhc.failed_hand_callback = capture_failed_hand
+            hhc.cooperative_checkpoint = lambda: background_checkpoint("import-hand", self._cancel_event_for_run())
             hhc.setAutoPop(self.mode == "auto")
             hhc.start()
 
@@ -1696,6 +1747,7 @@ class Importer:
                             import traceback
 
                             partial += 1
+                            hhc._capture_failed_hand(i + 1, hand.handText, "partial", str(e), e)
                             self.import_issues.append(
                                 f"[PARTIAL] In {fpdbfile.path}: Hand starting with '{hand.handText[:30]}...' - {e}"
                             )
@@ -1721,6 +1773,7 @@ class Importer:
                             import traceback
 
                             errors += 1
+                            hhc._capture_failed_hand(i + 1, hand.handText, "error", str(e), e)
                             self.import_issues.append(
                                 f"[ERROR] In {fpdbfile.path}: Hand starting with '{hand.handText[:30]}...' - {e}"
                             )
@@ -1945,13 +1998,20 @@ class Importer:
             # half-imported summaries committed (mirrors the hand-history
             # path in _import_hh_file above).
             with self.database.transaction():
+                # A converter may file one summary of the file elsewhere than
+                # the file's room (PokerStars, #888): a room's first day is
+                # checked tournament by tournament.
+                room_of_summary = getattr(obj, "room_of_summary", None)
                 for j, summaryText in enumerate(summaryTexts, start=1):
                     log.debug(f"Processing summary {j}/{len(summaryTexts)}, length: {len(summaryText)}")
                     try:
+                        site_name = fpdbfile.site.name
+                        if callable(room_of_summary):
+                            site_name = room_of_summary(self.config, site_name, summaryText, fpdbfile.path)
                         conv = obj(
                             db=self.database,
                             config=self.config,
-                            siteName=fpdbfile.site.name,
+                            siteName=site_name,
                             summaryText=summaryText,
                             in_path=fpdbfile.path,
                             header=summaryTexts[0],

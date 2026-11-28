@@ -27,6 +27,7 @@ from typing import Any
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.UnibetSummary import power_spin_multiplier
 
 # Unibet HH Format
 log = get_logger("unibet_parser")
@@ -196,15 +197,19 @@ class Unibet(HandHistoryConverter):
         r'Table\s"(?P<TABLE>[^"]+)"\s(?P<MAX>[0-9]+)-max',
         re.MULTILINE,
     )
-    # 2026 tournament header, e.g.:
+    # 2026 tournament header, e.g. a Power Spin:
     #   Unibet Hand #1558006464, Tournament #85614762, €0.93 + €0.07 - 25.00/50.00
     #   - No Limit Hold'Em - Total prize €4 - UTC 21:59:56 2026/06/05
+    # Regular MTTs (e.g. SPRINT, a KO format) carry no prize line:
+    #   Unibet Hand #1758650782, Tournament #99042656, €0.90 + €0.10 - 10.00/20.00
+    #   - No Limit Hold'Em - UTC 14:09:16 2026/11/09
     re_GameInfoUnibetTour = re.compile(
         r"""
           Unibet\sHand\s\#(?P<HID>[0-9]+),\sTournament\s\#(?P<TOURNO>[0-9]+),\s
           (?P<TCURRENCY>[€$£])(?P<TBUYIN>[.0-9]+)\s\+\s[€$£](?P<TFEE>[.0-9]+)\s-\s
           (?P<SB>[.0-9]+)/(?P<BB>[.0-9]+)\s-\s(?P<GAME>.+?)\s-\s
-          Total\sprize\s[€$£]?(?P<PRIZE>[.0-9]+)\s-\sUTC\s
+          (?:Total\sprize\s[€$£]?(?P<PRIZE>[.0-9]+)\s-\s)?
+          UTC\s
           (?P<DATETIME>[0-9]+:[0-9]+:[0-9]+\s[0-9]{4}/[0-9]{2}/[0-9]{2})""",
         re.MULTILINE | re.VERBOSE,
     )
@@ -214,7 +219,7 @@ class Unibet(HandHistoryConverter):
         r"|Unibet\sHand\s\#\d+(\s-\s|,\sTournament\s\#)",
     )
     # The 2026 client appends a per-session token to the hero's name, e.g.
-    # "kokosat[Unibet_28204e083c0fb55a]". Strip it so the hero name is stable
+    # "kokosat[Unibet_0123456789abcdef]". Strip it so the hero name is stable
     # and matches the configured screen name. re_HeroName captures the hero's
     # name from that token (the token also identifies who the hero is).
     re_HeroToken = re.compile(r"\[Unibet_[^\]]+\]")
@@ -265,6 +270,17 @@ class Unibet(HandHistoryConverter):
     )
     re_PostStraddle = re.compile(
         r"{PLYR}:?\sposts\sstraddle\s{CUR}(?P<STRADDLE>[,.0-9]+)".format(**substitutions),
+        re.MULTILINE,
+    )
+    # A player who joins, or comes back after missing blinds, posts a big blind
+    # out of position. It is live: they check preflop when nobody raises (#866).
+    re_PostNewPlayer = re.compile(
+        r"{PLYR}:?\sposts\snew\splayer['’]s\sblind\s{CUR}(?P<BB>[,.0-9]+)".format(**substitutions),
+        re.MULTILINE,
+    )
+    # The small blind they missed is posted alongside it, dead (#866).
+    re_PostMissedSB = re.compile(
+        r"{PLYR}:?\sposts\smissed\ssmall\sblind\s{CUR}(?P<SB>[,.0-9]+)".format(**substitutions),
         re.MULTILINE,
     )
     re_Action = re.compile(
@@ -372,6 +388,14 @@ class Unibet(HandHistoryConverter):
         ),
         re.MULTILINE | re.VERBOSE,
     )
+    # 2026 KO tournaments (e.g. SPRINT) state the bounty taken in the hand body:
+    #   "jejesat wins bounty, €0.23"
+    # Unlike the legacy "wins the €0.27 bounty for eliminating X" shape, no
+    # eliminated player is named, and the amount is real money, not chips.
+    re_Bounty2026 = re.compile(
+        rf"^{substitutions['PLYR']}\swins\s(?:the\s)?bounty,\s(€|\$|£)?(?P<AMT>[,\.0-9]+)\s*$",
+        re.MULTILINE,
+    )
     re_Rake = re.compile(
         r"""
                         Total\spot\s{CUR}(?P<POT>[,\.0-9]+)(.+?)?\s\|\sRake\s{CUR}(?P<RAKE>[,\.0-9]+)""".format(
@@ -478,6 +502,15 @@ class Unibet(HandHistoryConverter):
 
     _CURRENCY_SYMBOLS = {"€": "EUR", "$": "USD", "£": "GBP"}
 
+    @staticmethod
+    def _is_banzai(game: str) -> bool:
+        """Banzai is a short-stack cash game: a buy-in capped at ten big blinds.
+
+        Filed as a "shallow" buy-in, as WPN's Short tables are, so its all-in or
+        fold play stays out of the statistics of ordinary deep-stacked cash.
+        """
+        return game.strip().endswith("Banzai")
+
     def _determineGameTypeUnibet(self, m, handText):
         """Build the gametype dict for the 2026 'Unibet Hand #' cash format.
 
@@ -490,6 +523,8 @@ class Unibet(HandHistoryConverter):
         info["limitType"], info["category"] = self._unibetLimitCategory(mg["GAME"])
         info["sb"] = mg["SB"]
         info["bb"] = mg["BB"]
+        if self._is_banzai(mg["GAME"]):
+            info["buyinType"] = "shallow"
 
         for sym, iso in self._CURRENCY_SYMBOLS.items():
             if sym in handText:
@@ -546,6 +581,7 @@ class Unibet(HandHistoryConverter):
                 info["category"] = "holdem"
                 info["type"] = "ring"
                 info["split"] = False
+                info["buyinType"] = "shallow"
             elif mg["GAME"] == "Pot Limit Omaha":
                 info["base"] = "hold"
                 info["category"] = "omahahi"
@@ -691,6 +727,16 @@ class Unibet(HandHistoryConverter):
             if key == "MAX" and info[key] is not None:
                 hand.maxseats = int(info[key])
                 hand.gametype["maxSeats"] = hand.maxseats
+        if info.get("TBUYIN") is not None and info.get("PRIZE") is not None:
+            # A hand states its table size and the prize pool, not the entries;
+            # a Power Spin always seats three, all of them registered.
+            multiplier = power_spin_multiplier(
+                hand.maxseats, hand.buyin, hand.fee, int(round(100 * Decimal(info["PRIZE"])))
+            )
+            if multiplier is not None:
+                hand.isSng = True
+                hand.isLottery = True
+                hand.tourneyMultiplier = multiplier
         log.info(f"read Hand Info: {hand}")
         if self.re_Cancelled.search(hand.handText):
             msg = f"Hand '{hand.handid}' was cancelled."
@@ -859,6 +905,24 @@ class Unibet(HandHistoryConverter):
             log.info(
                 f"readBlinds: '{a.group('PNAME')}' for '{self.clearMoneyString(a.group('SBBB'))}'",
             )
+        for a in self.re_PostMissedSB.finditer(hand.handText):
+            hand.addBlind(
+                a.group("PNAME"),
+                "secondsb",
+                self.clearMoneyString(a.group("SB")),
+            )
+            log.info(
+                f"readBlinds: '{a.group('PNAME')}' missed small blind '{self.clearMoneyString(a.group('SB'))}'",
+            )
+        for a in self.re_PostNewPlayer.finditer(hand.handText):
+            hand.addBlind(
+                a.group("PNAME"),
+                "big blind",
+                self.clearMoneyString(a.group("BB")),
+            )
+            log.info(
+                f"readBlinds: '{a.group('PNAME')}' new player's blind '{self.clearMoneyString(a.group('BB'))}'",
+            )
 
         for a in self.re_PostStraddle.finditer(hand.handText):
             hand.addBlind(
@@ -981,7 +1045,23 @@ class Unibet(HandHistoryConverter):
             log.info(f"read Showdown Actions('{cards}','{shows.group('PNAME')}')")
 
     def readTourneyResults(self, hand) -> None:
-        """Reads knockout bounties and add them to the koCounts dict."""
+        """Reads knockout bounties: a KO count in koCounts, the money in koWinnings.
+
+        koCounts feeds TourneysPlayers.koCount (a count), while the amount won
+        goes to koWinnings, which the profit queries read first
+        (COALESCE(koWinnings, koCount * koBounty)) -- storing the cents in
+        koCounts would turn €0.23 into 23 knockouts and lose the money.
+        """
+        found = False
+        for m in self.re_Bounty2026.finditer(hand.handText):
+            player = m.group("PNAME")
+            hand.koCounts[player] = hand.koCounts.get(player, 0) + 1
+            hand.koWinnings[player] = hand.koWinnings.get(player, 0) + int(round(100 * Decimal(m.group("AMT"))))
+            found = True
+        if found:
+            # Called after readHandInfo, so this overrides its isKO = False:
+            # a hand that pays a bounty is a KO tournament hand.
+            hand.isKO = True
 
     def readCollectPot(self, hand) -> None:
         for m in self.re_CollectPot.finditer(hand.handText):
@@ -1002,8 +1082,34 @@ class Unibet(HandHistoryConverter):
         pass
 
     @staticmethod
-    def getTableTitleRe(type, table_name=None, tournament=None, table_number=None) -> None:
-        pass
+    def getTableTitleRe(_game_type, table_name=None, tournament=None, table_number=None):
+        """Search string for the 2026 client's table windows.
+
+        A table window is titled e.g. "Omaha - PL5 (99465067)" for cash or
+        "0,25€ Power Spin Flash - 10/20 - Prize pool 5€ (99007080)" for a
+        tournament: the id in parentheses is the one that names the automatic
+        export file ("H20261107 T99465067 ...txt"), i.e. the cash
+        ``table_name``, or the tournament number. The lobby
+        ("Unibet Poker v3.58.0") carries no id and never matches.
+        """
+        if _game_type == "tour":
+            table_id = tournament if tournament is not None else table_number
+        else:
+            table_id = table_name
+        if table_id is None:
+            return None
+        return rf"\({re.escape(str(table_id))}\)"
+
+    @staticmethod
+    def getTableNoRe(tournament) -> str:
+        # A 2026 tournament window's title carries an id in parentheses
+        # ("0,25€ Power Spin Flash - 10/20 - Prize pool 5€ (99007080)"), the
+        # tournament number rather than the hand's Table "..." id. Capture any
+        # id: seed_title_table_no() uses this to baseline the attach, and a
+        # later id is a real table switch. Whether the title's tournament id
+        # counts as a table *change* is decided in Table_Window's comparison,
+        # not here. Cash windows never use this pattern.
+        return r"\((\d+)\)"
 
     def readSTP(self, hand) -> None:
         """Read Splash the Pot - not implemented for Unibet."""

@@ -78,7 +78,17 @@ def importName(module_name: str, name: str) -> Any:
 class Hud:
     """A class to manage the HUD overlays."""
 
-    def __init__(self, parent: Any, table: Any, max_players: int, poker_game: str, game_type: str, config: Any, context: HudContext | None = None) -> None:  # noqa: PLR0913, PLR0915
+    def __init__(  # noqa: PLR0913, PLR0915
+        self,
+        parent: Any,
+        table: Any,
+        max_players: int,
+        poker_game: str,
+        game_type: str,
+        config: Any,
+        context: HudContext | None = None,
+        hud_params: dict[str, Any] | None = None,
+    ) -> None:  # noqa: PLR0913, PLR0915
         """Initialize the HUD.
 
         This method is intended to be called from the stdin thread,
@@ -110,7 +120,7 @@ class Hud:
             max_seats=max_players,
         )
         self.hud_params = dict.copy(
-            parent.hud_params,
+            hud_params if hud_params is not None else parent.hud_params,
         )  # we must dict.copy a fresh hud_params dict
         # because each aux hud can control local hud param
         # settings.  Simply assigning the dictionary does not
@@ -160,6 +170,14 @@ class Hud:
                 self.supported_games_parameters = dict(self.supported_games_parameters)
                 self.supported_games_parameters["game_stat_set"] = override_stat_set
                 log.info("Applying table-local HUD profile %s to %s", override_name, self.table.key)
+        # The profile content this HUD puts on the felt, for the #741 change
+        # detection in HUD_main: the file may be reloaded behind the tables'
+        # back, so what they display has to be remembered where it is applied.
+        applied_stat_set = (self.supported_games_parameters or {}).get("game_stat_set")
+        applied_name = getattr(applied_stat_set, "name", None)
+        self.applied_stat_set_signature: tuple[str, str | None] | None = (
+            (applied_name, config.stat_set_signature(applied_name)) if applied_name is not None else None
+        )
         self.layout_set = config.get_layout(self.table.site, self.game_type)
 
         # Just throw error and die if any serious config issues are discovered
@@ -280,6 +298,48 @@ class Hud:
                 log.exception("Error closing the legacy HUD database connection")
             self.db_hud_connection = None
 
+    def reset_layout_geometry(self) -> None:
+        """Rebuild the live layout from the shared layout set and re-freeze the reference.
+
+        Called when the HUD profile changes. The live ``layout`` may hold
+        positions dragged under the previous profile and dimensions already
+        scaled to the table, and ``resize_windows()`` would keep treating those
+        as the reference, so the new profile would inherit them. Drags survive
+        the reset because they are persisted in the positions store and
+        re-applied by the renderer on create().
+
+        The layout set is re-read from the config first: a reload there (HUD
+        Preferences runs in the fpdb process, this is the HUD subprocess) must
+        reach the open tables, and ``save_layout`` has to write into the live
+        DOM, not a stale one.
+        """
+        config = getattr(self, "config", None)
+        get_layout = getattr(config, "get_layout", None)
+        if callable(get_layout):
+            try:
+                fresh = get_layout(self.table.site, self.game_type)
+            except Exception:  # intentional broad catch: a config hiccup must not kill the rebuild
+                log.exception("Could not re-read the layout set for %s; keeping the current one", self.table.site)
+                fresh = None
+            if fresh is not None:
+                self.layout_set = fresh
+        shared = getattr(getattr(self, "layout_set", None), "layout", {}).get(self.max)
+        if shared is not None:
+            self.layout = copy.deepcopy(shared)
+        else:
+            log.warning(
+                "No layout for %d-max on layout set %r; keeping the current geometry",
+                self.max,
+                getattr(getattr(self, "layout_set", None), "name", "?"),
+            )
+            return
+        # Freeze the reference from the pristine layout, so a later resize
+        # scales from the XML geometry and not from already-scaled values.
+        self.ref_layout_width = self.layout.width or 792
+        self.ref_layout_height = self.layout.height or 546
+        self.ref_layout_locations = copy.deepcopy(self.layout.location)
+        self.ref_layout_common = self.layout.common
+
     def resize_windows(self) -> None:
         """Resize the windows based on the table size."""
         # resize self.layout object; this will then be picked-up
@@ -362,6 +422,14 @@ class Hud:
 
     def save_layout(self) -> None:
         """Ask each aux to save its layout back to the config object."""
+        # The preferences dialog runs in the fpdb process and may have written
+        # the file since this config was loaded; saving now would write this
+        # stale DOM over those edits (#741). Reload first, then lay out on top,
+        # and skip the write entirely if the file cannot be re-read.
+        changed_on_disk = getattr(self.config, "changed_on_disk", None)
+        if callable(changed_on_disk) and changed_on_disk() and self.config.reload() is False:
+            log.warning("HUD_config.xml changed on disk but could not be reloaded; layout not saved over it")
+            return
         for aux in self.aux_windows:
             try:
                 aux.save_layout(self.layout)
@@ -458,17 +526,6 @@ class Hud:
             # cannot make this old hand look newer than another import.
             self._winamax_live_hand_id = None
             self.live_state.clear()
-        live_session = getattr(self, "_live_context_session", None)
-        if live_session is not None and live_session.adapter.hand_id != str(context_hand_id):
-            # One hand's live context must never leak into the next. A hand the
-            # session is already following is left alone: an import that lands
-            # after its own live events must not wipe the live context. Nor may
-            # a hand it has already left be started again: the live stream runs
-            # ahead of the import (actions are published before the hand is even
-            # built), so a notification for a finished hand arriving while the
-            # next one is being played would show a pot nobody is in.
-            if not live_session.adapter.has_left(str(context_hand_id)):
-                live_session.start_hand(str(context_hand_id))
         if not keep_live_round:
             try:
                 from fpdb_3_legacy import hud_situation
@@ -525,56 +582,6 @@ class Hud:
             except Exception:  # one broken overlay must not stop the others
                 log.exception("Could not redraw dynamic HUD panels after a live update")
 
-    def live_context_session(self) -> Any:
-        """This table's action-by-action live context session (#336).
-
-        Created on first use, so a table with no live source never has one and
-        every existing path is unchanged. The session publishes through
-        :meth:`set_live_state`, so the resolver and the redraw are the ones the
-        classic path already uses.
-        """
-        session = getattr(self, "_live_context_session", None)
-        if session is None:
-            from fpdb_3_legacy import hud_live_context
-
-            session = hud_live_context.LiveContextSession(self)
-            self._live_context_session = session
-        return session
-
-    def accept_live_action(self, action: Any, *, hand_id: str = "") -> Any:
-        """Feed one action from a live source into the dynamic panels.
-
-        The session's adapter owns the hand boundary: an action naming a newer
-        hand starts the next hand, and a late delivery from the previous one is
-        dropped, so live state never moves backwards on a replayed sweep. A
-        caller that knows the hand but carries an action that does not names it
-        with ``hand_id``, which is stamped onto the action here. Returns the
-        trace of the update, or ``None`` when the action was a duplicate, out of
-        order, or a stale delivery from the previous hand.
-        """
-        from dataclasses import replace
-
-        session = self.live_context_session()
-        if hand_id and not getattr(action, "hand_id", ""):
-            action = replace(action, hand_id=str(hand_id))
-        trace = session.update(action)
-        if trace is not None:
-            self.refresh_dynamic_panels()
-        return trace
-
-    def accept_live_context(self, context: Any) -> None:
-        """Publish an already-folded :class:`LiveContext` to the panels (#336)."""
-        from fpdb_3_legacy import hud_live_context
-
-        self.set_live_state(**hud_live_context.context_to_live_state(context))
-        self.refresh_dynamic_panels()
-
-    def end_live_context(self) -> None:
-        """The table closed or the stream stopped: clear what it published."""
-        session = getattr(self, "_live_context_session", None)
-        if session is not None:
-            session.close()
-
     def get_cards(self, hand: int | str) -> dict[str, Any]:
         """Get the cards for a given hand."""
         if self.db_hud_connection is None:
@@ -589,3 +596,36 @@ class Hud:
         except Exception:  # intentional broad catch: HUD card lookup spans DB backends.
             log.exception("Error getting cards for hand %d", hand)
             return {}
+
+
+def rebuild_with_stat_set(hud: Hud, stat_set: Any) -> None:
+    """Swap a HUD onto another profile, the way the table menu does.
+
+    Single entry point for both profile-change paths -- the config poll in
+    HUD_main and the table's own menu -- so both rebuild the geometry the same
+    way. The scope is recomputed with the profile because saved positions are
+    filed under it, and the live layout is reset from the shared layout set
+    first: a table that changes profile has to read the new profile's own
+    defaults, not keep the previous one's dragged or already-scaled positions
+    (which ``resize_windows`` would then keep treating as the reference).
+    """
+    hud.supported_games_parameters = dict(hud.supported_games_parameters or {})
+    hud.supported_games_parameters["game_stat_set"] = stat_set
+    hud.position_scope = HudPositionScope.from_hud(hud)
+    reset = getattr(hud, "reset_layout_geometry", None)
+    if callable(reset):
+        reset()
+    for aux in list(getattr(hud, "aux_windows", [])):
+        if not hasattr(aux, "refresh_stats_layout"):
+            continue  # Mucked and friends carry no stat-set layout
+        aux.game_params = stat_set
+        aux.destroy()
+        aux.refresh_stats_layout()
+        aux.create()
+        if getattr(hud, "stat_dict", None):
+            aux.update_gui(None)
+    log.info(
+        "Table %s rebuilt with HUD profile %s",
+        getattr(hud, "table_name", "?"),
+        getattr(stat_set, "name", stat_set),
+    )

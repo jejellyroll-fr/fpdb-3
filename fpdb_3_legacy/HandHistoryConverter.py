@@ -26,15 +26,16 @@ import sys
 import time
 import xml.parsers.expat
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
-import defusedxml.minidom
+import defusedxml.ElementTree
 import pytz
 from defusedxml.common import DefusedXmlException
 from pytz import timezone
 
-from fpdb_3_legacy import Hand
+from fpdb_3_legacy import Hand, parser_contract
 from fpdb_3_legacy.Exceptions import (
     FpdbHandPartial,
     FpdbHandSkipped,
@@ -55,11 +56,7 @@ HHC_SITE_ID_ERRORS = (AttributeError, KeyError, TypeError, ValueError)
 # A hand history is whatever the poker room wrote, so the XML ones are the
 # least trusted input fpdb reads. DefusedXmlException covers the files
 # defusedxml refuses outright; it is a ValueError, not an ExpatError.
-HHC_XML_PARSE_ERRORS = (OSError, TypeError, xml.parsers.expat.ExpatError, DefusedXmlException)
-
-# Position of the all-in flag in a blind action, as built by Hand.addBlind():
-# (player, blindtype, amount, stack_is_now_empty).
-BLIND_ALL_IN_INDEX = 3
+HHC_XML_PARSE_ERRORS = (OSError, TypeError, xml.parsers.expat.ExpatError, defusedxml.ElementTree.ParseError, DefusedXmlException)
 
 SQLITE_MAGIC = b"SQLite format 3\x00"
 # The Microgaming text export separates its hands with this line, so rebuilding
@@ -165,6 +162,8 @@ in_path   (default '-' = sys.stdin)
         self.numErrors = 0
         self.numPartial = 0
         self.parsing_issues: list[str] = []
+        self.failed_hand_callback: Callable[..., None] | None = None
+        self.cooperative_checkpoint: Callable[[], None] | None = None
         self.isCarraige = False
         self.autoPop = False
 
@@ -221,9 +220,9 @@ HandHistoryConverter: '{sitename}'
         if not handsList or self.isSummary(handsList[0]) is False:
             self.parsedObjectType = "HH"
             last_error_info = None
-            for handText in handsList:
+            for hand_index, hand_text in enumerate(handsList, start=1):
                 try:
-                    self.processedHands.append(self.processHand(handText))
+                    self.processedHands.append(self.processHand(hand_text))
                     lastParsed = "stored"
                 except FpdbHandPartial as e:
                     self.numPartial += 1
@@ -232,9 +231,10 @@ HandHistoryConverter: '{sitename}'
                         self.in_path,
                         "partial",
                         str(e),
-                        handText,
+                        hand_text,
                     )
-                    self.parsing_issues.append(f"[PARTIAL] Hand starting with '{handText[:30]}...': {e}")
+                    self._capture_failed_hand(hand_index, hand_text, "partial", str(e), e)
+                    self.parsing_issues.append(f"[PARTIAL] Hand starting with '{hand_text[:30]}...': {e}")
                     log.info(f"partial {e}")
                 except FpdbHandSkipped:
                     self.numSkipped += 1
@@ -246,10 +246,18 @@ HandHistoryConverter: '{sitename}'
                         self.in_path,
                         "error",
                         str(e),
-                        handText,
+                        hand_text,
                     )
-                    self.parsing_issues.append(f"[ERROR] Hand starting with '{handText[:30]}...': {e}")
+                    self._capture_failed_hand(hand_index, hand_text, "error", str(e), e)
+                    self.parsing_issues.append(f"[ERROR] Hand starting with '{hand_text[:30]}...': {e}")
                     log.exception(f"FpdbParseError for file '{self.in_path}'")
+
+                # Parsing a whole file happens before the importer's database
+                # transaction. Let background importers yield only after a
+                # complete hand has been parsed, keeping hand order and resume
+                # offsets intact while interactive reads get a chance to run.
+                if self.cooperative_checkpoint is not None:
+                    self.cooperative_checkpoint()
 
             # Improved error handling - only reset file position when truly necessary
             if lastParsed in ("partial", "error") and self.autoPop:
@@ -287,6 +295,29 @@ HandHistoryConverter: '{sitename}'
                 log.warning(
                     f"Error converting summary file '{self.in_path}' (took {endtime - starttime:.3f} seconds)",
                 )
+
+    def _capture_failed_hand(self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception) -> None:
+        """Publish the complete failed hand only when an importer requested capture."""
+        callback = self.failed_hand_callback
+        if callback is None:
+            return
+        shared_header = ""
+        if self.copyGameHeader and self.whole_file:
+            split_hands_re = getattr(self, "re_split_hands", getattr(self, "re_SplitHands", None))
+            if split_hands_re is not None:
+                shared_header = re.split(split_hands_re, self.whole_file, maxsplit=1)[0].strip()
+        hand_identifier = getattr(error, "handid", None)
+        try:
+            callback(
+                hand_index=hand_index,
+                failure_type=failure_type,
+                message=message,
+                raw_text=hand_text,
+                shared_header=shared_header,
+                hand_identifier=str(hand_identifier) if hand_identifier else None,
+            )
+        except Exception:  # noqa: BLE001 - debug capture must never interfere with importing
+            log.exception("Could not capture a failed hand for Parser Debugger replay")
 
     def setAutoPop(self, value) -> None:
         self.autoPop = value
@@ -719,66 +750,32 @@ or None if we fail to get the info """
             raise FpdbParseError
 
     def _warn_if_hand_missing_expected_data(self, hand) -> None:
-        """Log non-fatal completeness warnings for hands that parsed cleanly."""
+        """Log non-fatal completeness warnings for hands that parsed cleanly.
+
+        The rules are the generic parser contract's (:mod:`parser_contract`),
+        shared with the Parser Debugger and the contract test (#903).
+        """
         try:
-            issues = []
-            hand_id = getattr(hand, "handid", "unknown")
-            gametype = getattr(hand, "gametype", {}) or {}
-            base = gametype.get("base")
-            sb = Decimal(str(gametype.get("sb", "0") or "0"))
-            bb = Decimal(str(gametype.get("bb", "0") or "0"))
-            actions = getattr(hand, "actions", {}) or {}
-            action_streets = getattr(hand, "actionStreets", []) or []
-
-            for field in ("handid", "startTime", "tablename"):
-                if not getattr(hand, field, None):
-                    issues.append(f"missing required {field}")
-            if gametype.get("type") == "tour" and not getattr(hand, "tourNo", None):
-                issues.append("missing required tourNo")
-
-            if len(getattr(hand, "players", []) or []) < 2:
-                issues.append("fewer than two players")
-
-            blind_actions = actions.get("BLINDSANTES", [])
-            if base in ("hold", "draw") and (sb > 0 or bb > 0) and not blind_actions:
-                issues.append("no blind/ante actions")
-
-            non_blind_action_count = sum(
-                len(actions.get(street, []))
-                for street in action_streets
-                if street != "BLINDSANTES"
-            )
-            # A blind posted all-in ends the betting there: with the short stack
-            # already covered, nobody has anything left to act on and the board
-            # simply runs out. Such a hand really does hold no betting action, so
-            # flagging it reports a parser failure that did not happen.
-            # addBlind() sets the fourth element of a blind action when the post
-            # leaves the player with an empty stack.
-            blind_all_in = any(len(act) > BLIND_ALL_IN_INDEX and act[BLIND_ALL_IN_INDEX] for act in blind_actions)
-            if base in ("hold", "draw", "stud") and non_blind_action_count == 0 and not blind_all_in:
-                issues.append("no betting actions")
-
-            hand_text = getattr(hand, "handText", "") or ""
-            board = getattr(hand, "board", {}) or {}
-            for marker, street in (
-                ("*** Flop ***", "FLOP"),
-                ("*** Turn ***", "TURN"),
-                ("*** River ***", "RIVER"),
-            ):
-                if marker in hand_text and street in board and not board.get(street):
-                    issues.append(f"{street.lower()} marker present but board cards missing")
-
+            issues = parser_contract.completeness_issues(hand)
             if not issues:
                 return
 
+            hand_id = getattr(hand, "handid", "unknown")
             msg = (
-                f"[WARNING] Parsed {self.sitename} hand {hand_id} without parser errors, "
+                f"Parsed {self.sitename} hand {hand_id} without parser errors, "
                 f"but expected data is missing: {', '.join(issues)}"
             )
-            self.parsing_issues.append(msg)
+            # The import summary sorts issues by their tag; the log line already
+            # carries its level, so it must not repeat it (#869).
+            self.parsing_issues.append(f"[WARNING] {msg}")
             log.warning(msg)
         except Exception as exc:
             log.warning("Unable to validate parsed hand completeness: %s", exc)
+
+    @staticmethod
+    def _is_walk(hand) -> bool:
+        """Tell whether a hand ended on the blinds with a single winner (see :func:`parser_contract.is_walk`)."""
+        return parser_contract.is_walk(hand)
 
     def sanityCheck(self):
         """Check we aren't going to do some stupid things."""
@@ -868,7 +865,7 @@ or None if we fail to get the info """
         if self.filetype == "xml":
             if hasattr(self, "in_path"):  # Ensure that the file path is available
                 try:
-                    doc = defusedxml.minidom.parse(self.in_path)
+                    doc = defusedxml.ElementTree.parse(self.in_path).getroot()
                     self.doc = doc
                     log.debug("XML file successfully parsed.")
                     return True
@@ -1127,7 +1124,7 @@ def getTableTitleRe(config, sitename, *args, **kwargs):
         hhc = getSiteHhc(config, sitename)
     except (KeyError, ImportError, AttributeError):
         # Site enabled without a usable <hhc> converter (e.g. live-capture-only
-        # sites like CoinPoker, or name-mismatched sites). Fall back to searching
+        # sites, or name-mismatched sites). Fall back to searching
         # the window title for the table name instead of aborting HUD creation.
         import re as _re
 
@@ -1141,7 +1138,14 @@ def getTableTitleRe(config, sitename, *args, **kwargs):
         filtered_kwargs = kwargs
     else:
         filtered_kwargs = {k: v for k, v in kwargs.items() if k in sig.parameters}
-    return func(*args, **filtered_kwargs)
+    result = func(*args, **filtered_kwargs)
+    if result is None:
+        # A converter that stubs getTableTitleRe returns None; leaving that
+        # None in Table_Window.search_string crashes window detection later
+        # (e.g. "x in None"). Fall back to the table/tournament id instead.
+        fallback = kwargs.get("table_name") or kwargs.get("tournament") or ""
+        return re.escape(str(fallback))
+    return result
 
 
 def getTableNoRe(config, sitename, *args, **kwargs):
@@ -1150,8 +1154,18 @@ def getTableNoRe(config, sitename, *args, **kwargs):
 
 
 def getSiteHhc(config, sitename):
-    """Returns HHC class for current site."""
-    hhcName = config.hhcs[sitename].converter
+    """Returns HHC class for current site.
+
+    A skin with no <hhc> of its own goes through its network's (#888).
+    """
+    if sitename in config.hhcs:
+        hhc = config.hhcs[sitename]
+    else:
+        resolve = getattr(config, "get_site_hhc", None)
+        hhc = resolve(sitename) if callable(resolve) else None
+        if hhc is None:
+            raise KeyError(sitename)
+    hhcName = hhc.converter
     # Local import to avoid a circular import at module load time.
     from fpdb_3_legacy.IdentifySite import import_fpdb_module
 

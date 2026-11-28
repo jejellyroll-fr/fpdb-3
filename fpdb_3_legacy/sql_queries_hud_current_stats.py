@@ -19,6 +19,8 @@ def hud_current_stats_queries() -> dict[str, str]:
                 sum(hc.street0VPI)                  AS vpip,
                 sum(hc.street0AggrChance)           AS pfr_opp,
                 sum(hc.street0Aggr)                 AS pfr,
+                sum(hc.raiseFirstInChance)          AS rfi_opp_0,
+                sum(hc.raisedFirstIn)               AS rfi_0,
                 sum(hc.street0CalledRaiseChance)    AS CAR_opp_0,
                 sum(hc.street0CalledRaiseDone)      AS CAR_0,
                 sum(hc.street0_3BChance)            AS TB_opp_0,
@@ -258,6 +260,8 @@ def hud_current_stats_queries() -> dict[str, str]:
                 sum(hc.foldToStreet4CBDone)         AS f_cb_4,
                 sum(hc.totalProfit)                 AS net,
                 sum(gt.bigblind * hc.n)             AS bigblind,
+                /* One symbol only when every pooled game type shares it; mixed is ''. */
+                CASE WHEN MIN(gt.currency) = MAX(gt.currency) THEN MAX(gt.currency) ELSE '' END AS currency,
                 sum(hc.street1CheckCallRaiseChance) AS ccr_opp_1,
                 sum(hc.street1CheckCallDone)        AS cc_1,
                 sum(hc.street1CheckRaiseDone)       AS cr_1,

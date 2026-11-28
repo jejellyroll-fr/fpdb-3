@@ -64,6 +64,19 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             self.hands["playersVpi"] = 0
             return
 
+        # A bomb pot has no preflop decision: every player is forced to ante
+        # and the deal goes straight to the flop. Counted as a chance, each one
+        # would read as a hand the player declined to play -- or to raise --
+        # pulling VPIP and PFR down by the share of bomb pots at the table
+        # (#732). calc34BetStreet0 has run by now and, with no preflop action,
+        # left street0AggrChance at its initial True.
+        if getattr(hand, "bombPot", 0):
+            for player_stats in self.handsplayers.values():
+                player_stats["street0VPIChance"] = False
+                player_stats["street0AggrChance"] = False
+            self.hands["playersVpi"] = 0
+            return
+
         preflop_actions = hand.actions.get(hand.actionStreets[1], [])
         log.debug("vpip: Preflop actions: %s", preflop_actions)
         log.debug("vpip: actionStreets: %s", hand.actionStreets)
@@ -569,11 +582,17 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if act in ("bringin", "small blind", "big blind", "secondsb", "both", "button blind"):
                 continue
 
-            # Identify First Raise opportunity/done (matches PT4 flg_p_first_raise)
+            # Raise first in: the first raise, made into a pot nobody has entered.
+            # raisedFirstIn is the "done" half of raiseFirstInChance (set below on
+            # the same unopened pot), so a first raise after limpers -- an
+            # isolation raise -- is not one: counting it inflated every RFI by
+            # about a fifth (#796). PT4's flg_p_first_raise, which also counts
+            # it, is mapped under this narrower FPDB definition.
             if not first_raise_seen:
                 if act in ("bets", "raises", "completes"):
                     log.debug("calcSteals: Player %s made the FIRST RAISE", pname)
-                    player_stats["raisedFirstIn"] = True  # We use this key for First Raise parity
+                    if not pot_opened:
+                        player_stats["raisedFirstIn"] = True
                     first_raise_seen = True
                     # Also set stealDone if it's an RFI from steal position
                     if not pot_opened and posn in steal_positions:

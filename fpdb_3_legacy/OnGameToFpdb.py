@@ -1,7 +1,4 @@
 #!/usr/bin/env python
-from __future__ import annotations
-
-# -*- coding: utf-8 -*-
 #    Copyright 2008-2011, Carl Gherardi
 #
 #    This program is free software; you can redistribute it and/or modify
@@ -18,17 +15,18 @@ from __future__ import annotations
 #    along with this program; if not, write to the Free Software
 #    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 ########################################################################
-from fpdb_3_legacy import L10n
+from __future__ import annotations
 
-_ = L10n.get_translation()
-
-import datetime
 import re
 import sys
 from decimal import Decimal
 from typing import Any
 
+from fpdb_3_legacy import L10n
+from fpdb_3_legacy.en_datetime import parse_en_datetime
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter, log
+
+_ = L10n.get_translation()
 
 # OnGame HH Format
 
@@ -323,7 +321,7 @@ class OnGame(HandHistoryConverter):
                     # print (_("DEBUG:") + " readHandInfo: " + _("DATETIME not matched: '%s'") % info[key])
                 # changeTimezone handles both named zones (CET/CEST/EEST) and
                 # explicit OnGame offsets such as GMT+0100.
-                hand.startTime = datetime.datetime.strptime(
+                hand.startTime = parse_en_datetime(
                     datetimestr, "%Y/%b/%d %H:%M:%S"
                 )  # also timezone at end, e.g. " ET"
                 hand.startTime = HandHistoryConverter.changeTimezone(hand.startTime, tzoffset, "UTC")
@@ -397,17 +395,14 @@ class OnGame(HandHistoryConverter):
                 re.DOTALL,
             )
         elif hand.gametype["base"] in ("draw"):
-            # isolate the first discard/stand pat line
-            discard_split = re.split(r"(?:(.+(?: changed).+))", hand.handText, flags=re.DOTALL)
-            if len(hand.handText) == len(discard_split[0]):
-                # handText was not split, no DRAW street occurred
-                pass
-            else:
-                # DRAW street found, reassemble, with DRAW marker added
-                discard_split[0] += "*** DRAW ***\r\n"
-                hand.handText = ""
-                for i in discard_split:
-                    hand.handText += i
+            # OnGame writes no draw header: the draw starts at the first
+            # "changed N cards" line, so the marker goes right before that line.
+            # The pattern must stay on one line -- under DOTALL ".+ changed .+"
+            # matched the whole hand and the marker landed before the deal (#793).
+            first_discard = re.search(r"^[^\r\n]* changed [^\r\n]*$", hand.handText, re.MULTILINE)
+            if first_discard is not None:
+                start = first_discard.start()
+                hand.handText = hand.handText[:start] + "*** DRAW ***\r\n" + hand.handText[start:]
             m = re.search(
                 r"(?P<PREDEAL>.+(?=Dealing pocket cards)|.+)"
                 r"(Dealing pocket cards(?P<DEAL>.+(?=\*\*\* DRAW \*\*\*)|.+))?"
