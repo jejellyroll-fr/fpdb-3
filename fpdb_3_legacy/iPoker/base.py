@@ -405,6 +405,21 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         """Return the site name used when building tournament summaries."""
         return self.sitename
 
+    def failed_hand_shared_header(self, hand_text: str) -> str:
+        """The session header a failed hand needs to be parsed again on its own.
+
+        The game type, stakes, table and hero are only in the file's
+        ``<session><general>`` block, which the split leaves on the first hand
+        alone. A later hand replayed in the Parser Debugger without it was
+        reported as "could not determine game type" instead of its real failure.
+        """
+        if not self.whole_file or "<session" in hand_text:
+            return ""
+        start = self.whole_file.find("<game ")
+        if start <= 0:
+            return ""
+        return self.whole_file[:start].replace("\r\n", "\n").strip()
+
     def getFileCreationTime(self) -> datetime.datetime:
         """Get the creation time of the current hand history file.
 

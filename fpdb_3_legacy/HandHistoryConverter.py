@@ -301,11 +301,7 @@ HandHistoryConverter: '{sitename}'
         callback = self.failed_hand_callback
         if callback is None:
             return
-        shared_header = ""
-        if self.copyGameHeader and self.whole_file:
-            split_hands_re = getattr(self, "re_split_hands", getattr(self, "re_SplitHands", None))
-            if split_hands_re is not None:
-                shared_header = re.split(split_hands_re, self.whole_file, maxsplit=1)[0].strip()
+        shared_header = self.failed_hand_shared_header(hand_text)
         hand_identifier = getattr(error, "handid", None)
         try:
             callback(
@@ -318,6 +314,20 @@ HandHistoryConverter: '{sitename}'
             )
         except Exception:  # noqa: BLE001 - debug capture must never interfere with importing
             log.exception("Could not capture a failed hand for Parser Debugger replay")
+
+    def failed_hand_shared_header(self, hand_text: str) -> str:  # noqa: ARG002 - used by overrides
+        """The file text a failed hand needs before it to be parsed again on its own.
+
+        Converters that copy a shared game header into every hand
+        (``copyGameHeader``) need that header. Others need nothing, unless
+        they override this (iPoker keeps the game type in the session header).
+        """
+        if not (self.copyGameHeader and self.whole_file):
+            return ""
+        split_hands_re = getattr(self, "re_split_hands", getattr(self, "re_SplitHands", None))
+        if split_hands_re is None:
+            return ""
+        return re.split(split_hands_re, self.whole_file, maxsplit=1)[0].strip()
 
     def setAutoPop(self, value) -> None:
         self.autoPop = value
@@ -372,10 +382,20 @@ HandHistoryConverter: '{sitename}'
         # ie. </game> (split) </session>EOL
         # Remove this dangler if less than 50 characters and warn in the log
         if handlist and len(handlist[-1]) <= 50:
-            self.index -= len(handlist[-1])
+            # Rewind the separator before the dangler too, so the index stops
+            # where the last hand ends. A splitter that consumes a closing tag
+            # (iPoker's </game>, Boss's </HISTORY>) would otherwise leave the
+            # index that many characters past it, and the auto-import rewind of
+            # an unfinished last hand (start()) would resume inside that hand,
+            # cutting "<game gam" off its first line: it was never identified.
+            dangler = handlist.pop()
+            rewound = dangler
+            separators = list(re.finditer(split_hands_re, self.obs))
+            if separators and separators[-1].end() == len(self.obs) - len(dangler):
+                rewound = separators[-1].group(0) + dangler
+            self.index -= len(rewound)
             if self.isCarraige:
-                self.index -= handlist[-1].count("\n")
-            handlist.pop()
+                self.index -= rewound.count("\n")
             log.info("Removing text < 50 characters & resetting index")
         return handlist
 
