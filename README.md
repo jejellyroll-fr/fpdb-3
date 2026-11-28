@@ -13,12 +13,14 @@ A free, open-source poker tracker and HUD. fpdb imports your hand histories from
 database you own, shows a real-time HUD over your tables, and gives you reports, graphs, a hand
 replayer, tournament ICM and study tools afterwards. No account, no upload, no telemetry.
 
-**Version 3.11.0 — released 28 November 2026.** Download it from the
-[3.11.0 release](https://github.com/jejellyroll-fr/fpdb-3/releases/tag/v3.11.0), and see the
-[release notes](docs/RELEASE_NOTES_3.11.0.md) for the new rooms (PokerStars skins, bet365.fr,
-win2day, ChampionPoker, Betclic's new client, Unibet.fr's 2026 client, BetRivers), the redesigned
-HUD editor, the replayer's inspector and decision panel, the PokerTracker 4 database import and
-the new Results Calendar and Tourney Stats.
+**Version 3.11.1 — released 28 November 2026.** Download it from the
+[3.11.1 release](https://github.com/jejellyroll-fr/fpdb-3/releases/tag/v3.11.1). It fixes iPoker
+auto-import (a retried hand is read again from its first line) and the Parser Debugger replay of
+failed iPoker hands: see its [release notes](docs/RELEASE_NOTES_3.11.1.md). The
+[3.11.0 release notes](docs/RELEASE_NOTES_3.11.0.md) cover the new rooms (PokerStars skins,
+bet365.fr, win2day, ChampionPoker, Betclic's new client, Unibet.fr's 2026 client, BetRivers), the
+redesigned HUD editor, the replayer's inspector and decision panel, the PokerTracker 4 database
+import and the new Results Calendar and Tourney Stats.
 
 The original FPDB-3 Python application: hand-history parsers, PySide6 GUI, statistics engine, and the HUD overlay. This repository hosts the standalone, self-contained legacy Python stack. It has been separated from the `fpdb-new` monorepo by removing all Rust and modern FastAPI components to keep it lightweight, fast, and easy to run.
 
