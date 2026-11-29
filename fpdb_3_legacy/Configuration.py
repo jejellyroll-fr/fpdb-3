@@ -274,6 +274,12 @@ else:
     APPDATA_PATH = ""
     CONFIG_PATH = ""
 
+# --data-dir (exported by startup_paths.apply_data_dir) relocates the config
+# folder, and with it the default database and log folders.
+_data_dir_override = os.environ.get("FPDB_DATA_DIR", "").strip()
+if _data_dir_override:
+    CONFIG_PATH = os.path.abspath(os.path.expanduser(_data_dir_override)).replace("\\", "/")
+
 POSIX = os.name == "posix"
 
 PYTHON_VERSION = sys.version[:3]

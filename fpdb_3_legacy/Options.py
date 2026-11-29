@@ -268,6 +268,12 @@ def main(argv=None):
     parser.add_argument("-d", "--databaseName", dest="dbname", help="Specifies a database name")
     parser.add_argument("-c", "--configFile", dest="config", help="Specifies the full path to a configuration file")
     parser.add_argument(
+        "--data-dir",
+        dest="data_dir",
+        metavar="DIR",
+        help="Folder for the config, database and logs (default: the user's fpdb folder); also FPDB_DATA_DIR",
+    )
+    parser.add_argument(
         "-r",
         "--rerunPython",
         action="store_true",
