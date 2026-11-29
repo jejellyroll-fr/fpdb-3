@@ -11,7 +11,7 @@ This module only depends on the standard library so it can be imported first.
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 DATA_DIR_ENV = "FPDB_DATA_DIR"
 
@@ -21,7 +21,7 @@ _DATA_DIR_FLAG = "--data-dir"
 
 def _flag_value(args: Sequence[str], index: int) -> str | None:
     """Return the value of the flag at ``index``, in ``--flag value`` or ``--flag=value`` form."""
-    name, sep, inline = args[index].partition("=")
+    _, sep, inline = args[index].partition("=")
     if sep:
         return inline or None
     if index + 1 < len(args):
@@ -48,6 +48,14 @@ def parse_startup_paths(argv: Sequence[str]) -> tuple[str | None, str | None]:
             if value:
                 data_dir = os.path.abspath(os.path.expanduser(value))
     return config_file, data_dir
+
+
+def config_dir_override(environ: Mapping[str, str]) -> str | None:
+    """Return the absolute folder named by ``FPDB_DATA_DIR``, or None when unset."""
+    value = environ.get(DATA_DIR_ENV, "").strip()
+    if not value:
+        return None
+    return os.path.abspath(os.path.expanduser(value))
 
 
 def apply_data_dir(data_dir: str | None) -> None:

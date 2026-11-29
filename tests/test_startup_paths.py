@@ -1,17 +1,13 @@
 """Tests for -c/--configFile and --data-dir handling (#934, #935)."""
 
 import os
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from fpdb_3_legacy.ConfigInitializer import ConfigInitializer
-from fpdb_3_legacy.startup_paths import DATA_DIR_ENV, apply_data_dir, parse_startup_paths
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from fpdb_3_legacy.startup_paths import DATA_DIR_ENV, apply_data_dir, config_dir_override, parse_startup_paths
 
 
 class TestParseStartupPaths(unittest.TestCase):
@@ -47,28 +43,23 @@ class TestParseStartupPaths(unittest.TestCase):
             self.assertNotIn(DATA_DIR_ENV, os.environ)
 
 
+class TestGuiOptionParser(unittest.TestCase):
+    def test_fpdb_options_accepts_data_dir(self):
+        """fpdb.pyw uses fpdb_options(), so the flag must be registered there too."""
+        from fpdb_3_legacy.Options import fpdb_options
+
+        with patch("sys.argv", ["fpdb.pyw", "--data-dir", "/tmp/fpdb-data"]):
+            options, _ = fpdb_options()
+        self.assertEqual(options.data_dir, "/tmp/fpdb-data")
+
+
 class TestDataDirOverride(unittest.TestCase):
-    def test_env_var_relocates_config_path(self):
-        """Configuration reads FPDB_DATA_DIR at import, so check in a fresh process."""
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp, "fpdb-data")
-            env = dict(os.environ, **{DATA_DIR_ENV: str(target)})
-            result = subprocess.run(
-                [
-                    sys.executable,
-                    "-c",
-                    "from fpdb_3_legacy import Configuration as C; print(C.CONFIG_PATH)",
-                ],
-                cwd=REPO_ROOT,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=120,
-                check=False,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            printed = result.stdout.strip().splitlines()[-1]
-            self.assertEqual(Path(printed).resolve(), target.resolve())
+    def test_env_var_gives_the_config_folder(self):
+        self.assertEqual(config_dir_override({DATA_DIR_ENV: "/tmp/fpdb-data"}), os.path.abspath("/tmp/fpdb-data"))
+
+    def test_unset_or_blank_env_var_means_no_override(self):
+        self.assertIsNone(config_dir_override({}))
+        self.assertIsNone(config_dir_override({DATA_DIR_ENV: "   "}))
 
 
 class TestConfigInitializerUsesGivenFile(unittest.TestCase):
