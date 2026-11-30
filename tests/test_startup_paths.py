@@ -7,7 +7,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fpdb_3_legacy.ConfigInitializer import ConfigInitializer
-from fpdb_3_legacy.startup_paths import DATA_DIR_ENV, apply_data_dir, config_dir_override, parse_startup_paths
+from fpdb_3_legacy.startup_paths import (
+    DATA_DIR_ENV,
+    absolutize_path_args,
+    apply_data_dir,
+    config_dir_override,
+    parse_startup_paths,
+)
 
 
 class TestParseStartupPaths(unittest.TestCase):
@@ -31,6 +37,30 @@ class TestParseStartupPaths(unittest.TestCase):
 
     def test_flag_without_value_is_ignored(self):
         self.assertEqual(parse_startup_paths(["-c"]), (None, None))
+
+    def test_abbreviations_the_option_parser_accepts(self):
+        for flag in ("--data-d", "--data-di"):
+            _, data_dir = parse_startup_paths([f"{flag}=/tmp/fpdb-test"])
+            self.assertEqual(data_dir, os.path.abspath("/tmp/fpdb-test"), flag)
+        for flag in ("--c", "--config"):
+            config, _ = parse_startup_paths([flag, "my.xml"])
+            self.assertEqual(config, os.path.abspath("my.xml"), flag)
+
+    def test_ambiguous_or_unrelated_long_options_are_ignored(self):
+        self.assertEqual(parse_startup_paths(["--data", "x", "--databaseName", "y"]), (None, None))
+
+    def test_attached_short_config_value(self):
+        config, _ = parse_startup_paths(["-cmy.xml"])
+        self.assertEqual(config, os.path.abspath("my.xml"))
+
+    def test_absolutize_path_args_resolves_from_the_given_base(self):
+        """The console launcher changes cwd, so relative paths are anchored first (#935)."""
+        base = os.path.abspath("/tmp/caller")
+        result = absolutize_path_args(["-x", "-c", "my.xml", "--data-dir=data", "-d", "name"], base)
+        self.assertEqual(
+            result,
+            ["-x", "-c", os.path.join(base, "my.xml"), f"--data-dir={os.path.join(base, 'data')}", "-d", "name"],
+        )
 
     def test_apply_data_dir_sets_environment(self):
         with patch.dict(os.environ, {}, clear=False):
@@ -80,8 +110,10 @@ class TestConfigInitializerUsesGivenFile(unittest.TestCase):
             config_file.write_text("<FPDBConfig/>", encoding="utf-8")
             with patch("fpdb_3_legacy.Configuration.Config") as config_cls:
                 ConfigInitializer.initialize(str(config_file))
-            config_cls.assert_called_once_with(file=str(config_file))
-            self.assertEqual(ConfigInitializer._config_file, str(config_file))
+            # get_config() rewrites backslashes, so compare as paths, not strings.
+            config_cls.assert_called_once()
+            self.assertEqual(Path(config_cls.call_args.kwargs["file"]), config_file)
+            self.assertEqual(Path(ConfigInitializer._config_file), config_file)
 
 
 if __name__ == "__main__":
