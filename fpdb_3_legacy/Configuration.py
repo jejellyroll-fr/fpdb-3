@@ -95,6 +95,7 @@ from fpdb_3_legacy.config_sites import Supported_games as Supported_games
 from fpdb_3_legacy.disabled_sites import is_site_disabled
 from fpdb_3_legacy.hud_profiles import HudProfileRule
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.startup_paths import config_dir_override
 
 # config version is used to flag a warning at runtime if the users config is
 #  out of date.
@@ -273,6 +274,15 @@ elif OS_FAMILY == "Linux":
 else:
     APPDATA_PATH = ""
     CONFIG_PATH = ""
+
+# --data-dir (exported by startup_paths.apply_data_dir) relocates the config
+# folder, and with it the default database and log folders. The folder is
+# created here because the early config initialization copies the example
+# file into it before Config() would create it.
+_data_dir_override = config_dir_override(os.environ)
+if _data_dir_override:
+    CONFIG_PATH = _data_dir_override.replace("\\", "/")
+    os.makedirs(CONFIG_PATH, exist_ok=True)
 
 POSIX = os.name == "posix"
 

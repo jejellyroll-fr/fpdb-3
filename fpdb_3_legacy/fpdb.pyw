@@ -28,6 +28,13 @@ if __name__ == "__main__" and dispatch_run_module():
 if __name__ == "__main__" and dispatch_hud_main():
     sys.exit(0)
 
+# -c and --data-dir must be known before Configuration is imported (it reads
+# FPDB_DATA_DIR at import time) and before the early ConfigInitializer call.
+from fpdb_3_legacy.startup_paths import apply_data_dir, parse_startup_paths  # noqa: E402
+
+STARTUP_CONFIG_FILE, _startup_data_dir = parse_startup_paths(sys.argv[1:])
+apply_data_dir(_startup_data_dir)
+
 import atexit
 import codecs
 import contextlib
@@ -102,8 +109,12 @@ from fpdb_3_legacy.ui_instrumentation import TabOpenProfiler, perf_level
 
 np = import_module("numpy")
 
-# Early configuration initialization (fix issue #22)
-ensure_config_initialized()
+# Early configuration initialization (fix issue #22). A -c file that exists is
+# used for the whole run (#934); a missing one falls back to the default file,
+# as Configuration.Config already does.
+ensure_config_initialized(
+    STARTUP_CONFIG_FILE if STARTUP_CONFIG_FILE and os.path.isfile(STARTUP_CONFIG_FILE) else "HUD_config.xml"
+)
 
 # import GuiTourneyImport
 

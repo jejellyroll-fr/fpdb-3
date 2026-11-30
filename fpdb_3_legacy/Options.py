@@ -50,6 +50,15 @@ def fpdb_options() -> tuple:
         default=None,
         help=("Specifies the full path to a configuration file."),
     )
+    # Option to relocate the config, database and log folders. fpdb.pyw applies
+    # it before the configuration module is imported (see startup_paths).
+    parser.add_option(
+        "--data-dir",
+        dest="data_dir",
+        metavar="DIR",
+        default=None,
+        help=("Folder for the config, database and logs (also the FPDB_DATA_DIR variable)."),
+    )
     # Option indicating program was restarted with a different path
     parser.add_option(
         "-r",
@@ -267,6 +276,12 @@ def main(argv=None):
     )
     parser.add_argument("-d", "--databaseName", dest="dbname", help="Specifies a database name")
     parser.add_argument("-c", "--configFile", dest="config", help="Specifies the full path to a configuration file")
+    parser.add_argument(
+        "--data-dir",
+        dest="data_dir",
+        metavar="DIR",
+        help="Folder for the config, database and logs (default: the user's fpdb folder); also FPDB_DATA_DIR",
+    )
     parser.add_argument(
         "-r",
         "--rerunPython",
