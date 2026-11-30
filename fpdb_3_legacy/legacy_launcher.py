@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Console entry point for the legacy FPDB launcher."""
+
+from __future__ import annotations
 
 import runpy
 import sys
