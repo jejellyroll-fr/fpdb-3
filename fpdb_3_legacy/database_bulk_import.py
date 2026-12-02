@@ -97,7 +97,6 @@ class DatabaseBulkImportMixin:
         # From DatabaseCachesMixin, which resolves the session of each hand.
         def appendHandsSessionIds(self) -> None: ...
 
-
     def prepareBulkImport(self) -> int | None:
         """Drop some indexes/foreign keys to prepare for bulk import.
         Currently keeping the standalone indexes as needed to import quickly.
@@ -523,14 +522,14 @@ class DatabaseBulkImportMixin:
         log.debug(f"Initialized hpbulk with current size: {len(hpbulk)}")
 
         for p, pvalue in pdata.items():
-            log.debug(f"Processing player: {p}")
+            log.debug("Processing player: %s", p)
             try:
                 bulk_data = [pvalue[key] for key in HANDS_PLAYERS_KEYS]
                 bulk_data.append(pids[p])
                 bulk_data.append(hid)
                 bulk_data.reverse()
                 hpbulk.append(bulk_data)
-                log.debug(f"Appended data for player {p}: {bulk_data}")
+                log.debug("Appended data for player %s: %s", p, bulk_data)
             except KeyError as e:
                 log.exception(f"Key error when processing player {p}. Missing key: {e}")
                 raise

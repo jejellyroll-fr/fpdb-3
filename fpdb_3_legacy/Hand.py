@@ -376,7 +376,12 @@ class Hand:
         if open is None:
             open = []
         log.debug(
-            f"Hand.addHoleCards open+closed: {open + closed}, player: {player}, shown: {shown}, mucked: {mucked}, dealt: {dealt}",
+            "Hand.addHoleCards open+closed: %s, player: %s, shown: %s, mucked: %s, dealt: %s",
+            open + closed,
+            player,
+            shown,
+            mucked,
+            dealt,
         )
         self.checkPlayerExists(player, "addHoleCards")
 
@@ -1132,7 +1137,7 @@ class Hand:
                 "addPlayer: " + ("Can't have 2 players in the same seat!") + f": '{self.handid}'",
             )
 
-        log.debug(f"add Player: {seat} {name} ({chips})")
+        log.debug("add Player: %s %s (%s)", seat, name, chips)
         if chips is not None:
             chips = chips.replace(",", "")  # some sites have commas
             self.players.append([seat, name, chips, position, bounty])
@@ -1182,7 +1187,7 @@ class Hand:
         self.player_exists_cache.add(player)
 
     def setCommunityCards(self, street, cards) -> None:
-        log.debug(f"setCommunityCards {street} {cards}")
+        log.debug("setCommunityCards %s %s", street, cards)
         self.board[street] = [self.card(c) for c in cards]
 
     def card(self, c):
@@ -1251,7 +1256,7 @@ class Hand:
         # Player in the big blind posts
         #   - this is a call of 1 sb and a raise to 1 bb
         #
-        log.debug(f"addBlind: {player} posts {blindtype}, {amount}")
+        log.debug("addBlind: %s posts %s, %s", player, blindtype, amount)
         if player is not None:
             self.checkPlayerExists(player, "addBlind")
             amount = amount.replace(",", "")  # some sites have commas
@@ -1292,7 +1297,7 @@ class Hand:
     def addCall(self, street, player=None, amount=None) -> None:
         if amount is not None:
             amount = amount.replace(",", "")  # some sites have commas
-        log.debug(f"{street} {player} calls {amount}")
+        log.debug("%s %s calls %s", street, player, amount)
         # Potentially calculate the amount of the call if not supplied
         # corner cases include if player would be all in
         if amount is not None:
@@ -1371,7 +1376,7 @@ class Hand:
         self._addRaise(street, player, C, Rb, Rt)
 
     def _addRaise(self, street, player, C, Rb, Rt, action="raises") -> None:
-        log.debug(f"{street} {player} raise {Rt}")
+        log.debug("%s %s raise %s", street, player, Rt)
         self.bets[street][player].append(C + Rb)
         self.stacks[player] -= C + Rb
         act = (player, action, Rb, Rt, C, self.stacks[player] == 0)
@@ -1407,7 +1412,7 @@ class Hand:
         self.totalcollected += amount
 
     def addBet(self, street, player, amount) -> None:
-        log.debug(f"{street} {player} bets {amount}")
+        log.debug("%s %s bets %s", street, player, amount)
         amount = amount.replace(",", "")  # some sites have commas
         amount = Decimal(amount)
         self.checkPlayerExists(player, "addBet")
@@ -1427,7 +1432,7 @@ class Hand:
             self.addHoleCards(street, player, open=[], closed=cards)
 
     def addFold(self, street, player) -> None:
-        log.debug(f"{street} {player} folds")
+        log.debug("%s %s folds", street, player)
         self.checkPlayerExists(player, "addFold")
         if player in self.folded:
             return
@@ -1436,7 +1441,7 @@ class Hand:
         self.actions[street].append((player, "folds"))
 
     def addCheck(self, street, player) -> None:
-        log.debug(f"{street} {player} checks")
+        log.debug("%s %s checks", street, player)
         self.checkPlayerExists(player, "addCheck")
         self.actions[street].append((player, "checks"))
 
@@ -1460,7 +1465,7 @@ class Hand:
         self.actions[street].append(act)
 
     def addCollectPot(self, player, pot) -> None:
-        log.debug(f"{player} collected {pot}")
+        log.debug("%s collected %s", player, pot)
         self.checkPlayerExists(player, "addCollectPot")
         self.collected.append([player, pot])
         amount = Decimal(pot)
@@ -1471,7 +1476,7 @@ class Hand:
 
         # update collected pot
         self.totalcollected += amount
-        log.debug(f"Updated totalcollected: {self.totalcollected}")
+        log.debug("Updated totalcollected: %s", self.totalcollected)
 
     def addCashOutPot(self, player, pot) -> None:
         """Records a cash out event for a player in the current hand.
@@ -2199,7 +2204,7 @@ class HoldemOmahaHand(Hand):
             hhc.readOther(self)
             self.pot.handid = self.handid  # This is only required so Pot can throw it in totalPot
             self.totalPot()  # Finalize it (total the pot)
-            log.debug(f"self.totalpot {self.totalpot}")
+            log.debug("self.totalpot %s", self.totalpot)
             log.debug(f" type self.totalpot {type(self.totalpot)}")
             if self.gametype["type"] == "ring":
                 log.debug("Ring case")
@@ -2362,7 +2367,7 @@ class HoldemOmahaHand(Hand):
         hole_street = self.holeStreets[0] if self.holeStreets else "PREFLOP"
         # First non-blind street with actions (the decision street in AoF).
         initial_street = "FLOP"
-        for s in (getattr(self, "actionStreets", []) or []):
+        for s in getattr(self, "actionStreets", []) or []:
             if s != "BLINDSANTES" and self.actions.get(s):
                 initial_street = s
                 break
@@ -2458,8 +2463,7 @@ class HoldemOmahaHand(Hand):
             cards_str = f" [{' '.join(cards)}]" if cards else ""
             if name in self.collectees and name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed{cards_str} "
-                    f"and won ({self.sym}{self.collectees[name]})\n",
+                    f"Seat {seatnum}: {name} showed{cards_str} and won ({self.sym}{self.collectees[name]})\n",
                 )
             elif name in self.collectees:
                 fh.write(
@@ -2469,8 +2473,7 @@ class HoldemOmahaHand(Hand):
                 fh.write(f"Seat {seatnum}: {name} folded\n")
             elif name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed{cards_str} "
-                    f"and lost with...\n",
+                    f"Seat {seatnum}: {name} showed{cards_str} and lost with...\n",
                 )
             elif name in self.mucked:
                 fh.write(

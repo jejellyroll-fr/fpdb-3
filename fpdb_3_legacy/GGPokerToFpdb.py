@@ -910,7 +910,11 @@ class GGPoker(HandHistoryConverter):
         """
         hand.streets["FLOP"] = ""
         # Extract the PREFLOP section text for actions
-        m = re.search(r"\*\*\* PREFLOP \*\*\*(.+?)(?=\*\*\* TURN|\*\*\* SHOWDOWN|Hero: shows|\w+: shows)", hand.handText, re.DOTALL)
+        m = re.search(
+            r"\*\*\* PREFLOP \*\*\*(.+?)(?=\*\*\* TURN|\*\*\* SHOWDOWN|Hero: shows|\w+: shows)",
+            hand.handText,
+            re.DOTALL,
+        )
         if m:
             hand.streets["FLOP"] = m.group(1).strip()
         # Board from SUMMARY line
@@ -1122,7 +1126,7 @@ class GGPoker(HandHistoryConverter):
         action_count = 0
         for action in m:
             action_count += 1
-            log.debug(f"readAction: found action {action_count}: {action.groupdict()}")
+            log.debug("readAction: found action %s: %s", action_count, action.groupdict())
         log.debug(f"readAction: total actions found for {street}: {action_count}")
         log.debug(f"readAction: hand.actions[{street}] before processing: {len(hand.actions.get(street, []))} actions")
         # Reset iterator for actual processing
@@ -1134,7 +1138,7 @@ class GGPoker(HandHistoryConverter):
             action_type = action.group("ATYPE").strip()
             processed_count += 1
 
-            log.debug(f"readAction: processing action {processed_count}: {player_name} {action_type} {amount}")
+            log.debug("readAction: processing action %s: %s %s %s", processed_count, player_name, action_type, amount)
 
             if action_type == "raises":
                 # Only some sites provide the target amount for raises
@@ -1273,7 +1277,11 @@ class GGPoker(HandHistoryConverter):
                 collect_match = self.re_collect_pot.search(line)
                 if collect_match:
                     player = collect_match.group("PNAME")
-                    win_matches = re.finditer(r"(?:won|collected)\s+\(?{CUR}(?P<POT>[,.\d]+)\)?".format(**self.substitutions), line, re.IGNORECASE)
+                    win_matches = re.finditer(
+                        r"(?:won|collected)\s+\(?{CUR}(?P<POT>[,.\d]+)\)?".format(**self.substitutions),
+                        line,
+                        re.IGNORECASE,
+                    )
                     for wm in win_matches:
                         pot = self.clearMoneyString(wm.group("POT"))
                         hand.addCollectPot(player=player, pot=pot)
