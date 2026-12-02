@@ -93,7 +93,7 @@ def test_a_file_read_to_its_end_after_its_last_write_is_not_read_again(tmp_path)
 
     _two_cycles(importer)
 
-    assert importer.offsets_seen == []
+    assert not importer.offsets_seen
     assert importer.updatedsize[str(path)] == path.stat().st_size
 
 
