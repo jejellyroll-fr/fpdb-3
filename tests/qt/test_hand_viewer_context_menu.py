@@ -52,7 +52,7 @@ class _FakeFilters(QWidget):
 
 
 @pytest.fixture
-def cash_viewer():
+def cash_viewer(monkeypatch):
     _app()
     from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
 
@@ -63,14 +63,14 @@ def cash_viewer():
     widget.filters = MagicMock()
     widget.filters.getCards.return_value = {}
     widget.importhand = lambda hand_id: MagicMock(name=f"hand {hand_id}")
-    widget.addHandRow = lambda hand_id, _hand: _add_hand_row(widget, hand_id)
+    monkeypatch.setattr(widget, "addHandRow", lambda hand_id, _hand: _add_hand_row(widget, hand_id))
     widget.reload_hands([HAND_ID])
     yield widget
     widget.deleteLater()
 
 
 @pytest.fixture
-def tourney_viewer():
+def tourney_viewer(monkeypatch):
     _app()
     from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 
@@ -80,7 +80,7 @@ def tourney_viewer():
     ):
         widget = TourHandViewer(MagicMock(), MagicMock(), None)
     widget.importhand = lambda hand_id: MagicMock(name=f"hand {hand_id}")
-    widget.addHandRow = lambda hand_id, _hand: _add_hand_row(widget, hand_id)
+    monkeypatch.setattr(widget, "addHandRow", lambda hand_id, _hand: _add_hand_row(widget, hand_id))
     widget.reload_hands([HAND_ID])
     yield widget
     widget.deleteLater()
