@@ -1448,15 +1448,22 @@ class Importer:
     def _consumed_on_first_sight(self, tracked_file: Any, modified_at: float) -> bool:
         """Whether a file auto-import sees for the first time is already in the database (#939).
 
-        It is when its Files row says it was read to its end after its last write. A
-        file never imported, or written since, is read from the start instead: before
-        #939 any file older than a minute counted as consumed, so a table closed before
-        auto-import started was never imported. The age rule stays as the fallback
-        when the Files row cannot be read.
+        A file written in the last minute is always read, as before #939. An older one
+        is consumed when its Files row says it was read to its end after its last
+        write; a file never imported, or written since, is read from the start instead.
+        Before #939 any file older than a minute counted as consumed, so a table closed
+        before auto-import started was never imported. When the Files row cannot be
+        read, the older file counts as consumed, as before.
+
+        The recent-file rule comes first because a Files row is keyed by the base name
+        without extension: a same-named file in another folder, imported after this
+        one's last write, must not make a file still being written look consumed.
         """
+        if (time() - modified_at) < 60:
+            return False
         imported = self._imported_since_modified(tracked_file, modified_at)
         if imported is None:
-            return (time() - modified_at) >= 60
+            return True
         return imported
 
     def _imported_since_modified(self, tracked_file: Any, modified_at: float) -> bool | None:

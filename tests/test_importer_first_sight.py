@@ -106,6 +106,22 @@ def test_a_file_written_since_its_last_import_is_read_from_the_start(tmp_path) -
     assert importer.offsets_seen == [0]
 
 
+def test_a_recent_file_is_read_even_if_a_same_named_file_was_imported_after_it(tmp_path) -> None:
+    """Files rows are keyed by base name: another folder's file of that name can share one.
+
+    Here the shared row says "finished after this file's last write" because the other
+    file was imported later. A file written in the last minute is still read, as before.
+    """
+    path, modified = _hand_history(tmp_path, age_seconds=5)
+    database = _database(state=(True, _utc(modified + 2)))
+    importer = _importer(path, database)
+
+    _two_cycles(importer)
+
+    assert importer.offsets_seen == [0]
+    database.get_file_import_state.assert_not_called()
+
+
 @pytest.mark.parametrize(
     ("database", "age_seconds", "imported"),
     [
