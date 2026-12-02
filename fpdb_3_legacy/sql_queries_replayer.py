@@ -21,6 +21,20 @@ def replayer_queries() -> dict[str, str]:
             <position_test>"""
 
     ####################################
+    # Every seat of the given hands, with what the Hand Viewer sorts on (#941).
+    # <hand_ids> becomes one placeholder per id; the values are bound.
+    ####################################
+    query["handViewerSortRows"] = """
+        select h.id, h.startTime, gt.bigBlind, h.finalPot, h.siteHandNo, h.splashPot,
+               s.name, p.name, hp.position, hp.startCards, hp.winnings, hp.totalProfit, hp.rake
+            from Hands h
+            join Gametypes gt on gt.id = h.gametypeId
+            join HandsPlayers hp on hp.handId = h.id
+            join Players p on p.id = hp.playerId
+            join Sites s on s.id = p.siteId
+        where h.id in (<hand_ids>)"""
+
+    ####################################
     # Querry to get all hands in a date range for cash games session
     ####################################
     query["handsInRangeSession"] = """
@@ -155,4 +169,3 @@ def replayer_queries() -> dict[str, str]:
     ####################################
 
     return query
-
