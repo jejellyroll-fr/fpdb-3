@@ -72,9 +72,9 @@ def test_a_disabled_call_neither_walks_the_stack_nor_formats(wrapped, monkeypatc
 
     getattr(log, method)(*args, "value %s", argument)
 
-    assert walks == []
+    assert not walks
     assert argument.formatted == 0
-    assert handler.records == []
+    assert not handler.records
 
 
 def test_logging_disable_also_short_circuits(wrapped, monkeypatch) -> None:
@@ -88,8 +88,8 @@ def test_logging_disable_also_short_circuits(wrapped, monkeypatch) -> None:
     finally:
         logging.disable(logging.NOTSET)
 
-    assert walks == []
-    assert handler.records == []
+    assert not walks
+    assert not handler.records
 
 
 def _caller_of_warning(log: FpdbLogger) -> int:

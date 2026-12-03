@@ -1278,7 +1278,7 @@ class GGPoker(HandHistoryConverter):
                 if collect_match:
                     player = collect_match.group("PNAME")
                     win_matches = re.finditer(
-                        r"(?:won|collected)\s+\(?{CUR}(?P<POT>[,.\d]+)\)?".format(**self.substitutions),
+                        rf"(?:won|collected)\s+\(?{self.substitutions['CUR']}(?P<POT>[,.\d]+)\)?",
                         line,
                         re.IGNORECASE,
                     )
