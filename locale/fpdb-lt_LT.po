@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 16:26+0100\n"
+"POT-Creation-Date: 2026-12-03 06:30+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -323,6 +323,11 @@ msgstr "Visi"
 msgid "All Players"
 msgstr "Visi Žaidėjai"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All history"
+msgstr "Visos rankos"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
 msgid "All tournaments"
@@ -366,11 +371,6 @@ msgstr "Tarp:"
 msgid "Buyin"
 msgstr "Įnašas"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-msgid "Cal"
-msgstr "Kal."
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Category"
@@ -392,12 +392,13 @@ msgid "Currencies"
 msgstr "Valiutos"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Pagal nuožiūrą"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Data:"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
-msgstr "Baigta"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -444,6 +445,10 @@ msgid "Grouping:"
 msgstr "Grupavimas:"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Hero:"
 msgstr "Herojus:"
 
@@ -464,6 +469,10 @@ msgstr "Irish"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Knockouts only"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -512,10 +521,6 @@ msgstr "Omaha"
 msgid "Omaha Hi/Lo"
 msgstr "Omaha Hi/Lo"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Pick a date"
-msgstr "Pasirinkite datą"
-
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Play Money"
@@ -528,6 +533,11 @@ msgstr "Pozicija"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Range:"
+msgstr "Žemas intervalas:"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 msgid "Razz"
 msgstr "Razz"
 
@@ -535,11 +545,6 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "Atnaujinti filtrus"
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Reset"
-msgstr "Atstatyti"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -582,8 +587,21 @@ msgid "Suited"
 msgstr "Vienos spalvos"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "This month"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "Iki:"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Today"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -4147,6 +4165,11 @@ msgid "Back up and upgrade"
 msgstr "Sukurti atsarginę kopiją ir atnaujinti"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cal"
+msgstr "Kal."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4176,6 +4199,10 @@ msgid "Deselect All"
 msgstr "Atžymėti visus"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
+msgstr "Baigta"
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Enable or disable sites for HUD display"
 msgstr "Įjungti arba išjungti svetaines HUD rodymui"
@@ -4199,6 +4226,10 @@ msgstr "Tvarkyti HUD svetaines"
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "PT4 statistikos importas"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Pick a date"
+msgstr "Pasirinkite datą"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -9520,10 +9551,6 @@ msgid "Showdown (BB)"
 msgstr "Showdown"
 
 #: fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
 msgid "Unit:"
 msgstr ""
 
@@ -11185,6 +11212,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr "Prašoma teisių… patvirtinkite užklausą, tada žaiskite CoinPoker."
+
+#, fuzzy
+#~ msgid "Reset"
+#~ msgstr "Atstatyti"
 
 #, fuzzy
 #~ msgid "Restart This HUD"

@@ -16,6 +16,7 @@ import itertools
 import sys
 import time
 import unicodedata
+from datetime import date, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,6 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDateEdit,
-    QDialog,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database
+from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -1673,35 +1674,121 @@ class Filters(QWidget):
             vbox.addWidget(self.cbGroups["seats"])
 
     def fillDateFrame(self, frame: QGroupBox) -> None:
-        """Fill the date frame with date range selection controls."""
+        """Fill the date frame: a range selector, and From/To fields for a custom range (#942).
+
+        "All history" keeps the 1970..2100 bounds the queries always used, without
+        showing them. The presets set both dates; Custom shows them with a full year
+        and an inline calendar, in place of the former Cal and Reset buttons.
+        """
         table = QGridLayout()
         frame.setLayout(table)
 
-        lbl_start = QLabel(_("From:"))
-        btn_start = QPushButton(_("Cal"))
-        btn_start.clicked.connect(
-            partial(self.__calendar_dialog, date_edit=self.start_date),
-        )
-        clr_start = QPushButton(_("Reset"))
-        clr_start.clicked.connect(self.__clear_start_date)
+        self._syncing_dates = False
+        self.date_preset = QComboBox()
+        labels = {
+            dp.ALL_HISTORY: _("All history"),
+            dp.TODAY: _("Today"),
+            dp.LAST_7_DAYS: _("Last 7 days"),
+            dp.THIS_MONTH: _("This month"),
+            dp.THIS_YEAR: _("This year"),
+            dp.CUSTOM: _("Custom dates"),
+        }
+        for preset in dp.PRESETS:
+            self.date_preset.addItem(labels[preset], preset)
+        self.date_preset.setToolTip(_("Hands played in this range, by poker day"))
+        table.addWidget(QLabel(_("Range:")), 0, 0)
+        table.addWidget(self.date_preset, 0, 1)
 
-        lbl_end = QLabel(_("To:"))
-        btn_end = QPushButton(_("Cal"))
-        btn_end.clicked.connect(partial(self.__calendar_dialog, date_edit=self.end_date))
-        clr_end = QPushButton(_("Reset"))
-        clr_end.clicked.connect(self.__clear_end_date)
+        self._custom_date_widgets: list[QWidget] = []
+        for row, (text, edit) in enumerate(((_("From:"), self.start_date), (_("To:"), self.end_date)), start=1):
+            edit.setCalendarPopup(True)
+            edit.setDisplayFormat("dd MMM yyyy")
+            calendar = edit.calendarWidget()
+            if calendar is not None:
+                self._stretch_calendar_cells(calendar)
+            label = QLabel(text)
+            table.addWidget(label, row, 0)
+            table.addWidget(edit, row, 1)
+            self._custom_date_widgets.extend((label, edit))
 
-        table.addWidget(lbl_start, 0, 0)
-        table.addWidget(btn_start, 0, 1)
-        table.addWidget(self.start_date, 0, 2)
-        table.addWidget(clr_start, 0, 3)
+        self.date_preset.currentIndexChanged.connect(self._date_preset_chosen)
+        self.start_date.dateChanged.connect(self._start_date_changed)
+        self.end_date.dateChanged.connect(self._end_date_changed)
+        table.setColumnStretch(1, 1)
+        self._sync_date_preset()
 
-        table.addWidget(lbl_end, 1, 0)
-        table.addWidget(btn_end, 1, 1)
-        table.addWidget(self.end_date, 1, 2)
-        table.addWidget(clr_end, 1, 3)
+    def _now(self) -> datetime:
+        """The current local time; a seam for tests."""
+        return datetime.now()
 
-        table.setColumnStretch(0, 1)
+    def _date_preset_chosen(self, _index: int) -> None:
+        """Set both dates from the chosen preset, or show the fields for Custom."""
+        preset = self.date_preset.currentData()
+        if preset == dp.CUSTOM:
+            # From All history, start on this month rather than on 1970.
+            if self._date_range() == (dp.ALL_HISTORY_START, dp.ALL_HISTORY_END):
+                self._set_date_range(*dp.custom_start_range(self._now(), self.day_start))
+        else:
+            bounds = dp.preset_range(preset, self._now(), self.day_start)
+            if bounds is not None:
+                self._set_date_range(*bounds)
+        self._show_custom_dates(preset == dp.CUSTOM)
+
+    def _start_date_changed(self, new_date: QDate) -> None:
+        """A From after To moves To with it: the range is never inverted, so never queried so."""
+        if self._syncing_dates:
+            return
+        if new_date > self.end_date.date():
+            self._set_date_range(new_date.toPython(), new_date.toPython())
+        self._sync_date_preset()
+
+    def _end_date_changed(self, new_date: QDate) -> None:
+        """A To before From moves From with it."""
+        if self._syncing_dates:
+            return
+        if new_date < self.start_date.date():
+            self._set_date_range(new_date.toPython(), new_date.toPython())
+        self._sync_date_preset()
+
+    def _date_range(self) -> tuple[date, date]:
+        return self.start_date.date().toPython(), self.end_date.date().toPython()
+
+    def _set_date_range(self, start: date, end: date) -> None:
+        self._syncing_dates = True
+        try:
+            self.start_date.setDate(QDate(start.year, start.month, start.day))
+            self.end_date.setDate(QDate(end.year, end.month, end.day))
+        finally:
+            self._syncing_dates = False
+
+    def _sync_date_preset(self) -> None:
+        """Show the preset the dates now match, when they were set from outside.
+
+        Custom stays Custom while the user edits its dates (unless they go back to
+        the All history bounds); a preset whose dates no longer match it -- the
+        Results Calendar's "This year" setting a whole year -- becomes the preset
+        they match, else Custom with its fields shown.
+        """
+        selector = getattr(self, "date_preset", None)
+        if selector is None:
+            return
+        start, end = self._date_range()
+        current = selector.currentData()
+        if current == dp.CUSTOM and (start, end) != (dp.ALL_HISTORY_START, dp.ALL_HISTORY_END):
+            preset = dp.CUSTOM
+        else:
+            preset = dp.matching_preset(start, end, self._now(), self.day_start)
+        if preset != current:
+            selector.blockSignals(True)
+            try:
+                selector.setCurrentIndex(selector.findData(preset))
+            finally:
+                selector.blockSignals(False)
+        self._show_custom_dates(preset == dp.CUSTOM)
+
+    def _show_custom_dates(self, shown: bool) -> None:
+        for widget in getattr(self, "_custom_date_widgets", []):
+            widget.setVisible(shown)
 
     def get_limits_where_clause(self, limits: list[str]) -> str:
         """Generate WHERE clause for limits filtering."""
@@ -1857,51 +1944,6 @@ class Filters(QWidget):
             return
         view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         view.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-
-    def __calendar_dialog(self, *_args: object, date_edit: QDateEdit) -> None:
-        """Open calendar dialog for date selection."""
-        # Parented so the dialog inherits this widget's stylesheet: a top-level
-        # QDialog() only picks up the application sheet, which left the calendar
-        # with its default light palette on top of the dark filter panel.
-        d = QDialog(self)
-        d.setWindowTitle(_("Pick a date"))
-
-        vb = QVBoxLayout()
-        d.setLayout(vb)
-        cal = QCalendarWidget()
-        self._stretch_calendar_cells(cal)
-        d.setMinimumWidth(430)
-        vb.addWidget(cal)
-
-        btn = QPushButton(_("Done"))
-        btn.clicked.connect(
-            partial(self.__get_date, dlg=d, calendar=cal, date_edit=date_edit),
-        )
-        vb.addWidget(btn)
-        d.exec()
-
-    def __clear_start_date(self, _check_state: Any) -> None:
-        """Clear start date filter."""
-        self.start_date.setDate(QDate(1970, 1, 1))
-
-    def __clear_end_date(self, _check_state: Any) -> None:
-        """Clear end date filter."""
-        self.end_date.setDate(QDate(2100, 1, 1))
-
-    def __get_date(self, *_args: object, dlg: QDialog, calendar: QCalendarWidget, date_edit: QDateEdit) -> None:
-        """Handle date selection from calendar."""
-        new_date = calendar.selectedDate()
-        date_edit.setDate(new_date)
-
-        if date_edit == self.start_date:
-            end = self.end_date.date()
-            if new_date > end:
-                self.end_date.setDate(new_date)
-        else:
-            start = self.start_date.date()
-            if new_date < start:
-                self.start_date.setDate(new_date)
-        dlg.accept()
 
     def __seats_changed(self, _value: int, which: str) -> None:
         """Handle seats value change."""
