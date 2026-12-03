@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:17+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -320,6 +320,11 @@ msgstr "Todo"
 msgid "All Players"
 msgstr "Todos los gugadores"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All history"
+msgstr "Todas las manos"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
 #| msgid "Add Tournament"
@@ -363,11 +368,6 @@ msgstr "Entre:"
 msgid "Buyin"
 msgstr "Buy-in"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-msgid "Cal"
-msgstr "Cal"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Category"
@@ -388,12 +388,13 @@ msgid "Currencies"
 msgstr "Monedas"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Reglas personalizadas"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Fecha:"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
-msgstr "Hecho"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -436,6 +437,10 @@ msgid "Grouping:"
 msgstr "Agrupar:"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Hero:"
 msgstr "Héroe:"
 
@@ -455,6 +460,10 @@ msgstr "Irish"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Knockouts only"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -500,10 +509,6 @@ msgstr "Omaha"
 msgid "Omaha Hi/Lo"
 msgstr "Omaha Hi/Lo"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Pick a date"
-msgstr "Escoge una fecha"
-
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Jugar con dinero"
@@ -514,6 +519,11 @@ msgid "Positions:"
 msgstr "Posición"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Range:"
+msgstr "Rango bajo:"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -521,11 +531,6 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "Actualizar filtros"
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Reset"
-msgstr "Restablecer"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -565,8 +570,21 @@ msgid "Suited"
 msgstr "Adecuado"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "This month"
+msgstr "Acción anterior"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "A:"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Today"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -4115,6 +4133,11 @@ msgid "Back up and upgrade"
 msgstr "Hacer copia y actualizar"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cal"
+msgstr "Cal"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4143,6 +4166,10 @@ msgid "Deselect All"
 msgstr "Deseleccionar todo"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
+msgstr "Hecho"
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Enable or disable sites for HUD display"
 msgstr "Activar o desactivar salas para mostrar el HUD"
@@ -4166,6 +4193,10 @@ msgstr "Gestionar salas del HUD"
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "Importación de estadísticas de PT4"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Pick a date"
+msgstr "Escoge una fecha"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
@@ -9516,10 +9547,6 @@ msgid "Showdown (BB)"
 msgstr "Showdown"
 
 #: fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
 msgid "Unit:"
 msgstr ""
 
@@ -12027,6 +12054,10 @@ msgstr ""
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr ""
 #~ "Solicitando privilegios… acepte el aviso y luego juegue en CoinPoker."
+
+#, fuzzy
+#~ msgid "Reset"
+#~ msgstr "Restablecer"
 
 #, fuzzy
 #~ msgid "Restart This HUD"

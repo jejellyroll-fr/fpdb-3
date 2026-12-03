@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:17+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -317,6 +317,11 @@ msgstr "Mind"
 msgid "All Players"
 msgstr "Minden játékos"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All history"
+msgstr "Minden leosztás"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
 #| msgid "Add Tournament"
@@ -360,11 +365,6 @@ msgstr "Min:"
 msgid "Buyin"
 msgstr "Nevezési díj"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-msgid "Cal"
-msgstr "Napt."
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Category"
@@ -385,12 +385,13 @@ msgid "Currencies"
 msgstr "Pénznemek"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Egyéni szabályok"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Dátum:"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
-msgstr "Kész"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -433,6 +434,10 @@ msgid "Grouping:"
 msgstr "Csoportosítás:"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Hero:"
 msgstr "Játékos:"
 
@@ -452,6 +457,10 @@ msgstr "Irish"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Knockouts only"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -497,10 +506,6 @@ msgstr "Omaha"
 msgid "Omaha Hi/Lo"
 msgstr "Omaha Hi/Lo"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Pick a date"
-msgstr "Válassz napot"
-
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Játékpénz"
@@ -511,6 +516,11 @@ msgid "Positions:"
 msgstr "Pozíció"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Range:"
+msgstr "Alsó tartomány:"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -518,11 +528,6 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "Szűrők frissítése"
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Reset"
-msgstr "Visszaállítás"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -562,8 +567,21 @@ msgid "Suited"
 msgstr "Egyszínű"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "This month"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "Eddig:"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Today"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -4117,6 +4135,11 @@ msgid "Back up and upgrade"
 msgstr "Biztonsági mentés és frissítés"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cal"
+msgstr "Napt."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4144,6 +4167,10 @@ msgid "Deselect All"
 msgstr "Kijelölés megszüntetése"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
+msgstr "Kész"
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Enable or disable sites for HUD display"
 msgstr "Termek engedélyezése vagy letiltása a HUD megjelenítéséhez"
@@ -4167,6 +4194,10 @@ msgstr "HUD termek kezelése"
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "PT4 statisztikák importálása"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Pick a date"
+msgstr "Válassz napot"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
@@ -9523,10 +9554,6 @@ msgid "Showdown (BB)"
 msgstr "Mutatással:"
 
 #: fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
 msgid "Unit:"
 msgstr ""
 
@@ -13194,6 +13221,10 @@ msgstr ""
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr ""
 #~ "Jogosultságok kérése… fogadja el a kérést, majd játsszon a CoinPokeren."
+
+#, fuzzy
+#~ msgid "Reset"
+#~ msgstr "Visszaállítás"
 
 #, fuzzy
 #~ msgid "Restart This HUD"

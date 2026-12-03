@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:17+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -321,6 +321,11 @@ msgstr "すべて選択"
 msgid "All Players"
 msgstr "すべてのプレイヤー"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All history"
+msgstr "すべてのハンド"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
 #| msgid "Add Tournament"
@@ -364,11 +369,6 @@ msgstr " "
 msgid "Buyin"
 msgstr "バイイン"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-msgid "Cal"
-msgstr "カレンダー"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
 msgid "Category"
@@ -387,12 +387,13 @@ msgid "Currencies"
 msgstr "通貨"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "カスタムルール"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "日付:"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
-msgstr "完了"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Double hold'em"
@@ -435,6 +436,10 @@ msgid "Grouping:"
 msgstr "分類:"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Hero:"
 msgstr "Hero:"
 
@@ -452,6 +457,10 @@ msgstr "アイリッシュ"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Knockouts only"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -498,11 +507,6 @@ msgstr "オマハ"
 msgid "Omaha Hi/Lo"
 msgstr "オマハH/L"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-msgid "Pick a date"
-msgstr "日付を選択"
-
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "プレイマネー"
@@ -512,6 +516,11 @@ msgid "Positions:"
 msgstr "ポジション:"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Range:"
+msgstr "低い範囲:"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Razz"
 msgstr "Razz"
 
@@ -519,11 +528,6 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "フィルターを更新"
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Reset"
-msgstr "リセット"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -563,8 +567,21 @@ msgid "Suited"
 msgstr "スーテッド"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "This month"
+msgstr "前のアクション"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "終了日:"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Today"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -4106,6 +4123,11 @@ msgid "Back up and upgrade"
 msgstr "バックアップしてアップグレード"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cal"
+msgstr "カレンダー"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4134,6 +4156,10 @@ msgid "Deselect All"
 msgstr "すべて選択解除"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
+msgstr "完了"
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Enable or disable sites for HUD display"
 msgstr "HUD を表示するサイトを有効または無効にします"
@@ -4157,6 +4183,11 @@ msgstr "HUD サイトの管理"
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "PT4 統計のインポート"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Pick a date"
+msgstr "日付を選択"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
@@ -9485,10 +9516,6 @@ msgid "Showdown (BB)"
 msgstr "ショーダウン"
 
 #: fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
 msgid "Unit:"
 msgstr ""
 
@@ -11904,6 +11931,10 @@ msgstr ""
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr ""
 #~ "権限を要求中… プロンプトを承認してから CoinPoker をプレイしてください。"
+
+#, fuzzy
+#~ msgid "Reset"
+#~ msgstr "リセット"
 
 #~ msgid "Restart This HUD"
 #~ msgstr "このHUDを再起動する"

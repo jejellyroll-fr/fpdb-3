@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:17+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -519,27 +519,43 @@ msgid "EV"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
-msgid "From:"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Cal"
+msgid "All history"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
-msgid "Reset"
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "This month"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Custom dates"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Range:"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "From:"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "To:"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Pick a date"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
 msgstr ""
 
 #: fpdb_3_legacy/FullTiltPokerSummary.py
@@ -3550,6 +3566,10 @@ msgstr ""
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr ""
 
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Cal"
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "What fpdb does while you play"
 msgstr ""
@@ -3561,6 +3581,14 @@ msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 msgid "Live capture"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Pick a date"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -8063,10 +8091,6 @@ msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Review hands"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "This year"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py

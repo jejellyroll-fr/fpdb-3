@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:17+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -310,6 +310,10 @@ msgstr "Tout"
 msgid "All Players"
 msgstr "Tous les joueurs"
 
+#: fpdb_3_legacy/Filters.py
+msgid "All history"
+msgstr "Tout l'historique"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "All tournaments"
 msgstr "Tous les tournois"
@@ -346,10 +350,6 @@ msgstr "Entre:"
 msgid "Buyin"
 msgstr "Buy-in"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Cal"
-msgstr "Cal"
-
 # --- Vague 2: filters panel ---
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
 msgid "Category"
@@ -368,12 +368,12 @@ msgid "Currencies"
 msgstr "Devises"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Custom dates"
+msgstr "Dates personnalisées"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Date:"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Done"
-msgstr "Fait"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Double hold'em"
@@ -414,6 +414,10 @@ msgid "Grouping:"
 msgstr "Regroupement:"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Hands played in this range, by poker day"
+msgstr "Mains jouées sur cette période, par journée de poker"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Hero:"
 msgstr "Héros:"
 
@@ -432,6 +436,10 @@ msgstr "Irish"
 #: fpdb_3_legacy/Filters.py
 msgid "Knockouts only"
 msgstr "Knockouts uniquement"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Last 7 days"
+msgstr "7 derniers jours"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Limit Type"
@@ -473,10 +481,6 @@ msgstr "Omaha"
 msgid "Omaha Hi/Lo"
 msgstr "Omaha Hi/Lo"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/fpdb.pyw
-msgid "Pick a date"
-msgstr "Choisir une date"
-
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Argent fictif"
@@ -486,16 +490,16 @@ msgid "Positions:"
 msgstr "Positions :"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Range:"
+msgstr "Période :"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Razz"
 msgstr "Razz"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Refresh Filters"
 msgstr "Rafraîchir les filtres"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Reset"
-msgstr "Réinitialiser"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -535,8 +539,20 @@ msgid "Suited"
 msgstr "Suité"
 
 #: fpdb_3_legacy/Filters.py
+msgid "This month"
+msgstr "Ce mois-ci"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr "Cette année"
+
+#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "À:"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Today"
+msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -3728,6 +3744,10 @@ msgid "Back up and upgrade"
 msgstr "Sauvegarder et mettre à jour"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Cal"
+msgstr "Cal"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr "Recherche de mises à jour…"
 
@@ -3752,6 +3772,10 @@ msgid "Deselect All"
 msgstr "Tout désélectionner"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Done"
+msgstr "Fait"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Enable or disable sites for HUD display"
 msgstr "Activer ou désactiver les sites pour l'affichage du HUD"
 
@@ -3770,6 +3794,10 @@ msgstr "Gérer les sites du HUD"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "PT4 stats import"
 msgstr "Import des stats PT4"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Pick a date"
+msgstr "Choisir une date"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
@@ -8617,10 +8645,6 @@ msgid "Showdown (BB)"
 msgstr "Showdown (BB)"
 
 #: fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr "Cette année"
-
-#: fpdb_3_legacy/results_calendar.py
 msgid "Unit:"
 msgstr "Unité :"
 
@@ -11308,6 +11332,9 @@ msgstr ""
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr ""
 #~ "Demande des privilèges… acceptez la demande, puis jouez sur CoinPoker."
+
+#~ msgid "Reset"
+#~ msgstr "Réinitialiser"
 
 #, fuzzy
 #~ msgid "Restart This HUD"
