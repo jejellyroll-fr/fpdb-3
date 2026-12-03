@@ -66,6 +66,7 @@ from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
 from fpdb_3_legacy.hand_viewer_paging import HandCache, cache_limit, hand_positions, locate_hand, search_numbers
+from fpdb_3_legacy.hand_viewer_sort import SORTABLE, SortKeys, build_sort_keys, fetch_sort_rows, sorted_hand_ids
 from fpdb_3_legacy.holdem_classes import RANKS, grid_labels
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
@@ -328,6 +329,12 @@ class GuiHandViewer(QSplitter):
         self._external_hand_selection = False
         # Won/Net and Flags text colours, read from the theme once per page.
         self._cell_colors: dict[str, QColor] | None = None
+        # The column every loaded hand is sorted on, and its direction (#941), and
+        # the database values that sort reads, for the hands they were read for.
+        self._sort_column: str | None = None
+        self._sort_descending = False
+        self._sort_keys: dict[int, SortKeys] | None = None
+        self._sort_keys_ids: frozenset[Any] = frozenset()
 
         self.pagerBox = QHBoxLayout()
         self.prevPageButton = QPushButton(_("◀ Prev"))
@@ -396,7 +403,14 @@ class GuiHandViewer(QSplitter):
 
         self.view.resizeColumnsToContents()
         self._apply_visible_columns()
-        self.view.setSortingEnabled(True)
+        # A header click sorts every loaded hand, not the page on screen (#941):
+        # Qt's own sorting only reaches the rows of the current page.
+        self.view.setSortingEnabled(False)
+        header = self.view.horizontalHeader()
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        header.sectionClicked.connect(self._header_clicked)
 
     def _apply_visible_columns(self) -> None:
         for name, index in self.colnum.items():
@@ -432,6 +446,132 @@ class GuiHandViewer(QSplitter):
         if visible:
             self.view.resizeColumnToContents(self.colnum[name])
         self._save_view_preferences()
+
+    def _header_clicked(self, index: int) -> None:
+        """Sort on the clicked column: ascending first, then the other way on each click."""
+        name = next((key for key, column in self.colnum.items() if column == index), None)
+        if name is None:
+            return
+        descending = getattr(self, "_sort_column", None) == name and not getattr(self, "_sort_descending", False)
+        if name in SORTABLE:
+            self.sort_hands(name, descending)
+            return
+        # Flags, actions, board, made hand and game have no stored value to sort
+        # every hand on: these still order the page shown, and say so.
+        self._sort_column, self._sort_descending = name, descending
+        order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
+        role = Qt.ItemDataRole.UserRole if name == "Game" else Qt.ItemDataRole.DisplayRole
+        self.filterModel.setSortRole(role)
+        self.filterModel.sort(index, order)
+        self.filterModel.setSortRole(Qt.ItemDataRole.UserRole)
+        self.view.horizontalHeader().setSortIndicator(index, order)
+        self._set_search_status(_("This column sorts the current page only"))
+
+    def sort_hands(self, column: str, descending: bool = False) -> bool:
+        """Order every loaded hand by ``column`` and show the page of the selected hand.
+
+        The selected hand stays selected when it is among the loaded hands. Returns
+        False, with the page shown before left as it was, if the values could not be
+        read or the rebuild was aborted.
+        """
+        with interactive_work("hand-viewer-sort"):
+            if not self.all_handids:
+                return False
+            keys = self._sort_keys_for(self.all_handids)
+            if keys is None:
+                self._set_search_status(_("Sorting failed"))
+                return False
+            selected = self._selected_hand_id()
+            ordered = sorted_hand_ids(self.all_handids, keys, column, descending)
+            page = ordered.index(selected) // self.page_size if selected in ordered else 0
+            # The rows arrive in the new order: no sort of the page on top of it.
+            self.filterModel.sort(-1)
+            if not self._show_page(ordered, page, self.hands):
+                return False
+            self._sort_column, self._sort_descending = column, descending
+            order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
+            self.view.horizontalHeader().setSortIndicator(self.colnum[column], order)
+            if selected is not None:
+                self._select_hand_row(selected)
+            self._set_search_status("")
+            return True
+
+    def _apply_sort(self, hand_ids: list[Any]) -> list[Any]:
+        """Newly loaded ``hand_ids`` in the order of the column sorted on, if any."""
+        column: str | None = getattr(self, "_sort_column", None)
+        descending = bool(getattr(self, "_sort_descending", False))
+        proxy = getattr(self, "filterModel", None)
+        if proxy is not None:
+            proxy.sort(-1)  # the rows arrive in the order wanted
+        if column is None or column not in SORTABLE:
+            # A page-only sort does not carry over to other hands.
+            self._sort_column, self._sort_descending = None, False
+            view = getattr(self, "view", None)
+            if view is not None:
+                view.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+            return hand_ids
+        keys = self._sort_keys_for(hand_ids)
+        if keys is None:
+            return hand_ids
+        return sorted_hand_ids(hand_ids, keys, column, descending)
+
+    def _sort_keys_for(self, hand_ids: list[Any]) -> dict[int, SortKeys] | None:
+        """The sort values of ``hand_ids``, read once per set of loaded hands."""
+        wanted = frozenset(hand_ids)
+        if self._sort_keys is not None and self._sort_keys_ids == wanted:
+            return self._sort_keys
+        sql = self.db.sql.query
+        try:
+            rows = fetch_sort_rows(
+                self.db.get_cursor(), sql["handViewerSortRows"], sql.get("placeholder", "%s"), list(hand_ids)
+            )
+        except Exception:  # noqa: BLE001 - a failed read must not break the viewer.
+            log.warning("Hand Viewer: could not read the values to sort on", exc_info=True)
+            return None
+        finally:
+            # Leave no read transaction open on the tab's connection.
+            with contextlib.suppress(Exception):
+                self.db.rollback()
+        # The same hero rule as the rows: the values sorted are the values shown.
+        keys = build_sort_keys(
+            rows,
+            lambda hand_id, hand: self._sent_hero(hand_id, hand) or self.filters.get_hero_for_site(hand.sitename, hand),
+        )
+        self._sort_keys, self._sort_keys_ids = keys, wanted
+        return keys
+
+    def _selected_hand_id(self) -> int | None:
+        index = self.view.currentIndex()
+        if not index.isValid():
+            return None
+        try:
+            return int(index.sibling(index.row(), self.colnum["HandId"]).data())
+        except (TypeError, ValueError):
+            return None
+
+    def displayed_hand_ids(self) -> list[Any]:
+        """Every loaded hand id in the order the table shows them.
+
+        The current page follows the rows on screen (it may have been sorted on a
+        column that only orders the page); the other pages follow the loaded list.
+        """
+        ids = list(dict.fromkeys(self.all_handids))
+        proxy = getattr(self, "filterModel", None)
+        if proxy is None:
+            return ids
+        page_size = getattr(self, "page_size", len(ids)) or len(ids)
+        start = getattr(self, "page", 0) * page_size
+        page_ids = ids[start : start + page_size]
+        column = self.colnum["HandId"]
+        shown: list[Any] = []
+        for row in range(proxy.rowCount()):
+            with contextlib.suppress(TypeError, ValueError):
+                shown.append(int(proxy.index(row, column).data()))
+        on_page = set(page_ids)
+        shown = [hand_id for hand_id in dict.fromkeys(shown) if hand_id in on_page]
+        seen = set(shown)
+        rest = [hand_id for hand_id in page_ids if hand_id not in seen]
+        return ids[:start] + shown + rest + ids[start + page_size :]
 
     def _page_size_changed(self, _index: int) -> None:
         size = self.page_size_combo.currentData()
@@ -482,6 +622,10 @@ class GuiHandViewer(QSplitter):
                 # Keep the explicit subset supplied by Results Calendar; its
                 # selection cannot be reconstructed from this tab's own filters.
                 hand_ids = list(self.all_handids)
+            # Imported hands change what is sorted on: read the values again, and
+            # keep the column sorted on, before working out the selected hand's page.
+            self._sort_keys = None
+            hand_ids = self._apply_sort(hand_ids)
             page = min(self.page, max(0, (len(hand_ids) - 1) // self.page_size))
             if selected is not None:
                 with contextlib.suppress(ValueError):
@@ -882,6 +1026,9 @@ class GuiHandViewer(QSplitter):
         # importhand reads it while the new hands are rebuilt.
         self.sent_heroes = dict(heroes or {})
         self._external_hand_selection = external_selection
+        # New hands, or the same ones for another hero: the sort values are read again.
+        self._sort_keys = None
+        handids = self._apply_sort(handids)
         # The hero of a cached hand depends on the filters it was loaded with,
         # so the new hands go into a cache of their own. The table on screen
         # keeps its cache, and stays usable, until the new page replaces it;
@@ -1172,6 +1319,11 @@ class GuiHandViewer(QSplitter):
             "Splash": self._format_splash(splash, splash_won, currency),
         }
 
+        # The numbers themselves, never re-read from the text above: format_number
+        # groups thousands ("1,234.50", "1 234,50"), which float() rejects, so a
+        # result from 1,000 up lost its colour, currency and sort value (#941).
+        amounts = {"Won": won, "Bet": bet, "Net": net, "Total Pot": totalpot, "Rake": rake}
+
         ordered = sorted(self.colnum.items(), key=lambda kv: kv[1])
         modelrow = [QStandardItem(str(values.get(name, ""))) for name, _idx in ordered]
 
@@ -1194,9 +1346,9 @@ class GuiHandViewer(QSplitter):
                 item.setData(self.render_boards(board_runs), Qt.ItemDataRole.DecorationRole)
                 item.setData("", Qt.ItemDataRole.DisplayRole)
                 item.setData(flat, Qt.ItemDataRole.UserRole + 1)
-            elif name in ("Bet", "Net", "Won", "Total Pot", "Rake"):
+            elif name in amounts:
                 try:
-                    item.setData(float(values[name]), Qt.ItemDataRole.UserRole)
+                    item.setData(float(amounts[name]), Qt.ItemDataRole.UserRole)
                 except (TypeError, ValueError):
                     pass
             elif name == "Splash":
@@ -1206,7 +1358,7 @@ class GuiHandViewer(QSplitter):
                     pass
             if name in ("Won", "Net"):
                 try:
-                    v = float(values[name])
+                    v = float(amounts[name])
                     currency = str(hand.gametype.get("currency", "USD"))
                     item.setData(format_currency(v, currency), Qt.ItemDataRole.DisplayRole)
                     item.setForeground(QBrush(win_color if v > 0 else lose_color if v < 0 else neutral))
@@ -1435,7 +1587,8 @@ class GuiHandViewer(QSplitter):
             hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
             # Every loaded hand, not the bounded cache: the replayer rebuilds each
             # hand from the database, so its Up/Down reach hands the cache forgot.
-            handlist = sorted(set(self.all_handids))
+            # In the order the table shows them, so Up/Down follow the sort (#941).
+            handlist = self.displayed_hand_ids()
             hand_index = handlist.index(hand_id)
 
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
