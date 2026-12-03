@@ -476,6 +476,21 @@ class DatabaseQueriesMixin:
             return 0
         return id[0]
 
+    def get_file_import_state(self, file_id: Any) -> tuple[bool, Any] | None:
+        """``(finished, lastUpdate)`` of a Files row, or None when there is no such row.
+
+        lastUpdate is the naive UTC time of the last import of the file (``logImport``
+        writes ``datetime.utcnow()``); SQLite may hand it back as text.
+        """
+        q = self.sql.query["get_file_import_state"]
+        q = q.replace("%s", self.sql.query["placeholder"])
+        c = self.get_cursor()
+        c.execute(q, (file_id,))  # nosemgrep
+        row = c.fetchone()
+        if not row:
+            return None
+        return bool(row[0]), row[1]
+
     def fetchallDict(self, cursor: Any, desc: Any) -> Any:
         data = cursor.fetchall()
         if not data:

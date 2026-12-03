@@ -162,6 +162,13 @@ def import_auxiliary_queries() -> dict[str, str]:
                     FROM Files
                     WHERE file=%s"""
 
+    # Whether a file was read to its end, and when (#939): auto-import compares
+    # lastUpdate with the file's mtime the first time it sees an existing file.
+    query["get_file_import_state"] = """
+                    SELECT finished, lastUpdate
+                    FROM Files
+                    WHERE id=%s"""
+
     query["store_file"] = """  insert into Files (
                     file,
                     site,

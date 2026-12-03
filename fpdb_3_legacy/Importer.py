@@ -76,6 +76,26 @@ if __name__ == "__main__":
 log = get_logger("importer")
 
 IMPORTER_FILE_READ_ERRORS = (OSError, UnicodeDecodeError)
+
+
+def _naive_utc(value: Any) -> datetime.datetime | None:
+    """A Files.lastUpdate value as a naive UTC datetime, or None if it is not one.
+
+    ``logImport`` stores ``datetime.utcnow()``; SQLite may return it as ISO text and a
+    driver may return an aware datetime.
+    """
+    if isinstance(value, str):
+        try:
+            value = datetime.datetime.fromisoformat(value.strip())
+        except ValueError:
+            return None
+    if not isinstance(value, datetime.datetime):
+        return None
+    if value.tzinfo is not None:
+        value = value.astimezone(datetime.UTC).replace(tzinfo=None)
+    return value
+
+
 ZMQ_CLOSE_ERRORS = (RuntimeError, zmq.ZMQError)
 
 #: How often an adopted import is checked for having finished, in milliseconds.
@@ -1425,6 +1445,51 @@ class Importer:
                 self.runPostImport()
         _profile_reporter.maybe_log()
 
+    def _consumed_on_first_sight(self, tracked_file: Any, modified_at: float) -> bool:
+        """Whether a file auto-import sees for the first time is already in the database (#939).
+
+        A file written in the last minute is always read, as before #939. An older one
+        is consumed when its Files row says it was read to its end after its last
+        write; a file never imported, or written since, is read from the start instead.
+        Before #939 any file older than a minute counted as consumed, so a table closed
+        before auto-import started was never imported. When the Files row cannot be
+        read, the older file counts as consumed, as before.
+
+        The recent-file rule comes first because a Files row is keyed by the base name
+        without extension: a same-named file in another folder, imported after this
+        one's last write, must not make a file still being written look consumed.
+        """
+        if (time() - modified_at) < 60:
+            return False
+        imported = self._imported_since_modified(tracked_file, modified_at)
+        if imported is None:
+            return True
+        return imported
+
+    def _imported_since_modified(self, tracked_file: Any, modified_at: float) -> bool | None:
+        """True/False from the file's Files row; None when the row cannot tell."""
+        file_id = getattr(tracked_file, "fileId", None)
+        if not file_id:
+            return None
+        try:
+            state = self.database.get_file_import_state(file_id)
+        except Exception:  # noqa: BLE001 - a failed read falls back to the age rule.
+            log.debug("Files row %s could not be read", file_id, exc_info=True)
+            rollback = getattr(self.database, "_rollback_after_failed_read", None)
+            if callable(rollback):
+                rollback()
+            return None
+        if not isinstance(state, tuple) or len(state) != 2:
+            return None
+        finished, last_update = state
+        if not finished:
+            return False
+        last_update_utc = _naive_utc(last_update)
+        if last_update_utc is None:
+            return None
+        modified_utc = datetime.datetime.fromtimestamp(modified_at, tz=datetime.UTC).replace(tzinfo=None)
+        return last_update_utc >= modified_utc
+
     def _run_updated_cycle(self) -> None:
         """One pass over the tracked directories and files."""
         for site, type in self.dirlist:
@@ -1528,7 +1593,8 @@ class Importer:
                         # A completed file is now fully accounted for; only
                         # then may cancellation interrupt the next unit.
                         background_checkpoint("auto-import-file", self._cancel_event_for_run())
-                elif os.path.isdir(f) or (time() - stat_info.st_mtime) < 60:
+                elif os.path.isdir(f) or not self._consumed_on_first_sight(tracked_file, stat_info.st_mtime):
+                    # Read on the next cycle, from the start (duplicates are safe by hand id).
                     self.updatedsize[f] = 0
                     self.updatedtime[f] = 0
                 else:
@@ -1601,6 +1667,7 @@ class Importer:
                 # Reuse the Importer's connection without making standalone
                 # hand parsing open a database by itself.
                 setattr(hhc, "db", self.database)
+
             def capture_failed_hand(**record: Any) -> None:
                 # Keep the failure queue (and its Qt dialog) out of the normal
                 # successful import path; the module loads only for an error.
