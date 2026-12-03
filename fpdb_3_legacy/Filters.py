@@ -941,6 +941,11 @@ class Filters(QWidget):
 
     def getDates(self) -> tuple[str, str]:
         """Get date range filter."""
+        # Today, Last 7 days... are relative: a tab left open past the start of the
+        # next poker day must not query the day before (#942, Codex review).
+        refresh = getattr(self, "_refresh_relative_preset", None)
+        if callable(refresh):
+            refresh()
         offset = int(self.day_start * 3600)
         t1 = self.start_date.date()
         t2 = self.end_date.date()
@@ -1749,6 +1754,18 @@ class Filters(QWidget):
         if new_date < self.start_date.date():
             self._set_date_range(new_date.toPython(), new_date.toPython())
         self._sync_date_preset()
+
+    def _refresh_relative_preset(self) -> None:
+        """Recompute the dates of the selected preset for the current poker day."""
+        selector = getattr(self, "date_preset", None)
+        if selector is None:
+            return
+        preset = selector.currentData()
+        if preset in (dp.ALL_HISTORY, dp.CUSTOM):
+            return
+        bounds = dp.preset_range(preset, self._now(), self.day_start)
+        if bounds is not None and bounds != self._date_range():
+            self._set_date_range(*bounds)
 
     def _date_range(self) -> tuple[date, date]:
         return self.start_date.date().toPython(), self.end_date.date().toPython()

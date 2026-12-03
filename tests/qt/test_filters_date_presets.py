@@ -21,7 +21,7 @@ NOW = datetime(2026, 12, 3, 10, 30)
 @pytest.fixture
 def frame(qtbot, monkeypatch):
     """A Filters with only its date frame, the way make_filter builds it."""
-    filters = Filters.__new__(Filters)
+    filters = Filters.__new__(Filters)  # pylint: disable=no-value-for-parameter
     QWidget.__init__(filters)
     qtbot.addWidget(filters)
     filters.day_start = 0.0
@@ -120,3 +120,26 @@ def test_the_day_start_moves_today(frame, monkeypatch) -> None:
     _choose(frame, dp.TODAY)
 
     assert _dates(frame) == ("2026-12-02", "2026-12-02")
+
+
+def test_a_relative_preset_follows_the_next_poker_day_when_queried(frame, monkeypatch) -> None:
+    """A tab left open overnight: Refresh asks getDates, which moves Today along."""
+    _choose(frame, dp.TODAY)
+    monkeypatch.setattr(frame, "_now", lambda: datetime(2026, 12, 4, 9, 0))
+
+    start, end = frame.getDates()
+
+    assert _dates(frame) == ("2026-12-04", "2026-12-04")
+    assert frame.date_preset.currentData() == dp.TODAY
+    assert start.startswith("2026-12-0") and start < end
+
+
+def test_a_custom_range_is_not_moved_when_queried(frame, monkeypatch) -> None:
+    _choose(frame, dp.CUSTOM)
+    frame.start_date.setDate(QDate(2026, 3, 1))
+    frame.end_date.setDate(QDate(2026, 3, 31))
+    monkeypatch.setattr(frame, "_now", lambda: datetime(2027, 6, 1, 9, 0))
+
+    frame.getDates()
+
+    assert _dates(frame) == ("2026-03-01", "2026-03-31")
