@@ -311,7 +311,9 @@ class GuiHandViewer(QSplitter):
             preferences if isinstance(preferences, tuple) and len(preferences) == 2 else (100, None)
         )
         self.page_size: int = page_size
-        self.visible_columns = set(self.column_keys) if saved_columns is None else saved_columns.intersection(self.column_keys)
+        self.visible_columns = (
+            set(self.column_keys) if saved_columns is None else saved_columns.intersection(self.column_keys)
+        )
         # The rebuilt hands, bounded to a few pages (see hand_viewer_paging; #857,
         # after thecrawler1's fork, like the hand-number search below).
         self.hands: HandCache = HandCache()
@@ -1379,8 +1381,9 @@ class GuiHandViewer(QSplitter):
         m.addSeparator()
         add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
         add_batch_review_action(m, self.hands_in_view, self)
-        m.move(event.globalPosition().toPoint())
-        m.exec()
+        # A QContextMenuEvent has globalPos(), not the pointer events' globalPosition():
+        # calling that raised inside the override, which Qt swallowed, so no menu (#938).
+        m.exec(event.globalPos())
 
     def hands_in_view(self) -> list[Any]:
         """The hands the filters leave on screen, in the order shown (#448)."""
