@@ -56,7 +56,13 @@ HHC_SITE_ID_ERRORS = (AttributeError, KeyError, TypeError, ValueError)
 # A hand history is whatever the poker room wrote, so the XML ones are the
 # least trusted input fpdb reads. DefusedXmlException covers the files
 # defusedxml refuses outright; it is a ValueError, not an ExpatError.
-HHC_XML_PARSE_ERRORS = (OSError, TypeError, xml.parsers.expat.ExpatError, defusedxml.ElementTree.ParseError, DefusedXmlException)
+HHC_XML_PARSE_ERRORS = (
+    OSError,
+    TypeError,
+    xml.parsers.expat.ExpatError,
+    defusedxml.ElementTree.ParseError,
+    DefusedXmlException,
+)
 
 SQLITE_MAGIC = b"SQLite format 3\x00"
 # The Microgaming text export separates its hands with this line, so rebuilding
@@ -296,7 +302,9 @@ HandHistoryConverter: '{sitename}'
                     f"Error converting summary file '{self.in_path}' (took {endtime - starttime:.3f} seconds)",
                 )
 
-    def _capture_failed_hand(self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception) -> None:
+    def _capture_failed_hand(
+        self, hand_index: int, hand_text: str, failure_type: str, message: str, error: Exception
+    ) -> None:
         """Publish the complete failed hand only when an importer requested capture."""
         callback = self.failed_hand_callback
         if callback is None:
@@ -449,8 +457,8 @@ HandHistoryConverter: '{sitename}'
             msg = f"Could not determine game type for {self.sitename} hand"
             raise FpdbParseError(msg)
         else:
-            log.debug(f"game type {gametype}")
-            log.debug(f"gametypecategory {gametype['category']}")
+            log.debug("game type %s", gametype)
+            log.debug("gametypecategory %s", gametype["category"])
             if gametype["category"] in self.import_parameters["importFilters"]:
                 msg = "Skipped {} hand".format(gametype["type"])
                 raise FpdbHandSkipped(msg)
@@ -759,10 +767,7 @@ or None if we fail to get the info """
                 )
                 raise FpdbParseError
         elif (
-            hand.totalpot > 0
-            and hand.totalpot / Decimal("4") < hand.rake
-            and not hand.fastFold
-            and not hand.cashedOut
+            hand.totalpot > 0 and hand.totalpot / Decimal("4") < hand.rake and not hand.fastFold and not hand.cashedOut
         ):
             log.error(
                 f"'{hand.handid}': Suspiciously high rake ({hand.rake}) > 25 pct of pot ({hand.totalpot})",
@@ -1150,6 +1155,7 @@ def getTableTitleRe(config, sitename, *args, **kwargs):
 
         return _re.escape(str(kwargs.get("table_name") or (args[0] if args else "")))
     import inspect
+
     func = hhc.getTableTitleRe
     sig = inspect.signature(func)
     # Filter kwargs to only pass those accepted by the signature

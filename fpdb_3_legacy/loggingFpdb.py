@@ -1600,6 +1600,11 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        # Each method checks its level before _get_stacklevel(): that walk of the
+        # Python stack ran for every call, even a disabled one whose record is then
+        # dropped -- and most loggers run above DEBUG (#940).
+        if not self.logger.isEnabledFor(logging.DEBUG):
+            return
         stacklevel = self._get_stacklevel()  # Calculate stack level for accurate information
         self.logger.debug(msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1612,6 +1617,8 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        if not self.logger.isEnabledFor(logging.INFO):
+            return
         stacklevel = self._get_stacklevel()
         self.logger.info(msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1624,6 +1631,8 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        if not self.logger.isEnabledFor(logging.WARNING):
+            return
         stacklevel = self._get_stacklevel()
         self.logger.warning(msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1636,6 +1645,8 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        if not self.logger.isEnabledFor(logging.ERROR):
+            return
         stacklevel = self._get_stacklevel()
         self.logger.error(msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1648,6 +1659,8 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        if not self.logger.isEnabledFor(logging.ERROR):
+            return
         stacklevel = self._get_stacklevel()
         self.logger.exception(msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1668,6 +1681,8 @@ class FpdbLogger:
             **kwargs: Keyword arguments for message formatting.
 
         """
+        if not self.logger.isEnabledFor(level):
+            return
         stacklevel = self._get_stacklevel()
         self.logger.log(level, msg, *args, stacklevel=stacklevel, **kwargs)
 
@@ -1689,36 +1704,44 @@ class FpdbLogger:
         """
         return self.logger.getEffectiveLevel()
 
+    def isEnabledFor(self, level: int) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # logging.Logger API
+        """Whether a record at ``level`` would be handled, as ``logging.Logger.isEnabledFor``.
+
+        Lets a caller skip building an expensive message (#940).
+        """
+        return self.logger.isEnabledFor(level)
+
     def _get_stacklevel(self) -> int:
         """Calculate the stack level to pass to the underlying logger.
 
         This method inspects the call stack to determine the appropriate stack level
         so that log records reflect accurate line numbers and function names.
 
+        Since Python 3.11, ``Logger.findCaller`` counts one level per frame outside
+        the logging module, starting at the frame that called the stdlib method --
+        here the wrapper method. So the level is 1 plus the wrapper frames between
+        it and the caller; this method's own frame is gone by then. Counting it too
+        credited every record to the caller's caller (#940). Wrapper frames are
+        recognised by their code object, not their name, so a caller's own function
+        called ``info`` or ``log`` is not skipped.
+
         Returns:
             int: The calculated stack level for the logger.
 
         """
-        frame = inspect.currentframe()  # Get the current frame
-        stacklevel = 1  # Initialize stack level
-        while frame:
-            co_name = frame.f_code.co_name  # Get the function name of the current frame
-            if co_name in (
-                "debug",
-                "info",
-                "warning",
-                "error",
-                "log",
-                "__init__",
-                "_get_stacklevel",
-            ):
-                # If the function name is one of the logging methods or internal methods,
-                # continue traversing the stack
-                frame = frame.f_back  # Move to the previous frame
-                stacklevel += 1  # Increment the stack level
-            else:
-                break  # Stop if a different function name is encountered
-        return stacklevel  # Return the calculated stack level
+        frame = inspect.currentframe()
+        frame = frame.f_back if frame is not None else None  # the wrapper method
+        stacklevel = 1
+        while frame is not None and frame.f_code in _WRAPPER_CODES:
+            stacklevel += 1
+            frame = frame.f_back
+        return stacklevel
+
+
+# The methods whose frames sit between a caller and the stdlib logger.
+_WRAPPER_CODES = frozenset(
+    getattr(FpdbLogger, name).__code__ for name in ("debug", "info", "warning", "error", "exception", "log")
+)
 
 
 # Diagnostic channel used by the HUD when FPDB_HUD_TRACE=1.
