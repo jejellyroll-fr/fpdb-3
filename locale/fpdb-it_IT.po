@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 06:30+0100\n"
+"POT-Creation-Date: 2026-12-03 17:40+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -1968,6 +1968,11 @@ msgstr "Cerca siti..."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Sorting failed"
+msgstr "Esportazione non riuscita"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Splash pots only"
 msgstr "Solo splash pot"
 
@@ -2008,6 +2013,10 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "These filters need missing or outdated analytics data: {names}."
 msgstr "Questi filtri richiedono dati di analisi mancanti o obsoleti: {names}."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "This column sorts the current page only"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
