@@ -14,16 +14,14 @@ column and the values shown in it always describe the same player.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 
 #: Ids bound per query: well under SQLite's 999-variable floor.
 CHUNK = 500
 
 
-@dataclass(frozen=True)
-class SortKeys:
+class SortKeys(NamedTuple):
     """What each sortable column of a hand sorts on, for the hand's hero."""
 
     date: Any
@@ -104,7 +102,10 @@ def build_sort_keys(
         mine = next((row for row in rows if row[7] == hero), None)
         if mine is None:
             continue
-        winnings, profit = int(mine[10] or 0), int(mine[11] or 0)
+        # As the row shows them: Won is the collected amount, Bet what was committed
+        # (uncalled bets already returned) and Net their difference. totalProfit is
+        # not used: it also takes away pooled antes and adds splash payouts.
+        winnings, committed = int(mine[10] or 0), int(mine[11] or 0)
         keys[hand_id] = SortKeys(
             date=first[1],
             stakes=int(first[2] or 0),
@@ -112,8 +113,8 @@ def build_sort_keys(
             position=position_rank(mine[8]),
             start_cards=int(mine[9] or 0),
             won=winnings,
-            bet=winnings - profit,
-            net=profit,
+            bet=committed,
+            net=winnings - committed,
             pot=int(first[3] or 0),
             rake=sum(int(row[12] or 0) for row in rows),
             hand_id=hand_id,

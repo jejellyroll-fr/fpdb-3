@@ -101,7 +101,7 @@ def test_header_clicks_go_ascending_then_descending(viewer) -> None:
     assert _shown(viewer)[0] == min(IDS, key=_net)
     viewer._header_clicked(net)
     assert _shown(viewer)[0] == max(IDS, key=_net)
-    assert viewer._sort == ("Net", True)
+    assert (viewer._sort_column, viewer._sort_descending) == ("Net", True)
 
 
 def test_the_selected_hand_stays_selected_on_its_new_page(viewer) -> None:
@@ -155,3 +155,17 @@ def test_sorting_again_reuses_the_values_read(viewer) -> None:
     viewer.sort_hands("Total Pot", descending=True)
 
     assert len(viewer.sort_reads) == reads
+
+
+def test_a_refresh_after_an_import_keeps_the_sort(viewer, monkeypatch) -> None:
+    """refresh_if_stale reloads through the same sort as a load (Codex review on #953)."""
+    viewer.sort_hands("Net", descending=True)
+    reads = len(viewer.sort_reads)
+    imported = [*IDS, 1300]
+    monkeypatch.setattr(viewer, "get_hand_ids_from_date_range", lambda _start, _end: list(reversed(imported)))
+    viewer._stale = True
+
+    assert viewer.refresh_if_stale()
+
+    assert len(viewer.sort_reads) == reads + 1  # the values are read again
+    assert _shown(viewer) == sorted(imported, key=_net, reverse=True)[:100]

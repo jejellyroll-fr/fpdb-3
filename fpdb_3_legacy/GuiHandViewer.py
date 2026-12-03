@@ -331,7 +331,8 @@ class GuiHandViewer(QSplitter):
         self._cell_colors: dict[str, QColor] | None = None
         # The column every loaded hand is sorted on, and its direction (#941), and
         # the database values that sort reads, for the hands they were read for.
-        self._sort: tuple[str, bool] | None = None
+        self._sort_column: str | None = None
+        self._sort_descending = False
         self._sort_keys: dict[int, SortKeys] | None = None
         self._sort_keys_ids: frozenset[Any] = frozenset()
 
@@ -451,13 +452,13 @@ class GuiHandViewer(QSplitter):
         name = next((key for key, column in self.colnum.items() if column == index), None)
         if name is None:
             return
-        descending = self._sort is not None and self._sort[0] == name and not self._sort[1]
+        descending = getattr(self, "_sort_column", None) == name and not getattr(self, "_sort_descending", False)
         if name in SORTABLE:
             self.sort_hands(name, descending)
             return
         # Flags, actions, board, made hand and game have no stored value to sort
         # every hand on: these still order the page shown, and say so.
-        self._sort = (name, descending)
+        self._sort_column, self._sort_descending = name, descending
         order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
         role = Qt.ItemDataRole.UserRole if name == "Game" else Qt.ItemDataRole.DisplayRole
         self.filterModel.setSortRole(role)
@@ -487,7 +488,7 @@ class GuiHandViewer(QSplitter):
             self.filterModel.sort(-1)
             if not self._show_page(ordered, page, self.hands):
                 return False
-            self._sort = (column, descending)
+            self._sort_column, self._sort_descending = column, descending
             order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
             self.view.horizontalHeader().setSortIndicator(self.colnum[column], order)
             if selected is not None:
@@ -497,13 +498,14 @@ class GuiHandViewer(QSplitter):
 
     def _apply_sort(self, hand_ids: list[Any]) -> list[Any]:
         """Newly loaded ``hand_ids`` in the order of the column sorted on, if any."""
-        sort = getattr(self, "_sort", None)
+        column: str | None = getattr(self, "_sort_column", None)
+        descending = bool(getattr(self, "_sort_descending", False))
         proxy = getattr(self, "filterModel", None)
         if proxy is not None:
             proxy.sort(-1)  # the rows arrive in the order wanted
-        if sort is None or sort[0] not in SORTABLE:
+        if column is None or column not in SORTABLE:
             # A page-only sort does not carry over to other hands.
-            self._sort = None
+            self._sort_column, self._sort_descending = None, False
             view = getattr(self, "view", None)
             if view is not None:
                 view.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
@@ -511,7 +513,6 @@ class GuiHandViewer(QSplitter):
         keys = self._sort_keys_for(hand_ids)
         if keys is None:
             return hand_ids
-        column, descending = sort
         return sorted_hand_ids(hand_ids, keys, column, descending)
 
     def _sort_keys_for(self, hand_ids: list[Any]) -> dict[int, SortKeys] | None:
@@ -621,6 +622,10 @@ class GuiHandViewer(QSplitter):
                 # Keep the explicit subset supplied by Results Calendar; its
                 # selection cannot be reconstructed from this tab's own filters.
                 hand_ids = list(self.all_handids)
+            # Imported hands change what is sorted on: read the values again, and
+            # keep the column sorted on, before working out the selected hand's page.
+            self._sort_keys = None
+            hand_ids = self._apply_sort(hand_ids)
             page = min(self.page, max(0, (len(hand_ids) - 1) // self.page_size))
             if selected is not None:
                 with contextlib.suppress(ValueError):

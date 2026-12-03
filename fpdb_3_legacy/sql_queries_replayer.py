@@ -26,7 +26,7 @@ def replayer_queries() -> dict[str, str]:
     ####################################
     query["handViewerSortRows"] = """
         select h.id, h.startTime, gt.bigBlind, h.finalPot, h.siteHandNo, h.splashPot,
-               s.name, p.name, hp.position, hp.startCards, hp.winnings, hp.totalProfit, hp.rake
+               s.name, p.name, hp.position, hp.startCards, hp.winnings, hp.committed, hp.rake
             from Hands h
             join Gametypes gt on gt.id = h.gametypeId
             join HandsPlayers hp on hp.handId = h.id

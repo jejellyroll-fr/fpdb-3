@@ -80,15 +80,15 @@ def test_dates_sort_whether_the_driver_returns_datetimes_or_text() -> None:
 
 
 def test_every_sortable_column_names_a_key() -> None:
-    fields = set(SortKeys.__dataclass_fields__)
+    fields = set(SortKeys.__annotations__)
 
     assert set(SORTABLE.values()) <= fields
 
 
 # Columns of handViewerSortRows:
 # h.id, h.startTime, gt.bigBlind, h.finalPot, h.siteHandNo, h.splashPot,
-# s.name, p.name, hp.position, hp.startCards, hp.winnings, hp.totalProfit, hp.rake
-def _row(hand_id, player, position="1", cards=0, winnings=0, profit=0, rake=0):
+# s.name, p.name, hp.position, hp.startCards, hp.winnings, hp.committed, hp.rake
+def _row(hand_id, player, position="1", cards=0, winnings=0, committed=0, rake=0):
     return (
         hand_id,
         "2026-12-02 10:00:00",
@@ -101,7 +101,7 @@ def _row(hand_id, player, position="1", cards=0, winnings=0, profit=0, rake=0):
         position,
         cards,
         winnings,
-        profit,
+        committed,
         rake,
     )
 
@@ -109,9 +109,9 @@ def _row(hand_id, player, position="1", cards=0, winnings=0, profit=0, rake=0):
 def test_the_keys_describe_the_hero_the_viewer_would_pick() -> None:
     rows = {
         1: [
-            _row(1, "alice", "B", cards=169, winnings=0, profit=-40, rake=0),
-            _row(1, "bob", "0", cards=12, winnings=380, profit=340, rake=20),
-            _row(1, "carol", "S", cards=50, winnings=0, profit=-20, rake=0),
+            _row(1, "alice", "B", cards=169, winnings=0, committed=40, rake=0),
+            _row(1, "bob", "0", cards=12, winnings=380, committed=40, rake=20),
+            _row(1, "carol", "S", cards=50, winnings=0, committed=20, rake=0),
         ],
         2: [_row(2, "dave", "1"), _row(2, "erin", "2")],
     }
@@ -172,14 +172,14 @@ def database():
         create table Hands (id integer primary key, startTime timestamp, gametypeId int,
                             finalPot bigint, siteHandNo bigint, splashPot bigint);
         create table HandsPlayers (handId int, playerId int, position text, startCards int,
-                                   winnings bigint, totalProfit bigint, rake bigint);
+                                   winnings bigint, committed bigint, rake bigint);
         insert into Sites values (2, 'PokerStars');
         insert into Players values (1, 'alice', 2), (2, 'bob', 2);
         insert into Gametypes values (1, 10);
         insert into Hands values (11, '2026-12-02 10:00:00', 1, 300, 111, 0),
                                  (12, '2026-12-02 10:01:00', 1, 900, 112, 0);
-        insert into HandsPlayers values (11, 1, 'B', 3, 300, 150, 10), (11, 2, '0', 4, 0, -150, 0),
-                                        (12, 1, 'S', 5, 0, -450, 0), (12, 2, 'B', 6, 900, 450, 30);
+        insert into HandsPlayers values (11, 1, 'B', 3, 300, 150, 10), (11, 2, '0', 4, 0, 150, 0),
+                                        (12, 1, 'S', 5, 0, 450, 0), (12, 2, 'B', 6, 900, 450, 30);
         """
     )
     try:
