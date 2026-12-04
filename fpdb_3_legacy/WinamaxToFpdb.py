@@ -1171,9 +1171,24 @@ class Winamax(HandHistoryConverter):
         """
         if bringin := [act[2] for act in hand.actions[street] if act[0] == player_name and act[1] == "bringin"]:
             betto = str(Decimal(action.group("BETTO")) + bringin[0])
+        # Winamax counts a small blind posted out of position in the "raises
+        # to" amount of the first betting round, although it is dead money the
+        # others do not match: after "posts small blind 0.01€ out of position",
+        # "raises 0.27€ to 0.37€" puts 0.36€ in the bets, and the callers call
+        # to 0.36€ (#963). Its calls leave the dead blind out already.
+        elif street in {"PREFLOP", "DEAL"} and (dead := self._dead_small_blind(hand, player_name)):
+            betto = str(Decimal(action.group("BETTO")) - dead)
         else:
             betto = action.group("BETTO")
         hand.addRaiseTo(street, player_name, betto)
+
+    @staticmethod
+    def _dead_small_blind(hand: Hand, player_name: str) -> Decimal:
+        """The dead small blind the player posted out of position, or 0."""
+        return sum(
+            (act[2] for act in hand.actions.get("BLINDSANTES", ()) if act[0] == player_name and act[1] == "secondsb"),
+            Decimal(0),
+        )
 
     def _process_bet_action(self, hand: Hand, street: str, player_name: str, action: re.Match[str]) -> None:
         """Processes a bet action for a given street and player.
