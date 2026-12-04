@@ -71,6 +71,8 @@ from fpdb_3_legacy.holdem_classes import RANKS, grid_labels
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.table_columns import ColumnLayout
+from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_hand_viewer")
@@ -401,8 +403,12 @@ class GuiHandViewer(QSplitter):
         self.handsVBox.addLayout(self.pagerBox)
         self._update_pager()
 
-        self.view.resizeColumnsToContents()
         self._apply_visible_columns()
+        # Dragged and resized columns survive a reload and a restart; Ctrl+C copies (#944).
+        self._columns = ColumnLayout(self.view, "hand_viewer", self.config, key_for=self._column_key)
+        self._columns.restore()
+        self._fit_columns()
+        install_copy_shortcut(self.view)
         # A header click sorts every loaded hand, not the page on screen (#941):
         # Qt's own sorting only reaches the rows of the current page.
         self.view.setSortingEnabled(False)
@@ -411,6 +417,17 @@ class GuiHandViewer(QSplitter):
         header.setSortIndicatorShown(True)
         header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
         header.sectionClicked.connect(self._header_clicked)
+
+    def _column_key(self, logical: int) -> str | None:
+        return self.column_keys[logical] if logical < len(self.column_keys) else None
+
+    def _fit_columns(self) -> None:
+        """Fit the columns to the page, keeping the widths the user set (#944)."""
+        columns = getattr(self, "_columns", None)
+        if columns is not None:
+            columns.fit()
+        else:
+            self.view.resizeColumnsToContents()
 
     def _apply_visible_columns(self) -> None:
         for name, index in self.colnum.items():
@@ -433,8 +450,7 @@ class GuiHandViewer(QSplitter):
             action.setChecked(name in self.visible_columns)
             action.toggled.connect(lambda shown, key=name: self._set_column_visible(key, shown))
         menu.addSeparator()
-        fit = menu.addAction(_("Fit columns to contents"))
-        fit.triggered.connect(self.view.resizeColumnsToContents)
+        self._columns.add_header_actions(menu)
         menu.exec(header.viewport().mapToGlobal(position))
 
     def _set_column_visible(self, name: str, visible: bool) -> None:
@@ -444,7 +460,11 @@ class GuiHandViewer(QSplitter):
             self.visible_columns.discard(name)
         self._apply_visible_columns()
         if visible:
-            self.view.resizeColumnToContents(self.colnum[name])
+            columns = getattr(self, "_columns", None)
+            if columns is not None:
+                columns.fit_column(self.colnum[name])
+            else:
+                self.view.resizeColumnToContents(self.colnum[name])
         self._save_view_preferences()
 
     def _header_clicked(self, index: int) -> None:
@@ -1081,7 +1101,7 @@ class GuiHandViewer(QSplitter):
                 self.addHandRow(handid, hand)
             except Exception as e:  # noqa: BLE001 - skip a bad hand, keep showing the rest.
                 log.exception(f"Skipping hand {handid}: {e}")
-        self.view.resizeColumnsToContents()
+        self._fit_columns()
         self._update_pager()
         return True
 
@@ -1341,19 +1361,25 @@ class GuiHandViewer(QSplitter):
                 item.setData(self.render_cards(holestr), Qt.ItemDataRole.DecorationRole)
                 item.setData("", Qt.ItemDataRole.DisplayRole)
                 item.setData(holestr, Qt.ItemDataRole.UserRole + 1)
+                # Drawn as images over an empty text: copy the cards as text (#944).
+                item.setData("".join(str(holestr or "").split()), EXPORT_ROLE)
             elif name == "Street1-4":
                 flat = " ".join(c for run in board_runs for c in run)
                 item.setData(self.render_boards(board_runs), Qt.ItemDataRole.DecorationRole)
                 item.setData("", Qt.ItemDataRole.DisplayRole)
                 item.setData(flat, Qt.ItemDataRole.UserRole + 1)
+                item.setData(" / ".join("".join(run) for run in board_runs), EXPORT_ROLE)
             elif name in amounts:
                 try:
                     item.setData(float(amounts[name]), Qt.ItemDataRole.UserRole)
                 except (TypeError, ValueError):
                     pass
+                # Copied as the amount, not the formatted "1,234.50 $" (#944).
+                item.setData(raw_number(amounts[name]), EXPORT_ROLE)
             elif name == "Splash":
                 try:
                     item.setData(float(Decimal(str(splash)) / 100), Qt.ItemDataRole.UserRole)
+                    item.setData(raw_number(Decimal(str(splash)) / 100), EXPORT_ROLE)
                 except (TypeError, ValueError, ArithmeticError):
                     pass
             if name in ("Won", "Net"):
@@ -1520,19 +1546,21 @@ class GuiHandViewer(QSplitter):
 
     def contextMenu(self, event) -> None:
         index = self.view.currentIndex()
-        if index.row() < 0:
-            return
-        hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
-        hand = self.hands[hand_id]
         m = QMenu()
-        copyAction = m.addAction(_("Copy hand history"))
-        if copyAction is not None:
-            copyAction.triggered.connect(partial(self.copyHandToClipboard, hand=hand))
-        m.addSeparator()
-        add_share_actions(m, hand, self)
-        m.addSeparator()
-        add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
-        add_batch_review_action(m, self.hands_in_view, self)
+        if index.row() >= 0:
+            hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
+            hand = self.hands[hand_id]
+            copyAction = m.addAction(_("Copy hand history"))
+            if copyAction is not None:
+                copyAction.triggered.connect(partial(self.copyHandToClipboard, hand=hand))
+            m.addSeparator()
+            add_share_actions(m, hand, self)
+            m.addSeparator()
+            add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
+            add_batch_review_action(m, self.hands_in_view, self)
+            m.addSeparator()
+        # The rows as a table: copy and CSV/TSV, like the other stats tables (#944).
+        add_export_actions(m, self.view)
         # A QContextMenuEvent has globalPos(), not the pointer events' globalPosition():
         # calling that raised inside the override, which Qt swallowed, so no menu (#938).
         m.exec(event.globalPos())

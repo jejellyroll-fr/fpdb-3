@@ -2012,13 +2012,15 @@ class fpdb(QMainWindow):
         log.info("Global lock released.")
 
     def refresh_after_import(self, *, data_changed: bool = True) -> None:
-        """Rebuild open filters and invalidate Hand Viewer results after an import.
+        """Rebuild open filters and invalidate the loaded tabs after an import.
 
         Each stats tab builds its Filters panel once from the database state at
         creation time, so newly imported games/limits/currencies/tournament types
         stay invisible until the tab is reopened. Called by the import widgets
-        when an import finishes. A visible stale viewer refreshes immediately;
-        a background viewer refreshes the next time its tab is activated.
+        when an import finishes. A tab with ``mark_stale`` -- the Hand Viewer,
+        and the graph, session and tournament-stats tabs (#943) -- is marked
+        stale: the visible one refreshes immediately, a background one the next
+        time its tab is activated.
         """
         for thread in self.threads:
             filters = getattr(thread, "filters", None)
@@ -2036,7 +2038,7 @@ class fpdb(QMainWindow):
                     thread.refresh_if_stale()
 
     def _tab_activated(self, index: int) -> None:
-        """Refresh a Hand Viewer when a stale tab becomes visible."""
+        """Load a tab that becomes visible stale: never loaded yet (#943), or after an import."""
         if index < 0:
             return
         tab = self.nb.widget(index)

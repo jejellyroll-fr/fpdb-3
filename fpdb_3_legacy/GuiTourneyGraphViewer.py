@@ -31,6 +31,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_currency, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
+from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 
 # import Charset
 
@@ -42,8 +43,7 @@ log = get_logger("gui_tourney_graph_viewer")
 _TOURNEY_TABLES = ("Hands", "Tourneys")
 
 
-
-class GuiTourneyGraphViewer(QSplitter):
+class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
     def __init__(self, querylist, config, parent, colors, debug=True) -> None:
         """Constructor for GraphViewer."""
         QSplitter.__init__(self, parent)
@@ -82,6 +82,7 @@ class GuiTourneyGraphViewer(QSplitter):
         self.filters.registerButton1Callback(self.generateGraph)
         self.filters.registerButton2Name(_("Export to File"))
         self.filters.registerButton2Callback(self.exportGraph)
+        self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "tourney-graph")
 
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
@@ -211,7 +212,9 @@ class GuiTourneyGraphViewer(QSplitter):
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>")
+        self.plot_widget.setTitle(
+            f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>"
+        )
         self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
         display_currency = currencies[0] if currencies else "USD"
         self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": "9pt"})

@@ -19,6 +19,7 @@
 ########################################################################
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fpdb_3_legacy import config_xml as cx
@@ -340,6 +341,44 @@ class ConfigGuiMixin(ConfigBase):
         self.general["ui_text_scale"] = value
         for general_node in cx.find_all(self.doc, "general"):
             cx.set_attr(general_node, "ui_text_scale", value)
+        self.save()
+
+    @staticmethod
+    def _table_layout_attribute(name: str) -> str:
+        if not name or not all(ch.isascii() and (ch.isalnum() or ch == "_") for ch in name):
+            raise ValueError(f"Invalid table layout name: {name!r}")
+        return f"table_layout_{name}"
+
+    def get_table_layout(self, name: str) -> dict[str, Any] | None:
+        """The saved column order and widths of table ``name`` (#944), or None.
+
+        Stored as JSON in a ``table_layout_<name>`` attribute of ``<general>``,
+        next to the Hand Viewer's visible columns. A missing or unreadable value
+        is no saved layout: the table keeps its default.
+        """
+        raw = self.general.get(self._table_layout_attribute(name))
+        if not raw:
+            return None
+        try:
+            layout = json.loads(str(raw))
+        except ValueError:
+            log.warning("Ignoring an unreadable saved layout for table %s", name)
+            return None
+        return layout if isinstance(layout, dict) else None
+
+    def set_table_layout(self, name: str, layout: dict[str, Any] | None) -> None:
+        """Save the column layout of table ``name``; None forgets it (Reset columns)."""
+        attribute = self._table_layout_attribute(name)
+        if layout:
+            value = json.dumps(layout, separators=(",", ":"), sort_keys=True)
+            self.general[attribute] = value
+        else:
+            self.general.pop(attribute, None)
+        for general_node in cx.find_all(self.doc, "general"):
+            if layout:
+                cx.set_attr(general_node, attribute, value)
+            else:
+                cx.del_attr(general_node, attribute)
         self.save()
 
     def set_general(self, lang=None) -> None:
