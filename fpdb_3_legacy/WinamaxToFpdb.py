@@ -1227,17 +1227,14 @@ class Winamax(HandHistoryConverter):
         # Winamax prints no "Uncalled bet returned" line: it hands the part of
         # the biggest bet nobody matched back as a side pot. Return it as an
         # uncalled bet, as the rooms that print the line do.
-        side_pot_seen, unmatched = False, None
+        unmatched = self._unmatched_bet(hand) if "from side pot" in hand.handText else None
         for m in self.re_collect_pot.finditer(hand.handText):
             player, pot = m.group("PNAME"), m.group("POT")
-            if "from side pot" in m.group(0):
-                if not side_pot_seen:
-                    side_pot_seen, unmatched = True, self._unmatched_bet(hand)
-                if unmatched == (player, Decimal(pot)):
-                    hand.addUncalled(self._last_street_of(hand, player), player, pot)
-                    unmatched = None
-                    continue
-            hand.addCollectPot(player=player, pot=pot)
+            if unmatched == (player, Decimal(pot)) and "from side pot" in m.group(0):
+                hand.addUncalled(hand.actionStreets[-1], player, pot)
+                unmatched = None
+            else:
+                hand.addCollectPot(player=player, pot=pot)
 
         splash_pot = getattr(hand, "splashPot", 0)
         total_collected = getattr(hand, "totalcollected", 0)
@@ -1268,17 +1265,10 @@ class Winamax(HandHistoryConverter):
     def _unmatched_bet(hand: Hand) -> tuple[str, Decimal] | None:
         """The player with the biggest bet, and the part of it nobody matched."""
         bets = sorted(hand.pot.committed.items(), key=lambda bet: bet[1], reverse=True)
-        if len(bets) < 2 or bets[0][1] <= bets[1][1]:
+        if len(bets) < 2:
             return None
-        return bets[0][0], bets[0][1] - bets[1][1]
-
-    @staticmethod
-    def _last_street_of(hand: Hand, player: str) -> str:
-        """The last street on which the player acted."""
-        for street in reversed(hand.actionStreets):
-            if any(action[0] == player for action in hand.actions.get(street, [])):
-                return street
-        return hand.actionStreets[-1]
+        (player, biggest), (_, second) = bets[:2]
+        return (player, biggest - second) if biggest > second else None
 
     def readShownCards(self, hand: Hand) -> None:
         """Parses and processes all shown cards in the hand.
