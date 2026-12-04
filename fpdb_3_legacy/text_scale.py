@@ -200,18 +200,17 @@ def scale_plot(plot: Any) -> None:
         scaled_title = _rescaled_text(title, kept, "title", scale_css)
         if scaled_title != title:
             item.setTitle(scaled_title)
-    for name in ("left", "bottom", "right", "top"):
-        try:
-            axis = item.getAxis(name)
-        except Exception:  # noqa: BLE001 # pylint: disable=broad-exception-caught  # pyqtgraph raises a bare Exception
+    # The axes the plot has (PlotItem.axes: name -> {"item": AxisItem, ...}).
+    axes = getattr(item, "axes", None)
+    for name, entry in axes.items() if isinstance(axes, dict) else ():
+        axis = entry.get("item") if isinstance(entry, dict) else None
+        style = getattr(axis, "labelStyle", None)
+        if axis is None or not isinstance(style, dict) or not isinstance(style.get("font-size"), str):
             continue
-        size = axis.labelStyle.get("font-size") if isinstance(axis.labelStyle, dict) else None
-        if not isinstance(size, str):
-            continue
+        size = style["font-size"]
         scaled_size = _rescaled_text(size, kept, f"axis:{name}", css_size)
         if scaled_size != size:
-            style = dict(axis.labelStyle, **{"font-size": scaled_size})
-            axis.setLabel(axis.labelText, units=axis.labelUnits, **style)
+            axis.setLabel(axis.labelText, units=axis.labelUnits, **dict(style, **{"font-size": scaled_size}))
 
 
 class _WidgetScaler(QObject):  # pylint: disable=too-few-public-methods  # an event filter
