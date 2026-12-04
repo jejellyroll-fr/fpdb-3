@@ -40,6 +40,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
+from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 
 # import L10n
 # _ = L10n.get_translation()
@@ -50,7 +51,7 @@ from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
 log = get_logger("gui_graph_viewer")
 
 
-class GuiGraphViewer(QSplitter):
+class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, querylist, config, parent, colors, debug=True) -> None:
         QSplitter.__init__(self, parent)
         self.sql = querylist
@@ -84,6 +85,7 @@ class GuiGraphViewer(QSplitter):
         self.filters.registerButton1Callback(self.generateGraph)
         self.filters.registerButton2Name(_("Export to File"))
         self.filters.registerButton2Callback(self.exportGraph)
+        self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "ring-graph")
 
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
@@ -204,7 +206,9 @@ class GuiGraphViewer(QSplitter):
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Profit graph for ring games{names}</span>")
+        self.plot_widget.setTitle(
+            f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Profit graph for ring games{names}</span>"
+        )
         self.plot_widget.setLabel("bottom", "Hands", **{"color": fg_color, "font-size": "9pt"})
         self.plot_widget.setLabel("left", display_in, **{"color": fg_color, "font-size": "9pt"})
 

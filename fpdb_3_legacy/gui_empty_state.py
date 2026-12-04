@@ -12,11 +12,17 @@ This module centralises both halves: :func:`show_no_data` displays one popup
 that names the reason and says what to do about it, and
 :func:`missing_filter_reason` picks that reason from the filter values a tab has
 just resolved.
+
+A tab that loads itself -- on first open, or when shown again after an import
+(#943) -- did not ask anything of the user, so it gets no popup: inside
+:func:`automatic_load` the reason is only logged, and the tab keeps its own
+empty view.
 """
 
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Iterator
 from enum import Enum
 from typing import Any
 
@@ -26,6 +32,29 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("gui_empty_state")
+
+
+_AUTOMATIC_LOAD_ATTR = "_fpdb_automatic_load"
+
+
+@contextlib.contextmanager
+def automatic_load(page: Any) -> Iterator[None]:
+    """Mark the loads ``page`` starts on its own: their empty results stay quiet."""
+    previous = getattr(page, _AUTOMATIC_LOAD_ATTR, False)
+    setattr(page, _AUTOMATIC_LOAD_ATTR, True)
+    try:
+        yield
+    finally:
+        setattr(page, _AUTOMATIC_LOAD_ATTR, previous)
+
+
+def is_automatic_load(page: Any) -> bool:
+    """Whether ``page`` is inside :func:`automatic_load`.
+
+    A tab whose query finishes later, on a worker, reads this when it starts the
+    query and passes it to :func:`show_no_data` as ``quiet``.
+    """
+    return bool(getattr(page, _AUTOMATIC_LOAD_ATTR, False))
 
 
 class NoDataReason(Enum):
@@ -132,7 +161,7 @@ def database_is_empty(db: Any, tables: tuple[str, ...] = ("Hands",)) -> bool | N
             cursor = db.get_cursor()
             cursor.execute(f"SELECT 1 FROM {table} LIMIT 1")  # noqa: S608 - fixed table names
             row = cursor.fetchone()
-        except Exception as exc:  # noqa: BLE001 - introspection is advisory only
+        except Exception as exc:  # noqa: BLE001 # pylint: disable=broad-exception-caught  # introspection is advisory only
             log.debug("database_is_empty: could not count %s: %s", table, exc)
             return None
         finally:
@@ -150,6 +179,7 @@ def show_no_data(
     context: str = "",
     db: Any = None,
     tables: tuple[str, ...] = ("Hands",),
+    quiet: bool | None = None,
 ) -> NoDataReason:
     """Tell the user, explicitly, why this tab has nothing to show.
 
@@ -158,7 +188,8 @@ def show_no_data(
     which is the common case after a fresh install or a table recreate.
     ``context`` only labels the log line. Returns the reason finally reported,
     and stays silent (log only) when there is no running QApplication, so
-    headless callers and tests can use it.
+    headless callers and tests can use it. ``quiet`` logs without the popup; by
+    default it is whether ``parent`` is loading itself (:func:`automatic_load`).
     """
     if db is not None and reason in (NoDataReason.NO_ROWS, NoDataReason.NO_HERO) and database_is_empty(db, tables):
         reason = NoDataReason.EMPTY_DATABASE
@@ -168,7 +199,9 @@ def show_no_data(
     # a problem: INFO, so it does not drown the real warnings (#869).
     log.info("%s: no data (%s) - %s", context or "GUI", reason.value, headline)
 
-    if QApplication.instance() is None:  # headless (tests, CLI import)
+    if quiet is None:
+        quiet = is_automatic_load(parent)
+    if quiet or QApplication.instance() is None:  # automatic load, or headless (tests, CLI import)
         return reason
 
     msg = QMessageBox(parent)

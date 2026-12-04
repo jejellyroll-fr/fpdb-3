@@ -52,6 +52,7 @@ from fpdb_3_legacy import Filters, GuiTourHandViewer, gui_empty_state
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_date, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.tourney_results import (
     BY_BUYIN,
@@ -475,7 +476,7 @@ class _ResultsChart(QFrame):  # pylint: disable=too-many-instance-attributes  # 
         )
 
 
-class GuiTourneyPlayerStats(QSplitter):
+class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, config, db, sql, mainwin, debug=True) -> None:
         super().__init__(mainwin)
         self.conf = config
@@ -510,6 +511,7 @@ class GuiTourneyPlayerStats(QSplitter):
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton2Name(_("Refresh Stats"))
         self.filters.registerButton2Callback(self.refreshStats)
+        self._auto_load = TabAutoLoad(self, self.refreshStats, "tourney-stats")
 
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
