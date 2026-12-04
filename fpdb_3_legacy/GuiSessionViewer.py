@@ -51,7 +51,7 @@ log = get_logger("gui_session_viewer")
 DEBUG = False
 
 
-class GuiSessionViewer(AutoLoadedTab, QSplitter):
+class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, config, querylist, mainwin, owner, colors, debug=True) -> None:
         QSplitter.__init__(self, mainwin)
         self.debug = debug
@@ -305,6 +305,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):
             if self._db_worker is not worker or self._db_worker_generation != worker_generation:
                 return
             log.error("GuiSessionViewer DbWorker error: %s", err_msg)
+            # The query failed after refreshStats returned: load again on the next show (#943).
+            self.mark_stale()
             self.session_metrics = []
             self.times = []
             self.summary_label.clear()

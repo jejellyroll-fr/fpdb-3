@@ -51,7 +51,11 @@ class TabAutoLoad:
         self._scheduled = False
 
     def mark_stale(self) -> None:
-        """Stored hands changed: load again the next time the tab is shown."""
+        """Load again the next time the tab is shown: hands were stored, or a query failed.
+
+        A tab whose query answers later, on a worker, calls it when that query
+        fails: the load had already returned, so it could not tell.
+        """
         self.stale = True
 
     def refresh_if_stale(self) -> bool:

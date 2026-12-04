@@ -51,7 +51,7 @@ from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 log = get_logger("gui_graph_viewer")
 
 
-class GuiGraphViewer(AutoLoadedTab, QSplitter):
+class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, querylist, config, parent, colors, debug=True) -> None:
         QSplitter.__init__(self, parent)
         self.sql = querylist

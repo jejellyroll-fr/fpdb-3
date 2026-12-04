@@ -476,7 +476,7 @@ class _ResultsChart(QFrame):  # pylint: disable=too-many-instance-attributes  # 
         )
 
 
-class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):
+class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, config, db, sql, mainwin, debug=True) -> None:
         super().__init__(mainwin)
         self.conf = config

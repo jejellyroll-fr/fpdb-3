@@ -193,59 +193,83 @@ def _shown(qtbot, viewer):
 
 
 @patch("PySide6.QtWidgets.QMessageBox.exec")
-def test_the_ring_graph_loads_on_first_open(mock_exec, qtbot, db, conf, sql) -> None:
+def test_the_ring_graph_loads_on_first_open(mock_exec, qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiGraphViewer(sql, conf, None, COLORS)
     viewer.filters = _filters(hero=True)
-    viewer.getRingProfitGraph = MagicMock(return_value=(None, None, None, None, None))  # type: ignore[method-assign]
+    query = MagicMock(return_value=(None, None, None, None, None))
+    monkeypatch.setattr(viewer, "getRingProfitGraph", query)
 
     _shown(qtbot, viewer)
 
-    viewer.getRingProfitGraph.assert_called_once()
+    query.assert_called_once()
     mock_exec.assert_not_called()  # no hands: the tab stays empty, quietly
 
     viewer.refresh_if_stale()  # back to the tab: nothing new
     _settle(qtbot)
-    viewer.getRingProfitGraph.assert_called_once()
+    query.assert_called_once()
 
     viewer.mark_stale()  # an import stored hands
     viewer.refresh_if_stale()
     _settle(qtbot)
-    assert viewer.getRingProfitGraph.call_count == 2
+    assert query.call_count == 2
 
 
 @patch("PySide6.QtWidgets.QMessageBox.exec")
-def test_without_a_hero_nothing_is_queried_and_no_popup_shows(mock_exec, qtbot, db, conf, sql) -> None:
+def test_without_a_hero_nothing_is_queried_and_no_popup_shows(mock_exec, qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiGraphViewer(sql, conf, None, COLORS)
     viewer.filters = _filters(hero=False)
-    viewer.getRingProfitGraph = MagicMock()  # type: ignore[method-assign]
+    query = MagicMock()
+    monkeypatch.setattr(viewer, "getRingProfitGraph", query)
 
     _shown(qtbot, viewer)
 
-    viewer.getRingProfitGraph.assert_not_called()
+    query.assert_not_called()
     mock_exec.assert_not_called()
 
     viewer.generateGraph(None)  # Refresh Graph pressed: the user is told why
     mock_exec.assert_called_once()
 
 
-def test_the_tourney_graph_loads_on_first_open(qtbot, db, conf, sql) -> None:
+def test_the_tourney_graph_loads_on_first_open(qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiTourneyGraphViewer(sql, conf, None, COLORS)
     viewer.filters = _filters(hero=True)
-    viewer.getData = MagicMock(return_value=None)  # type: ignore[method-assign]
+    query = MagicMock(return_value=None)
+    monkeypatch.setattr(viewer, "getData", query)
 
     _shown(qtbot, viewer)
 
-    viewer.getData.assert_called_once()
+    query.assert_called_once()
 
 
-def test_the_session_viewer_loads_on_first_open(qtbot, db, conf, sql) -> None:
+def test_the_session_viewer_loads_on_first_open(qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiSessionViewer(conf, sql, None, None, COLORS)
     viewer.filters = _filters(hero=True)
-    viewer.createStatsPane = MagicMock()  # type: ignore[method-assign]
+    start_query = MagicMock()
+    monkeypatch.setattr(viewer, "createStatsPane", start_query)
 
     _shown(qtbot, viewer)
 
-    viewer.createStatsPane.assert_called_once()
+    start_query.assert_called_once()
+
+
+@patch("PySide6.QtWidgets.QMessageBox.exec")
+def test_a_session_query_failing_after_the_load_is_retried_on_the_next_show(mock_exec, qtbot, db, conf, sql) -> None:
+    """The worker fails once refreshStats has returned: the next show must load again."""
+    viewer = GuiSessionViewer(conf, sql, None, None, COLORS)
+    viewer.filters = _filters(hero=True)
+    viewer.filters.display = {}
+    viewer.filters.get_limits_where_clause.return_value = ""
+    with patch("fpdb_3_legacy.GuiSessionViewer.DbWorker") as worker_class:
+        _shown(qtbot, viewer)
+        assert not viewer._auto_load.stale
+        on_error = worker_class.return_value.error.connect.call_args.args[0]
+        on_error("database went away")
+
+        assert viewer._auto_load.stale
+        mock_exec.assert_not_called()
+        viewer.refresh_if_stale()  # back to the tab
+        _settle(qtbot)
+        assert worker_class.call_count == 2
 
 
 @patch("PySide6.QtWidgets.QMessageBox.exec")
