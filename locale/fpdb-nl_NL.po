@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:27+0100\n"
+"POT-Creation-Date: 2026-12-04 22:59+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -2331,6 +2331,11 @@ msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Main: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Next"
 msgstr "Volgende"
@@ -2354,6 +2359,11 @@ msgid "Play"
 msgstr "Afspelen"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Pot: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Prev"
 msgstr "Vorige"
@@ -2362,6 +2372,11 @@ msgstr "Vorige"
 #, fuzzy
 msgid "Previous action"
 msgstr "Vorige actie"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Returned %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2384,6 +2399,11 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Solver review..."
 msgstr "Solver-review..."
@@ -2403,6 +2423,11 @@ msgstr "Dit spel heeft geen big blind om in te tellen."
 #, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Drie of meer spelers zagen de beslissing."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Won %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

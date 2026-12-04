@@ -1,0 +1,29 @@
+PokerStars Hand #949000000001:  Hold'em No Limit ($1/$2 USD) - 2026/12/04 20:00:00 CET
+Table 'Side Pots' 6-max Seat #1 is the button
+Seat 1: Alice ($80 in chips)
+Seat 2: Bob ($200 in chips)
+Seat 3: Carol ($100 in chips)
+Bob: posts small blind $1
+Carol: posts big blind $2
+*** HOLE CARDS ***
+Alice: raises $78 to $80 and is all-in
+Bob: calls $79
+Carol: calls $78
+*** FLOP *** [2c 7d 9h]
+Bob: bets $40
+Carol: calls $20 and is all-in
+Uncalled bet ($20) returned to Bob
+*** TURN *** [2c 7d 9h] [Jc]
+*** RIVER *** [2c 7d 9h Jc] [3s]
+*** SHOW DOWN ***
+Bob: shows [Kh Kd] (a pair of Kings)
+Carol: shows [Ah Ad] (a pair of Aces)
+Alice: shows [Qh Qd] (a pair of Queens)
+Carol collected $40 from side pot
+Carol collected $240 from main pot
+*** SUMMARY ***
+Total pot $280 Main pot $240. Side pot $40. | Rake $0
+Board [2c 7d 9h Jc 3s]
+Seat 1: Alice (button) showed [Qh Qd] and lost with a pair of Queens
+Seat 2: Bob (small blind) showed [Kh Kd] and lost with a pair of Kings
+Seat 3: Carol (big blind) showed [Ah Ad] and won ($280) with a pair of Aces

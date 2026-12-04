@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:27+0100\n"
+"POT-Creation-Date: 2026-12-04 22:59+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -2324,6 +2324,11 @@ msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Main: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Next"
 msgstr "Kitas"
@@ -2347,6 +2352,11 @@ msgid "Play"
 msgstr "Groti"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Pot: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Prev"
 msgstr "Ankst."
@@ -2355,6 +2365,11 @@ msgstr "Ankst."
 #, fuzzy
 msgid "Previous action"
 msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Returned %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2377,6 +2392,11 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Solver review..."
 msgstr "Analizė su solveriu..."
@@ -2396,6 +2416,11 @@ msgstr "Šis žaidimas neturi didžiojo blindo, pagal kurį skaičiuoti."
 #, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Sprendimą matė trys ar daugiau žaidėjų."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Won %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

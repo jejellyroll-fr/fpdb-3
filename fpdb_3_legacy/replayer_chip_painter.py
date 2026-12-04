@@ -1,4 +1,4 @@
-"""Drawing the replayer's chip stacks and dealer button on the felt (#948).
+"""Drawing the replayer's chip stacks, bets, pots and dealer button on the felt (#948, #949).
 
 A bet or a pot keeps its amount pill; its stacks are drawn beside it, on the
 side toward the middle of the table first. A group is drawn only where it fits:
@@ -10,11 +10,16 @@ The dealer button gets the same care (:func:`place_marker`): it keeps its usual
 spot when that is clear, else the nearest clear spot on the felt, and the chips
 then go around it.
 
+The amounts themselves are placed on the felt too (#949): each bet on the line
+from its owner's seat toward the middle of the table, as near the seat as is
+clear (:func:`place_along`), and the pots in a row below the board
+(:func:`place_row`).
+
 Chips have a stable colour per denomination (``replayer_chips.CHIP_COLORS``),
 whatever the theme, and the top chip of each stack prints its value.
 
 After thecrawler1's fork (``replayer_chip_renderer.py``, commits 91d131a,
-4a6d168, ba75a24, 4206207, 45fb2c5, 635021c), drawn here on the current
+4a6d168, 096099b, ba75a24, 4206207, 45fb2c5, 635021c), drawn here on the current
 ``ReplayCanvas`` layout.
 """
 
@@ -23,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from math import cos, pi, sin
+from math import ceil, cos, hypot, pi, sin
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
@@ -47,13 +52,24 @@ class ChipGeometry:
     stride: float
 
 
+@dataclass(frozen=True)
+class MoneyPill:
+    """An amount drawn on the felt: a pot in the middle, or money in front of ``owner``."""
+
+    rect: QRectF
+    text: str
+    amount: Decimal
+    kind: str
+    owner: str = ""
+
+
 @dataclass
 class ChipFrame:  # pylint: disable=too-many-instance-attributes  # one frame's chip state
     """The chips of one painted frame: what they avoid, and what was drawn.
 
-    ``obstacles`` starts with every seat's cards, panel, dealer button and bet
-    amount; the board, the pot and each group placed are added as they are
-    drawn, so no two groups overlap.
+    ``obstacles`` starts with every seat's cards and panel and the dealer
+    button; the board, each amount and each group placed are added as they
+    are placed, so nothing overlaps.
     """
 
     geometry: ChipGeometry
@@ -65,8 +81,10 @@ class ChipFrame:  # pylint: disable=too-many-instance-attributes  # one frame's 
     hits: list[tuple[QRectF, str]] = field(default_factory=list)
     #: Each group drawn: where, the amount it belongs to, and its stacks.
     groups: list[tuple[QRectF, QRectF, list[ChipStack]]] = field(default_factory=list)
-    #: The pot's amount and pill, drawn after the bets, which have less room.
-    pending_pot: tuple[Decimal, QRectF] | None = None
+    #: Each amount placed on the felt: the pots first, then the seats' money.
+    pills: list[MoneyPill] = field(default_factory=list)
+    #: Where the board is drawn; null before the flop.
+    board: QRectF = field(default_factory=QRectF)
     #: Where the dealer button is drawn, clear of the bets; None without one.
     dealer_rect: QRectF | None = None
 
@@ -140,6 +158,102 @@ def place_group(  # pylint: disable=too-many-arguments,too-many-positional-argum
     return None
 
 
+def _clear_of(rect: QRectF, obstacles: Sequence[QRectF], clearance: float) -> bool:
+    far = rect.adjusted(-clearance, -clearance, clearance, clearance)
+    return not any(far.intersects(other) for other in obstacles)
+
+
+def centred(center: QPointF, size: QSizeF) -> QRectF:
+    """A rectangle of ``size`` centred on ``center``."""
+    return QRectF(center.x() - size.width() / 2, center.y() - size.height() / 2, size.width(), size.height())
+
+
+def place_along(  # pylint: disable=too-many-arguments  # a rectangle and its surroundings
+    size: QSizeF,
+    start: QPointF,
+    end: QPointF,
+    felt: QRectF,
+    obstacles: Sequence[QRectF],
+    *,
+    clearance: float = GAP,
+) -> QRectF | None:
+    """Where to draw an amount of ``size`` on the line from ``start`` (its seat) to ``end``.
+
+    The nearest spot to ``start`` that is on the felt and ``clearance`` from
+    every obstacle; then the same along lines beside it, one and two of its
+    own widths away (its extent across the line), so an amount squeezed off
+    its own line still sits in front of its seat. None when nothing on or
+    beside the line is clear.
+    """
+    if size.isEmpty():
+        return None
+    for center in _points_along(start, end, size):
+        rect = centred(center, size)
+        if inside_ellipse(rect, felt) and _clear_of(rect, obstacles, clearance):
+            return rect
+    return None
+
+
+def _points_along(start: QPointF, end: QPointF, size: QSizeF) -> list[QPointF]:
+    """Every 3 px from ``start`` to ``end``, then the same on lines one and two sizes beside it."""
+    line = end - start
+    length = hypot(line.x(), line.y())
+    steps = max(1, ceil(length / 3))
+    normal = QPointF(-line.y() / length, line.x() / length) if length else QPointF(0, 1)
+    across = abs(normal.x()) * size.width() + abs(normal.y()) * size.height()
+    return [
+        start + line * (step / steps) + normal * (offset * across)
+        for offset in (0.0, 1.0, -1.0, 2.0, -2.0)
+        for step in range(steps + 1)
+    ]
+
+
+def row_rects(sizes: Sequence[QSizeF], anchor: QPointF, rows: int, gap: float) -> list[QRectF]:
+    """``sizes`` in ``rows`` centred rows around ``anchor``, left to right then top to bottom."""
+    if not sizes:
+        return []
+    per_row = ceil(len(sizes) / rows)
+    lines = [list(sizes[index : index + per_row]) for index in range(0, len(sizes), per_row)]
+    heights = [max(size.height() for size in line) for line in lines]
+    top = anchor.y() - (sum(heights) + gap * (len(lines) - 1)) / 2
+    rects = []
+    for line, height in zip(lines, heights, strict=True):
+        left = anchor.x() - (sum(size.width() for size in line) + gap * (len(line) - 1)) / 2
+        for size in line:
+            rects.append(QRectF(left, top + (height - size.height()) / 2, size.width(), size.height()))
+            left += size.width() + gap
+        top += height + gap
+    return rects
+
+
+def place_row(  # pylint: disable=too-many-arguments  # rectangles and their surroundings
+    sizes: Sequence[QSizeF],
+    anchor: QPointF,
+    felt: QRectF,
+    obstacles: Sequence[QRectF],
+    *,
+    gap: float = 2 * GAP,
+    clearance: float = GAP,
+) -> list[QRectF] | None:
+    """Where to draw the pots: a row centred on ``anchor``, or None if they fit nowhere near it.
+
+    One row when it fits on the felt, else two, three...; each moved up or down
+    by up to two heights when the spot is taken.
+    """
+    if not sizes:
+        return []
+    height = max(size.height() for size in sizes)
+    shifts = [0.0]
+    for step in range(1, 9):
+        shifts += [step * height / 4, -step * height / 4]
+    for rows in range(1, len(sizes) + 1):
+        for shift in shifts:
+            rects = row_rects(sizes, QPointF(anchor.x(), anchor.y() + shift), rows, gap)
+            if all(inside_ellipse(rect, felt) and _clear_of(rect, obstacles, clearance) for rect in rects):
+                return rects
+    return None
+
+
 def _rings_around(preferred: QPointF, size: float) -> list[QPointF]:
     """``preferred``, then points around it in rings of half a marker, up to two markers away."""
     step = max(1.0, size / 2)
@@ -188,11 +302,10 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
         return QRectF(center.x() - size / 2, center.y() - size / 2, size, size)
 
     def clear(rect: QRectF, *, on_felt: bool) -> bool:
-        far = rect.adjusted(-clearance, -clearance, clearance, clearance)
         return (
             (not on_felt or inside_ellipse(rect, felt))
             and (bounds is None or bounds.contains(rect))
-            and not any(far.intersects(other) for other in obstacles)
+            and _clear_of(rect, obstacles, clearance)
         )
 
     for center in _rings_around(preferred, size):

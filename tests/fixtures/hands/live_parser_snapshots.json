@@ -127,6 +127,10 @@
     "hand_count": 1,
     "sha256": "7624bf88a7693ee8a3b10330125d94439f0a796c511b1fe414456c996ee302b7"
   },
+  "pokerstars/holdem/side_pot_returned.txt": {
+    "hand_count": 1,
+    "sha256": "d135b886dad7746486f20a2a73719c19181066409f5abe88538ba8724d9076ac"
+  },
   "pokerstars/holdem/straddle.txt": {
     "hand_count": 1,
     "sha256": "6f00ec6cf7c543ed8f6c648780760c82a488f14d10831451e77e078d006665ba"

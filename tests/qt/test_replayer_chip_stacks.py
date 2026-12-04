@@ -56,8 +56,8 @@ def _paint(replayer: GuiReplayer) -> None:
 
 
 def _bet_and_pot_pills(replayer: GuiReplayer) -> list[QRectF]:
-    """Every amount drawn this frame: the obstacles' bet pills, plus each group's own pill."""
-    return [pill for _place, pill, _stacks in replayer.chips.groups]
+    """Every amount drawn this frame: the bets, returned bets, winnings and pots (#949)."""
+    return [pill.rect for pill in replayer.chips.pills]
 
 
 @pytest.mark.parametrize("size", [DEFAULT_SIZE, MINIMUM_SIZE], ids=["default", "minimum"])
@@ -101,9 +101,9 @@ def test_the_dealer_button_stays_clear_and_by_its_seat(qtbot, config, importer, 
         assert dealer is not None
         frame = replayer._frame_from_state(replayer.states[frame_index])
         seats = chips.layout.seats
-        bets = [seats[p.name].bet_rect for p in frame.players if p.chips and p.action != "collected"]
+        amounts = [pill.rect for pill in chips.pills]  # bets and pots, placed around the button (#949)
         taken = [rect for seat in seats.values() for rect in (seat.cards_rect, seat.panel_rect)]
-        taken += bets + [place for place, _pill, _stacks in chips.groups]
+        taken += amounts + [place for place, _pill, _stacks in chips.groups]
         assert all(not dealer.intersects(rect) for rect in taken), f"frame {frame_index}: the button covers something"
         own = next(seats[p.name] for p in frame.players if p.seat == button)
         others = [seat for name, seat in seats.items() if seat is not own]

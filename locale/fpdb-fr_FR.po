@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:27+0100\n"
+"POT-Creation-Date: 2026-12-04 22:59+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2044,6 +2044,11 @@ msgid "List the hand's actions and jump to one of them (A)"
 msgstr "Lister les actions de la main et aller à l'une d'elles (A)"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Main: %s"
+msgstr "Principal : %s"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Next"
 msgstr "Suiv."
 
@@ -2064,12 +2069,22 @@ msgid "Play"
 msgstr "Lecture"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Pot: %s"
+msgstr "Pot : %s"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Prev"
 msgstr "Préc."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Previous action"
 msgstr "Action précédente"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Returned %s"
+msgstr "Rendu %s"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
@@ -2092,6 +2107,11 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr "Afficher les tapis, mises et pots en grosses blindes"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr "Annexe %(number)d : %(amount)s"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Solver review..."
 msgstr "Revue solver..."
 
@@ -2107,6 +2127,11 @@ msgstr "Cette main n'a pas de grosse blinde pour compter les montants"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
 msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Won %s"
+msgstr "Gagné %s"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "-- built-in presets --"
