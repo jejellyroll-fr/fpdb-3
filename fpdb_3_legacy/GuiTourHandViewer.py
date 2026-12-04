@@ -43,6 +43,8 @@ from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.table_columns import ColumnLayout
+from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
 
 log = get_logger("gui_tour_hand_viewer")
 
@@ -190,7 +192,18 @@ class TourHandViewer(QSplitter):
         )
         setattr(self.filterModel, "filterAcceptsRow", lambda row, sourceParent: self.is_row_in_card_filter(row))
 
-        self.view.resizeColumnsToContents()
+        # Dragged and resized columns survive a reload and a restart; Ctrl+C copies (#944).
+        self.column_keys = list(self.colnum)
+        self._columns = ColumnLayout(
+            self.view,
+            "tourney_hand_viewer",
+            self.config,
+            key_for=lambda logical: self.column_keys[logical] if logical < len(self.column_keys) else None,
+        )
+        self._columns.install_header_menu()
+        self._columns.restore()
+        self._columns.fit()
+        install_copy_shortcut(self.view)
         self.view.setSortingEnabled(True)
 
     def close_owned_database(self) -> None:
@@ -296,10 +309,18 @@ class TourHandViewer(QSplitter):
                 progress.setValue(idx + 1)
                 if idx % 10 == 0:
                     QCoreApplication.processEvents()
-                    self.view.resizeColumnsToContents()
+                    self._fit_columns()
         finally:
             progress.close()
-        self.view.resizeColumnsToContents()
+        self._fit_columns()
+
+    def _fit_columns(self) -> None:
+        """Fit the columns to the hands, keeping the widths the user set (#944)."""
+        columns = getattr(self, "_columns", None)
+        if columns is not None:
+            columns.fit()
+        else:
+            self.view.resizeColumnsToContents()
 
     def addHandRow(self, handid, hand) -> None:
         hero = hand.hero or self.filters.get_hero_for_site(hand.sitename, hand)
@@ -455,8 +476,12 @@ class TourHandViewer(QSplitter):
                 item.setData(self.render_cards(cards), Qt.ItemDataRole.DecorationRole)
                 item.setData("", Qt.ItemDataRole.DisplayRole)
                 item.setData(cards, Qt.ItemDataRole.UserRole + 1)
+                # Drawn as images over an empty text: copy the cards as text (#944).
+                item.setData("".join(str(cards or "").split()), EXPORT_ROLE)
             if index in numeric_sort_values:
                 item.setData(float(numeric_sort_values[index]), Qt.ItemDataRole.UserRole)
+                # Copied as the amount, not the formatted text (#944).
+                item.setData(raw_number(numeric_sort_values[index]), EXPORT_ROLE)
         log.debug(f"Row added to model: {row}")
         self.model.appendRow(modelrow)
 
@@ -467,18 +492,20 @@ class TourHandViewer(QSplitter):
 
     def contextMenu(self, event) -> None:
         index = self.view.currentIndex()
-        if index.row() < 0:
-            return
-        hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
-        hand = self.hands[hand_id]
         m = QMenu()
-        copyAction = m.addAction(_("Copy hand history"))
-        if copyAction is not None:
-            copyAction.triggered.connect(partial(self.copyHandToClipboard, hand=hand))
-        m.addSeparator()
-        add_share_actions(m, hand, self)
-        m.addSeparator()
-        add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
+        if index.row() >= 0:
+            hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
+            hand = self.hands[hand_id]
+            copyAction = m.addAction(_("Copy hand history"))
+            if copyAction is not None:
+                copyAction.triggered.connect(partial(self.copyHandToClipboard, hand=hand))
+            m.addSeparator()
+            add_share_actions(m, hand, self)
+            m.addSeparator()
+            add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
+            m.addSeparator()
+        # The rows as a table: copy and CSV/TSV, like the other stats tables (#944).
+        add_export_actions(m, self.view)
         # QContextMenuEvent has globalPos(), not globalPosition() (#938).
         m.exec(event.globalPos())
 

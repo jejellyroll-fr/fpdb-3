@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:40+0100\n"
+"POT-Creation-Date: 2026-12-04 08:42+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -1790,10 +1790,6 @@ msgstr "Endpot (BB)"
 msgid "Find hand #"
 msgstr "Gemachte Hand"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Fit columns to contents"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
@@ -3063,6 +3059,10 @@ msgstr "Filter"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Finish"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/table_columns.py
+msgid "Fit columns to contents"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -10293,6 +10293,10 @@ msgstr "Stat-Paket deinstallieren"
 #, fuzzy
 msgid "User installed"
 msgstr "Vom Benutzer installiert"
+
+#: fpdb_3_legacy/table_columns.py
+msgid "Reset columns"
+msgstr ""
 
 #: fpdb_3_legacy/table_export.py
 #, fuzzy
