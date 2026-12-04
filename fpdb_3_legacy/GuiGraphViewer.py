@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from fpdb_3_legacy import Database, Filters, gui_empty_state
+from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -211,6 +211,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         )
         self.plot_widget.setLabel("bottom", "Hands", **{"color": fg_color, "font-size": "9pt"})
         self.plot_widget.setLabel("left", display_in, **{"color": fg_color, "font-size": "9pt"})
+        # At the application text size, now and after every size change (#946).
+        text_scale.scale_plot(self.plot_widget)
 
         border_color = "#2d3741" if is_dark else "#cbd5e1"
         zero_color = "#475569" if is_dark else "#94a3b8"

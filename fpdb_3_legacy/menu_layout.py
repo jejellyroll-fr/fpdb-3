@@ -20,7 +20,17 @@ from dataclasses import dataclass
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as translate
 
-__all__ = ["LANGUAGE_SUBMENU", "THEMES_SUBMENU", "Menu", "MenuItem", "N_", "menu_layout", "translate"]
+__all__ = [
+    "LANGUAGE_SUBMENU",
+    "TEXT_SIZE_SUBMENU",
+    "THEMES_SUBMENU",
+    "Menu",
+    "MenuItem",
+    "N_",
+    "menu_layout",
+    "text_size_label",
+    "translate",
+]
 
 
 @dataclass(frozen=True)
@@ -46,11 +56,17 @@ class Menu:
 # should be inserted (their content is resolved at runtime by the main window).
 THEMES_SUBMENU = "__themes_submenu__"
 LANGUAGE_SUBMENU = "__language_submenu__"
+TEXT_SIZE_SUBMENU = "__text_size_submenu__"
 
 # Special language code meaning "follow the operating-system language".
 SYSTEM_LANGUAGE = "system"
 # Source language of the UI strings: selecting it disables translation.
 SOURCE_LANGUAGE = "en"
+
+
+def text_size_label(scale: float) -> str:
+    """The View > Text size entry for ``scale``: ``"115 %"``."""
+    return f"{round(scale * 100)} %"
 
 
 def language_options(available: list[str], current: str | None) -> list[tuple[str, bool]]:
@@ -240,6 +256,7 @@ def menu_layout() -> tuple[Menu, ...]:
             N_("View"),
             (
                 MenuItem(N_("Themes"), THEMES_SUBMENU),
+                MenuItem(N_("Text size"), TEXT_SIZE_SUBMENU),
                 MenuItem(N_("Language"), LANGUAGE_SUBMENU),
             ),
         ),

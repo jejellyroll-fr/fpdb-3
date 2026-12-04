@@ -27,6 +27,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.modern_hud_preferences import stat_edit
 from fpdb_3_legacy.PopupIcons import get_icon_provider, get_stat_category
 from fpdb_3_legacy.PopupThemes import get_theme
+from fpdb_3_legacy.text_scale import keep_text_size
 
 log = get_logger("modern_hud_preferences.preview_widgets")
 
@@ -107,6 +108,8 @@ class ColorPreviewWidget(QWidget):
 class HudPreviewWidget(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # Shows the HUD at the HUD's own text size, not the application's (#946).
+        keep_text_size(self)
         self.setMinimumSize(360, 320)
         #: The smallest size the widget keeps around the HUD it draws; a
         #: preview strip lowers it to stay short (#780).
@@ -268,7 +271,12 @@ class HudPreviewWidget(QWidget):
         lab.setFont(QFont(self.hud_font, scaled))
         key = self._stat_key(stat_name)
         sample_value = self._sample_value_for(stat_name) if stat_name else "---"
-        fg = self._stat_color(stat, sample_value) or stat.get("hudcolor") or self.sample_colors.get(key) or self.hud_fgcolor
+        fg = (
+            self._stat_color(stat, sample_value)
+            or stat.get("hudcolor")
+            or self.sample_colors.get(key)
+            or self.hud_fgcolor
+        )
         bg = stat.get("hudbgcolor")
         bg_rule = f"background:{bg};" if bg else "background: transparent;"
         lab.setStyleSheet(
@@ -483,6 +491,8 @@ class HudPreviewWidget(QWidget):
 class PopupPreviewWidget(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        # Shows the HUD at the HUD's own text size, not the application's (#946).
+        keep_text_size(self)
         self.sample_values = {
             "playername": "trips.",
             "playershort": "trips.",

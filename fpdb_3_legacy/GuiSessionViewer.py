@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from fpdb_3_legacy import Database, Filters, GuiHandViewer, gui_empty_state
+from fpdb_3_legacy import Database, Filters, GuiHandViewer, gui_empty_state, text_scale
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_datetime, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -537,6 +537,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         )
         self.plot_widget.setLabel("bottom", _("Session"), **{"color": fg, "font-size": "9pt"})
         self.plot_widget.setLabel("left", _("Cumulative result (BB)"), **{"color": fg, "font-size": "9pt"})
+        # At the application text size, now and after every size change (#946).
+        text_scale.scale_plot(self.plot_widget)
 
         axis_pen = pg.mkPen(color=grid, width=1)
         self.plot_widget.getAxis("left").setPen(axis_pen)

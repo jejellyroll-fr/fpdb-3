@@ -545,6 +545,10 @@ def _check_hand_viewer_preferences(config: Config) -> None:
     assert config.get_hand_viewer_preferences() == (200, {"Date", "HandId", "Net"})
 
 
+def _check_text_scale(config: Config) -> None:
+    assert config.get_text_scale() == 1.25
+
+
 TABLE_LAYOUT = {"order": ["Net", "Date"], "widths": {"Net": 90}}
 
 
@@ -655,6 +659,7 @@ EDITS = (
         _check_table_layout,
         {"general": None},
     ),
+    Edit("set_text_scale", lambda config: config.set_text_scale(1.25), _check_text_scale, {"general": None}),
 )
 
 # Public methods named like setters that never write the file: set_timezone and

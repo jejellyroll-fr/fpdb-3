@@ -60,7 +60,7 @@ def test_all_handlers_are_defined_on_the_main_window():
     with open(FPDB_PYW, encoding="utf-8") as fh:
         source = fh.read()
     defined = set(re.findall(r"def (\w+)\s*\(", source))
-    sentinels = {menu_layout.THEMES_SUBMENU, menu_layout.LANGUAGE_SUBMENU}
+    sentinels = {menu_layout.THEMES_SUBMENU, menu_layout.LANGUAGE_SUBMENU, menu_layout.TEXT_SIZE_SUBMENU}
     for _menu, item in _all_items():
         if item.handler in sentinels:
             continue
@@ -93,6 +93,17 @@ def test_view_menu_exposes_themes_and_language_submenus():
     handlers = {item.handler for _m, item in _all_items()}
     assert menu_layout.THEMES_SUBMENU in handlers
     assert menu_layout.LANGUAGE_SUBMENU in handlers
+    assert menu_layout.TEXT_SIZE_SUBMENU in handlers
+
+
+def test_text_size_entries_read_as_percentages():
+    assert [menu_layout.text_size_label(scale) for scale in (0.9, 1.0, 1.15, 1.25, 1.5)] == [
+        "90 %",
+        "100 %",
+        "115 %",
+        "125 %",
+        "150 %",
+    ]
 
 
 def test_language_options_puts_system_and_english_first_and_marks_current():

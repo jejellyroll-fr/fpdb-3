@@ -25,7 +25,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QMessageBox, QScrollArea, QSplitter, QVBoxLayout
 
-from fpdb_3_legacy import Database, Filters, gui_empty_state
+from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
 from fpdb_3_legacy.Filters import parse_tourney_buyin_key
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_currency, format_number
@@ -218,6 +218,8 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
         display_currency = currencies[0] if currencies else "USD"
         self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": "9pt"})
+        # At the application text size, now and after every size change (#946).
+        text_scale.scale_plot(self.plot_widget)
 
         border_color = "#2d3741" if is_dark else "#cbd5e1"
         zero_color = "#475569" if is_dark else "#94a3b8"

@@ -75,6 +75,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             self.initialized = False
             self._qt_material_theme = "dark_purple.xml"
             self._popup_theme = "material_dark"
+            self._text_scale = 1.0  # application text size (#946), read from the config
             self._config: Any | None = None
             self._main_window = None
             # What apply_saved_theme() last put on screen, None before its first run.
@@ -316,6 +317,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         }
 
     def build_legacy_app_stylesheet(self) -> str:
+        """fpdb's polish over qt_material, at the application text size (#946)."""
+        from fpdb_3_legacy import text_scale
+
+        return text_scale.scale_css(self._legacy_app_stylesheet())
+
+    def _legacy_app_stylesheet(self) -> str:
         """Build fpdb-specific Qt polish on top of qt_material."""
         c = self.get_legacy_palette()
         surface_alt = self._tone(c["surface_panel"], 112 if self._is_dark(c["surface_panel"]) else 90)
@@ -619,7 +626,11 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         """
 
     def build_filter_stylesheet(self) -> str:
-        """Build theme-aware styling for the legacy filter sidebar."""
+        """Build theme-aware styling for the legacy filter sidebar.
+
+        Unscaled: it is a widget's own stylesheet, which ``text_scale`` scales
+        with every other widget's (#946). Scaling it here too would compound.
+        """
         c = self.get_legacy_palette()
         dark = self._is_dark(c["window"])
         # Every colour comes from the theme: fixed dark greys here made the
@@ -972,8 +983,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 log.warning("No QApplication instance found for legacy theme polish")
                 return False
 
-            base_stylesheet = self._strip_legacy_polish(app.styleSheet() or "")
-            app.setStyleSheet(base_stylesheet + "\n" + self.build_legacy_app_stylesheet())
+            app.setStyleSheet(self._scaled_base_stylesheet(app) + "\n" + self.build_legacy_app_stylesheet())
+            app.setProperty("fpdb_applied_stylesheet", app.styleSheet())
             app.setProperty("fpdb_qt_material_theme", self._qt_material_theme)
 
             colors = self.get_legacy_palette()
@@ -1031,6 +1042,26 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             log.warning(f"Error applying legacy theme polish: {e}")
             return False
 
+    def _scaled_base_stylesheet(self, app) -> str:
+        """qt_material's stylesheet at the text size, scaled from its own unscaled text (#946).
+
+        The application stylesheet is our last output while it is unchanged: its
+        base is then the one kept beside it, never the scaled one, so polishing
+        again or changing the size does not compound. A theme just applied by
+        qt_material is a new base.
+        """
+        from fpdb_3_legacy import text_scale
+
+        current = app.styleSheet()
+        current = current if isinstance(current, str) else ""
+        kept = app.property("fpdb_unscaled_base_stylesheet")
+        if current == app.property("fpdb_applied_stylesheet") and isinstance(kept, str):
+            base = kept
+        else:
+            base = self._strip_legacy_polish(current)
+        app.setProperty("fpdb_unscaled_base_stylesheet", base)
+        return text_scale.scale_css(base)
+
     @staticmethod
     def _strip_legacy_polish(stylesheet: str) -> str:
         """Remove the previous fpdb polish block before appending a fresh one."""
@@ -1068,6 +1099,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         try:
             # Load from XML configuration
             general = getattr(self._config, "general", {})
+
+            if hasattr(self._config, "get_text_scale"):
+                self._text_scale = self._config.get_text_scale()
 
             saved_qt_theme = general.get("qt_material_theme", "dark_purple.xml")
             saved_popup_theme = general.get("popup_theme", "material_dark")
@@ -1290,6 +1324,38 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
     def get_qt_material_theme(self) -> str:
         """Return the current qt_material theme."""
         return self._qt_material_theme
+
+    def get_text_scale(self) -> float:
+        """The saved application text size (#946)."""
+        return self._text_scale
+
+    def apply_text_scale(self) -> float:
+        """Put the saved text size on the application, before its theme is applied.
+
+        Only the main window calls it: the HUD process never does, so HUD text
+        keeps its own size setting (#764).
+        """
+        from fpdb_3_legacy import text_scale
+
+        return text_scale.apply(self._text_scale)
+
+    def set_text_scale(self, scale: float, save: bool = True) -> bool:
+        """Show the application at text size ``scale`` and remember it."""
+        from fpdb_3_legacy import text_scale
+
+        if scale not in text_scale.TEXT_SCALES:
+            log.warning("Unsupported text size: %s", scale)
+            return False
+        self._text_scale = text_scale.apply(scale)
+        self.apply_legacy_polish()
+        config = self._config
+        if save and config is not None and hasattr(config, "set_text_scale"):
+            try:
+                config.set_text_scale(self._text_scale)
+            except (OSError, ValueError):
+                log.exception("Could not save the text size")
+                return False
+        return True
 
     def get_popup_theme(self) -> str:
         """Return the current popup theme."""

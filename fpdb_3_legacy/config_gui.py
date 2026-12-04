@@ -35,6 +35,19 @@ log = get_logger("configuration")
 _COL_ATTRIBUTES = ("col_name", "col_title", "disp_all", "disp_posn", "field_format", "field_type", "xalignment")
 HAND_VIEWER_PAGE_SIZES = (25, 50, 100, 200, 500)
 
+#: The application text sizes offered in View > Text size (#946).
+TEXT_SCALES: tuple[float, ...] = (0.9, 1.0, 1.15, 1.25, 1.5)
+DEFAULT_TEXT_SCALE = 1.0
+
+
+def normalize_text_scale(value: Any) -> float:
+    """A stored or chosen text size as one of :data:`TEXT_SCALES`, else 1.0."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_TEXT_SCALE
+    return number if number in TEXT_SCALES else DEFAULT_TEXT_SCALE
+
 
 class General(dict):
     def __init__(self) -> None:
@@ -314,6 +327,20 @@ class ConfigGuiMixin(ConfigBase):
         for general_node in cx.find_all(self.doc, "general"):
             cx.set_attr(general_node, "hand_viewer_page_size", str(page_size))
             cx.set_attr(general_node, "hand_viewer_visible_columns", names)
+        self.save()
+
+    def get_text_scale(self) -> float:
+        """The application text size (#946), 1.0 when unset or not one of the offered sizes."""
+        return normalize_text_scale(self.general.get("ui_text_scale"))
+
+    def set_text_scale(self, scale: float) -> None:
+        """Save the application text size in ``<general ui_text_scale>``; HUD text keeps its own."""
+        if scale not in TEXT_SCALES:
+            raise ValueError(f"Unsupported text size: {scale}")
+        value = f"{scale:g}"
+        self.general["ui_text_scale"] = value
+        for general_node in cx.find_all(self.doc, "general"):
+            cx.set_attr(general_node, "ui_text_scale", value)
         self.save()
 
     @staticmethod
