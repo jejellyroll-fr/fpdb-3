@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:40+0100\n"
+"POT-Creation-Date: 2026-12-04 08:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1444,10 +1444,6 @@ msgstr ""
 msgid "Filter: splash pot"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Fit columns to contents"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
@@ -2764,6 +2760,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Double-click a row to see its tournaments"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/table_columns.py
+msgid "Fit columns to contents"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -8744,6 +8744,10 @@ msgstr ""
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, python-format
 msgid "Exported to %s."
+msgstr ""
+
+#: fpdb_3_legacy/table_columns.py
+msgid "Reset columns"
 msgstr ""
 
 #: fpdb_3_legacy/table_export.py

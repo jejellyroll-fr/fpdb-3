@@ -545,6 +545,13 @@ def _check_hand_viewer_preferences(config: Config) -> None:
     assert config.get_hand_viewer_preferences() == (200, {"Date", "HandId", "Net"})
 
 
+TABLE_LAYOUT = {"order": ["Net", "Date"], "widths": {"Net": 90}}
+
+
+def _check_table_layout(config: Config) -> None:
+    assert config.get_table_layout("hand_viewer") == TABLE_LAYOUT
+
+
 THIS_SITE = {"supported_sites": Child("site", "site_name", SITE)}
 THIS_STAT_SET = {"stat_sets": Child("ss", "name", STAT_SET)}
 
@@ -639,7 +646,15 @@ EDITS = (
         _check_import_filters,
         {"import": None},
     ),
-    Edit("set_hand_viewer_preferences", _set_hand_viewer_preferences, _check_hand_viewer_preferences, {"general": None}),
+    Edit(
+        "set_hand_viewer_preferences", _set_hand_viewer_preferences, _check_hand_viewer_preferences, {"general": None}
+    ),
+    Edit(
+        "set_table_layout",
+        lambda config: config.set_table_layout("hand_viewer", TABLE_LAYOUT),
+        _check_table_layout,
+        {"general": None},
+    ),
 )
 
 # Public methods named like setters that never write the file: set_timezone and

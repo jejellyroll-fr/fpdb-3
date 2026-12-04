@@ -136,7 +136,7 @@ class GuiRingPlayerStats(QSplitter):
         self.stats_tabs.addTab(self.dashboard_tab, _("Dashboard"))
 
         # Onglet 2 : Tableaux détaillés
-        self.table_tab = StatsTableView(self.stats_tabs)
+        self.table_tab = StatsTableView(self.stats_tabs, config=self.conf)
         self.stats_tabs.addTab(self.table_tab, _("Stats Tables"))
 
         # Onglet 3 : Heatmap des Positions

@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:40+0100\n"
+"POT-Creation-Date: 2026-12-04 08:42+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -1789,10 +1789,6 @@ msgstr "最終ポット (BB)"
 msgid "Find hand #"
 msgstr "完成役"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Fit columns to contents"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
@@ -3052,6 +3048,10 @@ msgstr "フィルタ"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Finish"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/table_columns.py
+msgid "Fit columns to contents"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -10263,6 +10263,10 @@ msgstr "統計パックをアンインストール"
 #, fuzzy
 msgid "User installed"
 msgstr "ユーザーがインストール"
+
+#: fpdb_3_legacy/table_columns.py
+msgid "Reset columns"
+msgstr ""
 
 #: fpdb_3_legacy/table_export.py
 #, fuzzy

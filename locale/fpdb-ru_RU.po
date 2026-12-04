@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:40+0100\n"
+"POT-Creation-Date: 2026-12-04 08:42+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -1816,10 +1816,6 @@ msgstr "Итоговый банк (BB)"
 msgid "Find hand #"
 msgstr "Готовая рука"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Fit columns to contents"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
@@ -3102,6 +3098,10 @@ msgstr "Фильтры"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Finish"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/table_columns.py
+msgid "Fit columns to contents"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -10277,6 +10277,10 @@ msgstr "Удаление пакета статов"
 #, fuzzy
 msgid "User installed"
 msgstr "Установлен пользователем"
+
+#: fpdb_3_legacy/table_columns.py
+msgid "Reset columns"
+msgstr ""
 
 #: fpdb_3_legacy/table_export.py
 #, fuzzy
