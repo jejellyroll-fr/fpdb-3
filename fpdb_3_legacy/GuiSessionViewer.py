@@ -44,13 +44,14 @@ from fpdb_3_legacy.session_analytics import (
     build_sessions,
     summarize_sessions,
 )
+from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 from fpdb_3_legacy.table_export import install_table_export
 
 log = get_logger("gui_session_viewer")
 DEBUG = False
 
 
-class GuiSessionViewer(QSplitter):
+class GuiSessionViewer(AutoLoadedTab, QSplitter):
     def __init__(self, config, querylist, mainwin, owner, colors, debug=True) -> None:
         QSplitter.__init__(self, mainwin)
         self.debug = debug
@@ -105,6 +106,7 @@ class GuiSessionViewer(QSplitter):
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton1Name("_Refresh")
         self.filters.registerButton1Callback(self.refreshStats)
+        self._auto_load = TabAutoLoad(self, lambda: self.refreshStats(False), "session-stats")
 
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
@@ -167,7 +169,7 @@ class GuiSessionViewer(QSplitter):
             self.db.disconnect()
 
     def refreshStats(self, checkState) -> None:
-        log.warning(f"GuiSessionViewer.refreshStats called with checkState: {checkState}")
+        log.debug("GuiSessionViewer.refreshStats called with checkState: %s", checkState)
         if self.view:
             self.stats_frame.layout().removeWidget(self.view)
             self.view.setParent(None)
@@ -184,8 +186,15 @@ class GuiSessionViewer(QSplitter):
         sitenos = []
         playerids = []
 
-        log.warning(
-            f"GuiSessionViewer.fillStatsFrame called. sites: {sites}, heroes: {heroes}, siteids: {siteids}, games: {games}, currencies: {currencies}, limits: {limits}, seats: {seats}"
+        log.debug(
+            "GuiSessionViewer.fillStatsFrame called. sites: %s, heroes: %s, siteids: %s, games: %s, currencies: %s, limits: %s, seats: %s",
+            sites,
+            heroes,
+            siteids,
+            games,
+            currencies,
+            limits,
+            seats,
         )
 
         # Every alias of the hero selected, or every player of a hero profile (#434):
@@ -195,11 +204,15 @@ class GuiSessionViewer(QSplitter):
             actual_site_id = self.db.get_player_site_id(pid)
             if actual_site_id is not None:
                 sitenos.append(actual_site_id)
-                log.warning(f"GuiSessionViewer.fillStatsFrame: Using resolved actual siteId {actual_site_id} for hero playerId {pid}")
+                log.debug(
+                    "GuiSessionViewer.fillStatsFrame: Using resolved actual siteId %s for hero playerId %s",
+                    actual_site_id,
+                    pid,
+                )
             else:
                 sitenos.append(siteids[site])
 
-        log.warning(f"GuiSessionViewer.fillStatsFrame resolved sitenos: {sitenos}, playerids: {playerids}")
+        log.debug("GuiSessionViewer.fillStatsFrame resolved sitenos: %s, playerids: %s", sitenos, playerids)
 
         missing = gui_empty_state.missing_filter_reason(
             sites=sites,
@@ -245,13 +258,15 @@ class GuiSessionViewer(QSplitter):
         worker_generation = self._db_worker_generation
 
         worker = DbWorker(self.db, "sessionStats", q)
+        # The answer comes back after an automatic load has returned: decide now (#943).
+        quiet = gui_empty_state.is_automatic_load(self)
         self._db_worker = worker
 
         def _on_query_finished(name, results_rows, colnames):
             if self._db_worker is not worker or self._db_worker_generation != worker_generation:
                 return
             hands = list(results_rows) if results_rows else []
-            log.warning(f"GuiSessionViewer DbWorker finished: returned {len(hands)} hands.")
+            log.debug("GuiSessionViewer DbWorker finished: returned %d hands.", len(hands))
             if not hands:
                 self.session_metrics = []
                 self.times = []
@@ -260,7 +275,7 @@ class GuiSessionViewer(QSplitter):
                 if self.canvas:
                     self.canvas.setParent(None)
                     self.canvas = None
-                gui_empty_state.show_no_data(self, context="Session viewer", db=self.db)
+                gui_empty_state.show_no_data(self, context="Session viewer", db=self.db, quiet=quiet)
                 with contextlib.suppress(Exception):
                     self.db.rollback()
                 return
@@ -271,7 +286,7 @@ class GuiSessionViewer(QSplitter):
                 if self.canvas:
                     self.canvas.setParent(None)
                     self.canvas = None
-                gui_empty_state.show_no_data(self, context="Session viewer", db=self.db)
+                gui_empty_state.show_no_data(self, context="Session viewer", db=self.db, quiet=quiet)
                 with contextlib.suppress(Exception):
                     self.db.rollback()
                 return
@@ -284,17 +299,17 @@ class GuiSessionViewer(QSplitter):
             self.addTable(frame, results)
             with contextlib.suppress(Exception):
                 self.db.rollback()
-            log.warning(f"[PERF] GuiSessionViewer Stats page displayed in {time() - starttime:4.2f} seconds")
+            log.info("[PERF] GuiSessionViewer Stats page displayed in %4.2f seconds", time() - starttime)
 
         def _on_query_error(err_msg):
             if self._db_worker is not worker or self._db_worker_generation != worker_generation:
                 return
-            log.error(f"GuiSessionViewer DbWorker error: {err_msg}")
+            log.error("GuiSessionViewer DbWorker error: %s", err_msg)
             self.session_metrics = []
             self.times = []
             self.summary_label.clear()
             self.clearGraphData()
-            gui_empty_state.show_no_data(self, context="Session viewer", db=self.db)
+            gui_empty_state.show_no_data(self, context="Session viewer", db=self.db, quiet=quiet)
 
         worker.finished.connect(_on_query_finished)
         worker.error.connect(_on_query_error)
@@ -452,8 +467,8 @@ class GuiSessionViewer(QSplitter):
         siteids = self.filters.getSiteIds()
         limits = self.filters.getLimits()
 
-        log.warning(
-            f"GuiSessionViewer.generateGraph called. quotes count: {len(quotes)}, sites: {sites}, heroes: {heroes}"
+        log.debug(
+            "GuiSessionViewer.generateGraph called. quotes count: %d, sites: %s, heroes: %s", len(quotes), sites, heroes
         )
 
         names = ""
@@ -468,11 +483,15 @@ class GuiSessionViewer(QSplitter):
             actual_site_id = self.db.get_player_site_id(pid)
             if actual_site_id is not None:
                 sitenos.append(actual_site_id)
-                log.warning(f"GuiSessionViewer.generateGraph: Using resolved actual siteId {actual_site_id} for hero '{pname}'")
+                log.debug(
+                    "GuiSessionViewer.generateGraph: Using resolved actual siteId %s for hero '%s'",
+                    actual_site_id,
+                    pname,
+                )
             else:
                 sitenos.append(siteids[site])
 
-        log.warning(f"GuiSessionViewer.generateGraph resolved sitenos: {sitenos}, playerids: {playerids}")
+        log.debug("GuiSessionViewer.generateGraph resolved sitenos: %s, playerids: %s", sitenos, playerids)
 
         if not sitenos:
             log.warning("GuiSessionViewer.generateGraph: No sites selected")
