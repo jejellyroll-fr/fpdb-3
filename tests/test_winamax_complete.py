@@ -243,6 +243,7 @@ class TestWinamaxComplete(unittest.TestCase):
         hand.collectees = {"Hero": Decimal("1.20")}
         hand.players = [[1, "Hero", Decimal("1.20")]]
         hand.gametype = {"currency": "EUR"}
+        hand.pot.committed = {}
         self.parser.compilePlayerRegexs(hand)
         self.parser.readCollectPot(hand)
         assert hand.splashWinnings == {"Hero": Decimal("0.20")}
@@ -260,6 +261,7 @@ class TestWinamaxComplete(unittest.TestCase):
         }
         hand.players = [[1, "Alice", Decimal("1.00")], [2, "Bob", Decimal("1.00")], [3, "Carol", Decimal("1.00")]]
         hand.gametype = {"currency": "EUR"}
+        hand.pot.committed = {}
         self.parser.compilePlayerRegexs(hand)
         self.parser.readCollectPot(hand)
 
@@ -393,6 +395,7 @@ class TestWinamaxComplete(unittest.TestCase):
         mock_hand.addCollectPot = Mock()
         mock_hand.players = [[1, "Player1", Decimal(100)]]
         mock_hand.gametype = {"currency": "EUR"}
+        mock_hand.pot.committed = {}
 
         # Compile regexes first
         self.parser.compilePlayerRegexs(mock_hand)
