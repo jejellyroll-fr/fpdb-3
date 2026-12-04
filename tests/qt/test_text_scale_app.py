@@ -187,5 +187,18 @@ def test_graph_axis_labels_follow_the_size(themed, qtbot, monkeypatch) -> None:
 
     viewer.generateGraph(None)
 
-    assert viewer.plot_widget.getAxis("bottom").labelStyle["font-size"] == "13.5pt"
+    def sizes() -> tuple[str, str]:
+        item = viewer.plot_widget.getPlotItem()
+        return item.getAxis("bottom").labelStyle["font-size"], re.search(r"font-size:([\d.]+pt)", item.titleLabel.text)[
+            1
+        ]
+
+    assert sizes() == ("13.5pt", "16.5pt")
+
+    # A graph already on screen follows every later change, from its own sizes.
+    themed.set_text_scale(1.0, save=False)
+    assert sizes() == ("9pt", "11pt")
+    themed.set_text_scale(1.25, save=False)
+    themed.set_text_scale(1.25, save=False)
+    assert sizes() == ("11.2pt", "13.8pt")
     assert QApplication.font().pointSizeF() > 0

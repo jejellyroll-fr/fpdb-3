@@ -211,10 +211,12 @@ class GuiTourneyGraphViewer(QSplitter):
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:{text_scale.css_size('11pt')}; font-weight:bold;'>Tournament Results{names}</span>")
-        self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": text_scale.css_size("9pt")})
+        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>")
+        self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
         display_currency = currencies[0] if currencies else "USD"
-        self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": text_scale.css_size("9pt")})
+        self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": "9pt"})
+        # At the application text size, now and after every size change (#946).
+        text_scale.scale_plot(self.plot_widget)
 
         border_color = "#2d3741" if is_dark else "#cbd5e1"
         zero_color = "#475569" if is_dark else "#94a3b8"

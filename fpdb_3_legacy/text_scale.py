@@ -12,8 +12,9 @@ who needs larger text had nothing to turn. One factor now scales all of it:
   text, through one event filter: the text the code set is kept beside the
   scaled one, so switching theme or size again rescales from it, never from an
   already scaled value;
-* graph titles and axis labels, built with :func:`css_size` each time a graph is
-  drawn.
+* graph titles and axis labels, drawn by pyqtgraph rather than by widgets:
+  :func:`scale_plot`, called when a graph is drawn and again on every size
+  change, so a graph already on screen follows too.
 
 HUD overlays keep their own size (#764): they run in the HUD process, which never
 applies this factor, and the HUD previews inside the preferences dialog opt out
@@ -48,6 +49,7 @@ __all__ = [
     "keep_text_size",
     "normalize",
     "scale_css",
+    "scale_plot",
     "scale_widget",
     "scaled_font",
     "scaled_px",
@@ -166,6 +168,52 @@ def scale_widget(widget: QWidget) -> None:
                 QLabel.setText(widget, scaled)
 
 
+_PLOT_LABELS = "_fpdb_unscaled_plot_labels"
+
+
+def _rescaled_text(current_text: str, kept: dict[str, str], key: str, scale: Any) -> str:
+    """``current_text`` at the factor, from the unscaled text kept under ``key``."""
+    if kept.get(f"{key}:scaled") != current_text:
+        kept[key] = current_text  # set by the code since: the new unscaled text
+    scaled = scale(kept[key])
+    kept[f"{key}:scaled"] = scaled
+    return scaled
+
+
+def scale_plot(plot: Any) -> None:
+    """A pyqtgraph plot's title and axis labels at the current factor.
+
+    They are graphics items, not widgets, so the widget filter never sees them.
+    Like a widget's stylesheet, the text the viewer set is kept on the plot item
+    and every call scales from it: drawing a graph, then changing the size any
+    number of times, never compounds.
+    """
+    get_item = getattr(plot, "getPlotItem", None)
+    item = get_item() if callable(get_item) else plot
+    kept = getattr(item, _PLOT_LABELS, None)
+    if kept is None:
+        kept = {}
+        setattr(item, _PLOT_LABELS, kept)
+    title_label = getattr(item, "titleLabel", None)
+    title = getattr(title_label, "text", "") if title_label is not None else ""
+    if isinstance(title, str) and "font-size" in title:
+        scaled_title = _rescaled_text(title, kept, "title", scale_css)
+        if scaled_title != title:
+            item.setTitle(scaled_title)
+    for name in ("left", "bottom", "right", "top"):
+        try:
+            axis = item.getAxis(name)
+        except Exception:  # noqa: BLE001 # pylint: disable=broad-exception-caught  # pyqtgraph raises a bare Exception
+            continue
+        size = axis.labelStyle.get("font-size") if isinstance(axis.labelStyle, dict) else None
+        if not isinstance(size, str):
+            continue
+        scaled_size = _rescaled_text(size, kept, f"axis:{name}", css_size)
+        if scaled_size != size:
+            style = dict(axis.labelStyle, **{"font-size": scaled_size})
+            axis.setLabel(axis.labelText, units=axis.labelUnits, **style)
+
+
 class _WidgetScaler(QObject):  # pylint: disable=too-few-public-methods  # an event filter
     """Scales each widget's own sizes when it is polished or its stylesheet changes."""
 
@@ -233,6 +281,8 @@ def apply(factor: float, app: QApplication | None = None) -> float:
     for widget in app.allWidgets():  # back to the unscaled sizes too, at 100 %
         try:
             scale_widget(widget)
+            if callable(getattr(widget, "getPlotItem", None)):
+                scale_plot(widget)  # a graph already on screen
         except RuntimeError:
             log.debug("Skipped a widget being destroyed while rescaling text")
     return _STATE.factor

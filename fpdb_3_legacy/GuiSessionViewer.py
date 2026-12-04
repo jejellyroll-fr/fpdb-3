@@ -512,10 +512,12 @@ class GuiSessionViewer(QSplitter):
         excluded_sessions = sum(session.bb_hands < session.hands for session in self.session_metrics)
         excluded_note = f" · {excluded_sessions} sessions with incomplete BB data omitted" if excluded_sessions else ""
         self.plot_widget.setTitle(
-            f"<span style='color:{fg}; font-size:{text_scale.css_size('11pt')}; font-weight:bold;'>Session results: {format_number(total, show_plus=True)} BB{excluded_note}{names}</span>"
+            f"<span style='color:{fg}; font-size:11pt; font-weight:bold;'>Session results: {format_number(total, show_plus=True)} BB{excluded_note}{names}</span>"
         )
-        self.plot_widget.setLabel("bottom", _("Session"), **{"color": fg, "font-size": text_scale.css_size("9pt")})
-        self.plot_widget.setLabel("left", _("Cumulative result (BB)"), **{"color": fg, "font-size": text_scale.css_size("9pt")})
+        self.plot_widget.setLabel("bottom", _("Session"), **{"color": fg, "font-size": "9pt"})
+        self.plot_widget.setLabel("left", _("Cumulative result (BB)"), **{"color": fg, "font-size": "9pt"})
+        # At the application text size, now and after every size change (#946).
+        text_scale.scale_plot(self.plot_widget)
 
         axis_pen = pg.mkPen(color=grid, width=1)
         self.plot_widget.getAxis("left").setPen(axis_pen)

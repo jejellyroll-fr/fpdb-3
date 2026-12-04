@@ -1096,9 +1096,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             # Load from XML configuration
             general = getattr(self._config, "general", {})
 
-            get_text_scale = getattr(self._config, "get_text_scale", None)
-            if callable(get_text_scale):
-                self._text_scale = get_text_scale()
+            if hasattr(self._config, "get_text_scale"):
+                self._text_scale = self._config.get_text_scale()
 
             saved_qt_theme = general.get("qt_material_theme", "dark_purple.xml")
             saved_popup_theme = general.get("popup_theme", "material_dark")
@@ -1345,14 +1344,13 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             return False
         self._text_scale = text_scale.apply(scale)
         self.apply_legacy_polish()
-        if save:
-            setter = getattr(self._config, "set_text_scale", None)
-            if callable(setter):
-                try:
-                    setter(self._text_scale)
-                except (OSError, ValueError):
-                    log.exception("Could not save the text size")
-                    return False
+        config = self._config
+        if save and config is not None and hasattr(config, "set_text_scale"):
+            try:
+                config.set_text_scale(self._text_scale)
+            except (OSError, ValueError):
+                log.exception("Could not save the text size")
+                return False
         return True
 
     def get_popup_theme(self) -> str:
