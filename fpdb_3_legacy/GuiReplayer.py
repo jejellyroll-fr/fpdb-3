@@ -26,7 +26,7 @@ from math import cos, hypot, pi, sin
 from typing import Any
 
 import defusedxml.ElementTree
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSlider,
     QSplitter,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -59,6 +60,15 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replayer_chip_painter import (
+    ChipFrame,
+    chip_geometry,
+    draw_stacks,
+    group_size,
+    place_group,
+    place_marker,
+)
+from fpdb_3_legacy.replayer_chips import chip_stacks, composition_text, replay_quantum
 from fpdb_3_legacy.replayer_decision import HeroDecision, action_decision, hero_decision
 from fpdb_3_legacy.replayer_panel import (
     CallFigures,
@@ -801,6 +811,18 @@ class ReplayCanvas(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         self._replayer.paint_canvas(self)
 
+    def event(self, event) -> bool:  # Qt API
+        """A chip stack's tooltip: what it is made of (#948)."""
+        if event.type() == QEvent.Type.ToolTip:
+            text = self._replayer.chip_tooltip_at(event.pos())
+            if text:
+                QToolTip.showText(event.globalPos(), text, self)
+            else:
+                QToolTip.hideText()
+                event.ignore()
+            return True
+        return super().event(event)
+
 
 class GuiReplayer(QWidget):
     """A Replayer to replay hands."""
@@ -819,6 +841,7 @@ class GuiReplayer(QWidget):
         self.handidx = 0
         self.Heroes = ""
         self.info = ""  # header line of the hand being replayed
+        self.chips: ChipFrame | None = None  # the chip stacks of the frame on screen (#948)
         self.setWindowTitle(_("FPDB Hand Replayer"))
 
         self.replayBox = QVBoxLayout()
@@ -2195,6 +2218,7 @@ class GuiReplayer(QWidget):
             if fplayer.is_winner and fplayer.winning_cards:
                 board_highlight |= fplayer.winning_cards
 
+        board_area = QRectF()
         if len(runs) <= 1:
             self._draw_cards(
                 painter,
@@ -2203,6 +2227,8 @@ class GuiReplayer(QWidget):
                 overlap=False,
                 highlight=board_highlight or None,
             )
+            if board_cards:
+                board_area = layout.board_rect.adjusted(0, -layout.card_height * 0.2, 0, 0)
         else:
             # Run-it-twice/three: always stack each run on its own row (even
             # during the run-out, before the winner is known); apply per-run
@@ -2238,6 +2264,7 @@ class GuiReplayer(QWidget):
                 lbl_w = 200
                 lbl_right = rect.center().x() - strip_w / 2 - 8
                 lbl_rect = QRectF(lbl_right - lbl_w, rect.y() - row_gap, lbl_w, card_h + row_gap)
+                board_area = board_area.united(rect.united(lbl_rect))
                 painter.setPen(QColor(run_color) if info.get("winner") else QColor("#9aa5ad"))
                 painter.setFont(QFont("Helvetica", max(9, int(card_h * 0.2)), QFont.Weight.Bold))
                 painter.drawText(
@@ -2246,6 +2273,9 @@ class GuiReplayer(QWidget):
                     label,
                 )
 
+        chips = self.chips
+        if chips is not None and not board_area.isNull():
+            chips.obstacles.append(board_area)
         pots = frame.pots if frame.pots else [("Pot", frame.pot)]
         pot_total = sum(amount for _label, amount in pots)
         if pot_total <= 0:
@@ -2278,6 +2308,11 @@ class GuiReplayer(QWidget):
         painter.setPen(QColor("#ffe769"))
         painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
         painter.drawText(pot_rect, Qt.AlignmentFlag.AlignCenter, pot_text)
+        # The whole pot, side pots included, as chips (#948): placed after the
+        # bets, which have less room, by _draw_pending_pot_chips.
+        if chips is not None:
+            chips.pending_pot = (Decimal(pot_total), pot_rect)
+            chips.obstacles.append(pot_rect)
 
     def _draw_player(
         self,
@@ -2428,6 +2463,7 @@ class GuiReplayer(QWidget):
                 Qt.AlignmentFlag.AlignCenter,
                 self._amount(player.chips),
             )
+            self._draw_chips_beside(painter, player.chips, seat.bet_rect)
 
         if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat and not self.dealer.isNull():
             dealer_size = max(24, int(DEALER_BUTTON_BASE_SIZE * card_scale))
@@ -2437,6 +2473,8 @@ class GuiReplayer(QWidget):
                 dealer_size,
                 dealer_size,
             )
+            if self.chips is not None and self.chips.dealer_rect is not None:
+                dealer_rect = self.chips.dealer_rect  # placed clear of the bets (#948)
             painter.drawImage(
                 dealer_rect.toRect(),
                 self.dealer.scaled(dealer_size, dealer_size, Qt.AspectRatioMode.KeepAspectRatio),
@@ -2936,6 +2974,92 @@ class GuiReplayer(QWidget):
         """The room the controls take under the table: none once the table has a canvas of its own."""
         return CANVAS_BOTTOM_MARGIN if getattr(self, "canvas", None) is not None else CONTROL_RESERVED_HEIGHT
 
+    # ------------------------------------------------------------------ #
+    # Chip stacks beside the bets and the pot (#948)                     #
+    # ------------------------------------------------------------------ #
+    def _start_chip_layout(self, frame: ReplayFrame, layout: ReplayLayout) -> None:
+        """What the frame's chip groups must stay clear of, before the frame is drawn."""
+        table_area_height = max(300, self._canvas_height() - self._reserved_bottom() - HEADER_HEIGHT - TABLE_MARGIN)
+        card_scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, table_area_height / 520))
+        chips = ChipFrame(
+            geometry=chip_geometry(card_scale),
+            felt=layout.table_rect.adjusted(26, 24, -26, -24),
+            quantum=replay_quantum(self._is_tournament()),
+            layout=layout,
+        )
+        button_seat = None
+        for player in frame.players:
+            seat = layout.seats.get(player.name)
+            if seat is None:
+                continue
+            lift = layout.card_height * 0.2  # winning cards are drawn lifted
+            chips.obstacles.append(seat.cards_rect.adjusted(0, -lift, 0, lift))
+            chips.obstacles.append(seat.panel_rect)
+            if player.chips and player.action != "collected":
+                chips.obstacles.append(seat.bet_rect)
+            if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat:
+                button_seat = seat
+        # The dealer button, like the chips, clear of every amount, card and seat:
+        # it sat on a bet at small sizes. The board and the pot's place count too.
+        if button_seat is not None and not self.dealer.isNull():
+            dealer_size = max(24, int(DEALER_BUTTON_BASE_SIZE * card_scale))
+            centre_pot = QRectF(layout.table_rect.center().x() - 88, layout.table_rect.center().y() - 14, 176, 28)
+            chips.dealer_rect = place_marker(
+                dealer_size,
+                button_seat.dealer_pos,
+                chips.felt,
+                [*chips.obstacles, layout.board_rect, layout.pot_rect, centre_pot],
+                clearance=chips.geometry.diameter * 0.3,
+                seat_panel=button_seat.panel_rect,
+                bounds=QRectF(0, HEADER_HEIGHT, self._canvas_width(), self._canvas_height() - self._reserved_bottom()),
+            )
+            chips.obstacles.append(chips.dealer_rect)
+        self.chips = chips
+
+    def _draw_chips_beside(self, painter: QPainter, amount, pill: QRectF) -> None:
+        """The chips of ``amount`` beside its pill, where they fit; else the amount alone.
+
+        The chips keep their own value in big blinds too (#824): only the pill's
+        text follows the toggle.
+        """
+        chips = self.chips
+        if chips is None:
+            return
+        try:
+            stacks = chip_stacks(amount if isinstance(amount, Decimal) else Decimal(str(amount)), chips.quantum)
+        except (TypeError, ValueError, ArithmeticError):
+            return
+        place = place_group(
+            group_size(stacks, chips.geometry),
+            pill,
+            chips.layout.table_rect.center(),
+            chips.felt,
+            chips.obstacles,
+            clearance=chips.geometry.diameter * 0.6,
+        )
+        if place is None:
+            return
+        tooltip = composition_text(stacks)
+        for rect in draw_stacks(painter, stacks, place, chips.geometry):
+            chips.hits.append((rect, tooltip))
+        chips.groups.append((place, pill, stacks))
+        chips.obstacles.append(place)
+
+    def _draw_pending_pot_chips(self, painter: QPainter) -> None:
+        chips = self.chips
+        if chips is not None and chips.pending_pot is not None:
+            amount, pill = chips.pending_pot
+            chips.pending_pot = None
+            self._draw_chips_beside(painter, amount, pill)
+
+    def chip_tooltip_at(self, position) -> str:
+        """The composition of the chip stack under ``position`` in the canvas, or ``""``."""
+        if self.chips is not None:
+            for rect, text in self.chips.hits:
+                if rect.contains(QPointF(position)):
+                    return text
+        return ""
+
     def paint_canvas(self, widget: QWidget) -> None:
         """Paint the table in the canvas: header, felt, board, seats (#872: no overlay over them)."""
         if not getattr(self, "states", None):
@@ -2967,6 +3091,7 @@ class GuiReplayer(QWidget):
         self.render_card_height = layout.card_height
         self.render_card_spacing = layout.card_spacing
         is_final_frame = self.stateSlider.value() == self.stateSlider.maximum()
+        self._start_chip_layout(frame, layout)
 
         self._draw_table(painter, layout)
         self._draw_header(painter)
@@ -2975,6 +3100,7 @@ class GuiReplayer(QWidget):
             seat = layout.seats.get(player.name)
             if seat is not None:
                 self._draw_player(painter, player, seat, layout, frame.street, is_final_frame)
+        self._draw_pending_pot_chips(painter)
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
