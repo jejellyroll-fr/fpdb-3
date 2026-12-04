@@ -129,13 +129,133 @@ Seat 2: Bob (big blind) showed [Kd Kh] and lost with a pair of Kings
 """
 
 
-def _derive(tmp_path, text: str):
+# Winamax writes no "Uncalled bet returned" line: Villain's unmatched 2.30€
+# comes back as "side pot 1". The 0.10€ rake (10%) comes off the 1€ main pot
+# alone: Hero collects 0.90€.
+WINAMAX_UNCALLED_BET_LEFT_IN_THE_POT = """Winamax Poker - ESCAPE "Colorado" - HandId: #20000000-1-1700000000 - Holdem no limit (0.01€/0.02€) - 2026/12/01 16:32:04 UTC
+Table: 'Colorado' 6-max (real money) Seat #6 is the button
+Seat 1: Villain (2.80€)
+Seat 2: Hero (0.50€)
+Seat 3: Player3 (1.98€)
+Seat 4: Player4 (2.03€)
+Seat 5: Player5 (2€)
+Seat 6: Player6 (1.19€)
+*** ANTE/BLINDS ***
+Villain posts small blind 0.01€
+Hero posts big blind 0.02€
+Dealt to Hero [Qh Qs]
+*** PRE-FLOP ***
+Player3 folds
+Player4 folds
+Player5 folds
+Player6 folds
+Villain raises 2.78€ to 2.80€ and is all-in
+Hero calls 0.48€ and is all-in
+*** FLOP *** [Kh 6s 4h]
+*** TURN *** [Kh 6s 4h][5c]
+*** RIVER *** [Kh 6s 4h 5c][2d]
+*** SHOW DOWN ***
+Villain shows [7c 7s] (One pair : 7)
+Hero shows [Qh Qs] (One pair : Queens)
+Hero collected 0.90€ from main pot
+Villain collected 2.30€ from side pot 1
+*** SUMMARY ***
+Total pot 3.20€ | Rake 0.10€
+Board: [Kh 6s 4h 5c 2d]
+Seat 1: Villain (small blind) showed [7c 7s] and won 2.30€ with One pair : 7
+Seat 2: Hero (big blind) showed [Qh Qs] and won 0.90€ with One pair : Queens
+
+
+
+"""
+
+
+# Four stacks all in, 10% rake on the 4.50€ that is matched (0.45€):
+#   main pot   2.00€ (A, B, C, D)  rake 0.20€  ->  1.80€
+#   side pot 1 1.50€ (B, C, D)     rake 0.15€  ->  1.35€
+#   side pot 2 1.00€ (C, D)        rake 0.10€  ->  0.90€
+#   D's last 1.50€, matched by nobody, goes back to him unraked.
+FOUR_STACKS_HEADER = """Winamax Poker - ESCAPE "Colorado" - HandId: #20000000-2-1700000000 - Holdem no limit (0.01€/0.02€) - 2026/12/01 17:00:00 UTC
+Table: 'Colorado' 6-max (real money) Seat #4 is the button
+Seat 1: A (0.50€)
+Seat 2: B (1€)
+Seat 3: C (1.50€)
+Seat 4: D (3€)
+*** ANTE/BLINDS ***
+A posts small blind 0.01€
+B posts big blind 0.02€
+*** PRE-FLOP ***
+"""
+
+ALL_IN_ON_THE_RIVER = """C calls 0.02€
+D calls 0.02€
+A calls 0.01€
+B checks
+*** FLOP *** [2c 7d 9h]
+A checks
+B checks
+C checks
+D checks
+*** TURN *** [2c 7d 9h][Js]
+A checks
+B checks
+C checks
+D checks
+*** RIVER *** [2c 7d 9h Js][3s]
+A checks
+B checks
+C checks
+D bets 2.98€ and is all-in
+A calls 0.48€ and is all-in
+B calls 0.98€ and is all-in
+C calls 1.48€ and is all-in
+*** SHOW DOWN ***
+"""
+
+ALL_IN_PREFLOP = """C calls 0.02€
+D raises 2.98€ to 3€ and is all-in
+A calls 0.49€ and is all-in
+B calls 0.98€ and is all-in
+C calls 1.48€ and is all-in
+*** FLOP *** [2c 7d 9h]
+*** TURN *** [2c 7d 9h][4s]
+*** RIVER *** [2c 7d 9h 4s][3s]
+*** SHOW DOWN ***
+"""
+
+
+def _four_stacks(actions: str, cards: dict[str, str], won: dict[str, list[str]], board: str) -> str:
+    """The four-stack hand; won[player] lists the pots he collects ("main pot", "side pot 1"...)."""
+    net = {"main pot": "1.80", "side pot 1": "1.35", "side pot 2": "0.90", "side pot 3": "1.50"}
+    shows = "".join(f"{p} shows [{cards[p]}] (High card)\n" for p in "ABCD")
+    collected = "".join(f"{p} collected {net[pot]}€ from {pot}\n" for p in "ABCD" for pot in won.get(p, []))
+    seats = {"A": "1", "B": "2", "C": "3", "D": "4"}
+    summary = "".join(
+        f"Seat {seats[p]}: {p} showed [{cards[p]}] and "
+        + (f"won {sum(Decimal(net[pot]) for pot in won[p])}€" if won.get(p) else "lost")
+        + " with High card\n"
+        for p in "ABCD"
+    )
+    return (
+        FOUR_STACKS_HEADER
+        + actions
+        + shows
+        + collected
+        + f"*** SUMMARY ***\nTotal pot 5.55€ | Rake 0.45€\nBoard: [{board}]\n"
+        + summary
+        + "\n\n\n"
+    )
+
+
+def _derive(tmp_path, text: str, site: str = "PokerStars"):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
     path = tmp_path / "hand.txt"
     path.write_text(text, encoding="utf-8")
-    parser = PokerStars(config=Config(file="HUD_config.xml"), in_path=str(path), autostart=True)
+    parser_class = {"PokerStars": PokerStars, "Winamax": Winamax}[site]
+    parser = parser_class(config=Config(file="HUD_config.xml"), in_path=str(path), autostart=True)
     hands = parser.getProcessedHands()
     assert len(hands) == 1
     hand = hands[0]
@@ -253,3 +373,85 @@ def test_antes_and_room_money_go_to_the_main_pot() -> None:
 
     ev = {name: row["allInEV"] for name, row in stats.handsplayers.items()}
     assert ev == {"Short": 2500, "Bob": 7800, "Carol": -10000}
+
+
+def test_winamax_unmatched_bet_is_returned_not_raked(tmp_path, monkeypatch) -> None:
+    calls = _record_equity_calls(monkeypatch)
+
+    hand = _derive(tmp_path, WINAMAX_UNCALLED_BET_LEFT_IN_THE_POT, site="Winamax")
+
+    # The 2.30€ is returned to Villain, as an "Uncalled bet returned" line would: the pot is 1€.
+    assert hand.pot.returned == {"Villain": Decimal("2.30")}
+    assert hand.totalpot == Decimal("1.00")
+    assert {name: hand.handsplayers[name]["totalProfit"] for name in ("Hero", "Villain")} == {
+        "Hero": 40,
+        "Villain": -50,
+    }
+
+    assert len(calls) == 1
+    assert calls[0][:3] == ([["7c", "7s"], ["Qh", "Qs"]], [], [])
+    villain_equity, hero_equity = calls[0][3]
+    # The whole rake comes off the 1€ main pot; Villain's 2.30€ goes back to him.
+    assert hand.handsplayers["Hero"]["allInEV"] == int(100 * (hero_equity * Decimal("0.90") - Decimal("0.50")))
+    assert hand.handsplayers["Villain"]["allInEV"] == int(
+        100 * (villain_equity * Decimal("0.90") + Decimal("2.30") - Decimal("2.80"))
+    )
+    # QQ is 81% against 77: +0.22€, where raking the unmatched 2.30€ gave +0.28€.
+    assert hand.handsplayers["Hero"]["allInEV"] == 22
+
+
+@pytest.mark.parametrize(
+    ("d_cards", "won", "expected"),
+    [
+        # Aces win the main pot, kings side pot 1, queens side pot 2: each pot has another winner.
+        (
+            "Tc 4d",
+            {"A": ["main pot"], "B": ["side pot 1"], "C": ["side pot 2"], "D": ["side pot 3"]},
+            {"A": 130, "B": 35, "C": -60, "D": -150},
+        ),
+        # D's set of nines wins every pot.
+        (
+            "9c 9d",
+            {"D": ["main pot", "side pot 1", "side pot 2", "side pot 3"]},
+            {"A": -50, "B": -100, "C": -150, "D": 255},
+        ),
+    ],
+)
+def test_four_stacks_all_in_on_the_river_rake_each_pot_ten_percent(tmp_path, d_cards, won, expected) -> None:
+    cards = {"A": "As Ah", "B": "Kd Kh", "C": "Qc Qd", "D": d_cards}
+    text = _four_stacks(ALL_IN_ON_THE_RIVER, cards, won, "2c 7d 9h Js 3s")
+
+    hand = _derive(tmp_path, text, site="Winamax")
+
+    # On the river the EV is what each player collects net of the 0.20€, 0.15€ and 0.10€ rakes.
+    assert {p: hand.handsplayers[p]["allInEV"] for p in "ABCD"} == expected
+    assert {p: hand.handsplayers[p]["totalProfit"] for p in "ABCD"} == expected
+
+
+def test_four_stacks_all_in_preflop_each_pot_among_its_players(tmp_path, monkeypatch) -> None:
+    calls = _record_equity_calls(monkeypatch)
+    cards = {"A": "As Ah", "B": "Kd Kh", "C": "Qc Qd", "D": "Jc Js"}
+    won = {"A": ["main pot"], "B": ["side pot 1"], "C": ["side pot 2"], "D": ["side pot 3"]}
+    text = _four_stacks(ALL_IN_PREFLOP, cards, won, "2c 7d 9h 4s 3s")
+
+    hand = _derive(tmp_path, text, site="Winamax")
+
+    by_players = {len(call[0]): call for call in calls}
+    assert sorted(by_players) == [2, 3, 4]
+    main, side1, side2 = by_players[4][3], by_players[3][3], by_players[2][3]
+    order = {4: "ABCD", 3: "BCD", 2: "CD"}
+    for n, call in by_players.items():
+        assert call[0] == [cards[p].split() for p in order[n]]
+    net = {"main": Decimal("1.80"), "side1": Decimal("1.35"), "side2": Decimal("0.90")}
+    expected = {
+        "A": main[0] * net["main"] - Decimal("0.50"),
+        "B": main[1] * net["main"] + side1[0] * net["side1"] - Decimal("1.00"),
+        "C": main[2] * net["main"] + side1[1] * net["side1"] + side2[0] * net["side2"] - Decimal("1.50"),
+        # D also gets back his unmatched 1.50€ whole.
+        "D": main[3] * net["main"]
+        + side1[2] * net["side1"]
+        + side2[1] * net["side2"]
+        + Decimal("1.50")
+        - Decimal("3.00"),
+    }
+    assert {p: hand.handsplayers[p]["allInEV"] for p in "ABCD"} == {p: int(100 * ev) for p, ev in expected.items()}

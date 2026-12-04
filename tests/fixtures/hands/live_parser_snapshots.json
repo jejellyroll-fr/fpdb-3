@@ -2229,7 +2229,7 @@
   },
   "regression/Winamax/Flop/5-Card-PLO8-6max-EUR-1.00-2.00-201611.txt": {
     "hand_count": 1,
-    "sha256": "725c3aba8461c359d44e88bc2ce36ff7968d2fc1793417b8df1e164b9b8a8108"
+    "sha256": "91d8dd7240e4f681894e8adf2bbdac01b04ccb24f91c6277a6e4d294133f96a1"
   },
   "regression/Winamax/Flop/LHE-2max-EUR-0.05-0.10-201204.txt": {
     "hand_count": 1,
@@ -2257,7 +2257,7 @@
   },
   "regression/Winamax/Flop/NLHE-FR-EUR-0.02-0.05-201010.Invalid.side.pot.Player8.txt": {
     "hand_count": 1,
-    "sha256": "8e12580e31cd4e185b2a23a37afe3d6f5b2403da756ea5f0cceb879992cbc2b7"
+    "sha256": "4218b2eda2d0b38576654697841837137d23d86b21c9b31144a55753b3ea413d"
   },
   "regression/Winamax/Flop/NLHE-FR-EUR-0.02-0.05-201010.Real.side.pot.with.bad.collected.Biggest.stack.wins.txt": {
     "hand_count": 1,
@@ -2289,7 +2289,7 @@
   },
   "regression/Winamax/Flop/PLO-FR-EUR-0.02-0.05-201009.Real.side.pot.with.bad.collected.txt": {
     "hand_count": 1,
-    "sha256": "600966309ce0282d1354accea0fee3e908bc2341b9777d70d03d9d1ecb0a09e5"
+    "sha256": "6d8ba004c664bec51abb2c54ed6de149ecd80948bf674e00a550aae69d4b4ad6"
   },
   "regression/Winamax/Flop/PLO-FR-EUR-0.50-1.00-201103.hid.out.of.range.txt": {
     "hand_count": 1,

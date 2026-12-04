@@ -642,6 +642,7 @@ class TestWinamaxParserComprehensive(unittest.TestCase):
         hand.addPlayer(1, "Player1", 100)
         hand.addPlayer(2, "Player2", 200)
         hand.addCollectPot = Mock()
+        hand.pot.committed = {}
 
         # Test pot collection parsing
         self.parser.compilePlayerRegexs(hand)
