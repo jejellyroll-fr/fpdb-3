@@ -142,7 +142,7 @@ def test_at_the_end_the_pot_is_in_front_of_the_winners() -> None:
 
     money = table_money(state)
 
-    assert money.pots == ()
+    assert not money.pots
     assert money.seats == (SeatMoney("carol", WON, Decimal(280)),)
 
 
@@ -156,4 +156,4 @@ def test_a_split_that_misses_money_falls_back_to_the_whole_pot() -> None:
 def test_an_empty_pot_draws_nothing() -> None:
     state = _state(_player("a", 100, 99, 1), _player("b", 100, 98, 2))
 
-    assert table_money(state).pots == ()
+    assert not table_money(state).pots
