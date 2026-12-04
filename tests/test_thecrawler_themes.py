@@ -78,7 +78,7 @@ def test_a_plain_theme_sets_no_role(tmp_path) -> None:
     path = tmp_path / "plain.xml"
     path.write_text(PLAIN_THEME, encoding="utf-8")
 
-    assert ThemeManager.theme_role_colors(path) == {}
+    assert not ThemeManager.theme_role_colors(path)
 
 
 def test_only_known_roles_and_hex_colours_are_taken(tmp_path) -> None:
@@ -95,8 +95,8 @@ def test_an_unreadable_theme_sets_nothing(tmp_path) -> None:
     broken = tmp_path / "broken.xml"
     broken.write_text("<resources><color", encoding="utf-8")
 
-    assert ThemeManager.theme_role_colors(broken) == {}
-    assert ThemeManager.theme_role_colors(tmp_path / "missing.xml") == {}
+    assert not ThemeManager.theme_role_colors(broken)
+    assert not ThemeManager.theme_role_colors(tmp_path / "missing.xml")
 
 
 # --------------------------------------------------------------------------- #
@@ -214,7 +214,7 @@ def test_every_other_theme_keeps_its_derived_colours(theme) -> None:
     """No role of its own: every colour is what fpdb derives, as before #950."""
     palette = _apply(theme)
 
-    assert ThemeManager()._active_theme_roles() == {}
+    assert not ThemeManager()._active_theme_roles()
     dark = ThemeManager._is_dark(palette["window"])
     assert palette["graph_showdown"] == ("#14a8ff" if dark else "#006db4")
     assert palette["graph_ev"] == ("#f59e3d" if dark else "#a15c00")
@@ -231,6 +231,25 @@ def test_a_users_theme_may_set_its_own_colours() -> None:
 
     assert palette["graph_ev"] == "#ffaa00"
     assert palette["graph_showdown"] == "#14a8ff"
+
+
+@pytest.mark.qt
+@pytest.mark.usefixtures("fresh_manager")
+def test_a_users_graph_colour_is_made_to_show_on_the_graph() -> None:
+    """A line the colour of the graph's background would not show: it is lifted to 3:1, as profit and loss to 4.5:1."""
+    own = theme_module.CUSTOM_THEMES_DIR / "faint.xml"
+    own.write_text(
+        _theme({"graph_ev": "#21252b", "graph_showdown": "#22262c", "graph_up": "#21252b"}), encoding="utf-8"
+    )
+
+    palette = _apply(str(own))
+
+    from fpdb_3_legacy import color_contrast
+
+    background = palette["surface_panel"]
+    for role in ("graph_ev", "graph_showdown"):
+        assert color_contrast.contrast_ratio(palette[role], background) >= color_contrast.GRAPHIC_MIN
+    assert color_contrast.contrast_ratio(palette["graph_up"], background) >= color_contrast.TEXT_MIN
 
 
 @pytest.mark.qt

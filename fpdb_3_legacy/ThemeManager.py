@@ -342,7 +342,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
     def _graph_colors(roles: dict[str, str], dark: bool, surface_panel: str) -> dict[str, str]:
         """The money and graph colours: the theme's own (#950), else fpdb's for a dark or light theme.
 
-        Profit and loss are text too, so they are made to read on the panels.
+        A colour the theme sets is made to show on the panels the graphs are
+        drawn on, as fpdb's own do: 3:1 for a line, 4.5:1 for profit and loss,
+        which are text too. fpdb's own lines are left as they always were.
         """
         defaults = (
             {
@@ -364,6 +366,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             }
         )
         colors = {role: roles.get(role, default) for role, default in defaults.items()}
+        for role in ("graph_showdown", "graph_nonshowdown", "graph_ev", "graph_hands"):
+            if role in roles:
+                colors[role] = color_contrast.readable_on(colors[role], surface_panel, color_contrast.GRAPHIC_MIN)
         for role in ("graph_up", "graph_down"):
             colors[role] = color_contrast.readable_on(colors[role], surface_panel)
         colors["graph_purple"] = "#a78bfa" if dark else "#7c3aed"
