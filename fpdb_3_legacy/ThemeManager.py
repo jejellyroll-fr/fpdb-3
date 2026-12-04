@@ -15,6 +15,7 @@ from typing import Any, ClassVar
 import defusedxml.ElementTree as ET
 from defusedxml.common import DefusedXmlException
 
+from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("theme_manager")
@@ -87,7 +88,10 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         """Return a valid #RRGGBB color from a QColor-like object."""
         try:
             if color and color.isValid():
-                return color.name()
+                name = color.name()
+                # Contrast is computed on these: anything but #RRGGBB takes the fallback (#945).
+                if isinstance(name, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", name):
+                    return name
         except AttributeError:
             pass
         return fallback
@@ -114,55 +118,34 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         except (ImportError, TypeError, ValueError):
             return True
 
-    @classmethod
-    def _readable_text_for(cls, background: str) -> str:
-        """Choose readable text for a generated background color."""
-        return "#f8fafc" if cls._is_dark(background) else "#101820"
+    @staticmethod
+    def _readable_text_for(background: str) -> str:
+        """Near-white or near-black text, whichever reads on ``background`` (#945)."""
+        return color_contrast.text_on(background)
 
     @staticmethod
     def _rgb(color: str) -> tuple[int, int, int]:
-        value = color.lstrip("#")
-        return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
+        return color_contrast.rgb(color)
 
-    @classmethod
-    def _relative_luminance(cls, color: str) -> float:
+    @staticmethod
+    def _relative_luminance(color: str) -> float:
         """WCAG relative luminance of a #RRGGBB color."""
-        linear = []
-        for channel in cls._rgb(color):
-            c = channel / 255
-            linear.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        return color_contrast.relative_luminance(color)
 
-    @classmethod
-    def contrast_ratio(cls, first: str, second: str) -> float:
+    @staticmethod
+    def contrast_ratio(first: str, second: str) -> float:
         """WCAG contrast ratio between two #RRGGBB colors, from 1 to 21."""
-        light, dark = sorted((cls._relative_luminance(first), cls._relative_luminance(second)), reverse=True)
-        return (light + 0.05) / (dark + 0.05)
+        return color_contrast.contrast_ratio(first, second)
 
-    @classmethod
-    def _readable_accent(cls, accent: str, background: str, min_ratio: float = 4.5) -> str:
+    @staticmethod
+    def _readable_accent(accent: str, background: str, min_ratio: float = color_contrast.TEXT_MIN) -> str:
         """The accent as text on ``background``: itself, or the nearest shade that reads.
 
         A light theme's yellow or amber accent is unreadable as text on its
         near-white panels. Mixing it toward black (or white on a dark
         background) keeps the hue while reaching the WCAG ratio.
         """
-        try:
-            if cls.contrast_ratio(accent, background) >= min_ratio:
-                return accent
-            # Toward whichever of white and black stands out more on the background.
-            target = 255 if cls.contrast_ratio("#ffffff", background) > cls.contrast_ratio("#000000", background) else 0
-            red, green, blue = cls._rgb(accent)
-        except (ValueError, IndexError, TypeError, AttributeError):
-            return accent
-        shade = accent
-        for step in range(1, 21):
-            weight = step / 20
-            mixed = [round(channel + (target - channel) * weight) for channel in (red, green, blue)]
-            shade = f"#{mixed[0]:02x}{mixed[1]:02x}{mixed[2]:02x}"
-            if cls.contrast_ratio(shade, background) >= min_ratio:
-                break
-        return shade
+        return color_contrast.readable_on(accent, background, min_ratio)
 
     @staticmethod
     def _stylesheet_property(stylesheet: str, selector: str, prop: str) -> str | None:
@@ -210,7 +193,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             colors["selection"] = accent.group(1)
         return colors
 
-    def get_legacy_palette(self) -> dict[str, str]:
+    def get_legacy_palette(self) -> dict[str, str]:  # pylint: disable=too-many-locals  # one colour per role
         """Return normalized colors derived from the active QApplication palette."""
         try:
             from PySide6.QtGui import QPalette
@@ -251,37 +234,58 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         dark = self._is_dark(window)
         sidebar = self._tone(window, 84 if dark else 106)
         sidebar_panel = self._tone(window, 96 if dark else 102)
-        table_header = self._tone(highlight, 58 if dark else 180)
-        table_header_hover = self._tone(highlight, 72 if dark else 165)
+        app_header = self._tone(window, 88 if dark else 108)
+        surface_panel = self._tone(window, 80 if dark else 108)
+        panel = self._tone(window, 112 if dark else 96)
+        field = self._tone(base, 106 if dark else 102)
+        # Derived colours made to read on what they are drawn over (#945): the
+        # tones alone left white text on amber or cyan selections, a lighter grey
+        # than 4.5:1 for secondary text on light themes, and a pale accent as the
+        # only mark of a focused field or the current tab.
+        readable = color_contrast.readable_on
+        # Header text first, then a header tone it reads on: a mid-tone accent
+        # (purple, burnt orange) left neither black nor white at 4.5:1.
+        header_text = "#f8fafc" if dark else "#101820"
+        table_header = readable(self._tone(highlight, 58 if dark else 180), header_text)
+        table_header_hover = readable(self._tone(highlight, 72 if dark else 165), header_text)
+        if color_contrast.contrast_ratio(highlighted_text, highlight) < color_contrast.TEXT_MIN:
+            highlighted_text = color_contrast.text_on(highlight)
+        muted_text = readable(self._tone(text, 74 if dark else 130), (window, app_header, surface_panel, sidebar))
+        # The rule under the table header separates it from the rows: it is
+        # measured on the rows (base), not on the header's own accent tone.
+        accent_indicator = readable(highlight, (window, panel, field, base), color_contrast.GRAPHIC_MIN)
+        graph_up = readable("#22c55e" if dark else "#14843b", surface_panel)
+        graph_down = readable("#ef4444" if dark else "#b91c1c", surface_panel)
         return {
             "window": window,
             "base": base,
-            "app_header": self._tone(window, 88 if dark else 108),
+            "app_header": app_header,
             "sidebar": sidebar,
             "sidebar_panel": sidebar_panel,
             # Graph, stats and hands surfaces. They were a fixed #222b32, which
             # only matched dark_teal: grey on every other dark theme, and dark
             # under a light theme whose text and grid are dark too (#712).
             "surface": self._tone(window, 84 if dark else 104),
-            "surface_panel": self._tone(window, 80 if dark else 108),
-            "panel": self._tone(window, 112 if dark else 96),
+            "surface_panel": surface_panel,
+            "panel": panel,
             "panel_alt": self._tone(window, 126 if dark else 92),
             "button": button,
             "button_hover": self._tone(button, 132 if dark else 92),
             "text": text,
-            "muted_text": self._tone(text, 74 if dark else 130),
+            "muted_text": muted_text,
             "window_text": window_text,
             "accent": highlight,
             "accent_text": self._readable_accent(highlight, window),
+            "accent_indicator": accent_indicator,
             "accent_soft": self._tone(highlight, 64 if dark else 170),
             "accent_hover": self._tone(highlight, 122 if dark else 88),
             "highlighted_text": highlighted_text,
             "table_header": table_header,
             "table_header_hover": table_header_hover,
-            "table_header_text": self._readable_text_for(table_header),
+            "table_header_text": color_contrast.text_on((table_header, table_header_hover)),
             "border": self._tone(window, 150 if dark else 82),
             "grid": self._tone(window, 136 if dark else 88),
-            "input": self._tone(base, 106 if dark else 102),
+            "input": field,
             "input_hover": self._tone(base, 125 if dark else 96),
             "selection": highlight,
             "selection_soft": self._tone(highlight, 78 if dark else 188),
@@ -291,8 +295,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             "graph_nonshowdown": "#ff4771" if dark else "#c91f4a",
             "graph_ev": "#f59e3d" if dark else "#a15c00",
             "graph_hands": "#22c55e" if dark else "#15803d",
-            "graph_up": "#22c55e" if dark else "#14843b",
-            "graph_down": "#ef4444" if dark else "#b91c1c",
+            "graph_up": graph_up,
+            "graph_down": graph_down,
             "graph_purple": "#a78bfa" if dark else "#7c3aed",
         }
 
@@ -343,7 +347,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             QPushButton#titleBarButton {{
                 background-color: transparent;
                 color: {c["accent_text"]};
-                border: 1px solid {c["accent"]};
+                border: 1px solid {c["accent_indicator"]};
                 border-radius: 4px;
                 padding: 0;
                 font-weight: 700;
@@ -372,7 +376,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             }}
             QTabBar::tab:selected {{
                 color: {c["accent_text"]};
-                border-bottom-color: {c["accent"]};
+                border-bottom-color: {c["accent_indicator"]};
             }}
             QTabBar::tab:hover {{
                 color: {c["window_text"]};
@@ -454,7 +458,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             QFrame#breadcrumbBar {{
                 background-color: {c["panel"]};
                 border: 1px solid {c["border"]};
-                border-left: 3px solid {c["accent"]};
+                border-left: 3px solid {c["accent_indicator"]};
                 border-radius: 6px;
             }}
             QToolButton#breadcrumbBack {{
@@ -519,7 +523,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 color: {c["table_header_text"]};
                 border: 0;
                 border-right: 1px solid {c["border"]};
-                border-bottom: 2px solid {c["accent"]};
+                border-bottom: 2px solid {c["accent_indicator"]};
                 padding: 8px 10px;
                 font-weight: 700;
                 text-transform: uppercase;
@@ -568,7 +572,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             }}
             QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover, QComboBox:hover, QDateEdit:hover, QSpinBox:hover {{
                 background-color: {c["input_hover"]};
-                border-color: {c["accent"]};
+                border-color: {c["accent_indicator"]};
             }}
             QToolTip {{
                 background-color: {c["tooltip"]};

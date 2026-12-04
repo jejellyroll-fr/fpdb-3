@@ -5,6 +5,10 @@ The graph, stats and hands surfaces were a fixed ``#222b32``. That only matched
 whose text and grid are dark too. The filter sidebar hardcoded its greys the
 same way, and wrote headings in the raw accent, yellow on near-white under
 ``light_amber``.
+
+#945 checks every pair of the palette that carries information, on every
+built-in theme: text on selection and table headers, secondary text, money
+colours, graph lines and focus indicators (``color_contrast.theme_contrast_pairs``).
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
 # WCAG AA for normal-size text: the filter headings are 11px bold.
@@ -64,6 +69,60 @@ def test_a_dark_accent_is_lightened_on_a_dark_background():
     assert ThemeManager._relative_luminance(shade) > ThemeManager._relative_luminance("#1a237e")
 
 
+def test_text_is_chosen_by_contrast_not_by_lightness():
+    """Amber is lighter than mid-grey: white on it read 1.1:1, black reads."""
+    assert color_contrast.text_on("#ffc107") == "#101820"
+    assert color_contrast.text_on("#1a237e") == "#f8fafc"
+
+
+def test_text_on_two_backgrounds_reads_on_both():
+    grounds = ("#ffc107", "#ffd54f")  # a header and its hover tone
+    text = color_contrast.text_on(grounds)
+
+    assert all(color_contrast.contrast_ratio(text, ground) >= MIN_TEXT_RATIO for ground in grounds)
+
+
+def test_where_no_text_reads_the_best_one_is_given():
+    """Mid purple: black is 4.3:1 on one, white on the other; the theme tones the header instead."""
+    grounds = ("#9d55a8", "#c27ccd")
+    text = color_contrast.text_on(grounds)
+
+    worst = min(color_contrast.contrast_ratio(text, ground) for ground in grounds)
+    assert worst == max(
+        min(color_contrast.contrast_ratio(candidate, ground) for ground in grounds)
+        for candidate in ("#ffffff", "#000000")
+    )
+
+
+def test_a_colour_is_made_to_read_on_every_background_given():
+    shade = color_contrast.readable_on("#9e9e9e", ("#ffffff", "#ececec", "#f4f4f4"))
+
+    assert min(color_contrast.contrast_ratio(shade, ground) for ground in ("#ffffff", "#ececec")) >= MIN_TEXT_RATIO
+
+
+def test_a_graphic_only_needs_three_to_one():
+    shade = color_contrast.readable_on("#4dd0e1", "#ffffff", color_contrast.GRAPHIC_MIN)
+
+    assert color_contrast.GRAPHIC_MIN <= color_contrast.contrast_ratio(shade, "#ffffff") < MIN_TEXT_RATIO
+
+
+def test_a_failing_pair_is_named_with_its_ratio():
+    pairs = [
+        color_contrast.ContrastPair("highlighted_text on selection", "#ffffff", "#ffc107", 4.5),
+        color_contrast.ContrastPair("text on base", "#000000", "#ffffff", 4.5),
+    ]
+
+    assert color_contrast.contrast_failures(pairs) == [
+        "highlighted_text on selection: #ffffff on #ffc107 is 1.63:1, needs 4.5:1"
+    ]
+
+
+def test_not_a_hex_colour_is_left_alone():
+    assert color_contrast.readable_on("transparent", "#ffffff") == "transparent"
+    with pytest.raises(ValueError, match="Not a #RRGGBB colour"):
+        color_contrast.rgb("#fff")
+
+
 # ---------------------------------------------------------------------------
 # every theme, applied for real
 # ---------------------------------------------------------------------------
@@ -81,6 +140,9 @@ def test_surfaces_follow_the_theme_and_read(theme):
     palette = manager.get_legacy_palette()
     graph = manager.get_theme_colors()
 
+    failures = color_contrast.contrast_failures(color_contrast.theme_contrast_pairs(palette, graph))
+    assert not failures, "\n".join(failures)
+
     for surface in ("surface", "surface_panel", "sidebar", "sidebar_panel"):
         assert manager._is_dark(palette[surface]) == manager._is_dark(palette["window"]), (
             f"{surface} {palette[surface]} is not on the same side as the window {palette['window']}"
@@ -88,6 +150,12 @@ def test_surfaces_follow_the_theme_and_read(theme):
     assert manager.contrast_ratio(graph["foreground"], graph["background"]) >= MIN_TEXT_RATIO
     assert manager.contrast_ratio(palette["text"], palette["surface_panel"]) >= MIN_TEXT_RATIO
     assert manager.contrast_ratio(palette["accent_text"], palette["window"]) >= MIN_TEXT_RATIO
+
+    app_stylesheet = manager.build_legacy_app_stylesheet()
+    assert (
+        manager._stylesheet_property(app_stylesheet, "QTabBar::tab:selected", "border-bottom-color")
+        == (palette["accent_indicator"])
+    )
 
     filters = manager.build_filter_stylesheet()
     heading = manager._stylesheet_property(filters, "QLabel#filterTitle", "color")
