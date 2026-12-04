@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 17:40+0100\n"
+"POT-Creation-Date: 2026-12-04 10:24+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -4154,6 +4154,10 @@ msgid "Confirm recreating HUD cache"
 msgstr "Tabellen löschen und reinitialisieren"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Could not save the text size."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Database Statistics"
 msgstr "Datenbankstatistiken"
 
@@ -4213,6 +4217,10 @@ msgstr "Alle auswählen"
 #, fuzzy
 msgid "Skip these games when importing"
 msgstr "Diese Spiele beim Import überspringen"
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Text size"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format

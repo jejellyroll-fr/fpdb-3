@@ -545,6 +545,10 @@ def _check_hand_viewer_preferences(config: Config) -> None:
     assert config.get_hand_viewer_preferences() == (200, {"Date", "HandId", "Net"})
 
 
+def _check_text_scale(config: Config) -> None:
+    assert config.get_text_scale() == 1.25
+
+
 THIS_SITE = {"supported_sites": Child("site", "site_name", SITE)}
 THIS_STAT_SET = {"stat_sets": Child("ss", "name", STAT_SET)}
 
@@ -640,6 +644,7 @@ EDITS = (
         {"import": None},
     ),
     Edit("set_hand_viewer_preferences", _set_hand_viewer_preferences, _check_hand_viewer_preferences, {"general": None}),
+    Edit("set_text_scale", lambda config: config.set_text_scale(1.25), _check_text_scale, {"general": None}),
 )
 
 # Public methods named like setters that never write the file: set_timezone and

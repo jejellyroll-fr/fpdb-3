@@ -53,7 +53,7 @@ from typing import Any
 import interlocks
 from loggingFpdb import get_logger, setup_logging
 from PySide6.QtCore import QCoreApplication, QDate, QPoint, Qt
-from PySide6.QtGui import QAction, QIcon
+from PySide6.QtGui import QAction, QActionGroup, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QCalendarWidget,
@@ -1497,6 +1497,9 @@ class fpdb(QMainWindow):
                 if item.handler == menu_layout.LANGUAGE_SUBMENU:
                     self._build_language_submenu(menu, _t(item.label))
                     continue
+                if item.handler == menu_layout.TEXT_SIZE_SUBMENU:
+                    self._build_text_size_submenu(menu, _t(item.label))
+                    continue
                 if item.separator_before:
                     menu.addSeparator()
                 action = self.makeAction(
@@ -1549,6 +1552,33 @@ class fpdb(QMainWindow):
         menu.addAction(
             self.makeAction(_t("Create Custom Theme..."), self.show_theme_creator, tip=_t("Create a new custom theme")),
         )
+
+    def _build_text_size_submenu(self, parent_menu, title) -> None:
+        """View > Text size: the application text, not the HUD's (#946)."""
+        from fpdb_3_legacy import menu_layout
+        from fpdb_3_legacy.config_gui import TEXT_SCALES
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        menu = parent_menu.addMenu(title)
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        chosen = ThemeManager().get_text_scale()
+        for scale in TEXT_SCALES:
+            action = QAction(menu_layout.text_size_label(scale), self, checkable=True)
+            action.setChecked(scale == chosen)
+            action.triggered.connect(partial(self._on_select_text_size, scale))
+            group.addAction(action)
+            menu.addAction(action)
+        self._text_size_menu = menu
+
+    def _on_select_text_size(self, scale, checked=False) -> None:
+        """Rescale the application text now and keep it for the next start."""
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        if not ThemeManager().set_text_scale(scale):
+            QMessageBox.warning(self, _("Text size"), _("Could not save the text size."))
+            return
+        self.update_title_bar_theme()
 
     def _build_language_submenu(self, parent_menu, title) -> None:
         """Create the Language submenu: System default + every installed locale."""
@@ -2729,6 +2759,8 @@ if __name__ == "__main__":
         theme_manager = ThemeManager()
         theme_manager.initialize(config=config)
         saved_theme = theme_manager.get_qt_material_theme()
+        # The application text size (#946), before the theme scales its stylesheet.
+        theme_manager.apply_text_scale()
 
         # Apply theme using ThemeManager to handle both built-in and custom themes
         theme_manager._apply_theme_to_application(saved_theme)

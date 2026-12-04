@@ -25,7 +25,7 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QMessageBox, QScrollArea, QSplitter, QVBoxLayout
 
-from fpdb_3_legacy import Database, Filters, gui_empty_state
+from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
 from fpdb_3_legacy.Filters import parse_tourney_buyin_key
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_currency, format_number
@@ -211,10 +211,10 @@ class GuiTourneyGraphViewer(QSplitter):
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>")
-        self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
+        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:{text_scale.css_size('11pt')}; font-weight:bold;'>Tournament Results{names}</span>")
+        self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": text_scale.css_size("9pt")})
         display_currency = currencies[0] if currencies else "USD"
-        self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": "9pt"})
+        self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": text_scale.css_size("9pt")})
 
         border_color = "#2d3741" if is_dark else "#cbd5e1"
         zero_color = "#475569" if is_dark else "#94a3b8"

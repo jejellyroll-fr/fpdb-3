@@ -21,7 +21,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QDate, QDateTime, Qt, QTime
+from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCalendarWidget,
@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QSpinBox,
     QTableView,
     QVBoxLayout,
@@ -268,6 +269,46 @@ class Filters(QWidget):
     - Player and position filters
     - Betting limits and currency selection
     """
+
+    _sidebar_fit_pending = False  # a _fit_sidebar_now is queued (#946)
+
+    def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
+        super().showEvent(event)
+        self._fit_sidebar()
+
+    def changeEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._fit_sidebar()
+
+    def _fit_sidebar(self) -> None:
+        """Fit the sidebar once the layout has taken the new font (next event-loop turn)."""
+        if not getattr(self, "_sidebar_fit_pending", False):
+            self._sidebar_fit_pending = True
+            QTimer.singleShot(0, self, self._fit_sidebar_now)
+
+    def _fit_sidebar_now(self) -> None:
+        """Make the sidebar this panel scrolls in wide enough for it and its scroll bar (#946).
+
+        The scroll area took the panel's width without the vertical scroll bar's,
+        so a long panel always scrolled sideways by that bar's width, more so at a
+        larger text size, and a panel that grew with the text kept overflowing.
+        The panel now follows the sidebar's width, never narrower than it needs:
+        the sidebar scrolls up and down only.
+        """
+        self._sidebar_fit_pending = False
+        viewport = QWidget.parentWidget(self)
+        scroll = QWidget.parentWidget(viewport) if viewport is not None else None
+        if not isinstance(scroll, QScrollArea) or scroll.widget() is not self:
+            return
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        width = self.sizeHint().width() + scroll.verticalScrollBar().sizeHint().width() + 2 * scroll.frameWidth()
+        # Ours to move down again at a smaller size; a minimum a page set itself is kept.
+        ours = scroll.property("fpdb_fitted_min_width")
+        if scroll.minimumWidth() in (0, ours) or scroll.minimumWidth() < width:
+            scroll.setMinimumWidth(width)
+            scroll.setProperty("fpdb_fitted_min_width", width)
 
     def __init__(self, db: Any, display: dict[str, Any] | None = None) -> None:
         """Initialize the Filters widget.
