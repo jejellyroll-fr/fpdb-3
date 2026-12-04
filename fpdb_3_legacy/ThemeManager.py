@@ -7,6 +7,7 @@ Unifies the three theme systems: qt_material, PopupThemes and settings.json.
 
 from __future__ import annotations
 
+import os
 import re
 import threading
 from pathlib import Path
@@ -24,7 +25,33 @@ FPDB_THEME_END = "/* FPDB_LEGACY_THEME_END */"
 
 # Custom themes directory
 CUSTOM_THEMES_DIR = Path.home() / ".fpdb" / "themes"
+# Themes shipped with fpdb, beside qt_material's own (#950).
+BUNDLED_THEMES_DIR = Path(__file__).resolve().parent / "themes"
 DEFAULT_QT_THEME = "dark_purple.xml"
+
+#: The colours a theme file may set beyond qt_material's seven (#950): the
+#: money and graph colours, otherwise fixed per dark or light mode, and the
+#: surfaces and secondary texts otherwise derived from those seven -- qt_material
+#: has one colour for the accent and the selection, where a design may want a
+#: quiet selection and a bright accent. Each is still made to read on what it is
+#: drawn over, as the derived colour would be. A theme without them looks as it
+#: always did.
+THEME_COLOR_ROLES = (
+    "base",
+    "panel",
+    "muted_text",
+    "accent_text",
+    "accent_indicator",
+    "table_header",
+    "table_header_hover",
+    "table_header_text",
+    "graph_up",
+    "graph_down",
+    "graph_ev",
+    "graph_showdown",
+    "graph_nonshowdown",
+    "graph_hands",
+)
 
 
 class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' whole public API
@@ -62,6 +89,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         "light_red.xml": "material_light",
         "light_teal.xml": "material_light",
         "light_yellow.xml": "material_light",
+        "thecrawler_dark.xml": "material_dark",
+        "thecrawler_light.xml": "material_light",
     }
 
     def __new__(cls):
@@ -225,8 +254,10 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             highlighted_text = "#ffffff"
 
         material_colors = self._material_stylesheet_colors()
+        # The colours the theme itself sets beyond qt_material's, if any (#950).
+        roles = self._active_theme_roles() if material_colors else {}
         window = material_colors.get("window", window)
-        base = material_colors.get("base", base)
+        base = roles.get("base", material_colors.get("base", base))
         text = material_colors.get("text", text)
         window_text = material_colors.get("window_text", window_text)
         button = material_colors.get("button", button)
@@ -237,26 +268,24 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         sidebar_panel = self._tone(window, 96 if dark else 102)
         app_header = self._tone(window, 88 if dark else 108)
         surface_panel = self._tone(window, 80 if dark else 108)
-        panel = self._tone(window, 112 if dark else 96)
+        panel = roles.get("panel", self._tone(window, 112 if dark else 96))
         field = self._tone(base, 106 if dark else 102)
         # Derived colours made to read on what they are drawn over (#945): the
         # tones alone left white text on amber or cyan selections, a lighter grey
         # than 4.5:1 for secondary text on light themes, and a pale accent as the
         # only mark of a focused field or the current tab.
         readable = color_contrast.readable_on
-        # Header text first, then a header tone it reads on: a mid-tone accent
-        # (purple, burnt orange) left neither black nor white at 4.5:1.
-        header_text = "#f8fafc" if dark else "#101820"
-        table_header = readable(self._tone(highlight, 58 if dark else 180), header_text)
-        table_header_hover = readable(self._tone(highlight, 72 if dark else 165), header_text)
+        table_header, table_header_hover, table_header_text = self._table_header_colors(roles, highlight, dark)
         if color_contrast.contrast_ratio(highlighted_text, highlight) < color_contrast.TEXT_MIN:
             highlighted_text = color_contrast.text_on(highlight)
-        muted_text = readable(self._tone(text, 74 if dark else 130), (window, app_header, surface_panel, sidebar))
+        muted_text = readable(
+            roles.get("muted_text", self._tone(text, 74 if dark else 130)), (window, app_header, surface_panel, sidebar)
+        )
         # The rule under the table header separates it from the rows: it is
         # measured on the rows (base), not on the header's own accent tone.
-        accent_indicator = readable(highlight, (window, panel, field, base), color_contrast.GRAPHIC_MIN)
-        graph_up = readable("#22c55e" if dark else "#14843b", surface_panel)
-        graph_down = readable("#ef4444" if dark else "#b91c1c", surface_panel)
+        accent_indicator = readable(
+            roles.get("accent_indicator", highlight), (window, panel, field, base), color_contrast.GRAPHIC_MIN
+        )
         return {
             "window": window,
             "base": base,
@@ -276,14 +305,14 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             "muted_text": muted_text,
             "window_text": window_text,
             "accent": highlight,
-            "accent_text": self._readable_accent(highlight, window),
+            "accent_text": self._readable_accent(roles.get("accent_text", highlight), window),
             "accent_indicator": accent_indicator,
             "accent_soft": self._tone(highlight, 64 if dark else 170),
             "accent_hover": self._tone(highlight, 122 if dark else 88),
             "highlighted_text": highlighted_text,
             "table_header": table_header,
             "table_header_hover": table_header_hover,
-            "table_header_text": color_contrast.text_on((table_header, table_header_hover)),
+            "table_header_text": table_header_text,
             "border": self._tone(window, 150 if dark else 82),
             "grid": self._tone(window, 136 if dark else 88),
             "input": field,
@@ -292,14 +321,96 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             "selection_soft": self._tone(highlight, 78 if dark else 188),
             "tooltip": self._tone(window, 145 if dark else 92),
             "tooltip_border": self._tone(highlight, 118 if dark else 88),
-            "graph_showdown": "#14a8ff" if dark else "#006db4",
-            "graph_nonshowdown": "#ff4771" if dark else "#c91f4a",
-            "graph_ev": "#f59e3d" if dark else "#a15c00",
-            "graph_hands": "#22c55e" if dark else "#15803d",
-            "graph_up": graph_up,
-            "graph_down": graph_down,
-            "graph_purple": "#a78bfa" if dark else "#7c3aed",
+            **self._graph_colors(roles, dark, surface_panel),
         }
+
+    def _table_header_colors(self, roles: dict[str, str], highlight: str, dark: bool) -> tuple[str, str, str]:
+        """The table header, its hover tone and its text, from the theme's roles or the accent (#945, #950).
+
+        Header text first, then a header tone it reads on: a mid-tone accent
+        (purple, burnt orange) left neither black nor white at 4.5:1.
+        """
+        readable = color_contrast.readable_on
+        header_text = roles.get("table_header_text", "#f8fafc" if dark else "#101820")
+        header = readable(roles.get("table_header", self._tone(highlight, 58 if dark else 180)), header_text)
+        hover = readable(roles.get("table_header_hover", self._tone(highlight, 72 if dark else 165)), header_text)
+        if "table_header_text" in roles:
+            return header, hover, readable(header_text, (header, hover))
+        return header, hover, color_contrast.text_on((header, hover))
+
+    @staticmethod
+    def _graph_colors(roles: dict[str, str], dark: bool, surface_panel: str) -> dict[str, str]:
+        """The money and graph colours: the theme's own (#950), else fpdb's for a dark or light theme.
+
+        Profit and loss are text too, so they are made to read on the panels.
+        """
+        defaults = (
+            {
+                "graph_showdown": "#14a8ff",
+                "graph_nonshowdown": "#ff4771",
+                "graph_ev": "#f59e3d",
+                "graph_hands": "#22c55e",
+                "graph_up": "#22c55e",
+                "graph_down": "#ef4444",
+            }
+            if dark
+            else {
+                "graph_showdown": "#006db4",
+                "graph_nonshowdown": "#c91f4a",
+                "graph_ev": "#a15c00",
+                "graph_hands": "#15803d",
+                "graph_up": "#14843b",
+                "graph_down": "#b91c1c",
+            }
+        )
+        colors = {role: roles.get(role, default) for role, default in defaults.items()}
+        for role in ("graph_up", "graph_down"):
+            colors[role] = color_contrast.readable_on(colors[role], surface_panel)
+        colors["graph_purple"] = "#a78bfa" if dark else "#7c3aed"
+        return colors
+
+    @staticmethod
+    def theme_role_colors(theme_file: Path) -> dict[str, str]:
+        """The money and graph colours ``theme_file`` sets (:data:`THEME_COLOR_ROLES`), by role.
+
+        Only ``#RRGGBB`` values are taken; anything else, or a file that cannot
+        be read, leaves the role to its default.
+        """
+        try:
+            root = ET.fromstring(Path(theme_file).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ET.ParseError, DefusedXmlException):
+            return {}
+        roles = {}
+        for element in root.iter("color"):
+            name, value = element.get("name"), (element.text or "").strip()
+            if name in THEME_COLOR_ROLES and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+                roles[name] = value.lower()
+        return roles
+
+    def theme_file(self, theme_name: str) -> Path | None:
+        """The file of a custom, bundled or qt_material theme, the user's own first; None if none."""
+        candidate = Path(theme_name)
+        if candidate.is_absolute():
+            return candidate if candidate.is_file() else None
+        for directory in (CUSTOM_THEMES_DIR, BUNDLED_THEMES_DIR, self._qt_material_themes_dir()):
+            if directory is not None and (directory / theme_name).is_file():
+                return directory / theme_name
+        return None
+
+    @staticmethod
+    def _qt_material_themes_dir() -> Path | None:
+        import importlib.util
+
+        spec = importlib.util.find_spec("qt_material")
+        if spec is None or spec.origin is None:
+            return None
+        return Path(spec.origin).parent / "themes"
+
+    def _active_theme_roles(self) -> dict[str, str]:
+        """The roles set by the theme qt_material last applied, which it names in ``QTMATERIAL_THEME``."""
+        applied = os.environ.get("QTMATERIAL_THEME")
+        theme_file = self.theme_file(applied) if applied else None
+        return self.theme_role_colors(theme_file) if theme_file else {}
 
     def get_theme_colors(self) -> dict[str, str]:
         """Return colors used by the legacy graph viewers (PyQtGraph since #228)."""
@@ -1178,12 +1289,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             # Get built-in qt_material themes
             builtin_themes = self._get_builtin_qt_themes()
 
-            # Get custom themes
+            # Themes shipped with fpdb (#950), then the user's own
+            bundled_themes = self._get_bundled_themes()
             custom_themes = self._get_custom_themes()
 
-            # Combine and sort
-            all_themes = builtin_themes + custom_themes
-            return sorted(all_themes)
+            # Combine and sort: a user's theme may share a shipped theme's name
+            return sorted(set(builtin_themes + bundled_themes + custom_themes))
 
         except (ImportError, OSError, AttributeError, TypeError) as e:
             log.exception(f"Error in theme detection: {e}")
@@ -1214,6 +1325,16 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         except (RuntimeError, OSError, AttributeError) as e:
             log.warning(f"Error detecting qt_material themes: {e}, using fallback")
             return self._get_fallback_themes()
+
+    def _get_bundled_themes(self) -> list[str]:
+        """The themes shipped in ``fpdb_3_legacy/themes`` (#950)."""
+        if not BUNDLED_THEMES_DIR.is_dir():
+            return []
+        return sorted(path.name for path in BUNDLED_THEMES_DIR.glob("*.xml") if self._validate_custom_theme(path))
+
+    def is_bundled_theme(self, theme_name: str) -> bool:
+        """Whether ``theme_name`` is shipped with fpdb (and not a user's theme of that name)."""
+        return not self.is_custom_theme(theme_name) and (BUNDLED_THEMES_DIR / theme_name).is_file()
 
     def _get_custom_themes(self) -> list[str]:
         """Get custom themes from user directory.
@@ -1656,12 +1777,14 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         try:
             from PySide6.QtWidgets import QApplication
 
-            if self.is_custom_theme(theme_name):
-                # Custom themes live in the user directory and are handed to
-                # qt_material as an absolute path: it loads any existing file
-                # directly, so we never write inside its package directory
-                # (read-only in frozen/translocated bundles).
-                theme_path = CUSTOM_THEMES_DIR / theme_name
+            if self.is_custom_theme(theme_name) or self.is_bundled_theme(theme_name):
+                # Custom themes live in the user directory, fpdb's own in its
+                # package (#950); both are handed to qt_material as an absolute
+                # path: it loads any existing file directly, so we never write
+                # inside its package directory (read-only in frozen/translocated
+                # bundles).
+                directory = CUSTOM_THEMES_DIR if self.is_custom_theme(theme_name) else BUNDLED_THEMES_DIR
+                theme_path = directory / theme_name
 
                 app = QApplication.instance()
                 if not app:

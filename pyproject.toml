@@ -381,6 +381,8 @@ fpdb_3_legacy = [
     "research_presets.d/*.json",
     "research_studies.d/*.json",
     "stats.d/*.toml",
+    # The themes fpdb ships beside qt_material's own (#950).
+    "themes/*.xml",
     # The SwC tap is compiled on the user's machine from these sources (#451).
     "capture/*.c",
 ]

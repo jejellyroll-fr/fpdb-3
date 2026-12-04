@@ -1,0 +1,46 @@
+<!--?xml version="1.0" encoding="UTF-8"?-->
+<!--
+TheCrawler Light (#950)
+
+The light roles of thecrawler1's colour system: the same neutral axis and
+accent hue as TheCrawler Dark, with darker semantic colours so they read on
+light surfaces. Source: thecrawler1/fpdb-3, branch personal,
+docs/COLOR_SYSTEM.md and fpdb_3_legacy/color_tokens.py (commit bd95e8e).
+
+qt_material's seven colours:
+  secondaryDarkColor   window / navigation        #e9eff6
+  secondaryColor       content / tables           #f1f8ff
+  secondaryLightColor  panels / inputs / headers  #e0e7ee
+  secondaryTextColor   main text                  #272c31
+  primaryColor         accent                     #2a6247
+  primaryLightColor    selection                  #caddd2
+  primaryTextColor     text on the selection and in fields
+
+The other colours are fpdb's own (ThemeManager.THEME_COLOR_ROLES): the
+content and panel surfaces, secondary text, the accent kept apart from the quiet
+selection, the table headers, and profit, loss, showdown and all-in EV, in
+place of what fpdb derives or fixes for light themes.
+-->
+<resources>
+  <color name="primaryColor">#2a6247</color>
+  <color name="primaryLightColor">#caddd2</color>
+  <color name="secondaryColor">#f1f8ff</color>
+  <color name="secondaryLightColor">#e0e7ee</color>
+  <color name="secondaryDarkColor">#e9eff6</color>
+  <color name="primaryTextColor">#272c31</color>
+  <color name="secondaryTextColor">#272c31</color>
+  <color name="base">#f1f8ff</color>
+  <color name="panel">#e0e7ee</color>
+  <color name="muted_text">#53595f</color>
+  <color name="accent_text">#2a6247</color>
+  <color name="accent_indicator">#2a6247</color>
+  <color name="table_header">#e0e7ee</color>
+  <color name="table_header_hover">#d7dde4</color>
+  <color name="table_header_text">#53595f</color>
+  <color name="graph_up">#2a6247</color>
+  <color name="graph_down">#88383b</color>
+  <color name="graph_hands">#2a6247</color>
+  <color name="graph_showdown">#225984</color>
+  <color name="graph_nonshowdown">#88383b</color>
+  <color name="graph_ev">#6a5124</color>
+</resources>

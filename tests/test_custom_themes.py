@@ -327,15 +327,19 @@ class TestCustomThemes(unittest.TestCase):
         self.assertFalse(result)
 
     def test_detect_available_themes_includes_custom(self):
-        """Test that available themes detection includes custom themes."""
+        """Test that available themes detection includes custom themes, and the ones fpdb ships (#950)."""
         builtin_themes = ["dark_purple.xml", "light_blue.xml"]
-        custom_themes = ["custom1.xml", "custom2.xml"]
+        bundled_themes = ["thecrawler_dark.xml"]
+        custom_themes = ["custom1.xml", "custom2.xml", "thecrawler_dark.xml"]  # a user's own of a shipped name
 
-        with patch.object(self.theme_manager, "_get_builtin_qt_themes", return_value=builtin_themes):
-            with patch.object(self.theme_manager, "_get_custom_themes", return_value=custom_themes):
-                all_themes = self.theme_manager._detect_available_themes()
+        with (
+            patch.object(self.theme_manager, "_get_builtin_qt_themes", return_value=builtin_themes),
+            patch.object(self.theme_manager, "_get_bundled_themes", return_value=bundled_themes),
+            patch.object(self.theme_manager, "_get_custom_themes", return_value=custom_themes),
+        ):
+            all_themes = self.theme_manager._detect_available_themes()
 
-        expected_themes = sorted(builtin_themes + custom_themes)
+        expected_themes = sorted({*builtin_themes, *bundled_themes, *custom_themes})
         self.assertEqual(all_themes, expected_themes)
 
 

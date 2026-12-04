@@ -258,7 +258,9 @@ amounts in big blinds, its action history and its decision metrics (SPR, bet
 sizing, MDF, fold equity), the results calendar, and the Hand Viewer's bounded
 cache, hand-number search and faster profit curves. The decision metrics
 module is contributed as written in the fork; the others were rewritten on
-fpdb-3 from that work.
+fpdb-3 from that work. The TheCrawler Dark and TheCrawler Light themes follow
+the colour system Gabriel designed and documented there
+([`docs/COLOR_SYSTEM.md`](https://github.com/thecrawler1/fpdb-3/blob/personal/docs/COLOR_SYSTEM.md)).
 
 ### Existing clones after a history rewrite
 
