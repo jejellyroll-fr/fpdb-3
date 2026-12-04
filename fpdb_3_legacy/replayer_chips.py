@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
-from math import gcd
+from math import gcd, log
 
 #: A cent for cash games: the stacks of a 0.05/0.10 game start at 0.01.
 CASH_QUANTUM = Decimal("0.01")
@@ -62,6 +62,19 @@ def _exponent(value: Decimal) -> int:
     return exponent
 
 
+def chip_color(denomination: Decimal, quantum: Decimal = CASH_QUANTUM) -> str:
+    """The colour of a chip, from its value alone.
+
+    Its rung on the 1, 5, 25, 100, 500... ladder of ``quantum`` (the nearest
+    power of five of value / quantum, which lands on each rung), so a 1.00 chip
+    keeps its colour when an amount like 1.002 subdivides the unit and puts that
+    chip on another index of the finer ladder. Chips finer than the quantum take
+    the colours below it, cyclically.
+    """
+    rung = round(log(float(denomination / quantum), 5))
+    return CHIP_COLORS[rung % len(CHIP_COLORS)]
+
+
 def chip_stacks(amount: Decimal, quantum: Decimal = CASH_QUANTUM) -> list[ChipStack]:
     """``amount`` as stacks of chips, largest denomination first.
 
@@ -99,7 +112,8 @@ def chip_stacks(amount: Decimal, quantum: Decimal = CASH_QUANTUM) -> list[ChipSt
         count, remaining = divmod(remaining, ladder[index])
         if count:
             digits = Decimal(ladder[index] * unit).as_tuple().digits
-            stacks.append(ChipStack(Decimal((0, digits, exponent)), count, CHIP_COLORS[index % len(CHIP_COLORS)]))
+            denomination = Decimal((0, digits, exponent))
+            stacks.append(ChipStack(denomination, count, chip_color(denomination, quantum)))
     return stacks
 
 

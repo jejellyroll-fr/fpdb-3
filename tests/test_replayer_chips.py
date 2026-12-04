@@ -71,11 +71,23 @@ def test_side_pots_add_up_to_the_pot_drawn() -> None:
     assert _total(chip_stacks(sum(pots, Decimal(0)))) == Decimal("101.00")
 
 
-def test_each_denomination_keeps_its_colour() -> None:
-    first = {stack.denomination: stack.color for stack in chip_stacks(Decimal("6.31"))}
-    second = {stack.denomination: stack.color for stack in chip_stacks(Decimal("31.06"))}
+@pytest.mark.parametrize("quantum", [CASH_QUANTUM, TOURNAMENT_QUANTUM])
+def test_each_denomination_keeps_its_colour(quantum) -> None:
+    """Also when an amount subdivides the unit: 1.002 puts its 1 chip on another rung index."""
+    amounts = ["6.31", "31.06", "1", "1.002", "1.000", "0.005", "7.125", "2500", "2500.5", "37.5"]
+    colours: dict[Decimal, set[str]] = {}
+    for amount in amounts:
+        for stack in chip_stacks(Decimal(amount), quantum):
+            colours.setdefault(stack.denomination.normalize(), set()).add(stack.color)
 
-    assert all(first[value] == second[value] for value in first.keys() & second.keys())
+    assert all(len(seen) == 1 for seen in colours.values()), colours
+
+
+def test_the_ladder_keeps_its_colours() -> None:
+    """1, 5, 25, 100, 500, 2,500 quanta: white, red, green, charcoal, purple, gold."""
+    stacks = chip_stacks(Decimal("31.31"))  # 25 + 5 + 1 + 0.25 + 0.05 + 0.01
+
+    assert [stack.color for stack in stacks] == ["#b29a58", "#79618c", "#343434", "#527b59", "#a94f4f", "#dedbd2"]
 
 
 def test_the_callers_decimal_precision_changes_nothing() -> None:
