@@ -2425,12 +2425,11 @@ class fpdb(QMainWindow):
                 else:
                     log.warning(f"ThemeManager failed to set theme {theme}")
             else:
-                # Fallback to direct application if ThemeManager not initialized
+                # Fallback to direct application if ThemeManager not initialized:
+                # through ThemeManager still, which finds a shipped or custom
+                # theme's file, where qt_material knows only its own (#950).
                 log.warning("ThemeManager not initialized, applying theme directly without persistence")
-                from qt_material import apply_stylesheet
-
-                apply_stylesheet(QApplication.instance(), theme=theme)
-                theme_manager.apply_legacy_polish()
+                theme_manager._apply_theme_to_application(theme)
 
             self.update_title_bar_theme()
             self.repaint()
