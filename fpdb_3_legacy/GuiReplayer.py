@@ -26,7 +26,7 @@ from math import cos, hypot, pi, sin
 from typing import Any
 
 import defusedxml.ElementTree
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -62,14 +62,20 @@ from fpdb_3_legacy.replay_inspector import (
 )
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
+    MoneyPill,
+    centred,
     chip_geometry,
     draw_stacks,
     group_size,
+    place_along,
     place_group,
     place_marker,
+    place_row,
+    row_rects,
 )
 from fpdb_3_legacy.replayer_chips import chip_stacks, composition_text, replay_quantum
 from fpdb_3_legacy.replayer_decision import HeroDecision, action_decision, hero_decision
+from fpdb_3_legacy.replayer_money import MAIN, POT, RETURNED, SIDE, WON, Pot, SeatMoney, TableMoney, table_money
 from fpdb_3_legacy.replayer_panel import (
     CallFigures,
     DecisionPanel,
@@ -2273,46 +2279,11 @@ class GuiReplayer(QWidget):
                     label,
                 )
 
+        # The pots are placed with the bets, once the board is known (#949).
         chips = self.chips
         if chips is not None and not board_area.isNull():
             chips.obstacles.append(board_area)
-        pots = frame.pots if frame.pots else [("Pot", frame.pot)]
-        pot_total = sum(amount for _label, amount in pots)
-        if pot_total <= 0:
-            # Pot already collected (hand conclusion): nothing to display.
-            return
-        if len(pots) <= 1:
-            pot_text = f"Pot: {self._amount(pot_total)}"
-        else:
-            pot_text = "\n".join(f"{label}: {self._amount(amount)}" for label, amount in pots)
-
-        pot_rect = layout.pot_rect
-        if not board_cards:
-            pot_rect = QRectF(
-                layout.table_rect.center().x() - 88,
-                layout.table_rect.center().y() - 14,
-                176,
-                28,
-            )
-        if len(pots) > 1:
-            extra = (len(pots) - 1) * 18
-            pot_rect = QRectF(
-                pot_rect.x(),
-                pot_rect.y() - extra / 2,
-                pot_rect.width(),
-                pot_rect.height() + extra,
-            )
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(8, 12, 15, 190))
-        painter.drawRoundedRect(pot_rect, 8, 8)
-        painter.setPen(QColor("#ffe769"))
-        painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
-        painter.drawText(pot_rect, Qt.AlignmentFlag.AlignCenter, pot_text)
-        # The whole pot, side pots included, as chips (#948): placed after the
-        # bets, which have less room, by _draw_pending_pot_chips.
-        if chips is not None:
-            chips.pending_pot = (Decimal(pot_total), pot_rect)
-            chips.obstacles.append(pot_rect)
+            chips.board = board_area
 
     def _draw_player(
         self,
@@ -2451,19 +2422,6 @@ class GuiReplayer(QWidget):
             painter.setPen(QColor("#ffd34d") if is_win else QColor("#c4cdd4"))
             painter.setFont(combo_font)
             painter.drawText(combo_rect, Qt.AlignmentFlag.AlignCenter, combo_text)
-
-        if player.chips and player.action != "collected":
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(8, 12, 15, 205))
-            painter.drawRoundedRect(seat.bet_rect, 8, 8)
-            painter.setPen(QColor("#ffe769"))
-            painter.setFont(QFont("Helvetica", name_font_size, QFont.Weight.Bold))
-            painter.drawText(
-                seat.bet_rect,
-                Qt.AlignmentFlag.AlignCenter,
-                self._amount(player.chips),
-            )
-            self._draw_chips_beside(painter, player.chips, seat.bet_rect)
 
         if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat and not self.dealer.isNull():
             dealer_size = max(24, int(DEALER_BUTTON_BASE_SIZE * card_scale))
@@ -2995,12 +2953,10 @@ class GuiReplayer(QWidget):
             lift = layout.card_height * 0.2  # winning cards are drawn lifted
             chips.obstacles.append(seat.cards_rect.adjusted(0, -lift, 0, lift))
             chips.obstacles.append(seat.panel_rect)
-            if player.chips and player.action != "collected":
-                chips.obstacles.append(seat.bet_rect)
             if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat:
                 button_seat = seat
-        # The dealer button, like the chips, clear of every amount, card and seat:
-        # it sat on a bet at small sizes. The board and the pot's place count too.
+        # The dealer button clear of every card and seat, and of the board and
+        # the pots' place: the amounts, placed next, then go around it (#949).
         if button_seat is not None and not self.dealer.isNull():
             dealer_size = max(24, int(DEALER_BUTTON_BASE_SIZE * card_scale))
             centre_pot = QRectF(layout.table_rect.center().x() - 88, layout.table_rect.center().y() - 14, 176, 28)
@@ -3045,12 +3001,93 @@ class GuiReplayer(QWidget):
         chips.groups.append((place, pill, stacks))
         chips.obstacles.append(place)
 
-    def _draw_pending_pot_chips(self, painter: QPainter) -> None:
+    # ------------------------------------------------------------------ #
+    # Bets in front of their owner, pots in the middle (#949)            #
+    # ------------------------------------------------------------------ #
+    def _money_font(self, layout: ReplayLayout) -> QFont:
+        table_area_height = max(300, self._canvas_height() - self._reserved_bottom() - HEADER_HEIGHT - TABLE_MARGIN)
+        card_scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, table_area_height / 520))
+        return QFont("Helvetica", max(8, int(10 * card_scale)), QFont.Weight.Bold)
+
+    def _pot_text(self, pot: Pot) -> str:
+        if pot.kind == MAIN:
+            return _("Main: %s") % self._amount(pot.amount)
+        if pot.kind == SIDE:
+            return _("Side %(number)d: %(amount)s") % {"number": pot.number, "amount": self._amount(pot.amount)}
+        return _("Pot: %s") % self._amount(pot.amount)
+
+    def _seat_money_text(self, money: SeatMoney) -> str:
+        if money.kind == WON:
+            return _("Won %s") % self._amount(money.amount)
+        if money.kind == RETURNED:
+            return _("Returned %s") % self._amount(money.amount)
+        return self._amount(money.amount)
+
+    def _place_money(self, money: TableMoney, frame: ReplayFrame, layout: ReplayLayout) -> None:
+        """Place every amount of the frame: the settled pots below the board, then each seat's money.
+
+        A seat's money goes on the line from the seat toward the middle of the
+        table, as near the seat as is clear of the cards, the seats, the dealer
+        button, the board, the pots and the other amounts. Where nothing is
+        clear it keeps the layout's own spot: the amount is always shown.
+        """
         chips = self.chips
-        if chips is not None and chips.pending_pot is not None:
-            amount, pill = chips.pending_pot
-            chips.pending_pot = None
-            self._draw_chips_beside(painter, amount, pill)
+        if chips is None:
+            return
+        metrics = QFontMetrics(self._money_font(layout))
+        any_seat = next(iter(layout.seats.values()), None)
+        height = max(metrics.height() + 6, any_seat.bet_rect.height() if any_seat else 0)
+        min_width = any_seat.bet_rect.width() if any_seat else 0
+        clearance = chips.geometry.diameter * 0.3
+
+        def size_of(text: str) -> QSizeF:
+            return QSizeF(max(min_width, metrics.horizontalAdvance(text) + 20), height)
+
+        if money.pots:
+            texts = [self._pot_text(pot) for pot in money.pots]
+            sizes = [size_of(text) for text in texts]
+            centre = layout.table_rect.center()
+            if not chips.board.isNull():
+                centre = QPointF(centre.x(), chips.board.bottom() + 18 + height / 2)
+            rects = place_row(sizes, centre, chips.felt, chips.obstacles, clearance=clearance)
+            if rects is None:
+                rects = row_rects(sizes, centre, 1, 8)
+            for pot, text, rect in zip(money.pots, texts, rects, strict=True):
+                chips.pills.append(MoneyPill(rect, text, pot.amount, pot.kind))
+                chips.obstacles.append(rect)
+
+        middle = layout.table_rect.center()
+        for player in frame.players:
+            seat = layout.seats.get(player.name)
+            if seat is None:
+                continue
+            for item in money.in_front_of(player.name):
+                text = self._seat_money_text(item)
+                size = size_of(text)
+                start = seat.cards_rect.united(seat.panel_rect).center()
+                rect = place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance)
+                if rect is None:
+                    rect = centred(seat.bet_rect.center(), size)
+                chips.pills.append(MoneyPill(rect, text, item.amount, item.kind, player.name))
+                chips.obstacles.append(rect)
+
+    def _draw_money(self, painter: QPainter, layout: ReplayLayout) -> None:
+        """Draw every amount placed, then its chips beside it: the seats' first, the pots' last."""
+        chips = self.chips
+        if chips is None:
+            return
+        painter.save()
+        painter.setFont(self._money_font(layout))
+        for pill in chips.pills:
+            winnings = pill.kind == WON
+            painter.setPen(QPen(QColor("#ffd34d"), 1.4) if winnings else Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(18, 26, 16, 235) if winnings else QColor(8, 12, 15, 205))
+            painter.drawRoundedRect(pill.rect, 8, 8)
+            painter.setPen(QColor("#c4cdd4") if pill.kind == RETURNED else QColor("#ffe769"))
+            painter.drawText(pill.rect, Qt.AlignmentFlag.AlignCenter, pill.text)
+        painter.restore()
+        for pill in sorted(chips.pills, key=lambda pill: pill.kind in (POT, MAIN, SIDE)):
+            self._draw_chips_beside(painter, pill.amount, pill.rect)
 
     def chip_tooltip_at(self, position) -> str:
         """The composition of the chip stack under ``position`` in the canvas, or ``""``."""
@@ -3096,11 +3133,12 @@ class GuiReplayer(QWidget):
         self._draw_table(painter, layout)
         self._draw_header(painter)
         self._draw_board(painter, frame, layout)
+        self._place_money(table_money(state), frame, layout)
         for player in frame.players:
             seat = layout.seats.get(player.name)
             if seat is not None:
                 self._draw_player(painter, player, seat, layout, frame.street, is_final_frame)
-        self._draw_pending_pot_chips(painter)
+        self._draw_money(painter, layout)
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
@@ -3431,6 +3469,9 @@ class TableState:
         self.allinThisStreet = False
         self.ended = False
         self.newpot = Decimal()
+        # Uncalled bets handed back on this frame, by player: drawn in front of
+        # them for that one frame (#949).
+        self.returned_now: dict[str, Decimal] = {}
         # Money the room puts in the pot (Winamax Escape/heads-up splash,
         # BetRivers STP via Hand.addSTP): in the pot, in nobody's stack.
         # The decision arithmetic counts it, as the room pays it out (#843).
@@ -3460,6 +3501,7 @@ class TableState:
     def startPhase(self, phase) -> None:
         self.street = phase
         self.newpot = self.newpot
+        self.returned_now = {}
         if phase in ("BLINDSANTES", "PREFLOP", "DEAL"):
             return
 
@@ -3468,7 +3510,11 @@ class TableState:
         for player in list(self.players.values()):
             player.justacted = False
             if player.chips > self.called:
-                player.stack += player.chips - self.called
+                # A bet nobody could match in full, after an all-in for less.
+                excess = player.chips - self.called
+                player.stack += excess
+                player.returned += excess
+                self.returned_now[player.name] = excess
                 player.chips = self.called
             self.pot += player.chips
 
@@ -3480,6 +3526,7 @@ class TableState:
         self.allinThisStreet = False
 
     def updateForAction(self, action) -> None:
+        self.returned_now = {}
         for player in list(self.players.values()):
             player.justacted = False
 
@@ -3634,6 +3681,7 @@ class TableState:
     def endHand(self, collectees, returned) -> None:
         self.pot = Decimal(0)
         self.ended = True
+        self.returned_now = {}
         for player in list(self.players.values()):
             player.justacted = False
             player.chips = Decimal(0)
@@ -3647,7 +3695,14 @@ class TableState:
             player.action = "collected"
             player.justacted = True
         for name, amount in list(returned.items()):
-            self.players[name].stack += amount
+            # Only what a new street has not handed back already: the history
+            # lists the whole uncalled bet, and it went back to the stack once.
+            player = self.players[name]
+            still_out = amount - player.returned
+            if still_out > 0:
+                player.stack += still_out
+                player.returned += still_out
+                self.returned_now[name] = still_out
 
 
 class Player:
@@ -3656,6 +3711,8 @@ class Player:
         self.startStack = Decimal(stack)
         self.chips = Decimal(0)
         self.antes = Decimal(0)
+        # Uncalled bets handed back so far (#949).
+        self.returned = Decimal(0)
         self.seat = seat
         self.name = name
         self.action: str | None = None

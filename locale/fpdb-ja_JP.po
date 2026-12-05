@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:27+0100\n"
+"POT-Creation-Date: 2026-12-04 22:59+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -2270,6 +2270,11 @@ msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Main: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Next"
 msgstr "次"
@@ -2293,6 +2298,11 @@ msgid "Play"
 msgstr "再生"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Pot: %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Prev"
 msgstr "前"
@@ -2301,6 +2311,11 @@ msgstr "前"
 #, fuzzy
 msgid "Previous action"
 msgstr "前のアクション"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Returned %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2323,6 +2338,11 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Solver review..."
 msgstr "ソルバーで分析..."
@@ -2342,6 +2362,11 @@ msgstr "このゲームには基準となるビッグブラインドがありま
 #, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "3 人以上のプレイヤーがその判断を見た。"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Won %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
