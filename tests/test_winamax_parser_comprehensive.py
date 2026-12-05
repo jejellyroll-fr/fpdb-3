@@ -502,6 +502,7 @@ class TestWinamaxParserComprehensive(unittest.TestCase):
         hand.gametype = {"currency": "EUR"}
         hand.addPlayer(1, "Player1", 100)
         hand.addCollectPot = Mock()  # Mock the addCollectPot method
+        hand.pot.committed = {}
 
         self.parser.compilePlayerRegexs(hand)
         self.parser.readCollectPot(hand)
@@ -642,6 +643,7 @@ class TestWinamaxParserComprehensive(unittest.TestCase):
         hand.addPlayer(1, "Player1", 100)
         hand.addPlayer(2, "Player2", 200)
         hand.addCollectPot = Mock()
+        hand.pot.committed = {}
 
         # Test pot collection parsing
         self.parser.compilePlayerRegexs(hand)

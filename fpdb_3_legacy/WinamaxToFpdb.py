@@ -1239,8 +1239,18 @@ class Winamax(HandHistoryConverter):
         Returns:
             None
         """
-        for m in self.re_collect_pot.finditer(hand.handText):
-            hand.addCollectPot(player=m.group("PNAME"), pot=m.group("POT"))
+        collects = [(m.group("PNAME"), Decimal(m.group("POT"))) for m in self.re_collect_pot.finditer(hand.handText)]
+        # Winamax prints no "Uncalled bet returned" line: the part of the
+        # biggest bet nobody matched comes back inside its owner's "collected"
+        # lines. Return it as an uncalled bet, as the rooms that print the line do.
+        unmatched = self._unmatched_bet(hand)
+        if unmatched is not None:
+            player, amount = unmatched
+            if sum((pot for name, pot in collects if name == player), Decimal(0)) >= amount:
+                hand.addUncalled(hand.actionStreets[-1], player, str(amount))
+                collects = self._without_returned_bet(collects, player, amount)
+        for player, pot in collects:
+            hand.addCollectPot(player=player, pot=str(pot))
 
         splash_pot = getattr(hand, "splashPot", 0)
         total_collected = getattr(hand, "totalcollected", 0)
@@ -1266,6 +1276,39 @@ class Winamax(HandHistoryConverter):
                 player: Decimal(cents + (index < remainder)) / 100
                 for index, (player, cents, _) in enumerate(shares)
             }
+
+    @staticmethod
+    def _unmatched_bet(hand: Hand) -> tuple[str, Decimal] | None:
+        """The player with the biggest bet, and the part of it nobody matched."""
+        bets = sorted(hand.pot.committed.items(), key=lambda bet: bet[1], reverse=True)
+        if len(bets) < 2:
+            return None
+        (player, biggest), (_, second) = bets[:2]
+        return (player, biggest - second) if biggest > second else None
+
+    @staticmethod
+    def _without_returned_bet(
+        collects: list[tuple[str, Decimal]], player: str, amount: Decimal
+    ) -> list[tuple[str, Decimal]]:
+        """The "collected" lines once the unmatched bet is taken out of its owner's.
+
+        Winamax prints it alone as the last side pot when its owner loses the
+        others ("collected 2.30€ from side pot 1"), and adds it to the last pot
+        he wins otherwise ("from pot", "from side pot N"). It is taken out of his
+        lines from the last one up, and a line left empty is dropped.
+        """
+        remaining = amount
+        kept: list[tuple[str, Decimal]] = []
+        for name, pot in reversed(collects):
+            if name == player and remaining > 0:
+                taken = min(pot, remaining)
+                remaining -= taken
+                pot -= taken
+                if pot == 0:
+                    continue
+            kept.append((name, pot))
+        kept.reverse()
+        return kept
 
     def readShownCards(self, hand: Hand) -> None:
         """Parses and processes all shown cards in the hand.
