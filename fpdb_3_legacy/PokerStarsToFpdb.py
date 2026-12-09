@@ -72,6 +72,10 @@ SITE_POKERSTARS_SKY = 147
 # Italian client stays PokerStars.IT (34).
 SITE_POKERSTARS_SISAL = 148
 SITE_POKERSTARS_SNAI = 149
+# PokerStars' Romanian client (#990), apart from PokerStars.COM (32), where a
+# Romanian hand was filed before it had a room of its own. 150 is PHH's data
+# source, 151 and 152 are iPoker rooms.
+SITE_POKERSTARS_RO = 153
 SITE_BOVADA = 19
 SITE_MERGE = 26
 STUD_HOLE_CARDS_COUNT = 3
@@ -91,6 +95,7 @@ POKERSTARS_SKIN_IDS = {
     "PokerStars on Sky": SITE_POKERSTARS_SKY,
     "PokerStars on Sisal": SITE_POKERSTARS_SISAL,
     "PokerStars on SNAI": SITE_POKERSTARS_SNAI,
+    "PokerStars.RO": SITE_POKERSTARS_RO,
 }
 
 # Skins whose client no longer exists, with the last day it dealt a hand. A hand
@@ -127,6 +132,7 @@ POKERSTARS_CONFIGURED_PATH_SKINS: tuple[str, ...] = (
     "PokerStars on Sky",
     "PokerStars on Sisal",
     "PokerStars on SNAI",
+    "PokerStars.RO",
 )
 
 _HEADER_DATE = re.compile(r"\b(?P<Y>\d{4})/(?P<M>\d{1,2})/(?P<D>\d{1,2})\b")
@@ -148,6 +154,9 @@ POKERSTARS_PATH_PATTERNS = [
     # from PokerStars.COM's (#889). Matched as a whole folder name, and never
     # "pokerstarsuk": no client is known to have used that spelling.
     ("/pokerstars.uk/", "PokerStars.UK"),
+    # The Romanian client (#990), matched as a whole folder name like the UK one:
+    # its histories name no skin, so the folder is what tells them from .COM's.
+    ("/pokerstars.ro/", "PokerStars.RO"),
     ("pokerstars.fr", "PokerStars.FR"),
     ("pokerstars.it", "PokerStars.IT"),
     ("pokerstars.es", "PokerStars.ES"),

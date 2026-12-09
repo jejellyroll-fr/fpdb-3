@@ -100,7 +100,7 @@ from fpdb_3_legacy.startup_paths import config_dir_override
 # config version is used to flag a warning at runtime if the users config is
 #  out of date.
 # Increment with shipped template changes; add an explicit migration when needed.
-CONFIG_VERSION = 104
+CONFIG_VERSION = 105
 SOURCE_DIR = Path(__file__).resolve().parent
 SOURCE_ROOT_PATH = SOURCE_DIR.parent
 

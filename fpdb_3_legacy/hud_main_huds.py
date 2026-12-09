@@ -429,6 +429,7 @@ class HudMainHudsMixin(HudMainBase):
                 "PokerStars.PT",
                 "PokerStars.EU",
                 "PokerStars.DE",
+                "PokerStars.RO",
             )
         return (config_site,)
 

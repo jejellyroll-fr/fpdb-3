@@ -241,6 +241,9 @@ class PokerStarsDetector(SiteDetector):
                 # histories to import. No macOS spelling is known, so none
                 # is guessed above.
                 "PokerStars.UK",
+                # The Romanian client (#990), in its own folder like the other
+                # regional sites. No macOS spelling is known, so none is guessed.
+                "PokerStars.RO",
             ]
 
         # Detecting all installed variants

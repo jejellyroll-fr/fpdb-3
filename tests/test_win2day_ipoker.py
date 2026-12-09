@@ -216,7 +216,7 @@ def test_v103_adds_the_room() -> None:
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"Boss", SITE, "ChampionPoker"}  # v104 (#926)
+    assert set(sites) == {"Boss", SITE, "ChampionPoker", "PokerStars.RO"}  # v104 (#926), v105 (#990)
     new = sites[SITE]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "iPoker"

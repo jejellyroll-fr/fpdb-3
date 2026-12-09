@@ -123,6 +123,7 @@ SITES_ADDED_IN_101 = ("PokerStars on Sky",)  # #887: Sky Poker on PokerStars sof
 SITES_ADDED_IN_102 = ("PokerStars on Sisal", "PokerStars on SNAI")  # #893: the Italian skins
 SITES_ADDED_IN_103 = ("Win2day Poker",)  # #891: win2day on iPoker
 SITES_ADDED_IN_104 = ("ChampionPoker",)  # #926: ChampionPoker on iPoker
+SITES_ADDED_IN_105 = ("PokerStars.RO",)  # #990: the Romanian PokerStars client
 
 
 def _child_section(doc, section: str):
@@ -393,6 +394,19 @@ def _add_sites_103_to_104(doc, template) -> None:
     _add_sites(doc, template, SITES_ADDED_IN_104)
 
 
+def _add_sites_104_to_105(doc, template) -> None:
+    """Advance to v105, adding PokerStars.RO, the Romanian PokerStars client (#990).
+
+    Its <site> (off, PokerStars' network and layouts, no folder) comes from
+    the template. It has no <hhc> of its own: its files go through the
+    PokerStars converter entry the configuration already has, by way of the
+    network. A room of that name enabled without either used to leave every
+    HUD of it unable to find its converter. A configuration that already
+    declares the room keeps it.
+    """
+    _add_sites(doc, template, SITES_ADDED_IN_105)
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -429,6 +443,7 @@ MIGRATIONS = (
     (101, 102, _add_sites_101_to_102),
     (102, 103, _add_sites_102_to_103),
     (103, 104, _add_sites_103_to_104),
+    (104, 105, _add_sites_104_to_105),
 )
 
 
