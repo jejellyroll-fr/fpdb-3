@@ -101,7 +101,7 @@ def _sha256(path: Path) -> str:
 
 
 def _fsync_file(path: Path) -> None:
-    with path.open("rb") as handle:
+    with path.open("r+b") as handle:  # Windows refuses to flush a handle opened read-only
         os.fsync(handle.fileno())
 
 
