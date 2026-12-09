@@ -527,8 +527,14 @@ class DatabaseConnectionMixin:
                     "recreating tables deletes all imported hands and statistics and requires reimport.",
                 )
                 self.wrongDbVersion = True
-        except Exception:  # intentional broad catch: settings-table read failure triggers cross-backend table recreate
+        except Exception as exc:  # intentional broad catch: any read failure is classified below
             if database != ":memory:":
+                if create and self.backend == self.SQLITE:
+                    # ``create`` is always True for SQLite (_connect_sqlite), so it cannot
+                    # tell a new file from an existing one. Only a file with no tables at
+                    # all is ours to initialise: recreating drops every table, so an
+                    # unreadable, corrupt or foreign database must never reach it (#969).
+                    self._refuse_to_recreate_existing_sqlite(exc)
                 if create:
                     # print (("Failed to read settings table.") + " - " + ("Recreating tables."))
                     log.info("Failed to read settings table...Recreating tables.")
@@ -544,6 +550,42 @@ class DatabaseConnectionMixin:
                 self.wrongDbVersion = True
 
     # end def connect
+
+    def _refuse_to_recreate_existing_sqlite(self, cause: BaseException) -> None:
+        """Return only when the SQLite file holds no tables; raise ``FpdbError`` otherwise.
+
+        Reaching here means ``Settings`` could not be read. On a brand-new file that is
+        expected and the caller initialises it. On a file that already holds tables it is
+        a storage fault (corruption, I/O error, lock, wrong file): the data may still be
+        recoverable, so the connection is closed and nothing is dropped. If the file
+        cannot even be inspected it is treated as existing.
+        """
+        try:
+            has_tables = self.cursor.execute(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table'",
+            ).fetchone()[0]
+        except Exception as inspect_exc:  # noqa: BLE001 - an unreadable file is the case being protected
+            has_tables = None
+            log.error(f"Cannot inspect SQLite database {self.db_path}: {inspect_exc}")
+        if has_tables == 0:
+            return
+        self.wrongDbVersion = True
+        log.error(
+            f"Failed to read the Settings table of existing database {self.db_path} ({cause}). "
+            "Refusing to recreate the tables, which would delete every imported hand. "
+            "Back up the .db file together with its -wal and -shm files before any repair.",
+        )
+        try:
+            self.connection.close()
+        except Exception:  # noqa: BLE001 - the original failure is the one to report
+            log.debug("Closing the connection after the refusal failed", exc_info=True)
+        self.connection = None
+        self.cursor = None
+        msg = (
+            f"Cannot read the Settings table of existing database {self.db_path} ({cause}); "
+            "tables were NOT recreated. Back up the database and its -wal/-shm files before any repair."
+        )
+        raise FpdbError(msg) from cause
 
     def _pg_set_isolation(self, level: int) -> None:
         """psycopg2/psycopg3 compatibility for the old ``set_isolation_level(int)``.

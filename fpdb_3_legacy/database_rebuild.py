@@ -466,21 +466,31 @@ class DatabaseRebuildMixin:
     ) -> None:
         """Clears hudcache and rebuilds from the individual handsplayers records.
 
-        With ``commit=False`` nothing is committed: the clear and both inserts
-        stay in the caller's transaction, which a maintenance tool commits or
-        rolls back together with its own changes.
+        Nothing is committed until the clear and both inserts have all run, and
+        a failure rolls them back together, so the cache is never left cleared.
+        With ``commit=False`` nothing is committed at all: they stay in the
+        caller's transaction, which a maintenance tool commits or rolls back
+        together with its own changes.
         """
         h_start, v_start = self._rebuild_prepare_heroes(h_start, v_start)
 
-        if not ttid and not wmid:
-            self.get_cursor().execute(self.sql.query[f"clear{table}"])
+        # The clear and the inserts are one transaction. The clear used to be
+        # committed on its own, so a failure or a crash before the inserts
+        # finished left an empty, committed cache (#969).
+        try:
+            if not ttid and not wmid:
+                self.get_cursor().execute(self.sql.query[f"clear{table}"])
+
+            if not ttid:
+                self._rebuild_ring_cache(table, h_start, v_start, wmid, commit=False)
+
+            self._rebuild_tourney_cache(table, h_start, v_start, ttid, wmid, commit=False)
+        except Exception:
             if commit:
-                self.commit()
-
-        if not ttid:
-            self._rebuild_ring_cache(table, h_start, v_start, wmid, commit)
-
-        self._rebuild_tourney_cache(table, h_start, v_start, ttid, wmid, commit)
+                self.rollback()
+            raise
+        if commit:
+            self.commit()
 
     # end def rebuild_cache
 
@@ -612,10 +622,16 @@ class DatabaseRebuildMixin:
         self.commit()
 
     def rebuild_caches(self) -> None:
-        if self.callHud:
-            self.rebuild_cache(None, None, "HudCache")
-        if self.cacheSessions:
-            self.rebuild_session_caches()
+        """Rebuild the HUD cache and, when cached, the session tables in one transaction (#969)."""
+        try:
+            if self.callHud:
+                self.rebuild_cache(None, None, "HudCache", commit=False)
+            if self.cacheSessions:
+                self.rebuild_session_caches(commit=False)
+        except Exception:
+            self.rollback()
+            raise
+        self.commit()
 
     def rebuild_hand_caches(self, commit: bool = True) -> tuple[str, ...]:
         """Rebuild every cache derived from the hands, as a repair that moved or deleted hands needs.
