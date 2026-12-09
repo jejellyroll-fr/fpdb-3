@@ -192,13 +192,18 @@ def test_a_rebuild_puts_each_hand_in_the_import_s_day_across_seasons(tmp_path, m
     _assert_same_rows(_rows(database, "HudCache"), imported)
 
 
+_COUNT_QUERIES = {
+    "HudCache": "SELECT count(*) FROM HudCache",
+}
+
+
 def _committed_count(db: Database, table: str) -> int:
     """Rows another connection sees, i.e. what is committed to the file."""
     import sqlite3
 
     other = sqlite3.connect(db.db_path)
     try:
-        return other.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+        return other.execute(_COUNT_QUERIES[table]).fetchone()[0]
     finally:
         other.close()
 
