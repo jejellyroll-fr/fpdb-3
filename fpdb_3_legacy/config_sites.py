@@ -506,6 +506,11 @@ class ConfigSitesMixin(ConfigBase):
             return hhcs[site]
         own = (getattr(self, "supported_sites", None) or {}).get(site)
         network = str(getattr(own, "network", "") or "")
+        if (not network or network.casefold() == "unknown") and str(site).startswith("PokerStars."):
+            # A regional PokerStars site written without a network (by hand, or
+            # by a configuration older than the attribute) is still PokerStars'
+            # (#990), as _resolve_hud_config_site already reads it.
+            network = "PokerStars"
         if not network or network.casefold() == "unknown":
             return None
         if network in hhcs:
@@ -630,6 +635,7 @@ class ConfigSitesMixin(ConfigBase):
                 "PokerStars on Sky": 147,
                 "PokerStars on Sisal": 148,
                 "PokerStars on SNAI": 149,
+                "PokerStars.RO": 153,
                 "Win2day Poker": 151,
                 "ChampionPoker": 152,
             }

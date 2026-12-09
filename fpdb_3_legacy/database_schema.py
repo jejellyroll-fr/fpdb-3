@@ -346,6 +346,8 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('151', 'Win2day Poker', 'IP')")
         # ChampionPoker on iPoker (#926)
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('152', 'ChampionPoker', 'IP')")
+        # The Romanian PokerStars client (#990)
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('153', 'PokerStars.RO', 'PS')")
         c.execute(
             "INSERT INTO Sites (id,name,code) VALUES ('59', 'NetBet Poker', 'IP')",
         )

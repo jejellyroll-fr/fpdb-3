@@ -351,6 +351,7 @@ class HudReadService:
             "PokerStars.PT",
             "PokerStars.EU",
             "PokerStars.DE",
+            "PokerStars.RO",
         )
 
     def _hero_data(self) -> tuple[dict[str, Any], dict[tuple[str, str], int | None], dict[int, str], dict[int, int]]:

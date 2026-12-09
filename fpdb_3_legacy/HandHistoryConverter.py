@@ -1175,8 +1175,17 @@ def getTableTitleRe(config, sitename, *args, **kwargs):
 
 
 def getTableNoRe(config, sitename, *args, **kwargs):
-    """Returns string to search window titles for tournament table no."""
-    return getSiteHhc(config, sitename).getTableNoRe(*args, **kwargs)
+    """Returns string to search window titles for tournament table no.
+
+    A site enabled without a usable converter (no <hhc> of its own, no network
+    to borrow one from) falls back to the generic expression, as
+    ``getTableTitleRe`` does, instead of aborting HUD creation (#990).
+    """
+    try:
+        hhc = getSiteHhc(config, sitename)
+    except (KeyError, ImportError, AttributeError):
+        return HandHistoryConverter.getTableNoRe(*args, **kwargs)
+    return hhc.getTableNoRe(*args, **kwargs)
 
 
 def getSiteHhc(config, sitename):

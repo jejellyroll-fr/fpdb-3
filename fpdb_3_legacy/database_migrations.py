@@ -69,6 +69,7 @@ SITES_ADDED_LATER: tuple[tuple[int, str, str], ...] = (
     (149, "PokerStars on SNAI", "PS"),  # #893: SNAI on the PokerStars Italy network
     (151, "Win2day Poker", "IP"),  # #891: win2day on iPoker; 150 is PHH's data source
     (152, "ChampionPoker", "IP"),  # #926: ChampionPoker on iPoker
+    (153, "PokerStars.RO", "PS"),  # #990: the Romanian PokerStars client
 )
 INSERT_SITE_QMARK = "INSERT INTO Sites (id,name,code) VALUES (?,?,?)"
 INSERT_SITE_FORMAT = "INSERT INTO Sites (id,name,code) VALUES (%s,%s,%s)"

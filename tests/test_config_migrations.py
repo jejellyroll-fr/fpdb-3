@@ -15,6 +15,7 @@ SISAL = "PokerStars on Sisal"
 SNAI = "PokerStars on SNAI"
 WIN2DAY = "Win2day Poker"  # v103 (#891): every upgrade gains it
 CHAMPION = "ChampionPoker"  # v104 (#926): every upgrade gains it
+RO = "PokerStars.RO"  # v105 (#990): every upgrade gains it
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -317,6 +318,7 @@ def test_v90_adds_the_current_unibet_room():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     assert sites["Unibet"].getAttribute("network") == "Unibet"
     assert sites["Unibet"].getAttribute("enabled") == "False"
@@ -355,6 +357,7 @@ def test_v91_adds_the_betclic_2025_room():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     assert sites["Betclic"].getAttribute("network") == "Betclic"
     assert sites["Betclic"].getAttribute("enabled") == "False"
@@ -399,6 +402,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     assert sites["CoinPoker"].getAttribute("enabled") == "False"
     assert sites["CoinPoker"].getAttribute("aux_enabled") == "False"
@@ -463,6 +467,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     assert sites["BetRivers"].getAttribute("enabled") == "False"
     assert sites["BetRivers"].getAttribute("aux_enabled") == "False"
@@ -501,6 +506,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     betfair = sites["PokerStars on Betfair"]
     assert betfair.getAttribute("enabled") == "False"
@@ -577,6 +583,7 @@ def test_v97_leaves_a_configuration_as_it_was():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     ]
     assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
         "PokerStars on Betfair",
@@ -610,6 +617,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }  # v101-v104
     uk = sites["PokerStars.UK"]
     assert uk.getAttribute("enabled") == "False"
@@ -670,6 +678,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         SNAI,
         WIN2DAY,
         CHAMPION,
+        RO,
     }
     new = sites["PokerStars on Paddy Power"]
     assert new.getAttribute("enabled") == "False"
@@ -725,7 +734,15 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"Sky Poker", SKY, SISAL, SNAI, WIN2DAY, CHAMPION}  # v102 (#893), v103 (#891), v104 (#926)
+    assert set(sites) == {
+        "Sky Poker",
+        SKY,
+        SISAL,
+        SNAI,
+        WIN2DAY,
+        CHAMPION,
+        RO,
+    }  # v102 (#893), v103 (#891), v104 (#926), v105 (#990)
     new = sites[SKY]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "PokerStars"
@@ -782,7 +799,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"Sisal Poker", "Snai Poker", "PokerStars", SISAL, SNAI, WIN2DAY, CHAMPION}
+    assert set(sites) == {"Sisal Poker", "Snai Poker", "PokerStars", SISAL, SNAI, WIN2DAY, CHAMPION, RO}
     for name in (SISAL, SNAI):
         new = sites[name]
         assert new.getAttribute("enabled") == "False"
