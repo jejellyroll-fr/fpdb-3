@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import random
+import sqlite3
+import threading
 
 import pytest
 
@@ -117,3 +119,42 @@ def test_24_tables_on_a_larger_database_stay_correct_under_bursts_and_backups() 
     )
 
     assert report["verdict"]["correct"] is True, endurance.render(report)
+
+
+def test_a_cache_with_wrong_winnings_is_caught(monkeypatch) -> None:
+    real = endurance.verify
+
+    def tampered(path, prefilled, submitted):
+        import sqlite3
+
+        connection = sqlite3.connect(path)
+        connection.execute("UPDATE HudCache SET won = won + 1000")
+        connection.commit()
+        connection.close()
+        return real(path, prefilled, submitted)
+
+    monkeypatch.setattr(endurance, "verify", tampered)
+
+    report = endurance.execute(Config(tables=3, **QUICK))
+
+    assert report["checks"]["cache_consistent"] is False
+    assert report["verdict"]["correct"] is False
+
+
+def test_a_failing_importer_connection_ends_the_run_with_an_error(monkeypatch) -> None:
+    real = endurance.connect
+    calls = {"n": 0}
+
+    def flaky(path):
+        calls["n"] += 1
+        if threading.current_thread().name == "importer":
+            msg = "cannot open"
+            raise sqlite3.OperationalError(msg)
+        return real(path)
+
+    monkeypatch.setattr(endurance, "connect", flaky)
+
+    report = endurance.execute(Config(tables=3, **QUICK))
+
+    assert any("importer" in error for error in report["errors"])
+    assert report["verdict"]["correct"] is False

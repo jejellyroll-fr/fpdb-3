@@ -48,7 +48,11 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-from fpdb_3_legacy.database_connection import SQLITE_SYNCHRONOUS_PRAGMA
+REPO = Path(__file__).resolve().parent.parent
+if str(REPO) not in sys.path:  # run by path, the package is not importable from tools/
+    sys.path.insert(0, str(REPO))
+
+from fpdb_3_legacy.database_connection import SQLITE_SYNCHRONOUS_PRAGMA  # noqa: E402
 
 # Backups under load and the report's runtime/location come from db_backup and db_health, which arrive
 # with their own changes; a run does without them rather than depending on the order they merge in.
@@ -86,7 +90,7 @@ HUD_HISTORY = "SELECT count(*), coalesce(sum(won), 0) FROM HandsPlayers WHERE pl
 
 
 @dataclass
-class Config:
+class Config:  # pylint: disable=too-many-instance-attributes
     tables: int = 6
     hands_per_hour: float = 80.0
     speedup: float = 60.0
@@ -139,6 +143,11 @@ def summarise(values: list[float]) -> dict[str, float | int | None]:
     }
 
 
+def make_rng(seed: int) -> random.Random:
+    """Repeatable load shapes: a seeded generator, which is the point here and has nothing to do with security."""
+    return random.Random(seed)  # nosec B311
+
+
 def prefill(path: Path, hands: int, rng: random.Random) -> None:
     """A database that already holds ``hands`` hands, so indexes and the file have their size."""
     connection = connect(path)
@@ -181,7 +190,7 @@ def arrival_schedule(config: Config, rng: random.Random) -> list[tuple[float, in
     return events
 
 
-class Run:
+class Run:  # pylint: disable=too-many-instance-attributes
     """The state of one run: queues, measurements and the stop flags the threads share."""
 
     def __init__(self, config: Config, path: Path) -> None:
@@ -230,9 +239,12 @@ def generator(run: Run, schedule: list[tuple[float, int]]) -> None:
 
 
 def importer(run: Run, rng: random.Random) -> None:
-    connection = run.shared if run.config.hud_connections == "shared" else connect(run.path)
-    assert connection is not None
+    connection: sqlite3.Connection | None = None
     try:
+        connection = run.shared if run.config.hud_connections == "shared" else connect(run.path)
+        if connection is None:
+            msg = "no shared connection was opened"
+            raise RuntimeError(msg)  # noqa: TRY301
         finished = False
         while not finished:
             first = run.to_import.get()
@@ -254,7 +266,7 @@ def importer(run: Run, rng: random.Random) -> None:
     finally:
         for _ in range(max(1, run.config.hud_threads)):
             run.to_hud.put(None)
-        if connection is not run.shared:
+        if connection is not None and connection is not run.shared:
             connection.close()
 
 
@@ -284,9 +296,12 @@ def _write_batch(run: Run, connection: sqlite3.Connection, batch: list[Hand], rn
 
 def hud_reader(run: Run, rng: random.Random) -> None:
     shared = run.config.hud_connections == "shared"
-    connection = run.shared if shared else connect(run.path)
-    assert connection is not None
+    connection: sqlite3.Connection | None = None
     try:
+        connection = run.shared if shared else connect(run.path)
+        if connection is None:
+            msg = "no shared connection was opened"
+            raise RuntimeError(msg)  # noqa: TRY301
         while True:
             hand = run.to_hud.get()
             if hand is None:
@@ -301,7 +316,7 @@ def hud_reader(run: Run, rng: random.Random) -> None:
     except BaseException as error:  # noqa: BLE001 - reported in the result
         run.fail("hud", error)
     finally:
-        if not shared:
+        if connection is not None and not shared:
             connection.close()
 
 
@@ -340,6 +355,8 @@ def verify(path: Path, prefilled: int, submitted: int) -> dict[str, Any]:
         ).fetchone()[0]
         players = connection.execute("SELECT count(*) FROM HandsPlayers").fetchone()[0]
         cached = connection.execute("SELECT coalesce(sum(hands), 0) FROM HudCache").fetchone()[0]
+        cached_won = connection.execute("SELECT coalesce(sum(won), 0) FROM HudCache").fetchone()[0]
+        players_won = connection.execute("SELECT coalesce(sum(won), 0) FROM HandsPlayers").fetchone()[0]
         integrity = [r[0] for r in connection.execute("PRAGMA integrity_check")]
     finally:
         connection.close()
@@ -350,7 +367,7 @@ def verify(path: Path, prefilled: int, submitted: int) -> dict[str, Any]:
         "no_hand_lost": hands == expected,
         "no_hand_duplicated": distinct == submitted,
         "players_consistent": players == expected * PLAYERS_PER_HAND,
-        "cache_consistent": cached == expected * PLAYERS_PER_HAND,
+        "cache_consistent": cached == expected * PLAYERS_PER_HAND and cached_won == players_won,
         "integrity_check": "ok" if integrity == ["ok"] else integrity[:5],
     }
 
@@ -382,10 +399,10 @@ def run_threads(run: Run, schedule: list[tuple[float, int]], directory: Path) ->
     config = run.config
     threads = [threading.Thread(target=sampler, args=(run,), name="sampler")]
     threads += [
-        threading.Thread(target=hud_reader, args=(run, random.Random(config.seed + 10 + n)), name=f"hud-{n}")
+        threading.Thread(target=hud_reader, args=(run, make_rng(config.seed + 10 + n)), name=f"hud-{n}")
         for n in range(max(1, config.hud_threads))
     ]
-    threads.append(threading.Thread(target=importer, args=(run, random.Random(config.seed + 5)), name="importer"))
+    threads.append(threading.Thread(target=importer, args=(run, make_rng(config.seed + 5)), name="importer"))
     if config.backup_every > 0:
         if db_backup is None:
             msg = "--backup-every needs fpdb_3_legacy.db_backup"
@@ -443,8 +460,8 @@ def execute(config: Config) -> dict[str, Any]:
     """Run once and return the report."""
     with scratch_directory(config) as directory:
         path = directory / "endurance.db"
-        prefill(path, config.prefill_hands, random.Random(config.seed))
-        schedule = arrival_schedule(config, random.Random(config.seed))
+        prefill(path, config.prefill_hands, make_rng(config.seed))
+        schedule = arrival_schedule(config, make_rng(config.seed))
         before = path.stat().st_size
         run = Run(config, path)
         if config.hud_connections == "shared":
