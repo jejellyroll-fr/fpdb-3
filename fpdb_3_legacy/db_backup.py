@@ -29,6 +29,7 @@ import contextlib
 import datetime
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -37,9 +38,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fpdb_3_legacy.loggingFpdb import get_logger
-
-log = get_logger("db_backup")
+log = logging.getLogger("fpdb.db_backup")  # stdlib only: this module runs where fpdb's GUI packages are not installed
 
 MANIFEST_SUFFIX = ".json"
 BACKUP_PAGES_PER_STEP = 1000  # a step holds the read lock briefly, so the application keeps writing
@@ -79,7 +78,6 @@ class RestorePlan:
     backup: Path
     target: Path
     schema_version: int | None
-    warnings: list[str] = field(default_factory=list)
 
 
 # --- helpers ---------------------------------------------------------------------------
@@ -363,16 +361,19 @@ def restore_preflight(
     except BackupError as error:
         raise RestoreError(str(error)) from error
     current = expected_version if expected_version is not None else _current_schema_version()
-    warnings: list[str] = []
     version = verified.schema_version
     if version is None:
         msg = f"{backup.name} has no readable Settings table: it is not an fpdb database"
         raise RestoreError(msg)
-    if version > current:
-        msg = f"{backup.name} is schema version {version}, newer than this fpdb ({current}): update fpdb first"
+    if version != current:
+        # fpdb has no schema upgrade: it treats any other version as unusable and offers only to
+        # recreate the tables, which deletes the imported hands. A restore must not produce that.
+        relation = "newer than" if version > current else "older than"
+        msg = (
+            f"{backup.name} is schema version {version}, {relation} this fpdb ({current}), which cannot upgrade "
+            "a database: use the fpdb release that made the backup, or re-import the hand histories"
+        )
         raise RestoreError(msg)
-    if version < current:
-        warnings.append(f"The backup is schema version {version}, this fpdb is {current}: it is upgraded when opened.")
     if backup.resolve() == target.resolve():
         msg = "The backup and the database to replace are the same file"
         raise RestoreError(msg)
@@ -383,7 +384,7 @@ def restore_preflight(
         raise RestoreError(msg)
     if target.exists():
         _require_unused(target)
-    return RestorePlan(backup=backup, target=target, schema_version=version, warnings=warnings)
+    return RestorePlan(backup=backup, target=target, schema_version=version)
 
 
 def _require_unused(target: Path) -> None:
@@ -508,8 +509,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"OK: {result.path} (schema {result.schema_version}, {result.size} bytes)")
         else:
             plan = restore_preflight(arguments.backup, arguments.database)
-            for warning in plan.warnings:
-                print(f"Warning: {warning}")
             if not arguments.yes:
                 print(f"Preflight passed. Re-run with --yes to replace {plan.target} (it is kept aside, not deleted).")
                 return 0

@@ -37,8 +37,8 @@ python -m fpdb_3_legacy.db_backup restore /path/to/backups/fpdb-....db /path/to/
 ```
 
 Close fpdb and the HUD first. The preflight checks the backup against its
-manifest, runs its integrity check, refuses a backup from a newer schema than this
-fpdb, warns about an older one, refuses when the database is open elsewhere (Python
+manifest, runs its integrity check, refuses a backup whose schema version is not this
+fpdb's (fpdb cannot upgrade a database, so an older or newer one would be unusable), refuses when the database is open elsewhere (Python
 3.12+; on 3.11 a database open elsewhere is only caught on Windows), and checks the
 free space. The restore then copies the backup beside the target, verifies the copy,
 moves the old `.db`, `-wal` and `-shm` **together** into

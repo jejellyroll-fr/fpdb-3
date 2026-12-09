@@ -287,26 +287,19 @@ def test_restore_into_an_empty_place_has_nothing_to_set_aside(live, tmp_path) ->
     assert count(target) == 50
 
 
-def test_restore_refuses_a_backup_from_a_newer_version(tmp_path) -> None:
-    newer = tmp_path / "newer.db"
-    make_database(newer, version=SCHEMA_VERSION + 1).close()
+@pytest.mark.parametrize(("version", "relation"), [(SCHEMA_VERSION + 1, "newer"), (SCHEMA_VERSION - 1, "older")])
+def test_restore_refuses_a_backup_of_another_schema_version(tmp_path, version, relation) -> None:
+    """fpdb cannot upgrade a database: any other version would leave it unusable."""
+    other = tmp_path / "other.db"
+    make_database(other, version=version).close()
     target = damaged_target(tmp_path)
     before = target.read_bytes()
 
-    with pytest.raises(RestoreError, match="newer"):
-        restore_backup(newer, target, expected_version=SCHEMA_VERSION)
+    with pytest.raises(RestoreError, match=relation):
+        restore_backup(other, target, expected_version=SCHEMA_VERSION)
 
     assert target.read_bytes() == before
-
-
-def test_restore_warns_about_an_older_version(tmp_path) -> None:
-    older = tmp_path / "older.db"
-    make_database(older, version=SCHEMA_VERSION - 1).close()
-
-    plan = restore_preflight(older, tmp_path / "x" / "fpdb.db", expected_version=SCHEMA_VERSION)
-
-    assert plan.warnings
-    assert "upgraded" in plan.warnings[0]
+    assert not list(target.parent.glob("*.replaced-*"))
 
 
 def test_restore_refuses_a_file_that_is_not_an_fpdb_database(tmp_path) -> None:
@@ -369,7 +362,8 @@ def test_a_failure_while_swapping_puts_the_old_database_back(live, tmp_path, mon
     assert set(after) - set(original) <= {"fpdb.db-wal", "fpdb.db-shm"}, "only the log files SQLite opens"
 
 
-def test_the_command_line_backs_up_verifies_and_restores(live, tmp_path, capsys) -> None:
+def test_the_command_line_backs_up_verifies_and_restores(live, tmp_path, capsys, monkeypatch) -> None:
+    monkeypatch.setattr(db_backup, "_current_schema_version", lambda: SCHEMA_VERSION)
     path, connection = live
     backups = tmp_path / "backups"
 
