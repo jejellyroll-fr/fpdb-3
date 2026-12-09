@@ -89,7 +89,9 @@ def test_get_site_parameters_without_hhc_returns_none_converter(cfg: Config, mon
     # A supported site with no hand-history converter entry must NOT raise
     # (that would abort auto-import / HUD for every site): get_site_parameters
     # returns converter=None for it instead. See PR #232.
-    siteless = [s for s in cfg.supported_sites if s not in cfg.hhcs]
+    # A regional PokerStars site is no such site since #990: with no <hhc> and no
+    # network it still goes through PokerStars' converter (tests/test_pokerstars_ro.py).
+    siteless = [s for s in cfg.supported_sites if s not in cfg.hhcs and not s.startswith("PokerStars.")]
     if not siteless:
         pytest.skip("every supported site has an HHC in this config")
     # A skin with no <hhc> of its own borrows its network's (#888): one on no
