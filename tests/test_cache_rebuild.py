@@ -190,3 +190,72 @@ def test_a_rebuild_puts_each_hand_in_the_import_s_day_across_seasons(tmp_path, m
     database.rebuild_cache(None, None, "HudCache")
 
     _assert_same_rows(_rows(database, "HudCache"), imported)
+
+
+_COUNT_QUERIES = {
+    "HudCache": "SELECT count(*) FROM HudCache",
+}
+
+
+def _committed_count(db: Database, table: str) -> int:
+    """Rows another connection sees, i.e. what is committed to the file."""
+    import sqlite3
+
+    other = sqlite3.connect(db.db_path)
+    try:
+        return other.execute(_COUNT_QUERIES[table]).fetchone()[0]
+    finally:
+        other.close()
+
+
+def test_a_failed_rebuild_leaves_the_cache_as_it_was(database, monkeypatch) -> None:
+    """The clear is not committed before the inserts: a failure in between keeps the old rows (#969)."""
+    before = _committed_count(database, "HudCache")
+    assert before
+
+    def fail(*args, **kwargs):
+        msg = "disk I/O error"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(Database, "_rebuild_tourney_cache", fail)
+
+    with pytest.raises(RuntimeError):
+        database.rebuild_cache(None, None, "HudCache")
+
+    assert _committed_count(database, "HudCache") == before
+    assert len(_rows(database, "HudCache")) == before
+
+
+def test_the_clear_is_not_visible_to_others_before_the_end(database, monkeypatch) -> None:
+    """While the inserts run, the committed file still holds the old rows."""
+    before = _committed_count(database, "HudCache")
+    seen: list[int] = []
+    real = Database._rebuild_tourney_cache
+
+    def spy(self, *args, **kwargs):
+        seen.append(_committed_count(self, "HudCache"))
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Database, "_rebuild_tourney_cache", spy)
+
+    database.rebuild_cache(None, None, "HudCache")
+
+    assert seen == [before]
+
+
+def test_rebuild_caches_is_one_transaction(database, monkeypatch) -> None:
+    """A failure while the sessions are rebuilt also undoes the HUD cache rebuild."""
+    before = _committed_count(database, "HudCache")
+    database.callHud = True
+    database.cacheSessions = True
+
+    def fail(*args, **kwargs):
+        msg = "disk I/O error"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(Database, "rebuild_sessions", fail)
+
+    with pytest.raises(RuntimeError):
+        database.rebuild_caches()
+
+    assert _committed_count(database, "HudCache") == before
