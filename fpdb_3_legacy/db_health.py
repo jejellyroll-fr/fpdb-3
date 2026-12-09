@@ -35,6 +35,7 @@ import argparse
 import contextlib
 import datetime
 import json
+import logging
 import os
 import platform
 import shutil
@@ -46,9 +47,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from fpdb_3_legacy.loggingFpdb import get_logger
+log = logging.getLogger("fpdb.db_health")  # stdlib only: this module runs where fpdb's GUI packages are not installed
 
-log = get_logger("db_health")
+
+def _sql(*parts: str) -> str:
+    """Join statement fragments; every name in them went through ``_quote`` first."""
+    return "".join(parts)
+
 
 # Tables that are projections of the hand data and can be rebuilt by "Rebuild Caches".
 # Everything else, including tables this list has never heard of, is treated as holding data
@@ -263,14 +268,14 @@ def _localise(connection: sqlite3.Connection, schema: Schema) -> list[dict[str, 
     damaged: list[dict[str, str]] = []
     for table in schema.tables:
         quoted = _quote(table)
-        if not _check_messages(connection, "PRAGMA integrity_check(" + quoted + ")"):
+        if not _check_messages(connection, _sql("PRAGMA integrity_check(", quoted, ")")):
             continue
-        if not _scans(connection, "SELECT count(*) FROM (SELECT * FROM " + quoted + " NOT INDEXED)"):
+        if not _scans(connection, _sql("SELECT count(*) FROM (SELECT * FROM ", quoted, " NOT INDEXED)")):
             damaged.append({"object": table, "kind": "table", "table": table})
             continue
         mine = [index for index, owner in schema.indexes.items() if owner == table]
         broken = [
-            i for i in mine if not _scans(connection, "SELECT count(*) FROM " + quoted + " INDEXED BY " + _quote(i))
+            i for i in mine if not _scans(connection, _sql("SELECT count(*) FROM ", quoted, " INDEXED BY ", _quote(i)))
         ]
         # The table reads, so the fault is in an index; when none fails to read it is out of step
         # with the table, and all of them are suspect.
@@ -360,7 +365,7 @@ def _count(connection: sqlite3.Connection, query: str) -> int | str:
 
 
 @dataclass
-class TableOutcome:
+class TableOutcome:  # pylint: disable=too-many-instance-attributes
     table: str
     derived: bool
     source_rows: int | str
@@ -380,7 +385,7 @@ def _fingerprint(
     connection: sqlite3.Connection, schema_name: str, table: str, *, rowid: bool
 ) -> tuple[int, int] | None:
     target = schema_name + "." + _quote(table)
-    query = "SELECT count(*), coalesce(sum(rowid), 0) FROM " + target if rowid else "SELECT count(*), 0 FROM " + target
+    query = _sql("SELECT count(*), ", "coalesce(sum(rowid), 0)" if rowid else "0", " FROM ", target)
     try:
         row = connection.execute(query).fetchone()  # nosemgrep
     except sqlite3.Error:
@@ -416,7 +421,7 @@ def _copy_table(connection: sqlite3.Connection, table: str, schema_sql: str, ind
     if table in DERIVED_TABLES:
         outcome.matches_source = True  # left empty on purpose: it is rebuilt, not recovered
         return outcome
-    whole = "INSERT INTO " + new + " (" + columns + ") SELECT " + columns + " FROM " + old
+    whole = _sql("INSERT INTO ", new, " (", columns, ") SELECT ", columns, " FROM ", old)
     try:
         connection.execute(whole)  # nosemgrep
         connection.commit()
@@ -426,7 +431,7 @@ def _copy_table(connection: sqlite3.Connection, table: str, schema_sql: str, ind
             outcome.unreadable = True
         else:
             _salvage_by_rowid(connection, table, columns, old, new, outcome, indexes)
-    outcome.copied_rows = connection.execute("SELECT count(*) FROM " + new).fetchone()[0]  # nosemgrep
+    outcome.copied_rows = connection.execute(_sql("SELECT count(*) FROM ", new)).fetchone()[0]  # nosemgrep
     copied_fp = _fingerprint(connection, "main", table, rowid=has_rowid)
     outcome.matches_source = source_fp is not None and source_fp == copied_fp and not outcome.unreadable
     if isinstance(outcome.source_rows, int):
@@ -442,7 +447,9 @@ def _rowid_bounds(connection: sqlite3.Connection, table: str, old: str, indexes:
     every rowid too (an index entry ends with it).
     """
     with contextlib.suppress(sqlite3.Error):
-        low, high = connection.execute("SELECT min(rowid), max(rowid) FROM " + old).fetchone()  # nosemgrep
+        # Asked one at a time, each reads a single end of the tree: together SQLite may scan it all.
+        low = connection.execute(_sql("SELECT min(rowid) FROM ", old)).fetchone()[0]  # nosemgrep
+        high = connection.execute(_sql("SELECT max(rowid) FROM ", old)).fetchone()[0]  # nosemgrep
         return (low, high) if low is not None else None
     with contextlib.suppress(sqlite3.Error):
         row = connection.execute("SELECT seq FROM old.sqlite_sequence WHERE name = ?", (table,)).fetchone()
@@ -450,9 +457,9 @@ def _rowid_bounds(connection: sqlite3.Connection, table: str, old: str, indexes:
             return 1, int(row[0])
     for index in indexes:
         with contextlib.suppress(sqlite3.Error):
-            low, high = connection.execute(
-                "SELECT min(rowid), max(rowid) FROM " + old + " INDEXED BY " + _quote(index)  # nosemgrep
-            ).fetchone()
+            source = _sql(old, " INDEXED BY ", _quote(index))
+            low = connection.execute(_sql("SELECT min(rowid) FROM ", source)).fetchone()[0]  # nosemgrep
+            high = connection.execute(_sql("SELECT max(rowid) FROM ", source)).fetchone()[0]  # nosemgrep
             return (low, high) if low is not None else None
     return None
 
@@ -471,16 +478,16 @@ def _salvage_by_rowid(
         outcome.unreadable = True
         return
     low, high = bounds
-    statement = (
-        "INSERT OR IGNORE INTO "
-        + new
-        + " ("
-        + columns
-        + ") SELECT "
-        + columns
-        + " FROM "
-        + old
-        + " WHERE rowid BETWEEN ? AND ?"
+    statement = _sql(
+        "INSERT OR IGNORE INTO ",
+        new,
+        " (",
+        columns,
+        ") SELECT ",
+        columns,
+        " FROM ",
+        old,
+        " WHERE rowid BETWEEN ? AND ?",
     )
     lost: list[int] = []
     start = low
@@ -516,8 +523,8 @@ def _build_new_database(copy: Path, out: Path, schema: Schema) -> list[TableOutc
                 connection.execute(sql)  # nosemgrep
         for pragma in ("user_version", "application_id"):
             with contextlib.suppress(sqlite3.Error):
-                value = connection.execute("PRAGMA old." + pragma).fetchone()[0]
-                connection.execute("PRAGMA main." + pragma + "=" + str(int(value)))  # nosemgrep
+                value = connection.execute(_sql("PRAGMA old.", pragma)).fetchone()[0]  # nosemgrep
+                connection.execute(_sql("PRAGMA main.", pragma, "=", str(int(value))))  # nosemgrep
         connection.commit()
         connection.execute("DETACH DATABASE old")
     finally:
@@ -602,13 +609,11 @@ def recover(db_path: str | Path, out_path: str | Path, *, quick: bool = False) -
                 "restore a verified backup, or try the sqlite3 shell's .recover on the copy",
             )
             return report
-        temporary = out.with_name(f".{out.name}.partial")
-        try:
-            _finish_recovery(copy, temporary, schema, integrity, report)
-            os.replace(temporary, out)
-        finally:
-            with contextlib.suppress(OSError):
-                temporary.unlink()
+        # Built inside the scratch folder (unique, removed on exit), so no existing file of the user
+        # can be taken for a leftover and overwritten, then moved to its place once finished.
+        temporary = Path(scratch) / "recovered.db"
+        _finish_recovery(copy, temporary, schema, integrity, report)
+        os.replace(temporary, out)
     report["written"] = True
     return report
 

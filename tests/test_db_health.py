@@ -297,6 +297,16 @@ def test_recovery_is_repeatable(pristine, tmp_path) -> None:
     assert counts(first_out) == counts(second_out)
 
 
+def test_a_file_named_like_the_old_scratch_name_is_left_alone(pristine, tmp_path) -> None:
+    path = damaged(pristine, tmp_path, lambda _p, roots: roots["HudCache"])
+    bystander = tmp_path / ".out.db.partial"
+    bystander.write_bytes(b"somebody else's file")
+
+    recover(path, tmp_path / "out.db")
+
+    assert bystander.read_bytes() == b"somebody else's file"
+
+
 def test_recovery_never_overwrites_an_existing_file(pristine, tmp_path) -> None:
     path = damaged(pristine, tmp_path, lambda _p, roots: roots["HudCache"])
     existing = tmp_path / "precious.db"
