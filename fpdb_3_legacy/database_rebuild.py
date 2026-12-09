@@ -73,6 +73,7 @@ class DatabaseRebuildMixin:
         # Declared as callables rather than stub methods: pylint reads a stub's
         # empty body as a method that returns nothing.
         commit: Callable[..., None]
+        rollback: Callable[..., None]
         fetchallDict: Callable[..., Any]
         get_cursor: Callable[..., Any]
         get_hero_player_ids: Callable[..., Any]
