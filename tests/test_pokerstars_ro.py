@@ -259,3 +259,17 @@ def test_a_site_that_is_not_pokerstars_still_gets_no_converter() -> None:
     )
 
     assert ConfigSitesMixin.get_site_hhc(config, "Other.COM") is None
+
+
+def test_the_hud_and_its_read_worker_resolve_the_same_pokerstars_sites() -> None:
+    # The GUI side and the worker each keep a list: a room in one only leaves
+    # the worker without a hero id for it, and HUD creation raises KeyError on
+    # that site's id while the generic PokerStars site is the one enabled.
+    from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
+    from fpdb_3_legacy.hud_read_service import HudReadService
+
+    gui = HudMainHudsMixin._get_db_site_aliases(SimpleNamespace(), "PokerStars")
+    worker = HudReadService._site_aliases("PokerStars")
+
+    assert RO in gui
+    assert set(gui) == set(worker)
