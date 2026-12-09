@@ -125,8 +125,6 @@ def test_a_cache_with_wrong_winnings_is_caught(monkeypatch) -> None:
     real = endurance.verify
 
     def tampered(path, prefilled, submitted):
-        import sqlite3
-
         connection = sqlite3.connect(path)
         connection.execute("UPDATE HudCache SET won = won + 1000")
         connection.commit()

@@ -52,7 +52,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:  # run by path, the package is not importable from tools/
     sys.path.insert(0, str(REPO))
 
-from fpdb_3_legacy.database_connection import SQLITE_SYNCHRONOUS_PRAGMA  # noqa: E402
+from fpdb_3_legacy.database_connection import SQLITE_SYNCHRONOUS_PRAGMA  # noqa: E402  # pylint: disable=wrong-import-position
 
 # Backups under load and the report's runtime/location come from db_backup and db_health, which arrive
 # with their own changes; a run does without them rather than depending on the order they merge in.
