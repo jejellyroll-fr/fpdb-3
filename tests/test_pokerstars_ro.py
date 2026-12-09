@@ -235,3 +235,27 @@ def test_a_site_with_no_converter_still_gets_a_table_number_expression() -> None
 
     title = "$0.50 NL Hold'em [Turbo] - 200/400 ante 25 - Tournament 4053509860 Table 1"
     assert re.search(expression, title).group(1) == "1"
+
+
+@pytest.mark.parametrize("network", ["Unknown", "", None])
+def test_a_regional_pokerstars_site_without_a_network_goes_through_pokerstars(network: str | None) -> None:
+    # The configuration of #990: PokerStars.COM enabled, no <hhc>, no network.
+    hhc = SimpleNamespace(converter="PokerStarsToFpdb")
+    config = SimpleNamespace(
+        hhcs={"PokerStars": hhc},
+        supported_sites={
+            "PokerStars": SimpleNamespace(network="PokerStars"),
+            "PokerStars.COM": SimpleNamespace(network=network),
+        },
+    )
+
+    assert ConfigSitesMixin.get_site_hhc(config, "PokerStars.COM") is hhc
+
+
+def test_a_site_that_is_not_pokerstars_still_gets_no_converter() -> None:
+    config = SimpleNamespace(
+        hhcs={"PokerStars": SimpleNamespace(converter="PokerStarsToFpdb")},
+        supported_sites={"Other.COM": SimpleNamespace(network="Unknown")},
+    )
+
+    assert ConfigSitesMixin.get_site_hhc(config, "Other.COM") is None
