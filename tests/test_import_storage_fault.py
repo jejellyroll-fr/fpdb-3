@@ -9,7 +9,9 @@ file moved, no read offset advanced, and the three SQLite files are kept.
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+import threading
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -325,4 +327,47 @@ def test_auto_import_still_raises_an_ordinary_error(tmp_path) -> None:
 
     with pytest.raises(KeyError):
         importer.runUpdated()
+    assert importer.storage_fault is None
+
+
+def test_a_copy_that_stops_half_way_does_not_block_the_next_try(tmp_path, monkeypatch) -> None:
+    db_path = tmp_path / "fpdb.db"
+    db_path.write_bytes(b"db")
+    (tmp_path / "fpdb.db-wal").write_bytes(b"wal")
+    real_copy = shutil.copy2
+
+    def failing_second_copy(src, dst, **kwargs):
+        if str(src).endswith("-wal"):
+            raise OSError("disk I/O error")
+        return real_copy(src, dst, **kwargs)
+
+    monkeypatch.setattr("fpdb_3_legacy.storage_faults.shutil.copy2", failing_second_copy)
+    assert preserve_database_files(db_path, "first try") is None
+    assert not list(tmp_path.glob("fpdb.db.fault-*")), "no half copy may stand for the kept one"
+    assert not list(tmp_path.glob("fpdb.db.partial-*"))
+
+    monkeypatch.setattr("fpdb_3_legacy.storage_faults.shutil.copy2", real_copy)
+    kept = preserve_database_files(db_path, "second try")
+
+    assert kept is not None
+    assert {p.name for p in kept.iterdir()} == {"fpdb.db", "fpdb.db-wal"}
+
+
+def test_starting_a_bulk_import_lifts_a_halt_from_the_previous_run(tmp_path) -> None:
+    importer, _failed_dir = _bulk_importer(tmp_path, ["a.txt"])
+    importer.storage_fault = FpdbStorageFaultError("disk full, since freed")
+    importer._local_first_sync = None
+    importer._cancel_event = threading.Event()
+    importer.event_bus = None
+    importer.settings.update({"dropIndexes": "never", "dropHudCache": "never"})
+    importer.database.analyzeDB = MagicMock()
+    importer.database.cleanUpTourneyTypes = MagicMock()
+    importer.database.cleanUpWeeksMonths = MagicMock()
+    importer.database.resetClean = MagicMock()
+    importer._refresh_bubble_factors = MagicMock()
+    importer._import_despatch = MagicMock(return_value=(1, 0, 0, 0, 0, 0.1, "PokerStars"))
+
+    importer.runImport()
+
+    importer._import_despatch.assert_called_once()
     assert importer.storage_fault is None

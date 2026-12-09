@@ -114,12 +114,17 @@ def preserve_database_files(db_path: str | Path, reason: str = "fault") -> Path 
         return None
     stamp = datetime.datetime.now(tz=datetime.UTC).strftime("%Y%m%d-%H%M%S")
     target = source.parent / f"{source.name}.fault-{stamp}"
+    # Copied under another name and renamed once complete: a copy that stopped half way
+    # (the failing disk again) must not count as the kept one and block every later try.
+    partial = source.parent / f"{source.name}.partial-{stamp}"
     try:
-        target.mkdir()
+        partial.mkdir()
         for path in files:
-            shutil.copy2(path, target / path.name)
+            shutil.copy2(path, partial / path.name)
+        partial.rename(target)
     except OSError:
         log.exception("Could not preserve the database files of %s", source)
+        shutil.rmtree(partial, ignore_errors=True)
         return None
     log.error("Database files preserved in %s (%s)", target, reason)
     return target

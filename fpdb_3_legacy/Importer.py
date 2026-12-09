@@ -1011,6 +1011,9 @@ class Importer:
             tuple: A tuple containing the number of stored, duplicate, partial, skipped, and error hands, and the total import duration in seconds.
         """
         self._cancel_event.clear()
+        # A bulk import is started by the user, who has had the chance to free the disk or
+        # restore the file; a fault that is still there halts this run again at once.
+        self.reset_storage_fault()
         if self._local_first_sync is not None:
             self._local_first_sync.start()
 
