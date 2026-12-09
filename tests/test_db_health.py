@@ -199,7 +199,8 @@ def test_the_wal_reset_bug_versions_follow_the_sqlite_documentation() -> None:
         ("C:\\Users\\someone\\Dropbox\\fpdb\\fpdb.db", "sync-client:dropbox"),
         ("/home/someone/OneDrive/fpdb.db", "sync-client:onedrive"),
         ("//server/share/fpdb.db", "network"),
-        ("/home/someone/.fpdb/fpdb.db", "unknown"),
+        # without a drive letter Windows reads the path on the current (local) drive
+        ("/home/someone/.fpdb/fpdb.db", "fixed" if db_health.os.name == "nt" else "unknown"),
     ],
 )
 def test_the_location_names_a_sync_client_or_a_network_share(path, category) -> None:
