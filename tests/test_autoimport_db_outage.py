@@ -217,3 +217,14 @@ def test_deferred_stop_finishes_after_the_worker_exits() -> None:
         gui._wait_for_import_worker_stop()
 
     finalize.assert_called_once_with()
+
+
+def test_a_damaged_database_is_announced_once() -> None:
+    gui = _make_gui()
+
+    gui.import_storage_fault("disk I/O error")
+    gui.import_storage_fault("disk I/O error")
+
+    assert gui.addText.call_count == 1, "the damage must not be re-announced every interval"
+    assert gui._storage_fault_shown is True
+    assert "damaged" in gui.statusLabel.setText.call_args[0][0].lower()

@@ -99,6 +99,7 @@ class AutoImportThread(QThread):
     finished = Signal()
     error = Signal(str)
     db_offline = Signal()
+    storage_fault = Signal(str)
 
     def __init__(self, importer, db_write_lock: threading.Lock | None = None) -> None:
         super().__init__()
@@ -127,6 +128,10 @@ class AutoImportThread(QThread):
                 return
             self.importer.autoSummaryGrab()
             self.importer.runUpdated()
+            fault = getattr(self.importer, "storage_fault", None)
+            if isinstance(fault, Exception):
+                self.storage_fault.emit(str(fault))
+                return
             self.finished.emit()
         except Importer.BackgroundWorkCancelled:
             log.info("Auto-import worker cancelled at a safe boundary.")
@@ -556,6 +561,7 @@ class GuiAutoImport(QWidget):
         # than once per interval, and its return is reported too.
         self._deferred_cycles = 0
         self._db_offline = False
+        self._storage_fault_shown = False
         # When Stop's bounded wait expires, cleanup is deferred until the
         # worker really exits. The importer, its database connection and the
         # global lock must remain exclusively owned by that worker meanwhile.
@@ -827,6 +833,7 @@ class GuiAutoImport(QWidget):
             self.import_thread.finished.connect(self.import_finished)
             self.import_thread.error.connect(self.import_error)
             self.import_thread.db_offline.connect(self.import_db_offline)
+            self.import_thread.storage_fault.connect(self.import_storage_fault)
             self.import_thread.start()
             return True
         return False
@@ -840,6 +847,21 @@ class GuiAutoImport(QWidget):
         status = _("Stopping Auto Import...") if self._stop_cleanup_pending else _("Ready")
         self.statusLabel.setText(status)
         log.debug("AutoImport: background import cycle finished successfully")
+
+    def import_storage_fault(self, error_msg: str) -> None:
+        """Called when the database file failed: imports are stopped and nothing was moved (#969)."""
+        self.progressBar.setVisible(False)
+        self.statusLabel.setText(_("Database damaged - imports stopped"))
+        if not self._storage_fault_shown:
+            # Once, not once per interval: every later cycle is skipped by the importer.
+            self._storage_fault_shown = True
+            log.error("AutoImport: the database is damaged, imports are stopped: %s", error_msg)
+            self.addText(
+                _("\nDatabase damaged. Auto Import stopped; no hand history was moved or marked as read. "
+                  "Back up the .db, -wal and -shm files together, then repair or restore the database "
+                  "and start Auto Import again."),
+                "error",
+            )
 
     def import_db_offline(self) -> None:
         """Called when a cycle was skipped because the database is unreachable."""
@@ -1274,6 +1296,9 @@ class GuiAutoImport(QWidget):
                 except Exception:
                     # One bad cycle must not kill the daemon; log and keep watching.
                     log.exception("Auto-import cycle failed; continuing.")
+                if isinstance(getattr(self.importer, "storage_fault", None), Exception):
+                    log.error("Stopping headless auto-import: the database is damaged (#969).")
+                    return 1
                 time.sleep(interval)
         except KeyboardInterrupt:
             log.info("Stopping headless auto-import (interrupt received).")
@@ -1491,6 +1516,11 @@ class GuiAutoImport(QWidget):
             # kind of exception - is this possible?
             if self.settings["global_lock"].acquire(wait=False, source="AutoImport"):
                 self.addText("\nGlobal lock taken ... Auto Import Started.\n", "lock")
+                # Starting again is the user's word that the database is back (#969).
+                self._storage_fault_shown = False
+                reset_fault = getattr(self.importer, "reset_storage_fault", None)
+                if callable(reset_fault):
+                    reset_fault()
                 self.doAutoImportBool = True
                 self.intervalEntry.setEnabled(False)
                 self.progressBar.setVisible(True)
