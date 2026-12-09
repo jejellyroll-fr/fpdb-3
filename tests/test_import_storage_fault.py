@@ -298,7 +298,7 @@ def test_auto_import_halts_on_a_storage_fault_and_keeps_its_state(tmp_path) -> N
     hand_file.write_text("hand", encoding="utf-8")
     importer = _auto_importer(hand_file)
 
-    def despatch(fpdbfile):
+    def despatch(_fpdbfile):
         importer.pos_in_file[str(hand_file)] = 500
         raise _sqlite_error(sqlite3.SQLITE_IOERR, "disk I/O error")
 

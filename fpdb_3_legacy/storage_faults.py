@@ -63,10 +63,9 @@ def is_storage_fault(exc: BaseException | None) -> bool:
             return True
         if isinstance(exc, sqlite3.Error):
             code = getattr(exc, "sqlite_errorcode", None)
-            if code is not None:
-                if (code & 0xFF) in FATAL_PRIMARY_CODES:
-                    return True
-            elif any(text in str(exc).lower() for text in _FATAL_MESSAGES):
+            if code is not None and (code & 0xFF) in FATAL_PRIMARY_CODES:
+                return True
+            if code is None and any(text in str(exc).lower() for text in _FATAL_MESSAGES):
                 return True
         exc = exc.__cause__ or exc.__context__
         seen += 1

@@ -856,12 +856,12 @@ class GuiAutoImport(QWidget):
             # Once, not once per interval: every later cycle is skipped by the importer.
             self._storage_fault_shown = True
             log.error("AutoImport: the database is damaged, imports are stopped: %s", error_msg)
-            self.addText(
-                _("\nDatabase damaged. Auto Import stopped; no hand history was moved or marked as read. "
-                  "Back up the .db, -wal and -shm files together, then repair or restore the database "
-                  "and start Auto Import again."),
-                "error",
+            message = _(
+                "\nDatabase damaged. Auto Import stopped; no hand history was moved or marked as read. "
+                "Back up the .db, -wal and -shm files together, then repair or restore the database "
+                "and start Auto Import again.",
             )
+            self.addText(message, "error")
 
     def import_db_offline(self) -> None:
         """Called when a cycle was skipped because the database is unreachable."""
