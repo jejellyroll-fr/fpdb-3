@@ -246,7 +246,7 @@ class ModernSeatCard(QFrame):
             seats_with_angles.sort(key=lambda item: item[1])
 
             mapping = {}
-            for visual_idx, (layout_idx, _) in enumerate(seats_with_angles, 1):
+            for visual_idx, (layout_idx, _angle) in enumerate(seats_with_angles, 1):
                 mapping[visual_idx] = layout_idx
             return mapping
         except Exception:  # intentional broad catch

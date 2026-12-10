@@ -974,32 +974,33 @@ class fpdb(QMainWindow):
     def dia_recreate_tables(self, widget, data=None) -> None:
         """Dialogue that asks user to confirm that he wants to delete and recreate the tables."""
         if self.obtain_global_lock("fpdb.dia_recreate_tables"):  # returns true if successful
-            dia_confirm = QMessageBox(
-                QMessageBox.Warning,
-                "Wipe DB",
-                "Confirm deleting and recreating tables",
-                QMessageBox.Yes | QMessageBox.No,
-                self,
-            )
-            diastring = (
-                f"Please confirm that you want to (re-)create the tables. If there already are tables in"
-                f" the database <b>{self.db.database}</b> on <b>{self.db.host}</b>"
-                f" they will be <b>deleted</b> and you will have to re-import your histories.\nThis may take a while."
-            )
+            try:
+                dia_confirm = QMessageBox(
+                    QMessageBox.Warning,
+                    "Wipe DB",
+                    "Confirm deleting and recreating tables",
+                    QMessageBox.Yes | QMessageBox.No,
+                    self,
+                )
+                diastring = (
+                    f"Please confirm that you want to (re-)create the tables. If there already are tables in"
+                    f" the database <b>{self.db.database}</b> on <b>{self.db.host}</b>"
+                    f" they will be <b>deleted</b> and you will have to re-import your histories.\nThis may take a while."
+                )
 
-            dia_confirm.setInformativeText(diastring)
-            response = dia_confirm.exec()
+                dia_confirm.setInformativeText(diastring)
+                response = dia_confirm.exec()
 
-            if response == QMessageBox.Yes:
-                self.db.recreate_tables()
-                # find any guibulkimport/guiautoimport windows and clear cache:
-                for t in self.threads:
-                    if isinstance(t, GuiBulkImport.GuiBulkImport | GuiAutoImport.GuiAutoImport):
-                        t.importer.database.resetCache()
+                if response == QMessageBox.Yes:
+                    self.db.recreate_tables()
+                    # find any guibulkimport/guiautoimport windows and clear cache:
+                    for t in self.threads:
+                        if isinstance(t, GuiBulkImport.GuiBulkImport | GuiAutoImport.GuiAutoImport):
+                            t.importer.database.resetCache()
+                else:
+                    log.info("User cancelled recreating tables")
+            finally:
                 self.release_global_lock()
-            else:
-                self.release_global_lock()
-                log.info("User cancelled recreating tables")
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because other"
@@ -1008,52 +1009,53 @@ class fpdb(QMainWindow):
 
     def dia_recreate_hudcache(self, widget, data=None) -> None:
         if self.obtain_global_lock("dia_recreate_hudcache"):
-            self.dia_confirm = QDialog()
-            self.dia_confirm.setWindowTitle(_("Confirm recreating HUD cache"))
-            self.dia_confirm.setLayout(QVBoxLayout())
-            self.dia_confirm.layout().addWidget(QLabel(_("Please confirm that you want to re-create the HUD cache.")))
+            try:
+                self.dia_confirm = QDialog()
+                self.dia_confirm.setWindowTitle(_("Confirm recreating HUD cache"))
+                self.dia_confirm.setLayout(QVBoxLayout())
+                self.dia_confirm.layout().addWidget(QLabel(_("Please confirm that you want to re-create the HUD cache.")))
 
-            hb1 = QHBoxLayout()
-            self.h_start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
-            lbl = QLabel(" Hero's cache starts: ")
-            btn = QPushButton(_("Cal"))
-            btn.clicked.connect(partial(self.__calendar_dialog, entry=self.h_start_date))
+                hb1 = QHBoxLayout()
+                self.h_start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
+                lbl = QLabel(" Hero's cache starts: ")
+                btn = QPushButton(_("Cal"))
+                btn.clicked.connect(partial(self.__calendar_dialog, entry=self.h_start_date))
 
-            hb1.addWidget(lbl)
-            hb1.addStretch()
-            hb1.addWidget(self.h_start_date)
-            hb1.addWidget(btn)
-            self.dia_confirm.layout().addLayout(hb1)
+                hb1.addWidget(lbl)
+                hb1.addStretch()
+                hb1.addWidget(self.h_start_date)
+                hb1.addWidget(btn)
+                self.dia_confirm.layout().addLayout(hb1)
 
-            hb2 = QHBoxLayout()
-            self.start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
-            lbl = QLabel(" Villains' cache starts: ")
-            btn = QPushButton(_("Cal"))
-            btn.clicked.connect(partial(self.__calendar_dialog, entry=self.start_date))
+                hb2 = QHBoxLayout()
+                self.start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
+                lbl = QLabel(" Villains' cache starts: ")
+                btn = QPushButton(_("Cal"))
+                btn.clicked.connect(partial(self.__calendar_dialog, entry=self.start_date))
 
-            hb2.addWidget(lbl)
-            hb2.addStretch()
-            hb2.addWidget(self.start_date)
-            hb2.addWidget(btn)
-            self.dia_confirm.layout().addLayout(hb2)
+                hb2.addWidget(lbl)
+                hb2.addStretch()
+                hb2.addWidget(self.start_date)
+                hb2.addWidget(btn)
+                self.dia_confirm.layout().addLayout(hb2)
 
-            btns = QDialogButtonBox(QDialogButtonBox.Yes | QDialogButtonBox.No)
-            self.dia_confirm.layout().addWidget(btns)
-            btns.accepted.connect(self.dia_confirm.accept)
-            btns.rejected.connect(self.dia_confirm.reject)
+                btns = QDialogButtonBox(QDialogButtonBox.Yes | QDialogButtonBox.No)
+                self.dia_confirm.layout().addWidget(btns)
+                btns.accepted.connect(self.dia_confirm.accept)
+                btns.rejected.connect(self.dia_confirm.reject)
 
-            response = self.dia_confirm.exec()
-            if response:
-                log.info("Rebuilding HUD Cache ...")
+                response = self.dia_confirm.exec()
+                if response:
+                    log.info("Rebuilding HUD Cache ...")
 
-                self.db.rebuild_cache(
-                    self.h_start_date.date().toString("yyyy-MM-dd"),
-                    self.start_date.date().toString("yyyy-MM-dd"),
-                )
-            else:
-                log.info("User cancelled rebuilding hud cache")
-
-            self.release_global_lock()
+                    self.db.rebuild_cache(
+                        self.h_start_date.date().toString("yyyy-MM-dd"),
+                        self.start_date.date().toString("yyyy-MM-dd"),
+                    )
+                else:
+                    log.info("User cancelled rebuilding hud cache")
+            finally:
+                self.release_global_lock()
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because other windows have been opened. "
@@ -1153,30 +1155,31 @@ class fpdb(QMainWindow):
 
     def dia_rebuild_indexes(self, widget, data=None) -> None:
         if self.obtain_global_lock("dia_rebuild_indexes"):
-            self.dia_confirm = QMessageBox(
-                QMessageBox.Warning,
-                "Rebuild DB",
-                "Confirm rebuilding database indexes",
-                QMessageBox.Yes | QMessageBox.No,
-                self,
-            )
-            diastring = "Please confirm that you want to rebuild the database indexes."
-            self.dia_confirm.setInformativeText(diastring)
+            try:
+                self.dia_confirm = QMessageBox(
+                    QMessageBox.Warning,
+                    "Rebuild DB",
+                    "Confirm rebuilding database indexes",
+                    QMessageBox.Yes | QMessageBox.No,
+                    self,
+                )
+                diastring = "Please confirm that you want to rebuild the database indexes."
+                self.dia_confirm.setInformativeText(diastring)
 
-            response = self.dia_confirm.exec()
-            if response == QMessageBox.Yes:
-                log.info(" Rebuilding Indexes ... ")
-                self.db.rebuild_indexes()
+                response = self.dia_confirm.exec()
+                if response == QMessageBox.Yes:
+                    log.info(" Rebuilding Indexes ... ")
+                    self.db.rebuild_indexes()
 
-                log.info(" Cleaning Database ... ")
-                self.db.vacuumDB()
+                    log.info(" Cleaning Database ... ")
+                    self.db.vacuumDB()
 
-                log.info(" Analyzing Database ... ")
-                self.db.analyzeDB()
-            else:
-                log.info("User cancelled rebuilding db indexes")
-
-            self.release_global_lock()
+                    log.info(" Analyzing Database ... ")
+                    self.db.analyzeDB()
+                else:
+                    log.info("User cancelled rebuilding db indexes")
+            finally:
+                self.release_global_lock()
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because"
