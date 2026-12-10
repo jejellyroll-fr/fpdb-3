@@ -60,6 +60,18 @@ def test_a_backup_dated_in_the_future_does_not_stop_backups(database, tmp_path):
     assert auto_backup.backup_due(database, folder, _later(datetime.timedelta(days=-30)))
 
 
+def test_a_new_backup_resets_the_day_when_an_older_one_is_dated_in_the_future(database, tmp_path):
+    folder = tmp_path / "backups"
+    first = auto_backup.run_backup(database, folder)
+    # Made while the clock was a month ahead: by name it stays the newest.
+    future = _later(datetime.timedelta(days=30))
+    first.path.rename(folder / db_backup.backup_name(database.stem, future, set()))
+
+    assert auto_backup.run_backup(database, folder) is not None
+    assert auto_backup.run_backup(database, folder) is None
+    assert auto_backup.backup_due(database, folder, _later(datetime.timedelta(hours=25)))
+
+
 def test_asking_for_a_backup_makes_one_even_when_none_is_due(database, tmp_path):
     folder = tmp_path / "backups"
     auto_backup.run_backup(database, folder)

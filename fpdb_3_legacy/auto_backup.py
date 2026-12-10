@@ -32,13 +32,13 @@ def backup_folder(db_path: str | Path, configured: str = "") -> Path:
 
 def backup_due(db_path: str | Path, folder: Path, now: datetime.datetime | None = None) -> bool:
     """Whether the newest backup of this database is a day old, or there is none."""
+    now = now or datetime.datetime.now(tz=datetime.UTC)
     backups = list_backups(folder, Path(db_path).stem) if folder.is_dir() else []
-    newest = backup_time(backups[-1]) if backups else None
-    if newest is None:
-        return True
-    age = (now or datetime.datetime.now(tz=datetime.UTC)) - newest
-    # A backup dated in the future means the clock moved: waiting for it could take years.
-    return age >= BACKUP_INTERVAL or age < -BACKUP_INTERVAL
+    times = [made for made in map(backup_time, backups) if made is not None]
+    # One dated more than a day ahead was made while the clock was wrong. It says nothing about
+    # today: counting it would mean waiting for that date, or backing up again at every check.
+    usable = [made for made in times if made - now <= BACKUP_INTERVAL]
+    return not usable or now - max(usable) >= BACKUP_INTERVAL
 
 
 def remove_stale_partials(db_path: str | Path, folder: Path, now: datetime.datetime | None = None) -> None:
