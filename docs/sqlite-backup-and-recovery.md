@@ -13,7 +13,26 @@ belong together:
 the `-wal` or `-shm` as a "repair".** A lone `.db` can be missing recent commits,
 or even its tables; a stale `-wal` next to a different `.db` corrupts it.
 
-## Backups
+## Automatic backups
+
+fpdb backs its SQLite database up once a day while it is open: it looks a minute
+after startup, then every hour, and makes a backup when the newest one is a day old.
+The copy is taken in the background while imports go on, and checked before it
+is kept. **Database > Back Up Database Now** makes one at once;
+**Database > Automatic Daily Backup** turns the daily one off.
+
+Backups go to a `backups` folder beside the database, and the last three are kept.
+Both can be changed on the `<general>` element of `HUD_config.xml`:
+
+```xml
+<general ... auto_backup="True" backup_dir="/path/to/another/disk" backup_keep="7">
+```
+
+Each backup is about the size of the database. A backup on the same disk protects
+against a damaged file, not against a failed disk: point `backup_dir` elsewhere for
+that. A failed backup shows a warning and leaves the earlier ones as they were.
+
+## Backups from the command line
 
 ```bash
 python -m fpdb_3_legacy.db_backup backup /path/to/fpdb.db /path/to/backups --keep 5

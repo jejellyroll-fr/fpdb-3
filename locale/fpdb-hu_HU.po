@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 23:21+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -4167,8 +4167,22 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "A backup is already running."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Back up and upgrade"
+msgstr "Biztonsági mentés és frissítés"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backing up the database…"
+msgstr "Adatbázis átköltöztetése"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backup made and checked:"
 msgstr "Biztonsági mentés és frissítés"
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4195,12 +4209,36 @@ msgid "Confirm recreating HUD cache"
 msgstr "Erősítsd meg a HUD gyorstár újra létrehozását"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Could not save the backup setting:"
+msgstr ""
+"A leosztás mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Database Statistics"
 msgstr "Adatbázis statisztikák"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backed up to"
+msgstr "Adatbázis leosztásai"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+#| msgid "Database"
+msgid "Database backup"
+msgstr "Adatbázis"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+#| msgid "Database creation failed"
+msgid "Database backup failed"
+msgstr "Adatbázis létrehozása nem sikerült"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4265,8 +4303,16 @@ msgid "Text size"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "The database could not be backed up. Earlier backups are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
 msgid "The guide is published at {url}"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "This backup is for SQLite databases."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4865,6 +4911,18 @@ msgid "Auto Notes Workbench"
 msgstr "Automatikus jegyzetek munkapadja"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Automatic Daily Backup"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back Up Database Now"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back the SQLite database up once a day while fpdb is open"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
 
@@ -5031,6 +5089,10 @@ msgstr "Napló- és hibakeresési üzenetek"
 #, fuzzy
 msgid "Logger Dev Tool"
 msgstr "Naplózási fejlesztői eszköz"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -11707,9 +11769,6 @@ msgstr ""
 
 #~ msgid "Database ID for %s not found"
 #~ msgstr "Azonosító nem található a(z) %s teremhez"
-
-#~ msgid "Database creation failed"
-#~ msgstr "Adatbázis létrehozása nem sikerült"
 
 #~ msgid "Database error %s in hand %d. Skipping."
 #~ msgstr "%s adatbázishiba a %d leosztásban. Kihagyás."

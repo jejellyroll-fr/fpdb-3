@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 23:21+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -4206,8 +4206,22 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "A backup is already running."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Back up and upgrade"
+msgstr "Sukurti atsarginę kopiją ir atnaujinti"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backing up the database…"
+msgstr "Perkelti duomenų bazę"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backup made and checked:"
 msgstr "Sukurti atsarginę kopiją ir atnaujinti"
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4235,6 +4249,11 @@ msgid "Confirm recreating HUD cache"
 msgstr "Patvirtinkite HUD podėlio atkūrimą"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Could not save the backup setting:"
+msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr ""
 
@@ -4242,6 +4261,21 @@ msgstr ""
 #, fuzzy
 msgid "Database Statistics"
 msgstr "Duomenų bazės statistika"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backed up to"
+msgstr "Duomenų bazės rankos"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backup"
+msgstr "Duomenų bazė"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backup failed"
+msgstr "Duomenų bazės rankos"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4306,8 +4340,16 @@ msgid "Text size"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "The database could not be backed up. Earlier backups are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
 msgid "The guide is published at {url}"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "This backup is for SQLite databases."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4904,6 +4946,18 @@ msgid "Auto Notes Workbench"
 msgstr "Automatinių pastabų dirbtuvės"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Automatic Daily Backup"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back Up Database Now"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back the SQLite database up once a day while fpdb is open"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
 
@@ -5075,6 +5129,10 @@ msgstr "Žurnalo ir derinimo pranešimai"
 #, fuzzy
 msgid "Logger Dev Tool"
 msgstr "Žurnalo kūrėjo įrankis"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
