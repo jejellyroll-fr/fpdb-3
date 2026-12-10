@@ -45,6 +45,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
 from fpdb_3_legacy.phh_import import PHH_SITE_NAME, PHHImportResult, is_phh_path, phh_file_name
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
+from fpdb_3_legacy.storage_faults import FpdbStorageFaultError, is_storage_fault, preserve_database_files
 from fpdb_3_legacy.work_priority import BackgroundWorkCancelled, background_checkpoint, background_work
 
 zmq: Any = _zmq
@@ -1010,6 +1011,9 @@ class Importer:
             tuple: A tuple containing the number of stored, duplicate, partial, skipped, and error hands, and the total import duration in seconds.
         """
         self._cancel_event.clear()
+        # A bulk import is started by the user, who has had the chance to free the disk or
+        # restore the file; a fault that is still there halts this run again at once.
+        self.reset_storage_fault()
         if self._local_first_sync is not None:
             self._local_first_sync.start()
 
@@ -1041,7 +1045,8 @@ class Importer:
         # else:
         #    log.info(("runPostImport"))
         self.runPostImport()
-        self.database.analyzeDB()
+        if self.storage_fault is None:
+            self.database.analyzeDB()
         endtime = time()
 
         # Publish BatchImportCompleted event (new architecture)
@@ -1091,11 +1096,66 @@ class Importer:
     def _cancel_requested(self) -> bool:
         return self._cancel_event_for_run().is_set()
 
+    # Set once the database file or its disk has failed (#969). From then on nothing is
+    # written, no source file is moved and no read offset advances: the hand histories
+    # are the only copy of what could not be stored.
+    storage_fault: FpdbStorageFaultError | None = None
+
+    def _halt_on_storage_fault(self, error: BaseException, filepath: str | None = None) -> None:
+        """Stop every write after a damaged database: keep the evidence, tell the user, once."""
+        already = self.storage_fault is not None
+        if not already:
+            fault = error if isinstance(error, FpdbStorageFaultError) else FpdbStorageFaultError(str(error))
+            self.storage_fault = fault
+        log.error(
+            "The database is damaged (%s) while importing %s. Imports are stopped, no file was moved "
+            "and the read position was kept; restart after the database is repaired or restored.",
+            error,
+            filepath or "a file",
+        )
+        # Abandon the open transaction without touching the damaged file any further.
+        with contextlib.suppress(Exception):
+            self.database.rollback(force=True)
+        if already:
+            return
+        db_path = getattr(self.database, "db_path", None)
+        kept = None
+        if db_path and getattr(self.database, "backend", None) == getattr(self.database, "SQLITE", "sqlite"):
+            kept = preserve_database_files(db_path, f"import fault: {error}")
+        caller = getattr(self, "caller", None)
+        add_text = getattr(caller, "addText", None)
+        if callable(add_text):
+            where = f" Copy kept in {kept}." if kept else ""
+            add_text(
+                f"\nDatabase damaged: imports stopped, no hand history was moved.{where} "
+                "Back up the .db, -wal and -shm files together before any repair.",
+                "error",
+            )
+
+    def reset_storage_fault(self) -> None:
+        """Allow imports again: only the user starting a new run decides the database is back."""
+        self.storage_fault = None
+
+    def _read_offset(self, filepath: str) -> tuple[bool, int | None]:
+        """Where a file was read up to, to put back if the write that follows fails."""
+        # getattr: some callers build an Importer without __init__.
+        offsets: dict[str, int] = getattr(self, "pos_in_file", {})
+        return filepath in offsets, offsets.get(filepath)
+
+    def _restore_read_offset(self, filepath: str, had: bool, before: int | None) -> None:
+        """Put a file's read position back to where it was before a write that failed."""
+        if had and before is not None:
+            self.pos_in_file[filepath] = before
+        else:
+            self.pos_in_file.pop(filepath, None)
+
     def runPostImport(self) -> None:
         """Perform post-import cleanup operations on the database.
 
         Cleans up tournament types, weeks, and months, and resets the database clean state after import.
         """
+        if self.storage_fault is not None:
+            return
         self.database.cleanUpTourneyTypes()
         self.database.cleanUpWeeksMonths()
         self.database.resetClean()
@@ -1152,8 +1212,9 @@ class Importer:
         hands_in_db = self.database.getHandCount()
         try:
             for f in self.filelist:
-                if self._cancel_requested():
+                if self._cancel_requested() or self.storage_fault is not None:
                     break
+                offset_had, offset_before = self._read_offset(f)
                 if not has_callbacks:
                     ProgressDialog.progress_update(f, str(hands_in_db))
                 else:
@@ -1209,6 +1270,13 @@ class Importer:
                     log.info("Bulk import cancelled at a safe file boundary.")
                     break
                 except Exception as e:  # intentional broad catch: file import must isolate per-file failures.
+                    if is_storage_fault(e):
+                        # Not this file's fault: leave it where it is, unread, and stop (#969).
+                        self._restore_read_offset(f, offset_had, offset_before)
+                        self._halt_on_storage_fault(e, f)
+                        self.file_results[f] = FileImportResult(_site_name(self.filelist[f]), errors=1)
+                        toterrors += 1
+                        break
                     self.database.rollback()
                     log.exception(f"A fatal error occurred while processing file: {f}. Error: {e}")
                     self.file_results[f] = FileImportResult(_site_name(self.filelist[f]), errors=1)
@@ -1430,6 +1498,9 @@ class Importer:
         # connection is checked here instead, between cycles. Skipping the cycle
         # (rather than raising) leaves the files untracked and un-timestamped,
         # so they are picked up by the next cycle once the database is back.
+        if self.storage_fault is not None:
+            log.debug("Auto-import cycle skipped: the database was found damaged.")
+            return
         if not self.database.ensure_connection():
             log.warning("Auto-import cycle skipped: database unreachable.")
             return
@@ -1521,23 +1592,35 @@ class Importer:
                             log.debug(f"os.path.basename: {os.path.basename(f)}")
                             log.debug(f"self.caller: {self.caller}")
 
-                        with background_work("auto-import-file"):
-                            (stored, duplicates, partial, skipped, errors, ttime, detected_sitename) = (
-                                self._import_despatch(tracked_file)
+                        offset_had, offset_before = self._read_offset(f)
+                        try:
+                            with background_work("auto-import-file"):
+                                (stored, duplicates, partial, skipped, errors, ttime, detected_sitename) = (
+                                    self._import_despatch(tracked_file)
+                                )
+                            # Auto-import offsets are updated by the completed file;
+                            # pause here so a user query never waits behind the next file.
+                            self.logImport(
+                                "auto",
+                                f,
+                                stored,
+                                duplicates,
+                                partial,
+                                skipped,
+                                errors,
+                                ttime,
+                                tracked_file.fileId,
                             )
-                        # Auto-import offsets are updated by the completed file;
-                        # pause here so a user query never waits behind the next file.
-                        self.logImport(
-                            "auto",
-                            f,
-                            stored,
-                            duplicates,
-                            partial,
-                            skipped,
-                            errors,
-                            ttime,
-                            tracked_file.fileId,
-                        )
+                        except BackgroundWorkCancelled:
+                            raise
+                        except Exception as e:  # intentional broad catch: only a storage fault is handled here
+                            if not is_storage_fault(e):
+                                raise
+                            # The size and time recorded for the file stay as they were, so
+                            # it is read again from the same place once the database is back.
+                            self._restore_read_offset(f, offset_had, offset_before)
+                            self._halt_on_storage_fault(e, f)
+                            return
                         if not os.path.isdir(f):
                             # Use detected sitename if available, otherwise fall back to config sitename
                             tracked_site = tracked_file.site
@@ -1837,6 +1920,9 @@ class Importer:
                         except (
                             Exception
                         ) as e:  # intentional broad catch: per-hand import errors are counted and skipped.
+                            if is_storage_fault(e):
+                                # A damaged file is not a bad hand: stop, do not count it (#969).
+                                raise
                             import traceback
 
                             errors += 1
@@ -1987,6 +2073,8 @@ class Importer:
         Args:
             force: If True, process all 'both' files regardless of age.
         """
+        if self.storage_fault is not None:
+            return
         log.debug(f"autoSummaryGrab called with force={force}")
         log.debug(f"Total files in filelist: {len(self.filelist)}")
 

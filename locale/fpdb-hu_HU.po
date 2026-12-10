@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 22:59+0100\n"
+"POT-Creation-Date: 2026-12-09 14:57+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -670,6 +670,14 @@ msgid "No players detected in hand %s."
 msgstr "Nem találtam játékosokat a(z) %s leosztásban."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
+"Database damaged. Auto Import stopped; no hand history was moved or marked "
+"as read. Back up the .db, -wal and -shm files together, then repair or "
+"restore the database and start Auto Import again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
@@ -770,6 +778,10 @@ msgstr "Az automatikus importálás kész.\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "Automatikus importálás folyamatban..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Database damaged - imports stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy

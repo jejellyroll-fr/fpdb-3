@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 22:59+0100\n"
+"POT-Creation-Date: 2026-12-09 14:57+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -669,6 +669,14 @@ msgid "No players detected in hand %s."
 msgstr "ハンド %s で自動判別できたプレイヤーがいません。"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"\n"
+"Database damaged. Auto Import stopped; no hand history was moved or marked "
+"as read. Back up the .db, -wal and -shm files together, then repair or "
+"restore the database and start Auto Import again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
@@ -768,6 +776,10 @@ msgstr "自動インポートの準備ができました。\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "自動インポート実行中..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Database damaged - imports stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy

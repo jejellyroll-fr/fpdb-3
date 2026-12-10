@@ -29,6 +29,7 @@ from fpdb_3_legacy.Exceptions import (
     FpdbPostgresqlNoDatabase,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.storage_faults import FpdbStorageFaultError, is_storage_fault, preserve_database_files
 
 log = get_logger("database")
 
@@ -575,15 +576,19 @@ class DatabaseConnectionMixin:
             "Refusing to recreate the tables, which would delete every imported hand. "
             "Back up the .db file together with its -wal and -shm files before any repair.",
         )
+        # Copied before closing: the last connection to close a WAL database checkpoints
+        # and deletes the -wal, which would change the very evidence being kept.
+        kept = preserve_database_files(self.db_path, "Settings table unreadable")
         try:
             self.connection.close()
         except Exception:  # noqa: BLE001 - the original failure is the one to report
             log.debug("Closing the connection after the refusal failed", exc_info=True)
         self.connection = None
         self.cursor = None
+        where = f" A copy was kept in {kept}." if kept else ""
         msg = (
             f"Cannot read the Settings table of existing database {self.db_path} ({cause}); "
-            "tables were NOT recreated. Back up the database and its -wal/-shm files before any repair."
+            f"tables were NOT recreated.{where} Back up the database and its -wal/-shm files before any repair."
         )
         raise FpdbError(msg) from cause
 
@@ -621,12 +626,14 @@ class DatabaseConnectionMixin:
             maxtimes = 5
             pause = 1
             ok = False
+            last_error: BaseException | None = None
             for i in range(maxtimes):
                 try:
                     self.connection.commit()
                     # log.debug(("commit finished ok, i = ")+str(i))
                     ok = True
                 except sqlite3.OperationalError as e:
+                    last_error = e
                     primary = (getattr(e, "sqlite_errorcode", None) or 0) & 0xFF
                     if primary not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                         log.exception(f"commit {i} failed, not retried: info={sys.exc_info()}, value={e}")
@@ -634,6 +641,7 @@ class DatabaseConnectionMixin:
                     log.exception(f"commit {i} failed: info={sys.exc_info()}, value={e}")
                     sleep(pause)
                 except Exception as e:  # intentional broad catch: reported as the FpdbError below
+                    last_error = e
                     log.exception(f"commit {i} failed, not retried: info={sys.exc_info()}, value={e}")
                     break
                 if ok:
@@ -641,6 +649,9 @@ class DatabaseConnectionMixin:
             if not ok:
                 log.error("commit failed")
                 msg = "sqlite commit failed"
+                if is_storage_fault(last_error):
+                    # A damaged file or disk, not a lock: callers must stop writing (#969).
+                    raise FpdbStorageFaultError(f"{msg}: {last_error}") from last_error
                 raise FpdbError(msg)
 
     def rollback(self, force: bool = False) -> None:
