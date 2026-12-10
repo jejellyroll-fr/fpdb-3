@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 20:12+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -2221,6 +2221,11 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Auto-play hands"
+msgstr "Änderungen automatisch speichern"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -2259,6 +2264,12 @@ msgid "End"
 msgstr "Ende"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "End of the hand"
+msgstr "Ende der Datei erreicht"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr ""
 
@@ -2266,6 +2277,16 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB Hand-Replayer"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Hand >|"
+msgstr "Hand"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2296,6 +2317,11 @@ msgid "Next action"
 msgstr "Nächste Aktion"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Next hand"
+msgstr "Nächste Aktion"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2307,6 +2333,15 @@ msgstr ""
 #, fuzzy
 msgid "Play"
 msgstr "Abspielen"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Play or pause"
+msgstr "Spielername"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2321,6 +2356,11 @@ msgstr "Zurück"
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Previous action"
+msgstr "Vorherige Aktion"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Previous hand"
 msgstr "Vorherige Aktion"
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2358,11 +2398,20 @@ msgstr ""
 msgid "Solver review..."
 msgstr "Solver-Review..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Anfang"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Start of the hand"
+msgstr "Spieler in der Hand"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2375,9 +2424,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Drei oder mehr Spieler sahen die Entscheidung."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "|< Hand"
+msgstr "Hand"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11609,9 +11667,6 @@ msgstr ""
 
 #~ msgid "Encoded card:"
 #~ msgstr "Kodierte Karte:"
-
-#~ msgid "End of file reached"
-#~ msgstr "Ende der Datei erreicht"
 
 #~ msgid "Enter list ID:"
 #~ msgstr "Gib List ID ein:"

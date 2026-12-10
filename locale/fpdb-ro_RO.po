@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 20:12+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -2240,6 +2240,11 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Auto-play hands"
+msgstr "hud_main: Joc schimbat."
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -2278,6 +2283,12 @@ msgid "End"
 msgstr "Sfârșit"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "End of the hand"
+msgstr "S-a ajuns la sfirsitul fisierului"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr ""
 
@@ -2285,6 +2296,16 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "Player de mâini FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Hand >|"
+msgstr "Mână"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2315,6 +2336,11 @@ msgid "Next action"
 msgstr "Acțiunea următoare"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Next hand"
+msgstr "Acțiunea următoare"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2326,6 +2352,15 @@ msgstr ""
 #, fuzzy
 msgid "Play"
 msgstr "Redă"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Play or pause"
+msgstr "Nume jucator"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2340,6 +2375,11 @@ msgstr "Ant."
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Previous action"
+msgstr "Acțiunea anterioară"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Previous hand"
 msgstr "Acțiunea anterioară"
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2377,11 +2417,20 @@ msgstr ""
 msgid "Solver review..."
 msgstr "Analiză cu solver..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Început"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Start of the hand"
+msgstr "Nume jucator"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2394,9 +2443,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Trei sau mai mulți jucători au văzut decizia."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "|< Hand"
+msgstr "Mână"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -11574,9 +11632,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Encoded card:"
 #~ msgstr "Cartile comune"
-
-#~ msgid "End of file reached"
-#~ msgstr "S-a ajuns la sfirsitul fisierului"
 
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Introduceti numarul turneului care il doriti afisat:"

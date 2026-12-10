@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 from fpdb_3_legacy.localized_formats import format_number
@@ -61,6 +61,73 @@ def test_add_hand_row_sorts_using_raw_numeric_values() -> None:
     assert viewer.model.item(0, colnum["Won"]).text() == format_number(Decimal("1185.00"))
     assert viewer.model.item(0, colnum["Won"]).data(Qt.ItemDataRole.UserRole) == pytest.approx(1185.0)
     assert viewer.model.item(0, colnum["Total Pot"]).data(Qt.ItemDataRole.UserRole) == pytest.approx(1250.0)
+
+
+@pytest.mark.parametrize("base", ["hold", "stud", "draw"])
+def test_every_game_family_fills_the_site_hand_id(base) -> None:
+    """Stud and draw rows stopped one column short, leaving SiteHandId empty."""
+    colnum = {
+        name: index
+        for index, name in enumerate(
+            (
+                "Stakes",
+                "Players",
+                "Pos",
+                "Street0",
+                "Action0",
+                "Street1-4",
+                "Action1-4",
+                "Won",
+                "Bet",
+                "Net",
+                "Game",
+                "HandId",
+                "Total Pot",
+                "Rake",
+                "SiteHandNo",
+            )
+        )
+    }
+    viewer = SimpleNamespace(colnum=colnum, model=QStandardItemModel(), render_cards=lambda _cards: None)
+    cards = {street: {"Hero": [["As"], ["Kd"]]} for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")}
+    hand = SimpleNamespace(
+        hero="Hero",
+        sitename="PokerStars",
+        collectees={},
+        pot=SimpleNamespace(committed={}),
+        players=[(1, "Hero")],
+        totalpot=Decimal(0),
+        handid="262951937234",
+        gametype={"base": base, "category": "razz"},
+        board={},
+        holecards=cards,
+        get_player_position=lambda _hero: "B",
+        get_actions_short=lambda *_args: "R",
+        get_actions_short_streets=lambda *_args: "C",
+        getStakesAsString=lambda: "10/20",
+        join_holecards=lambda *_args, **_kwargs: "Ah Kh",
+    )
+
+    TourHandViewer.addHandRow(viewer, 42, hand)
+
+    assert viewer.model.item(0, colnum["SiteHandNo"]).text() == "262951937234"
+
+
+@pytest.mark.parametrize(("hand_id", "expected"), [(43, [1]), (99, [])])
+def test_the_row_of_the_replayed_hand_is_selected(hand_id, expected) -> None:
+    model = QStandardItemModel()
+    for stored_id in (42, 43):
+        model.appendRow([QStandardItem(str(stored_id))])
+    selected = []
+    viewer = SimpleNamespace(
+        colnum={"HandId": 0},
+        filterModel=model,
+        view=SimpleNamespace(selectRow=selected.append, scrollTo=lambda _index: None),
+    )
+
+    TourHandViewer._select_hand_row(viewer, hand_id)
+
+    assert selected == expected
 
 
 def test_inactive_card_filter_accepts_rows_without_inspecting_cards() -> None:
@@ -221,8 +288,23 @@ def _row_for(player: str, hand) -> dict:
     colnum = {
         name: index
         for index, name in enumerate(
-            ("Stakes", "Players", "Pos", "Street0", "Action0", "Street1-4", "Action1-4", "Won", "Bet", "Net",
-             "Game", "HandId", "Total Pot", "Rake", "SiteHandNo")
+            (
+                "Stakes",
+                "Players",
+                "Pos",
+                "Street0",
+                "Action0",
+                "Street1-4",
+                "Action1-4",
+                "Won",
+                "Bet",
+                "Net",
+                "Game",
+                "HandId",
+                "Total Pot",
+                "Rake",
+                "SiteHandNo",
+            )
         )
     }
     viewer = SimpleNamespace(

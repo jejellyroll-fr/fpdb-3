@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 20:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1909,12 +1909,28 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Start of the hand"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "End"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "End of the hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Play"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Play or pause"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -1923,6 +1939,34 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Next action"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "|< Hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Previous hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Hand >|"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Next hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Auto-play hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2004,6 +2048,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This hand has no big blind to count amounts in"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py

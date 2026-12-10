@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 20:12+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -2289,6 +2289,11 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Auto-play hands"
+msgstr "Desa els canvis automàticament"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -2326,6 +2331,11 @@ msgid "End"
 msgstr "Final"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "End of the hand"
+msgstr "Mans d'origen"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr ""
 
@@ -2333,6 +2343,16 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "Reproductor de mans FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Hand >|"
+msgstr "Mà"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2363,6 +2383,11 @@ msgid "Next action"
 msgstr "Acció següent"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Next hand"
+msgstr "Acció següent"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2374,6 +2399,15 @@ msgstr ""
 #, fuzzy
 msgid "Play"
 msgstr "Reprodueix"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Play or pause"
+msgstr "Nom del jugador"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2388,6 +2422,11 @@ msgstr "Ant."
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Previous action"
+msgstr "Acció anterior"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Previous hand"
 msgstr "Acció anterior"
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2425,11 +2464,20 @@ msgstr ""
 msgid "Solver review..."
 msgstr "Revisió amb solver..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Inici"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Start of the hand"
+msgstr "Jugadors a la mà"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2442,9 +2490,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Tres jugadors o més van veure la decisió."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "|< Hand"
+msgstr "Mà"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
