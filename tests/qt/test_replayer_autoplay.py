@@ -8,6 +8,8 @@ from PySide6.QtCore import Qt
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 
+pytestmark = pytest.mark.qt
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars"
 
 
