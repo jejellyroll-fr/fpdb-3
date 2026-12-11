@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:22+0100\n"
+"POT-Creation-Date: 2026-12-11 18:17+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -1653,6 +1653,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Add to favorites"
+msgstr "Diesen Filter hinzufügen"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Advanced review filters"
 msgstr "Erweiterte Review-Filter"
 
@@ -1781,6 +1786,11 @@ msgstr "Gegen C-Bet"
 #, fuzzy
 msgid "Faced open"
 msgstr "Gegen Open"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "Hand speichern"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1941,6 +1951,11 @@ msgid "Refreshing hands…"
 msgstr "Hände aktualisieren"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Remove from favorites"
+msgstr "Diesen Filter entfernen"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -1996,6 +2011,13 @@ msgstr ""
 "Der von diesen Filtern benötigte Analysestatus konnte nicht geprüft werden. "
 "Es wurden keine Ergebnisse abgefragt; prüfen Sie die Datenbank und bauen Sie "
 "die Analysedaten neu auf, bevor Sie es erneut versuchen."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -9828,7 +9850,9 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

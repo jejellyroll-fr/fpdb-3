@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:22+0100\n"
+"POT-Creation-Date: 2026-12-11 18:17+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -1658,6 +1658,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Add to favorites"
+msgstr "Añadir este filtro"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Advanced review filters"
 msgstr "Filtros de revisión avanzados"
 
@@ -1786,6 +1791,11 @@ msgstr "Ante c-bet"
 #, fuzzy
 msgid "Faced open"
 msgstr "Ante un open"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "Guardar mano"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1945,6 +1955,11 @@ msgid "Refreshing hands…"
 msgstr "Actualizar manos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Remove from favorites"
+msgstr "Quitar este filtro"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -2000,6 +2015,13 @@ msgstr ""
 "No se pudo verificar el estado de los datos de análisis que necesitan estos "
 "filtros. No se consultó ningún resultado; revise la base de datos y "
 "reconstruya los datos de análisis antes de reintentar."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"No se pudo representar esta mano:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -9829,7 +9851,9 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
