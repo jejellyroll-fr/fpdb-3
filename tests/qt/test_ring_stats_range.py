@@ -3,6 +3,7 @@
 import shutil
 from pathlib import Path
 
+import pyqtgraph as pg
 import pytest
 from PySide6.QtCore import QDate
 
@@ -166,13 +167,17 @@ def popups(monkeypatch) -> list[str]:
     return shown
 
 
+def bar_graphs(widget: GuiRingPlayerStats) -> list:
+    return [item for item in widget.position_tab.canvas.getPlotItem().items if isinstance(item, pg.BarGraphItem)]
+
+
 def assert_nothing_on_screen(widget: GuiRingPlayerStats) -> None:
     assert widget.table_tab.summary_table.model().rowCount() == 0
     assert widget.table_tab.hand_table.model().rowCount() == 0
     assert widget.dashboard_tab.card_hands.value_label.text() == "0"
     assert not widget.dashboard_tab.canvas.listDataItems()
     assert not widget.position_tab.poker_table.position_data
-    assert not widget.position_tab.canvas.listDataItems()
+    assert not bar_graphs(widget)
     assert not widget.hands_tab.holdem_hand_stats
     assert widget.hands_tab.range_matrix is None or widget.hands_tab.range_matrix.total_hands == 0
 
@@ -183,7 +188,9 @@ def assert_results_on_screen(widget: GuiRingPlayerStats) -> None:
     assert widget.dashboard_tab.card_hands.value_label.text() == "2"
     assert widget.dashboard_tab.canvas.listDataItems()
     assert widget.position_tab.poker_table.position_data
+    assert bar_graphs(widget)
     assert widget.hands_tab.holdem_hand_stats
+    assert widget.hands_tab.range_matrix.total_hands == 2
 
 
 @pytest.mark.parametrize("narrow", ["dates", "seats", "stakes"])
