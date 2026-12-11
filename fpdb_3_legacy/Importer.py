@@ -1209,7 +1209,17 @@ class Importer:
         prefetch = self._start_equity_prefetch()
         # Counted once and kept up to date: counting again for each file, only for
         # this display, is a scan of Hands and two network round trips (#705).
-        hands_in_db = self.database.getHandCount()
+        try:
+            hands_in_db = self.database.getHandCount()
+        except Exception as e:  # intentional broad catch: only a storage fault is handled here.
+            if not is_storage_fault(e):
+                if prefetch is not None:
+                    prefetch.close()
+                raise
+            # The file was damaged before this run started: halt like a failed write (#969).
+            self._halt_on_storage_fault(e)
+            hands_in_db = 0
+            toterrors += 1
         try:
             for f in self.filelist:
                 if self._cancel_requested() or self.storage_fault is not None:
