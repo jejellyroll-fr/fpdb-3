@@ -129,6 +129,8 @@ class RingStatsController(QObject):
     hand_model_ready = Signal(QStandardItemModel)
     dashboard_data_ready = Signal(dict, object)
     position_data_ready = Signal(dict)
+    # This refresh queries no hand report: the one on screen is another selection's.
+    hands_skipped = Signal()
     # Carries a NoDataReason value so the view can explain *why* it is empty.
     no_data_found = Signal(str)
 
@@ -263,6 +265,7 @@ class RingStatsController(QObject):
             log.warning(f"[PERF] controller sql_hands generation: {t2-t1:.3f}s")
             self._run_query("hands", sql_hands, self._on_hands_query_finished)
         else:
+            self.hands_skipped.emit()
             t2 = time.time()
 
         # 4. Lancer la requête spécifique pour le Poker Table (Heatmap de position)

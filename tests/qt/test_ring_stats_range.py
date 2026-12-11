@@ -226,3 +226,24 @@ def test_the_views_fill_again_once_hands_match(importer, tmp_path, screen) -> No
     widget.refreshStats(None)
 
     assert_results_on_screen(widget)
+
+
+def test_the_all_players_group_empties_the_hand_views(importer, tmp_path, screen, popups) -> None:
+    holdem_hands(importer, tmp_path)
+    widget = screen()
+    assert_results_on_screen(widget)
+
+    # No hand report is queried for all players.
+    widget.filters.cbGroups["allplayers"].setChecked(True)
+    widget.refreshStats(None)
+
+    assert not popups
+    assert widget.table_tab.summary_table.model().rowCount()
+    assert widget.table_tab.hand_table.model().rowCount() == 0
+    assert not widget.hands_tab.holdem_hand_stats
+    assert widget.hands_tab.range_matrix is None
+
+    widget.filters.cbGroups["allplayers"].setChecked(False)
+    widget.refreshStats(None)
+
+    assert_results_on_screen(widget)
