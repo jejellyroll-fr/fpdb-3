@@ -4,7 +4,9 @@ import shutil
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QDate
 
+from fpdb_3_legacy import gui_empty_state
 from fpdb_3_legacy.ring_stats import GuiRingPlayerStats
 from tests.helpers import stake_hands
 
@@ -154,3 +156,65 @@ def test_the_hand_report_grid_adds_up_a_hand_played_at_several_stakes(importer, 
     assert cell["net"] == pytest.approx(-141.0)
     # Two hands at 100 % and one at 0 %.
     assert cell["vpip"] == pytest.approx(200 / 3)
+
+
+@pytest.fixture
+def popups(monkeypatch) -> list[str]:
+    """Records the "no data" popup instead of waiting for someone to close it."""
+    shown: list[str] = []
+    monkeypatch.setattr(gui_empty_state.QMessageBox, "exec", lambda box: shown.append(box.text()))
+    return shown
+
+
+def assert_nothing_on_screen(widget: GuiRingPlayerStats) -> None:
+    assert widget.table_tab.summary_table.model().rowCount() == 0
+    assert widget.table_tab.hand_table.model().rowCount() == 0
+    assert widget.dashboard_tab.card_hands.value_label.text() == "0"
+    assert not widget.dashboard_tab.canvas.listDataItems()
+    assert not widget.position_tab.poker_table.position_data
+    assert not widget.position_tab.canvas.listDataItems()
+    assert not widget.hands_tab.holdem_hand_stats
+    assert widget.hands_tab.range_matrix is None or widget.hands_tab.range_matrix.total_hands == 0
+
+
+def assert_results_on_screen(widget: GuiRingPlayerStats) -> None:
+    assert widget.table_tab.summary_table.model().rowCount()
+    assert widget.table_tab.hand_table.model().rowCount()
+    assert widget.dashboard_tab.card_hands.value_label.text() == "2"
+    assert widget.dashboard_tab.canvas.listDataItems()
+    assert widget.position_tab.poker_table.position_data
+    assert widget.hands_tab.holdem_hand_stats
+
+
+@pytest.mark.parametrize("narrow", ["dates", "seats", "stakes"])
+def test_a_refresh_that_matches_nothing_clears_every_view(importer, tmp_path, screen, popups, narrow) -> None:
+    holdem_hands(importer, tmp_path)
+    widget = screen()
+    assert_results_on_screen(widget)
+
+    if narrow == "dates":
+        widget.filters.start_date.setDate(QDate(2090, 1, 1))
+    elif narrow == "seats":
+        # The hands are six-handed, and the profit query does not read this filter.
+        widget.filters.sbSeats["to"].setValue(10)
+        widget.filters.sbSeats["from"].setValue(9)
+    else:
+        for checkbox in widget.filters.cbLimits.values():
+            checkbox.setChecked(False)
+    widget.refreshStats(None)
+
+    assert popups
+    assert_nothing_on_screen(widget)
+
+
+def test_the_views_fill_again_once_hands_match(importer, tmp_path, screen, popups) -> None:
+    holdem_hands(importer, tmp_path)
+    widget = screen()
+    start = widget.filters.start_date.date()
+
+    widget.filters.start_date.setDate(QDate(2090, 1, 1))
+    widget.refreshStats(None)
+    widget.filters.start_date.setDate(start)
+    widget.refreshStats(None)
+
+    assert_results_on_screen(widget)

@@ -376,8 +376,12 @@ class RingStatsController(QObject):
         self._check_and_emit_dashboard()
 
     def _check_and_emit_dashboard(self) -> None:
-        if self._last_summary_stats is not None and self._last_profit_data is not None:
-            self.dashboard_data_ready.emit(self._last_summary_stats, self._last_profit_data)
+        if self._last_summary_stats is None or self._last_profit_data is None:
+            return
+        # The profit query reads fewer filters than the summary (not the seats):
+        # with no hand in the summary, its curve is not drawn.
+        profits = self._last_profit_data if self._last_summary_stats else ([], [], [], [], [])
+        self.dashboard_data_ready.emit(self._last_summary_stats, profits)
 
     def _on_hands_query_finished(self, name: str, result: list, colnames: list) -> None:
         """Callback appelé lorsque la requête détaillée par main est terminée."""

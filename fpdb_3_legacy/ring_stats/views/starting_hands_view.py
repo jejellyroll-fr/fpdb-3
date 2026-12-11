@@ -423,6 +423,14 @@ class StartingHandsTab(QWidget):
             .format(matrix.unknown_opportunities()),
         )
 
+    def clear(self) -> None:
+        """Empty the Hold'em grid and the Omaha charts."""
+        self.range_matrix = None
+        self.range_note = ""
+        self.holdem_hand_stats = {}
+        self.redraw_holdem_grid()
+        self.omaha_canvas.plot_omaha_analysis({}, {}, "Omaha")
+
     def update_holdem_data(self, hand_stats: dict[str, dict]) -> None:
         """Affiche la grille de Hold'em et met à jour ses cellules avec les statistiques."""
         self._set_mode("holdem")

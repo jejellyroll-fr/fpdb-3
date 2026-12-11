@@ -131,6 +131,13 @@ class StatsTableView(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.hand_columns.restore()
         self.apply_preset()
 
+    def clear(self) -> None:
+        """Remove the rows of both tables; their columns stay as they are."""
+        for table in (self.summary_table, self.hand_table):
+            model = table.model()
+            if model is not None:
+                model.setRowCount(0)
+
     def apply_preset(self) -> None:
         """Filtre les colonnes à afficher en fonction du preset sélectionné."""
         preset_name = self.preset_combo.currentData() or ALL_COLUMNS
