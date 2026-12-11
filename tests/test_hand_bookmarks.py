@@ -63,8 +63,15 @@ def _hand_ids(db: Database) -> list[int]:
 
 
 def _count(db: Database, table: str) -> int:
+    statements = {
+        "HandBookmarks": "SELECT COUNT(*) FROM HandBookmarks",
+        "HandTags": "SELECT COUNT(*) FROM HandTags",
+        "HandBookmarkTags": "SELECT COUNT(*) FROM HandBookmarkTags",
+        "Hands": "SELECT COUNT(*) FROM Hands",
+        "HudCache": "SELECT COUNT(*) FROM HudCache",
+    }
     cursor = db.get_cursor()
-    cursor.execute({t: "SELECT COUNT(*) FROM " + t for t in (*TABLES, "Hands", "HudCache")}[table])
+    cursor.execute(statements[table])
     return int(cursor.fetchone()[0])
 
 
@@ -233,7 +240,7 @@ def test_deleting_a_tag_keeps_the_bookmark_and_its_note(db: Database) -> None:
     assert (bookmark.note, bookmark.tags) == ("keep me", ("b",))
     assert _count(db, "Hands") > 0
     repo.unassign_tag(hand_id, "b")
-    assert repo.get(hand_id).tags == ()  # type: ignore[union-attr]
+    assert not repo.get(hand_id).tags  # type: ignore[union-attr]
 
 
 def test_listing_filters_by_status_and_reads_tags_in_bulk(db: Database) -> None:
@@ -259,7 +266,7 @@ def test_a_failed_write_rolls_back(db: Database, monkeypatch) -> None:
     real_run = repo._run
 
     def failing(statement: str, params: tuple = ()):
-        if statement.startswith("INSERT INTO HandBookmarkTags"):
+        if statement == "tag_link_insert":
             raise RuntimeError("disk")
         return real_run(statement, params)
 
@@ -267,7 +274,7 @@ def test_a_failed_write_rolls_back(db: Database, monkeypatch) -> None:
     with pytest.raises(RuntimeError):
         repo.assign_tag(hand_id, "x")
     monkeypatch.undo()
-    assert repo.get(hand_id).tags == ()  # type: ignore[union-attr]
+    assert not repo.get(hand_id).tags  # type: ignore[union-attr]
 
 
 def test_a_bookmark_changes_no_hand_or_hud_cache_row(db: Database) -> None:
@@ -306,4 +313,49 @@ def test_the_same_room_number_on_two_sites_does_not_collide(db: Database) -> Non
         (777777, other_site, first.site_hand_no, hb.REVIEW_UNREVIEWED, hb.SOURCE_MANUAL),
     )
     db.commit()
-    assert len(repo.list_marked()) == 2
+    assert _count(db, "HandBookmarks") == 2
+    assert len(repo.list_marked()) == 1, "only the first is on a stored hand"
+    assert len(repo.find_orphans()) == 1
+
+
+def _reused_id(db: Database, hand_id: int) -> int:
+    """Make the bookmark of ``hand_id`` look made on another hand, as after an id is reused."""
+    cursor = db.get_cursor()
+    cursor.execute("UPDATE HandBookmarks SET siteHandNo = 'a-hand-from-before' WHERE handId = ?", (hand_id,))
+    db.commit()
+    return hand_id
+
+
+def test_a_reused_hand_id_does_not_inherit_the_old_bookmark(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    repo.set_note(hand_id, "about the old hand")
+    repo.assign_tag(hand_id, "old")
+    _reused_id(db, hand_id)
+
+    assert not repo.is_marked(hand_id)
+    assert repo.get(hand_id) is None
+    assert repo.marked_among([hand_id]) == set()
+    assert repo.marked_hand_ids() == []
+    assert repo.unmark(hand_id) is False
+    with pytest.raises(BookmarkError):
+        repo.set_note(hand_id, "x")
+    orphans = repo.find_orphans()
+    assert [(o.hand_id, o.note, o.tags) for o in orphans] == [(hand_id, "about the old hand", ("old",))]
+
+
+def test_marking_over_an_orphan_is_refused_until_it_is_discarded(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    _reused_id(db, hand_id)
+
+    with pytest.raises(BookmarkError):
+        repo.mark(hand_id)
+    live = repo.mark(_hand_ids(db)[1])
+    assert repo.discard_orphan(live.id) is False, "a live bookmark is not an orphan"
+    assert repo.discard_orphan(repo.find_orphans()[0].id) is True
+    assert repo.find_orphans() == []
+    assert repo.mark(hand_id).site_hand_no != "a-hand-from-before"
+    assert _count(db, "HandBookmarks") == 2
