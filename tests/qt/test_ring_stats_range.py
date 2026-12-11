@@ -154,3 +154,37 @@ def test_the_hand_report_grid_adds_up_a_hand_played_at_several_stakes(importer, 
     assert cell["net"] == pytest.approx(-141.0)
     # Two hands at 100 % and one at 0 %.
     assert cell["vpip"] == pytest.approx(200 / 3)
+
+
+def test_the_hand_report_grid_counts_the_rows_the_table_leaves_out(
+    importer, fresh_db, tmp_path, screen, monkeypatch
+) -> None:
+    monkeypatch.setattr("fpdb_3_legacy.ring_stats.controller._MAX_DETAIL_ROWS", 1)
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.01", "0.02"),
+        stake_hands.cash_hand(2, "pl", "0.05", "0.10"),
+        stake_hands.cash_hand(3, "nl", "0.50", "1.00").replace("Ah Kh", "Ah Qh"),
+    )
+    fresh_db.get_cursor().execute("DELETE FROM HandsActions")
+    fresh_db.commit()
+
+    stats = screen().hands_tab.holdem_hand_stats
+
+    # AKs has one row per stake, and AQs a third row: all past the table's single one.
+    assert {hand: cell["n"] for hand, cell in stats.items()} == {"AKs": 2, "AQs": 1}
+
+
+def test_the_omaha_analysis_counts_the_rows_the_table_leaves_out(importer, tmp_path, screen, monkeypatch) -> None:
+    monkeypatch.setattr("fpdb_3_legacy.ring_stats.controller._MAX_DETAIL_ROWS", 0)
+    received = []
+    monkeypatch.setattr(
+        "fpdb_3_legacy.ring_stats.StartingHandsTab.update_omaha_data",
+        lambda _tab, rows, _variant: received.extend(rows),
+    )
+    stake_hands.import_hands(importer, tmp_path, stake_hands.omaha_hand())
+
+    screen()
+
+    assert [row["n"] for row in received] == [1]
