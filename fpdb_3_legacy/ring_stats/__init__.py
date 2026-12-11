@@ -47,6 +47,40 @@ log = get_logger("ring_stats_main")
 colalias, colheading, colshowsumm, colshowposn, colformat, coltype, colxalign = (0, 1, 2, 3, 4, 5, 6)
 
 
+def _sum_hand_rows(model: QStandardItemModel, hand_col: int) -> dict[str, dict[str, float]]:
+    """One entry per starting hand: the report has a row for each stake it was played at."""
+    columns = {}
+    for col in range(model.columnCount()):
+        header = model.horizontalHeaderItem(col)
+        if header:
+            columns[header.data(Qt.ItemDataRole.UserRole + 10)] = col
+
+    def number(row: int, alias: str) -> float | None:
+        item = model.item(row, columns[alias]) if alias in columns else None
+        try:
+            return float(item.text().replace("%", "").replace("€", "").replace(" ", "")) if item else None
+        except ValueError:
+            return None
+
+    stats: dict[str, dict[str, float]] = {}
+    vpip_hands: dict[str, float] = {}
+    for row in range(model.rowCount()):
+        item_hand = model.item(row, hand_col)
+        hand = item_hand.text() if item_hand else ""
+        if not hand:
+            continue
+        cell = stats.setdefault(hand, {"n": 0.0, "net": 0.0, "vpip": 0.0})
+        n = number(row, "n") or 0.0
+        cell["n"] += n
+        cell["net"] += number(row, "net") or 0.0
+        vpip = number(row, "vpip")
+        if vpip is not None and n:
+            # Running average, weighted by the hands behind each row.
+            vpip_hands[hand] = vpip_hands.get(hand, 0.0) + n
+            cell["vpip"] += (vpip - cell["vpip"]) * n / vpip_hands[hand]
+    return stats
+
+
 class GuiRingPlayerStats(QSplitter):
     """Widget principal de statistiques Cash Game (Ring Player Stats) modernisé.
 
@@ -214,7 +248,6 @@ class GuiRingPlayerStats(QSplitter):
 
     def update_hands_tab_data(self, model: QStandardItemModel) -> None:
         """Intercepte le modèle de mains détaillé pour mettre à jour la grille/graphe de starting hands."""
-        hand_stats = {}
         omaha_rows = []
 
         # Trouver la colonne qui contient les cartes de départ (Hand)
@@ -258,26 +291,7 @@ class GuiRingPlayerStats(QSplitter):
                         is_holdem = False
 
         if is_holdem:
-            for row in range(model.rowCount()):
-                item_hand = model.item(row, hand_col_idx)
-                hand_text = item_hand.text() if item_hand else ""
-                if not hand_text:
-                    continue
-                # Extraction des valeurs
-                try:
-                    n = float(model.item(row, 1).text()) if model.item(row, 1) else 0
-                    vpip = float(model.item(row, 2).text().replace("%", "")) if model.item(row, 2) else 0.0
-                    net = (
-                        float(model.item(row, model.columnCount() - 2).text().replace("€", "").replace(" ", ""))
-                        if model.item(row, model.columnCount() - 2)
-                        else 0.0
-                    )
-                except (ValueError, TypeError, AttributeError):
-                    n = 0
-                    vpip = 0.0
-                    net = 0.0
-
-                hand_stats[hand_text] = {"n": n, "net": net, "vpip": vpip}
+            hand_stats = _sum_hand_rows(model, hand_col_idx)
             self.hands_tab.update_holdem_data(hand_stats)
             self._refresh_filtered_range()
         else:
