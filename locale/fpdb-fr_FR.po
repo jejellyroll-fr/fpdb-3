@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:14+0100\n"
+"POT-Creation-Date: 2026-12-11 08:56+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2072,6 +2072,11 @@ msgstr "Masquer les cartes"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "History..."
 msgstr "Historique..."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Limit %(game)s"
+msgstr "%(game)s limit"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"

@@ -62,6 +62,13 @@ def _viewer(cls):
     viewer.sql = MagicMock()
     viewer.main_window = MagicMock()
     viewer.db = MagicMock()
+    if cls is TourHandViewer:
+        # It reads the order from its table: 102 on the first row, then 101.
+        viewer.filterModel = MagicMock()
+        viewer.filterModel.rowCount.return_value = 2
+        viewer.filterModel.index.side_effect = lambda row, _column: MagicMock(
+            data=MagicMock(return_value=str([102, 101][row]))
+        )
     return viewer
 
 
@@ -87,9 +94,8 @@ class TestRowActivated:
 
         built.assert_not_called()
         # Reused, pointed at the newly selected hand, and brought to the front.
-        # The cash viewer hands over its displayed order (#941); the tournament
-        # viewer, which does not page, still sorts the ids.
-        expected = [102, 101] if viewer_cls is GuiHandViewer else [101, 102]
+        # Both viewers hand over the order they display (#941).
+        expected = [102, 101]
         assert open_replayer.handlist == expected
         open_replayer.play_hand.assert_called_once_with(expected.index(102))
         open_replayer.raise_.assert_called_once()
@@ -109,8 +115,7 @@ class TestRowActivated:
         # The viewer's own connection is handed over rather than a new one opened.
         assert built.call_args.kwargs["db"] is viewer.db
         closed.play_hand.assert_not_called()
-        expected = [102, 101] if viewer_cls is GuiHandViewer else [101, 102]
-        built.return_value.play_hand.assert_called_once_with(expected.index(101))
+        built.return_value.play_hand.assert_called_once_with([102, 101].index(101))
 
     def test_the_first_open_builds_one(self, viewer_cls, monkeypatch) -> None:
         built = MagicMock()

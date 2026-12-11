@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtGui import QStandardItemModel
 
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 from fpdb_3_legacy.localized_formats import format_number
@@ -111,23 +111,6 @@ def test_every_game_family_fills_the_site_hand_id(base) -> None:
     TourHandViewer.addHandRow(viewer, 42, hand)
 
     assert viewer.model.item(0, colnum["SiteHandNo"]).text() == "262951937234"
-
-
-@pytest.mark.parametrize(("hand_id", "expected"), [(43, [1]), (99, [])])
-def test_the_row_of_the_replayed_hand_is_selected(hand_id, expected) -> None:
-    model = QStandardItemModel()
-    for stored_id in (42, 43):
-        model.appendRow([QStandardItem(str(stored_id))])
-    selected = []
-    viewer = SimpleNamespace(
-        colnum={"HandId": 0},
-        filterModel=model,
-        view=SimpleNamespace(selectRow=selected.append, scrollTo=lambda _index: None),
-    )
-
-    TourHandViewer._select_hand_row(viewer, hand_id)
-
-    assert selected == expected
 
 
 def test_inactive_card_filter_accepts_rows_without_inspecting_cards() -> None:

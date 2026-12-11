@@ -1,12 +1,16 @@
 """Continuous playback through a hand list, speed presets and the tournament row sync."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSortFilterProxyModel, Qt
+from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtWidgets import QTableView
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
+from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 
 pytestmark = pytest.mark.qt
 
@@ -64,6 +68,46 @@ def test_playback_stops_at_the_end_of_the_hand_without_auto_play(replayer) -> No
     assert replayer.handidx == 0
     assert not replayer.playing
     assert not replayer.playTimer.isActive()
+
+
+@pytest.mark.parametrize(
+    ("dialog", "open_dialog"),
+    [
+        ("fpdb_3_legacy.GuiReplayer.HandShareDialog", "share_clicked"),
+        ("fpdb_3_legacy.GuiReplayer.HandReviewDialog", "review_clicked"),
+        ("fpdb_3_legacy.tourney_payouts_dialog.TourneyPayoutsDialog", "payouts_clicked"),
+    ],
+)
+def test_opening_a_dialog_pauses_playback(replayer, monkeypatch, dialog, open_dialog) -> None:
+    opened = MagicMock()
+    opened.return_value.changed = False
+    monkeypatch.setattr(dialog, opened)
+    replayer.shared_tourney_id = 1
+    replayer.play_clicked(False)
+
+    getattr(replayer, open_dialog)()
+
+    opened.return_value.exec.assert_called_once_with()
+    assert not replayer.playing
+    assert not replayer.playTimer.isActive()
+
+
+def test_a_hand_that_cannot_be_loaded_pauses_on_the_one_shown(replayer, hand_id) -> None:
+    given = [hand_id, hand_id + 1000, hand_id]
+    replayer.handlist = given
+    replayer.play_clicked(False)
+
+    replayer.next_hand_clicked()
+
+    assert not replayer.playing
+    assert replayer.handidx == 0
+    assert replayer.handlist == [hand_id, hand_id]
+    assert len(given) == 3
+    assert replayer._header_prefix().startswith("Hand 1/2  ·  ")
+
+    replayer.next_hand_clicked()
+    assert replayer.handidx == 1
+    assert replayer.shared_hand_id == hand_id
 
 
 def test_playback_stops_after_the_last_hand(replayer) -> None:
@@ -164,3 +208,56 @@ def test_the_table_paints_on_the_showdown_frame(replayer) -> None:
 
     assert not replayer.canvas.grab().isNull()
     assert replayer.chips is not None
+
+
+def _table_viewer(qapp, rows=200, columns=15):
+    """A viewer reduced to a real sorted and filtered table, HandId in column 11."""
+    model = QStandardItemModel()
+    for row in range(rows):
+        items = [QStandardItem(f"{row}-{column}") for column in range(columns)]
+        items[11] = QStandardItem(str(1000 + row))
+        for item in items:
+            item.setData(row, Qt.ItemDataRole.UserRole)
+        model.appendRow(items)
+    proxy = QSortFilterProxyModel()
+    proxy.setSourceModel(model)
+    proxy.setSortRole(Qt.ItemDataRole.UserRole)
+    view = QTableView()
+    view.setModel(proxy)
+    view.resize(400, 300)
+    view.show()
+    qapp.processEvents()
+    viewer = SimpleNamespace(colnum={"HandId": 11}, model=model, filterModel=proxy, view=view)
+    return viewer
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_the_row_of_the_replayed_hand_is_selected_and_shown(qapp, hidden) -> None:
+    viewer = _table_viewer(qapp)
+    viewer.view.setColumnHidden(11, hidden)
+
+    TourHandViewer._select_hand_row(viewer, 1150)
+    qapp.processEvents()
+
+    assert [index.row() for index in viewer.view.selectionModel().selectedRows()] == [150]
+    assert viewer.view.verticalScrollBar().value() > 0
+    assert viewer.view.horizontalScrollBar().value() == 0
+    viewer.view.close()
+
+
+def test_a_hand_missing_from_the_table_selects_nothing(qapp) -> None:
+    viewer = _table_viewer(qapp, rows=3)
+
+    TourHandViewer._select_hand_row(viewer, 99)
+
+    assert not viewer.view.selectionModel().hasSelection()
+    viewer.view.close()
+
+
+def test_the_replayer_gets_the_hands_as_the_table_shows_them(qapp) -> None:
+    viewer = _table_viewer(qapp, rows=4)
+    viewer.filterModel.sort(0, Qt.SortOrder.DescendingOrder)
+    viewer.filterModel.setFilterRegularExpression("^(?!1-)")  # row 1 is filtered out
+
+    assert TourHandViewer.displayed_hand_ids(viewer) == [1003, 1002, 1000]
+    viewer.view.close()

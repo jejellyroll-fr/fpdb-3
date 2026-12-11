@@ -2307,7 +2307,7 @@ class GuiReplayer(QWidget):
         name = game_name(gametype["category"])
         # In HORSE and 8-Game, limit hold'em and no limit hold'em are different games.
         if gametype["category"] == "holdem" and gametype.get("limitType") == "fl":
-            return f"Limit {name}"
+            return _("Limit %(game)s") % {"game": name}
         return name
 
     def _draw_header(self, painter: QPainter) -> None:
@@ -2897,6 +2897,7 @@ class GuiReplayer(QWidget):
             return
         from fpdb_3_legacy.tourney_payouts_dialog import TourneyPayoutsDialog
 
+        self._pause_playback()
         dialog = TourneyPayoutsDialog(self.db, self.shared_tourney_id, self)
         dialog.exec()
         self.payouts_changed(dialog.changed)
@@ -3294,6 +3295,7 @@ class GuiReplayer(QWidget):
         if handidx < 0 or handidx >= len(self.handlist):
             return
         self._apply_replayer_style()
+        previous = self.handidx
         self.handidx = handidx
         entry = self.handlist[handidx]
         # Forget the previous hand first, so a hand that fails to load can
@@ -3323,6 +3325,7 @@ class GuiReplayer(QWidget):
             hand = Hand.hand_factory(entry, self.conf, self.db)
             if hand is None:
                 log.error("Could not load hand ID %s for replayer", entry)
+                self._drop_unloadable_hand(handidx, previous)
                 return
             self.shared_hand = hand
             self.shared_hand_id = int(entry) if str(entry).isdigit() else None
@@ -3391,8 +3394,25 @@ class GuiReplayer(QWidget):
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
 
+    def _drop_unloadable_hand(self, handidx: int, previous: int) -> None:
+        """Pause on the hand still shown, and take the one that cannot be loaded out of the list."""
+        self._pause_playback()
+        # A new list: the one given belongs to the viewer that opened the replayer.
+        self.handlist = [*self.handlist[:handidx], *self.handlist[handidx + 1 :]]
+        if previous > handidx:
+            previous -= 1
+        self.handidx = max(0, min(previous, len(self.handlist) - 1))
+        self._sync_hand_controls()
+        self.update()
+
+    def _pause_playback(self) -> None:
+        """Stop playing, so no hand is loaded behind the user's back."""
+        if self.playing:
+            self.play_clicked(False)
+
     def share_clicked(self) -> None:
         if self.shared_hand is not None:
+            self._pause_playback()
             HandShareDialog(self.shared_hand, self, hero=self.shared_hero).exec()
 
     def preflop_actions_shown(self) -> int:
@@ -3415,6 +3435,7 @@ class GuiReplayer(QWidget):
 
     def review_clicked(self) -> None:
         if self.shared_hand is not None:
+            self._pause_playback()
             HandReviewDialog(
                 self.shared_hand,
                 self,
