@@ -1,4 +1,4 @@
-"""The starting-hand grid of Ring Player Stats, from a real refresh (#971)."""
+"""Ring Player Stats from a real refresh: the starting-hand grid (#971) and the stake filter (#972)."""
 
 import shutil
 from pathlib import Path
@@ -103,3 +103,29 @@ def test_omaha_in_the_selection_keeps_the_hand_report(importer, tmp_path, screen
 
     assert tab.range_matrix is None
     assert "Hold'em games only" in tab.range_legend.text()
+
+
+@pytest.mark.parametrize("limit_type", ["al", "cn", "cp"])
+def test_a_stake_of_this_type_is_counted_next_to_no_limit(importer, fresh_db, tmp_path, screen, limit_type) -> None:
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.01", "0.02"),
+        # Other cards for the hero, so each hand has its own cell in the hand report.
+        stake_hands.cash_hand(2, "pl", "0.05", "0.10").replace("Ah Kh", "Ah Qh"),
+    )
+    # No parser writes the Cap types today, so the pot-limit hand is relabelled.
+    fresh_db.get_cursor().execute(
+        "UPDATE Gametypes SET limitType = ? WHERE limitType = 'pl'",
+        (limit_type,),
+    )
+    fresh_db.commit()
+
+    widget = screen()
+    assert widget.hands_tab.range_matrix.total_hands == 2
+    assert sum(stat["n"] for stat in widget.hands_tab.holdem_hand_stats.values()) == 2
+
+    widget.filters.cbLimits["2nl"].setChecked(False)
+    widget.refreshStats(None)
+    assert widget.hands_tab.range_matrix.total_hands == 1
+    assert sum(stat["n"] for stat in widget.hands_tab.holdem_hand_stats.values()) == 1
