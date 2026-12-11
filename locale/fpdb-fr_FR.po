@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3857,6 +3857,15 @@ msgid "Cal"
 msgstr "Cal"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"Impossible d'ouvrir la fenêtre de maintenance des Bases de Données car "
+"d'autres fenêtres ont été ouvertes. Relancez fpdb pour utiliser cette "
+"fonction."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr "Recherche de mises à jour…"
 
@@ -3871,6 +3880,10 @@ msgstr "La configuration demande votre attention"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Confirm recreating HUD cache"
 msgstr "Confirmer la reconstruction du cache HUD"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr "Confirmer la réparation des comptes de relances"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the backup setting:"
@@ -3909,6 +3922,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "Activer ou désactiver les sites pour l'affichage du HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr "Toutes les mains ont déjà les bons comptes de relances."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
 
@@ -3931,6 +3948,10 @@ msgstr "Choisir une date"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Veuillez confirmer que vous voulez recréer le cache HUD."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr "Réparer les comptes de relances"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Search:"
@@ -3978,6 +3999,23 @@ msgstr "Ce que fait fpdb pendant que vous jouez"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "You have unsaved configuration changes."
 msgstr "Vous avez des modifications de configuration non enregistrées."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+"{count} main(s) ont des comptes de mises et de relances erronés par tour. "
+"Ils sont recalculés à partir des actions de chaque joueur déjà "
+"enregistrées : aucun fichier d'historique n'est nécessaire. Cela peut "
+"prendre un moment sur une grosse base de données."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "{count} main(s) réparée(s)."
 
 #: fpdb_3_legacy/gui_empty_state.py
 msgid ""
@@ -4718,6 +4756,11 @@ msgstr "Reconstruction des Index de la BDD"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild HUD Cache"
 msgstr "Reconstruction du Cache HUD"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
+"Recalculer les mises et relances par tour enregistrées avec chaque main"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Research Browser"
@@ -10285,14 +10328,6 @@ msgstr ""
 #~ msgid "Can't find table %s"
 #~ msgstr "Table %s non trouvée"
 
-#~ msgid ""
-#~ "Cannot open Database Maintenance window because other windows have been "
-#~ "opened. Re-start fpdb to use this option."
-#~ msgstr ""
-#~ "Impossible d'ouvrir la fenêtre de maintenance des Bases de Données car "
-#~ "d'autres fenêtres ont été ouvertes. Relancez fpdb pour utiliser cette "
-#~ "fonction."
-
 #~ msgid "Capture failed to start — see the log above."
 #~ msgstr "La capture n'a pas pu démarrer — voir le journal ci-dessus."
 
@@ -10351,9 +10386,6 @@ msgstr ""
 
 #~ msgid "Confirm deleting and recreating tables"
 #~ msgstr "Confirmer la suppression et la reconstruction des tables"
-
-#~ msgid "Confirm rebuilding database indexes"
-#~ msgstr "Confirmez la reconstruction des index de la base de données"
 
 #~ msgid ""
 #~ "Conflict between buyins read in top line (%s) and in BuyIn field (%s)"

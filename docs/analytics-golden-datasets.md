@@ -133,8 +133,8 @@ inherited, invisible, by every filter and report built on top.
 * **`Hands` and `HandsPlayers` street indices match**: `street0Raises` is the
   preflop in both. Hands imported between July 2025 and the fix for #968 hold
   the `Hands` counts one column up (`street1Raises` is their preflop). Importing
-  the same file again skips them as duplicates: they have to be deleted and
-  re-imported, or recomputed from `HandsPlayers`.
+  the same file again skips them as duplicates: **Database > Repair Raise
+  Counts** recomputes them from `HandsPlayers`.
 * **Hands counts bets and raises together**, per-player columns split them
   (`streetNRaises` vs `streetNBets`).
 * **`enum_folded` carries the street of the fold**: `N` none, `P` preflop,
