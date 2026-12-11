@@ -203,6 +203,11 @@ def menu_layout() -> tuple[Menu, ...]:
                 MenuItem(N_("Rebuild HUD Cache"), "dia_recreate_hudcache"),
                 MenuItem(N_("Rebuild DB Indexes"), "dia_rebuild_indexes"),
                 MenuItem(
+                    N_("Repair Raise Counts"),
+                    "dia_repair_hand_raises",
+                    tip=N_("Recompute the bets and raises per street stored with each hand"),
+                ),
+                MenuItem(
                     N_("Rebuild Analytics Data"),
                     "dia_rebuild_analytics",
                     tip=N_("Re-derive the situations and hand states the Research Browser and HUD read"),

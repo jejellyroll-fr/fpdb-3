@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -4308,6 +4308,12 @@ msgid "Cal"
 msgstr "Kal"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4325,6 +4331,10 @@ msgstr "De configuratie vraagt aandacht"
 #, fuzzy
 msgid "Confirm recreating HUD cache"
 msgstr "Opnieuw maken van de HUD-cache bevestigen"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4371,6 +4381,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "Sites voor HUD-weergave in- of uitschakelen"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
@@ -4399,6 +4413,10 @@ msgstr "Kies een datum"
 #, fuzzy
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Bevestig dat u de HUD-cache opnieuw wilt maken."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4450,6 +4468,19 @@ msgstr ""
 #, fuzzy
 msgid "You have unsaved configuration changes."
 msgstr "U hebt niet-opgeslagen configuratiewijzigingen."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "{count} limiet(en) bereikt"
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -5259,6 +5290,10 @@ msgstr "DB-indexen opnieuw opbouwen"
 #, fuzzy
 msgid "Rebuild HUD Cache"
 msgstr "HUD-cache opnieuw opbouwen"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -9813,6 +9848,10 @@ msgstr "Beperken tot handtypes:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Showing the hand report: no analyzed actions match these hands."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: the filtered range does not apply the detailed filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

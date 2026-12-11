@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -4242,6 +4242,14 @@ msgid "Cal"
 msgstr "カレンダー"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"他のウィンドウが開いているため、データベースの保守ウィンドウが開けません。こ"
+"のオプションを使うためにはFPDBを再起動してください。"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4259,6 +4267,10 @@ msgstr "設定に注意が必要です"
 #, fuzzy
 msgid "Confirm recreating HUD cache"
 msgstr "HUD キャッシュの再作成の確認"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4307,6 +4319,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "HUD を表示するサイトを有効または無効にします"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
@@ -4334,6 +4350,10 @@ msgstr "日付を選択"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "HUDキャッシュを再生成してよろしいですか?"
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4384,6 +4404,19 @@ msgstr ""
 #, fuzzy
 msgid "You have unsaved configuration changes."
 msgstr "未保存の設定変更があります。"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "{count} 件の上限に到達"
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -5182,6 +5215,10 @@ msgstr "DBインデックスを再構築"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild HUD Cache"
 msgstr "HUDキャッシュを再構築"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -9761,6 +9798,10 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid ""
 "Showing the hand report: the filtered range needs a selection of Hold'em "
 "games only."
@@ -11204,13 +11245,6 @@ msgstr ""
 
 #~ msgid "Can't find table %s"
 #~ msgstr "卓 %s が見つかりません"
-
-#~ msgid ""
-#~ "Cannot open Database Maintenance window because other windows have been "
-#~ "opened. Re-start fpdb to use this option."
-#~ msgstr ""
-#~ "他のウィンドウが開いているため、データベースの保守ウィンドウが開けません。"
-#~ "このオプションを使うためにはFPDBを再起動してください。"
 
 #, fuzzy
 #~ msgid "Capture failed to start — see the log above."
