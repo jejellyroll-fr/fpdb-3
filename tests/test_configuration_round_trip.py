@@ -372,6 +372,10 @@ def _check_no_update_check(config: Config) -> None:
     assert config.get_check_for_updates() is False
 
 
+def _check_no_auto_backup(config: Config) -> None:
+    assert config.get_auto_backup() is False
+
+
 def _check_session_guard(config: Config) -> None:
     assert config.get_session_guard_defaults() == {"max_loss": "50.5", "max_minutes": "120"}
 
@@ -597,6 +601,12 @@ EDITS = (
         "set_check_for_updates",
         lambda config: config.set_check_for_updates(False),
         _check_no_update_check,
+        {"general": None},
+    ),
+    Edit(
+        "set_auto_backup",
+        lambda config: config.set_auto_backup(False),
+        _check_no_auto_backup,
         {"general": None},
     ),
     Edit(

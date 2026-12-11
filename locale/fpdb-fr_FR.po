@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 23:21+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3782,8 +3782,20 @@ msgstr ""
 "configurés et prévisualisés dans les Préférences."
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "A backup is already running."
+msgstr "Une sauvegarde est déjà en cours."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Back up and upgrade"
 msgstr "Sauvegarder et mettre à jour"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Backing up the database…"
+msgstr "Sauvegarde de la base en cours…"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Backup made and checked:"
+msgstr "Sauvegarde faite et vérifiée :"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Cal"
@@ -3806,12 +3818,28 @@ msgid "Confirm recreating HUD cache"
 msgstr "Confirmer la reconstruction du cache HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Could not save the backup setting:"
+msgstr "Impossible d’enregistrer le réglage de sauvegarde :"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr "Impossible d'enregistrer la taille du texte."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Database Statistics"
 msgstr "Statistiques de la Base de Données"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Database backed up to"
+msgstr "Base sauvegardée dans"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Database backup"
+msgstr "Sauvegarde de la base"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Database backup failed"
+msgstr "Échec de la sauvegarde de la base"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Deselect All"
@@ -3866,9 +3894,19 @@ msgid "Text size"
 msgstr "Taille du texte"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "The database could not be backed up. Earlier backups are unchanged."
+msgstr ""
+"La base n’a pas pu être sauvegardée. Les sauvegardes précédentes sont "
+"intactes."
+
+#: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
 msgid "The guide is published at {url}"
 msgstr "Le guide est publié sur {url}"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "This backup is for SQLite databases."
+msgstr "Cette sauvegarde concerne les bases SQLite."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Unknown Site"
@@ -4417,6 +4455,18 @@ msgid "Auto Notes Workbench"
 msgstr "Atelier de notes automatiques"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Automatic Daily Backup"
+msgstr "Sauvegarde quotidienne automatique"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back Up Database Now"
+msgstr "Sauvegarder la base maintenant"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back the SQLite database up once a day while fpdb is open"
+msgstr "Sauvegarder la base SQLite une fois par jour tant que fpdb est ouvert"
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr "Récupérer vos mains depuis PokerTracker 4 ou Holdem Manager 3"
 
@@ -4564,6 +4614,12 @@ msgstr "Messages de journal et de débogage"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Logger Dev Tool"
 msgstr "Outil de développement des journaux"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+"Faire une copie vérifiée de la base SQLite pendant que fpdb continue de "
+"tourner"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Opponents Report"
@@ -10338,12 +10394,6 @@ msgstr ""
 
 #~ msgid "Database ID for %s not found"
 #~ msgstr "Id de base de donnée %s non trouvé"
-
-#~ msgid "Database created"
-#~ msgstr "Base de données créée"
-
-#~ msgid "Database creation failed"
-#~ msgstr "Échec de la création de la base de données"
 
 #~ msgid "Date/Time"
 #~ msgstr "Date/Heure"

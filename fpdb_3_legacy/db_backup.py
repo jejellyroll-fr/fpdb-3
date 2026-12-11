@@ -167,6 +167,18 @@ def list_backups(backup_dir: Path, stem: str) -> list[Path]:
     return [p for _stamp, p in sorted(found)]
 
 
+def backup_time(path: Path) -> datetime.datetime | None:
+    """When a backup was made, from its name; None for a file this module did not name."""
+    match = _NAME.match(path.name)
+    if match is None:
+        return None
+    try:
+        stamp = datetime.datetime.strptime(match.group("stamp"), f"{_STAMP}-%f")
+    except ValueError:
+        return None
+    return stamp.replace(tzinfo=datetime.UTC)
+
+
 def _remove_backup(path: Path) -> None:
     for candidate in (path, path.with_name(path.name + MANIFEST_SUFFIX)):
         with contextlib.suppress(FileNotFoundError):
@@ -198,7 +210,11 @@ def backup_database(
     if not source_path.is_file():
         msg = f"No such database: {source_path}"
         raise BackupError(msg)
-    target_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        msg = f"Cannot use {target_dir} for backups: {error}"
+        raise BackupError(msg) from error
     needed = int(_family_size(source_path) * SPACE_MARGIN)
     free = _free_space(target_dir)
     if free < needed:
@@ -236,10 +252,24 @@ def backup_database(
     return result
 
 
+def _pin_snapshot(source: sqlite3.Connection) -> None:
+    """Hold one read transaction for the whole copy of a WAL database.
+
+    Without it, every commit made by another connection restarts the copy from the first
+    page, so a backup taken during an auto-import never finishes. In WAL mode a reader
+    does not block writers. Any other journal mode would, so there the copy stays unpinned.
+    """
+    if str(source.execute("PRAGMA journal_mode").fetchone()[0]).lower() != "wal":
+        return
+    source.execute("BEGIN")
+    source.execute("SELECT count(*) FROM sqlite_master").fetchone()  # the snapshot starts at the first read
+
+
 def _build_backup(source_path: Path, temporary: Path, final: Path, *, quick: bool) -> BackupResult:
-    source = sqlite3.connect(source_path, timeout=BUSY_TIMEOUT_S)
+    source = sqlite3.connect(source_path, timeout=BUSY_TIMEOUT_S, isolation_level=None)
     destination = sqlite3.connect(temporary)
     try:
+        _pin_snapshot(source)
         source.backup(destination, pages=BACKUP_PAGES_PER_STEP, sleep=BACKUP_SLEEP)
         # A backup is one self-contained file: no log to keep beside it.
         destination.execute("PRAGMA journal_mode=DELETE")

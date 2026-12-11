@@ -448,6 +448,34 @@ class ConfigGuiMixin(ConfigBase):
             cx.set_attr(general_node, "check_for_updates", value)
         self.save()
 
+    def get_auto_backup(self) -> bool:
+        """Whether fpdb backs the SQLite database up once a day (#969); on unless turned off.
+
+        ``auto_backup``, ``backup_dir`` and ``backup_keep`` are optional attributes of
+        ``<general>``, absent from the shipped templates.
+        """
+        return str(self.general.get("auto_backup", "True")).strip().lower() in ("true", "1", "yes")
+
+    def set_auto_backup(self, enabled: bool) -> None:
+        """Turn the daily backup on or off, and save."""
+        value = "True" if enabled else "False"
+        self.general["auto_backup"] = value
+        for general_node in cx.find_all(self.doc, "general"):
+            cx.set_attr(general_node, "auto_backup", value)
+        self.save()
+
+    def get_backup_dir(self) -> str:
+        """The folder backups go to (``backup_dir``); empty for ``backups`` beside the database."""
+        return str(self.general.get("backup_dir", ""))
+
+    def get_backup_keep(self) -> int:
+        """How many backups stay (``backup_keep``); 3 when unset or not a number of at least 1."""
+        try:
+            keep = int(self.general.get("backup_keep", 3))
+        except (TypeError, ValueError):
+            return 3
+        return keep if keep >= 1 else 3
+
     def get_session_guard_defaults(self) -> dict[str, str]:
         """The Session Guard limits saved as defaults (#395), as stored; empty when none."""
         for node in cx.find_all(self.doc, "session_guard"):

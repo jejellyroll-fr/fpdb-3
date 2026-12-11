@@ -42,6 +42,7 @@ class MenuItem:
     shortcut: str | None = None
     tip: str | None = None
     separator_before: bool = False
+    checkable: bool = False  # the handler then receives the new checked state
 
 
 @dataclass(frozen=True)
@@ -211,6 +212,18 @@ def menu_layout() -> tuple[Menu, ...]:
                     "dia_dump_db",
                     tip=N_("Export the whole database to a text file (slow)"),
                     separator_before=True,
+                ),
+                MenuItem(
+                    N_("Back Up Database Now"),
+                    "back_up_database",
+                    tip=N_("Make a checked copy of the SQLite database while fpdb keeps running"),
+                    separator_before=True,
+                ),
+                MenuItem(
+                    N_("Automatic Daily Backup"),
+                    "toggle_auto_backup",
+                    tip=N_("Back the SQLite database up once a day while fpdb is open"),
+                    checkable=True,
                 ),
             ),
         ),

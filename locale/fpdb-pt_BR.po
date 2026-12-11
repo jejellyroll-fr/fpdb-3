@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 23:21+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -4204,8 +4204,22 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "A backup is already running."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Back up and upgrade"
+msgstr "Fazer backup e atualizar"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backing up the database…"
+msgstr "Migrar banco de dados"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Backup made and checked:"
 msgstr "Fazer backup e atualizar"
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4233,12 +4247,32 @@ msgid "Confirm recreating HUD cache"
 msgstr "Confirmar recriação do cache do HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Could not save the backup setting:"
+msgstr "Arquivo não encontrado %s"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Database Statistics"
 msgstr "Estatísticas de Database"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backed up to"
+msgstr "Mãos do banco de dados"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backup"
+msgstr "Banco de dados"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database backup failed"
+msgstr "Mãos do banco de dados"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4302,8 +4336,16 @@ msgid "Text size"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "The database could not be backed up. Earlier backups are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
 msgid "The guide is published at {url}"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "This backup is for SQLite databases."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4897,6 +4939,18 @@ msgid "Auto Notes Workbench"
 msgstr "Bancada de notas automáticas"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Automatic Daily Backup"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back Up Database Now"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back the SQLite database up once a day while fpdb is open"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Bring your hands over from PokerTracker 4 or Holdem Manager 3"
 msgstr ""
 
@@ -5066,6 +5120,10 @@ msgstr "Mensagens de registro e depuração"
 #, fuzzy
 msgid "Logger Dev Tool"
 msgstr "Ferramenta de desenvolvimento de registros"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy

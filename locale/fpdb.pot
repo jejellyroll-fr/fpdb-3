@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:57+0100\n"
+"POT-Creation-Date: 2026-12-10 23:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3657,6 +3657,42 @@ msgid "Checking for updates…"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Database backup"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "This backup is for SQLite databases."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Backing up the database…"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "A backup is already running."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Could not save the backup setting:"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Database backup failed"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "The database could not be backed up. Earlier backups are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Database backed up to"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Backup made and checked:"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Unknown Site"
 msgstr ""
 
@@ -4300,6 +4336,22 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Export the whole database to a text file (slow)"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back Up Database Now"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Make a checked copy of the SQLite database while fpdb keeps running"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Automatic Daily Backup"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Back the SQLite database up once a day while fpdb is open"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
