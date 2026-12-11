@@ -1,10 +1,13 @@
-"""Ring Player Stats from a real refresh: the starting-hand grid (#971) and the stake filter (#972)."""
+"""Ring Player Stats from a real refresh: the starting-hand grid (#971), the stake filter
+(#972) and the "Filters" dialog."""
 
 import shutil
 from pathlib import Path
 
 import pytest
+from PySide6.QtWidgets import QDialog
 
+from fpdb_3_legacy import Card
 from fpdb_3_legacy.ring_stats import GuiRingPlayerStats
 from tests.helpers import stake_hands
 
@@ -188,3 +191,105 @@ def test_the_omaha_analysis_counts_the_rows_the_table_leaves_out(importer, tmp_p
     screen()
 
     assert [row["n"] for row in received] == [1]
+
+
+# The "Filters" dialog narrows what the screen reads.
+
+
+def cash_hand(number: int, cards: str = "Ah Kh", table: str = "6-max") -> str:
+    """The hero's NL100 cash hand with these cards, at a table of this size."""
+    return stake_hands.cash_hand(number, "nl", "0.50", "1.00").replace("Ah Kh", cards).replace("6-max", table)
+
+
+def shown(widget) -> dict:
+    """What each part of the screen shows after its next refresh."""
+    dashboard, positions = [], []
+    widget.controller.dashboard_data_ready.connect(lambda stats, profit: dashboard.append((stats, profit)))
+    widget.controller.position_data_ready.connect(positions.append)
+    widget.refreshStats(None)
+    stats, profit = dashboard[-1]
+    return {
+        "dashboard_hands": stats["hands"],
+        # The profit curve starts at zero, then has one point per hand.
+        "profit_hands": len(profit[0]) - 1,
+        "positions_net": sum(position["net"] for position in positions[-1].values()),
+        "hands": {hand: cell["n"] for hand, cell in widget.hands_tab.holdem_hand_stats.items()},
+    }
+
+
+@pytest.mark.parametrize(
+    ("kinds", "expected"),
+    [
+        (["pair"], {"QQ"}),
+        (["suited"], {"AKs", "JTs"}),
+        (["offsuit"], {"AKo", "T9o"}),
+        (["suited_connectors"], {"AKs", "JTs"}),
+        (["offsuit_connectors"], {"AKo", "T9o"}),
+        # Several boxes add up.
+        (["pair", "offsuit"], {"QQ", "AKo", "T9o"}),
+    ],
+)
+def test_a_card_type_keeps_only_those_hands(importer, tmp_path, screen, kinds, expected) -> None:
+    cards = ["Ah Kh", "Qs Qd", "Ah Kd", "Jh Th", "Th 9d"]
+    stake_hands.import_hands(importer, tmp_path, *(cash_hand(n, held) for n, held in enumerate(cards, 1)))
+    widget = screen()
+
+    widget.cardsFilters = [Card.DATABASE_FILTERS[kind] for kind in kinds]
+
+    seen = shown(widget)
+    assert set(seen["hands"]) == expected
+    assert seen["dashboard_hands"] == len(expected)
+    assert seen["profit_hands"] == len(expected)
+
+
+def test_a_hand_filter_narrows_every_part_of_the_screen(importer, tmp_path, screen) -> None:
+    stake_hands.import_hands(importer, tmp_path, cash_hand(1), cash_hand(2, "Qs Qd", "9-max"))
+    widget = screen()
+    both = shown(widget)
+    assert both["dashboard_hands"] == 2
+    assert widget.hands_tab.range_matrix.total_hands == 2
+
+    widget.detailFilters = [("gt.maxSeats", 7, 10)]
+
+    seen = shown(widget)
+    assert seen["dashboard_hands"] == 1
+    assert seen["profit_hands"] == 1
+    assert seen["positions_net"] == pytest.approx(both["positions_net"] / 2)
+    assert seen["hands"] == {"QQ": 1}
+    # The analyzed-actions range has no such filter, so the grid is the hand report's.
+    assert widget.hands_tab.range_matrix is None
+    assert "detailed filters" in widget.hands_tab.range_legend.text()
+
+    widget.detailFilters = []
+
+    assert shown(widget)["dashboard_hands"] == 2
+    assert widget.hands_tab.range_matrix.total_hands == 2
+
+
+def test_what_is_checked_in_the_dialog_reaches_the_queries(importer, tmp_path, screen, monkeypatch) -> None:
+    stake_hands.import_hands(importer, tmp_path, cash_hand(1), cash_hand(2, "Qs Qd", "9-max"))
+    widget = screen()
+
+    def check_size_of_table_up_to_six(_dialog) -> int:
+        _column, _label, _low, _high, checkbox, lowest, highest = widget.handtests[0]
+        checkbox.setChecked(True)
+        lowest.setValue(0)
+        highest.setValue(6)
+        return QDialog.DialogCode.Accepted.value
+
+    monkeypatch.setattr(QDialog, "exec", check_size_of_table_up_to_six)
+
+    widget.showDetailFilter(None)
+
+    assert set(widget.hands_tab.holdem_hand_stats) == {"AKs"}
+
+
+@pytest.mark.parametrize(
+    ("detail_filters", "cards_filters"),
+    [([("h.id", 0, 1)], []), ([], ["1 = 1"])],
+)
+def test_only_the_dialog_s_own_conditions_reach_the_query(detail_filters, cards_filters) -> None:
+    from fpdb_3_legacy.ring_stats.controller import detail_filter_sql
+
+    with pytest.raises(ValueError):
+        detail_filter_sql(detail_filters, cards_filters)

@@ -214,7 +214,11 @@ class GuiRingPlayerStats(QSplitter):
         self._apply_theme()
 
         # Lancer le rechargement des requêtes
-        self.controller.refresh_all(self.filters)
+        self.controller.refresh_all(
+            self.filters,
+            detail_filters=self.detailFilters,
+            cards_filters=self.cardsFilters,
+        )
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
         """Appelé par ThemeManager.apply_legacy_polish() lors d'un changement de thème.
@@ -310,10 +314,16 @@ class GuiRingPlayerStats(QSplitter):
 
         The legacy hand table remains the fallback if a database lacks the
         analytics tables, a partially upgraded installation rejects one of the
-        translated filters, the population is not all Hold'em or it has no
-        analytics rows.  That keeps the production tab usable while making the
+        translated filters, the population is not all Hold'em, it has no
+        analytics rows or the "Filters" dialog narrows it, which the analytics
+        engine cannot express.  That keeps the production tab usable while making the
         range entry point part of the normal Hold'em refresh path.
         """
+        if self.detailFilters or self.cardsFilters:
+            self.hands_tab.show_range_note(
+                _("Showing the hand report: the filtered range does not apply the detailed filters."),
+            )
+            return
         try:
             query = Query(metric="opportunities", filters=self._analytics_range_filters())
             matrix = build_range(self.db, query, require_holdem=True)
@@ -422,7 +432,7 @@ class GuiRingPlayerStats(QSplitter):
             sb1.setRange(0, 10)
             sb1.setValue(htest[2])
             sb2 = QSpinBox()
-            sb2.setRange(2, 10)
+            sb2.setRange(0, 10)
             sb2.setValue(htest[3])
 
             for df in self.detailFilters:

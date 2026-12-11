@@ -62,6 +62,44 @@ fast_names = {
 }
 _WINNINGS_ALIASES = frozenset({"net", "bbper100", "profitperhand", "evbb100", "bb100", "profit100"})
 _MAX_DETAIL_ROWS = 500
+# startcards numbers two-card hands from 1 to 169 in these games only; other games
+# reuse the numbers, and 170 stands for unknown cards.
+_TWO_CARD_HANDS = "gt.category in ('holdem', '6_holdem', 'fusion') and hp.startcards between 1 and 169"
+# The columns the dialog's hand filters may name.
+_DETAIL_FILTER_COLUMNS = (
+    "gt.maxSeats",
+    "h.playersVpi",
+    "h.playersAtStreet1",
+    "h.playersAtStreet2",
+    "h.playersAtStreet3",
+    "h.playersAtStreet4",
+    "h.playersAtShowdown",
+    "h.street0Raises",
+    "h.street1Raises",
+    "h.street2Raises",
+    "h.street3Raises",
+    "h.street4Raises",
+)
+
+
+def detail_filter_sql(detail_filters, cards_filters) -> str:
+    """The WHERE clauses of the "Filters" dialog, on the aliases h, hp and gt.
+
+    ``detail_filters`` holds (column, lowest, highest) triples, all of which must
+    hold. ``cards_filters`` holds ``Card.DATABASE_FILTERS`` conditions, any of
+    which may hold. Anything else raises ``ValueError``: the result goes into the
+    query text.
+    """
+    clauses = []
+    for column, low, high in detail_filters:
+        known = _DETAIL_FILTER_COLUMNS[_DETAIL_FILTER_COLUMNS.index(column)]
+        clauses.append(" ".join(("and", known, "between", str(int(low)), "and", str(int(high)))))
+    if cards_filters:
+        known_cards = list(Card.DATABASE_FILTERS.values())
+        any_of = " or ".join(known_cards[known_cards.index(condition)] for condition in cards_filters)
+        clauses.append(" ".join(("and", _TWO_CARD_HANDS, "and (", any_of, ")")))
+    return "".join(" " + clause + " " for clause in clauses)
+
 
 # Textes d'aide pour les infobulles des colonnes
 onlinehelp = {
@@ -140,6 +178,8 @@ class RingStatsController(QObject):
         self.sql = sql
         self.columns = config.get_gui_cash_stat_params()
         self._workers: list[DbWorker] = []
+        # The "Filters" dialog's clauses for the refresh in progress.
+        self._detail_sql = ""
 
         # Synchronous only under a test runner, so a test can assert on results
         # without pumping the event loop. Passing async_mode explicitly wins.
@@ -196,11 +236,12 @@ class RingStatsController(QObject):
         generation = getattr(self.sender(), "generation", None)
         return generation is None or generation == self._generation
 
-    def refresh_all(self, filter_widget) -> None:
+    def refresh_all(self, filter_widget, *, detail_filters=(), cards_filters=()) -> None:
         """Lance l'ensemble des requêtes asynchrones en fonction des filtres appliqués."""
         debug_log("refresh_all called!")
         self.shutdown_workers()
         self._generation += 1
+        self._detail_sql = detail_filter_sql(detail_filters, cards_filters)
         # 1. Extraction des filtres
         sites = filter_widget.getSites()
         heroes = filter_widget.getHeroes()
@@ -720,12 +761,10 @@ class RingStatsController(QObject):
             else:
                 tmp = tmp.replace("<hgametypeId>", "h.gametypeId")
 
-        # Flag tests
-        flagtest = ""
         # dates
         tmp = tmp.replace("<datestest>", f" between '{dates[0]}' and '{dates[1]}'")
-        tmp = tmp.replace("<flagtest>", flagtest)
-        tmp = tmp.replace("<cardstest>", "")
+        tmp = tmp.replace("<flagtest>", self._detail_sql)
+        tmp = tmp.replace("<cardstest>", "")  # part of the flag test
 
         # Position (groupement)
         plposition_column = next(x for x in self.columns if x[0] == "plposition")
@@ -767,6 +806,8 @@ class RingStatsController(QObject):
         tmp = tmp.replace("<enddate_test>", dates[1])
         tmp = tmp.replace("<limit_test>", bbtest)
         tmp = tmp.replace("<game_test>", gametest)
-        tmp = tmp.replace("<currency_test>", currencytest)
+        # The profit graph viewer shares this template, which has no placeholder
+        # for the dialog's clauses: they follow the currency test.
+        tmp = tmp.replace("<currency_test>", currencytest + self._detail_sql)
         tmp = tmp.replace(",)", ")")
         return tmp
