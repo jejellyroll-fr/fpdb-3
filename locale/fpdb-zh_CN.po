@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:23+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -8726,6 +8726,10 @@ msgstr ""
 "中。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Exact limit type and big blind pairs."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Facing an all-in"
 msgstr "面对全下"
@@ -9090,6 +9094,10 @@ msgstr "行动前的筹码底池比。"
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "级别（大盲注）"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9716,6 +9724,16 @@ msgstr "位置热力图"
 #, fuzzy
 msgid "Restrict to hand types:"
 msgstr "限制手牌类型:"
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: no analyzed actions match these hands."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid ""
+"Showing the hand report: the filtered range needs a selection of Hold'em "
+"games only."
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy

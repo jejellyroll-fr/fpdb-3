@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:23+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -8790,6 +8790,10 @@ msgstr ""
 "szemben lévő nyitások között."
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Exact limit type and big blind pairs."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Facing an all-in"
 msgstr "All-innel szemben"
@@ -9155,6 +9159,10 @@ msgstr "Zsetonkészlet/kassza arány a lépés előtt."
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "Tét (nagyvakok)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9785,6 +9793,16 @@ msgstr "Pozíciós hőtérkép"
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"
 msgstr "Szűrés a következő kéztípusokra:"
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: no analyzed actions match these hands."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid ""
+"Showing the hand report: the filtered range needs a selection of Hold'em "
+"games only."
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy

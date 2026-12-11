@@ -95,6 +95,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "tournament": N_("Tournament or cash"),
     "knockout": N_("Knockout tournament"),
     "tournament_id": N_("Tournament"),
+    "stakes": N_("Stakes"),
     "big_blind": N_("Big blind (chips)"),
     "stake_bb": N_("Stake (big blinds)"),
     "seats": N_("Seats dealt in"),
@@ -199,6 +200,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "tournament": N_("Yes for tournament hands, No for cash game hands."),
     "knockout": N_("Yes for knockout tournaments, No for every other hand."),
     "tournament_id": N_("One specific tournament."),
+    "stakes": N_("Exact limit type and big blind pairs."),
     "big_blind": N_("The big blind in chips, for mixed stakes."),
     "stake_bb": N_("The size of the game, expressed in big blinds."),
     "seats": N_("How many players were dealt into the hand."),
@@ -341,6 +343,7 @@ EXPERT_ONLY_FILTERS: Final[frozenset[str]] = frozenset(
         "relative_position",
         "players",
         "identity",
+        "stakes",
         "board_texture_all",
         "made_hand_rank",
         "nutness_beats",
@@ -755,6 +758,7 @@ _CLAUSES: Final[dict[str, str]] = {
     "currency": "played in {v}",
     "stake_bb": "{v} stakes",
     "big_blind": "{v} big blind",
+    "stakes": "at stakes {v}",
     "seats": "{v} seats dealt in",
     "max_seats": "{v}-max tables",
     "date_from": "played since {v}",
@@ -839,7 +843,7 @@ _BOOL_CLAUSES: Final[dict[str, tuple[str, str]]] = {
 _CLAUSE_ORDER: Final[tuple[str, ...]] = (
     # -- game ---------------------------------------------------------------
     "site", "game", "limit", "currency", "max_seats", "seats", "stake_bb",
-    "big_blind", "tournament", "knockout", "date_from", "date_to",
+    "stakes", "big_blind", "tournament", "knockout", "date_from", "date_to",
     # -- who ----------------------------------------------------------------
     "player", "players", "identity",
     # -- seat and stack ------------------------------------------------------

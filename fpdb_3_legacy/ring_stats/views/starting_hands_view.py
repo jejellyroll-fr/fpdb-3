@@ -330,6 +330,8 @@ class StartingHandsTab(QWidget):
         # Un range analytics filtré remplace la lecture historique quand il est
         # fourni ; ``None`` veut dire "la grille vient d'un rapport de mains".
         self.range_matrix: RangeMatrix | None = None
+        # Pourquoi la grille vient du rapport de mains et non d'un range filtré.
+        self.range_note = ""
 
     def _build_holdem_grid(self) -> None:
         """Construit la grille 13x13 depuis la définition unique des 169 classes.
@@ -397,7 +399,7 @@ class StartingHandsTab(QWidget):
                 cell.update_stats(stat.get("n", 0), stat.get("net", 0.0), stat.get("vpip", 0.0), self.holdem_color_by)
             else:
                 cell.update_stats(0, 0.0, 0.0, self.holdem_color_by)
-        self.range_legend.setText("")
+        self.range_legend.setText(self.range_note)
         self.range_unknown.setText("")
 
     def _redraw_range_grid(self, matrix: RangeMatrix) -> None:
@@ -425,7 +427,13 @@ class StartingHandsTab(QWidget):
         """Affiche la grille de Hold'em et met à jour ses cellules avec les statistiques."""
         self._set_mode("holdem")
         self.range_matrix = None
+        self.range_note = ""
         self.holdem_hand_stats = hand_stats
+        self.redraw_holdem_grid()
+
+    def show_range_note(self, note: str) -> None:
+        """Explique sous la grille pourquoi elle reste celle du rapport de mains."""
+        self.range_note = note
         self.redraw_holdem_grid()
 
     def update_omaha_data(self, hand_stats: list[dict], variant: str = "omaha4") -> None:
