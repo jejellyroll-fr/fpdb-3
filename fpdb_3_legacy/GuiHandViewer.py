@@ -169,6 +169,10 @@ FAVORITE_FLAG = "★"
 
 
 class GuiHandViewer(QSplitter):
+    # The favorite hands of the page on screen (#973); read once per page and
+    # replaced, never changed in place, so this default is safe to share.
+    _bookmarked: frozenset[int] = frozenset()
+
     def __init__(self, config, querylist, mainwin) -> None:
         QSplitter.__init__(self, mainwin)
         self.config = config
@@ -179,8 +183,6 @@ class GuiHandViewer(QSplitter):
         self.sent_heroes: dict[Any, str] = {}
 
         self.db = Database.Database(self.config, sql=self.sql)
-        # The favorite hands of the page on screen (#973); read once per page.
-        self._bookmarked: set[int] = set()
 
         filters_display = {
             "Heroes": True,
@@ -1485,12 +1487,16 @@ class GuiHandViewer(QSplitter):
 
     def _load_bookmarks(self, hand_ids: list[Any]) -> None:
         """Read which of ``hand_ids`` are favorites, in one query for the page."""
+        db = getattr(self, "db", None)
+        if db is None:
+            self._bookmarked = frozenset()
+            return
         try:
-            self._bookmarked = HandBookmarkRepository(self.db).marked_among([int(i) for i in hand_ids])
+            self._bookmarked = frozenset(HandBookmarkRepository(db).marked_among([int(i) for i in hand_ids]))
         except Exception:  # noqa: BLE001 - a bookmark problem must not stop the hands being shown.
             log.exception("Could not read the favorite hands")
-            self.db.rollback()
-            self._bookmarked = set()
+            db.rollback()
+            self._bookmarked = frozenset()
 
     def _flags_with_bookmark(self, hand_id: Any, flags: str) -> str:
         """The Flags cell: the favorite star first, then the hand's own flags."""
@@ -1511,9 +1517,9 @@ class GuiHandViewer(QSplitter):
             QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
             return None
         if marked:
-            self._bookmarked.add(int(hand_id))
+            self._bookmarked = self._bookmarked | {int(hand_id)}
         else:
-            self._bookmarked.discard(int(hand_id))
+            self._bookmarked = self._bookmarked - {int(hand_id)}
         self._refresh_flags_cell(int(hand_id))
         return marked
 
