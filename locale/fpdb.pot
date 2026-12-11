@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3670,6 +3670,37 @@ msgstr ""
 msgid "The guide is published at {url}"
 msgstr ""
 
+#: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 msgid "Live capture"
 msgstr ""
@@ -4373,6 +4404,10 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild DB Indexes"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py

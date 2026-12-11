@@ -455,6 +455,8 @@ class RingStatsController(QObject):
                 if row[cat_idx]:
                     categories.add(str(row[cat_idx]))
         model.setProperty("categories", list(categories))
+        # The starting-hand grid adds up every row, including those the table leaves out.
+        model.setProperty("hand_rows", self._hand_rows(result, colnames))
 
         # Limiter le nombre de lignes à charger dans la table détail pour préserver la réactivité
         rows_to_load = result
@@ -463,6 +465,25 @@ class RingStatsController(QObject):
 
         self._populate_model(model, rows_to_load, colnames, cols_to_show, holecards=True)
         self.hand_model_ready.emit(model)
+
+    @staticmethod
+    def _hand_rows(result: list, colnames: list) -> list[dict[str, Any]]:
+        """The starting hand, hand count, net and VPIP of each row of the hand report."""
+        columns = {name: index for index, name in enumerate(colnames)}
+
+        def number(row: Any, name: str) -> float | None:
+            value = row[columns[name]] if name in columns else None
+            return None if value is None or value == -999 else float(value)
+
+        return [
+            {
+                "hand": Card.decodeStartHandValue(row[columns["category"]], row[columns["hgametypeid"]]),
+                "n": number(row, "n"),
+                "net": number(row, "net"),
+                "vpip": number(row, "vpip"),
+            }
+            for row in result
+        ]
 
     def _on_positions_query_finished(self, name: str, result: list, colnames: list) -> None:
         """Callback pour l'affichage de la table de poker positionnelle."""

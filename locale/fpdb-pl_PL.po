@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -4248,6 +4248,14 @@ msgid "Cal"
 msgstr "Kal."
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"Okno z konserwacją bazy danych nie może zostać włączone, ponieważ inne okna "
+"były wcześniej otworzone. Zrestartuj FPDB, aby użyć tej opcji."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4265,6 +4273,10 @@ msgstr "Konfiguracja wymaga uwagi"
 #, fuzzy
 msgid "Confirm recreating HUD cache"
 msgstr "Potwierdź odtworzenie pamięci podręcznej HUD"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4313,6 +4325,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "Włącz lub wyłącz sale do wyświetlania HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
@@ -4339,6 +4355,10 @@ msgstr "Wybierz datę"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Potwierdź chęć ponownego utworzenia pamięci podręcznej HUD-a."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4389,6 +4409,19 @@ msgstr ""
 #, fuzzy
 msgid "You have unsaved configuration changes."
 msgstr "Masz niezapisane zmiany konfiguracji."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "Osiągnięte limity: {count}"
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -5191,6 +5224,10 @@ msgstr "Odbuduj indeksy bazy danych"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild HUD Cache"
 msgstr "Odbuduj pamięć podręczną HUD-a"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -11229,13 +11266,6 @@ msgstr ""
 
 #~ msgid "Can't find table %s"
 #~ msgstr "Nie znaleziono stołu %s"
-
-#~ msgid ""
-#~ "Cannot open Database Maintenance window because other windows have been "
-#~ "opened. Re-start fpdb to use this option."
-#~ msgstr ""
-#~ "Okno z konserwacją bazy danych nie może zostać włączone, ponieważ inne "
-#~ "okna były wcześniej otworzone. Zrestartuj FPDB, aby użyć tej opcji."
 
 #, fuzzy
 #~ msgid "Capture failed to start — see the log above."

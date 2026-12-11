@@ -40,6 +40,8 @@ def _method(name: str, namespace: dict[str, Any]) -> FunctionType:
         ("dia_rebuild_indexes", "rebuild_indexes"),
         ("dia_rebuild_indexes", "vacuumDB"),
         ("dia_rebuild_indexes", "analyzeDB"),
+        ("dia_repair_hand_raises", "count_wrong_hand_raises"),
+        ("dia_repair_hand_raises", "repair_hand_raises"),
     ],
 )
 def test_a_failed_maintenance_action_releases_the_lock(dialog: str, failing_step: str) -> None:

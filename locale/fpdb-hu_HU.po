@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -4254,6 +4254,14 @@ msgid "Cal"
 msgstr "Napt."
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"Nem tudom megnyitni az adatbázis karbantartó ablakot, mert más ablakok is "
+"nyitva vannak. Indítsd újra az fpdb-t a funkció használatához."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4270,6 +4278,10 @@ msgstr "A beállítások figyelmet igényelnek"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Confirm recreating HUD cache"
 msgstr "Erősítsd meg a HUD gyorstár újra létrehozását"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4318,6 +4330,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "Termek engedélyezése vagy letiltása a HUD megjelenítéséhez"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
@@ -4345,6 +4361,10 @@ msgstr "Válassz napot"
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr ""
 "Kérlek erősítsd meg, hogy valóban újra akarod generálni a HUD gyorstárat."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4395,6 +4415,19 @@ msgstr ""
 #, fuzzy
 msgid "You have unsaved configuration changes."
 msgstr "Nem mentett beállításváltozásai vannak."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "{count} limit elérve"
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -5204,6 +5237,10 @@ msgstr "Adatbázis indexek újraépítése"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild HUD Cache"
 msgstr "HUD gyorstár újraépítése"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -11622,13 +11659,6 @@ msgstr ""
 
 #~ msgid "Cannot fetch field '%s'"
 #~ msgstr "Nem található mező: '%s'"
-
-#~ msgid ""
-#~ "Cannot open Database Maintenance window because other windows have been "
-#~ "opened. Re-start fpdb to use this option."
-#~ msgstr ""
-#~ "Nem tudom megnyitni az adatbázis karbantartó ablakot, mert más ablakok is "
-#~ "nyitva vannak. Indítsd újra az fpdb-t a funkció használatához."
 
 #~ msgid "Cannot read GameType for current hand"
 #~ msgstr "GameType nem olvasható az aktuális leosztásból"
