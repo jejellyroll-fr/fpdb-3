@@ -974,32 +974,33 @@ class fpdb(QMainWindow):
     def dia_recreate_tables(self, widget, data=None) -> None:
         """Dialogue that asks user to confirm that he wants to delete and recreate the tables."""
         if self.obtain_global_lock("fpdb.dia_recreate_tables"):  # returns true if successful
-            dia_confirm = QMessageBox(
-                QMessageBox.Warning,
-                "Wipe DB",
-                "Confirm deleting and recreating tables",
-                QMessageBox.Yes | QMessageBox.No,
-                self,
-            )
-            diastring = (
-                f"Please confirm that you want to (re-)create the tables. If there already are tables in"
-                f" the database <b>{self.db.database}</b> on <b>{self.db.host}</b>"
-                f" they will be <b>deleted</b> and you will have to re-import your histories.\nThis may take a while."
-            )
+            try:
+                dia_confirm = QMessageBox(
+                    QMessageBox.Warning,
+                    "Wipe DB",
+                    "Confirm deleting and recreating tables",
+                    QMessageBox.Yes | QMessageBox.No,
+                    self,
+                )
+                diastring = (
+                    f"Please confirm that you want to (re-)create the tables. If there already are tables in"
+                    f" the database <b>{self.db.database}</b> on <b>{self.db.host}</b>"
+                    f" they will be <b>deleted</b> and you will have to re-import your histories.\nThis may take a while."
+                )
 
-            dia_confirm.setInformativeText(diastring)
-            response = dia_confirm.exec()
+                dia_confirm.setInformativeText(diastring)
+                response = dia_confirm.exec()
 
-            if response == QMessageBox.Yes:
-                self.db.recreate_tables()
-                # find any guibulkimport/guiautoimport windows and clear cache:
-                for t in self.threads:
-                    if isinstance(t, GuiBulkImport.GuiBulkImport | GuiAutoImport.GuiAutoImport):
-                        t.importer.database.resetCache()
+                if response == QMessageBox.Yes:
+                    self.db.recreate_tables()
+                    # find any guibulkimport/guiautoimport windows and clear cache:
+                    for t in self.threads:
+                        if isinstance(t, GuiBulkImport.GuiBulkImport | GuiAutoImport.GuiAutoImport):
+                            t.importer.database.resetCache()
+                else:
+                    log.info("User cancelled recreating tables")
+            finally:
                 self.release_global_lock()
-            else:
-                self.release_global_lock()
-                log.info("User cancelled recreating tables")
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because other"
@@ -1008,52 +1009,53 @@ class fpdb(QMainWindow):
 
     def dia_recreate_hudcache(self, widget, data=None) -> None:
         if self.obtain_global_lock("dia_recreate_hudcache"):
-            self.dia_confirm = QDialog()
-            self.dia_confirm.setWindowTitle(_("Confirm recreating HUD cache"))
-            self.dia_confirm.setLayout(QVBoxLayout())
-            self.dia_confirm.layout().addWidget(QLabel(_("Please confirm that you want to re-create the HUD cache.")))
+            try:
+                self.dia_confirm = QDialog()
+                self.dia_confirm.setWindowTitle(_("Confirm recreating HUD cache"))
+                self.dia_confirm.setLayout(QVBoxLayout())
+                self.dia_confirm.layout().addWidget(QLabel(_("Please confirm that you want to re-create the HUD cache.")))
 
-            hb1 = QHBoxLayout()
-            self.h_start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
-            lbl = QLabel(" Hero's cache starts: ")
-            btn = QPushButton(_("Cal"))
-            btn.clicked.connect(partial(self.__calendar_dialog, entry=self.h_start_date))
+                hb1 = QHBoxLayout()
+                self.h_start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
+                lbl = QLabel(" Hero's cache starts: ")
+                btn = QPushButton(_("Cal"))
+                btn.clicked.connect(partial(self.__calendar_dialog, entry=self.h_start_date))
 
-            hb1.addWidget(lbl)
-            hb1.addStretch()
-            hb1.addWidget(self.h_start_date)
-            hb1.addWidget(btn)
-            self.dia_confirm.layout().addLayout(hb1)
+                hb1.addWidget(lbl)
+                hb1.addStretch()
+                hb1.addWidget(self.h_start_date)
+                hb1.addWidget(btn)
+                self.dia_confirm.layout().addLayout(hb1)
 
-            hb2 = QHBoxLayout()
-            self.start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
-            lbl = QLabel(" Villains' cache starts: ")
-            btn = QPushButton(_("Cal"))
-            btn.clicked.connect(partial(self.__calendar_dialog, entry=self.start_date))
+                hb2 = QHBoxLayout()
+                self.start_date = QDateEdit(QDate.fromString(self.db.get_hero_hudcache_start(), "yyyy-MM-dd"))
+                lbl = QLabel(" Villains' cache starts: ")
+                btn = QPushButton(_("Cal"))
+                btn.clicked.connect(partial(self.__calendar_dialog, entry=self.start_date))
 
-            hb2.addWidget(lbl)
-            hb2.addStretch()
-            hb2.addWidget(self.start_date)
-            hb2.addWidget(btn)
-            self.dia_confirm.layout().addLayout(hb2)
+                hb2.addWidget(lbl)
+                hb2.addStretch()
+                hb2.addWidget(self.start_date)
+                hb2.addWidget(btn)
+                self.dia_confirm.layout().addLayout(hb2)
 
-            btns = QDialogButtonBox(QDialogButtonBox.Yes | QDialogButtonBox.No)
-            self.dia_confirm.layout().addWidget(btns)
-            btns.accepted.connect(self.dia_confirm.accept)
-            btns.rejected.connect(self.dia_confirm.reject)
+                btns = QDialogButtonBox(QDialogButtonBox.Yes | QDialogButtonBox.No)
+                self.dia_confirm.layout().addWidget(btns)
+                btns.accepted.connect(self.dia_confirm.accept)
+                btns.rejected.connect(self.dia_confirm.reject)
 
-            response = self.dia_confirm.exec()
-            if response:
-                log.info("Rebuilding HUD Cache ...")
+                response = self.dia_confirm.exec()
+                if response:
+                    log.info("Rebuilding HUD Cache ...")
 
-                self.db.rebuild_cache(
-                    self.h_start_date.date().toString("yyyy-MM-dd"),
-                    self.start_date.date().toString("yyyy-MM-dd"),
-                )
-            else:
-                log.info("User cancelled rebuilding hud cache")
-
-            self.release_global_lock()
+                    self.db.rebuild_cache(
+                        self.h_start_date.date().toString("yyyy-MM-dd"),
+                        self.start_date.date().toString("yyyy-MM-dd"),
+                    )
+                else:
+                    log.info("User cancelled rebuilding hud cache")
+            finally:
+                self.release_global_lock()
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because other windows have been opened. "
@@ -1153,30 +1155,31 @@ class fpdb(QMainWindow):
 
     def dia_rebuild_indexes(self, widget, data=None) -> None:
         if self.obtain_global_lock("dia_rebuild_indexes"):
-            self.dia_confirm = QMessageBox(
-                QMessageBox.Warning,
-                "Rebuild DB",
-                "Confirm rebuilding database indexes",
-                QMessageBox.Yes | QMessageBox.No,
-                self,
-            )
-            diastring = "Please confirm that you want to rebuild the database indexes."
-            self.dia_confirm.setInformativeText(diastring)
+            try:
+                self.dia_confirm = QMessageBox(
+                    QMessageBox.Warning,
+                    "Rebuild DB",
+                    "Confirm rebuilding database indexes",
+                    QMessageBox.Yes | QMessageBox.No,
+                    self,
+                )
+                diastring = "Please confirm that you want to rebuild the database indexes."
+                self.dia_confirm.setInformativeText(diastring)
 
-            response = self.dia_confirm.exec()
-            if response == QMessageBox.Yes:
-                log.info(" Rebuilding Indexes ... ")
-                self.db.rebuild_indexes()
+                response = self.dia_confirm.exec()
+                if response == QMessageBox.Yes:
+                    log.info(" Rebuilding Indexes ... ")
+                    self.db.rebuild_indexes()
 
-                log.info(" Cleaning Database ... ")
-                self.db.vacuumDB()
+                    log.info(" Cleaning Database ... ")
+                    self.db.vacuumDB()
 
-                log.info(" Analyzing Database ... ")
-                self.db.analyzeDB()
-            else:
-                log.info("User cancelled rebuilding db indexes")
-
-            self.release_global_lock()
+                    log.info(" Analyzing Database ... ")
+                    self.db.analyzeDB()
+                else:
+                    log.info("User cancelled rebuilding db indexes")
+            finally:
+                self.release_global_lock()
         else:
             self.warning_box(
                 "Cannot open Database Maintenance window because"
@@ -1507,7 +1510,11 @@ class fpdb(QMainWindow):
                     getattr(self, item.handler),
                     item.shortcut,
                     _t(item.tip) if item.tip else None,
+                    checkable=item.checkable,
                 )
+                if item.handler == "toggle_auto_backup":
+                    self.auto_backup_action = action
+                    self._sync_auto_backup_action()
                 if item.handler == "show_logger_dev_tool":
                     self.logger_dev_tool_action = action
                 menu.addAction(action)
@@ -2295,6 +2302,109 @@ class fpdb(QMainWindow):
 
         present_result(self, reached, release, manual, PACKAGE_VERSION)
 
+    def _sqlite_database_path(self) -> str | None:
+        """The file of the connected SQLite database; None for another backend or no database."""
+        if self.db is None or self.db.get_backend_name() != "SQLite":
+            return None
+        path = self.db.db_path
+        return path if path and path != ":memory:" else None
+
+    def _backup_runner(self):
+        """The window's one backup runner (#969), created on first use."""
+        runner = getattr(self, "_backup_runner_instance", None)
+        if runner is None:
+            from fpdb_3_legacy.backup_runner import BackupRunner
+
+            runner = BackupRunner(self)
+            runner.finished.connect(self._on_backup_finished)
+            self._backup_runner_instance = runner
+        return runner
+
+    def _start_backup(self, db_path: str, *, manual: bool) -> bool:
+        from fpdb_3_legacy.auto_backup import backup_folder
+
+        folder = backup_folder(db_path, self.config.get_backup_dir())
+        return self._backup_runner().start(db_path, folder, self.config.get_backup_keep(), manual=manual)
+
+    def _schedule_auto_backup(self) -> None:
+        """Look for a due backup shortly after startup, then every hour fpdb stays open."""
+        from PySide6.QtCore import QTimer
+
+        QTimer.singleShot(60_000, self._auto_backup_tick)
+        self._auto_backup_timer = QTimer(self)
+        self._auto_backup_timer.timeout.connect(self._auto_backup_tick)
+        self._auto_backup_timer.start(3_600_000)
+
+    def _auto_backup_tick(self) -> None:
+        try:
+            path = self._sqlite_database_path()
+            if path is not None and not self.db.wrongDbVersion and self.config.get_auto_backup():
+                self._start_backup(path, manual=False)
+        except Exception:
+            # A backup that cannot start must not disturb the session; the log says why.
+            log.exception("Automatic database backup could not start")
+
+    def back_up_database(self, widget=None, data=None) -> None:
+        """Database > Back Up Database Now (#969)."""
+        path = self._sqlite_database_path()
+        if path is None:
+            self.info_box(_("Database backup"), _("This backup is for SQLite databases."))
+            return
+        if self._start_backup(path, manual=True):
+            self.statusBar().showMessage(_("Backing up the database…"))
+        else:
+            self.info_box(_("Database backup"), _("A backup is already running."))
+
+    def toggle_auto_backup(self, checked: bool) -> None:
+        """Database > Automatic Daily Backup (#969)."""
+        try:
+            self.config.set_auto_backup(checked)
+        except Exception as exc:  # noqa: BLE001 - report a failed save to the user
+            log.exception("Could not save the automatic backup setting")
+            message = _("Could not save the backup setting:")
+            self.warning_box(f"{message}\n{exc}")
+            self._sync_auto_backup_action()
+            return
+        if checked:
+            self._auto_backup_tick()
+
+    def _sync_auto_backup_action(self) -> None:
+        """Make the menu tick match the configuration, without saving it again."""
+        action = getattr(self, "auto_backup_action", None)
+        config = getattr(self, "config", None)
+        if action is None or config is None:
+            return
+        action.blockSignals(True)
+        action.setChecked(config.get_auto_backup())
+        action.blockSignals(False)
+
+    def _on_backup_finished(self, result, error: str, manual: bool) -> None:
+        if error:
+            self.statusBar().showMessage(_("Database backup failed"))
+            # An automatic one runs every hour until it works: say it once, then leave it to the log.
+            if not manual and getattr(self, "_backup_failure_shown", False):
+                return
+            self._backup_failure_shown = True
+            message = _("The database could not be backed up. Earlier backups are unchanged.")
+            box = QMessageBox(
+                QMessageBox.Warning,
+                _("Database backup failed"),
+                f"{message}\n\n{error}",
+                QMessageBox.Ok,
+                self,
+            )
+            box.setAttribute(Qt.WA_DeleteOnClose)
+            box.setWindowModality(Qt.NonModal)  # it must not take the window away mid-session
+            box.show()  # not exec(): nothing should wait on this, an import least of all
+            return
+        if result is None:
+            return
+        self._backup_failure_shown = False
+        backed_up = _("Database backed up to")
+        self.statusBar().showMessage(f"{backed_up} {result.path}", 10000)
+        if manual:
+            self.info_box(_("Database backup"), [_("Backup made and checked:"), str(result.path)])
+
     def tab_main_help(self, widget, data=None) -> None:
         """Displays a tab with the main fpdb help screen.
 
@@ -2591,6 +2701,9 @@ class fpdb(QMainWindow):
         from PySide6.QtCore import QTimer
 
         QTimer.singleShot(0, self._startup_update_check)
+        # The menu was built before the configuration was read.
+        self._sync_auto_backup_action()
+        self._schedule_auto_backup()
 
     def _register_gui_observer(self) -> None:
         """Registers the GUI observer with the ConfigurationManager."""
