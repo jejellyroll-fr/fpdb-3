@@ -236,7 +236,7 @@ def test_what_is_checked_in_the_dialog_reaches_the_queries(importer, tmp_path, s
     stake_hands.import_hands(importer, tmp_path, cash_hand(1), cash_hand(2, "Qs Qd", "9-max"))
     widget = screen()
 
-    def check_size_of_table_up_to_six(dialog) -> int:
+    def check_size_of_table_up_to_six(_dialog) -> int:
         _column, _label, _low, _high, checkbox, lowest, highest = widget.handtests[0]
         checkbox.setChecked(True)
         lowest.setValue(0)
