@@ -31,7 +31,7 @@ what the user reads.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -1090,7 +1090,7 @@ def _clause_or_empty(name: str, value: Any, kind: str) -> str:
     return _clause(name, value, kind) or ""
 
 
-def describe_query(preset: Mapping[str, Any]) -> str:
+def describe_query(preset: Mapping[str, Any], specs: Iterable[Any]) -> str:
     """The active question in plain poker language, before anything runs.
 
     One sentence built from the same labels the controls show: the population,
@@ -1098,6 +1098,8 @@ def describe_query(preset: Mapping[str, Any]) -> str:
     breakdown. It is a *description* -- it never decides what the query is --
     but it is generated from the filter metadata rather than hand-written per
     preset, so a query the UI can express is a question the summary can say.
+    ``specs`` are the browser's ``FILTER_SPECS``, passed in so this module does
+    not import the browser that imports it.
     """
     metric = str(preset.get("metric") or "")
     if not metric:
@@ -1105,11 +1107,7 @@ def describe_query(preset: Mapping[str, Any]) -> str:
     filters = preset.get("filters") or {}
     if not isinstance(filters, Mapping):
         return ""
-    # Deferred import: the browser imports this module, so the dependency runs
-    # the other way only inside the call, never at import time.
-    from .research_browser import FILTER_SPECS
-
-    clauses = _ordered_clauses(filters, {spec.name: spec for spec in FILTER_SPECS})
+    clauses = _ordered_clauses(filters, {spec.name: spec for spec in specs})
     head = _population_phrase(filters)
     context = ", ".join(clauses)
     sentence = f"{head}: {context}." if context else f"{head}."

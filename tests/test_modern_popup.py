@@ -409,6 +409,8 @@ class TestThemeIconProviders(unittest.TestCase):
 
     def test_theme_creation(self) -> None:
         """Test that themes can be created."""
+        from fpdb_3_legacy.PopupThemes import ClassicTheme, MaterialDarkTheme, MaterialLightTheme
+
         dark_theme = MaterialDarkTheme()
         light_theme = MaterialLightTheme()
         classic_theme = ClassicTheme()
@@ -420,6 +422,8 @@ class TestThemeIconProviders(unittest.TestCase):
 
     def test_icon_provider_creation(self) -> None:
         """Test that icon providers can be created."""
+        from fpdb_3_legacy.PopupIcons import EmojiIconProvider, TextIconProvider
+
         emoji_provider = EmojiIconProvider()
         text_provider = TextIconProvider()
 
@@ -430,6 +434,8 @@ class TestThemeIconProviders(unittest.TestCase):
 
     def test_icon_provider_returns_strings(self) -> None:
         """Test that icon providers return strings."""
+        from fpdb_3_legacy.PopupIcons import EmojiIconProvider, TextIconProvider
+
         emoji_provider = EmojiIconProvider()
         text_provider = TextIconProvider()
 

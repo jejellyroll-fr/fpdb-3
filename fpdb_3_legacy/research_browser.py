@@ -347,7 +347,7 @@ def describe_preset(preset: Mapping[str, Any]) -> str:
     and "what that means in words": the summary is generated from the same
     filter metadata the controls are built from, never hand-written per preset.
     """
-    return describe_query(preset)
+    return describe_query(preset, FILTER_SPECS)
 
 
 @dataclass(frozen=True)
