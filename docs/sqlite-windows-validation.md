@@ -103,7 +103,8 @@ $p.ExitCode
 
 ## 6. The import resumes
 
-1. Start fpdb and import `B.txt`. All its hands are stored: total **N_A + N_B**.
+1. Start `.\fpdb.exe --data-dir $data` and import `B.txt`. All its hands are stored:
+   total **N_A + N_B**. Without `--data-dir`, fpdb opens your real database.
 2. Import `A.txt` again: every hand is reported as a duplicate, the total does not change.
 3. Close fpdb. `Test-Db` must return **0**.
 
