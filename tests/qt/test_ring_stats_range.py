@@ -52,6 +52,7 @@ def screen(qtbot, fresh_db, legacy_config):
 
 
 def holdem_hands(importer, tmp_path) -> None:
+    """Two cash Hold'em hands at two stakes: NL2 and PL10."""
     stake_hands.import_hands(
         importer,
         tmp_path,
