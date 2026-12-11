@@ -47,7 +47,8 @@ WARNING: Final = "warning"
 GAME_TYPES: Final = frozenset({"ring", "tour"})
 #: ``gametype['limitType']``: no limit, capped no limit, pot limit, capped pot limit, fixed limit,
 #: and Merge's half pot limit.
-LIMIT_TYPES: Final = frozenset({"nl", "cn", "pl", "cp", "fl", "hp"})
+# "al" is All-in or Fold, which Winning stores as a limit type.
+LIMIT_TYPES: Final = frozenset({"nl", "cn", "pl", "cp", "fl", "hp", "al"})
 #: ``gametype['base']``
 BASES: Final = frozenset({"hold", "stud", "draw"})
 #: ``gametype['category']``: the games fpdb can store and evaluate (:data:`Card.games`).

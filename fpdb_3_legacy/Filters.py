@@ -49,6 +49,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
+from fpdb_3_legacy.stake_keys import parse_stake_keys
 
 if __name__ == "__main__":
     Configuration.set_logfile("fpdb-log.txt")
@@ -410,6 +411,8 @@ class Filters(QWidget):
             "limitsNL": "NL",
             "limitsPL": "PL",
             "limitsCN": "CAP",
+            "limitsCP": "CAP PL",
+            "limitsAL": "AoF",
             "ring": _("Ring"),
             "tour": _("Tourney"),
             "limitsHP": "HP",
@@ -1163,7 +1166,7 @@ class Filters(QWidget):
             checkbox.setChecked(set_state)
 
     def __select_limit(self, *_args: object, limit: str) -> None:
-        """Select only the limits of the given type (FL/NL/PL/CAP/HP).
+        """Select only the limits of the given type (FL, NL, PL, Cap, HP, AoF).
 
         Acts as an exclusive quick-filter next to All/None: check every stake of
         this limit type and uncheck the rest. Setting only the matching boxes to
@@ -1635,7 +1638,8 @@ class Filters(QWidget):
 
                 if "LimitType" in display and display["LimitType"] and len(limits_found) > 1:
                     for limit in limits_found:
-                        btn = QPushButton(self.filterText["limits" + limit.upper()])
+                        # A stored type without a label still gets its button.
+                        btn = QPushButton(self.filterText.get("limits" + limit.upper(), limit.upper()))
                         btn.clicked.connect(partial(self.__select_limit, limit=limit))
                         hbox.addWidget(btn)
 
@@ -1849,62 +1853,17 @@ class Filters(QWidget):
             widget.setVisible(shown)
 
     def get_limits_where_clause(self, limits: list[str]) -> str:
-        """Generate WHERE clause for limits filtering."""
-        limit_suffix_length = 2  # Length of limit type suffix (e.g., "fl", "pl", "nl")
-        where = ""
-        lims = [
-            int(x[0:-limit_suffix_length])
-            for x in limits
-            if len(x) > limit_suffix_length and x[-limit_suffix_length:] == "fl"
+        """The SQL predicate for the checked stake boxes; none checked selects no hands."""
+        # Every type found is read: a checked box must never be a no-op (#972).
+        # The parser only lets two letters and a number through to the SQL.
+        blinds_by_type: dict[str, list[int]] = {}
+        for limit_type, big_blind in parse_stake_keys(limits):
+            blinds_by_type.setdefault(limit_type, []).append(big_blind)
+        clauses = [
+            "(gt.limitType = '{}' and gt.bigBlind in ({}))".format(limit_type, ",".join(map(str, big_blinds)))
+            for limit_type, big_blinds in blinds_by_type.items()
         ]
-        potlims = [
-            int(x[0:-limit_suffix_length])
-            for x in limits
-            if len(x) > limit_suffix_length and x[-limit_suffix_length:] == "pl"
-        ]
-        nolims = [
-            int(x[0:-limit_suffix_length])
-            for x in limits
-            if len(x) > limit_suffix_length and x[-limit_suffix_length:] == "nl"
-        ]
-        capnolims = [
-            int(x[0:-limit_suffix_length])
-            for x in limits
-            if len(x) > limit_suffix_length and x[-limit_suffix_length:] == "cn"
-        ]
-        hpnolims = [
-            int(x[0:-limit_suffix_length])
-            for x in limits
-            if len(x) > limit_suffix_length and x[-limit_suffix_length:] == "hp"
-        ]
-
-        where = "AND ( "
-
-        if lims:
-            clause = "(gt.limitType = 'fl' and gt.bigBlind in ({}))".format(",".join(map(str, lims)))
-        else:
-            clause = "(gt.limitType = 'fl' and gt.bigBlind in (-1))"
-        where = where + clause
-        if potlims:
-            clause = "or (gt.limitType = 'pl' and gt.bigBlind in ({}))".format(",".join(map(str, potlims)))
-        else:
-            clause = "or (gt.limitType = 'pl' and gt.bigBlind in (-1))"
-        where = where + clause
-        if nolims:
-            clause = "or (gt.limitType = 'nl' and gt.bigBlind in ({}))".format(",".join(map(str, nolims)))
-        else:
-            clause = "or (gt.limitType = 'nl' and gt.bigBlind in (-1))"
-        where = where + clause
-        if hpnolims:
-            clause = "or (gt.limitType = 'hp' and gt.bigBlind in ({}))".format(",".join(map(str, hpnolims)))
-        else:
-            clause = "or (gt.limitType = 'hp' and gt.bigBlind in (-1))"
-        where = where + clause
-        if capnolims:
-            clause = "or (gt.limitType = 'cp' and gt.bigBlind in ({}))".format(",".join(map(str, capnolims)))
-        else:
-            clause = "or (gt.limitType = 'cp' and gt.bigBlind in (-1))"
-        return where + clause + " )"
+        return "AND ( " + (" or ".join(clauses) or "gt.bigBlind in (-1)") + " )"
 
     def replace_placeholders_with_filter_values(self, query: str) -> str:
         """Replace query placeholders with actual filter values."""
