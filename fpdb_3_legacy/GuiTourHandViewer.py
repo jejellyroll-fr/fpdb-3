@@ -441,6 +441,7 @@ class TourHandViewer(QSplitter):
                 str(handid),
                 format_number(totalpot),
                 format_number(rake),
+                str(sitehandid),
             ]
         elif hand.gametype["base"] == "draw":
             row = [
@@ -458,6 +459,7 @@ class TourHandViewer(QSplitter):
                 str(handid),
                 format_number(totalpot),
                 format_number(rake),
+                str(sitehandid),
             ]
 
         numeric_sort_values = {
@@ -562,12 +564,22 @@ class TourHandViewer(QSplitter):
                 handlist,
                 db=self.db,
             )
+            self.replayer.hand_changed.connect(self._select_hand_row)
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
             self.replayer.activateWindow()
         except Exception as exc:
             log.exception("Unable to open hand replayer")
             QMessageBox.critical(self, "FPDB Replayer", f"Unable to open hand replayer:\n{exc}")
+
+    def _select_hand_row(self, hand_id: int) -> None:
+        """Follow the replayer: select and show the row of the hand it is playing."""
+        for row in range(self.filterModel.rowCount()):
+            index = self.filterModel.index(row, self.colnum["HandId"])
+            if index.data() == str(hand_id):
+                self.view.selectRow(row)
+                self.view.scrollTo(index)
+                return
 
     def importhand(self, handid=1):
         h = Hand.hand_factory(handid, self.config, self.db)

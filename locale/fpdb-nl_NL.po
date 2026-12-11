@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 23:21+0100\n"
+"POT-Creation-Date: 2026-12-11 08:14+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -2284,6 +2284,11 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Auto-play hands"
+msgstr "Wijzigingen automatisch opslaan"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -2321,6 +2326,11 @@ msgid "End"
 msgstr "Einde"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "End of the hand"
+msgstr "Bronhanden"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr ""
 
@@ -2328,6 +2338,16 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB-handreplayer"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Hand >|"
+msgstr "Hand"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2358,6 +2378,11 @@ msgid "Next action"
 msgstr "Volgende actie"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Next hand"
+msgstr "Volgende actie"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2369,6 +2394,15 @@ msgstr ""
 #, fuzzy
 msgid "Play"
 msgstr "Afspelen"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Play or pause"
+msgstr "Gebruikersnaam"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2383,6 +2417,11 @@ msgstr "Vorige"
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Previous action"
+msgstr "Vorige actie"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Previous hand"
 msgstr "Vorige actie"
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2420,11 +2459,20 @@ msgstr ""
 msgid "Solver review..."
 msgstr "Solver-review..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Begin"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Start of the hand"
+msgstr "Gebruikersnaam"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2437,9 +2485,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Drie of meer spelers zagen de beslissing."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "|< Hand"
+msgstr "Hand"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

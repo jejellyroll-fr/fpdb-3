@@ -21,13 +21,26 @@ import os
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
+from functools import partial
 from math import cos, hypot, pi, sin
 from typing import Any
 
 import defusedxml.ElementTree
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen, QPixmap
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QImage,
+    QKeySequence,
+    QLinearGradient,
+    QPainter,
+    QPen,
+    QPixmap,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -46,11 +59,11 @@ from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
-from fpdb_3_legacy.hand_share import big_blind, supports_bb_amounts
+from fpdb_3_legacy.hand_share import big_blind, game_name, supports_bb_amounts
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog
 from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_hand
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
@@ -830,8 +843,20 @@ class ReplayCanvas(QWidget):
         return super().event(event)
 
 
+def _with_shortcut(text: str, key: str) -> str:
+    """A tooltip naming its keyboard shortcut."""
+    return f"{text} ({key})"
+
+
 class GuiReplayer(QWidget):
     """A Replayer to replay hands."""
+
+    # The database id of the hand now on screen, for the list it was opened from.
+    hand_changed = Signal(int)
+
+    ACTION_DELAY_MS = 700  # between two actions at 1x
+    SHOWDOWN_DELAY_MS = 1800  # on a finished hand before auto-play loads the next one
+    SPEEDS = (0.5, 1.0, 2.0, 4.0)  # keys 1 to 4
 
     def __init__(self, config, querylist, mainwin, handlist, db=None) -> None:
         QWidget.__init__(self, None)
@@ -857,36 +882,86 @@ class GuiReplayer(QWidget):
 
         # Buttons
         self.prevButton = QPushButton(_("Prev"))
-        self.prevButton.setToolTip(_("Previous action"))
+        self.prevButton.setToolTip(_with_shortcut(_("Previous action"), "←"))
         self.prevButton.clicked.connect(self.prev_clicked)
         self.prevButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.startButton = QPushButton(_("Start"))
+        self.startButton.setToolTip(_with_shortcut(_("Start of the hand"), "Home"))
         self.startButton.clicked.connect(self.start_clicked)
         self.startButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.endButton = QPushButton(_("End"))
+        self.endButton.setToolTip(_with_shortcut(_("End of the hand"), "End"))
         self.endButton.clicked.connect(self.end_clicked)
         self.endButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.playPauseButton = QPushButton(_("Play"))
+        self.playPauseButton.setToolTip(_with_shortcut(_("Play or pause"), _("Space")))
         self.playPauseButton.clicked.connect(self.play_clicked)
         self.playPauseButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self.nextButton = QPushButton(_("Next"))
-        self.nextButton.setToolTip(_("Next action"))
+        self.nextButton.setToolTip(_with_shortcut(_("Next action"), "→"))
         self.nextButton.clicked.connect(self.next_clicked)
         self.nextButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+        # Moving through the hand list, and playing it from one hand to the next.
+        self.prevHandButton = QPushButton(_("|< Hand"))
+        self.prevHandButton.setToolTip(_with_shortcut(_("Previous hand"), "↓"))
+        self.prevHandButton.clicked.connect(self.prev_hand_clicked)
+        self.prevHandButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+        self.nextHandButton = QPushButton(_("Hand >|"))
+        self.nextHandButton.setToolTip(_with_shortcut(_("Next hand"), "↑"))
+        self.nextHandButton.clicked.connect(self.next_hand_clicked)
+        self.nextHandButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+        self.autoPlayBox = QCheckBox(_("Auto-play hands"))
+        self.autoPlayBox.setToolTip(_("While playing, go on to the next hand once this one is over"))
+        self.autoPlayBox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.autoPlayBox.setChecked(True)
+
+        self.speed_multiplier = 1.0
+        self._showdown_held = False  # the finished hand has had its pause on screen
+        self.speedButtons: dict[float, QPushButton] = {}
+        for key, speed in enumerate(self.SPEEDS, start=1):
+            button = QPushButton(f"{speed:g}x")
+            button.setToolTip(_with_shortcut(_("Playback speed"), str(key)))
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setProperty("streetActive", speed == self.speed_multiplier)
+            button.setProperty("speedPreset", True)
+            button.clicked.connect(lambda _checked=False, s=speed: self.set_speed(s))
+            self.speedButtons[speed] = button
+
+        # Narrower than the other buttons, so the whole row fits the smallest window.
+        for button in (
+            self.prevHandButton,
+            self.startButton,
+            self.prevButton,
+            self.playPauseButton,
+            self.nextButton,
+            self.endButton,
+            self.nextHandButton,
+        ):
+            button.setProperty("transport", True)
 
         # Control layouts
         self.playbackBox = QHBoxLayout()
         self.playbackBox.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.playbackBox.setSpacing(6)
+        self.playbackBox.addWidget(self.prevHandButton)
         self.playbackBox.addWidget(self.startButton)
         self.playbackBox.addWidget(self.prevButton)
         self.playbackBox.addWidget(self.playPauseButton)
         self.playbackBox.addWidget(self.nextButton)
         self.playbackBox.addWidget(self.endButton)
+        self.playbackBox.addWidget(self.nextHandButton)
+        self.playbackBox.addSpacing(6)
+        self.playbackBox.addWidget(self.autoPlayBox)
+        self.playbackBox.addSpacing(6)
+        for button in self.speedButtons.values():
+            self.playbackBox.addWidget(button)
 
         self.buttonBox = QHBoxLayout()
         self.buttonBox.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1033,7 +1108,30 @@ class GuiReplayer(QWidget):
         self.deck_inst = Deck.Deck(self.conf, deck_type=self.deckType, height=CARD_HEIGHT, width=CARD_WIDTH)
         self._apply_replayer_style()
         self._update_deck_preview()
+        self._install_shortcuts()
         self.show()
+
+    def _key_actions(self) -> dict:
+        """What each key does, for the window's shortcuts and for ``keyPressEvent``."""
+        actions = {
+            Qt.Key.Key_Left: lambda: self.prev_clicked(False),
+            Qt.Key.Key_Right: lambda: self.next_clicked(False),
+            Qt.Key.Key_Space: lambda: self.play_clicked(False),
+            Qt.Key.Key_Home: lambda: self.start_clicked(False),
+            Qt.Key.Key_End: lambda: self.end_clicked(False),
+            Qt.Key.Key_Up: self.next_hand_clicked,
+            Qt.Key.Key_Down: self.prev_hand_clicked,
+        }
+        number_keys = (Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3, Qt.Key.Key_4)
+        for key, speed in zip(number_keys, self.SPEEDS, strict=True):
+            actions[key] = partial(self.set_speed, speed)
+        return actions
+
+    def _install_shortcuts(self) -> None:
+        """Make the keys work wherever the focus is in the window, not only on its background."""
+        for key, action in self._key_actions().items():
+            QShortcut(QKeySequence(key), self).activated.connect(action)
+        QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self.history_clicked)
 
     def _remembered_bb_amounts(self) -> bool:
         getter = getattr(self.conf, "get_replayer_amounts_in_bb", None)
@@ -1184,6 +1282,14 @@ class GuiReplayer(QWidget):
                 font-weight: 700;
                 font-size: 12px;
                 padding: 4px 8px;
+            }}
+            QPushButton[transport="true"] {{
+                min-width: 48px;
+                padding: 4px 6px;
+            }}
+            QPushButton[speedPreset="true"] {{
+                min-width: 26px;
+                padding: 4px 5px;
             }}
             QPushButton:hover {{
                 background: {panel_hover};
@@ -2181,6 +2287,29 @@ class GuiReplayer(QWidget):
         painter.drawText(poker_rect, Qt.AlignmentFlag.AlignCenter, "POKER")
         painter.restore()
 
+        label = self._felt_game_label()
+        if label:
+            # Below the board and the pot: in a mixed game, which one this hand is.
+            painter.save()
+            painter.setOpacity(0.55)
+            painter.setPen(QColor("#7ee787"))
+            painter.setFont(QFont("Helvetica", max(11, int(inner.width() * 0.022)), QFont.Weight.Bold))
+            label_rect = QRectF(inner.left(), inner.top() + inner.height() * 0.64, inner.width(), inner.height() * 0.1)
+            painter.drawText(label_rect, Qt.AlignmentFlag.AlignCenter, label)
+            painter.restore()
+
+    def _felt_game_label(self) -> str:
+        """The game of the hand on screen, or "" when there is none to name (OFC)."""
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        gametype = getattr(hand, "gametype", None)
+        if not isinstance(gametype, dict) or not gametype.get("category"):
+            return ""
+        name = game_name(gametype["category"])
+        # In HORSE and 8-Game, limit hold'em and no limit hold'em are different games.
+        if gametype["category"] == "holdem" and gametype.get("limitType") == "fl":
+            return f"Limit {name}"
+        return name
+
     def _draw_header(self, painter: QPainter) -> None:
         painter.setPen(QColor("#eef3f7"))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
@@ -2192,8 +2321,20 @@ class GuiReplayer(QWidget):
         painter.drawText(
             QRectF(28, 48, self._canvas_width() - 56, 24),
             Qt.AlignmentFlag.AlignLeft,
-            f"{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
+            f"{self._header_prefix()}{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
         )
+
+    def _header_prefix(self) -> str:
+        """The hand's place in the list and when it was played, in local time."""
+        parts = []
+        total = len(getattr(self, "handlist", []))
+        if total > 1:
+            parts.append(_("Hand %(position)d/%(total)d") % {"position": self.handidx + 1, "total": total})
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        start_time = getattr(hand, "startTime", None)
+        if isinstance(start_time, datetime):
+            parts.append(format_utc_datetime(start_time))
+        return "".join(f"{part}  ·  " for part in parts)
 
     def _draw_board(self, painter: QPainter, frame: ReplayFrame, layout: ReplayLayout) -> None:
         # Gather the board as one or more runs (run-it-twice/three stacks).
@@ -2284,6 +2425,42 @@ class GuiReplayer(QWidget):
         if chips is not None and not board_area.isNull():
             chips.obstacles.append(board_area)
             chips.board = board_area
+
+    def _combo_badge(self, player: ReplayPlayer, seat: SeatLayout, card_scale: float):
+        """The showdown badge of a seat as ``(rect, text, font)``, or None without one."""
+        if not (player.combination or player.hi_winner or player.lo_winner):
+            return None
+        combo_font = QFont("Helvetica", max(9, int(10 * card_scale)), QFont.Weight.Bold)
+        metrics = QFontMetrics(combo_font)
+        combo_text = player.combination or ""
+        if player.hi_winner or player.lo_winner:
+            result = " / ".join(
+                part for part, won in (("HI winner", player.hi_winner), ("LO winner", player.lo_winner)) if won
+            )
+            combo_text = f"{combo_text} · {result}" if combo_text else result
+        pad_x, pad_y = 10, 5
+        pill_w = metrics.horizontalAdvance(combo_text) + pad_x * 2
+        pill_h = metrics.height() + pad_y * 2
+        # Place the badge beyond the panel (away from the cards) so it never
+        # overlaps them; if that would fall off-screen, place it on the other
+        # side of the cards (toward the table centre) instead. Winning cards
+        # are offset toward the centre, so the inner placement must clear
+        # that offset too.
+        card_h = getattr(self, "render_card_height", self.cardheight)
+        lift = int(card_h * 0.18) + 4
+        cards_above_panel = seat.cards_rect.center().y() < seat.panel_rect.center().y()
+        usable_bottom = self._canvas_height() - self._reserved_bottom()
+        if cards_above_panel:
+            outer_top = seat.panel_rect.bottom() + 6
+            inner_top = seat.cards_rect.top() - lift - pill_h - 6
+        else:
+            outer_top = seat.panel_rect.top() - pill_h - 6
+            inner_top = seat.cards_rect.bottom() + lift + 6
+        top = outer_top
+        if top < HEADER_HEIGHT + 2 or top + pill_h > usable_bottom:
+            top = inner_top
+        top = max(HEADER_HEIGHT + 2, min(top, usable_bottom - pill_h))
+        return QRectF(seat.panel_rect.center().x() - pill_w / 2, top, pill_w, pill_h), combo_text, combo_font
 
     def _draw_player(
         self,
@@ -2380,41 +2557,10 @@ class GuiReplayer(QWidget):
         )
         painter.drawText(action_rect, Qt.AlignmentFlag.AlignCenter, action_text)
 
-        if is_final_frame and (player.combination or player.hi_winner or player.lo_winner):
-            combo_font_size = max(9, int(10 * card_scale))
-            combo_font = QFont("Helvetica", combo_font_size, QFont.Weight.Bold)
-            metrics = QFontMetrics(combo_font)
-            combo_text = player.combination or ""
-            if player.hi_winner or player.lo_winner:
-                result = " / ".join(
-                    part for part, won in (("HI winner", player.hi_winner), ("LO winner", player.lo_winner)) if won
-                )
-                combo_text = f"{combo_text} · {result}" if combo_text else result
-            pad_x, pad_y = 10, 5
-            text_w = metrics.horizontalAdvance(combo_text)
-            pill_w = text_w + pad_x * 2
-            pill_h = metrics.height() + pad_y * 2
-            center_x = seat.panel_rect.center().x()
-            # Place the badge beyond the panel (away from the cards) so it never
-            # overlaps them; if that would fall off-screen, place it on the other
-            # side of the cards (toward the table centre) instead. Winning cards
-            # are offset toward the centre, so the inner placement must clear
-            # that offset too.
-            card_h = getattr(self, "render_card_height", self.cardheight)
-            lift = int(card_h * 0.18) + 4
-            cards_above_panel = seat.cards_rect.center().y() < seat.panel_rect.center().y()
-            usable_bottom = self._canvas_height() - self._reserved_bottom()
-            if cards_above_panel:
-                outer_top = seat.panel_rect.bottom() + 6
-                inner_top = seat.cards_rect.top() - lift - pill_h - 6
-            else:
-                outer_top = seat.panel_rect.top() - pill_h - 6
-                inner_top = seat.cards_rect.bottom() + lift + 6
-            top = outer_top
-            if top < HEADER_HEIGHT + 2 or top + pill_h > usable_bottom:
-                top = inner_top
-            top = max(HEADER_HEIGHT + 2, min(top, usable_bottom - pill_h))
-            combo_rect = QRectF(center_x - pill_w / 2, top, pill_w, pill_h)
+        badge = GuiReplayer._combo_badge(self, player, seat, card_scale) if is_final_frame else None
+        if badge is not None:
+            combo_rect, combo_text, combo_font = badge
+            pill_h = combo_rect.height()
             is_win = player.is_winner
             painter.setPen(QPen(QColor("#ffd34d") if is_win else QColor(120, 130, 138), 1.4))
             painter.setBrush(QColor(18, 26, 16, 235) if is_win else QColor(10, 14, 18, 230))
@@ -2935,7 +3081,7 @@ class GuiReplayer(QWidget):
     # ------------------------------------------------------------------ #
     # Chip stacks beside the bets and the pot (#948)                     #
     # ------------------------------------------------------------------ #
-    def _start_chip_layout(self, frame: ReplayFrame, layout: ReplayLayout) -> None:
+    def _start_chip_layout(self, frame: ReplayFrame, layout: ReplayLayout, is_final_frame: bool = False) -> None:
         """What the frame's chip groups must stay clear of, before the frame is drawn."""
         table_area_height = max(300, self._canvas_height() - self._reserved_bottom() - HEADER_HEIGHT - TABLE_MARGIN)
         card_scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, table_area_height / 520))
@@ -2953,6 +3099,10 @@ class GuiReplayer(QWidget):
             lift = layout.card_height * 0.2  # winning cards are drawn lifted
             chips.obstacles.append(seat.cards_rect.adjusted(0, -lift, 0, lift))
             chips.obstacles.append(seat.panel_rect)
+            # The "Won" amounts must not cover the combination and HI/LO badges.
+            badge = GuiReplayer._combo_badge(self, player, seat, card_scale) if is_final_frame else None
+            if badge is not None:
+                chips.obstacles.append(badge[0])
             if getattr(self.replay_model.hand, "buttonpos", 0) == player.seat:
                 button_seat = seat
         # The dealer button clear of every card and seat, and of the board and
@@ -3128,7 +3278,7 @@ class GuiReplayer(QWidget):
         self.render_card_height = layout.card_height
         self.render_card_spacing = layout.card_spacing
         is_final_frame = self.stateSlider.value() == self.stateSlider.maximum()
-        self._start_chip_layout(frame, layout)
+        self._start_chip_layout(frame, layout, is_final_frame)
 
         self._draw_table(painter, layout)
         self._draw_header(painter)
@@ -3234,7 +3384,12 @@ class GuiReplayer(QWidget):
                 self.history_dialog.close()
         else:
             self._refresh_history(rebuild=True)
+        self._sync_hand_controls()
+        # Playback carries on across a change of hand, from a full step.
+        self._restart_play_timer()
         self.update()
+        if self.shared_hand_id is not None:
+            self.hand_changed.emit(self.shared_hand_id)
 
     def share_clicked(self) -> None:
         if self.shared_hand is not None:
@@ -3270,14 +3425,63 @@ class GuiReplayer(QWidget):
             ).exec()
 
     def increment_state(self) -> None:  # noqa: F811
-        if self.stateSlider.value() >= self.stateSlider.maximum():
-            self.playing = False
-            self.playPauseButton.setText("Play")
-            if getattr(self, "playTimer", None):
-                self.playTimer.stop()
+        """One tick of playback: the next action, or the next hand once this one has been shown."""
+        if self.stateSlider.value() < self.stateSlider.maximum():
+            if self.playing:
+                if self._showdown_held:
+                    # Scrubbed back during the pause: leave its slower pace.
+                    self._restart_play_timer()
+                self.stateSlider.setValue(self.stateSlider.value() + 1)
             return
+        if self.playing and self.autoPlayBox.isChecked() and self.handidx < len(self.handlist) - 1:
+            if self._showdown_held:
+                self.play_hand(self.handidx + 1)
+            else:
+                self._showdown_held = True
+                self.playTimer.start(self._delay_ms(self.SHOWDOWN_DELAY_MS))
+            return
+        self.playing = False
+        self.playPauseButton.setText("Play")
+        if getattr(self, "playTimer", None):
+            self.playTimer.stop()
+
+    def _delay_ms(self, delay: int) -> int:
+        return int(delay / self.speed_multiplier)
+
+    def _restart_play_timer(self) -> None:
+        """Give the step now shown its full delay."""
+        self._showdown_held = False
+        timer = getattr(self, "playTimer", None)
+        if self.playing and timer is not None:
+            timer.start(self._delay_ms(self.ACTION_DELAY_MS))
+
+    def set_speed(self, multiplier: float) -> None:
+        self.speed_multiplier = multiplier
+        for speed, button in self.speedButtons.items():
+            button.setProperty("streetActive", speed == multiplier)
+            button.style().unpolish(button)
+            button.style().polish(button)
+        self._restart_play_timer()
+
+    def prev_hand_clicked(self, _checked: bool = False) -> None:
+        self.play_hand(self.handidx - 1)
+
+    def next_hand_clicked(self, _checked: bool = False) -> None:
+        self.play_hand(self.handidx + 1)
+
+    def _sync_hand_controls(self) -> None:
+        """The hand list controls, shown only when there is more than one hand to move through."""
+        several = len(self.handlist) > 1
+        for widget in (self.prevHandButton, self.nextHandButton, self.autoPlayBox):
+            widget.setVisible(several)
+        self.prevHandButton.setEnabled(self.handidx > 0)
+        self.nextHandButton.setEnabled(self.handidx < len(self.handlist) - 1)
+
+    def closeEvent(self, event) -> None:  # noqa: N802
+        # A closed replayer must not keep loading hands in the background.
         if self.playing:
-            self.stateSlider.setValue(self.stateSlider.value() + 1)
+            self.play_clicked(False)
+        super().closeEvent(event)
 
     _FOLD_DURATION = 0.45  # seconds
 
@@ -3393,30 +3597,18 @@ class GuiReplayer(QWidget):
             self.playTimer.timeout.connect(self.increment_state)
         if self.playing:
             self.playPauseButton.setText("Pause")
-            self.playTimer.start(700)
+            self._restart_play_timer()
         else:
             self.playPauseButton.setText("Play")
             self.playTimer.stop()
 
     def keyPressEvent(self, event) -> None:  # noqa: F811
-        if event.key() == Qt.Key.Key_Left:
-            self.stateSlider.setValue(max(0, self.stateSlider.value() - 1))
-        elif event.key() == Qt.Key.Key_Right:
-            self.stateSlider.setValue(min(self.stateSlider.maximum(), self.stateSlider.value() + 1))
-        elif event.key() == Qt.Key.Key_Space:
-            self.play_clicked(False)
-        elif event.key() == Qt.Key.Key_Home:
-            self.stateSlider.setValue(0)
-        elif event.key() == Qt.Key.Key_End:
-            self.stateSlider.setValue(self.stateSlider.maximum())
-        elif event.key() == Qt.Key.Key_A and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+        if event.key() == Qt.Key.Key_A and event.modifiers() == Qt.KeyboardModifier.NoModifier:
             self.history_clicked()
-        elif event.key() == Qt.Key.Key_Up:
-            if self.handidx < len(self.handlist) - 1:
-                self.play_hand(self.handidx + 1)
-        elif event.key() == Qt.Key.Key_Down:
-            if self.handidx > 0:
-                self.play_hand(self.handidx - 1)
+            return
+        action = self._key_actions().get(event.key())
+        if action is not None:
+            action()
         else:
             QWidget.keyPressEvent(self, event)
 

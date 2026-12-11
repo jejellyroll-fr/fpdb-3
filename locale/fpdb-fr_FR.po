@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 23:21+0100\n"
+"POT-Creation-Date: 2026-12-11 08:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2010,6 +2010,10 @@ msgstr ""
 "Afficher aussi le ratio des cotes du pot, la décomposition du pot, la MDF et "
 "la fold equity, et les hypothèses de chaque chiffre"
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Auto-play hands"
+msgstr "Enchaîner les mains"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 msgid "Big blinds"
@@ -2040,6 +2044,10 @@ msgid "End"
 msgstr "Fin"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "End of the hand"
+msgstr "Fin de la main"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr "Saisir ou appliquer la structure de gains de ce tournoi, pour l'ICM"
 
@@ -2047,6 +2055,15 @@ msgstr "Saisir ou appliquer la structure de gains de ce tournoi, pour l'ICM"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "FPDB Hand Replayer"
 msgstr "Rejoueur de mains FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr "Main %(position)d/%(total)d"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Hand >|"
+msgstr "Main >|"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Hide Cards"
@@ -2074,6 +2091,10 @@ msgid "Next action"
 msgstr "Action suivante"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Next hand"
+msgstr "Main suivante"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr "Cotes de tous les joueurs"
 
@@ -2084,6 +2105,14 @@ msgstr "Gains..."
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Play"
 msgstr "Lecture"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Play or pause"
+msgstr "Lecture ou pause"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr "Vitesse de lecture"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2097,6 +2126,10 @@ msgstr "Préc."
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Previous action"
 msgstr "Action précédente"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Previous hand"
+msgstr "Main précédente"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2132,10 +2165,18 @@ msgstr "Annexe %(number)d : %(amount)s"
 msgid "Solver review..."
 msgstr "Revue solver..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr "Espace"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Start"
 msgstr "Début"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Start of the hand"
+msgstr "Début de la main"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This hand has no big blind to count amounts in"
@@ -2146,9 +2187,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+"Pendant la lecture, passer à la main suivante une fois celle-ci terminée"
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr "Gagné %s"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "|< Hand"
+msgstr "|< Main"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "-- built-in presets --"
@@ -10493,9 +10543,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Encoded card:"
 #~ msgstr "Cartes privatives"
-
-#~ msgid "End of file reached"
-#~ msgstr "Fin de fichier atteinte"
 
 #~ msgid "Enter the tourney number you want to display:"
 #~ msgstr "Entrer le numéro de tournoi que vous voulez afficher:"

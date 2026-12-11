@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 23:21+0100\n"
+"POT-Creation-Date: 2026-12-11 08:14+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -2276,6 +2276,11 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Auto-play hands"
+msgstr "Automatiškai įrašyti pakeitimus"
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -2314,6 +2319,11 @@ msgid "End"
 msgstr "Pabaiga"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "End of the hand"
+msgstr "Šaltinio rankos"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Enter or apply this tournament's payout structure, for ICM"
 msgstr ""
 
@@ -2321,6 +2331,16 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB rankų grotuvas"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "Hand %(position)d/%(total)d"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Hand >|"
+msgstr "Ranka"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2351,6 +2371,11 @@ msgid "Next action"
 msgstr "Kitas veiksmas"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Next hand"
+msgstr "Kitas veiksmas"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2362,6 +2387,15 @@ msgstr ""
 #, fuzzy
 msgid "Play"
 msgstr "Groti"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Play or pause"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback speed"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2376,6 +2410,11 @@ msgstr "Ankst."
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Previous action"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Previous hand"
 msgstr "Ankstesnis veiksmas"
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2413,11 +2452,20 @@ msgstr ""
 msgid "Solver review..."
 msgstr "Analizė su solveriu..."
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Space"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Pradžia"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Start of the hand"
+msgstr "Naudotojo vardas"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2430,9 +2478,18 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Sprendimą matė trys ar daugiau žaidėjų."
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "While playing, go on to the next hand once this one is over"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "|< Hand"
+msgstr "Ranka"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy

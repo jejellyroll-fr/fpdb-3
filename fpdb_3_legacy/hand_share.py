@@ -61,6 +61,13 @@ _GAME_NAMES: Final = {
     "a5_3draw": "A-5 Triple Draw",
     "badugi": "Badugi",
 }
+
+
+def game_name(category: str) -> str:
+    """The display name of a game category, or the category itself when unknown."""
+    return _GAME_NAMES.get(category, category)
+
+
 _LIMIT_NAMES: Final = {
     "nl": "NL",
     "pl": "PL",
