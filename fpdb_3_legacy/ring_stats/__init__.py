@@ -47,33 +47,19 @@ log = get_logger("ring_stats_main")
 colalias, colheading, colshowsumm, colshowposn, colformat, coltype, colxalign = (0, 1, 2, 3, 4, 5, 6)
 
 
-def _sum_hand_rows(model: QStandardItemModel, hand_col: int) -> dict[str, dict[str, float]]:
+def _sum_hand_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     """One entry per starting hand: the report has a row for each stake it was played at."""
-    columns = {}
-    for col in range(model.columnCount()):
-        header = model.horizontalHeaderItem(col)
-        if header:
-            columns[header.data(Qt.ItemDataRole.UserRole + 10)] = col
-
-    def number(row: int, alias: str) -> float | None:
-        item = model.item(row, columns[alias]) if alias in columns else None
-        try:
-            return float(item.text().replace("%", "").replace("€", "").replace(" ", "")) if item else None
-        except ValueError:
-            return None
-
     stats: dict[str, dict[str, float]] = {}
     vpip_hands: dict[str, float] = {}
-    for row in range(model.rowCount()):
-        item_hand = model.item(row, hand_col)
-        hand = item_hand.text() if item_hand else ""
+    for row in rows:
+        hand = row["hand"]
         if not hand:
             continue
         cell = stats.setdefault(hand, {"n": 0.0, "net": 0.0, "vpip": 0.0})
-        n = number(row, "n") or 0.0
+        n = row["n"] or 0.0
         cell["n"] += n
-        cell["net"] += number(row, "net") or 0.0
-        vpip = number(row, "vpip")
+        cell["net"] += row["net"] or 0.0
+        vpip = row["vpip"]
         if vpip is not None and n:
             # Running average, weighted by the hands behind each row.
             vpip_hands[hand] = vpip_hands.get(hand, 0.0) + n
@@ -248,20 +234,8 @@ class GuiRingPlayerStats(QSplitter):
 
     def update_hands_tab_data(self, model: QStandardItemModel) -> None:
         """Intercepte le modèle de mains détaillé pour mettre à jour la grille/graphe de starting hands."""
-        omaha_rows = []
-
-        # Trouver la colonne qui contient les cartes de départ (Hand)
-        hand_col_idx = 0
-        try:
-            hand_heading = next(x for x in self.columns if x[0] == "hand")[1]
-            for col in range(model.columnCount()):
-                header_item = model.horizontalHeaderItem(col)
-                if header_item and header_item.text() == hand_heading:
-                    hand_col_idx = col
-                    break
-        except (AttributeError, IndexError, StopIteration, TypeError, ValueError):
-            log.debug("Unable to resolve starting-hand column", exc_info=True)
-            hand_col_idx = 0
+        # Every row of the report: the table model only holds the first ones.
+        rows = model.property("hand_rows") or []
 
         categories = model.property("categories") or []
         log.info("Active categories for hands tab: %s", categories)
@@ -279,9 +253,8 @@ class GuiRingPlayerStats(QSplitter):
                 is_holdem = False
         else:
             # Vérifier le type de jeu sur la première ligne en guise de fallback
-            if model.rowCount() > 0:
-                first_item = model.item(0, hand_col_idx)
-                first_game_name = first_item.text() if first_item else ""
+            if rows:
+                first_game_name = rows[0]["hand"]
                 # Omaha contient généralement des suffixes comme ss, ds, ou des nombres à 4 chiffres
                 if any(suffix in first_game_name.lower() for suffix in ["ss", "ds", "rainbow"]):
                     is_holdem = False
@@ -291,20 +264,11 @@ class GuiRingPlayerStats(QSplitter):
                         is_holdem = False
 
         if is_holdem:
-            hand_stats = _sum_hand_rows(model, hand_col_idx)
+            hand_stats = _sum_hand_rows(rows)
             self.hands_tab.update_holdem_data(hand_stats)
             self._refresh_filtered_range()
         else:
-            for row in range(model.rowCount()):
-                item_hand = model.item(row, hand_col_idx)
-                hand_text = item_hand.text() if item_hand else ""
-                if not hand_text:
-                    continue
-                try:
-                    n = float(model.item(row, 1).text()) if model.item(row, 1) else 0
-                except (ValueError, TypeError):
-                    n = 0
-                omaha_rows.append({"hand": hand_text, "n": n})
+            omaha_rows = [{"hand": row["hand"], "n": row["n"] or 0} for row in rows if row["hand"]]
             self.hands_tab.update_omaha_data(omaha_rows, variant)
 
     def _analytics_range_filters(self) -> dict[str, Any]:
