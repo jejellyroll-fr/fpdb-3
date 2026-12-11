@@ -10,10 +10,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from fpdb_3_legacy.DerivedStats import DerivedStats
 from tests.test_maintenance_lock import _method
 
 CAKE = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / "Cake" / "Flop"
 ALL_STREETS = CAKE / "LHE-FR-0.02-0.04-201105.All.streets.with.mucked.txt"
+# A stud hand reaching seventh street, which the affected versions did not store at all.
+STUD = CAKE.parents[1] / "FTP" / "Stud" / "7-Stud-USD-3-6-20106.Steal.from.HJ.Failure-3bet.by.button.txt"
 
 # Counted by hand in the history: one preflop raise, then bet-raise-raise on the
 # flop, bet-raise on the turn and on the river.
@@ -48,6 +51,41 @@ def test_shifted_counts_are_recomputed_from_the_players(shifted_db) -> None:
     assert shifted_db.repair_hand_raises() == 1
 
     assert _raises(shifted_db) == [RIGHT]
+
+
+def _count_from_the_blinds(stats, hand) -> None:
+    """``streetXRaises`` as the affected versions ran it: one street early."""
+    for street in range(5):
+        name = hand.actionStreets[street] if street < len(hand.actionStreets) else None
+        stats.hands[f"street{street}Raises"] = sum(
+            1 for action in hand.actions.get(name, []) if action[1] in ("raises", "bets", "completes")
+        )
+
+
+def _import(importer, *paths: Path) -> None:
+    for path in paths:
+        importer.addBulkImportImportFileOrDir(str(path))
+    importer.runImport()
+
+
+def test_the_repair_gives_what_a_fresh_import_stores(importer, fresh_db, monkeypatch) -> None:
+    # Counted by hand: Hold'em first, then stud (a completion and a raise on third street).
+    expected = [RIGHT, (2, 2, 1, 1, 1)]
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "streetXRaises", _count_from_the_blinds)
+        _import(importer, ALL_STREETS)
+        _import(importer, STUD)
+    assert _raises(fresh_db) == [SHIFTED, (0, 2, 2, 1, 1)]
+
+    assert fresh_db.repair_hand_raises() == 2
+    repaired = _raises(fresh_db)
+
+    fresh_db.recreate_tables()
+    importer.clearFileList()
+    _import(importer, ALL_STREETS)
+    _import(importer, STUD)
+
+    assert repaired == _raises(fresh_db) == expected
 
 
 def test_a_second_run_changes_nothing(shifted_db) -> None:

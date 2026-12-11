@@ -40,3 +40,11 @@ def test_the_seventh_street_of_stud_is_counted(importer, fresh_db, tmp_path) -> 
     # Third street: only the bring-in and calls. Then one bet on each of the
     # fourth, fifth, sixth and seventh streets.
     assert _raise_counts(importer, fresh_db, path) == (0, 1, 1, 1, 1)
+
+
+def test_a_stud_completion_counts_as_a_raise(importer, fresh_db) -> None:
+    path = REGRESSION_FILES / "FTP" / "Stud" / "7-Stud-USD-3-6-20106.Steal.from.HJ.Failure-3bet.by.button.txt"
+
+    # Third street: Hero completes, one raise. Fourth: bet, raise. Then one bet
+    # on each of the fifth, sixth and seventh streets.
+    assert _raise_counts(importer, fresh_db, path) == (2, 2, 1, 1, 1)
