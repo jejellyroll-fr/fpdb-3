@@ -547,7 +547,8 @@ class TourHandViewer(QSplitter):
     def row_activated(self, index) -> None:
         try:
             hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
-            handlist = sorted(self.hands.keys())
+            # The rows as the table shows them: its sort and card filter, like the Hand Viewer (#941).
+            handlist = self.displayed_hand_ids()
             hand_index = handlist.index(hand_id)
 
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
@@ -572,13 +573,26 @@ class TourHandViewer(QSplitter):
             log.exception("Unable to open hand replayer")
             QMessageBox.critical(self, "FPDB Replayer", f"Unable to open hand replayer:\n{exc}")
 
+    def displayed_hand_ids(self) -> list[int]:
+        """The ids of the rows on screen, in the order shown."""
+        column = self.colnum["HandId"]
+        return [int(self.filterModel.index(row, column).data()) for row in range(self.filterModel.rowCount())]
+
     def _select_hand_row(self, hand_id: int) -> None:
         """Follow the replayer: select and show the row of the hand it is playing."""
         for row in range(self.filterModel.rowCount()):
             index = self.filterModel.index(row, self.colnum["HandId"])
             if index.data() == str(hand_id):
+                # Follow vertically only: the columns stay where the user scrolled them.
+                horizontal = self.view.horizontalScrollBar()
+                position = horizontal.value()
                 self.view.selectRow(row)
-                self.view.scrollTo(index)
+                # Qt does not scroll to a hidden column, and HandId can be hidden.
+                for column in range(self.filterModel.columnCount()):
+                    if not self.view.isColumnHidden(column):
+                        self.view.scrollTo(self.filterModel.index(row, column))
+                        break
+                horizontal.setValue(position)
                 return
 
     def importhand(self, handid=1):
