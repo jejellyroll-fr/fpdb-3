@@ -102,3 +102,28 @@ def test_omaha_in_the_selection_keeps_the_hand_report(importer, tmp_path, screen
 
     assert tab.range_matrix is None
     assert "Hold'em games only" in tab.range_legend.text()
+
+
+def test_the_hand_report_grid_adds_up_a_hand_played_at_several_stakes(importer, fresh_db, tmp_path, screen) -> None:
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.01", "0.02"),
+        stake_hands.cash_hand(2, "nl", "0.01", "0.02"),
+        stake_hands.cash_hand(3, "pl", "0.05", "0.10"),
+    )
+    cursor = fresh_db.get_cursor()
+    # The report has one AKs row per stake: make their VPIP differ.
+    cursor.execute("UPDATE HandsPlayers SET street0VPI = 0 WHERE handId IN (SELECT id FROM Hands WHERE siteHandNo = 3)")
+    cursor.execute("DELETE FROM HandsActions")
+    fresh_db.commit()
+
+    tab = screen().hands_tab
+
+    assert tab.range_matrix is None
+    cell = tab.holdem_hand_stats["AKs"]
+    assert cell["n"] == 3
+    # The hero loses $47 in each hand.
+    assert cell["net"] == pytest.approx(-141.0)
+    # Two hands at 100 % and one at 0 %.
+    assert cell["vpip"] == pytest.approx(200 / 3)
