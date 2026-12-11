@@ -214,7 +214,8 @@ def test_a_refresh_that_matches_nothing_clears_every_view(importer, tmp_path, sc
     assert_nothing_on_screen(widget)
 
 
-def test_the_views_fill_again_once_hands_match(importer, tmp_path, screen, popups) -> None:
+@pytest.mark.usefixtures("popups")
+def test_the_views_fill_again_once_hands_match(importer, tmp_path, screen) -> None:
     holdem_hands(importer, tmp_path)
     widget = screen()
     start = widget.filters.start_date.date()
