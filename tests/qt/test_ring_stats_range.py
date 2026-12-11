@@ -1,0 +1,105 @@
+"""The starting-hand grid of Ring Player Stats, from a real refresh (#971)."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.ring_stats import GuiRingPlayerStats
+from tests.helpers import stake_hands
+
+pytestmark = pytest.mark.qt
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def legacy_config(tmp_path):
+    """A copy of the configuration: the screen saves its layout, and the hero is set here."""
+    from fpdb_3_legacy.Configuration import Config
+
+    copy = tmp_path / "HUD_config.xml"
+    shutil.copy(ROOT / "HUD_config.xml", copy)
+    config = Config(file=str(copy))
+    params = config.get_db_parameters()
+    database = str(tmp_path / "ring_range.sqlite3")
+    params.update(
+        {"db-server": "sqlite", "db-backend": 4, "db-name": database, "db-databaseName": database, "db-path": ""},
+    )
+    config.get_db_parameters = lambda: params
+    for name, site in config.supported_sites.items():
+        if name.startswith("PokerStars"):
+            site.enabled = True
+            site.screen_name = "Player1"
+    return config
+
+
+@pytest.fixture
+def screen(qtbot, fresh_db, legacy_config):
+    """Opens Ring Player Stats on the imported hands and refreshes it, default filters."""
+    widgets = []
+
+    def open_and_refresh() -> GuiRingPlayerStats:
+        widget = GuiRingPlayerStats(legacy_config, fresh_db.sql, None)
+        qtbot.addWidget(widget)
+        widgets.append(widget)
+        widget.refreshStats(None)
+        return widget
+
+    yield open_and_refresh
+    for widget in widgets:
+        widget.db.disconnect()
+
+
+def holdem_hands(importer, tmp_path) -> None:
+    """Two cash Hold'em hands at two stakes: NL2 and PL10."""
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.01", "0.02"),
+        stake_hands.cash_hand(2, "pl", "0.05", "0.10"),
+    )
+
+
+def test_the_grid_is_filled_with_the_default_filters(importer, tmp_path, screen) -> None:
+    holdem_hands(importer, tmp_path)
+
+    tab = screen().hands_tab
+
+    assert tab.range_matrix is not None
+    # The hero holds AKs in both hands.
+    assert tab.range_matrix.cell("AKs").hands == 2
+    assert tab.range_matrix.total_hands == 2
+
+
+def test_unchecking_a_stake_narrows_the_grid(importer, tmp_path, screen) -> None:
+    holdem_hands(importer, tmp_path)
+    widget = screen()
+
+    widget.filters.cbLimits["10pl"].setChecked(False)
+    widget.refreshStats(None)
+
+    assert widget.hands_tab.range_matrix.total_hands == 1
+
+
+def test_hands_without_analyzed_actions_keep_the_hand_report(importer, fresh_db, tmp_path, screen) -> None:
+    holdem_hands(importer, tmp_path)
+    fresh_db.get_cursor().execute("DELETE FROM HandsActions")
+    fresh_db.commit()
+
+    tab = screen().hands_tab
+
+    assert tab.range_matrix is None
+    assert tab.holdem_hand_stats
+    assert "no analyzed actions" in tab.range_legend.text()
+
+
+def test_omaha_in_the_selection_keeps_the_hand_report(importer, tmp_path, screen) -> None:
+    stake_hands.import_hands(
+        importer, tmp_path, stake_hands.cash_hand(1, "nl", "0.50", "1.00"), stake_hands.omaha_hand()
+    )
+
+    tab = screen().hands_tab
+
+    assert tab.range_matrix is None
+    assert "Hold'em games only" in tab.range_legend.text()

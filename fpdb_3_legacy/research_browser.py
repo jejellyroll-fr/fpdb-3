@@ -114,7 +114,7 @@ class FilterSpec:
 
 _GROUP_OF: Final = {
     "site": "game", "game": "game", "game_base": "game", "limit": "game", "currency": "game",
-    "tournament": "game", "knockout": "game", "big_blind": "game", "stake_bb": "game",
+    "tournament": "game", "knockout": "game", "big_blind": "game", "stake_bb": "game", "stakes": "game",
     "seats": "game", "max_seats": "game", "session": "game",
     "hand_id": "game", "hand_id_from": "game", "hand_id_to": "game", "tournament_id": "game",
     "date_from": "game", "date_to": "game",
@@ -347,7 +347,7 @@ def describe_preset(preset: Mapping[str, Any]) -> str:
     and "what that means in words": the summary is generated from the same
     filter metadata the controls are built from, never hand-written per preset.
     """
-    return describe_query(preset)
+    return describe_query(preset, FILTER_SPECS)
 
 
 @dataclass(frozen=True)

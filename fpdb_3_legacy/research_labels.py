@@ -31,7 +31,7 @@ what the user reads.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -95,6 +95,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "tournament": N_("Tournament or cash"),
     "knockout": N_("Knockout tournament"),
     "tournament_id": N_("Tournament"),
+    "stakes": N_("Stakes"),
     "big_blind": N_("Big blind (chips)"),
     "stake_bb": N_("Stake (big blinds)"),
     "seats": N_("Seats dealt in"),
@@ -199,6 +200,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "tournament": N_("Yes for tournament hands, No for cash game hands."),
     "knockout": N_("Yes for knockout tournaments, No for every other hand."),
     "tournament_id": N_("One specific tournament."),
+    "stakes": N_("Exact limit type and big blind pairs."),
     "big_blind": N_("The big blind in chips, for mixed stakes."),
     "stake_bb": N_("The size of the game, expressed in big blinds."),
     "seats": N_("How many players were dealt into the hand."),
@@ -341,6 +343,7 @@ EXPERT_ONLY_FILTERS: Final[frozenset[str]] = frozenset(
         "relative_position",
         "players",
         "identity",
+        "stakes",
         "board_texture_all",
         "made_hand_rank",
         "nutness_beats",
@@ -755,6 +758,7 @@ _CLAUSES: Final[dict[str, str]] = {
     "currency": "played in {v}",
     "stake_bb": "{v} stakes",
     "big_blind": "{v} big blind",
+    "stakes": "at stakes {v}",
     "seats": "{v} seats dealt in",
     "max_seats": "{v}-max tables",
     "date_from": "played since {v}",
@@ -839,7 +843,7 @@ _BOOL_CLAUSES: Final[dict[str, tuple[str, str]]] = {
 _CLAUSE_ORDER: Final[tuple[str, ...]] = (
     # -- game ---------------------------------------------------------------
     "site", "game", "limit", "currency", "max_seats", "seats", "stake_bb",
-    "big_blind", "tournament", "knockout", "date_from", "date_to",
+    "stakes", "big_blind", "tournament", "knockout", "date_from", "date_to",
     # -- who ----------------------------------------------------------------
     "player", "players", "identity",
     # -- seat and stack ------------------------------------------------------
@@ -1086,7 +1090,7 @@ def _clause_or_empty(name: str, value: Any, kind: str) -> str:
     return _clause(name, value, kind) or ""
 
 
-def describe_query(preset: Mapping[str, Any]) -> str:
+def describe_query(preset: Mapping[str, Any], specs: Iterable[Any]) -> str:
     """The active question in plain poker language, before anything runs.
 
     One sentence built from the same labels the controls show: the population,
@@ -1094,6 +1098,8 @@ def describe_query(preset: Mapping[str, Any]) -> str:
     breakdown. It is a *description* -- it never decides what the query is --
     but it is generated from the filter metadata rather than hand-written per
     preset, so a query the UI can express is a question the summary can say.
+    ``specs`` are the browser's ``FILTER_SPECS``, passed in so this module does
+    not import the browser that imports it.
     """
     metric = str(preset.get("metric") or "")
     if not metric:
@@ -1101,11 +1107,7 @@ def describe_query(preset: Mapping[str, Any]) -> str:
     filters = preset.get("filters") or {}
     if not isinstance(filters, Mapping):
         return ""
-    # Deferred import: the browser imports this module, so the dependency runs
-    # the other way only inside the call, never at import time.
-    from .research_browser import FILTER_SPECS
-
-    clauses = _ordered_clauses(filters, {spec.name: spec for spec in FILTER_SPECS})
+    clauses = _ordered_clauses(filters, {spec.name: spec for spec in specs})
     head = _population_phrase(filters)
     context = ", ".join(clauses)
     sentence = f"{head}: {context}." if context else f"{head}."

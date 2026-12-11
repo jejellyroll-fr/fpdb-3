@@ -258,6 +258,7 @@ class _Filter:
     ``null_check`` (a foreign key: True means "set", False "null"),
     ``hero`` (a nullable situation boolean where False keeps unknown rows),
     ``identity_set`` (an OR of site/name pairs),
+    ``stake_set`` (an OR of limit type/big blind pairs),
     ``flagset``/``flagset_all``/``flagset_none`` (a bitmask column matched
     against named flags -- any, all or none of them) and ``pattern``
     (JSON text containing a quoted word, e.g. a situation label).
@@ -298,6 +299,9 @@ FILTERS: Final[dict[str, _Filter]] = {
     "game_base": _Filter("G.base", ("G",), "set"),
     "limit": _Filter("G.limitType", ("G",), "set"),
     "currency": _Filter("G.currency", ("G",), "set"),
+    # A stake is a (limit type, big blind) pair: separate ``limit`` and
+    # ``big_blind`` filters would turn "NL2 and PL10" into NL10 and PL2 too (#971).
+    "stakes": _Filter("G.limitType", ("G",), "stake_set"),
     "tournament": _Filter("H.tourneyId", ("H",), "null_check"),
     "tournament_id": _Filter("H.tourneyId", ("H",), "set"),
     # Knockout tournaments (#447). "Not a knockout" keeps the hands whose type does not say.
@@ -563,6 +567,27 @@ def _identity_fragment(value: Any, placeholder: str) -> tuple[list[str], list[An
     return ["(" + " OR ".join(fragments) + ")"], params
 
 
+def _stake_pairs(value: Any) -> list[tuple[str, int]]:
+    """``(limit type, big blind)`` pairs from ``"nl:2"`` strings or 2-sequences."""
+    pairs: list[tuple[str, int]] = []
+    for entry in _as_list(value):
+        parts = entry.split(":") if isinstance(entry, str) else entry
+        if not isinstance(parts, (list, tuple)) or len(parts) != 2:
+            raise ValueError(f"A stake must be a 'nl:2' or a (limit type, big blind) pair, got {entry!r}")
+        pairs.append((str(parts[0]), int(parts[1])))
+    return pairs
+
+
+def _stake_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
+    """Compile selected stakes as parameterized limit type/big blind pairs."""
+    pairs = _stake_pairs(value)
+    if not pairs:
+        return ["1=0"], []
+    fragments = [f"(G.limitType = {placeholder} AND G.bigBlind = {placeholder})" for _pair in pairs]
+    params = [part for pair in pairs for part in pair]
+    return ["(" + " OR ".join(fragments) + ")"], params
+
+
 def _compile_filter(
     name: str,
     value: Any,
@@ -616,6 +641,8 @@ def _compile_condition_filter(
         return _flag_fragment(column, spec.kind, value, spec)
     if spec.kind == "identity_set":
         return _identity_fragment(value, placeholder)
+    if spec.kind == "stake_set":
+        return _stake_fragment(value, placeholder)
     if spec.kind == "label":
         return _label_fragment(column, value, placeholder)
     raise ValueError(f"Unknown filter kind for {name!r}: {spec.kind!r}")

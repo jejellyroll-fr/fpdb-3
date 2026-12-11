@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:23+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -8036,6 +8036,10 @@ msgstr ""
 "parmi les ouvertures subies."
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Exact limit type and big blind pairs."
+msgstr "Couples exacts type de limite et grosse blinde."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Facing an all-in"
 msgstr "Face à un tapis"
 
@@ -8334,6 +8338,10 @@ msgstr "Ratio tapis/pot avant l'action."
 #: fpdb_3_legacy/research_labels.py
 msgid "Stake (big blinds)"
 msgstr "Limite (grosses blindes)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr "Mises"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Starting hand"
@@ -8862,6 +8870,19 @@ msgstr "Carte de chaleur par position"
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"
 msgstr "Limiter aux mains de types:"
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: no analyzed actions match these hands."
+msgstr ""
+"Rapport de mains affiché : aucune action analysée ne correspond à ces mains."
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid ""
+"Showing the hand report: the filtered range needs a selection of Hold'em "
+"games only."
+msgstr ""
+"Rapport de mains affiché : la range filtrée exige de ne sélectionner que des "
+"jeux Hold'em."
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Starting Hands"

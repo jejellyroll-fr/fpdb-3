@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7331,6 +7331,10 @@ msgid "Knockout tournament"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Big blind (chips)"
 msgstr ""
 
@@ -7660,6 +7664,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "One specific tournament."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Exact limit type and big blind pairs."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -8328,6 +8336,16 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Starting Hands"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid ""
+"Showing the hand report: the filtered range needs a selection of Hold'em "
+"games only."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

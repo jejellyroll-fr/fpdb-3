@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import Card, Database, Filters, gui_empty_state
 from fpdb_3_legacy.analytics_query import Query
-from fpdb_3_legacy.holdem_ranges import build_range, cell_hand_ids
+from fpdb_3_legacy.holdem_ranges import NotHoldem, build_range, cell_hand_ids
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.ring_stats.base import ModernStatsWidget
@@ -40,6 +40,7 @@ from fpdb_3_legacy.ring_stats.views.dashboard_view import DashboardTab
 from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
 from fpdb_3_legacy.ring_stats.views.starting_hands_view import StartingHandsTab
 from fpdb_3_legacy.ring_stats.views.table_view import StatsTableView
+from fpdb_3_legacy.stake_keys import parse_stake_keys
 
 log = get_logger("ring_stats_main")
 
@@ -298,12 +299,16 @@ class GuiRingPlayerStats(QSplitter):
         selected = (
             ("site", self.filters.getSites()),
             ("game", self.filters.getGames()),
-            ("limit", self.filters.getLimits()),
             ("currency", self.filters.getCurrencies()),
         )
         for name, values in selected:
             if values:
                 filters[name] = values
+        # Always sent: no stake checked selects no hands, as in the statistics
+        # tables, and the checkbox keys are not limit types (#971).
+        filters["stakes"] = parse_stake_keys(self.filters.getLimits())
+        # This is the cash report: tournament hands at the same stake stay out.
+        filters["tournament"] = False
         seats = self.filters.getSeats()
         if seats:
             filters["seats"] = {"min": seats.get("from"), "max": seats.get("to")}
@@ -326,15 +331,28 @@ class GuiRingPlayerStats(QSplitter):
         """Build and display the analytics range for the active ring filters.
 
         The legacy hand table remains the fallback if a database lacks the
-        analytics tables or a partially upgraded installation rejects one of
-        the translated filters.  That keeps the production tab usable while
-        making the range entry point part of the normal Hold'em refresh path.
+        analytics tables, a partially upgraded installation rejects one of the
+        translated filters, the population is not all Hold'em or it has no
+        analytics rows.  That keeps the production tab usable while making the
+        range entry point part of the normal Hold'em refresh path.
         """
         try:
             query = Query(metric="opportunities", filters=self._analytics_range_filters())
-            matrix = build_range(self.db, query, require_holdem=False)
+            matrix = build_range(self.db, query, require_holdem=True)
+        except NotHoldem as exc:
+            log.info("Keeping the hand report grid: %s", exc)
+            self.hands_tab.show_range_note(
+                _("Showing the hand report: the filtered range needs a selection of Hold'em games only."),
+            )
+            return
         except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("Unable to refresh the filtered Hold'em range", exc_info=True)
+            return
+        if not matrix.total_opportunities and self.hands_tab.holdem_hand_stats:
+            log.info("Keeping the hand report grid: no analytics rows match the filters")
+            self.hands_tab.show_range_note(
+                _("Showing the hand report: no analyzed actions match these hands."),
+            )
             return
         self.hands_tab.update_range_data(matrix)
 
