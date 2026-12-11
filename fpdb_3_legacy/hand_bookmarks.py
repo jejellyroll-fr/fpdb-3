@@ -71,7 +71,11 @@ def normalize_tag_name(name: str) -> tuple[str, str]:
         raise BookmarkError("A tag name cannot be empty")
     if len(display) > MAX_TAG_NAME:
         raise BookmarkError(f"A tag name is at most {MAX_TAG_NAME} characters")
-    return display, unicodedata.normalize("NFKC", display).casefold()
+    key = unicodedata.normalize("NFKC", display).casefold()
+    if len(key) > MAX_TAG_NAME:
+        # Folding can lengthen a name ("ß" becomes "ss"); the key column is no wider than the name's.
+        raise BookmarkError(f"A tag name is at most {MAX_TAG_NAME} characters once case-folded")
+    return display, key
 
 
 def _valid_hand_id(hand_id: Any) -> int:
@@ -130,7 +134,7 @@ class HandBookmarkRepository:
                 raise BookmarkError(f"No stored hand has id {hand_id}")
             self._run(
                 "bookmark_insert",
-                (hand_id, int(identity[1]), str(identity[2]), "", REVIEW_UNREVIEWED, source),
+                (hand_id, int(identity[1]), int(identity[2]), "", REVIEW_UNREVIEWED, source),
             )
 
         try:

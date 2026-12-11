@@ -220,7 +220,7 @@ def test_tags_are_unique_by_normalized_name_and_renaming_keeps_assignments(db: D
     assert repo.get(second).tags == ("Hero call",)  # type: ignore[union-attr]
     with pytest.raises(BookmarkError):
         repo.rename_tag("missing", "other")
-    for bad in ("", "   ", "x" * 65):
+    for bad in ("", "   ", "x" * 65, "ß" * 33):
         with pytest.raises(BookmarkError):
             repo.create_tag(bad)
 
@@ -359,3 +359,17 @@ def test_marking_over_an_orphan_is_refused_until_it_is_discarded(db: Database) -
     assert repo.find_orphans() == []
     assert repo.mark(hand_id).site_hand_no != "a-hand-from-before"
     assert _count(db, "HandBookmarks") == 2
+
+
+def test_the_room_hand_number_has_the_type_of_hands_on_every_backend() -> None:
+    """PostgreSQL refuses to compare a bigint with a varchar, so the identity column must match Hands."""
+    for backend in ("mysql", "postgresql", "sqlite"):
+        ddl = bookmark_schema_queries(backend)["createHandBookmarksTable"]
+        line = next(part for part in ddl.splitlines() if "siteHandNo" in part)
+        assert "VARCHAR" not in line
+    assert "siteHandNo BIGINT" in bookmark_schema_queries("postgresql")["createHandBookmarksTable"]
+    assert "siteHandNo BIGINT" in bookmark_schema_queries("mysql")["createHandBookmarksTable"]
+
+
+def test_the_tag_key_compares_bytes_on_mysql() -> None:
+    assert "COLLATE utf8mb4_bin" in bookmark_schema_queries("mysql")["createHandTagsTable"]
