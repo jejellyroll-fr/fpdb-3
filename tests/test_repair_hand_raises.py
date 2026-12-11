@@ -4,6 +4,7 @@ Importing the same file again skips the hands as duplicates, so the maintenance
 action recomputes them from the players' own counters.
 """
 
+import sqlite3
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -107,6 +108,16 @@ def test_a_failure_leaves_every_hand_as_it_was(importer, shifted_db) -> None:
         shifted_db.repair_hand_raises()
 
     assert _raises(shifted_db) == before
+
+
+def test_a_failed_commit_rolls_the_repair_back(shifted_db, monkeypatch) -> None:
+    monkeypatch.setattr(shifted_db, "commit", MagicMock(side_effect=sqlite3.OperationalError("database is locked")))
+
+    with pytest.raises(sqlite3.OperationalError):
+        shifted_db.repair_hand_raises()
+
+    assert not shifted_db.connection.in_transaction
+    assert _raises(shifted_db) == [SHIFTED]
 
 
 def _run_menu_action(db, *, confirmed: bool):

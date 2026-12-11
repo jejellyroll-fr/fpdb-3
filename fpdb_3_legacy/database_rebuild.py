@@ -732,10 +732,12 @@ class DatabaseRebuildMixin:
             cursor = self.get_cursor()
             cursor.execute(REPAIR_HAND_RAISES)
             repaired = int(cursor.rowcount)
+            self.commit()
         except Exception:
+            # A failed commit leaves the transaction open: a later commit
+            # would write the repair that was reported as failed.
             self.rollback()
             raise
-        self.commit()
         return repaired
 
     def resetClean(self) -> None:
