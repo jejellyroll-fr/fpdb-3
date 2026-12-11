@@ -183,6 +183,7 @@ class GuiRingPlayerStats(QSplitter):
         self.controller.hand_model_ready.connect(self.update_hands_tab_data)
         self.controller.position_data_ready.connect(self.position_tab.update_position_data)
         self.controller.no_data_found.connect(self.handle_no_data_found)
+        self.controller.hands_skipped.connect(self.clear_hand_results)
 
     def shutdown_workers(self) -> None:
         """Stop DB workers from both the controller and the tab widget.
@@ -215,6 +216,11 @@ class GuiRingPlayerStats(QSplitter):
         self.dashboard_tab.update_data({}, [])
         self.table_tab.clear()
         self.position_tab.update_position_data({})
+        self.hands_tab.clear()
+
+    def clear_hand_results(self) -> None:
+        """Empty the views fed by the hand report."""
+        self.table_tab.clear_hand_table()
         self.hands_tab.clear()
 
     def refreshStats(self, checkState=None) -> None:
