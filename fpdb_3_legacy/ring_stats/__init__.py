@@ -201,12 +201,21 @@ class GuiRingPlayerStats(QSplitter):
 
     def handle_no_data_found(self, reason: str = "") -> None:
         """Explique pourquoi l'onglet est vide (filtre incomplet, base vide, ...)."""
+        # Before the popup: what is behind it must not be the previous selection's.
+        self.clear_results()
         try:
             no_data_reason = gui_empty_state.NoDataReason(reason)
         except ValueError:
             no_data_reason = gui_empty_state.NoDataReason.NO_ROWS
         gui_empty_state.show_no_data(self, no_data_reason, context="Ring player stats", db=self.db)
         self.db.rollback()
+
+    def clear_results(self) -> None:
+        """Empty every view."""
+        self.dashboard_tab.update_data({}, [])
+        self.table_tab.clear()
+        self.position_tab.update_position_data({})
+        self.hands_tab.clear()
 
     def refreshStats(self, checkState=None) -> None:
         """Déclenché lors d'un rafraîchissement des filtres."""
