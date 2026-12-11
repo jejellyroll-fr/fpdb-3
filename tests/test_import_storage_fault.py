@@ -261,6 +261,33 @@ def test_the_database_files_are_kept_when_the_import_halts(tmp_path) -> None:
     assert (kept[0] / "fpdb.db").read_bytes() == db_path.read_bytes()
 
 
+def test_a_database_already_damaged_halts_before_the_first_file(tmp_path) -> None:
+    db_path = tmp_path / "fpdb.db"
+    _corrupt_database(str(db_path))
+    importer, failed_dir = _bulk_importer(tmp_path, ["a.txt"], db_path=db_path)
+    importer.database.getHandCount = MagicMock(side_effect=_sqlite_error(sqlite3.SQLITE_CORRUPT))
+    importer._import_despatch = MagicMock()
+
+    result = importer.importFiles(None)
+
+    importer._import_despatch.assert_not_called()
+    assert isinstance(importer.storage_fault, FpdbStorageFaultError)
+    assert result[4] == 1
+    assert not failed_dir.exists()
+    assert (tmp_path / "a.txt").exists()
+    assert len(list(tmp_path.glob("fpdb.db.fault-*"))) == 1
+    importer.caller.addText.assert_called_once()
+
+
+def test_an_ordinary_error_while_counting_hands_is_still_raised(tmp_path) -> None:
+    importer, _failed_dir = _bulk_importer(tmp_path, ["a.txt"])
+    importer.database.getHandCount = MagicMock(side_effect=KeyError("not storage"))
+
+    with pytest.raises(KeyError):
+        importer.importFiles(None)
+    assert importer.storage_fault is None
+
+
 def test_starting_again_lifts_the_halt() -> None:
     importer = Importer.__new__(Importer)
     importer.storage_fault = FpdbStorageFaultError("damaged")
