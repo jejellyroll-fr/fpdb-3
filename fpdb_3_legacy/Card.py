@@ -576,8 +576,9 @@ def calcStartCards(hand: Any, player: Any) -> int:
 
 
 # The following depends on the exact implementation of twoStartCards.
-_firstcard = "((hp.startcards - 1) / 13)"
-_secondcard = f"((hp.startcards - 1) - 13 * {_firstcard})"
+# The remainder is subtracted before dividing because MySQL's "/" keeps decimals.
+_secondcard = "((hp.startcards - 1) % 13)"
+_firstcard = f"(((hp.startcards - 1) - {_secondcard}) / 13)"
 _gap = "(%s - %s = %d)"
 
 DATABASE_FILTERS = {

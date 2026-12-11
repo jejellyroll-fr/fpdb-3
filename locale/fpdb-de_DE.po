@@ -9791,6 +9791,10 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid ""
 "Showing the hand report: the filtered range needs a selection of Hold'em "
 "games only."
