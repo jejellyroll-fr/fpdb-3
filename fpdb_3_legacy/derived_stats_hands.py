@@ -390,7 +390,11 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
                 self.handsplayers[showdown_player]["sawShowdown"] = True
 
     def streetXRaises(self, hand: Any) -> None:
-        """Count raises on each street."""
+        """Count the bets and raises of each betting round.
+
+        Round 0 is preflop (third street at stud), as in HandsPlayers:
+        ``actionStreets[0]`` holds the blinds and antes and is not a round.
+        """
         try:
             action_streets_len = len(hand.actionStreets) if hasattr(hand.actionStreets, "__len__") else 0
         except TypeError:
@@ -398,9 +402,9 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
 
         for i in range(5):
             street_name = None
-            if i < action_streets_len:
+            if i + 1 < action_streets_len:
                 with contextlib.suppress(TypeError, IndexError):
-                    street_name = hand.actionStreets[i]
+                    street_name = hand.actionStreets[i + 1]
 
             if not street_name:
                 self.hands[f"street{i}Raises"] = 0

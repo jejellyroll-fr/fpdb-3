@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 10:23+0100\n"
+"POT-Creation-Date: 2026-12-11 14:22+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -4268,6 +4268,14 @@ msgid "Cal"
 msgstr "Tot"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"Nu se poate deschide Intretinerea Bazei de Date pentru ca au fost deschise "
+"alte ferestre. Reporniti fpdb pentru a folosi aceasta optiune."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr ""
 
@@ -4285,6 +4293,10 @@ msgstr "Configurația necesită atenție"
 #, fuzzy
 msgid "Confirm recreating HUD cache"
 msgstr "Confirmați recrearea cache-ului HUD"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the raise counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4333,6 +4345,10 @@ msgid "Enable or disable sites for HUD display"
 msgstr "Activează sau dezactivează site-urile pentru afișarea HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Every hand already holds the right raise counts."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
@@ -4359,6 +4375,10 @@ msgstr "Alege o data"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Rugam confirmati ca doriti sa recreati cache-ul pentru HUD."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Raise Counts"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -4409,6 +4429,19 @@ msgstr ""
 #, fuzzy
 msgid "You have unsaved configuration changes."
 msgstr "Aveți modificări de configurație nesalvate."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} hand(s) repaired."
+msgstr "{count} limită(e) atinsă(e)"
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -5214,6 +5247,10 @@ msgstr "Recladire Indexuri BD"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Rebuild HUD Cache"
 msgstr "Recladire cache HUD"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -9804,6 +9841,10 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid ""
 "Showing the hand report: the filtered range needs a selection of Hold'em "
 "games only."
@@ -11440,13 +11481,6 @@ msgstr ""
 
 #~ msgid "Can't find table %s"
 #~ msgstr "Nu pot gasi masa %s"
-
-#~ msgid ""
-#~ "Cannot open Database Maintenance window because other windows have been "
-#~ "opened. Re-start fpdb to use this option."
-#~ msgstr ""
-#~ "Nu se poate deschide Intretinerea Bazei de Date pentru ca au fost "
-#~ "deschise alte ferestre. Reporniti fpdb pentru a folosi aceasta optiune."
 
 #, fuzzy
 #~ msgid "Capture failed to start — see the log above."

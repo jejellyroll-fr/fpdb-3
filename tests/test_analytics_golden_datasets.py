@@ -335,25 +335,20 @@ def test_declared_player_counts_match(corpus: golden.GoldenCorpus) -> None:
                 assert reached == hand.hand_expect[key], f"{scenario.id}: {key}"
 
 
-def test_hand_raise_counts_are_indexed_from_the_blinds_street(corpus: golden.GoldenCorpus) -> None:
-    """Hands.street{N}Raises and HandsPlayers.street{N}Raises are offset by one.
+def test_hand_raise_counts_share_the_street_index_of_the_player_counts(corpus: golden.GoldenCorpus) -> None:
+    """Hands.street{N}Raises and HandsPlayers.street{N}Raises describe the same round.
 
-    Hands carries the preflop raise count in ``street1Raises`` because its
-    street 0 is the BLINDSANTES pseudo-street (``actionStreets[0]``), which is
-    why a preflop-only hand reports ``street0Raises == 0, street1Raises == 1``.
-    The per-player columns are preflop-first. Anything joining the two has to
-    know this, so the corpus states it.
+    Both are preflop-first. Hands counts bets and raises together, the per-player
+    columns split them.
     """
     for hand_id, rows in corpus.players.items():
         hand = corpus.hands[hand_id]
-        assert hand["street0Raises"] == 0, hand_id
-        for street in range(4):
-            # Hands counts bets and raises together, the per-player columns split them.
+        for street in range(5):
             per_player = sum(
                 (row[f"street{street}Raises"] or 0) + (row[f"street{street}Bets"] or 0)
                 for row in rows.values()
             )
-            assert hand[f"street{street + 1}Raises"] == per_player, (hand_id, street)
+            assert hand[f"street{street}Raises"] == per_player, (hand_id, street)
 
 
 # ---------------------------------------------------------------------------
