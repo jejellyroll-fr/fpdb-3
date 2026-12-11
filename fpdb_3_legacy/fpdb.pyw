@@ -1186,6 +1186,45 @@ class fpdb(QMainWindow):
                 " other windows have been opened. Re-start fpdb to use this option.",
             )
 
+    def dia_repair_hand_raises(self, widget, data=None) -> None:
+        """Recompute the per-street raise counts that older imports shifted (#968)."""
+        if not self.obtain_global_lock("dia_repair_hand_raises"):
+            self.warning_box(
+                _(
+                    "Cannot open Database Maintenance window because other windows have been opened."
+                    " Re-start fpdb to use this option.",
+                ),
+            )
+            return
+        try:
+            title = _("Repair Raise Counts")
+            wrong = self.db.count_wrong_hand_raises()
+            if not wrong:
+                self.info_box(title, _("Every hand already holds the right raise counts."))
+                return
+            confirm = QMessageBox(
+                QMessageBox.Warning,
+                title,
+                _("Confirm repairing the raise counts"),
+                QMessageBox.Yes | QMessageBox.No,
+                self,
+            )
+            confirm.setInformativeText(
+                _(
+                    "{count} hand(s) hold wrong bet and raise counts per street. They are recomputed"
+                    " from the actions of each player already stored: no hand history files are needed."
+                    " It can take a while on a large database.",
+                ).format(count=wrong),
+            )
+            if confirm.exec() != QMessageBox.Yes:
+                log.info("User cancelled repairing the raise counts")
+                return
+            repaired = self.db.repair_hand_raises()
+            log.info("Repaired the raise counts of %s hand(s)", repaired)
+            self.info_box(title, _("{count} hand(s) repaired.").format(count=repaired))
+        finally:
+            self.release_global_lock()
+
     def dia_logs(self, widget, data=None) -> None:
         """Opens the log viewer window."""
         # remove members from self.threads if close messages received

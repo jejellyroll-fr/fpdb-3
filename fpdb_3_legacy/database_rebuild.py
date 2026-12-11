@@ -44,6 +44,51 @@ DELETE_ALL_HERO_HANDS_ONLY_AUTONOTES = (
     " INNER JOIN Gametypes g ON (g.id = h.gametypeId) WHERE g.siteId IN (24, 115, 116, 117, 118, 119))"
 )
 
+# Hands.streetNRaises is the bets and raises of betting round N, so the sum of
+# the players' own two counters. Imports from v3.0.0-beta2 until the fix of
+# #968 stored it one column up. A hand with no player rows is left alone:
+# there is nothing to recompute it from.
+COUNT_WRONG_HAND_RAISES = """
+SELECT COUNT(*) FROM Hands
+WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+  AND (street0Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street0Raises, 0) + COALESCE(hp.street0Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street1Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street1Raises, 0) + COALESCE(hp.street1Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street2Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street2Raises, 0) + COALESCE(hp.street2Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street3Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street3Raises, 0) + COALESCE(hp.street3Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street4Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street4Raises, 0) + COALESCE(hp.street4Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+  )
+"""
+REPAIR_HAND_RAISES = """
+UPDATE Hands SET
+  street0Raises = (SELECT COALESCE(SUM(COALESCE(hp.street0Raises, 0) + COALESCE(hp.street0Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id),
+  street1Raises = (SELECT COALESCE(SUM(COALESCE(hp.street1Raises, 0) + COALESCE(hp.street1Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id),
+  street2Raises = (SELECT COALESCE(SUM(COALESCE(hp.street2Raises, 0) + COALESCE(hp.street2Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id),
+  street3Raises = (SELECT COALESCE(SUM(COALESCE(hp.street3Raises, 0) + COALESCE(hp.street3Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id),
+  street4Raises = (SELECT COALESCE(SUM(COALESCE(hp.street4Raises, 0) + COALESCE(hp.street4Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+  AND (street0Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street0Raises, 0) + COALESCE(hp.street0Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street1Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street1Raises, 0) + COALESCE(hp.street1Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street2Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street2Raises, 0) + COALESCE(hp.street2Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street3Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street3Raises, 0) + COALESCE(hp.street3Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+    OR street4Raises <> (SELECT COALESCE(SUM(COALESCE(hp.street4Raises, 0) + COALESCE(hp.street4Bets, 0)), 0)
+     FROM HandsPlayers hp WHERE hp.handId = Hands.id)
+  )
+"""
+
 
 class DatabaseRebuildMixin:
     """Rebuild the caches from the hands they summarise."""
@@ -666,6 +711,32 @@ class DatabaseRebuildMixin:
         session_rebuild.delete_orphan_periods(self)
         if commit:
             self.commit()
+
+    def count_wrong_hand_raises(self) -> int:
+        """How many hands hold a raise count that their players' counters contradict (#968)."""
+        cursor = self.get_cursor()
+        cursor.execute(COUNT_WRONG_HAND_RAISES)
+        count = int(cursor.fetchone()[0])
+        self.commit()  # end the read transaction, so it holds nothing while the user decides
+        return count
+
+    def repair_hand_raises(self) -> int:
+        """Recompute Hands.street0Raises..street4Raises from HandsPlayers (#968).
+
+        Only the hands that differ are written, so a second run changes nothing.
+        One statement in one transaction: a failure leaves every hand as it was.
+        The statistics caches are built from HandsPlayers and need no rebuild.
+        Returns the number of hands repaired.
+        """
+        try:
+            cursor = self.get_cursor()
+            cursor.execute(REPAIR_HAND_RAISES)
+            repaired = int(cursor.rowcount)
+        except Exception:
+            self.rollback()
+            raise
+        self.commit()
+        return repaired
 
     def resetClean(self) -> None:
         self.ttold = set()
