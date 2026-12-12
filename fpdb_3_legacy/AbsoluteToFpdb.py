@@ -152,7 +152,9 @@ class Absolute(HandHistoryConverter):
             # (?P<CURRENCY>\$| €|)(?P<BB>[0-9]*[.0-9]+)
             self.re_PostSB = re.compile(rf"^{player_re} - Posts small blind (?:\$| €|)(?P<SB>[,.0-9]+)", re.MULTILINE)
             self.re_PostBB = re.compile(rf"^{player_re} - Posts big blind (?:\$| €|)(?P<BB>[.,0-9]+)", re.MULTILINE)
-            self.re_PostIncoming = re.compile(rf"^{player_re} - Posts (?:\$| €|)(?P<BB>[.,0-9]+)$", re.MULTILINE)
+            self.re_PostIncoming = re.compile(
+                rf"^{player_re} - Posts (?:\$| €|)(?P<BB>[.,0-9]+)$", re.MULTILINE
+            )
             self.re_PostBoth = re.compile(
                 rf"^{player_re} - Posts (dead )?(?:\$| €|)(?P<BB>[,.0-9]+) (dead )?(?:\$| €|)(?P<SB>[,.0-9]+)",
                 re.MULTILINE,
@@ -169,7 +171,9 @@ class Absolute(HandHistoryConverter):
                 re.MULTILINE,
             )
             self.re_Antes = re.compile(rf"^{player_re} - Ante (?:\$| €|)(?P<ANTE>[,.0-9]+)", re.MULTILINE)
-            self.re_BringIn = re.compile(rf"^{player_re} - Bring-In (?:\$| €|)(?P<BRINGIN>[,.0-9]+?)\.?$", re.MULTILINE)
+            self.re_BringIn = re.compile(  # pylint: disable=invalid-name,attribute-defined-outside-init
+                rf"^{player_re} - Bring-In (?:\$| €|)(?P<BRINGIN>[,.0-9]+?)\.?$", re.MULTILINE
+            )
             self.re_HeroCards = re.compile(rf"^(Dealt to )?{player_re} (- Pocket )?\[(?P<CARDS>.*)\]", re.MULTILINE)
 
     def readSupportedGames(self):
@@ -233,7 +237,7 @@ class Absolute(HandHistoryConverter):
         }
         currencies = {"€": "EUR", "$": "USD", "": "T$"}
         if mg.get("GAME") in ("HORSE", "8 Game Mix +"):  # a mix: the game being dealt is on the next line
-            self.HORSEHand = mg["GAME"] == "HORSE"
+            self.HORSEHand = mg["GAME"] == "HORSE"  # pylint: disable=invalid-name
             m = self.re_HorseGameInfo.search(handText)
             if not m:
                 return None  # it's a HORSE game and we don't understand the game type
