@@ -146,6 +146,30 @@ def test_a_horse_tournament_is_named_horse_and_its_stud_games_have_down_cards(le
     }
 
 
+def test_hose_hands_from_the_forums_parse_and_replay(legacy_config) -> None:
+    stud = parse(legacy_config, STARS, "cash/Stars/Stud/7-StudHL-USD-0.04-0.08-200801.HOSE.two.hands.txt")
+    omaha = parse(legacy_config, STARS, "cash/Stars/Flop/Omaha8-FL-USD-200802.HOSE.txt")
+    assert [hand.gametype["category"] for hand in stud] == ["studhilo", "studhilo"]
+    assert [hand.gametype["category"] for hand in omaha] == ["omahahilo"]
+    for hand in stud:
+        replayer, frames = frames_of(hand)
+        assert replayer._down_card_slots() == {0, 1, 6}
+        assert frames
+    replayer, frames = frames_of(omaha[0])
+    assert replayer._down_card_slots() == frozenset()
+    # Two of the four HOSE games are not enough to name the rotation.
+    games = [(hand.gametype["category"], hand.gametype["limitType"]) for hand in stud + omaha]
+    assert mixed_game_label(games) == "Mixed games"
+
+
+def test_a_full_tilt_10_game_badugi_hand_replays(legacy_config) -> None:
+    hand = parse(legacy_config, FULLTILT, "tour/FTP/Draw/Badugi-FL-USD-150-Guarantee-201306.10Game.txt")[0]
+    replayer, frames = frames_of(hand)
+    assert hand.gametype["category"] == "badugi"
+    assert replayer._down_card_slots() == frozenset()
+    assert frames
+
+
 @pytest.mark.qt
 def test_down_cards_are_drawn_lower_and_tinted(qapp) -> None:
     from PySide6.QtCore import QRectF

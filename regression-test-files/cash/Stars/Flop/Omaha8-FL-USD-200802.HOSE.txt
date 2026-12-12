@@ -1,0 +1,45 @@
+PokerStars Game #14975238678: HOSE (Omaha Hi/Lo Limit, $5/$10) - 2008/02/01 - 04:24:27 (ET)
+Table 'Aurelia' 8-max Seat #6 is the button
+Seat 1: P01 ($169.75 in chips)
+Seat 4: P04 ($2116.25 in chips)
+Seat 6: P06 ($680 in chips)
+P01: posts small blind $2
+P04: posts big blind $5
+*** HOLE CARDS ***
+Dealt to P06 [Jh As 4h 9d]
+P06: raises $5 to $10
+P01: folds
+P04: calls $5
+*** FLOP *** [2c 9h Js]
+P04: checks
+P06: bets $5
+P04: raises $5 to $10
+P06: calls $5
+*** TURN *** [2c 9h Js] [5d]
+P04: bets $10
+P06: raises $10 to $20
+P04: raises $10 to $30
+P06: raises $10 to $40
+Betting is capped
+P04: calls $10
+*** RIVER *** [2c 9h Js 5d] [7d]
+P04: checks
+P06: bets $10
+P04: raises $10 to $20
+P06: raises $10 to $30
+P04: raises $10 to $40
+Betting is capped
+P06: calls $10
+*** SHOW DOWN ***
+P04: shows [4d 6s Ad 8s] (HI: a straight, Five to Nine; LO: 7,5,4,2,A)
+P06: shows [Jh As 4h 9d] (HI: two pair, Jacks and Nines; LO: 7,5,4,2,A)
+P04 collected $100.50 from pot
+P04 collected $50.25 from pot
+P06 collected $50.25 from pot
+*** SUMMARY ***
+Total pot $202 | Rake $1
+Board [2c 9h Js 5d 7d]
+Seat 1: P01 (small blind) folded before Flop
+Seat 4: P04 (big blind) showed [4d 6s Ad 8s] and won ($150.75) with HI: a straight, Five to Nine; LO: 7,5,4,2,A
+Seat 6: P06 (button) showed [Jh As 4h 9d] and won ($50.25) with HI: two pair, Jacks and Nines; LO: 7,5,4,2,A
+
