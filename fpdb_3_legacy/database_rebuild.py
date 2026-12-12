@@ -90,6 +90,58 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 """
 
 
+# A big blind nobody played against (in short deck, the button blind), and a
+# player sitting out, have no VPIP and no aggression opportunity. Imports from
+# v3.0.0-beta2 until the fix of #968 stored both as true. A walk is a hand with
+# no voluntary money in it whose blind never acted. It is recognised by what is
+# stored, not by the actions: no board was dealt (or a blind went all-in, the
+# room recording it as an all-in or the small blind's whole stack being what it
+# posted, and the board ran out), and the blind lost nothing, since a big blind
+# who folded to a straddle, or checked after a second blind posted out of turn,
+# did act. The all-in-or-fold games are left out: a fold from a blind is the one
+# decision of the hand.
+#
+# The two statements share the same predicate and are written out in full, with
+# no string building, so that no value can reach them; a test checks that they
+# do not drift apart.
+COUNT_WRONG_WALK_CHANCES = """SELECT COUNT(*)
+FROM HandsPlayers
+WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
+  AND (sitout = TRUE
+    OR ((position = 'B'
+         OR (position = '0'
+             AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                            WHERE g.category LIKE '6%')))
+      AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
+                       AND (COALESCE(h.boardcard1, 0) = 0
+                         OR h.id IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                                       OR (position = 'S' AND startCash > 0 AND committed >= startCash))))
+      AND (winnings > 0 OR totalProfit >= 0
+        OR handId IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                        OR (position = 'S' AND startCash > 0 AND committed >= startCash)))))
+"""
+REPAIR_WALK_CHANCES = """UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE
+WHERE id IN (SELECT id FROM (SELECT id
+FROM HandsPlayers
+WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
+  AND (sitout = TRUE
+    OR ((position = 'B'
+         OR (position = '0'
+             AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                            WHERE g.category LIKE '6%')))
+      AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
+                       AND (COALESCE(h.boardcard1, 0) = 0
+                         OR h.id IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                                       OR (position = 'S' AND startCash > 0 AND committed >= startCash))))
+      AND (winnings > 0 OR totalProfit >= 0
+        OR handId IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                        OR (position = 'S' AND startCash > 0 AND committed >= startCash)))))
+) AS walk)
+"""  # the derived table keeps MySQL from refusing to read the table it updates
+
+
 class DatabaseRebuildMixin:
     """Rebuild the caches from the hands they summarise."""
 
@@ -732,6 +784,36 @@ class DatabaseRebuildMixin:
             cursor = self.get_cursor()
             cursor.execute(REPAIR_HAND_RAISES)
             repaired = int(cursor.rowcount)
+            self.commit()
+        except Exception:
+            # A failed commit leaves the transaction open: a later commit
+            # would write the repair that was reported as failed.
+            self.rollback()
+            raise
+        return repaired
+
+    def count_wrong_walk_chances(self) -> int:
+        """How many player rows hold a VPIP or aggression opportunity they never had (#968)."""
+        cursor = self.get_cursor()
+        cursor.execute(COUNT_WRONG_WALK_CHANCES)
+        count = int(cursor.fetchone()[0])
+        self.commit()  # end the read transaction, so it holds nothing while the user decides
+        return count
+
+    def repair_walk_chances(self) -> int:
+        """Clear the opportunities of the big blind of a walk and of a player sitting out (#968).
+
+        Only the rows that hold one are written, so a second run changes nothing.
+        The statistics caches sum these columns, so they are rebuilt in the same
+        transaction: a failure at any point leaves rows and caches as they were.
+        Returns the number of player rows repaired.
+        """
+        try:
+            cursor = self.get_cursor()
+            cursor.execute(REPAIR_WALK_CHANCES)
+            repaired = int(cursor.rowcount)
+            if repaired:
+                self.rebuild_hand_caches(commit=False)
             self.commit()
         except Exception:
             # A failed commit leaves the transaction open: a later commit

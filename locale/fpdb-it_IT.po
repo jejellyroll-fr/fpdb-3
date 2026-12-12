@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 11:22+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -4311,6 +4311,10 @@ msgid "Confirm repairing the raise counts"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the walk opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Could not save the backup setting:"
 msgstr ""
@@ -4376,6 +4380,10 @@ msgid "Manage HUD Sites"
 msgstr "Gestisci i siti dell'HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No player holds a VPIP or aggression opportunity they never had."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "Importazione delle statistiche PT4"
@@ -4390,6 +4398,10 @@ msgstr "Confermare se si desidera ri-costruire la cache dell'HUD"
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Walk Opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4453,6 +4465,21 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
+msgstr "{count} limite/i raggiunto/i"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, or a player sitting out. They "
+"are corrected from the data already stored, then the statistics caches are "
+"rebuilt: no hand history files are needed. It can take a while on a large "
+"database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} player row(s) repaired."
 msgstr "{count} limite/i raggiunto/i"
 
 #: fpdb_3_legacy/gui_empty_state.py
@@ -5262,6 +5289,11 @@ msgstr "Ricostruisci HUD Cache"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Remove the VPIP and aggression opportunities of a big blind who took a walk"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
