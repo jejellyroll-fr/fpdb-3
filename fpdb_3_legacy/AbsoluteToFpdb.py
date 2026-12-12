@@ -104,7 +104,7 @@ class Absolute(HandHistoryConverter):
         r"""
               ^Stage\s+\#C?(?P<HID>[0-9]+):?\s+
               (?:Tourney\ ID\ (?P<TRNY_ID>\d+)\s+)?
-              (?P<GAME>Holdem|HOLDEM|Seven\ Card\ Hi\/Lo|HORSE|Omaha|Omaha\ Hi\/Lo|OMAHA)\s+
+              (?P<GAME>Holdem|HOLDEM|Seven\ Card\ Hi\/Lo|HORSE|8\ Game\ Mix\ \+|Omaha|Omaha\ Hi\/Lo|OMAHA)\s+
               (?P<TRNY_TYPE>\(1\son\s1\)|\(1\sON\s1\)|Single\ Tournament|SINGLE\ TOURNAMENT|Multi\ Normal\ Tournament|MULTI\ NORMAL\ TOURNAMENT|)\s*
               (?P<LIMIT>No\ Limit|NO\ LIMIT|Pot\ Limit|POT\ LIMIT|Normal|NORMAL|)\s?
               (?P<CURRENCY>\$|€|)
@@ -121,7 +121,11 @@ class Absolute(HandHistoryConverter):
         re.MULTILINE | re.VERBOSE | re.DOTALL,
     )
 
-    re_HorseGameInfo = re.compile(r"^Game Type: (?P<LIMIT>Limit) (?P<GAME>Holdem)", re.MULTILINE)
+    # Mixed games name the mix in the Stage line and the game being dealt here:
+    # "Game Type: Limit 7 Card Stud H/L", "Game Type: Normal Razz".
+    re_HorseGameInfo = re.compile(
+        r"^Game Type: (?P<LIMIT>Limit|Normal) (?P<GAME>Holdem|Razz|7 Card Stud H/L|7 Card Stud)\s*$", re.MULTILINE
+    )
 
     re_HandInfo = re_GameInfo
 
@@ -167,7 +171,9 @@ class Absolute(HandHistoryConverter):
                 re.MULTILINE,
             )
             self.re_Antes = re.compile(rf"^{player_re} - Ante (?:\$| €|)(?P<ANTE>[,.0-9]+)", re.MULTILINE)
-            self.re_BringIn = re.compile(rf"^{player_re} - Bring-In (?:\$| €|)(?P<BRINGIN>[.0-9]+)\.", re.MULTILINE)
+            self.re_BringIn = re.compile(  # pylint: disable=invalid-name,attribute-defined-outside-init
+                rf"^{player_re} - Bring-In (?:\$| €|)(?P<BRINGIN>[,.0-9]+?)\.?$", re.MULTILINE
+            )
             self.re_HeroCards = re.compile(rf"^(Dealt to )?{player_re} (- Pocket )?\[(?P<CARDS>.*)\]", re.MULTILINE)
 
     def readSupportedGames(self):
@@ -177,6 +183,7 @@ class Absolute(HandHistoryConverter):
             ["ring", "hold", "fl"],
             ["ring", "stud", "fl"],
             ["tour", "hold", "nl"],
+            ["tour", "stud", "fl"],
         ]
 
     def determineGameType(self, handText):
@@ -226,10 +233,11 @@ class Absolute(HandHistoryConverter):
             "Razz": ("stud", "razz"),
             "Seven Card Hi/Lo": ("stud", "studhilo"),
             "7 Card Stud": ("stud", "studhi"),
+            "7 Card Stud H/L": ("stud", "studhilo"),
         }
         currencies = {"€": "EUR", "$": "USD", "": "T$"}
-        if "GAME" in mg and mg["GAME"] == "HORSE":  # if we're a HORSE game, the game type is on the next line
-            self.HORSEHand = True
+        if mg.get("GAME") in ("HORSE", "8 Game Mix +"):  # a mix: the game being dealt is on the next line
+            self.HORSEHand = mg["GAME"] == "HORSE"  # pylint: disable=invalid-name
             m = self.re_HorseGameInfo.search(handText)
             if not m:
                 return None  # it's a HORSE game and we don't understand the game type
@@ -261,6 +269,11 @@ class Absolute(HandHistoryConverter):
             # the conventional half-stake lower unit.
             info["bb"] = mg["SB"]
             info["sb"] = str(Decimal(mg["SB"]) * Decimal("0.5"))
+        elif info["base"] == "stud" and info["type"] == "tour" and info["limitType"] == "fl":
+            # A stud tournament level reads "small bet/big bet" (800/1,600): the
+            # small bet is the bb of a fixed-limit game, the sb half of it.
+            info["bb"] = mg["SB"]
+            info["sb"] = str(Decimal(mg["SB"]) / 2)
 
         if info["limitType"] == "fl" and info["bb"] is not None:
             if info["type"] == "ring":
@@ -293,9 +306,7 @@ class Absolute(HandHistoryConverter):
 
         hand.startTime = datetime.datetime.strptime(m.group("DATETIME"), "%Y-%m-%d %H:%M:%S")
         # Absolute headers carry the source TZ (e.g. "(ET)"); default to ET when absent.
-        hand.startTime = HandHistoryConverter.changeTimezone(
-            hand.startTime, m.group("TZ") or "ET", "UTC"
-        )
+        hand.startTime = HandHistoryConverter.changeTimezone(hand.startTime, m.group("TZ") or "ET", "UTC")
 
         if hand.gametype["type"] == "tour":
             hand.buyin = 0
@@ -432,28 +443,36 @@ class Absolute(HandHistoryConverter):
                     newcards = [validCard(card) for card in found.group("CARDS").split(" ") if card != "H"]
                     hand.addHoleCards(street, hand.hero, closed=newcards, shown=False, mucked=False, dealt=True)
 
+        # A stud "Pocket" line lists every card the player has so far, so a later
+        # street only adds the cards beyond the ones already stored. Hidden cards
+        # ("H") are left out of the count.
+        known: dict[str, int] = {}
         for street, text in hand.streets.items():
             if not text or street in ("PREFLOP", "DEAL"):
                 continue  # already done these
-            m = self.re_HeroCards.finditer(hand.streets[street])
-            for found in m:
+            for found in self.re_HeroCards.finditer(text):
                 player = found.group("PNAME")
                 if found.group("CARDS") is None:
-                    newcards = []
-                else:
-                    newcards = [validCard(card) for card in found.group("CARDS").split(" ") if card != "H"]
-                    oldcards: list[str] = []
+                    continue
+                cards = [validCard(card) for card in found.group("CARDS").split(" ") if card != "H"]
 
-                if street == "THIRD" and len(newcards) == 3:  # hero in stud game
+                if street == "THIRD" and len(cards) == 3:  # hero in stud game
                     hand.hero = player
                     hand.dealt.add(player)  # need this for stud??
                     hand.addHoleCards(
-                        street, player, closed=newcards[0:2], open=[newcards[2]], shown=False, mucked=False, dealt=False
+                        street, player, closed=cards[0:2], open=[cards[2]], shown=False, mucked=False, dealt=False
                     )
                 else:
                     hand.addHoleCards(
-                        street, player, open=newcards, closed=oldcards, shown=False, mucked=False, dealt=False
+                        street,
+                        player,
+                        open=cards[known.get(player, 0) :],
+                        closed=[],
+                        shown=False,
+                        mucked=False,
+                        dealt=False,
                     )
+                known[player] = len(cards)
 
     def readStudPlayerCards(self, hand, street):
         log.warning(_("%s cannot read all stud/razz hands yet.") % hand.sitename)
