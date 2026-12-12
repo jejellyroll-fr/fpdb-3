@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:22+0100\n"
+"POT-Creation-Date: 2026-12-11 18:17+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -1654,6 +1654,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Add to favorites"
+msgstr "Szűrő hozzáadása"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Advanced review filters"
 msgstr "Speciális elemzési szűrők"
 
@@ -1782,6 +1787,11 @@ msgstr "C-bettel szemben"
 #, fuzzy
 msgid "Faced open"
 msgstr "Nyitással szemben"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1941,6 +1951,11 @@ msgid "Refreshing hands…"
 msgstr "Leosztások frissítése"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Remove from favorites"
+msgstr "Szűrő eltávolítása"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -1996,6 +2011,13 @@ msgstr ""
 "A szűrők által igényelt elemzési adatok állapotát nem sikerült ellenőrizni. "
 "Nem történt lekérdezés; ellenőrizze az adatbázist, és építse újra az "
 "elemzési adatokat, mielőtt újrapróbálja."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -9836,7 +9858,9 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

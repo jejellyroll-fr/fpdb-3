@@ -62,6 +62,7 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
@@ -163,7 +164,15 @@ class StartingHandPickerDialog(QDialog):
         return set(self._selected)
 
 
+#: Prefix of the Flags cell of a favorite hand.
+FAVORITE_FLAG = "★"
+
+
 class GuiHandViewer(QSplitter):
+    # The favorite hands of the page on screen (#973); read once per page and
+    # replaced, never changed in place, so this default is safe to share.
+    _bookmarked: frozenset[int] = frozenset()
+
     def __init__(self, config, querylist, mainwin) -> None:
         QSplitter.__init__(self, mainwin)
         self.config = config
@@ -1096,6 +1105,7 @@ class GuiHandViewer(QSplitter):
         cache.trim(cache_limit(self.page_size), keep=page_ids)
         self.model.removeRows(0, self.model.rowCount())
         self._cell_colors = self._result_colors()
+        self._load_bookmarks(page_ids)
         for handid, hand in hands:
             try:
                 self.addHandRow(handid, hand)
@@ -1319,7 +1329,7 @@ class GuiHandViewer(QSplitter):
 
         values = {
             "Date": self._format_datetime(hand),
-            "Flags": self._hand_flags(hand),
+            "Flags": self._flags_with_bookmark(handid, self._hand_flags(hand)),
             "Stakes": hand.getStakesAsString(),
             "Players": str(nbplayers),
             "Pos": self._format_position(pos),
@@ -1475,6 +1485,56 @@ class GuiHandViewer(QSplitter):
         except (AttributeError, TypeError, ValueError):
             return str(st)
 
+    def _load_bookmarks(self, hand_ids: list[Any]) -> None:
+        """Read which of ``hand_ids`` are favorites, in one query for the page."""
+        db = getattr(self, "db", None)
+        if db is None:
+            self._bookmarked = frozenset()
+            return
+        try:
+            self._bookmarked = frozenset(HandBookmarkRepository(db).marked_among([int(i) for i in hand_ids]))
+        except Exception:  # noqa: BLE001 - a bookmark problem must not stop the hands being shown.
+            log.exception("Could not read the favorite hands")
+            db.rollback()
+            self._bookmarked = frozenset()
+
+    def _flags_with_bookmark(self, hand_id: Any, flags: str) -> str:
+        """The Flags cell: the favorite star first, then the hand's own flags."""
+        if int(hand_id) in self._bookmarked:
+            return f"{FAVORITE_FLAG} {flags}".rstrip()
+        return flags
+
+    def toggle_favorite(self, hand_id: int) -> bool | None:
+        """Add or remove ``hand_id`` from the favorites and refresh its row.
+
+        Returns whether it is now a favorite, or None when the change failed.
+        """
+        try:
+            marked = HandBookmarkRepository(self.db).toggle(int(hand_id))
+        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
+            log.exception("Could not change the favorite state of hand %s", hand_id)
+            self.db.rollback()
+            QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
+            return None
+        if marked:
+            self._bookmarked = self._bookmarked | {int(hand_id)}
+        else:
+            self._bookmarked = self._bookmarked - {int(hand_id)}
+        self._refresh_flags_cell(int(hand_id))
+        return marked
+
+    def _refresh_flags_cell(self, hand_id: int) -> None:
+        id_col, flags_col = self.colnum["HandId"], self.colnum["Flags"]
+        for row in range(self.model.rowCount()):
+            id_item = self.model.item(row, id_col)
+            if id_item is None or int(id_item.text()) != hand_id:
+                continue
+            flags_item = self.model.item(row, flags_col)
+            if flags_item is not None:
+                base = flags_item.text().removeprefix(FAVORITE_FLAG).strip()
+                flags_item.setText(self._flags_with_bookmark(hand_id, base))
+            return
+
     def _hand_flags(self, hand) -> str:
         flags: list[str] = []
         try:
@@ -1553,6 +1613,11 @@ class GuiHandViewer(QSplitter):
             copyAction = m.addAction(_("Copy hand history"))
             if copyAction is not None:
                 copyAction.triggered.connect(partial(self.copyHandToClipboard, hand=hand))
+            favorite_action = m.addAction(
+                _("Remove from favorites") if hand_id in self._bookmarked else _("Add to favorites")
+            )
+            if favorite_action is not None:
+                favorite_action.triggered.connect(partial(self.toggle_favorite, hand_id))
             m.addSeparator()
             add_share_actions(m, hand, self)
             m.addSeparator()

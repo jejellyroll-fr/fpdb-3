@@ -632,6 +632,9 @@ class DatabaseMigrationsMixin:
             "createPlayerAutoNotesTable",
             "createAofDecisionsTable",
             "createAofDecisionAnalysesTable",
+            "createHandBookmarksTable",
+            "createHandTagsTable",
+            "createHandBookmarkTagsTable",
             "createHandsSituationsTable",
             "createHandStatesTable",
             "createTourneyPayoutsTable",
@@ -655,6 +658,9 @@ class DatabaseMigrationsMixin:
             "addAofDecisionsRangeIndex",
             "addAofAnalysesDecisionIndex",
             "addAofAnalysesStatusIndex",
+            "addHandBookmarksSiteIndex",
+            "addHandBookmarksStatusIndex",
+            "addHandBookmarkTagsTagIndex",
             "addActionBubbleFactorsTourneyIndex",
             # The analytics fact-table indexes (#304). Best-effort like the
             # rest: a database that already has them rolls back and moves on.
