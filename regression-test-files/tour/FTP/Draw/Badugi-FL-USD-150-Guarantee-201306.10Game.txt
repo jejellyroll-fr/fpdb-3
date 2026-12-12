@@ -1,0 +1,44 @@
+Full Tilt Poker Game #32794241828: $150 Guarantee (254998714), Table 1 - FL Badugi - 100/200 - 08:20:43 ET - 2013/06/09
+Seat 1: P01 (536)
+Seat 2: P02 (1,395)
+Seat 3: P03 (3,235)
+Seat 4: P04 (4,519)
+Seat 5: P05 (1,462)
+Seat 6: P06 (1,059)
+P01 posts the small blind of 50
+P02 posts the big blind of 100
+The button is in seat #6
+*** HOLE CARDS ***
+Dealt to P04 [9s 3c Qs 7s]
+P03 calls 100
+P04 folds
+P05 folds
+P06 calls 100
+P01 raises to 200
+P02 raises to 300
+P03 folds
+P06 folds
+P01 raises to 400
+P02 calls 100
+*** FIRST DRAW *** (Total Pot: 1,000, 2 Players)
+P01 discards 2 cards
+P02 discards 1 card
+P01 bets 100
+P02 raises to 200
+P01 calls 36, and is all in
+Uncalled bet of 64 returned to P02
+*** SECOND DRAW *** (Total Pot: 1,272, 2 Players, 1 All-In)
+P01 discards 1 card
+P02 stands pat
+*** THIRD DRAW *** (Total Pot: 1,272, 2 Players, 1 All-In)
+P01 stands pat
+P02 stands pat
+*** SHOW DOWN ***
+P02 shows [Kc Kd Ks Kh] a 1-Card: K
+P01 shows [4d 3h 2s Ac] a Badugi: 4, 3, 2, A
+P01 wins the pot (1,272) with a Badugi: 4, 3, 2, A
+*** SUMMARY ***
+Total pot 1,272 | Rake 0
+Seat 1: P01 (small blind) showed [4d 3h 2s Ac] and won (1,272) with a Badugi: 4, 3, 2, A
+Seat 2: P02 (big blind) showed [Kc Kd Ks Kh] and lost with a 1-Card: K
+

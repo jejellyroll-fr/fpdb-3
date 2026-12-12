@@ -1,0 +1,89 @@
+PokerStars Game #14556795556: HOSE (7 Card Stud Hi/Lo Limit, $2/$4) - 2008/01/14 - 15:47:52 (ET)
+Table 'Bilkis III' 8-max
+Seat 7: P07 ($131.50 in chips)
+Seat 8: P08 ($61.75 in chips)
+P07: posts the ante $0.25
+P08: posts the ante $0.25
+*** 3rd STREET ***
+Dealt to P07 [9h]
+Dealt to P08 [8c Ad Ac]
+P07: brings in for $1
+P08: raises $1 to $2
+P07: calls $1
+*** 4th STREET ***
+Dealt to P07 [9h] [5d]
+Dealt to P08 [8c Ad Ac] [9s]
+P08: bets $2
+P07: calls $2
+*** 5th STREET ***
+Dealt to P07 [9h 5d] [7c]
+Dealt to P08 [8c Ad Ac 9s] [Th]
+P08: bets $4
+P07: raises $4 to $8
+P08: calls $4
+*** 6th STREET ***
+Dealt to P07 [9h 5d 7c] [5s]
+Dealt to P08 [8c Ad Ac 9s Th] [2h]
+P07: bets $4
+P08: calls $4
+*** RIVER ***
+Dealt to P08 [8c Ad Ac 9s Th 2h] [Kd]
+P07: bets $4
+P08: calls $4
+*** SHOW DOWN ***
+P07: shows [6d 8d 9h 5d 7c 5s Jc] (HI: a straight, Five to Nine)
+P08: mucks hand
+P07 collected $39.50 from pot
+No low hand qualified
+*** SUMMARY ***
+Total pot $40.50 | Rake $1
+Seat 7: P07 showed [6d 8d 9h 5d 7c 5s Jc] and won ($39.50) with HI: a straight, Five to Nine
+Seat 8: P08 mucked [8c Ad Ac 9s Th 2h Kd]
+
+
+PokerStars Game #14556814648: HOSE (7 Card Stud Hi/Lo Limit, $2/$4) - 2008/01/14 - 15:48:40 (ET)
+Table 'Bilkis III' 8-max
+Seat 7: P07 ($150.75 in chips)
+Seat 8: P08 ($41.50 in chips)
+P07: posts the ante $0.25
+P08: posts the ante $0.25
+*** 3rd STREET ***
+Dealt to P07 [7d]
+Dealt to P08 [Ah As 5d]
+P08: bets $2
+P07: calls $2
+*** 4th STREET ***
+Dealt to P07 [7d] [4c]
+Dealt to P08 [Ah As 5d] [Jh]
+P08: bets $2
+P07: calls $2
+*** 5th STREET ***
+Dealt to P07 [7d 4c] [Ac]
+Dealt to P08 [Ah As 5d Jh] [3c]
+P07: bets $4
+P08: raises $4 to $8
+P07: calls $4
+*** 6th STREET ***
+Dealt to P07 [7d 4c Ac] [2h]
+Dealt to P08 [Ah As 5d Jh 3c] [2d]
+P07: bets $4
+P08: raises $4 to $8
+P07: raises $4 to $12
+P08: raises $4 to $16
+Betting is capped
+P07: calls $4
+*** RIVER ***
+Dealt to P08 [Ah As 5d Jh 3c 2d] [8c]
+P07: bets $4
+P08: calls $4
+*** SHOW DOWN ***
+P07: shows [4s 3s 7d 4c Ac 2h Kc] (HI: a pair of Fours; LO: 7,4,3,2,A)
+P08: shows [Ah As 5d Jh 3c 2d 8c] (HI: a pair of Aces; LO: 8,5,3,2,A)
+P08 collected $31.75 from pot
+P07 collected $31.75 from pot
+P07 is sitting out
+*** SUMMARY ***
+Total pot $64.50 | Rake $1
+Seat 7: P07 showed [4s 3s 7d 4c Ac 2h Kc] and won ($31.75) with HI: a pair of Fours; LO: 7,4,3,2,A
+Seat 8: P08 showed [Ah As 5d Jh 3c 2d 8c] and won ($31.75) with HI: a pair of Aces; LO: 8,5,3,2,A
+

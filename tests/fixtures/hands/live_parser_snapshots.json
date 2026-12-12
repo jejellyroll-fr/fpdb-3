@@ -2103,6 +2103,10 @@
     "hand_count": 1,
     "sha256": "aeca98dcc14843fb64d5f007367458aff0620536f87e9ebfa61ead8f171a8c3b"
   },
+  "regression/Stars/Flop/Omaha8-FL-USD-200802.HOSE.txt": {
+    "hand_count": 1,
+    "sha256": "91139b9fb7a396defdd954dcd8d6f49fb910a55e5c67faf34ab6cec53101685b"
+  },
   "regression/Stars/Flop/PL-Courchevel-6max-USD-0.50-1.00-201604.weird.board.txt": {
     "hand_count": 1,
     "sha256": "3f982a6b56d0f794280d3d21a8d5c5242594337ed8f44b88ddeb0e7b695c9c75"
@@ -2182,6 +2186,10 @@
   "regression/Stars/Stud/7-Stud-USD-0.04-0.08-200911.txt": {
     "hand_count": 11,
     "sha256": "f2fe6e04d0ad666ab287a4986113303f9afef8d4ad583f12acf5182bbcde8af3"
+  },
+  "regression/Stars/Stud/7-StudHL-USD-0.04-0.08-200801.HOSE.two.hands.txt": {
+    "hand_count": 2,
+    "sha256": "f59f990fa32a12ede05b13802afe4440f1c50aa9fc3ac64cfac017d8da809dc9"
   },
   "regression/Stars/Stud/7-StudHL-USD-0.04-0.08-200911.Cardtest.txt": {
     "hand_count": 1,
