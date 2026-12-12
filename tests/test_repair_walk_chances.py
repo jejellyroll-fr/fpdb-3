@@ -18,6 +18,8 @@ WALK = FLOP / "LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt"
 # Hands with a player sitting out, a big blind who acts, and no walk.
 WALK_HAND = 2467687491
 STRADDLE = FLOP.parents[1] / "GGPoker" / "Flop" / "PLO5-6max-USD-5-10-202104.straddle.txt"
+# A walk where the big blind is given the blind back: nothing is won, nothing is lost.
+UNCALLED = FLOP.parents[1] / "Bovada" / "Flop" / "NLHE-USD-0.10-0.25-201209.RING - $0.10-$0.25 - .post.both.txt"
 SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
 
 SELECT = (
@@ -57,7 +59,7 @@ def affected_db(importer, fresh_db, monkeypatch):
     """A database holding the hands as the affected versions stored them."""
     with monkeypatch.context() as affected:
         affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
-        _import(importer, WALK, SITTING_OUT)
+        _import(importer, WALK, SITTING_OUT, UNCALLED)
     return fresh_db
 
 
@@ -74,7 +76,7 @@ def test_the_repair_gives_what_a_fresh_import_stores(importer, affected_db) -> N
 
     affected_db.recreate_tables()
     importer.clearFileList()
-    _import(importer, WALK, SITTING_OUT)
+    _import(importer, WALK, SITTING_OUT, UNCALLED)
 
     assert repaired == _chances(affected_db)
 
@@ -86,6 +88,15 @@ def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
     walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
     assert len(walk) == 10
     assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+
+
+def test_a_big_blind_given_the_blind_back_is_repaired(affected_db) -> None:
+    # Hand 2629952285: everyone folds to the big blind, who wins nothing since the
+    # uncalled blind comes back. Not winning does not mean having acted.
+    affected_db.repair_walk_chances()
+
+    big_blind = [row for row in _chances(affected_db) if row[0] == 2629952285 and row[2:] == (0, 0)]
+    assert len(big_blind) == 1
 
 
 def test_a_big_blind_who_acted_keeps_the_opportunities(importer, fresh_db, monkeypatch) -> None:

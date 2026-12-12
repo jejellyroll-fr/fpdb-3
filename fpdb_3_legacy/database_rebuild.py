@@ -92,25 +92,30 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 
 # A big blind nobody played against, and a player sitting out, have no VPIP
 # and no aggression opportunity. Imports from v3.0.0-beta2 until the fix of
-# #968 stored both as true. A walk is a hand with no voluntary money in it, no
-# board and the big blind taking the pot: the big blind never acted. Each of
-# the three conditions is there for a hand that looks like one without being
-# one -- a second blind or a straddle (the big blind folds or checks), a pot
-# played after the flop. The all-in-or-fold games are left out: a fold from a
-# blind is the one decision of the hand.
+# #968 stored both as true. A walk is a hand with no voluntary money in it whose
+# big blind never acted. It is recognised by what is stored, not by the actions:
+# no board was dealt (or a blind went all-in and the board ran out), and the big
+# blind lost nothing, since a big blind who folded to a straddle, or checked
+# after a second blind posted out of turn, did act. The all-in-or-fold games are
+# left out: a fold from a blind is the one decision of the hand.
 WALK_CHANCES_FROM = """
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND (sitout = TRUE
-    OR (position = 'B' AND winnings > 0
+    OR (position = 'B'
       AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
-                     WHERE h.playersVpi = 0 AND COALESCE(h.boardcard1, 0) = 0
-                       AND g.category NOT LIKE 'aof%')))
+                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
+                       AND (COALESCE(h.boardcard1, 0) = 0
+                         OR EXISTS (SELECT 1 FROM HandsPlayers forced
+                                    WHERE forced.handId = h.id AND forced.street0AllIn = TRUE)))
+      AND (winnings > 0 OR totalProfit >= 0
+        OR handId IN (SELECT forced.handId FROM HandsPlayers forced WHERE forced.street0AllIn = TRUE))))
 """
 COUNT_WRONG_WALK_CHANCES = "SELECT COUNT(*) " + WALK_CHANCES_FROM
 REPAIR_WALK_CHANCES = (
     "UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE"
-    " WHERE id IN (SELECT id " + WALK_CHANCES_FROM + ")"
+    # The derived table keeps MySQL from refusing to read the table it updates.
+    " WHERE id IN (SELECT id FROM (SELECT id " + WALK_CHANCES_FROM + ") AS walk)"
 )
 
 
