@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:22+0100\n"
+"POT-Creation-Date: 2026-12-12 10:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3701,6 +3701,33 @@ msgstr ""
 msgid "{count} hand(s) repaired."
 msgstr ""
 
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Walk Opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "No player holds a VPIP or aggression opportunity they never had."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the walk opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, or a player sitting out. They "
+"are corrected from the data already stored, then the statistics caches are "
+"rebuilt: no hand history files are needed. It can take a while on a large "
+"database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid "{count} player row(s) repaired."
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 msgid "Live capture"
 msgstr ""
@@ -4408,6 +4435,11 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Remove the VPIP and aggression opportunities of a big blind who took a walk"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8375,16 +8407,18 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+msgid ""
 "Showing the hand report: the filtered range needs a selection of Hold'em "
 "games only."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Showing the hand report: no analyzed actions match these hands."
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:22+0100\n"
+"POT-Creation-Date: 2026-12-12 10:16+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -4322,6 +4322,10 @@ msgid "Confirm repairing the raise counts"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the walk opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Could not save the backup setting:"
 msgstr "Arquivo não encontrado %s"
@@ -4383,6 +4387,10 @@ msgid "Manage HUD Sites"
 msgstr "Gerenciar salas do HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No player holds a VPIP or aggression opportunity they never had."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "Importação de estatísticas do PT4"
@@ -4397,6 +4405,10 @@ msgstr "Por favor confirme que você quer recriar o cache do HUD."
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Walk Opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4461,6 +4473,21 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
+msgstr "{count} limite(s) atingido(s)"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, or a player sitting out. They "
+"are corrected from the data already stored, then the statistics caches are "
+"rebuilt: no hand history files are needed. It can take a while on a large "
+"database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} player row(s) repaired."
 msgstr "{count} limite(s) atingido(s)"
 
 #: fpdb_3_legacy/gui_empty_state.py
@@ -5272,6 +5299,11 @@ msgstr "Reconstruir cache do HUD"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Recompute the bets and raises per street stored with each hand"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Remove the VPIP and aggression opportunities of a big blind who took a walk"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -9831,7 +9863,9 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py

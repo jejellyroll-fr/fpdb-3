@@ -1,0 +1,181 @@
+"""The repair of the VPIP and aggression opportunities given to a walk (#968).
+
+Importing the same file again skips the hands as duplicates, so the maintenance
+action clears them from what is already stored.
+"""
+
+import sqlite3
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+from fpdb_3_legacy.DerivedStats import DerivedStats
+from tests.test_maintenance_lock import _method
+
+FLOP = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / "Stars" / "Flop"
+WALK = FLOP / "LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt"
+# Hands with a player sitting out, a big blind who acts, and no walk.
+WALK_HAND = 2467687491
+SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
+
+SELECT = (
+    "SELECT h.siteHandNo, p.name, hp.street0VPIChance, hp.street0AggrChance "
+    "FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId JOIN Players p ON p.id = hp.playerId "
+    "ORDER BY h.siteHandNo, p.name"
+)
+
+
+def _chances(db) -> list[tuple]:
+    cursor = db.get_cursor()
+    cursor.execute(SELECT)
+    return [tuple(row) for row in cursor.fetchall()]
+
+
+def _import(importer, *paths: Path) -> None:
+    for path in paths:
+        importer.addBulkImportImportFileOrDir(str(path))
+    importer.runImport()
+
+
+def _as_the_affected_versions_stored_it(stats, hand) -> None:
+    """``vpip``, then the opportunities of whoever never acted put back to true."""
+    original(stats, hand)
+    acted = {action[0] for action in hand.actions[hand.actionStreets[1]]}
+    for name, row in stats.handsplayers.items():
+        if name not in acted and (row.get("sitout") or row["position"] == "B"):
+            row["street0VPIChance"] = True
+            row["street0AggrChance"] = True
+
+
+original = DerivedStats.vpip
+
+
+@pytest.fixture
+def affected_db(importer, fresh_db, monkeypatch):
+    """A database holding the hands as the affected versions stored them."""
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
+        _import(importer, WALK, SITTING_OUT)
+    return fresh_db
+
+
+def test_the_hands_are_stored_with_the_opportunities_before_the_repair(affected_db) -> None:
+    hero = [row for row in _chances(affected_db) if row[1] == "Hero" and row[0] == "1"]
+
+    assert affected_db.count_wrong_walk_chances() > 0
+    assert hero == [] or hero[0][2:] == (1, 1)
+
+
+def test_the_repair_gives_what_a_fresh_import_stores(importer, affected_db) -> None:
+    assert affected_db.repair_walk_chances() > 0
+    repaired = _chances(affected_db)
+
+    affected_db.recreate_tables()
+    importer.clearFileList()
+    _import(importer, WALK, SITTING_OUT)
+
+    assert repaired == _chances(affected_db)
+
+
+def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
+    affected_db.repair_walk_chances()
+
+    # The ten players of the hand: only the big blind never had a decision.
+    walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
+    assert len(walk) == 10
+    assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+
+
+def test_a_second_run_changes_nothing(affected_db) -> None:
+    affected_db.repair_walk_chances()
+    changes = affected_db.connection.total_changes
+
+    assert affected_db.count_wrong_walk_chances() == 0
+    assert affected_db.repair_walk_chances() == 0
+
+    assert affected_db.connection.total_changes == changes
+
+
+def test_the_repair_is_committed(affected_db) -> None:
+    affected_db.repair_walk_chances()
+    repaired = _chances(affected_db)
+
+    affected_db.rollback()
+
+    assert _chances(affected_db) == repaired
+    assert affected_db.count_wrong_walk_chances() == 0
+
+
+def test_the_caches_follow_the_repair(affected_db) -> None:
+    cursor = affected_db.get_cursor()
+    cursor.execute("SELECT COALESCE(SUM(street0VPIChance), 0) FROM HudCache")
+    before = cursor.fetchone()[0]
+
+    affected_db.repair_walk_chances()
+
+    cursor.execute("SELECT COALESCE(SUM(street0VPIChance), 0) FROM HudCache")
+    after = cursor.fetchone()[0]
+    cursor.execute("SELECT COALESCE(SUM(street0VPIChance), 0) FROM HandsPlayers")
+    assert after == cursor.fetchone()[0]
+    assert after < before
+
+
+def test_a_failure_leaves_rows_and_caches_as_they_were(affected_db, monkeypatch) -> None:
+    before = _chances(affected_db)
+    monkeypatch.setattr(affected_db, "rebuild_hand_caches", MagicMock(side_effect=sqlite3.OperationalError("boom")))
+
+    with pytest.raises(sqlite3.OperationalError):
+        affected_db.repair_walk_chances()
+
+    assert not affected_db.connection.in_transaction
+    assert _chances(affected_db) == before
+
+
+def test_a_failed_commit_rolls_the_repair_back(affected_db, monkeypatch) -> None:
+    before = _chances(affected_db)
+    monkeypatch.setattr(affected_db, "commit", MagicMock(side_effect=sqlite3.OperationalError("database is locked")))
+
+    with pytest.raises(sqlite3.OperationalError):
+        affected_db.repair_walk_chances()
+
+    assert not affected_db.connection.in_transaction
+    assert _chances(affected_db) == before
+
+
+def _run_menu_action(db, *, confirmed: bool):
+    """Run the Database menu handler against ``db``, with every Qt name mocked."""
+    message_box = MagicMock()
+    message_box.return_value.exec.return_value = message_box.Yes if confirmed else message_box.No
+    handler = _method("dia_repair_walk_chances", {"QMessageBox": message_box, "_": str, "log": MagicMock()})
+    window = MagicMock()
+    window.db = db
+    handler(window, None)
+    window.release_global_lock.assert_called_once_with()
+    return window, message_box
+
+
+def test_the_menu_action_repairs_once_confirmed(affected_db) -> None:
+    window, _ = _run_menu_action(affected_db, confirmed=True)
+
+    assert affected_db.count_wrong_walk_chances() == 0
+    assert window.info_box.call_args.args[0] == "Repair Walk Opportunities"
+
+
+def test_the_menu_action_writes_nothing_when_declined(affected_db) -> None:
+    before = _chances(affected_db)
+
+    _run_menu_action(affected_db, confirmed=False)
+
+    assert _chances(affected_db) == before
+
+
+def test_the_menu_action_asks_nothing_when_there_is_nothing_to_repair(affected_db) -> None:
+    affected_db.repair_walk_chances()
+
+    window, message_box = _run_menu_action(affected_db, confirmed=True)
+
+    message_box.assert_not_called()
+    window.info_box.assert_called_once_with(
+        "Repair Walk Opportunities", "No player holds a VPIP or aggression opportunity they never had."
+    )

@@ -208,6 +208,11 @@ def menu_layout() -> tuple[Menu, ...]:
                     tip=N_("Recompute the bets and raises per street stored with each hand"),
                 ),
                 MenuItem(
+                    N_("Repair Walk Opportunities"),
+                    "dia_repair_walk_chances",
+                    tip=N_("Remove the VPIP and aggression opportunities of a big blind who took a walk"),
+                ),
+                MenuItem(
                     N_("Rebuild Analytics Data"),
                     "dia_rebuild_analytics",
                     tip=N_("Re-derive the situations and hand states the Research Browser and HUD read"),

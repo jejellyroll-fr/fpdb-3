@@ -90,6 +90,29 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 """
 
 
+# A big blind nobody played against, and a player sitting out, have no VPIP
+# and no aggression opportunity. Imports from v3.0.0-beta2 until the fix of
+# #968 stored both as true. A walk is a hand with no voluntary money in it that
+# ended before the flop, so its big blind never acted (a second blind posted
+# out of turn can leave no money in and still see a flop). The all-in-or-fold
+# games are left out: a fold from a blind is the one decision of the hand.
+WALK_CHANCES_FROM = """
+FROM HandsPlayers
+WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
+  AND (sitout = TRUE
+    OR (position = 'B'
+      AND NOT EXISTS (SELECT 1 FROM HandsPlayers flop
+                      WHERE flop.handId = HandsPlayers.handId AND flop.street1Seen = TRUE)
+      AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%')))
+"""
+COUNT_WRONG_WALK_CHANCES = "SELECT COUNT(*) " + WALK_CHANCES_FROM
+REPAIR_WALK_CHANCES = (
+    "UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE"
+    " WHERE id IN (SELECT id " + WALK_CHANCES_FROM + ")"
+)
+
+
 class DatabaseRebuildMixin:
     """Rebuild the caches from the hands they summarise."""
 
@@ -732,6 +755,36 @@ class DatabaseRebuildMixin:
             cursor = self.get_cursor()
             cursor.execute(REPAIR_HAND_RAISES)
             repaired = int(cursor.rowcount)
+            self.commit()
+        except Exception:
+            # A failed commit leaves the transaction open: a later commit
+            # would write the repair that was reported as failed.
+            self.rollback()
+            raise
+        return repaired
+
+    def count_wrong_walk_chances(self) -> int:
+        """How many player rows hold a VPIP or aggression opportunity they never had (#968)."""
+        cursor = self.get_cursor()
+        cursor.execute(COUNT_WRONG_WALK_CHANCES)
+        count = int(cursor.fetchone()[0])
+        self.commit()  # end the read transaction, so it holds nothing while the user decides
+        return count
+
+    def repair_walk_chances(self) -> int:
+        """Clear the opportunities of the big blind of a walk and of a player sitting out (#968).
+
+        Only the rows that hold one are written, so a second run changes nothing.
+        The statistics caches sum these columns, so they are rebuilt in the same
+        transaction: a failure at any point leaves rows and caches as they were.
+        Returns the number of player rows repaired.
+        """
+        try:
+            cursor = self.get_cursor()
+            cursor.execute(REPAIR_WALK_CHANCES)
+            repaired = int(cursor.rowcount)
+            if repaired:
+                self.rebuild_hand_caches(commit=False)
             self.commit()
         except Exception:
             # A failed commit leaves the transaction open: a later commit
