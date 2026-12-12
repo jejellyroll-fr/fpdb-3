@@ -65,6 +65,7 @@ from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_han
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_inspector import (
@@ -2119,6 +2120,7 @@ class GuiReplayer(QWidget):
         lift_up: bool = True,
         highlight_color: str = "#ffd34d",
         lift_highlight: bool = True,
+        down_indices: frozenset[int] = frozenset(),
     ) -> None:
         if not cards:
             return
@@ -2132,13 +2134,15 @@ class GuiReplayer(QWidget):
         # Offset winning cards away from the player's panel so they never slide
         # behind it (panel is above the cards for top seats, below for bottom).
         lift = int(card_height * 0.18) * (-1 if lift_up else 1) if lift_highlight else 0
-        for card in cards:
+        down_drop = int(card_height * DOWN_CARD_DROP)
+        for index, card in enumerate(cards):
             is_win = card in highlight and card not in {"0", "0x", None}
+            is_down = index in down_indices
             card_token = f"T{card[-1]}" if isinstance(card, str) and len(card) == 3 and card.startswith("10") else card
             card_index = Card.encodeCard(card_token)
             assert self.cardImages is not None
             pixmap = self.cardImages[card_index]
-            card_y = y + lift if is_win else y
+            card_y = y + lift if is_win else (y + down_drop if is_down else y)
             card_rect = QRectF(x, card_y, card_width, card_height)
             if highlight and not is_win and dim_others:
                 # Fade the cards that are not part of the winning combination.
@@ -2148,12 +2152,25 @@ class GuiReplayer(QWidget):
                 painter.restore()
             else:
                 painter.drawPixmap(card_rect.toRect(), pixmap)
+            if is_down and card not in {"0", "0x", None}:
+                # A face-down card the viewer can see: tint it so it reads as one.
+                painter.save()
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor(*DOWN_CARD_TINT))
+                painter.drawRoundedRect(card_rect.adjusted(1, 1, -1, -1), 4, 4)
+                painter.restore()
             if is_win:
                 pen = QPen(QColor(highlight_color), max(2, int(card_width * 0.06)))
                 painter.setPen(pen)
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawRoundedRect(card_rect.adjusted(1, 1, -1, -1), 4, 4)
             x += spacing
+
+    def _down_card_slots(self) -> frozenset[int]:
+        """The face-down positions among a stud player's cards; none for the other games."""
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        gametype = getattr(hand, "gametype", None) or {}
+        return down_card_slots(gametype.get("base"), gametype.get("category"))
 
     def _draw_cards_multi_outline(self, painter, cards, rect, card_colors, lift_up=True) -> None:
         """Draw hole cards where each card may carry several nested outlines, one
@@ -2529,6 +2546,7 @@ class GuiReplayer(QWidget):
                 highlight=highlight,
                 dim_others=bool(highlight),
                 lift_up=not panel_above_cards,
+                down_indices=self._down_card_slots(),
             )
 
         # Draw-game discard: animate the discarded cards flying off to the muck.
