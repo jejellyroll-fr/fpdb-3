@@ -101,10 +101,7 @@ class HandTagsDialog(QDialog):
     def accept(self) -> None:
         chosen = self.chosen_tags()
         try:
-            for name in sorted(chosen - self._current):
-                self.repo.assign_tag(self.hand_id, name)
-            for name in sorted(self._current - chosen):
-                self.repo.unassign_tag(self.hand_id, name)
+            self.repo.set_tags(self.hand_id, chosen)
         except Exception as exc:  # noqa: BLE001 - shown, the dialog stays open
             log.exception("Could not save the tags of hand %s", self.hand_id)
             _warn(self, _("Tags"), exc)

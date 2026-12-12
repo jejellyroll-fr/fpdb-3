@@ -182,6 +182,7 @@ class GuiHandViewer(QSplitter):
     # The favorite hands of the page on screen (#973); read once per page and
     # replaced, never changed in place, so this default is safe to share.
     _bookmarked: frozenset[int] = frozenset()
+    _filter_tag_mode: str = TAGS_ANY
 
     def __init__(self, config, querylist, mainwin) -> None:
         QSplitter.__init__(self, mainwin)
@@ -1503,7 +1504,6 @@ class GuiHandViewer(QSplitter):
     def _build_favorite_filters(self) -> None:
         """The favorites selector and the tag filter, next to the other quick filters."""
         self._filter_tag_ids: set[int] = set()
-        self._filter_tag_mode = TAGS_ANY
         self.flag_favorites = QComboBox()
         self.flag_favorites.addItem(_("All hands"), "all")
         self.flag_favorites.addItem(_("Favorites only"), "marked")
@@ -1629,9 +1629,11 @@ class GuiHandViewer(QSplitter):
         """Read the hands again when a favorite change can alter who matches the filters.
 
         With "To review" selected, a hand just marked reviewed no longer belongs; paging
-        and replay navigation must not keep walking through it.
+        and replay navigation must not keep walking through it. A selection sent by the
+        Session Viewer or the Results calendar is not this viewer's own query, and the
+        quick filters never applied to it: it is kept as it is, with its hero mapping.
         """
-        if self._favorite_filters_active():
+        if self._favorite_filters_active() and not getattr(self, "_external_hand_selection", False):
             self.loadHands(None)
 
     def _save_bookmark_change(self, work: Any, *, refresh: bool = True) -> bool:

@@ -333,4 +333,50 @@ def test_a_note_edit_does_not_reload_the_hands(viewer, monkeypatch) -> None:
     monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("seen", True))
 
     assert viewer.edit_hand_note(first)
-    assert reloads == []
+    assert not reloads
+
+
+def test_a_selection_sent_by_another_tab_is_not_replaced_by_the_viewer_query(viewer) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
+    assert viewer.reload_hands([second], heroes={second: "alice"})
+
+    assert viewer.set_hand_review(first, "reviewed")
+
+    assert viewer.all_handids == [second]
+    assert viewer.sent_heroes == {second: "alice"}
+
+
+def test_the_tags_of_a_hand_are_saved_all_or_nothing(viewer, monkeypatch) -> None:
+    from fpdb_3_legacy.hand_bookmarks import BookmarkError
+
+    first, _second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.set_tags(first, {"alice", "bob"})
+    assert repo.get(first).tags == ("alice", "bob")
+
+    repo.set_tags(first, {"bob", "carol"})
+    assert repo.get(first).tags == ("bob", "carol")
+
+    with pytest.raises(BookmarkError):
+        repo.set_tags(first, {"dave", "x" * 200})
+    assert repo.get(first).tags == ("bob", "carol")
+    assert "dave" not in {tag.name for tag in repo.list_tags()}
+
+    original = repo._run
+
+    def fail_on_second_link(name, params=()):
+        if name == "tag_link_insert" and fail_on_second_link.calls:
+            raise RuntimeError("disk full")
+        fail_on_second_link.calls += name == "tag_link_insert"
+        return original(name, params)
+
+    fail_on_second_link.calls = 0
+    monkeypatch.setattr(repo, "_run", fail_on_second_link)
+    with pytest.raises(RuntimeError):
+        repo.set_tags(first, {"bob", "carol", "erin", "frank"})
+    monkeypatch.undo()
+    assert HandBookmarkRepository(viewer.db).get(first).tags == ("bob", "carol")
