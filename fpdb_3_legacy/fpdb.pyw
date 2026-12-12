@@ -1225,6 +1225,46 @@ class fpdb(QMainWindow):
         finally:
             self.release_global_lock()
 
+    def dia_repair_walk_chances(self, widget, data=None) -> None:
+        """Clear the VPIP and aggression opportunities that older imports gave to a walk (#968)."""
+        if not self.obtain_global_lock("dia_repair_walk_chances"):
+            self.warning_box(
+                _(
+                    "Cannot open Database Maintenance window because other windows have been opened."
+                    " Re-start fpdb to use this option.",
+                ),
+            )
+            return
+        try:
+            title = _("Repair Walk Opportunities")
+            wrong = self.db.count_wrong_walk_chances()
+            if not wrong:
+                self.info_box(title, _("No player holds a VPIP or aggression opportunity they never had."))
+                return
+            confirm = QMessageBox(
+                QMessageBox.Warning,
+                title,
+                _("Confirm repairing the walk opportunities"),
+                QMessageBox.Yes | QMessageBox.No,
+                self,
+            )
+            confirm.setInformativeText(
+                _(
+                    "{count} player row(s) hold a VPIP or aggression opportunity they never had: the big blind"
+                    " of a hand everyone folded to, or a player sitting out. They are corrected from the data"
+                    " already stored, then the statistics caches are rebuilt: no hand history files are needed."
+                    " It can take a while on a large database.",
+                ).format(count=wrong),
+            )
+            if confirm.exec() != QMessageBox.Yes:
+                log.info("User cancelled repairing the walk opportunities")
+                return
+            repaired = self.db.repair_walk_chances()
+            log.info("Repaired the walk opportunities of %s player row(s)", repaired)
+            self.info_box(title, _("{count} player row(s) repaired.").format(count=repaired))
+        finally:
+            self.release_global_lock()
+
     def dia_logs(self, widget, data=None) -> None:
         """Opens the log viewer window."""
         # remove members from self.threads if close messages received
