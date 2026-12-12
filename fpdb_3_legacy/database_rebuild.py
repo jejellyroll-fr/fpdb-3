@@ -92,19 +92,20 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 
 # A big blind nobody played against, and a player sitting out, have no VPIP
 # and no aggression opportunity. Imports from v3.0.0-beta2 until the fix of
-# #968 stored both as true. A walk is a hand with no voluntary money in it that
-# ended before the flop, so its big blind never acted (a second blind posted
-# out of turn can leave no money in and still see a flop). The all-in-or-fold
-# games are left out: a fold from a blind is the one decision of the hand.
+# #968 stored both as true. A walk is a hand with no voluntary money in it, no
+# board and the big blind taking the pot: the big blind never acted. Each of
+# the three conditions is there for a hand that looks like one without being
+# one -- a second blind or a straddle (the big blind folds or checks), a pot
+# played after the flop. The all-in-or-fold games are left out: a fold from a
+# blind is the one decision of the hand.
 WALK_CHANCES_FROM = """
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND (sitout = TRUE
-    OR (position = 'B'
-      AND NOT EXISTS (SELECT 1 FROM HandsPlayers flop
-                      WHERE flop.handId = HandsPlayers.handId AND flop.street1Seen = TRUE)
+    OR (position = 'B' AND winnings > 0
       AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
-                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%')))
+                     WHERE h.playersVpi = 0 AND COALESCE(h.boardcard1, 0) = 0
+                       AND g.category NOT LIKE 'aof%')))
 """
 COUNT_WRONG_WALK_CHANCES = "SELECT COUNT(*) " + WALK_CHANCES_FROM
 REPAIR_WALK_CHANCES = (

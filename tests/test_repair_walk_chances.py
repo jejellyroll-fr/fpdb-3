@@ -17,6 +17,7 @@ FLOP = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / 
 WALK = FLOP / "LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt"
 # Hands with a player sitting out, a big blind who acts, and no walk.
 WALK_HAND = 2467687491
+STRADDLE = FLOP.parents[1] / "GGPoker" / "Flop" / "PLO5-6max-USD-5-10-202104.straddle.txt"
 SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
 
 SELECT = (
@@ -85,6 +86,21 @@ def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
     walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
     assert len(walk) == 10
     assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+
+
+def test_a_big_blind_who_acted_keeps_the_opportunities(importer, fresh_db, monkeypatch) -> None:
+    # Hand 812126: a straddle, no voluntary money, the big blind folds. Hand
+    # 35825152132: a second big blind posts out of turn, the big blind checks
+    # and the hand goes to the flop. Neither is a walk.
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
+        _import(importer, STRADDLE, SITTING_OUT)
+    before = [row for row in _chances(fresh_db) if row[0] in {812126, 35825152132}]
+    assert {row[1] for row in before} >= {"Hero"}
+
+    fresh_db.repair_walk_chances()
+
+    assert [row for row in _chances(fresh_db) if row[0] in {812126, 35825152132}] == before
 
 
 def test_a_second_run_changes_nothing(affected_db) -> None:
