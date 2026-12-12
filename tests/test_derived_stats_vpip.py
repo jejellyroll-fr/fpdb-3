@@ -17,6 +17,7 @@ class _Hand:
     handid = "1"
     actionStreets = ["BLINDSANTES", "PREFLOP", "FLOP", "TURN", "RIVER"]
     gametype = {"category": "holdem", "base": "hold"}
+    bombPot = 0
 
     def __init__(self, preflop: list[tuple]) -> None:
         self.actions = {
@@ -75,3 +76,24 @@ def test_an_all_in_blind_stays_out_of_the_opportunity() -> None:
 
     assert derived.handsplayers["sb"]["street0VPIChance"] is False
     assert derived.handsplayers["sb"]["street0VPI"] is False
+
+
+def test_a_stud_completion_is_voluntary() -> None:
+    stats, players_vpi = _vpip([("utg", "completes", 3, 2, 1, False), ("sb", "folds"), ("bb", "folds")])
+
+    assert stats["utg"] == (True, True)
+    assert players_vpi == 1
+
+
+def test_a_bomb_pot_gives_nobody_an_opportunity() -> None:
+    hand = _Hand([])
+    setattr(hand, "bombPot", 1)  # the attribute is camelCase in the hand model
+    derived = DerivedStats()
+    derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb", "bb")}
+    derived.hands = {}
+
+    derived.vpip(hand)
+
+    for row in derived.handsplayers.values():
+        assert (row["street0VPIChance"], row["street0VPI"], row["street0AggrChance"]) == (False, False, False)
+    assert derived.hands["playersVpi"] == 0
