@@ -171,7 +171,8 @@ def test_a_full_tilt_10_game_badugi_hand_replays(legacy_config) -> None:
 
 
 @pytest.mark.qt
-def test_down_cards_are_drawn_lower_and_tinted(qapp) -> None:
+@pytest.mark.usefixtures("qapp")
+def test_down_cards_are_drawn_lower_and_tinted() -> None:
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 
