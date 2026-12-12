@@ -98,19 +98,28 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 # blind lost nothing, since a big blind who folded to a straddle, or checked
 # after a second blind posted out of turn, did act. The all-in-or-fold games are
 # left out: a fold from a blind is the one decision of the hand.
-WALK_CHANCES_FROM = """
+# A blind posted all-in: the room records it as an all-in, or the small blind's
+# whole stack is what it posted.
+HANDS_WITH_FORCED_ALL_IN = (
+    "(SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE"
+    " OR (position = 'S' AND startCash > 0 AND committed >= startCash))"
+)
+WALK_CHANCES_FROM = (
+    """
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND (sitout = TRUE
     OR (position = 'B'
       AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                      WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
-                       AND (COALESCE(h.boardcard1, 0) = 0
-                         OR EXISTS (SELECT 1 FROM HandsPlayers forced
-                                    WHERE forced.handId = h.id AND forced.street0AllIn = TRUE)))
-      AND (winnings > 0 OR totalProfit >= 0
-        OR handId IN (SELECT forced.handId FROM HandsPlayers forced WHERE forced.street0AllIn = TRUE))))
+                       AND (COALESCE(h.boardcard1, 0) = 0 OR h.id IN """
+    + HANDS_WITH_FORCED_ALL_IN
+    + """))
+      AND (winnings > 0 OR totalProfit >= 0 OR handId IN """
+    + HANDS_WITH_FORCED_ALL_IN
+    + """)))
 """
+)
 COUNT_WRONG_WALK_CHANCES = "SELECT COUNT(*) " + WALK_CHANCES_FROM
 REPAIR_WALK_CHANCES = (
     "UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE"

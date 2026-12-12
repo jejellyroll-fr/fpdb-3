@@ -20,6 +20,8 @@ WALK_HAND = 2467687491
 STRADDLE = FLOP.parents[1] / "GGPoker" / "Flop" / "PLO5-6max-USD-5-10-202104.straddle.txt"
 # A walk where the big blind is given the blind back: nothing is won, nothing is lost.
 UNCALLED = FLOP.parents[1] / "Bovada" / "Flop" / "NLHE-USD-0.10-0.25-201209.RING - $0.10-$0.25 - .post.both.txt"
+# The small blind is forced all-in for a cent: the board runs out, the big blind has nothing to decide.
+FORCED_ALL_IN = FLOP.parents[1] / "PartyPoker" / "Flop" / "NLHE-USD-0.02-0.04-20100804.smallBlindIsForcedAllIn.txt"
 SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
 
 SELECT = (
@@ -97,6 +99,18 @@ def test_a_big_blind_given_the_blind_back_is_repaired(affected_db) -> None:
 
     big_blind = [row for row in _chances(affected_db) if row[0] == 2629952285 and row[2:] == (0, 0)]
     assert len(big_blind) == 1
+
+
+def test_a_big_blind_never_asked_to_act_after_a_forced_all_in_is_repaired(importer, fresh_db, monkeypatch) -> None:
+    # Hand 9498788316: the board is dealt, but the only money in is two blinds.
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
+        _import(importer, FORCED_ALL_IN)
+    assert (9498788316, "Hero", 1, 1) in _chances(fresh_db)
+
+    fresh_db.repair_walk_chances()
+
+    assert (9498788316, "Hero", 0, 0) in _chances(fresh_db)
 
 
 def test_a_big_blind_who_acted_keeps_the_opportunities(importer, fresh_db, monkeypatch) -> None:
