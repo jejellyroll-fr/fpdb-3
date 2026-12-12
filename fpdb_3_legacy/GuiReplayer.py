@@ -65,6 +65,8 @@ from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_han
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_chip_series import ChipSeries
+from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_inspector import (
@@ -73,6 +75,7 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
     MoneyPill,
@@ -853,6 +856,8 @@ class GuiReplayer(QWidget):
 
     # The database id of the hand now on screen, for the list it was opened from.
     hand_changed = Signal(int)
+    # The small chip graph was clicked: the owner of the tournament's hands opens the full one (#1013).
+    chip_graph_requested = Signal()
 
     ACTION_DELAY_MS = 700  # between two actions at 1x
     SHOWDOWN_DELAY_MS = 1800  # on a finished hand before auto-play loads the next one
@@ -869,6 +874,8 @@ class GuiReplayer(QWidget):
         self.db = resolve_replayer_db(self.conf, self.sql, mainwin, db)
         self.states: list[Any] = []  # List with all table states.
         self.handlist = handlist
+        self._tourney_headers: dict[int, TourneyHeader | None] = {}
+        self.tourney_header: TourneyHeader | None = None
         self.handidx = 0
         self.Heroes = ""
         self.info = ""  # header line of the hand being replayed
@@ -1075,6 +1082,8 @@ class GuiReplayer(QWidget):
         self.inspector.detailed_toggled.connect(self.detailed_analysis.setChecked)
         self.inspector.collapsed_changed.connect(self.inspector_collapsed)
         self.inspector.action_requested.connect(self.inspector_action)
+        self.inspector.chip_graph_clicked.connect(self.chip_graph_requested)
+        self.chip_series: ChipSeries | None = None
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setObjectName("replayerSplitter")
         self.main_splitter.setChildrenCollapsible(False)
@@ -2116,6 +2125,7 @@ class GuiReplayer(QWidget):
         lift_up: bool = True,
         highlight_color: str = "#ffd34d",
         lift_highlight: bool = True,
+        down_indices: frozenset[int] = frozenset(),
     ) -> None:
         if not cards:
             return
@@ -2129,13 +2139,15 @@ class GuiReplayer(QWidget):
         # Offset winning cards away from the player's panel so they never slide
         # behind it (panel is above the cards for top seats, below for bottom).
         lift = int(card_height * 0.18) * (-1 if lift_up else 1) if lift_highlight else 0
-        for card in cards:
+        down_drop = int(card_height * DOWN_CARD_DROP)
+        for index, card in enumerate(cards):
             is_win = card in highlight and card not in {"0", "0x", None}
+            is_down = index in down_indices
             card_token = f"T{card[-1]}" if isinstance(card, str) and len(card) == 3 and card.startswith("10") else card
             card_index = Card.encodeCard(card_token)
             assert self.cardImages is not None
             pixmap = self.cardImages[card_index]
-            card_y = y + lift if is_win else y
+            card_y = y + lift if is_win else (y + down_drop if is_down else y)
             card_rect = QRectF(x, card_y, card_width, card_height)
             if highlight and not is_win and dim_others:
                 # Fade the cards that are not part of the winning combination.
@@ -2145,12 +2157,25 @@ class GuiReplayer(QWidget):
                 painter.restore()
             else:
                 painter.drawPixmap(card_rect.toRect(), pixmap)
+            if is_down and card not in {"0", "0x", None}:
+                # A face-down card the viewer can see: tint it so it reads as one.
+                painter.save()
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor(*DOWN_CARD_TINT))
+                painter.drawRoundedRect(card_rect.adjusted(1, 1, -1, -1), 4, 4)
+                painter.restore()
             if is_win:
                 pen = QPen(QColor(highlight_color), max(2, int(card_width * 0.06)))
                 painter.setPen(pen)
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawRoundedRect(card_rect.adjusted(1, 1, -1, -1), 4, 4)
             x += spacing
+
+    def _down_card_slots(self) -> frozenset[int]:
+        """The face-down positions among a stud player's cards; none for the other games."""
+        hand = getattr(getattr(self, "replay_model", None), "hand", None)
+        gametype = getattr(hand, "gametype", None) or {}
+        return down_card_slots(gametype.get("base"), gametype.get("category"))
 
     def _draw_cards_multi_outline(self, painter, cards, rect, card_colors, lift_up=True) -> None:
         """Draw hole cards where each card may carry several nested outlines, one
@@ -2323,10 +2348,29 @@ class GuiReplayer(QWidget):
             Qt.AlignmentFlag.AlignLeft,
             f"{self._header_prefix()}{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
         )
+        header = getattr(self, "tourney_header", None)
+        if header is not None and header.figures:
+            painter.drawText(QRectF(28, 70, self._canvas_width() - 56, 20), Qt.AlignmentFlag.AlignLeft, header.figures)
+
+    def _tourney_header(self, tourney_id: int | None) -> TourneyHeader | None:
+        """The mix, the figures and the span of a tournament, read once per tournament (#1013)."""
+        if tourney_id is None:
+            return None
+        cache = self._tourney_headers
+        if tourney_id not in cache:
+            try:
+                cache[tourney_id] = load_tourney_header(self.db, tourney_id)
+            except Exception:  # noqa: BLE001 - the header is a convenience: the replay goes on without it.
+                log.exception("Could not read the header of tournament %s", tourney_id)
+                cache[tourney_id] = None
+        return cache[tourney_id]
 
     def _header_prefix(self) -> str:
         """The hand's place in the list and when it was played, in local time."""
         parts = []
+        header = getattr(self, "tourney_header", None)
+        if header is not None and header.mixed_label:
+            parts.append(header.mixed_label)
         total = len(getattr(self, "handlist", []))
         if total > 1:
             parts.append(_("Hand %(position)d/%(total)d") % {"position": self.handidx + 1, "total": total})
@@ -2334,6 +2378,9 @@ class GuiReplayer(QWidget):
         start_time = getattr(hand, "startTime", None)
         if isinstance(start_time, datetime):
             parts.append(format_utc_datetime(start_time))
+            clock = header.clock(start_time) if header is not None else ""
+            if clock:
+                parts.append(clock)
         return "".join(f"{part}  ·  " for part in parts)
 
     def _draw_board(self, painter: QPainter, frame: ReplayFrame, layout: ReplayLayout) -> None:
@@ -2504,6 +2551,7 @@ class GuiReplayer(QWidget):
                 highlight=highlight,
                 dim_others=bool(highlight),
                 lift_up=not panel_above_cards,
+                down_indices=self._down_card_slots(),
             )
 
         # Draw-game discard: animate the discarded cards flying off to the muck.
@@ -2986,6 +3034,22 @@ class GuiReplayer(QWidget):
             "total": max(1, len(self.states)),
         }
 
+    def set_chip_series(self, series: ChipSeries | None) -> None:
+        """Give the replayer the chip curves of the tournament it plays (None: not a tournament)."""
+        self.chip_series = series
+        inspector = getattr(self, "inspector", None)
+        if inspector is not None:
+            inspector.set_chip_series(series, self.current_hand_id())
+
+    def current_hand_id(self) -> int | None:
+        """The id of the hand on screen, when the list holds hand ids."""
+        if not 0 <= self.handidx < len(self.handlist):
+            return None
+        try:
+            return int(self.handlist[self.handidx])
+        except (TypeError, ValueError):
+            return None
+
     def _refresh_inspector(self) -> None:
         """Show the step's decision and the actions so far in the inspector (#872)."""
         inspector = getattr(self, "inspector", None)
@@ -3000,6 +3064,7 @@ class GuiReplayer(QWidget):
         frame = self._frame_from_state(self.states[index])
         inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
         inspector.set_timeline(self._inspector_timeline(), index)
+        inspector.set_chip_cursor(self.current_hand_id())
 
     def _inspector_timeline(self) -> list[TimelineRow]:
         """The history entries up to the step shown, as timeline rows (#825, #872).
@@ -3308,6 +3373,7 @@ class GuiReplayer(QWidget):
         self.cash_allin = None
         self.cash_allin_reason = ""
         self.shared_tourney_id = None
+        self.tourney_header = None
         self.replay_blind = None
         self._sync_bb_amounts_toggle()
         self.shareButton.setEnabled(False)
@@ -3338,6 +3404,7 @@ class GuiReplayer(QWidget):
             self.hand_bounty = self._price_hand_bounty(hand)
             self.cash_allin, self.cash_allin_reason = self._price_cash_allin(hand)
             self.shared_tourney_id = self._hand_tourney_id(hand)
+            self.tourney_header = self._tourney_header(self.shared_tourney_id)
             # Legacy hands without a hero seat: share them from the same point
             # of view the replayer shows, without writing it into the hand.
             if not hand.hero and self.Heroes in {player[1] for player in hand.players}:

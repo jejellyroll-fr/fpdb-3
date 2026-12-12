@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 20:14+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1709,6 +1709,10 @@ msgid "All hands"
 msgstr "所有手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "所有起手牌"
@@ -1728,6 +1732,11 @@ msgstr "任意"
 #, fuzzy
 msgid "Any card"
 msgstr "任意牌"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "来源手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1799,6 +1808,15 @@ msgstr "处理输入历史记录"
 msgid "Did not VPIP"
 msgstr "无 VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "编辑数据库"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1836,8 +1854,27 @@ msgstr "保存手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Favorite hands filter"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorites only"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Filter: "
 msgstr "筛选: "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Filter: favorite hands by tag"
+msgstr "保存手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1914,6 +1951,21 @@ msgstr "正在加载手牌…"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Manage tags…"
+msgstr "管理 HUD 站点"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Net result (BB)"
 msgstr "净结果 (BB)"
 
@@ -1926,6 +1978,11 @@ msgstr ""
 msgid ""
 "No hands were queried, to avoid presenting an incomplete result as empty."
 msgstr "为避免将不完整的结果显示为空，手牌查询未执行。"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Note"
+msgstr "笔记: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1964,6 +2021,11 @@ msgstr "翻牌前"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Private note for this hand"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "RFI"
 msgstr "RFI"
 
@@ -1993,6 +2055,11 @@ msgstr "刷新手牌"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "删除此筛选"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "复盘:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2042,6 +2109,15 @@ msgstr "起手牌范围"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Tag filter"
+msgstr "手牌筛选:"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -2049,6 +2125,13 @@ msgid ""
 msgstr ""
 "无法检查这些筛选所需分析数据的状态。查询未执行；请检查数据库并重建分析数据后"
 "再试。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2075,6 +2158,11 @@ msgstr "这些筛选需要缺失或过时的分析数据: {names}。"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "To review"
+msgstr "HUD 预览"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3037,9 +3125,17 @@ msgid "{minutes}m"
 msgstr "{minutes}分"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Chip graph"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Load Hands"
 msgstr "加载手牌"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "No stack progression found for these hands."
+msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"
@@ -4328,6 +4424,10 @@ msgid "Confirm repairing the raise counts"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the walk opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Could not save the backup setting:"
 msgstr "无法解码：“%s”\n"
@@ -4391,6 +4491,10 @@ msgid "Manage HUD Sites"
 msgstr "管理 HUD 站点"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No player holds a VPIP or aggression opportunity they never had."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "PT4 统计导入"
@@ -4407,6 +4511,10 @@ msgstr "请确认你要重新创建 HUD 缓存。"
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Walk Opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4471,6 +4579,21 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
+msgstr "已达到 {count} 个限制"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, or a player sitting out. They "
+"are corrected from the data already stored, then the statistics caches are "
+"rebuilt: no hand history files are needed. It can take a while on a large "
+"database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} player row(s) repaired."
 msgstr "已达到 {count} 个限制"
 
 #: fpdb_3_legacy/gui_empty_state.py
@@ -4563,6 +4686,73 @@ msgstr "请在左侧“站点”部分至少勾选一个站点，然后刷新。
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "你的数据库中还没有手牌。"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Add"
+msgstr "添加"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete tag"
+msgstr "删除"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete…"
+msgstr "删除"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Manage tags"
+msgstr "管理 HUD 站点"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename tag"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tag name"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The change was not saved."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -5272,6 +5462,11 @@ msgid "Recompute the bets and raises per street stored with each hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Remove the VPIP and aggression opportunities of a big blind who took a walk"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Research Browser"
 msgstr "研究浏览器"
@@ -5891,11 +6086,6 @@ msgstr "当前档案定义"
 #, fuzzy
 msgid "Active Profile:"
 msgstr "当前档案:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Add"
-msgstr "添加"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -7727,11 +7917,6 @@ msgid "No warnings or logs were emitted during this parse."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Note"
-msgstr "笔记: 0"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
 msgstr ""
 
@@ -8089,6 +8274,63 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Average stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Chips"
+msgstr "筹码"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Hand #"
+msgstr "手牌"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Hand #%(number)s: %(stack)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Largest stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "重置"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table average (last: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Table chip graph (click to expand)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table largest (peak: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy, python-format
+msgid "Tournament chip graph — %s"
+msgstr "文件%s无法找到"
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -8118,6 +8360,41 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "行动数"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "%s entries"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, fuzzy
+msgid "Mixed Hold'em"
+msgstr "德州扑克"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed games"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Prize pool %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy, python-format
+msgid "Tournament #%s"
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
@@ -10612,11 +10889,6 @@ msgid "Or paste the lobby's payouts, first place first:"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy, python-format
-msgid "Tournament #%s"
-msgstr "文件%s无法找到"
-
-#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament payouts"
 msgstr "文件%s无法找到"
@@ -11053,10 +11325,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr "正在请求权限… 请批准提示，然后开始玩 CoinPoker。"
-
-#, fuzzy
-#~ msgid "Reset"
-#~ msgstr "重置"
 
 #, fuzzy
 #~ msgid "Row:"

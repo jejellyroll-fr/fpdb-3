@@ -78,6 +78,15 @@ def replayer_queries() -> dict[str, str]:
     """
 
     ####################################
+    # The tournament of one hand: a hand loaded from the database does not carry it (#1013)
+    ####################################
+    query["handTourneyId"] = """
+        SELECT tourneyId
+        FROM Hands
+        WHERE id = %s
+    """
+
+    ####################################
     # The hands whose room hand number or fpdb id is the number searched for
     # in the Hand Viewer
     ####################################

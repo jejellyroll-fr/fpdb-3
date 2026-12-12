@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 20:14+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -1702,6 +1702,10 @@ msgid "All hands"
 msgstr "Visos rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Visos pradinės rankos"
@@ -1721,6 +1725,11 @@ msgstr "Bet kuris"
 #, fuzzy
 msgid "Any card"
 msgstr "Bet kuri korta"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "Šaltinio rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1792,6 +1801,15 @@ msgstr "Kopijuoti rankos istoriją"
 msgid "Did not VPIP"
 msgstr "Be VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "Redaguoti duomenų bazę"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1829,8 +1847,27 @@ msgstr "Įrašyti ranką"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Favorite hands filter"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorites only"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Filter: "
 msgstr "Filtras: "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Filter: favorite hands by tag"
+msgstr "Įrašyti ranką"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1907,6 +1944,21 @@ msgstr "Rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Manage tags…"
+msgstr "Tvarkyti HUD svetaines"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Net result (BB)"
 msgstr "Grynasis rezultatas (BB)"
 
@@ -1921,6 +1973,11 @@ msgid ""
 msgstr ""
 "Rankų užklausa nevykdyta, kad neišsamus rezultatas nebūtų parodytas kaip "
 "tuščias."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Note"
+msgstr "Pastabos: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1959,6 +2016,11 @@ msgstr "Preflopas"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Private note for this hand"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "RFI"
 msgstr "RFI"
 
@@ -1988,6 +2050,11 @@ msgstr "Atnaujinti rankas"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Pašalinti šį filtrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "Peržiūra:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2037,6 +2104,16 @@ msgstr "Pradinių rankų intervalas"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+#| msgid "Site filter:"
+msgid "Tag filter"
+msgstr "Saitos filtas:"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -2045,6 +2122,13 @@ msgstr ""
 "Nepavyko patikrinti šiems filtrams reikalingų analitinių duomenų būsenos. "
 "Užklausa nevykdyta; patikrinkite duomenų bazę ir atkurkite analitinius "
 "duomenis prieš bandydami dar kartą."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2072,6 +2156,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "To review"
+msgstr "HUD peržiūra"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3046,9 +3135,17 @@ msgid "{minutes}m"
 msgstr "{minutes} min."
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Chip graph"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Load Hands"
 msgstr "Rankos"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "No stack progression found for these hands."
+msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"
@@ -4343,6 +4440,10 @@ msgid "Confirm repairing the raise counts"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the walk opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "Could not save the backup setting:"
 msgstr "Failas nerastas %s"
@@ -4405,6 +4506,10 @@ msgid "Manage HUD Sites"
 msgstr "Tvarkyti HUD svetaines"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No player holds a VPIP or aggression opportunity they never had."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
 msgid "PT4 stats import"
 msgstr "PT4 statistikos importas"
@@ -4420,6 +4525,10 @@ msgstr "Patvirtinkite, kad norite iš naujo sukurti HUD podėlį."
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Walk Opportunities"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4484,6 +4593,21 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
+msgstr "Pasiekta limitų: {count}"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, or a player sitting out. They "
+"are corrected from the data already stored, then the statistics caches are "
+"rebuilt: no hand history files are needed. It can take a while on a large "
+"database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy, python-brace-format
+msgid "{count} player row(s) repaired."
 msgstr "Pasiekta limitų: {count}"
 
 #: fpdb_3_legacy/gui_empty_state.py
@@ -4583,6 +4707,73 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "Jūsų duomenų bazėje dar nėra rankų."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete tag"
+msgstr "Ištrinti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete…"
+msgstr "Ištrinti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Manage tags"
+msgstr "Tvarkyti HUD svetaines"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename tag"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tag name"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The change was not saved."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -5305,6 +5496,11 @@ msgid "Recompute the bets and raises per street stored with each hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Remove the VPIP and aggression opportunities of a big blind who took a walk"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Research Browser"
 msgstr "Tyrimų naršyklė"
@@ -5930,11 +6126,6 @@ msgstr "Aktyvūs profilių apibrėžimai"
 #, fuzzy
 msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -7792,11 +7983,6 @@ msgid "No warnings or logs were emitted during this parse."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Note"
-msgstr "Pastabos: 0"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
 msgstr ""
 
@@ -8154,6 +8340,63 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Average stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Chips"
+msgstr "žetonai"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Hand #"
+msgstr "Ranka"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Hand #%(number)s: %(stack)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Largest stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "Atstatyti"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table average (last: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Table chip graph (click to expand)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table largest (peak: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy, python-format
+msgid "Tournament chip graph — %s"
+msgstr "Turnyrai"
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -8183,6 +8426,41 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "kiek veiksmų"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "%s entries"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, fuzzy
+msgid "Mixed Hold'em"
+msgstr "Hold'em"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed games"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Prize pool %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy, python-format
+msgid "Tournament #%s"
+msgstr "Turnyrai"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
@@ -10685,11 +10963,6 @@ msgid "Or paste the lobby's payouts, first place first:"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy, python-format
-msgid "Tournament #%s"
-msgstr "Turnyrai"
-
-#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 #| msgid "Tournament Results"
 msgid "Tournament payouts"
@@ -11473,10 +11746,6 @@ msgstr ""
 #~ msgstr "Prašoma teisių… patvirtinkite užklausą, tada žaiskite CoinPoker."
 
 #, fuzzy
-#~ msgid "Reset"
-#~ msgstr "Atstatyti"
-
-#, fuzzy
 #~ msgid "Restart This HUD"
 #~ msgstr "Užbaigti šį HUD"
 
@@ -11525,9 +11794,6 @@ msgstr ""
 
 #~ msgid "Since:"
 #~ msgstr "Nuo:"
-
-#~ msgid "Site filter:"
-#~ msgstr "Saitos filtas:"
 
 #~ msgid "Sites:"
 #~ msgstr "Saitai:"

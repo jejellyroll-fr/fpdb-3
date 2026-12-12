@@ -11,6 +11,7 @@ idempotent: marking a hand twice leaves one bookmark.
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
@@ -324,6 +325,31 @@ class HandBookmarkRepository:
             if self._run("tag_link_exists", link).fetchone():
                 return
             self._run("tag_link_insert", link)
+
+        self._transaction(work)
+
+    def set_tags(self, hand_id: int, names: Collection[str]) -> None:
+        """Give the bookmark of ``hand_id`` exactly these tags, all or nothing.
+
+        Unknown tags are created. Every name is checked before anything is written, and
+        the changes share one transaction, so a failure leaves the tags as they were.
+        """
+        by_key = {key: display for display, key in (normalize_tag_name(n) for n in names)}
+
+        def work() -> None:
+            bookmark_id = self._bookmark_id(hand_id)
+            keep: set[int] = set()
+            for key, display in by_key.items():
+                row = self._run("tag_find_by_key", (key,)).fetchone()
+                if row is None:
+                    self._run("tag_insert", (display, key, None, None))
+                    row = self._run("tag_find_by_key", (key,)).fetchone()
+                keep.add(int(row[0]))
+            current = {int(r[0]) for r in self._run("bookmark_tag_ids_of_one", (bookmark_id,)).fetchall()}
+            for tag_id in sorted(keep - current):
+                self._run("tag_link_insert", (bookmark_id, tag_id))
+            for tag_id in sorted(current - keep):
+                self._run("tag_link_delete", (bookmark_id, tag_id))
 
         self._transaction(work)
 
