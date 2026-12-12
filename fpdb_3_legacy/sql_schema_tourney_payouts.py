@@ -47,6 +47,10 @@ _QUERIES = {
                         FROM Tourneys t JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId
                         WHERE t.id = %s""",
     "selectHandTourneyId": "SELECT tourneyId FROM Hands WHERE id = %s",
+    # The replayer header's tournament clock (#1013): when the first and the last stored hand were dealt.
+    "selectTourneyGames": """SELECT DISTINCT g.category, g.limitType FROM Hands h
+                        JOIN Gametypes g ON g.id = h.gametypeId WHERE h.tourneyId = %s""",
+    "selectTourneyHandSpan": "SELECT MIN(startTime), MAX(startTime) FROM Hands WHERE tourneyId = %s",
     # A knockout hand's bounty rules (#447): bounty, progressive or not, buy-in, starting stack, currency.
     "selectHandKnockoutRules": """SELECT tt.knockout, tt.koBounty, tt.progressive, tt.buyIn, tt.buyInChips,
                         tt.currency

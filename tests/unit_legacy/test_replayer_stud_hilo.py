@@ -52,6 +52,7 @@ def stud_replayer():
         "_frame_from_state",
         "_visible_cards",
         "_draw_cards",
+        "_down_card_slots",
         "_amount",
         "_active_big_blind",
         "_showdown_result_items",
@@ -196,7 +197,8 @@ def test_low_winner_render_highlights_five_cards_and_dims_other_two(stud_replaye
     kwargs = stud_replayer._draw_cards.call_args.kwargs
     assert kwargs["highlight"] == {"8h", "7c", "4c", "2h", "Ac"}
     assert kwargs["dim_others"] is True
-    assert cards_painter.drawRoundedRect.call_count == 5
+    # Five winning outlines, plus a tint on each of the three face-down stud cards.
+    assert cards_painter.drawRoundedRect.call_count == 5 + 3
     dimmed = []
     faded = False
     for call in cards_painter.method_calls:
