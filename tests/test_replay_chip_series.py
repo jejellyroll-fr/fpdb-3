@@ -10,7 +10,7 @@ def _hand(*players: tuple[str, object]) -> SimpleNamespace:
     return SimpleNamespace(players=[(seat, name, stack) for seat, (name, stack) in enumerate(players, start=1)])
 
 
-def _hero(hand: SimpleNamespace) -> str:
+def _hero(_hand: SimpleNamespace) -> str:
     return "alice"
 
 

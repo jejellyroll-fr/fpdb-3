@@ -4,18 +4,17 @@ import os
 
 import pytest
 from PySide6.QtCore import Qt
-
-pytestmark = pytest.mark.qt
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.replay_chip_graph import ChipGraphWindow, MiniChipGraph, supports_window_opacity
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_inspector import ReplayInspector
 
+pytestmark = pytest.mark.qt
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-@pytest.fixture(scope="module")
+
+@pytest.fixture(scope="module", autouse=True)
 def app():
     return QApplication.instance() or QApplication([])
 
@@ -32,7 +31,7 @@ def _series(count: int = 3) -> ChipSeries:
     )
 
 
-def test_mini_graph_is_hidden_without_a_progression(app) -> None:
+def test_mini_graph_is_hidden_without_a_progression() -> None:
     graph = MiniChipGraph()
     graph.set_series(None)
     assert graph.isHidden()
@@ -40,7 +39,7 @@ def test_mini_graph_is_hidden_without_a_progression(app) -> None:
     assert graph.isHidden()
 
 
-def test_mini_graph_shows_curves_and_places_the_cursor(app) -> None:
+def test_mini_graph_shows_curves_and_places_the_cursor() -> None:
     graph = MiniChipGraph()
     graph.set_series(_series(), active_hand_id=102)
     assert not graph.isHidden()
@@ -51,7 +50,7 @@ def test_mini_graph_shows_curves_and_places_the_cursor(app) -> None:
     assert graph.hand_cursor.value() == 3
 
 
-def test_inspector_gives_the_series_to_its_graph_and_relays_the_click(app) -> None:
+def test_inspector_gives_the_series_to_its_graph_and_relays_the_click() -> None:
     inspector = ReplayInspector()
     clicks: list[bool] = []
     inspector.chip_graph_clicked.connect(lambda: clicks.append(True))
@@ -63,7 +62,7 @@ def test_inspector_gives_the_series_to_its_graph_and_relays_the_click(app) -> No
     assert inspector.chip_graph.isHidden()
 
 
-def test_full_graph_asks_for_the_hand_under_a_click_position(app) -> None:
+def test_full_graph_asks_for_the_hand_under_a_click_position() -> None:
     window = ChipGraphWindow(_series())
     asked: list[int] = []
     window.hand_requested.connect(asked.append)
@@ -82,7 +81,7 @@ def test_opacity_is_offered_except_on_wayland(platform: str, supported: bool) ->
     assert supports_window_opacity(platform) is supported
 
 
-def test_pinning_keeps_the_window_where_it_is(app) -> None:
+def test_pinning_keeps_the_window_where_it_is() -> None:
     window = ChipGraphWindow(_series())
     window.move(120, 90)
     window.resize(800, 500)
@@ -95,7 +94,7 @@ def test_pinning_keeps_the_window_where_it_is(app) -> None:
     window.close()
 
 
-def test_locking_the_size_then_unlocking_it(app) -> None:
+def test_locking_the_size_then_unlocking_it() -> None:
     window = ChipGraphWindow(_series())
     window.resize(800, 500)
     window.set_size_locked(True)
@@ -106,7 +105,7 @@ def test_locking_the_size_then_unlocking_it(app) -> None:
     window.close()
 
 
-def test_opacity_follows_the_slider_and_never_goes_unreadable(app) -> None:
+def test_opacity_follows_the_slider_and_never_goes_unreadable() -> None:
     window = ChipGraphWindow(_series())
     window.set_opacity_percent(60)
     assert window.windowOpacity() == pytest.approx(0.6, abs=0.01)
