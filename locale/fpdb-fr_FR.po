@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:45+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1522,6 +1522,10 @@ msgid "All hands"
 msgstr "Toutes les mains"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr "Tous ces tags"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "All starting hands"
 msgstr "Toutes les mains de départ"
 
@@ -1537,6 +1541,10 @@ msgstr "Indifférent"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Any card"
 msgstr "N'importe quelle carte"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Any of these tags"
+msgstr "L'un de ces tags"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Any sizing"
@@ -1594,6 +1602,14 @@ msgstr "Copier l'historique de la main"
 msgid "Did not VPIP"
 msgstr "Pas de VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr "Modifier la note…"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit tags…"
+msgstr "Modifier les tags…"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 msgid "Effective stack (BB)"
 msgstr "Tapis effectif (BB)"
@@ -1623,8 +1639,24 @@ msgid "Favorite hands"
 msgstr "Mains favorites"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorite hands filter"
+msgstr "Filtre des mains favorites"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorites only"
+msgstr "Favorites seulement"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "Filter: "
 msgstr "Filtre : "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr "Filtre : mains favorites et leur statut de revue"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands by tag"
+msgstr "Filtre : mains favorites par tag"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Filter: splash pot"
@@ -1689,6 +1721,18 @@ msgid "Loading hands"
 msgstr "Chargement des mains"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Manage tags…"
+msgstr "Gérer les tags…"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Mark as reviewed"
+msgstr "Marquer comme revue"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Mark as to review"
+msgstr "Marquer à revoir"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "Net result (BB)"
 msgstr "Résultat net (BB)"
 
@@ -1702,6 +1746,10 @@ msgid ""
 msgstr ""
 "Aucune main n'a été demandée, pour ne pas présenter un résultat incomplet "
 "comme vide."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Note"
+msgstr "Note"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Offsuit"
@@ -1733,6 +1781,10 @@ msgid "Preflop"
 msgstr "Préflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Private note for this hand"
+msgstr "Note privée pour cette main"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "RFI"
 msgstr "RFI"
 
@@ -1759,6 +1811,10 @@ msgstr "Actualisation des mains…"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Remove from favorites"
 msgstr "Retirer des favoris"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Reviewed"
+msgstr "Revues"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -1801,6 +1857,14 @@ msgid "Starting-hand range"
 msgstr "Range de mains de départ"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tag filter"
+msgstr "Filtre de tags"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr "Tags"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -1809,6 +1873,10 @@ msgstr ""
 "L'état des données d'analyse requis par ces filtres n'a pas pu être vérifié. "
 "Aucun résultat n'a été demandé ; vérifiez la base de données et "
 "reconstruisez les données d'analyse avant de réessayer."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "The change to this hand could not be saved."
+msgstr "La modification de cette main n'a pas pu être enregistrée."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "The favorite state of this hand could not be saved."
@@ -1835,6 +1903,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr "Cette colonne ne trie que la page affichée"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "To review"
+msgstr "À revoir"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Type a hand number"
@@ -4114,6 +4186,62 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Votre base de données ne contient encore aucune main."
 
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Add"
+msgstr "Ajouter"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Delete tag"
+msgstr "Supprimer le tag"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr "Supprimer le tag « {name} » ? Il est retiré de toutes les mains qui l'ont ; les mains restent favorites."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Delete…"
+msgstr "Supprimer…"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Manage tags"
+msgstr "Gérer les tags"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr "Nouveau tag"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr "Nouveau…"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Rename tag"
+msgstr "Renommer le tag"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tag name"
+msgstr "Nom du tag"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr "Les tags sont à vous : le programme n'en pose jamais."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags of this hand"
+msgstr "Tags de cette main"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The change was not saved."
+msgstr "La modification n'a pas été enregistrée."
+
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5336,10 +5464,6 @@ msgstr "Définitions de profil actives"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Active Profile:"
 msgstr "Profil actif :"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Ajouter"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add Block"
@@ -7048,10 +7172,6 @@ msgstr "Aucun parseur de mains n’a été créé pour ce fichier."
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "No warnings or logs were emitted during this parse."
 msgstr "Aucun avertissement ni journal n’a été émis pendant cette analyse."
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Note"
-msgstr "Note"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
@@ -11661,9 +11781,6 @@ msgstr ""
 
 #~ msgid "Since:"
 #~ msgstr "Depuis:"
-
-#~ msgid "Site filter:"
-#~ msgstr "Filtre de site :"
 
 #~ msgid "Sites:"
 #~ msgstr "Sites:"

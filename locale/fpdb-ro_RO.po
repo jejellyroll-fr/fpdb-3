@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:45+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -1686,6 +1686,10 @@ msgid "All hands"
 msgstr "Toate mâinile"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Toate mâinile de start"
@@ -1705,6 +1709,12 @@ msgstr "Oricare"
 #, fuzzy
 msgid "Any card"
 msgstr "Orice carte"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Any of these tags"
+msgstr "S-a ajuns la sfirsitul fisierului"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1776,6 +1786,15 @@ msgstr "Copiază istoricul mâinii"
 msgid "Did not VPIP"
 msgstr "Fără VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "Editează baza de date"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1813,8 +1832,27 @@ msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Favorite hands filter"
+msgstr "Salvează mâna"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorites only"
+msgstr "Salvează mâna"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Filter: "
 msgstr "Filtru: "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Filter: favorite hands by tag"
+msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1891,6 +1929,21 @@ msgstr "Miini"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Manage tags…"
+msgstr "Gestionează site-urile HUD"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Net result (BB)"
 msgstr "Rezultat net (BB)"
 
@@ -1905,6 +1958,11 @@ msgid ""
 msgstr ""
 "Nu s-au interogat mâini, pentru a nu prezenta un rezultat incomplet ca fiind "
 "gol."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Note"
+msgstr "Note: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Offsuit"
@@ -1942,6 +2000,11 @@ msgstr "Preflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Private note for this hand"
+msgstr "Nume jucator"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "RFI"
 msgstr "RFI"
 
@@ -1971,6 +2034,11 @@ msgstr "Reîmprospătează mâinile"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Elimină acest filtru"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "Analiză:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2020,6 +2088,16 @@ msgstr "Range de mâini de start"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+#| msgid "Site filter:"
+msgid "Tag filter"
+msgstr "Filtrul site-ului:"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -2028,6 +2106,13 @@ msgstr ""
 "Starea datelor de analiză necesare acestor filtre nu a putut fi verificată. "
 "Nu s-a interogat niciun rezultat; verificați baza de date și reconstruiți "
 "datele de analiză înainte de a reîncerca."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"Această mână nu a putut fi afișată:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2057,6 +2142,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "To review"
+msgstr "Previzualizare HUD"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -4562,6 +4652,72 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Baza dvs. de date nu conține încă mâini."
 
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Add"
+msgstr "Adaugare"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete tag"
+msgstr "Șterge"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete…"
+msgstr "Șterge"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Manage tags"
+msgstr "Gestionează site-urile HUD"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename tag"
+msgstr "Nume fisier:"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Nume fisier:"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tag name"
+msgstr "hud_main: Joc schimbat."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "Nume jucator"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The change was not saved."
+msgstr ""
+"Starea pachetului nu a fost schimbată:\n"
+"%s"
+
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5907,10 +6063,6 @@ msgstr "Definiții de profil active"
 #, fuzzy
 msgid "Active Profile:"
 msgstr "Profil activ:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Adaugare"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -7771,11 +7923,6 @@ msgstr ""
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "No warnings or logs were emitted during this parse."
 msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Note"
-msgstr "Note: 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
@@ -13053,9 +13200,6 @@ msgstr ""
 
 #~ msgid "Since:"
 #~ msgstr "De la:"
-
-#~ msgid "Site filter:"
-#~ msgstr "Filtrul site-ului:"
 
 #~ msgid "Sites:"
 #~ msgstr "Site-uri:"

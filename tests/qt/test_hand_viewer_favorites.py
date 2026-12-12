@@ -71,6 +71,20 @@ def viewer(database, monkeypatch):
         widget = GuiHandViewer(conf, MagicMock(), None)
     widget.filters = MagicMock()
     widget.filters.getCards.return_value = {}
+    widget.filters.getDates.return_value = ("2000-01-01 00:00:00", "2100-01-01 00:00:00")
+    widget.filters.replace_placeholders_with_filter_values = lambda q: (
+        q.replace("<game_test>", "")
+        .replace("<limit_test>", "")
+        .replace("<player_test>", "")
+        .replace("<position_test>", "")
+    )
+
+    # A modal box would hang the run: fail loudly instead.
+    def _no_box(*args: Any, **_kw: Any) -> None:
+        raise AssertionError(f"unexpected message box: {args[1:3]}")
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMessageBox.warning", _no_box)
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.gui_empty_state.show_no_data", lambda *_a, **_k: None)
     widget.importhand = lambda hand_id: MagicMock(name=f"hand {hand_id}")
     widget._hand_flags = lambda _hand: "AI SD"
 
@@ -151,3 +165,139 @@ def test_a_database_failure_leaves_the_viewer_usable(viewer, monkeypatch) -> Non
     assert viewer.toggle_favorite(first) is None
     assert warned
     assert _flags(viewer) == ["AI SD"]
+
+
+def _query_ids(widget: Any) -> list[int]:
+    return sorted(int(i) for i in widget.get_hand_ids_from_date_range(*widget.filters.getDates()))
+
+
+def test_the_favorites_selector_narrows_the_query_before_paging(viewer) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    all_ids = _query_ids(viewer)
+    repo.mark(second)
+
+    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("marked"))
+    assert _query_ids(viewer) == [second]
+    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("unreviewed"))
+    assert _query_ids(viewer) == [second]
+    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("reviewed"))
+    assert _query_ids(viewer) == []
+    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("all"))
+    assert _query_ids(viewer) == all_ids
+    assert first in all_ids
+
+
+def test_the_tag_menu_filters_with_any_or_all(viewer) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.mark(second)
+    one, two = repo.create_tag("alice").id, repo.create_tag("bob").id
+    repo.assign_tag(first, "alice")
+    repo.assign_tag(second, "alice")
+    repo.assign_tag(second, "bob")
+
+    viewer._tag_filter_toggled(one, True)
+    viewer._tag_filter_toggled(two, True)
+    assert _query_ids(viewer) == sorted([first, second])
+    viewer._set_tag_mode("all")
+    assert _query_ids(viewer) == [second]
+    assert viewer.flagTags.text().endswith("(2)")
+    viewer._tag_filter_toggled(two, False)
+    viewer._tag_filter_toggled(one, False)
+    assert viewer.flagTags.text() == "Tags"
+
+
+def test_note_and_review_status_are_saved_from_the_viewer(viewer, monkeypatch) -> None:
+    first, _second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("check the river", True)
+    )
+
+    assert viewer.edit_hand_note(first)
+    assert viewer.set_hand_review(first, "reviewed")
+
+    bookmark = repo.get(first)
+    assert (bookmark.note, bookmark.review_status) == ("check the river", "reviewed")
+    assert repo.is_marked(first), "reviewing must not remove the favorite"
+
+
+def test_a_failed_save_is_reported_and_shows_no_success(viewer, monkeypatch) -> None:
+    first, _second = viewer.hand_ids
+    warnings: list[str] = []
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMessageBox.warning", lambda *a, **_k: warnings.append(a[1]))
+
+    assert viewer.set_hand_review(first, "reviewed") is False, "an unmarked hand cannot be reviewed"
+    assert warnings == ["Favorite hands"]
+
+
+def test_annotation_actions_are_offered_for_favorites_only(viewer, monkeypatch) -> None:
+    first, _second = viewer.hand_ids
+    viewer.reload_hands([first])
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMenu", _RecordingMenu)
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.add_share_actions", lambda *_a, **_k: None)
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.add_review_action", lambda *_a, **_k: None)
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.add_batch_review_action", lambda *_a, **_k: None)
+    viewer.hands[first] = MagicMock()
+
+    def open_menu() -> list[str]:
+        _RecordingMenu.opened = []
+        viewer.view.selectRow(0)
+        local = viewer.view.visualRect(viewer.view.model().index(0, 0)).center()
+        QApplication.sendEvent(
+            viewer.view.viewport(), QContextMenuEvent(QContextMenuEvent.Reason.Mouse, local, QPoint(5, 5))
+        )
+        return _RecordingMenu.opened[0]
+
+    assert "Edit tags…" not in open_menu()
+    viewer.toggle_favorite(first)
+    entries = open_menu()
+    assert {"Edit tags…", "Edit note…", "Mark as reviewed"} <= set(entries)
+    viewer.set_hand_review(first, "reviewed")
+    assert "Mark as to review" in open_menu()
+
+
+def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMessageBox
+
+    from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
+
+    first, _second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.create_tag("alice")
+
+    dialog = HandTagsDialog(repo, first)
+    dialog.tag_list.item(0).setCheckState(Qt.CheckState.Checked)
+    dialog.new_tag.setText("bob")
+    dialog.add_new_tag()
+    dialog.accept()
+    assert repo.get(first).tags == ("alice", "bob")
+
+    again = HandTagsDialog(repo, first)
+    again.tag_list.item(0).setCheckState(Qt.CheckState.Unchecked)
+    again.accept()
+    assert repo.get(first).tags == ("bob",)
+
+    manager = TagManagerDialog(repo)
+    manager.tag_list.setCurrentRow(0)
+    monkeypatch.setattr("fpdb_3_legacy.hand_bookmark_dialogs.QInputDialog.getText", lambda *_a, **_k: ("carol", True))
+    manager.rename_tag()
+    assert [t.name for t in repo.list_tags()] == ["bob", "carol"]
+    manager.tag_list.setCurrentRow(0)
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", lambda *_a, **_k: QMessageBox.StandardButton.No
+    )
+    manager.delete_tag()
+    assert len(repo.list_tags()) == 2, "declining the confirmation keeps the tag"
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", lambda *_a, **_k: QMessageBox.StandardButton.Yes
+    )
+    manager.delete_tag()
+    assert [t.name for t in repo.list_tags()] == ["carol"]
+    assert repo.get(first).tags == ()
+    assert repo.is_marked(first)

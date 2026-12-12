@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:45+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -1702,6 +1702,10 @@ msgid "All hands"
 msgstr "Visos rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Visos pradinės rankos"
@@ -1721,6 +1725,11 @@ msgstr "Bet kuris"
 #, fuzzy
 msgid "Any card"
 msgstr "Bet kuri korta"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "Šaltinio rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1792,6 +1801,15 @@ msgstr "Kopijuoti rankos istoriją"
 msgid "Did not VPIP"
 msgstr "Be VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "Redaguoti duomenų bazę"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1829,8 +1847,27 @@ msgstr "Įrašyti ranką"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Favorite hands filter"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorites only"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Filter: "
 msgstr "Filtras: "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Filter: favorite hands by tag"
+msgstr "Įrašyti ranką"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1907,6 +1944,21 @@ msgstr "Rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Manage tags…"
+msgstr "Tvarkyti HUD svetaines"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "Įrašyti rankos peržiūrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Net result (BB)"
 msgstr "Grynasis rezultatas (BB)"
 
@@ -1921,6 +1973,11 @@ msgid ""
 msgstr ""
 "Rankų užklausa nevykdyta, kad neišsamus rezultatas nebūtų parodytas kaip "
 "tuščias."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Note"
+msgstr "Pastabos: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1959,6 +2016,11 @@ msgstr "Preflopas"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Private note for this hand"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "RFI"
 msgstr "RFI"
 
@@ -1988,6 +2050,11 @@ msgstr "Atnaujinti rankas"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Pašalinti šį filtrą"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "Peržiūra:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2037,6 +2104,16 @@ msgstr "Pradinių rankų intervalas"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+#| msgid "Site filter:"
+msgid "Tag filter"
+msgstr "Saitos filtas:"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -2045,6 +2122,13 @@ msgstr ""
 "Nepavyko patikrinti šiems filtrams reikalingų analitinių duomenų būsenos. "
 "Užklausa nevykdyta; patikrinkite duomenų bazę ir atkurkite analitinius "
 "duomenis prieš bandydami dar kartą."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2072,6 +2156,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "To review"
+msgstr "HUD peržiūra"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -4584,6 +4673,73 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Jūsų duomenų bazėje dar nėra rankų."
 
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete tag"
+msgstr "Ištrinti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete…"
+msgstr "Ištrinti"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Manage tags"
+msgstr "Tvarkyti HUD svetaines"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename tag"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tag name"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The change was not saved."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5930,11 +6086,6 @@ msgstr "Aktyvūs profilių apibrėžimai"
 #, fuzzy
 msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -7790,11 +7941,6 @@ msgstr ""
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "No warnings or logs were emitted during this parse."
 msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Note"
-msgstr "Pastabos: 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
@@ -11525,9 +11671,6 @@ msgstr ""
 
 #~ msgid "Since:"
 #~ msgstr "Nuo:"
-
-#~ msgid "Site filter:"
-#~ msgstr "Saitos filtas:"
 
 #~ msgid "Sites:"
 #~ msgstr "Saitai:"

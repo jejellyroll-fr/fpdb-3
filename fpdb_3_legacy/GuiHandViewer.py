@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -55,6 +56,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSplitter,
     QTableView,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -62,7 +64,15 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
-from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
+from fpdb_3_legacy.hand_bookmark_filters import (
+    MARKED_ONLY,
+    REVIEW_ALL,
+    TAGS_ALL,
+    TAGS_ANY,
+    build_bookmark_clauses,
+)
+from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, HandBookmarkRepository
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
@@ -409,6 +419,7 @@ class GuiHandViewer(QSplitter):
         self.flagSplashPot.setToolTip(_("Filter: splash pot"))
         self.flagSplashPot.currentIndexChanged.connect(lambda _index: self.loadHands(None))
         self.pagerBox.addWidget(self.flagSplashPot)
+        self._build_favorite_filters()
         self.handsVBox.addLayout(self.pagerBox)
         self._update_pager()
 
@@ -945,6 +956,10 @@ class GuiHandViewer(QSplitter):
             return []
         advanced, advanced_params = build_filter_clauses(advanced_values, placeholder)
         extra.extend(advanced)
+        favorite_values = self._favorite_filter_values() if hasattr(self, "_favorite_filter_values") else {}
+        favorite, favorite_params = build_bookmark_clauses(favorite_values, placeholder)
+        extra.extend(favorite)
+        advanced_params = (*advanced_params, *favorite_params)
         if extra:
             q = q + " AND " + " AND ".join(extra)
         q = escape_literal_percent(q, placeholder)
@@ -1485,6 +1500,133 @@ class GuiHandViewer(QSplitter):
         except (AttributeError, TypeError, ValueError):
             return str(st)
 
+    def _build_favorite_filters(self) -> None:
+        """The favorites selector and the tag filter, next to the other quick filters."""
+        self._filter_tag_ids: set[int] = set()
+        self._filter_tag_mode = TAGS_ANY
+        self.flagFavorites = QComboBox()
+        self.flagFavorites.addItem(_("All hands"), "all")
+        self.flagFavorites.addItem(_("Favorites only"), "marked")
+        self.flagFavorites.addItem(_("To review"), REVIEW_UNREVIEWED)
+        self.flagFavorites.addItem(_("Reviewed"), REVIEW_REVIEWED)
+        self.flagFavorites.setToolTip(_("Filter: favorite hands and their review status"))
+        self.flagFavorites.setAccessibleName(_("Favorite hands filter"))
+        self.flagFavorites.currentIndexChanged.connect(lambda _index: self.loadHands(None))
+        self.pagerBox.addWidget(self.flagFavorites)
+        self.flagTags = QToolButton()
+        self.flagTags.setText(_("Tags"))
+        self.flagTags.setToolTip(_("Filter: favorite hands by tag"))
+        self.flagTags.setAccessibleName(_("Tag filter"))
+        self.flagTags.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.tagMenu = QMenu(self.flagTags)
+        self.tagMenu.aboutToShow.connect(self._fill_tag_menu)
+        self.flagTags.setMenu(self.tagMenu)
+        self.pagerBox.addWidget(self.flagTags)
+
+    def _fill_tag_menu(self) -> None:
+        """List the tags with a check mark on the selected ones, and the any/all choice."""
+        self.tagMenu.clear()
+        try:
+            tags = HandBookmarkRepository(self.db).list_tags()
+        except Exception:  # noqa: BLE001 - the menu just stays empty
+            log.exception("Could not read the tags")
+            self.db.rollback()
+            tags = []
+        for tag in tags:
+            action = self.tagMenu.addAction(tag.name)
+            if action is None:
+                continue
+            action.setCheckable(True)
+            action.setChecked(tag.id in self._filter_tag_ids)
+            action.toggled.connect(partial(self._tag_filter_toggled, tag.id))
+        if tags:
+            self.tagMenu.addSeparator()
+        for mode, label in ((TAGS_ANY, _("Any of these tags")), (TAGS_ALL, _("All of these tags"))):
+            action = self.tagMenu.addAction(label)
+            if action is None:
+                continue
+            action.setCheckable(True)
+            action.setChecked(self._filter_tag_mode == mode)
+            action.triggered.connect(partial(self._set_tag_mode, mode))
+        self.tagMenu.addSeparator()
+        manage = self.tagMenu.addAction(_("Manage tags…"))
+        if manage is not None:
+            manage.triggered.connect(self.manage_tags)
+
+    def _tag_filter_toggled(self, tag_id: int, checked: bool) -> None:
+        if checked:
+            self._filter_tag_ids.add(tag_id)
+        else:
+            self._filter_tag_ids.discard(tag_id)
+        self.flagTags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
+        self.loadHands(None)
+
+    def _set_tag_mode(self, mode: str, _checked: bool = False) -> None:
+        self._filter_tag_mode = mode
+        if self._filter_tag_ids:
+            self.loadHands(None)
+
+    def _favorite_filter_values(self) -> dict[str, Any]:
+        """The favorite selector and tags as the values ``build_bookmark_clauses`` reads."""
+        selector = getattr(self, "flagFavorites", None)
+        choice = selector.currentData() if selector is not None else "all"
+        return {
+            "marked": MARKED_ONLY if choice == "marked" else "all",
+            "review": choice if choice in (REVIEW_UNREVIEWED, REVIEW_REVIEWED) else REVIEW_ALL,
+            "tag_ids": sorted(getattr(self, "_filter_tag_ids", ())),
+            "tag_mode": getattr(self, "_filter_tag_mode", TAGS_ANY),
+        }
+
+    def manage_tags(self) -> None:
+        """Open the tag list; the hands on screen are re-read afterwards."""
+        TagManagerDialog(HandBookmarkRepository(self.db), self).exec()
+        self._reload_after_tag_change()
+
+    def _reload_after_tag_change(self) -> None:
+        """A deleted tag must not stay in the filter, nor in a flag cell."""
+        try:
+            known = {tag.id for tag in HandBookmarkRepository(self.db).list_tags()}
+        except Exception:  # noqa: BLE001 - keep the filter as it is
+            log.exception("Could not read the tags")
+            self.db.rollback()
+            return
+        stale = self._filter_tag_ids - known
+        if stale:
+            self._filter_tag_ids -= stale
+            self.flagTags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
+            self.loadHands(None)
+
+    def edit_hand_tags(self, hand_id: int) -> bool:
+        """Choose the tags of a favorite hand; True when they were saved."""
+        dialog = HandTagsDialog(HandBookmarkRepository(self.db), int(hand_id), self)
+        return bool(dialog.exec())
+
+    def edit_hand_note(self, hand_id: int) -> bool:
+        """Edit the private note of a favorite hand; True when it was saved."""
+        repo = HandBookmarkRepository(self.db)
+        bookmark = repo.get(int(hand_id))
+        if bookmark is None:
+            return False
+        text, ok = QInputDialog.getMultiLineText(self, _("Note"), _("Private note for this hand"), bookmark.note)
+        if not ok:
+            return False
+        return self._save_bookmark_change(lambda: repo.set_note(int(hand_id), text))
+
+    def set_hand_review(self, hand_id: int, status: str) -> bool:
+        """Mark a favorite hand reviewed or to review; the bookmark itself stays."""
+        repo = HandBookmarkRepository(self.db)
+        return self._save_bookmark_change(lambda: repo.set_review_status(int(hand_id), status))
+
+    def _save_bookmark_change(self, work: Any) -> bool:
+        try:
+            work()
+        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
+            log.exception("Could not save a favorite hand change")
+            self.db.rollback()
+            QMessageBox.warning(self, _("Favorite hands"), _("The change to this hand could not be saved."))
+            return False
+        return True
+
     def _load_bookmarks(self, hand_ids: list[Any]) -> None:
         """Read which of ``hand_ids`` are favorites, in one query for the page."""
         db = getattr(self, "db", None)
@@ -1618,6 +1760,8 @@ class GuiHandViewer(QSplitter):
             )
             if favorite_action is not None:
                 favorite_action.triggered.connect(partial(self.toggle_favorite, hand_id))
+            if hand_id in self._bookmarked:
+                self._add_annotation_actions(m, hand_id)
             m.addSeparator()
             add_share_actions(m, hand, self)
             m.addSeparator()
@@ -1629,6 +1773,30 @@ class GuiHandViewer(QSplitter):
         # A QContextMenuEvent has globalPos(), not the pointer events' globalPosition():
         # calling that raised inside the override, which Qt swallowed, so no menu (#938).
         m.exec(event.globalPos())
+
+    def _add_annotation_actions(self, menu: QMenu, hand_id: int) -> None:
+        """Tags, note and review status, offered for favorite hands only."""
+        reviewed = self._review_status_of(hand_id) == REVIEW_REVIEWED
+        for label, slot in (
+            (_("Edit tags…"), partial(self.edit_hand_tags, hand_id)),
+            (_("Edit note…"), partial(self.edit_hand_note, hand_id)),
+            (
+                _("Mark as to review") if reviewed else _("Mark as reviewed"),
+                partial(self.set_hand_review, hand_id, REVIEW_UNREVIEWED if reviewed else REVIEW_REVIEWED),
+            ),
+        ):
+            action = menu.addAction(label)
+            if action is not None:
+                action.triggered.connect(slot)
+
+    def _review_status_of(self, hand_id: int) -> str | None:
+        try:
+            bookmark = HandBookmarkRepository(self.db).get(int(hand_id))
+        except Exception:  # noqa: BLE001 - the menu still opens
+            log.exception("Could not read the review status")
+            self.db.rollback()
+            return None
+        return bookmark.review_status if bookmark else None
 
     def hands_in_view(self) -> list[Any]:
         """The hands the filters leave on screen, in the order shown (#448)."""
