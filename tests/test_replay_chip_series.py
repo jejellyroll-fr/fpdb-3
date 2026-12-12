@@ -75,3 +75,17 @@ def test_lookups_between_hand_ids_and_positions() -> None:
     assert series.number_for(20) is None
     assert series.hand_id_at(1.2) == 10
     assert series.hand_id_at(2.6) == 30
+
+
+def test_hands_are_ordered_by_start_time_not_by_id() -> None:
+    """Older hands imported later get higher ids: the curve still runs in play order (#1013)."""
+    from datetime import datetime
+
+    late = _hand(("alice", 500), ("bob", 500))
+    late.startTime = datetime(2026, 1, 2, 12, 0)
+    early = _hand(("alice", 1000), ("bob", 1000))
+    early.startTime = datetime(2026, 1, 2, 11, 0)
+    series = build_chip_series({5: late, 9: early}, _hero)
+    assert series is not None
+    assert series.hand_ids == (9, 5)
+    assert series.hero_stacks == (1000.0, 500.0)

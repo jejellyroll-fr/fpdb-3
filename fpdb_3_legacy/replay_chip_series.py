@@ -3,7 +3,8 @@
 A pure function over the loaded hands: no Qt, no database. For each hand where
 the hero sat, three figures taken from the stacks at the start of the hand: the
 hero's, the table's average and the table's largest. The x axis is the rank of
-the hand among those loaded, ordered by hand id, so a hand that was played
+the hand among those given, ordered by start time (hand id breaks a tie: ids
+follow the import order, not the play order), so a hand that was played
 without the hero leaves no gap in the curve.
 """
 
@@ -55,6 +56,17 @@ def _stacks_of(hand: Any) -> dict[str, float]:
     return stacks
 
 
+def _play_order(item: tuple[int, Any]) -> tuple[float, int]:
+    """Sort key of a hand: when it started, then its id."""
+    hand_id, hand = item
+    started = getattr(hand, "startTime", 0)
+    try:
+        moment = started.timestamp() if hasattr(started, "timestamp") else float(started or 0)
+    except (OverflowError, OSError, TypeError, ValueError):
+        moment = 0.0
+    return (moment, int(hand_id))
+
+
 def build_chip_series(hands: Mapping[int, Any], hero_for: Callable[[Any], str | None]) -> ChipSeries | None:
     """The curves of the loaded hands, or None when the hero sat in none of them.
 
@@ -67,8 +79,7 @@ def build_chip_series(hands: Mapping[int, Any], hero_for: Callable[[Any], str | 
     avg_stacks: list[float] = []
     max_stacks: list[float] = []
     hero_name = ""
-    for number, hand_id in enumerate(sorted(hands), start=1):
-        hand = hands[hand_id]
+    for number, (hand_id, hand) in enumerate(sorted(hands.items(), key=_play_order), start=1):
         hero = hero_for(hand)
         stacks = _stacks_of(hand)
         if not hero or hero not in stacks:

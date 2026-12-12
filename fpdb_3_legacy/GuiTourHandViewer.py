@@ -293,6 +293,7 @@ class TourHandViewer(QSplitter):
 
     def reload_hands(self, handids) -> None:
         self.hands = {}
+        self._close_chip_graph()  # it plots hands that are no longer loaded
         self.model.removeRows(0, self.model.rowCount())
         if len(handids) == 0:
             gui_empty_state.show_no_data(
@@ -559,7 +560,7 @@ class TourHandViewer(QSplitter):
 
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
                 self.replayer.handlist = handlist
-                self.replayer.set_chip_series(self._chip_series())
+                self._show_chip_series(self._chip_series(hand_id))
                 self.replayer.play_hand(hand_index)
                 self.replayer.raise_()
                 self.replayer.activateWindow()
@@ -575,7 +576,7 @@ class TourHandViewer(QSplitter):
             self.replayer.hand_changed.connect(self._select_hand_row)
             self.replayer.hand_changed.connect(self._follow_chip_graph)
             self.replayer.chip_graph_requested.connect(self.open_chip_graph)
-            self.replayer.set_chip_series(self._chip_series())
+            self.replayer.set_chip_series(self._chip_series(hand_id))
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
             self.replayer.activateWindow()
@@ -583,11 +584,39 @@ class TourHandViewer(QSplitter):
             log.exception("Unable to open hand replayer")
             QMessageBox.critical(self, "FPDB Replayer", f"Unable to open hand replayer:\n{exc}")
 
-    def _chip_series(self) -> ChipSeries | None:
-        """The chip curves of the hands loaded: the hero's stack, the table's average and largest."""
-        return build_chip_series(
-            self.hands, lambda hand: hand.hero or self.filters.get_hero_for_site(hand.sitename, hand)
-        )
+    def _chip_series(self, hand_id: int | None = None) -> ChipSeries | None:
+        """The chip curves of the tournament of a hand (the one replayed by default).
+
+        Only the hands the replayer can reach are plotted: those of that tournament
+        that the table shows, so a click on the graph always finds its hand.
+        """
+        if hand_id is None and self.replayer is not None:
+            hand_id = self.replayer.current_hand_id()
+        active = self.hands.get(hand_id)
+        if active is None:
+            return None
+        shown = set(self.displayed_hand_ids())
+        same = {
+            hid: hand
+            for hid, hand in self.hands.items()
+            if hid in shown and hand.tourNo == active.tourNo and hand.sitename == active.sitename
+        }
+        return build_chip_series(same, lambda hand: hand.hero or self.filters.get_hero_for_site(hand.sitename, hand))
+
+    def _show_chip_series(self, series: ChipSeries | None) -> None:
+        """Give the replayer its curves, and rebuild the full graph if the tournament changed."""
+        self.replayer.set_chip_series(series)
+        window = self.chip_graph_window
+        if window is not None and window.series != series:
+            self._close_chip_graph()
+            if series is not None:
+                self._open_chip_graph_window(series)
+
+    def _close_chip_graph(self) -> None:
+        window = self.chip_graph_window
+        if window is not None:
+            self.chip_graph_window = None
+            window.close()
 
     def open_chip_graph(self) -> None:
         """Open the full chip graph, or bring the one already open to the front."""
@@ -601,17 +630,22 @@ class TourHandViewer(QSplitter):
         if series is None:
             QMessageBox.information(self, _("Chip graph"), _("No stack progression found for these hands."))
             return
+        self._open_chip_graph_window(series)
+
+    def _open_chip_graph_window(self, series: ChipSeries) -> None:
         window = ChipGraphWindow(series)
         window.hand_requested.connect(self._replay_hand_id)
-        window.destroyed.connect(self._chip_graph_closed)
+        window.destroyed.connect(lambda *_: self._chip_graph_closed(window))
         self.chip_graph_window = window
         replayer = self.replayer
         if replayer is not None:
             window.set_active_hand(replayer.current_hand_id())
         window.show()
 
-    def _chip_graph_closed(self) -> None:
-        self.chip_graph_window = None
+    def _chip_graph_closed(self, window: ChipGraphWindow) -> None:
+        # A window replaced by a newer one is deleted later: it must not clear its successor.
+        if self.chip_graph_window is window:
+            self.chip_graph_window = None
 
     def _follow_chip_graph(self, hand_id: int) -> None:
         """Move the full graph's cursor to the hand the replayer plays."""
