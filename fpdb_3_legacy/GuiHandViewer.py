@@ -1580,21 +1580,26 @@ class GuiHandViewer(QSplitter):
     def manage_tags(self) -> None:
         """Open the tag list; the hands on screen are re-read afterwards."""
         TagManagerDialog(HandBookmarkRepository(self.db), self).exec()
-        self._reload_after_tag_change()
-        self._refresh_filtered_population()
+        filter_changed = self._reload_after_tag_change()
+        self._refresh_filtered_population(force=filter_changed)
 
-    def _reload_after_tag_change(self) -> None:
-        """A deleted tag must not stay in the filter; the caller decides whether to reload."""
+    def _reload_after_tag_change(self) -> bool:
+        """A deleted tag must not stay in the filter; True when the filter lost one.
+
+        The caller decides whether to reload: once the last selected tag is dropped no
+        filter looks active any more, yet the hands on screen are still the tagged subset.
+        """
         try:
             known = {tag.id for tag in HandBookmarkRepository(self.db).list_tags()}
         except Exception:  # noqa: BLE001 - keep the filter as it is
             log.exception("Could not read the tags")
             self.db.rollback()
-            return
+            return False
         stale = self._filter_tag_ids - known
         if stale:
             self._filter_tag_ids -= stale
             self.flag_tags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
+        return bool(stale)
 
     def edit_hand_tags(self, hand_id: int) -> bool:
         """Choose the tags of a favorite hand; True when they were saved."""
@@ -1624,15 +1629,16 @@ class GuiHandViewer(QSplitter):
         values = self._favorite_filter_values()
         return values["marked"] != "all" or values["review"] != REVIEW_ALL or bool(values["tag_ids"])
 
-    def _refresh_filtered_population(self) -> None:
+    def _refresh_filtered_population(self, *, force: bool = False) -> None:
         """Read the hands again when a favorite change can alter who matches the filters.
 
         With "To review" selected, a hand just marked reviewed no longer belongs; paging
         and replay navigation must not keep walking through it. A selection sent by the
         Session Viewer or the Results calendar is not this viewer's own query, and the
         quick filters never applied to it: it is kept as it is, with its hero mapping.
+        ``force`` reloads even with no filter left, for a filter that was just emptied.
         """
-        if self._favorite_filters_active() and not getattr(self, "_external_hand_selection", False):
+        if (force or self._favorite_filters_active()) and not getattr(self, "_external_hand_selection", False):
             self.loadHands(None)
 
     def _save_bookmark_change(self, work: Any, *, refresh: bool = True) -> bool:

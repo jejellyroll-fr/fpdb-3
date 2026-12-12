@@ -400,3 +400,24 @@ def test_deleting_a_filtered_tag_keeps_a_selection_sent_by_another_tab(viewer, m
     assert viewer._filter_tag_ids == set()
     assert viewer.all_handids == [second]
     assert viewer.sent_heroes == {second: "alice"}
+
+
+def test_deleting_the_last_filtered_tag_reloads_the_viewer_population(viewer, monkeypatch) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    tag = repo.create_tag("alice")
+    repo.assign_tag(first, "alice")
+    viewer._filter_tag_ids = {tag.id}
+    viewer.loadHands(None)
+    assert viewer.all_handids == [first]
+
+    def delete_the_tag(*_args: Any) -> int:
+        repo.delete_tag("alice")
+        return 0
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.TagManagerDialog.exec", delete_the_tag)
+    viewer.manage_tags()
+
+    assert viewer._filter_tag_ids == set()
+    assert set(viewer.all_handids) >= {first, second}
