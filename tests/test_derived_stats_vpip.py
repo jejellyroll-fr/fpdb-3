@@ -87,7 +87,7 @@ def test_a_stud_completion_is_voluntary() -> None:
 
 def test_a_bomb_pot_gives_nobody_an_opportunity() -> None:
     hand = _Hand([])
-    hand.bombPot = 1
+    setattr(hand, "bombPot", 1)  # the attribute is camelCase in the hand model
     derived = DerivedStats()
     derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb", "bb")}
     derived.hands = {}
