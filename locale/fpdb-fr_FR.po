@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:52+0100\n"
+"POT-Creation-Date: 2026-12-12 09:59+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -5963,6 +5963,7 @@ msgstr ""
 "texte standard."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity:"
 msgstr "Opacité :"
 
@@ -7439,8 +7440,32 @@ msgid "Hand #%(number)s: %(stack)s"
 msgstr "Main n°%(number)s : %(stack)s"
 
 #: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Keep the graph above the replayer, to click on it while the replayer is "
+"behind"
+msgstr ""
+"Garde le graphique au-dessus du replayer, pour cliquer dessus pendant que le "
+"replayer est derrière"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Keep the window at its current size"
+msgstr "Garde la fenêtre à sa taille actuelle"
+
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Largest stack (table)"
 msgstr "Plus gros tapis (table)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Lock size"
+msgstr "Verrouiller la taille"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Opacity of the graph window"
+msgstr "Opacité de la fenêtre du graphique"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Pin on top"
+msgstr "Garder au premier plan"
 
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid "Reset zoom"

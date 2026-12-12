@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:52+0100\n"
+"POT-Creation-Date: 2026-12-12 09:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5208,6 +5208,7 @@ msgid "Panel bg:"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity:"
 msgstr ""
 
@@ -6974,6 +6975,28 @@ msgstr ""
 #: fpdb_3_legacy/replay_chip_graph.py
 msgid ""
 "Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Pin on top"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Keep the graph above the replayer, to click on it while the replayer is "
+"behind"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Lock size"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Keep the window at its current size"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Opacity of the graph window"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py

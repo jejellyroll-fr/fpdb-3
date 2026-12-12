@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 09:52+0100\n"
+"POT-Creation-Date: 2026-12-12 09:59+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -6555,6 +6555,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Opacity:"
 msgstr ""
 
@@ -8127,7 +8128,30 @@ msgid "Hand #%(number)s: %(stack)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Keep the graph above the replayer, to click on it while the replayer is "
+"behind"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Keep the window at its current size"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
 msgid "Largest stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Lock size"
+msgstr "下注尺度"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Opacity of the graph window"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Pin on top"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
