@@ -3,18 +3,17 @@
 import os
 
 import pytest
-
-pytestmark = pytest.mark.qt
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.replay_chip_graph import ChipGraphWindow, MiniChipGraph
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_inspector import ReplayInspector
 
+pytestmark = pytest.mark.qt
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-@pytest.fixture(scope="module")
+
+@pytest.fixture(scope="module", autouse=True)
 def app():
     return QApplication.instance() or QApplication([])
 
@@ -31,7 +30,7 @@ def _series(count: int = 3) -> ChipSeries:
     )
 
 
-def test_mini_graph_is_hidden_without_a_progression(app) -> None:
+def test_mini_graph_is_hidden_without_a_progression() -> None:
     graph = MiniChipGraph()
     graph.set_series(None)
     assert graph.isHidden()
@@ -39,7 +38,7 @@ def test_mini_graph_is_hidden_without_a_progression(app) -> None:
     assert graph.isHidden()
 
 
-def test_mini_graph_shows_curves_and_places_the_cursor(app) -> None:
+def test_mini_graph_shows_curves_and_places_the_cursor() -> None:
     graph = MiniChipGraph()
     graph.set_series(_series(), active_hand_id=102)
     assert not graph.isHidden()
@@ -50,7 +49,7 @@ def test_mini_graph_shows_curves_and_places_the_cursor(app) -> None:
     assert graph.hand_cursor.value() == 3
 
 
-def test_inspector_gives_the_series_to_its_graph_and_relays_the_click(app) -> None:
+def test_inspector_gives_the_series_to_its_graph_and_relays_the_click() -> None:
     inspector = ReplayInspector()
     clicks: list[bool] = []
     inspector.chip_graph_clicked.connect(lambda: clicks.append(True))
@@ -62,7 +61,7 @@ def test_inspector_gives_the_series_to_its_graph_and_relays_the_click(app) -> No
     assert inspector.chip_graph.isHidden()
 
 
-def test_full_graph_asks_for_the_hand_under_a_click_position(app) -> None:
+def test_full_graph_asks_for_the_hand_under_a_click_position() -> None:
     window = ChipGraphWindow(_series())
     asked: list[int] = []
     window.hand_requested.connect(asked.append)

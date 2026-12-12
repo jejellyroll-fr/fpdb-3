@@ -101,7 +101,7 @@ class MiniChipGraph(QWidget):
             self.hand_cursor.setPos(number)
 
 
-class ChipGraphWindow(QWidget):
+class ChipGraphWindow(QWidget):  # pylint: disable=too-many-instance-attributes
     """The full graph, in a window of its own: zoomable, with a legend and a toggle per curve."""
 
     hand_requested = Signal(int)  # the id of the hand under a click
