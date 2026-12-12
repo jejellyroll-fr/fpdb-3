@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:52+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2689,8 +2689,16 @@ msgid "{minutes}m"
 msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Chip graph"
+msgstr "Graphique des jetons"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Load Hands"
 msgstr "Charger les mains"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "No stack progression found for these hands."
+msgstr "Aucune évolution de tapis trouvée pour ces mains."
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"
@@ -7400,6 +7408,62 @@ msgid ""
 msgstr ""
 "Ce paquet a été converti depuis PokerTracker 4 : %d de ses stats n'ont pas "
 "d'équivalent fpdb et n'y figurent pas :"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
+msgstr "%(hero)s (dernier : %(last)s, max : %(peak)s)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Average stack (table)"
+msgstr "Tapis moyen (table)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Chips"
+msgstr "Jetons"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+"Cliquez sur un point pour atteindre cette main dans le replayer. Glissez ou "
+"faites défiler pour zoomer."
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Hand #"
+msgstr "Main n°"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Hand #%(number)s: %(stack)s"
+msgstr "Main n°%(number)s : %(stack)s"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Largest stack (table)"
+msgstr "Plus gros tapis (table)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Reset zoom"
+msgstr "Réinitialiser le zoom"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table average (last: %s)"
+msgstr "Tapis moyen de la table (dernier : %s)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Table chip graph (click to expand)"
+msgstr "Graphique des jetons de la table (cliquer pour agrandir)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table largest (peak: %s)"
+msgstr "Plus gros tapis de la table (max : %s)"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Tournament chip graph — %s"
+msgstr "Graphique des jetons du tournoi — %s"
 
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"

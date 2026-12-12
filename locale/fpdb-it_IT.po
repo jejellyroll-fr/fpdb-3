@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:52+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -3001,8 +3001,16 @@ msgid "{minutes}m"
 msgstr "{minutes} min"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Chip graph"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Load Hands"
 msgstr "Carica Mani"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "No stack progression found for these hands."
+msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"
@@ -8153,6 +8161,63 @@ msgid ""
 "equivalent and are not in it:"
 msgstr ""
 
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Average stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Chips"
+msgstr "fiches"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Hand #"
+msgstr "Mano"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Hand #%(number)s: %(stack)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Largest stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy
+msgid "Reset zoom"
+msgstr "Reimposta"
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table average (last: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Table chip graph (click to expand)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table largest (peak: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, fuzzy, python-format
+msgid "Tournament chip graph — %s"
+msgstr "Tornei"
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -12639,10 +12704,6 @@ msgstr ""
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
 #~ msgstr ""
 #~ "Richiesta dei privilegi… accetta la richiesta, poi gioca su CoinPoker."
-
-#, fuzzy
-#~ msgid "Reset"
-#~ msgstr "Reimposta"
 
 #, fuzzy
 #~ msgid "Restart This HUD"
