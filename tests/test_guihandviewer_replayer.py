@@ -63,6 +63,8 @@ def _viewer(cls):
     viewer.main_window = MagicMock()
     viewer.db = MagicMock()
     if cls is TourHandViewer:
+        viewer.chip_graph_window = None
+        viewer._chip_tourney = None
         # It reads the order from its table: 102 on the first row, then 101.
         viewer.filterModel = MagicMock()
         viewer.filterModel.rowCount.return_value = 2
@@ -126,3 +128,63 @@ class TestRowActivated:
 
         built.assert_called_once()
         assert built.call_args.kwargs["db"] is viewer.db
+
+
+class TestChipGraphFollowsTheTournament:
+    """The curves are those of the tournament on screen, whichever way the replayer got there (#1013)."""
+
+    @staticmethod
+    def _viewer_with(monkeypatch):
+        viewer = _viewer(TourHandViewer)
+        viewer.chip_graph_window = MagicMock()
+        viewer.replayer = MagicMock()
+        for hand, tour in zip(viewer.hands.values(), ("A", "B"), strict=True):
+            hand.sitename, hand.tourneyId = "Site", tour
+        series = {101: "curves of A", 102: "curves of B"}
+        monkeypatch.setattr(viewer, "_chip_series", lambda hand_id=None: series[hand_id], raising=False)
+        shown = []
+        monkeypatch.setattr(viewer, "_show_chip_series", shown.append, raising=False)
+        return viewer, shown
+
+    def test_stepping_into_another_tournament_swaps_the_curves(self, monkeypatch) -> None:
+        viewer, shown = self._viewer_with(monkeypatch)
+        viewer._chip_tourney = ("Site", "A")
+
+        viewer._follow_chip_graph(102)
+
+        assert shown == ["curves of B"]
+        viewer.chip_graph_window.set_active_hand.assert_called_once_with(102)
+
+    def test_stepping_inside_the_tournament_only_moves_the_cursor(self, monkeypatch) -> None:
+        viewer, shown = self._viewer_with(monkeypatch)
+        viewer._chip_tourney = ("Site", "B")
+
+        viewer._follow_chip_graph(102)
+
+        assert not shown
+        viewer.chip_graph_window.set_active_hand.assert_called_once_with(102)
+
+    def test_a_replacement_replayer_goes_through_the_graph_sync(self, monkeypatch) -> None:
+        monkeypatch.setattr(replayer_module, "GuiReplayer", MagicMock())
+        viewer, shown = self._viewer_with(monkeypatch)
+        viewer.replayer = None
+
+        viewer.row_activated(_index_for(102))
+
+        assert shown == ["curves of B"]
+
+
+def test_a_hand_loaded_from_the_database_gets_its_tournament(monkeypatch) -> None:
+    """``hand_factory`` leaves the tournament unset: the viewer reads it from Hands (#1013)."""
+    loaded = MagicMock(tourneyId=None, sitename="Site")
+    monkeypatch.setattr("fpdb_3_legacy.GuiTourHandViewer.Hand.hand_factory", lambda *_args: loaded)
+    viewer = _viewer(TourHandViewer)
+    viewer.filters = MagicMock()
+    viewer.db.sql.query = {"placeholder": "?"}
+    cursor = viewer.db.get_cursor.return_value
+    cursor.fetchone.return_value = (77,)
+
+    hand = viewer.importhand(101)
+
+    assert hand.tourneyId == 77
+    assert cursor.execute.call_args.args == ("select tourneyId from Hands where id = ?", (101,))
