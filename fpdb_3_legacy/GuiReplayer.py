@@ -65,6 +65,7 @@ from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_han
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_inspector import (
@@ -853,6 +854,8 @@ class GuiReplayer(QWidget):
 
     # The database id of the hand now on screen, for the list it was opened from.
     hand_changed = Signal(int)
+    # The small chip graph was clicked: the owner of the tournament's hands opens the full one (#1013).
+    chip_graph_requested = Signal()
 
     ACTION_DELAY_MS = 700  # between two actions at 1x
     SHOWDOWN_DELAY_MS = 1800  # on a finished hand before auto-play loads the next one
@@ -1075,6 +1078,8 @@ class GuiReplayer(QWidget):
         self.inspector.detailed_toggled.connect(self.detailed_analysis.setChecked)
         self.inspector.collapsed_changed.connect(self.inspector_collapsed)
         self.inspector.action_requested.connect(self.inspector_action)
+        self.inspector.chip_graph_clicked.connect(self.chip_graph_requested)
+        self.chip_series: ChipSeries | None = None
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setObjectName("replayerSplitter")
         self.main_splitter.setChildrenCollapsible(False)
@@ -2986,6 +2991,22 @@ class GuiReplayer(QWidget):
             "total": max(1, len(self.states)),
         }
 
+    def set_chip_series(self, series: ChipSeries | None) -> None:
+        """Give the replayer the chip curves of the tournament it plays (None: not a tournament)."""
+        self.chip_series = series
+        inspector = getattr(self, "inspector", None)
+        if inspector is not None:
+            inspector.set_chip_series(series, self.current_hand_id())
+
+    def current_hand_id(self) -> int | None:
+        """The id of the hand on screen, when the list holds hand ids."""
+        if not 0 <= self.handidx < len(self.handlist):
+            return None
+        try:
+            return int(self.handlist[self.handidx])
+        except (TypeError, ValueError):
+            return None
+
     def _refresh_inspector(self) -> None:
         """Show the step's decision and the actions so far in the inspector (#872)."""
         inspector = getattr(self, "inspector", None)
@@ -3000,6 +3021,7 @@ class GuiReplayer(QWidget):
         frame = self._frame_from_state(self.states[index])
         inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
         inspector.set_timeline(self._inspector_timeline(), index)
+        inspector.set_chip_cursor(self.current_hand_id())
 
     def _inspector_timeline(self) -> list[TimelineRow]:
         """The history entries up to the step shown, as timeline rows (#825, #872).
