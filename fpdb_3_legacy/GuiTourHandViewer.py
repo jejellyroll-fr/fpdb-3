@@ -576,7 +576,7 @@ class TourHandViewer(QSplitter):
             self.replayer.hand_changed.connect(self._select_hand_row)
             self.replayer.hand_changed.connect(self._follow_chip_graph)
             self.replayer.chip_graph_requested.connect(self.open_chip_graph)
-            self.replayer.set_chip_series(self._chip_series(hand_id))
+            self._show_chip_series(self._chip_series(hand_id))
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
             self.replayer.activateWindow()
@@ -595,6 +595,7 @@ class TourHandViewer(QSplitter):
         active = self.hands.get(hand_id)
         if active is None:
             return None
+        self._chip_tourney = (active.sitename, active.tourNo)
         shown = set(self.displayed_hand_ids())
         same = {
             hid: hand
@@ -648,7 +649,11 @@ class TourHandViewer(QSplitter):
             self.chip_graph_window = None
 
     def _follow_chip_graph(self, hand_id: int) -> None:
-        """Move the full graph's cursor to the hand the replayer plays."""
+        """Follow the replayer: new curves when it crosses into another tournament, then the cursor."""
+        hand = self.hands.get(hand_id)
+        if self.replayer is not None and hand is not None:
+            if (hand.sitename, hand.tourNo) != getattr(self, "_chip_tourney", None):
+                self._show_chip_series(self._chip_series(hand_id))
         if self.chip_graph_window is not None:
             self.chip_graph_window.set_active_hand(hand_id)
 
