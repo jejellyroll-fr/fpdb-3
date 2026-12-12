@@ -112,9 +112,7 @@ def test_draw_and_community_games_have_no_down_slots(legacy_config, parser, rela
 
 def test_an_8_game_tournament_is_named_and_each_of_its_games_has_a_felt_label(legacy_config) -> None:
     hands = parse(legacy_config, STARS, "tour/Stars/Mixed/8-Game-2max-STT-play-100-201306.homeGame.shootout.txt")
-    categories = {hand.gametype["category"] for hand in hands}
-    limits = {hand.gametype["limitType"] for hand in hands}
-    assert mixed_game_label(categories, limits) == "8-Game"
+    assert mixed_game_label((hand.gametype["category"], hand.gametype["limitType"]) for hand in hands) == "8-Game"
     labels = {}
     for hand in hands:
         replayer, _frames = frames_of(hand)
@@ -133,10 +131,8 @@ def test_an_8_game_tournament_is_named_and_each_of_its_games_has_a_felt_label(le
 
 def test_a_horse_tournament_is_named_horse_and_its_stud_games_have_down_cards(legacy_config) -> None:
     hands = parse(legacy_config, MERGE, "tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml")
-    categories = {hand.gametype["category"] for hand in hands}
-    limits = {hand.gametype["limitType"] for hand in hands}
-    assert categories == {"holdem", "omahahilo", "razz", "studhi", "studhilo"}
-    assert mixed_game_label(categories, limits) == "HORSE"
+    assert {hand.gametype["category"] for hand in hands} == {"holdem", "omahahilo", "razz", "studhi", "studhilo"}
+    assert mixed_game_label((hand.gametype["category"], hand.gametype["limitType"]) for hand in hands) == "HORSE"
     slots_by_category = {}
     for hand in hands:
         replayer, _frames = frames_of(hand)

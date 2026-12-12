@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:04+0100\n"
+"POT-Creation-Date: 2026-12-12 10:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6980,6 +6980,14 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Show the advanced calculations"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed Hold'em"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed games"
 msgstr ""
 
 #: fpdb_3_legacy/replay_tourney_header.py

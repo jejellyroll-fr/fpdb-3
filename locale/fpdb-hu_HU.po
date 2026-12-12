@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:04+0100\n"
+"POT-Creation-Date: 2026-12-12 10:40+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -8189,6 +8189,16 @@ msgstr ""
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, fuzzy
+#| msgid "Hold'em"
+msgid "Mixed Hold'em"
+msgstr "Hold'em"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed games"
 msgstr ""
 
 #: fpdb_3_legacy/replay_tourney_header.py

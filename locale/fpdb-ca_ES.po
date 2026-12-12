@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:04+0100\n"
+"POT-Creation-Date: 2026-12-12 10:40+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -8213,6 +8213,15 @@ msgstr ""
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, fuzzy
+msgid "Mixed Hold'em"
+msgstr "Hold'em"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+msgid "Mixed games"
 msgstr ""
 
 #: fpdb_3_legacy/replay_tourney_header.py

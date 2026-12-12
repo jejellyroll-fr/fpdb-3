@@ -12,22 +12,30 @@ from fpdb_3_legacy.replay_tourney_header import TourneyHeader, mixed_game_label,
 from fpdb_3_legacy.sql_schema_tourney_payouts import tourney_payout_queries
 from fpdb_3_legacy.tourney_payouts import TourneyFacts
 
+HORSE = [("holdem", "fl"), ("omahahilo", "fl"), ("razz", "fl"), ("studhi", "fl"), ("studhilo", "fl")]
+HOSE = [game for game in HORSE if game[0] != "razz"]
+EIGHT_GAME = [*HORSE, ("27_3draw", "fl"), ("holdem", "nl"), ("omahahi", "pl")]
+
 
 @pytest.mark.parametrize(
-    ("categories", "limits", "label"),
+    ("games", "label"),
     [
-        (["holdem"], ["nl"], ""),
-        (["holdem", "holdem"], ["fl"], ""),
-        (["holdem", "omahahilo", "razz", "studhi", "studhilo"], ["fl"], "HORSE"),
-        (["holdem", "omahahilo", "studhi"], ["fl"], "HORSE"),
-        (["holdem", "omahahilo", "razz", "studhi", "studhilo", "27_3draw", "badugi"], ["fl", "nl", "pl"], "8-Game"),
-        (["holdem"], ["fl", "nl"], "8-Game"),  # limit and no limit hold'em are two games
-        (["27_3draw", "razz"], ["fl"], "8-Game"),
-        ([], [], ""),
+        ([], ""),
+        ([("holdem", "nl")], ""),
+        ([("holdem", "nl"), ("holdem", "nl")], ""),
+        (HORSE, "HORSE"),
+        (list(reversed(HORSE)), "HORSE"),
+        (HOSE, "HOSE"),
+        (EIGHT_GAME, "8-Game"),
+        ([("holdem", "fl"), ("holdem", "nl")], "Mixed Hold'em"),
+        # Not a known mix, or a known one seen through only some of its games: not named after the nearest.
+        (HORSE[:3], "Mixed games"),
+        ([*HORSE, ("badugi", "fl")], "Mixed games"),
+        ([("holdem", "nl"), ("omahahi", "pl")], "Mixed games"),
     ],
 )
-def test_the_mix_is_named_from_the_games_and_limits_played(categories, limits, label) -> None:
-    assert mixed_game_label(categories, limits) == label
+def test_the_mix_is_named_only_when_the_games_are_exactly_its_own(games, label) -> None:
+    assert mixed_game_label(games) == label
 
 
 def test_clock_gives_elapsed_against_total() -> None:
@@ -82,7 +90,7 @@ class _Db:
 
 def test_header_is_read_from_the_stored_tournament() -> None:
     result = header.load_tourney_header(_Db(), 7)
-    assert result.mixed_label == "8-Game"
+    assert result.mixed_label == "Mixed games"  # three games of the sample: no known mix
     assert result.figures == "Tournament #555  ·  Buy-in $10.00  ·  90 entries  ·  Prize pool $900.00"
     assert result.first_hand == datetime(2026, 1, 1, 18, 0)
     assert result.last_hand == datetime(2026, 1, 1, 21, 12)

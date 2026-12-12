@@ -13,7 +13,7 @@ last. Nothing here draws: the replayer asks for strings and paints them.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -22,26 +22,47 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
 from fpdb_3_legacy.tourney_payouts import TourneyFacts, tourney_facts
 
-MIXED_HORSE = "HORSE"
-MIXED_8_GAME = "8-Game"
-# Games and limits that only the 8-Game spreads over: HORSE is all fixed limit, and none of these.
-_EIGHT_GAME_CATEGORIES = frozenset({"27_3draw", "badugi"})
-_EIGHT_GAME_LIMITS = frozenset({"nl", "pl"})
+_FL = "fl"
+_HORSE_GAMES = frozenset({("holdem", _FL), ("omahahilo", _FL), ("razz", _FL), ("studhi", _FL), ("studhilo", _FL)})
+# The mixes a room runs, by the (game, limit) pairs they deal. A name is given only to a set that matches exactly:
+# a tournament seen through a few of its hands would otherwise be called by the nearest mix, wrongly.
+KNOWN_MIXES: tuple[tuple[str, frozenset[tuple[str, str]]], ...] = (
+    ("HORSE", _HORSE_GAMES),
+    ("HOSE", _HORSE_GAMES - {("razz", _FL)}),
+    (
+        "8-Game",
+        frozenset(
+            {
+                ("27_3draw", _FL),
+                ("holdem", _FL),
+                ("omahahilo", _FL),
+                ("razz", _FL),
+                ("studhi", _FL),
+                ("studhilo", _FL),
+                ("holdem", "nl"),
+                ("omahahi", "pl"),
+            }
+        ),
+    ),
+)
+MIXED_HOLDEM_GAMES = frozenset({("holdem", _FL), ("holdem", "nl")})
 
 
-def mixed_game_label(categories: Collection[str], limit_types: Collection[str]) -> str:
-    """The name of the mix, HORSE or 8-Game, for the games a tournament was played in; empty for a single game.
+def mixed_game_label(games: Iterable[tuple[str, str]]) -> str:
+    """The name of the mix a tournament was played in, from its (game, limit) pairs; empty for a single game.
 
-    Limit and no-limit hold'em are two games of the 8-Game, so one category is not
-    enough to tell a single game from a mix: a second limit makes it one too.
+    HORSE, HOSE and the 8-Game are named when the games dealt are exactly theirs, and so is Mixed Hold'em
+    (limit and no-limit hold'em). Any other mix, or a mix seen through only some of its games, is "Mixed games".
     """
-    cats = {str(category).lower() for category in categories if category}
-    limits = {str(limit).lower() for limit in limit_types if limit}
-    if len(cats) <= 1 and len(limits) <= 1:
+    dealt = frozenset((str(category).lower(), str(limit).lower()) for category, limit in games if category)
+    if len(dealt) <= 1:
         return ""
-    if cats & _EIGHT_GAME_CATEGORIES or limits & _EIGHT_GAME_LIMITS:
-        return MIXED_8_GAME
-    return MIXED_HORSE
+    for name, mix in KNOWN_MIXES:
+        if dealt == mix:
+            return name
+    if dealt == MIXED_HOLDEM_GAMES:
+        return _("Mixed Hold'em")
+    return _("Mixed games")
 
 
 def _hours_minutes(minutes: int) -> str:
@@ -108,7 +129,7 @@ def load_tourney_header(db: Any, tourney_id: int) -> TourneyHeader:
     cursor = db.get_cursor()
     cursor.execute(db.sql.query["selectTourneyGames"], (tourney_id,))
     games = cursor.fetchall()
-    mixed = mixed_game_label([row[0] for row in games], [row[1] for row in games])
+    mixed = mixed_game_label([(row[0], row[1]) for row in games])
     cursor.execute(db.sql.query["selectTourneyHandSpan"], (tourney_id,))
     row = cursor.fetchone()
     span = span_of(_as_datetime(value) for value in row) if row else None
