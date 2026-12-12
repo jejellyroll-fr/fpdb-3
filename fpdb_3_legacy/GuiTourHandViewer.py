@@ -84,6 +84,7 @@ class TourHandViewer(QSplitter):
         self.sql = querylist
         self.replayer: Any = None
         self.chip_graph_window: ChipGraphWindow | None = None
+        self._chip_tourney: tuple[Any, Any] | None = None  # (site, tournament) of the curves on screen
 
         self.db = Database.Database(self.config, sql=self.sql)
 
@@ -652,7 +653,7 @@ class TourHandViewer(QSplitter):
         """Follow the replayer: new curves when it crosses into another tournament, then the cursor."""
         hand = self.hands.get(hand_id)
         if self.replayer is not None and hand is not None:
-            if (hand.sitename, hand.tourNo) != getattr(self, "_chip_tourney", None):
+            if (hand.sitename, hand.tourNo) != self._chip_tourney:
                 self._show_chip_series(self._chip_series(hand_id))
         if self.chip_graph_window is not None:
             self.chip_graph_window.set_active_hand(hand_id)

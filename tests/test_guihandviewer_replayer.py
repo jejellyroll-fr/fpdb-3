@@ -64,6 +64,7 @@ def _viewer(cls):
     viewer.db = MagicMock()
     if cls is TourHandViewer:
         viewer.chip_graph_window = None
+        viewer._chip_tourney = None
         # It reads the order from its table: 102 on the first row, then 101.
         viewer.filterModel = MagicMock()
         viewer.filterModel.rowCount.return_value = 2
