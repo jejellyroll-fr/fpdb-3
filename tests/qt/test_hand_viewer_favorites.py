@@ -177,13 +177,13 @@ def test_the_favorites_selector_narrows_the_query_before_paging(viewer) -> None:
     all_ids = _query_ids(viewer)
     repo.mark(second)
 
-    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("marked"))
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("marked"))
     assert _query_ids(viewer) == [second]
-    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("unreviewed"))
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
     assert _query_ids(viewer) == [second]
-    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("reviewed"))
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("reviewed"))
     assert _query_ids(viewer) == []
-    viewer.flagFavorites.setCurrentIndex(viewer.flagFavorites.findData("all"))
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("all"))
     assert _query_ids(viewer) == all_ids
     assert first in all_ids
 
@@ -203,10 +203,10 @@ def test_the_tag_menu_filters_with_any_or_all(viewer) -> None:
     assert _query_ids(viewer) == sorted([first, second])
     viewer._set_tag_mode("all")
     assert _query_ids(viewer) == [second]
-    assert viewer.flagTags.text().endswith("(2)")
+    assert viewer.flag_tags.text().endswith("(2)")
     viewer._tag_filter_toggled(two, False)
     viewer._tag_filter_toggled(one, False)
-    assert viewer.flagTags.text() == "Tags"
+    assert viewer.flag_tags.text() == "Tags"
 
 
 def test_note_and_review_status_are_saved_from_the_viewer(viewer, monkeypatch) -> None:
@@ -299,5 +299,38 @@ def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) ->
     )
     manager.delete_tag()
     assert [t.name for t in repo.list_tags()] == ["carol"]
-    assert repo.get(first).tags == ()
+    assert not repo.get(first).tags
     assert repo.is_marked(first)
+
+
+def _row_ids(widget: Any) -> list[int]:
+    col = widget.colnum["HandId"]
+    return [int(widget.model.item(r, col).text()) for r in range(widget.model.rowCount())]
+
+
+def test_a_change_that_leaves_the_filter_removes_the_hand_from_the_population(viewer) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.mark(second)
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
+    assert sorted(viewer.all_handids) == sorted([first, second])
+
+    assert viewer.set_hand_review(first, "reviewed")
+    assert viewer.all_handids == [second]
+    assert _row_ids(viewer) == [second]
+
+    assert viewer.toggle_favorite(second) is False
+    assert viewer.all_handids == []
+
+
+def test_a_note_edit_does_not_reload_the_hands(viewer, monkeypatch) -> None:
+    first, _second = viewer.hand_ids
+    HandBookmarkRepository(viewer.db).mark(first)
+    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("marked"))
+    reloads: list[int] = []
+    monkeypatch.setattr(viewer, "loadHands", lambda *_a: reloads.append(1))
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("seen", True))
+
+    assert viewer.edit_hand_note(first)
+    assert reloads == []
