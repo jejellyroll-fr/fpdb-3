@@ -373,3 +373,106 @@ def test_the_room_hand_number_has_the_type_of_hands_on_every_backend() -> None:
 
 def test_the_tag_key_compares_bytes_on_mysql() -> None:
     assert "COLLATE utf8mb4_bin" in bookmark_schema_queries("mysql")["createHandTagsTable"]
+
+
+# -- Hand Viewer filters (#976) ----------------------------------------------
+
+
+def _filtered_ids(db: Database, **filters: object) -> list[int]:
+    from fpdb_3_legacy.hand_bookmark_filters import build_bookmark_clauses
+
+    clauses, params = build_bookmark_clauses(filters, "?")
+    where = " AND ".join(["1 = 1", *clauses])
+    cursor = db.get_cursor()
+    cursor.execute(  # nosemgrep
+        "SELECT DISTINCT h.id FROM Hands h INNER JOIN Gametypes gt ON gt.id = h.gametypeId WHERE "
+        + where
+        + " ORDER BY h.id",
+        params,
+    )
+    return [int(r[0]) for r in cursor.fetchall()]
+
+
+def test_without_review_filters_no_condition_is_added(db: Database) -> None:
+    from fpdb_3_legacy.hand_bookmark_filters import bookmark_filters_active, build_bookmark_clauses
+
+    assert build_bookmark_clauses({}, "?") == ([], ())
+    assert not bookmark_filters_active({"marked": "all", "review": "all", "tag_ids": []})
+    assert _filtered_ids(db) == _hand_ids(db)
+
+
+def test_marked_only_returns_exactly_the_live_favorites(db: Database) -> None:
+    ids = _hand_ids(db)
+    repo = HandBookmarkRepository(db)
+    repo.mark(ids[0])
+    repo.mark(ids[2])
+
+    assert _filtered_ids(db, marked="marked") == [ids[0], ids[2]]
+
+
+def test_an_orphan_bookmark_is_not_a_favorite_in_the_filter(db: Database) -> None:
+    ids = _hand_ids(db)
+    HandBookmarkRepository(db).mark(ids[0])
+    cursor = db.get_cursor()
+    cursor.execute("UPDATE HandBookmarks SET siteHandNo = siteHandNo + 1")
+    db.commit()
+
+    assert _filtered_ids(db, marked="marked") == []
+
+
+def test_review_status_selects_to_review_or_reviewed(db: Database) -> None:
+    ids = _hand_ids(db)
+    repo = HandBookmarkRepository(db)
+    repo.mark(ids[0])
+    repo.mark(ids[1])
+    repo.set_review_status(ids[1], hb.REVIEW_REVIEWED)
+
+    assert _filtered_ids(db, review="unreviewed") == [ids[0]]
+    assert _filtered_ids(db, review="reviewed") == [ids[1]]
+    assert _filtered_ids(db, marked="marked") == [ids[0], ids[1]]
+
+
+def test_tags_combine_as_any_or_all_without_duplicate_rows(db: Database) -> None:
+    ids = _hand_ids(db)
+    repo = HandBookmarkRepository(db)
+    for hand_id in ids[:3]:
+        repo.mark(hand_id)
+    alice = repo.create_tag("alice").id
+    bob = repo.create_tag("bob").id
+    repo.assign_tag(ids[0], "alice")
+    repo.assign_tag(ids[1], "alice")
+    repo.assign_tag(ids[1], "bob")
+    repo.assign_tag(ids[2], "bob")
+
+    assert _filtered_ids(db, tag_ids=[alice]) == [ids[0], ids[1]]
+    assert _filtered_ids(db, tag_ids=[alice, bob], tag_mode="any") == [ids[0], ids[1], ids[2]]
+    assert _filtered_ids(db, tag_ids=[alice, bob], tag_mode="all") == [ids[1]]
+    cursor = db.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM HandBookmarkTags")
+    assert int(cursor.fetchone()[0]) == 4
+
+
+def test_tag_status_and_marked_filters_combine(db: Database) -> None:
+    ids = _hand_ids(db)
+    repo = HandBookmarkRepository(db)
+    for hand_id in ids[:2]:
+        repo.mark(hand_id)
+        repo.create_tag("study")
+        repo.assign_tag(hand_id, "study")
+    repo.set_review_status(ids[1], hb.REVIEW_REVIEWED)
+    study = repo.create_tag("study").id
+
+    assert _filtered_ids(db, marked="marked", review="reviewed", tag_ids=[study]) == [ids[1]]
+    assert _filtered_ids(db, review="unreviewed", tag_ids=[study]) == [ids[0]]
+
+
+def test_an_unknown_tag_matches_nothing_and_bad_values_are_refused(db: Database) -> None:
+    from fpdb_3_legacy.hand_bookmark_filters import build_bookmark_clauses
+
+    HandBookmarkRepository(db).mark(_hand_ids(db)[0])
+    assert _filtered_ids(db, tag_ids=[999]) == []
+    for bad in ({"marked": "x"}, {"review": "x"}, {"tag_mode": "x"}):
+        with pytest.raises(ValueError):
+            build_bookmark_clauses(bad, "?")
+    with pytest.raises(ValueError):
+        build_bookmark_clauses({}, "$1")
