@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "regression-test-files"
 STARS = ("PokerStarsToFpdb", "PokerStars")
 FULLTILT = ("FulltiltToFpdb", "Fulltilt")
 IPOKER = ("iPokerToFpdb", "iPoker")
+MERGE = ("MergeToFpdb", "Merge")
 
 
 def parse(config, parser, relative):
@@ -127,6 +128,25 @@ def test_an_8_game_tournament_is_named_and_each_of_its_games_has_a_felt_label(le
         "7 Card Stud Hi/Lo",
         "Hold'em",
         "Omaha",
+    }
+
+
+def test_a_horse_tournament_is_named_horse_and_its_stud_games_have_down_cards(legacy_config) -> None:
+    hands = parse(legacy_config, MERGE, "tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml")
+    categories = {hand.gametype["category"] for hand in hands}
+    limits = {hand.gametype["limitType"] for hand in hands}
+    assert categories == {"holdem", "omahahilo", "razz", "studhi", "studhilo"}
+    assert mixed_game_label(categories, limits) == "HORSE"
+    slots_by_category = {}
+    for hand in hands:
+        replayer, _frames = frames_of(hand)
+        slots_by_category[hand.gametype["category"]] = replayer._down_card_slots()
+    assert slots_by_category == {
+        "holdem": frozenset(),
+        "omahahilo": frozenset(),
+        "razz": {0, 1, 6},
+        "studhi": {0, 1, 6},
+        "studhilo": {0, 1, 6},
     }
 
 
