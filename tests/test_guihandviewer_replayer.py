@@ -180,11 +180,12 @@ def test_a_hand_loaded_from_the_database_gets_its_tournament(monkeypatch) -> Non
     monkeypatch.setattr("fpdb_3_legacy.GuiTourHandViewer.Hand.hand_factory", lambda *_args: loaded)
     viewer = _viewer(TourHandViewer)
     viewer.filters = MagicMock()
-    viewer.db.sql.query = {"placeholder": "?"}
-    cursor = viewer.db.get_cursor.return_value
+    viewer.db.sql.query = {"placeholder": "?", "handTourneyId": "SELECT tourneyId FROM Hands WHERE id = %s"}
+    cursor = MagicMock()
+    viewer.db.get_cursor = MagicMock(return_value=cursor)
     cursor.fetchone.return_value = (77,)
 
     hand = viewer.importhand(101)
 
     assert hand.tourneyId == 77
-    assert cursor.execute.call_args.args == ("select tourneyId from Hands where id = ?", (101,))
+    assert cursor.execute.call_args.args == ("SELECT tourneyId FROM Hands WHERE id = ?", (101,))

@@ -690,7 +690,7 @@ class TourHandViewer(QSplitter):
     def _tourney_id_of(self, handid) -> Any:
         """The tournament a hand belongs to: the loader of a hand from the database leaves it unset (#1013)."""
         cursor = self.db.get_cursor()
-        query = "select tourneyId from Hands where id = %s".replace("%s", self.db.sql.query["placeholder"])
+        query = self.db.sql.query["handTourneyId"].replace("%s", self.db.sql.query["placeholder"])
         cursor.execute(query, (handid,))
         row = cursor.fetchone()
         return row[0] if row else None
