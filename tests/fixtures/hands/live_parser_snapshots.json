@@ -269,7 +269,11 @@
   },
   "regression/Absolute/Stud/7-StudHL-USD-0.02-0.04-200903.River.with.mucked.txt": {
     "hand_count": 1,
-    "sha256": "7398c5716c0e9cb3a24674837e15e78da91c33ef83359b7c5abf9653174030bc"
+    "sha256": "a1c638e14d7060dc6bc4db193a9d0cc71a173faf355b3504b20dc87e9d26a44a"
+  },
+  "regression/Absolute/Stud/7-StudHL-USD-3-6-200804.HORSE.no.table.line.txt": {
+    "hand_count": 1,
+    "sha256": "565ce96904392357542b2de92ddd39ae824c31e8cbfd00baa612e1422b14599d"
   },
   "regression/BetOnline/Flop/NLHE-10max-0.01-0.02-201604.zero.ante.txt": {
     "hand_count": 1,

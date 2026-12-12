@@ -1,0 +1,71 @@
+Stage #2130833604 Tourney ID 4960102 8 Game Mix + Multi Normal Tournament Normal 250/500 - 2010-01-20 22:37:50.025 (ET) [ 2010-01-20 22:37:50 ]
+Game Type: Normal Razz
+Table: 44 (Real Money)
+Seat 1 - P06 (5,419 in chips)
+Seat 2 - P02 (3,774 in chips)
+Seat 3 - P03 (4,932 in chips)
+Seat 4 - P04 (1,886 in chips)
+Seat 5 - P05 (2,387 in chips)
+Seat 6 - P08 (6,332 in chips)
+Seat 7 - P01 (3,391 in chips)
+Seat 8 - P07 (7,762 in chips)
+P06 - Ante 40
+P02 - Ante 40
+P03 - Ante 40
+P04 - Ante 40
+P05 - Ante 40
+P08 - Ante 40
+P01 - Ante 40
+P07 - Ante 40
+*** 3rd STREET ***
+P06 - Pocket [7s Ah Kh]
+P02 - Pocket [H H Ad]
+P03 - Pocket [H H Jh]
+P04 - Pocket [H H 9d]
+P05 - Pocket [H H 8h]
+P08 - Pocket [H H 9s]
+P01 - Pocket [H H 6d]
+P07 - Pocket [H H Ac]
+P06 - Bring-In 75
+P02 - Folds
+P03 - Folds
+P04 - Folds (Preselection)
+P05 - Folds
+P08 - Folds (Preselection)
+P01 - Folds (Preselection)
+P07 - Raises 250 to 250
+P06 - Calls 175
+*** 4TH STREET ***
+P06 - Pocket [7s Ah Kh 2h]
+P07 - Pocket [H H Ac 7c]
+P07 - Bets 250
+P06 - Calls 250
+*** 5TH STREET ***
+P06 - Pocket [7s Ah Kh 2h 2s]
+P07 - Pocket [H H Ac 7c As]
+P07 - Bets 500
+P06 - Calls 500
+*** 6TH STREET ***
+P06 - Pocket [7s Ah Kh 2h 2s 5c]
+P07 - Pocket [H H Ac 7c As 10s]
+P07 - Bets 500
+P06 - Calls 500
+*** RIVER ***
+P06 - Pocket [7s Ah Kh 2h 2s 5c Jd]
+P07 - Pocket [H H Ac 7c As 10s H]
+P07 - Bets 500
+P06 - Calls 500
+*** SHOW DOWN ***
+P07 - Shows [5d 10d Ac 7c As 10s 10c] (A,A,10,7,5)
+P06 - Shows [7s Ah Kh 2h 2s 5c Jd] (J,7,5,2,A)
+P06 Collects 4,320 from main pot
+*** SUMMARY ***
+Total Pot(4,320)
+Seat 1: P06 won Total (4,320) with J,7,5,2,A [7s Ah Kh 2h 2s 5c Jd - P:Ah,B:2h,B:5c,P:7s,B:Jd]
+Seat 2: P02 Folded on the 3rd STREET
+Seat 3: P03 Folded on the 3rd STREET
+Seat 4: P04 Folded on the 3rd STREET
+Seat 5: P05 Folded on the 3rd STREET
+Seat 6: P08 Folded on the 3rd STREET
+Seat 7: P01 Folded on the 3rd STREET
+Seat 8: P07 lost with A,A,10,7,5 [5d 10d Ac 7c As 10s 10c - P:5d,B:7c,B:10c,B:Ac,B:As]

@@ -1,0 +1,43 @@
+Stage #969410050: HORSE $3/$6 - 2008-04-29 06:01:37 (ET)
+Game Type: Limit 7 Card Stud H/L
+Seat 4 - P01 ($118.75 in chips)
+Seat 5 - P02 ($322.75 in chips)
+P02 - Ante $0.25
+P01 - Ante $0.25
+*** 3rd STREET ***
+P01 - Pocket [3c 2c 7s]
+P02 - Pocket [H H 3d]
+P02 - Bring-In $1
+P01 - Raises $3 to $3
+P02 - Calls $2
+*** 4TH STREET ***
+P01 - Pocket [3c 2c 7s 4s]
+P02 - Pocket [H H 3d Qd]
+P02 - Checks
+P01 - Bets $3
+P02 - Calls $3
+*** 5TH STREET ***
+P01 - Pocket [3c 2c 7s 4s 8h]
+P02 - Pocket [H H 3d Qd 2d]
+P02 - Checks
+P01 - Bets $6
+P02 - Raises $12 to $12
+P01 - Calls $6
+*** 6TH STREET ***
+P01 - Pocket [3c 2c 7s 4s 8h 4c]
+P02 - Pocket [H H 3d Qd 2d Qs]
+P02 - Bets $6
+P01 - Calls $6
+*** RIVER ***
+P01 - Pocket [3c 2c 7s 4s 8h 4c 8c]
+P02 - Pocket [H H 3d Qd 2d Qs H]
+P02 - Bets $6
+P01 - Calls $6
+*** SHOW DOWN ***
+P02 - Shows [5h 6d 3d Qd 2d Qs 8s] (One pair, queens)
+P01 - Shows [3c 2c 7s 4s 8h 4c 8c] (Two Pair, eights and fours)
+P01 Collects $60 from main pot
+*** SUMMARY ***
+Total Pot($60.50) | Rake ($0.50)
+Seat 4: P01 won Total ($60) HI:($30) with Two Pair, eights and fours [3c 2c 7s 4s 8h 4c 8c - B:8h,B:8c,B:4s,B:4c,B:7s] LO:($30) [P:2c,P:3c,B:4s,B:7s,B:8h]
+Seat 5: P02 HI:lost with One pair, queens [5h 6d 3d Qd 2d Qs 8s - B:Qs,B:Qd,B:8s,P:6d,P:5h] LO: [B:2d,B:3d,P:5h,P:6d,B:8s]
