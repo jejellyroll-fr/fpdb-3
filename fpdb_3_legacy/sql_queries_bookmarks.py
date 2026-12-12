@@ -46,6 +46,7 @@ def bookmark_queries() -> dict[str, str]:
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)""",
         "bookmark_tags_of_one": """SELECT t.name FROM HandBookmarkTags bt
             INNER JOIN HandTags t ON (t.id = bt.tagId) WHERE bt.bookmarkId = %s ORDER BY t.nameKey""",
+        "bookmark_tag_ids_of_one": "SELECT tagId FROM HandBookmarkTags WHERE bookmarkId = %s",
         "bookmark_tags_of_all": """SELECT bt.bookmarkId, t.name FROM HandBookmarkTags bt
             INNER JOIN HandTags t ON (t.id = bt.tagId) ORDER BY t.nameKey""",
         "bookmark_set_note": "UPDATE HandBookmarks SET note = %s, updatedTs = CURRENT_TIMESTAMP WHERE id = %s",

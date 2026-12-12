@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:45+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -1673,6 +1673,10 @@ msgid "All hands"
 msgstr "Wszystkie rozdania"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Wszystkie ręce startowe"
@@ -1692,6 +1696,12 @@ msgstr "Dowolne"
 #, fuzzy
 msgid "Any card"
 msgstr "Dowolna karta"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Any of these tags"
+msgstr "Koniec pliku"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1763,6 +1773,15 @@ msgstr "Kopiuj historię rozdania"
 msgid "Did not VPIP"
 msgstr "Bez VPIP"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "Edytuj bazę danych"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1800,8 +1819,27 @@ msgstr "Zapisz rozdanie"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Favorite hands filter"
+msgstr "Zapisz rozdanie"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorites only"
+msgstr "Zapisz rozdanie"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Filter: "
 msgstr "Filtr: "
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Filter: favorite hands by tag"
+msgstr "Zapisz rozdanie"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1879,6 +1917,21 @@ msgstr "Rozdania"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Manage tags…"
+msgstr "Zarządzaj salami HUD"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "Zapisz przegląd rozdania"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "Zapisz przegląd rozdania"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Net result (BB)"
 msgstr "Wynik netto (BB)"
 
@@ -1891,6 +1944,11 @@ msgstr ""
 msgid ""
 "No hands were queried, to avoid presenting an incomplete result as empty."
 msgstr "Nie pobrano rozdań, aby nie pokazać niepełnego wyniku jako pustego."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Note"
+msgstr "Notatki: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Offsuit"
@@ -1928,6 +1986,11 @@ msgstr "Preflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Private note for this hand"
+msgstr "Gracze w rozdaniu"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "RFI"
 msgstr "RFI"
 
@@ -1957,6 +2020,11 @@ msgstr "Odśwież rozdania"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Usuń ten filtr"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "Przegląd:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2006,6 +2074,16 @@ msgstr "Zakres rąk startowych"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+#| msgid "Site filter:"
+msgid "Tag filter"
+msgstr "Filtr pokerroomu:"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid ""
 "The analytics status needed by these filters could not be verified. No "
 "results were queried; check the database and rebuild analytics data before "
@@ -2014,6 +2092,13 @@ msgstr ""
 "Nie udało się sprawdzić stanu danych analitycznych wymaganych przez te "
 "filtry. Nie wykonano zapytania; sprawdź bazę danych i przebuduj dane "
 "analityczne, zanim spróbujesz ponownie."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"Nie udało się wyświetlić tego rozdania:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2042,6 +2127,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "To review"
+msgstr "Podgląd HUD"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -4541,6 +4631,72 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Twoja baza danych nie zawiera jeszcze rozdań."
 
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Add"
+msgstr "Dodaj"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete tag"
+msgstr "Usuń"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Delete…"
+msgstr "Usuń"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Manage tags"
+msgstr "Zarządzaj salami HUD"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename tag"
+msgstr "Nazwa reguły"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Nazwa reguły"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tag name"
+msgstr "Gra zmieniona."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "Gracze w rozdaniu"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The change was not saved."
+msgstr ""
+"Stan pakietu nie został zmieniony:\n"
+"%s"
+
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5879,10 +6035,6 @@ msgstr "Aktywne definicje profili"
 #, fuzzy
 msgid "Active Profile:"
 msgstr "Aktywny profil:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Dodaj"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -7746,11 +7898,6 @@ msgstr ""
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "No warnings or logs were emitted during this parse."
 msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Note"
-msgstr "Notatki: 0"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
@@ -12469,9 +12616,6 @@ msgstr ""
 
 #~ msgid "Since:"
 #~ msgstr "Od"
-
-#~ msgid "Site filter:"
-#~ msgstr "Filtr pokerroomu:"
 
 #~ msgid "Sites:"
 #~ msgstr "Pokerroomy:"

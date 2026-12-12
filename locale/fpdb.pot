@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1765,7 +1765,63 @@ msgid "Hand not found"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorites only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "To review"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Reviewed"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands and their review status"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorite hands filter"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Filter: favorite hands by tag"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tag filter"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Any of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Manage tags…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Note"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Private note for this hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "Favorite hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "The change to this hand could not be saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -1782,6 +1838,22 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Remove from favorites"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit tags…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Mark as reviewed"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Mark as to review"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLogView.py
@@ -3871,6 +3943,62 @@ msgstr ""
 msgid "No data to display"
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The change was not saved."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags of this hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Add"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Manage tags"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tags are yours: they are never set by the program."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Rename…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Delete…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Tag name"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Rename tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Delete tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
+msgstr ""
+
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "Solver review (PreflopAdvisor)..."
 msgstr ""
@@ -5059,10 +5187,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -6485,10 +6609,6 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Lines read"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Note"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
