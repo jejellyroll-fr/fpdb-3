@@ -380,3 +380,23 @@ def test_the_tags_of_a_hand_are_saved_all_or_nothing(viewer, monkeypatch) -> Non
         repo.set_tags(first, {"bob", "carol", "erin", "frank"})
     monkeypatch.undo()
     assert HandBookmarkRepository(viewer.db).get(first).tags == ("bob", "carol")
+
+
+def test_deleting_a_filtered_tag_keeps_a_selection_sent_by_another_tab(viewer, monkeypatch) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    tag = repo.create_tag("alice")
+    viewer._filter_tag_ids = {tag.id}
+    assert viewer.reload_hands([second], heroes={second: "alice"})
+
+    def delete_the_tag(dialog_self: Any) -> int:
+        repo.delete_tag("alice")
+        return 0
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.TagManagerDialog.exec", delete_the_tag)
+    viewer.manage_tags()
+
+    assert viewer._filter_tag_ids == set()
+    assert viewer.all_handids == [second]
+    assert viewer.sent_heroes == {second: "alice"}

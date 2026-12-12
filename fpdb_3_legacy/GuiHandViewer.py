@@ -1584,7 +1584,7 @@ class GuiHandViewer(QSplitter):
         self._refresh_filtered_population()
 
     def _reload_after_tag_change(self) -> None:
-        """A deleted tag must not stay in the filter, nor in a flag cell."""
+        """A deleted tag must not stay in the filter; the caller decides whether to reload."""
         try:
             known = {tag.id for tag in HandBookmarkRepository(self.db).list_tags()}
         except Exception:  # noqa: BLE001 - keep the filter as it is
@@ -1595,7 +1595,6 @@ class GuiHandViewer(QSplitter):
         if stale:
             self._filter_tag_ids -= stale
             self.flag_tags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
-            self.loadHands(None)
 
     def edit_hand_tags(self, hand_id: int) -> bool:
         """Choose the tags of a favorite hand; True when they were saved."""
