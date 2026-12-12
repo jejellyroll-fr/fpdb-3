@@ -1,0 +1,73 @@
+Stage #5039 Tourney ID 4960102 8 Game Mix + Multi Normal Tournament Normal 800/1,600 - 2010-01-21 00:02:51.005 (ET) [ 2010-01-21 00:02:51 ]
+Game Type: Normal 7 Card Stud H/L
+Table: 44 (Real Money)
+Seat 1 - P04 (8,936 in chips)
+Seat 2 - P05 (7,676 in chips)
+Seat 3 - P07 (3,760 in chips)
+Seat 4 - P06 (9,845 in chips)
+Seat 5 - P03 (5,026 in chips)
+Seat 6 - P08 (9,726 in chips)
+Seat 7 - P02 (3,127 in chips)
+Seat 8 - P01 (22,983 in chips)
+P04 - Ante 150
+P05 - Ante 150
+P07 - Ante 150
+P06 - Ante 150
+P03 - Ante 150
+P08 - Ante 150
+P02 - Ante 150
+P01 - Ante 150
+*** 3rd STREET ***
+P04 - Pocket [2d 4d 4h]
+P05 - Pocket [H H 8d]
+P07 - Pocket [H H Qh]
+P06 - Pocket [H H 10h]
+P03 - Pocket [H H 3h]
+P08 - Pocket [H H 6c]
+P02 - Pocket [H H 9c]
+P01 - Pocket [H H 3d]
+P01 - Bring-In 250
+P04 - Raises 800 to 800
+P05 - Folds
+P07 - Folds (Preselection)
+P06 - Folds (Preselection)
+P03 - Folds
+P08 - Folds
+P02 - Folds (Preselection)
+P01 - Calls 550
+*** 4TH STREET ***
+P04 - Pocket [2d 4d 4h 5s]
+P01 - Pocket [H H 3d 2s]
+P04 - Bets 800
+P01 - Raises 1,600 to 1,600
+P04 - Calls 800
+*** 5TH STREET ***
+P04 - Pocket [2d 4d 4h 5s Ad]
+P01 - Pocket [H H 3d 2s 10c]
+P04 - Bets 1,600
+P01 - Calls 1,600
+*** 6TH STREET ***
+P04 - Pocket [2d 4d 4h 5s Ad 9s]
+P01 - Pocket [H H 3d 2s 10c Ac]
+P01 - Bets 1,600
+P04 - Calls 1,600
+*** RIVER ***
+P04 - Pocket [2d 4d 4h 5s Ad 9s 3s]
+P01 - Pocket [H H 3d 2s 10c Ac H]
+P01 - Bets 1,600
+P04 - All-In(Raise) 3,186 to 3,186
+P01 - Calls 1,586
+*** SHOW DOWN ***
+P04 - Shows [2d 4d 4h 5s Ad 9s 3s] (Straight, ace to five)
+P01 - Mucks
+P04 Collects 18,772 from main pot
+*** SUMMARY ***
+Total Pot(18,772)
+Seat 1: P04 won Total (18,772) All-In HI:(9,386) with Straight, ace to five [2d 4d 4h 5s Ad 9s 3s - B:5s,B:4h,B:3s,P:2d,B:Ad] LO:(9,386) [B:Ad,P:2d,B:3s,P:4d,B:5s]
+Seat 2: P05 Folded on the 3rd STREET
+Seat 3: P07 Folded on the 3rd STREET
+Seat 4: P06 Folded on the 3rd STREET
+Seat 5: P03 Folded on the 3rd STREET
+Seat 6: P08 Folded on the 3rd STREET
+Seat 7: P02 Folded on the 3rd STREET
+Seat 8: P01 HI: [Mucked] [6s 5h 3d 2s 10c Ac 6d]
