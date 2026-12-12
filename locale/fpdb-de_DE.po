@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 10:04+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -8171,6 +8171,32 @@ msgstr ""
 msgid "Show the advanced calculations"
 msgstr "Anzahl Aktionen"
 
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "%s entries"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Prize pool %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy, python-format
+msgid "Tournament #%s"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
 msgid "%(chips)s chips"
@@ -10680,11 +10706,6 @@ msgstr ""
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Or paste the lobby's payouts, first place first:"
 msgstr ""
-
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy, python-format
-msgid "Tournament #%s"
-msgstr "Tournamente"
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy

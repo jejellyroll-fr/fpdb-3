@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 10:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6982,6 +6982,32 @@ msgstr ""
 msgid "Show the advanced calculations"
 msgstr ""
 
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Tournament time: %(elapsed)s / %(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, python-format
+msgid "Tournament #%s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Buy-in %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "%s entries"
+msgstr ""
+
+#: fpdb_3_legacy/replay_tourney_header.py
+#, python-format
+msgid "Prize pool %s"
+msgstr ""
+
 #: fpdb_3_legacy/replayer_panel.py
 msgid "What the player still has to put in to call, capped at their stack."
 msgstr ""
@@ -9094,11 +9120,6 @@ msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Go back to the imported results, when they settle the payouts"
-msgstr ""
-
-#: fpdb_3_legacy/tourney_payouts_dialog.py
-#, python-format
-msgid "Tournament #%s"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py

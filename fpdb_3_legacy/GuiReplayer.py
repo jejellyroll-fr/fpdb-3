@@ -73,6 +73,7 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
     MoneyPill,
@@ -869,6 +870,8 @@ class GuiReplayer(QWidget):
         self.db = resolve_replayer_db(self.conf, self.sql, mainwin, db)
         self.states: list[Any] = []  # List with all table states.
         self.handlist = handlist
+        self._tourney_headers: dict[int, TourneyHeader | None] = {}
+        self.tourney_header: TourneyHeader | None = None
         self.handidx = 0
         self.Heroes = ""
         self.info = ""  # header line of the hand being replayed
@@ -2323,10 +2326,29 @@ class GuiReplayer(QWidget):
             Qt.AlignmentFlag.AlignLeft,
             f"{self._header_prefix()}{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
         )
+        header = getattr(self, "tourney_header", None)
+        if header is not None and header.figures:
+            painter.drawText(QRectF(28, 70, self._canvas_width() - 56, 20), Qt.AlignmentFlag.AlignLeft, header.figures)
+
+    def _tourney_header(self, tourney_id: int | None) -> TourneyHeader | None:
+        """The mix, the figures and the span of a tournament, read once per tournament (#1013)."""
+        if tourney_id is None:
+            return None
+        cache = self._tourney_headers
+        if tourney_id not in cache:
+            try:
+                cache[tourney_id] = load_tourney_header(self.db, tourney_id)
+            except Exception:  # noqa: BLE001 - the header is a convenience: the replay goes on without it.
+                log.exception("Could not read the header of tournament %s", tourney_id)
+                cache[tourney_id] = None
+        return cache[tourney_id]
 
     def _header_prefix(self) -> str:
         """The hand's place in the list and when it was played, in local time."""
         parts = []
+        header = getattr(self, "tourney_header", None)
+        if header is not None and header.mixed_label:
+            parts.append(header.mixed_label)
         total = len(getattr(self, "handlist", []))
         if total > 1:
             parts.append(_("Hand %(position)d/%(total)d") % {"position": self.handidx + 1, "total": total})
@@ -2334,6 +2356,9 @@ class GuiReplayer(QWidget):
         start_time = getattr(hand, "startTime", None)
         if isinstance(start_time, datetime):
             parts.append(format_utc_datetime(start_time))
+            clock = header.clock(start_time) if header is not None else ""
+            if clock:
+                parts.append(clock)
         return "".join(f"{part}  ·  " for part in parts)
 
     def _draw_board(self, painter: QPainter, frame: ReplayFrame, layout: ReplayLayout) -> None:
@@ -3308,6 +3333,7 @@ class GuiReplayer(QWidget):
         self.cash_allin = None
         self.cash_allin_reason = ""
         self.shared_tourney_id = None
+        self.tourney_header = None
         self.replay_blind = None
         self._sync_bb_amounts_toggle()
         self.shareButton.setEnabled(False)
@@ -3338,6 +3364,7 @@ class GuiReplayer(QWidget):
             self.hand_bounty = self._price_hand_bounty(hand)
             self.cash_allin, self.cash_allin_reason = self._price_cash_allin(hand)
             self.shared_tourney_id = self._hand_tourney_id(hand)
+            self.tourney_header = self._tourney_header(self.shared_tourney_id)
             # Legacy hands without a hero seat: share them from the same point
             # of view the replayer shows, without writing it into the hand.
             if not hand.hero and self.Heroes in {player[1] for player in hand.players}:
