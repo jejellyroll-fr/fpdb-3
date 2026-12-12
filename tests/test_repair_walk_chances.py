@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from fpdb_3_legacy.database_rebuild import COUNT_WRONG_WALK_CHANCES, REPAIR_WALK_CHANCES
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from tests.test_maintenance_lock import _method
 
@@ -22,6 +23,9 @@ STRADDLE = FLOP.parents[1] / "GGPoker" / "Flop" / "PLO5-6max-USD-5-10-202104.str
 UNCALLED = FLOP.parents[1] / "Bovada" / "Flop" / "NLHE-USD-0.10-0.25-201209.RING - $0.10-$0.25 - .post.both.txt"
 # The small blind is forced all-in for a cent: the board runs out, the big blind has nothing to decide.
 FORCED_ALL_IN = FLOP.parents[1] / "PartyPoker" / "Flop" / "NLHE-USD-0.02-0.04-20100804.smallBlindIsForcedAllIn.txt"
+# Short deck: the button posts a blind and everyone folds to it.
+BUTTON_BLIND = FLOP / "6+Holdem-6max-USD-2.00-2.00-201904.walk.txt"
+BUTTON_BLIND_HAND = 199247789909
 SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
 
 SELECT = (
@@ -47,8 +51,9 @@ def _as_the_affected_versions_stored_it(stats, hand) -> None:
     """``vpip``, then the opportunities of whoever never acted put back to true."""
     original(stats, hand)
     acted = {action[0] for action in hand.actions[hand.actionStreets[1]]}
+    button_blinds = {action[0] for action in hand.actions[hand.actionStreets[0]] if action[1] == "button blind"}
     for name, row in stats.handsplayers.items():
-        if name not in acted and (row.get("sitout") or row["position"] == "B"):
+        if name not in acted and (row.get("sitout") or row["position"] == "B" or name in button_blinds):
             row["street0VPIChance"] = True
             row["street0AggrChance"] = True
 
@@ -61,7 +66,7 @@ def affected_db(importer, fresh_db, monkeypatch):
     """A database holding the hands as the affected versions stored them."""
     with monkeypatch.context() as affected:
         affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
-        _import(importer, WALK, SITTING_OUT, UNCALLED)
+        _import(importer, WALK, SITTING_OUT, UNCALLED, BUTTON_BLIND)
     return fresh_db
 
 
@@ -78,7 +83,7 @@ def test_the_repair_gives_what_a_fresh_import_stores(importer, affected_db) -> N
 
     affected_db.recreate_tables()
     importer.clearFileList()
-    _import(importer, WALK, SITTING_OUT, UNCALLED)
+    _import(importer, WALK, SITTING_OUT, UNCALLED, BUTTON_BLIND)
 
     assert repaired == _chances(affected_db)
 
@@ -90,6 +95,24 @@ def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
     walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
     assert len(walk) == 10
     assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+
+
+def test_a_button_blind_nobody_played_against_is_repaired(affected_db) -> None:
+    # Short deck: the button blind takes the pot and never acted, like a big blind.
+    def hero() -> list[tuple]:
+        return [row for row in _chances(affected_db) if row[0] == BUTTON_BLIND_HAND and row[1] == "Hero"]
+
+    assert hero() == [(BUTTON_BLIND_HAND, "Hero", 1, 1)]
+
+    affected_db.repair_walk_chances()
+
+    assert hero() == [(BUTTON_BLIND_HAND, "Hero", 0, 0)]
+
+
+def test_the_count_and_the_repair_read_the_same_rows() -> None:
+    # Both are written out in full, so that no value can reach them; this keeps them together.
+    predicate = COUNT_WRONG_WALK_CHANCES.split("SELECT COUNT(*)\n", 1)[1]
+    assert predicate in REPAIR_WALK_CHANCES
 
 
 def test_a_big_blind_given_the_blind_back_is_repaired(affected_db) -> None:

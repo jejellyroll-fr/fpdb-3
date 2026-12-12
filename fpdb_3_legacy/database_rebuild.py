@@ -90,42 +90,56 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 """
 
 
-# A big blind nobody played against, and a player sitting out, have no VPIP
-# and no aggression opportunity. Imports from v3.0.0-beta2 until the fix of
-# #968 stored both as true. A walk is a hand with no voluntary money in it whose
-# big blind never acted. It is recognised by what is stored, not by the actions:
-# no board was dealt (or a blind went all-in and the board ran out), and the big
-# blind lost nothing, since a big blind who folded to a straddle, or checked
-# after a second blind posted out of turn, did act. The all-in-or-fold games are
-# left out: a fold from a blind is the one decision of the hand.
-# A blind posted all-in: the room records it as an all-in, or the small blind's
-# whole stack is what it posted.
-HANDS_WITH_FORCED_ALL_IN = (
-    "(SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE"
-    " OR (position = 'S' AND startCash > 0 AND committed >= startCash))"
-)
-WALK_CHANCES_FROM = (
-    """
+# A big blind nobody played against (in short deck, the button blind), and a
+# player sitting out, have no VPIP and no aggression opportunity. Imports from
+# v3.0.0-beta2 until the fix of #968 stored both as true. A walk is a hand with
+# no voluntary money in it whose blind never acted. It is recognised by what is
+# stored, not by the actions: no board was dealt (or a blind went all-in, the
+# room recording it as an all-in or the small blind's whole stack being what it
+# posted, and the board ran out), and the blind lost nothing, since a big blind
+# who folded to a straddle, or checked after a second blind posted out of turn,
+# did act. The all-in-or-fold games are left out: a fold from a blind is the one
+# decision of the hand.
+#
+# The two statements share the same predicate and are written out in full, with
+# no string building, so that no value can reach them; a test checks that they
+# do not drift apart.
+COUNT_WRONG_WALK_CHANCES = """SELECT COUNT(*)
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND (sitout = TRUE
-    OR (position = 'B'
+    OR ((position = 'B'
+         OR (position = '0'
+             AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                            WHERE g.category LIKE '6%')))
       AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                      WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
-                       AND (COALESCE(h.boardcard1, 0) = 0 OR h.id IN """
-    + HANDS_WITH_FORCED_ALL_IN
-    + """))
-      AND (winnings > 0 OR totalProfit >= 0 OR handId IN """
-    + HANDS_WITH_FORCED_ALL_IN
-    + """)))
+                       AND (COALESCE(h.boardcard1, 0) = 0
+                         OR h.id IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                                       OR (position = 'S' AND startCash > 0 AND committed >= startCash))))
+      AND (winnings > 0 OR totalProfit >= 0
+        OR handId IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                        OR (position = 'S' AND startCash > 0 AND committed >= startCash)))))
 """
-)
-COUNT_WRONG_WALK_CHANCES = "SELECT COUNT(*) " + WALK_CHANCES_FROM
-REPAIR_WALK_CHANCES = (
-    "UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE"
-    # The derived table keeps MySQL from refusing to read the table it updates.
-    " WHERE id IN (SELECT id FROM (SELECT id " + WALK_CHANCES_FROM + ") AS walk)"
-)
+REPAIR_WALK_CHANCES = """UPDATE HandsPlayers SET street0VPIChance = FALSE, street0AggrChance = FALSE
+WHERE id IN (SELECT id FROM (SELECT id
+FROM HandsPlayers
+WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
+  AND (sitout = TRUE
+    OR ((position = 'B'
+         OR (position = '0'
+             AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                            WHERE g.category LIKE '6%')))
+      AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                     WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%'
+                       AND (COALESCE(h.boardcard1, 0) = 0
+                         OR h.id IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                                       OR (position = 'S' AND startCash > 0 AND committed >= startCash))))
+      AND (winnings > 0 OR totalProfit >= 0
+        OR handId IN (SELECT handId FROM HandsPlayers WHERE street0AllIn = TRUE
+                        OR (position = 'S' AND startCash > 0 AND committed >= startCash)))))
+) AS walk)
+"""  # the derived table keeps MySQL from refusing to read the table it updates
 
 
 class DatabaseRebuildMixin:
