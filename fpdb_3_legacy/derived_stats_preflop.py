@@ -146,6 +146,21 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     log.debug("vpip: Player %s did not voluntarily put money in pot", p)
             else:
                 log.debug("vpip: Player %s did not act preflop, no VPIP opportunity", p)
+                # A player sitting out was never asked to act: neither a VPIP nor
+                # a raise was available to them. The initializer starts both at
+                # True, so this has to be written (#968).
+                if player_stats.get("sitout"):
+                    player_stats["street0VPIChance"] = False
+                    player_stats["street0AggrChance"] = False
+
+        # A walk: nobody put money in, so the big blind was never asked to act.
+        if vpip_count == 0:
+            big_blinds = [x[0] for x in blinds_antes_actions if x[1] in ("big blind", "button blind")]
+            if big_blinds and big_blinds[0] in self.handsplayers:
+                walker = self.handsplayers[big_blinds[0]]
+                if not any(act[0] == big_blinds[0] for act in preflop_actions):
+                    walker["street0VPIChance"] = False
+                    walker["street0AggrChance"] = False
 
         log.debug("vpip: Final VPIP count: %s", vpip_count)
         self.hands["playersVpi"] = vpip_count
