@@ -47,6 +47,8 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.replay_chip_graph import MiniChipGraph
+from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_history import action_icon, action_style, history_row_for_index
 from fpdb_3_legacy.replayer_panel import DecisionPanel, PanelRow, PanelSection
 
@@ -201,6 +203,7 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
     detailed_toggled = Signal(bool)
     collapsed_changed = Signal(bool)
     action_requested = Signal(str)  # a panel row's step, such as "payouts"
+    chip_graph_clicked = Signal()  # the small chip graph was clicked: open the full one
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -226,9 +229,14 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         self.body.setChildrenCollapsible(False)
         self.body.setHandleWidth(6)
         self.body.addWidget(self._build_decision())
+        # Between the decision and the history; shown only when a tournament gives it curves (#1013).
+        self.chip_graph = MiniChipGraph()
+        self.chip_graph.clicked.connect(self.chip_graph_clicked)
+        self.body.addWidget(self.chip_graph)
         self.body.addWidget(self._build_history())
         self.body.setStretchFactor(0, 3)
-        self.body.setStretchFactor(1, 2)
+        self.body.setStretchFactor(1, 1)
+        self.body.setStretchFactor(2, 2)
         # The decision first: about three fifths of the height, the history the rest.
         self.body.setSizes([600, 400])
         outer.addWidget(self.body, 1)
@@ -491,6 +499,14 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         return widget
 
     # --- the history ------------------------------------------------------
+
+    def set_chip_series(self, series: ChipSeries | None, active_hand_id: int | None = None) -> None:
+        """Plot the tournament's chip curves, or hide the graph when there are none."""
+        self.chip_graph.set_series(series, active_hand_id)
+
+    def set_chip_cursor(self, hand_id: int | None) -> None:
+        """Put the graph's cursor on the hand being replayed."""
+        self.chip_graph.set_active_hand(hand_id)
 
     def set_timeline(self, rows: Sequence[TimelineRow], current_index: int | None = None) -> None:
         """The actions so far, by street; the row of the step shown is selected and kept in view.

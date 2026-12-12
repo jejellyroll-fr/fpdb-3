@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:17+0100\n"
+"POT-Creation-Date: 2026-12-12 09:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2537,6 +2537,14 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Load Hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Chip graph"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "No stack progression found for these hands."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
@@ -6952,6 +6960,60 @@ msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 msgid "Import Successful"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Table chip graph (click to expand)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Tournament chip graph — %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Hand #"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Chips"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table largest (peak: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Table average (last: %s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "%(hero)s (last: %(last)s, peak: %(peak)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Largest stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Average stack (table)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+msgid "Reset zoom"
+msgstr ""
+
+#: fpdb_3_legacy/replay_chip_graph.py
+#, python-format
+msgid "Hand #%(number)s: %(stack)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
