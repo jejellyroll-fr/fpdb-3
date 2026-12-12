@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
@@ -21,6 +22,17 @@ HERO_COLOR = "#22c55e"
 AVERAGE_COLOR = "#3b82f6"
 LARGEST_COLOR = "#8b949e"
 CURSOR_COLOR = "#facc15"
+MIN_OPACITY_PERCENT = 35  # below this the graph can no longer be read
+MIN_WINDOW_SIZE = (520, 320)
+MAX_WINDOW_SIZE = 16777215  # QWIDGETSIZE_MAX: no limit
+
+
+def supports_window_opacity(platform_name: str) -> bool:
+    """Whether a window of this Qt platform can be made translucent.
+
+    Wayland compositors may ignore the request, so the control is not offered there.
+    """
+    return not platform_name.lower().startswith("wayland")
 
 
 def _cursor() -> pg.InfiniteLine:
@@ -110,13 +122,13 @@ class ChipGraphWindow(QWidget):
         super().__init__(parent, Qt.WindowType.Window)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setWindowTitle(_("Tournament chip graph — %s") % series.hero)
-        self.setMinimumSize(520, 320)
+        self.setMinimumSize(*MIN_WINDOW_SIZE)
         self.resize(1100, 640)
         self.series = series
         layout = QVBoxLayout(self)
         hint = QLabel(_("Click a point to jump the replayer to that hand. Drag or scroll to zoom."))
         hint.setObjectName("chipGraphHint")
-        layout.addWidget(hint)
+        layout.addLayout(self._build_options(hint))
 
         self.plot = pg.PlotWidget()
         self.plot.setBackground(BACKGROUND)
@@ -179,6 +191,54 @@ class ChipGraphWindow(QWidget):
 
         self.plot.scene().sigMouseMoved.connect(self._hovered)
         self.plot.scene().sigMouseClicked.connect(self._clicked)
+
+    def _build_options(self, hint: QLabel) -> QHBoxLayout:
+        """The hint and the window options: pin on top, lock size, opacity."""
+        options = QHBoxLayout()
+        options.addWidget(hint, 1)
+        self.pin_box = QCheckBox(_("Pin on top"))
+        self.pin_box.setToolTip(_("Keep the graph above the replayer, to click on it while the replayer is behind"))
+        self.pin_box.toggled.connect(self.set_pinned)
+        options.addWidget(self.pin_box)
+        self.lock_box = QCheckBox(_("Lock size"))
+        self.lock_box.setToolTip(_("Keep the window at its current size"))
+        self.lock_box.toggled.connect(self.set_size_locked)
+        options.addWidget(self.lock_box)
+        self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
+        self.opacity_slider.setRange(MIN_OPACITY_PERCENT, 100)
+        self.opacity_slider.setValue(100)
+        self.opacity_slider.setFixedWidth(110)
+        self.opacity_slider.setToolTip(_("Opacity of the graph window"))
+        self.opacity_label = QLabel("100%")
+        self.opacity_slider.valueChanged.connect(self.set_opacity_percent)
+        self.opacity_caption = QLabel(_("Opacity:"))
+        for widget in (self.opacity_caption, self.opacity_slider, self.opacity_label):
+            options.addWidget(widget)
+            widget.setVisible(supports_window_opacity(QGuiApplication.platformName()))
+        return options
+
+    def set_pinned(self, pinned: bool) -> None:
+        """Keep the window above the others, or release it; its place and size stay."""
+        geometry = self.geometry()
+        was_visible = self.isVisible()
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, pinned)  # Qt hides the window to apply it
+        self.setGeometry(geometry)
+        if was_visible:
+            self.show()
+
+    def set_size_locked(self, locked: bool) -> None:
+        """Fix the window at its current size, or give back the freedom to resize it."""
+        if locked:
+            self.setFixedSize(self.size())
+        else:
+            self.setMinimumSize(*MIN_WINDOW_SIZE)
+            self.setMaximumSize(MAX_WINDOW_SIZE, MAX_WINDOW_SIZE)
+
+    def set_opacity_percent(self, percent: int) -> None:
+        """Make the window translucent, from 35 % to fully opaque."""
+        percent = max(MIN_OPACITY_PERCENT, min(100, percent))
+        self.setWindowOpacity(percent / 100)
+        self.opacity_label.setText(f"{percent}%")
 
     def reset_zoom(self) -> None:
         """Show the whole tournament."""
