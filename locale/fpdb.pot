@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:16+0100\n"
+"POT-Creation-Date: 2026-12-12 11:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1764,8 +1764,24 @@ msgstr ""
 msgid "Hand not found"
 msgstr ""
 
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorite hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Copy hand history"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Add to favorites"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Remove from favorites"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLogView.py

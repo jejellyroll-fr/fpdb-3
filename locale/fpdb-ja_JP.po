@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:16+0100\n"
+"POT-Creation-Date: 2026-12-12 11:22+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -1652,6 +1652,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Add to favorites"
+msgstr "このフィルターを追加"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Advanced review filters"
 msgstr "詳細分析フィルター"
 
@@ -1780,6 +1785,11 @@ msgstr "Cベットに対して"
 #, fuzzy
 msgid "Faced open"
 msgstr "オープンに対して"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "ハンドを保存"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1938,6 +1948,11 @@ msgid "Refreshing hands…"
 msgstr "ハンドを更新"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Remove from favorites"
+msgstr "このフィルターを削除"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -1993,6 +2008,13 @@ msgstr ""
 "これらのフィルターに必要な分析データの状態を確認できませんでした。クエリは実"
 "行されていません。データベースを確認し、分析データを再構築してから再試行して"
 "ください。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format

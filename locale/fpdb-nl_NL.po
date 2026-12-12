@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:16+0100\n"
+"POT-Creation-Date: 2026-12-12 11:22+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -1695,6 +1695,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
+msgid "Add to favorites"
+msgstr "Dit filter toevoegen"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
 msgid "Advanced review filters"
 msgstr "Geavanceerde reviewfilters"
 
@@ -1823,6 +1828,11 @@ msgstr "Tegen c-bet"
 #, fuzzy
 msgid "Faced open"
 msgstr "Tegen open"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "Hand opslaan"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1982,6 +1992,11 @@ msgid "Refreshing hands…"
 msgstr "Ververs"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Remove from favorites"
+msgstr "Dit filter verwijderen"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -2037,6 +2052,13 @@ msgstr ""
 "De analysestatus die deze filters nodig hebben, kon niet worden "
 "gecontroleerd. Er zijn geen resultaten opgevraagd; controleer de database en "
 "bouw de analysegegevens opnieuw op voordat u het opnieuw probeert."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"Deze hand kon niet worden weergegeven:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format

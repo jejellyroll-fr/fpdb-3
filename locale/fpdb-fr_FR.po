@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:16+0100\n"
+"POT-Creation-Date: 2026-12-12 11:22+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1510,6 +1510,10 @@ msgid "Abort"
 msgstr "Interrompre"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Add to favorites"
+msgstr "Ajouter aux favoris"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "Advanced review filters"
 msgstr "Filtres de revue avancés"
 
@@ -1613,6 +1617,10 @@ msgstr "Face à un c-bet"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Faced open"
 msgstr "Face à une ouverture"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Favorite hands"
+msgstr "Mains favorites"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Filter: "
@@ -1749,6 +1757,10 @@ msgid "Refreshing hands…"
 msgstr "Actualisation des mains…"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Remove from favorites"
+msgstr "Retirer des favoris"
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
 "Room hand number (as in the hand history) or fpdb hand id; searches every "
 "loaded page"
@@ -1797,6 +1809,10 @@ msgstr ""
 "L'état des données d'analyse requis par ces filtres n'a pas pu être vérifié. "
 "Aucun résultat n'a été demandé ; vérifiez la base de données et "
 "reconstruisez les données d'analyse avant de réessayer."
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "The favorite state of this hand could not be saved."
+msgstr "L'état favori de cette main n'a pas pu être enregistré."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, python-brace-format
