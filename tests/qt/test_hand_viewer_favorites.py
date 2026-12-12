@@ -390,7 +390,7 @@ def test_deleting_a_filtered_tag_keeps_a_selection_sent_by_another_tab(viewer, m
     viewer._filter_tag_ids = {tag.id}
     assert viewer.reload_hands([second], heroes={second: "alice"})
 
-    def delete_the_tag(dialog_self: Any) -> int:
+    def delete_the_tag(*_args: Any) -> int:
         repo.delete_tag("alice")
         return 0
 
