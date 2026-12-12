@@ -139,7 +139,7 @@ class TestChipGraphFollowsTheTournament:
         viewer.chip_graph_window = MagicMock()
         viewer.replayer = MagicMock()
         for hand, tour in zip(viewer.hands.values(), ("A", "B"), strict=True):
-            hand.sitename, hand.tourNo = "Site", tour
+            hand.sitename, hand.tourneyId = "Site", tour
         series = {101: "curves of A", 102: "curves of B"}
         monkeypatch.setattr(viewer, "_chip_series", lambda hand_id=None: series[hand_id], raising=False)
         shown = []
@@ -172,3 +172,19 @@ class TestChipGraphFollowsTheTournament:
         viewer.row_activated(_index_for(102))
 
         assert shown == ["curves of B"]
+
+
+def test_a_hand_loaded_from_the_database_gets_its_tournament(monkeypatch) -> None:
+    """``hand_factory`` leaves the tournament unset: the viewer reads it from Hands (#1013)."""
+    loaded = MagicMock(tourneyId=None, sitename="Site")
+    monkeypatch.setattr("fpdb_3_legacy.GuiTourHandViewer.Hand.hand_factory", lambda *_args: loaded)
+    viewer = _viewer(TourHandViewer)
+    viewer.filters = MagicMock()
+    viewer.db.sql.query = {"placeholder": "?"}
+    cursor = viewer.db.get_cursor.return_value
+    cursor.fetchone.return_value = (77,)
+
+    hand = viewer.importhand(101)
+
+    assert hand.tourneyId == 77
+    assert cursor.execute.call_args.args == ("select tourneyId from Hands where id = ?", (101,))

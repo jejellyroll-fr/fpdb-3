@@ -596,12 +596,12 @@ class TourHandViewer(QSplitter):
         active = self.hands.get(hand_id)
         if active is None:
             return None
-        self._chip_tourney = (active.sitename, active.tourNo)
+        self._chip_tourney = (active.sitename, active.tourneyId)
         shown = set(self.displayed_hand_ids())
         same = {
             hid: hand
             for hid, hand in self.hands.items()
-            if hid in shown and hand.tourNo == active.tourNo and hand.sitename == active.sitename
+            if hid in shown and hand.tourneyId == active.tourneyId and hand.sitename == active.sitename
         }
         return build_chip_series(same, lambda hand: hand.hero or self.filters.get_hero_for_site(hand.sitename, hand))
 
@@ -653,7 +653,7 @@ class TourHandViewer(QSplitter):
         """Follow the replayer: new curves when it crosses into another tournament, then the cursor."""
         hand = self.hands.get(hand_id)
         if self.replayer is not None and hand is not None:
-            if (hand.sitename, hand.tourNo) != self._chip_tourney:
+            if (hand.sitename, hand.tourneyId) != self._chip_tourney:
                 self._show_chip_series(self._chip_series(hand_id))
         if self.chip_graph_window is not None:
             self.chip_graph_window.set_active_hand(hand_id)
@@ -687,8 +687,18 @@ class TourHandViewer(QSplitter):
                 horizontal.setValue(position)
                 return
 
+    def _tourney_id_of(self, handid) -> Any:
+        """The tournament a hand belongs to: the loader of a hand from the database leaves it unset (#1013)."""
+        cursor = self.db.get_cursor()
+        query = "select tourneyId from Hands where id = %s".replace("%s", self.db.sql.query["placeholder"])
+        cursor.execute(query, (handid,))
+        row = cursor.fetchone()
+        return row[0] if row else None
+
     def importhand(self, handid=1):
         h = Hand.hand_factory(handid, self.config, self.db)
+        if h is not None:
+            h.tourneyId = self._tourney_id_of(handid)
 
         # Safely get the hero for this hand's sitename
         h.hero = self.filters.get_hero_for_site(h.sitename, h)
