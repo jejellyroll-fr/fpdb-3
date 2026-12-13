@@ -177,6 +177,12 @@ class _RecordingMenu(QMenu):
 
 
 class _FakeFilters(QWidget):
+    def build_sidebar(self, *_args, **_kwargs) -> QWidget:
+        return QWidget()
+
+    def create_active_bar(self, *_args, **_kwargs) -> QWidget:
+        return QWidget()
+
     def __getattr__(self, name: str) -> Any:
         return lambda *_args, **_kwargs: None
 

@@ -64,6 +64,12 @@ def test_session_viewer_passes_database_to_db_worker(monkeypatch) -> None:
         def registerButton1Callback(self, _callback) -> None:  # noqa: N802 - mirrors Filters API
             pass
 
+        def build_sidebar(self) -> QWidget:
+            return QWidget()
+
+        def create_active_bar(self, *_args, **_kwargs) -> QWidget:
+            return QWidget()
+
     _app = QApplication.instance() or QApplication([])
     cursor = object()
     db = MagicMock(cursor=cursor)

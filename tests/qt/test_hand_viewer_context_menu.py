@@ -46,6 +46,12 @@ def _add_hand_row(widget: Any, hand_id: int) -> None:
 class _FakeFilters(QWidget):
     """The filter sidebar the tournament viewer puts in a QScrollArea: a real widget."""
 
+    def build_sidebar(self, *_args, **_kwargs) -> QWidget:
+        return QWidget()
+
+    def create_active_bar(self, *_args, **_kwargs) -> QWidget:
+        return QWidget()
+
     def __getattr__(self, name: str) -> Any:
         # registerButton1Name, registerButton1Callback, registerCardsCallback, ...
         return lambda *_args, **_kwargs: None

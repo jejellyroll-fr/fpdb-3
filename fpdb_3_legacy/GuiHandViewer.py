@@ -53,7 +53,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressDialog,
     QPushButton,
-    QScrollArea,
     QSplitter,
     QTableView,
     QToolButton,
@@ -196,6 +195,7 @@ class GuiHandViewer(QSplitter):
         self.db = Database.Database(self.config, sql=self.sql)
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": True,
@@ -230,18 +230,15 @@ class GuiHandViewer(QSplitter):
         self.filterPanelLayout.addWidget(self.advancedFilters)
         self.filterPanelLayout.addStretch(1)
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filterPanel)
-        # Without this the scroll area leaves the filter widget at a collapsed
-        # height, squashing list-heavy frames (e.g. the CATEGORY checkboxes) to a
-        # few pixels tall. Matches GuiTourneyPlayerStats.
-        scroll.setWidgetResizable(True)
+        # Apply stays in view under the scrolling filter panel (#951).
+        scroll = self.filters.build_sidebar(self.filterPanel)
 
         self.handsFrame = QFrame()
         self.handsFrame.setObjectName("handsSurface")
         self.handsVBox = QVBoxLayout()
         self.handsFrame.setLayout(self.handsVBox)
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        self.handsVBox.addWidget(self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.handsFrame)
@@ -924,6 +921,9 @@ class GuiHandViewer(QSplitter):
             if not getattr(self, "_last_hand_query_ok", True):
                 return
             if self.reload_hands(hand_ids):
+                # Only a load that went through describes what is shown: an aborted one
+                # leaves the previous hands, and the chips that go with them.
+                self.filters.mark_applied()
                 self._has_loaded_hand_query = True
                 self._stale = False
                 self._set_search_status("")
@@ -1065,6 +1065,7 @@ class GuiHandViewer(QSplitter):
             gui_empty_state.show_no_data(self, context="Hand viewer", db=self.db)
             self._has_loaded_hand_query = True
             self._stale = False
+            self._forget_applied_filters(external_selection)
             return True
         previous_heroes = self.sent_heroes
         previous_external_selection = getattr(self, "_external_hand_selection", False)
@@ -1084,7 +1085,13 @@ class GuiHandViewer(QSplitter):
             return False
         self._has_loaded_hand_query = True
         self._stale = False
+        self._forget_applied_filters(external_selection)
         return True
+
+    def _forget_applied_filters(self, external_selection: bool) -> None:
+        """A selection sent from another tab is not the sidebar's population: drop its chips."""
+        if external_selection:
+            self.filters.clear_applied()
 
     def page_count(self) -> int:
         if not self.all_handids:

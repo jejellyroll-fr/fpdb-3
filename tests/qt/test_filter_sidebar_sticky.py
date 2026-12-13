@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtWidgets import QCheckBox, QPushButton, QScrollArea
+from PySide6.QtWidgets import QCheckBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.ThemeManager import ThemeManager
@@ -105,3 +105,14 @@ def test_a_theme_change_restyles_the_detached_footer(qtbot, filters) -> None:
     ThemeManager().apply_legacy_polish()
     assert filters._footer.styleSheet() != "/* stale */"
     assert filters._footer.styleSheet() == filters.styleSheet()
+
+
+def test_a_report_can_wrap_the_filters_in_its_own_panel(qtbot, filters) -> None:
+    panel = QWidget()
+    layout = QVBoxLayout(panel)
+    layout.addWidget(filters)
+    sidebar = filters.build_sidebar(panel)
+    qtbot.addWidget(sidebar)
+    scroll = sidebar.findChild(QScrollArea)
+    assert scroll is not None and scroll.widget() is panel
+    assert filters._footer is not None and filters._footer.isAncestorOf(filters.Button2)

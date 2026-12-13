@@ -23,7 +23,7 @@ from typing import Any
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QMessageBox, QScrollArea, QSplitter, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QMessageBox, QSplitter, QVBoxLayout
 
 from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
 from fpdb_3_legacy.Filters import parse_tourney_buyin_key
@@ -55,6 +55,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.db = Database.Database(self.conf, sql=self.sql)
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": False,  # cash game
@@ -84,9 +85,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.filters.registerButton2Callback(self.exportGraph)
         self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "tourney-graph")
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filters)
+        scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
         self.addWidget(scroll)
 
         self.graphFrame = QFrame()
@@ -94,6 +93,8 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.graphFrame.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox = QVBoxLayout()
         self.graphFrame.setLayout(self.graphBox)
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        self.graphBox.addWidget(self.active_filters)
         # Off by default: the line rebuilds and prices every all-in hand of the graph's tournaments (#446).
         self.icmCheck = QCheckBox(_("ICM $EV-adjusted line"))
         self.icmCheck.setToolTip(
@@ -131,6 +132,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.chipev_curves: list[Any] = []
 
     def generateGraph(self, widget) -> None:
+        self.filters.mark_applied()
         self.clearGraphData()
 
         sitenos = []

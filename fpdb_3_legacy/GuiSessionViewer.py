@@ -27,7 +27,6 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QFrame,
     QLabel,
-    QScrollArea,
     QSplitter,
     QTableView,
     QVBoxLayout,
@@ -85,6 +84,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.filterText = {"handhead": _("Hand Breakdown for all levels listed above")}
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": True,
@@ -108,9 +108,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.filters.registerButton1Callback(self.refreshStats)
         self._auto_load = TabAutoLoad(self, lambda: self.refreshStats(False), "session-stats")
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filters)
+        scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
 
         self.columns = [
             (1.0, "Session"),
@@ -155,6 +153,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.graphBox.setObjectName("graphCanvasPanel")
         self.graphBox.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox.setLayout(QVBoxLayout())
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        self.graphBox.layout().addWidget(self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.main_vbox)
@@ -169,6 +169,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
             self.db.disconnect()
 
     def refreshStats(self, checkState) -> None:
+        self.filters.mark_applied()
         log.debug("GuiSessionViewer.refreshStats called with checkState: %s", checkState)
         if self.view:
             self.stats_frame.layout().removeWidget(self.view)

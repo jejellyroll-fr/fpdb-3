@@ -511,7 +511,7 @@ class Filters(QWidget):
         self._apply_density_metrics()
         self._fit_sidebar()
 
-    def build_sidebar(self) -> QWidget:
+    def build_sidebar(self, content: QWidget | None = None) -> QWidget:
         """The sidebar a report shows: the filters scroll, Apply and Reset stay in view (#951).
 
         The buttons move out of the scrolling panel into a footer under it, so
@@ -523,7 +523,7 @@ class Filters(QWidget):
         outer.setSpacing(0)
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self)
+        scroll.setWidget(content or self)  # a report may wrap the filters with its own panels
         scroll.setWidgetResizable(True)
         footer = QWidget()
         footer.setObjectName("filterSidebar")  # the buttons' styling hangs on this name
@@ -941,6 +941,15 @@ class Filters(QWidget):
         automatic first load, a drill-down) calls it so the chips follow.
         """
         self._applied_chips = tuple(self.describe_population())
+        self.appliedChanged.emit()
+
+    def clear_applied(self) -> None:
+        """Forget the applied population: what is shown no longer comes from these filters.
+
+        A report showing a selection another tab sent (a session, a calendar day) is not
+        the result of the sidebar, so it must not keep the chips of an earlier load.
+        """
+        self._applied_chips = None
         self.appliedChanged.emit()
 
     def applied_chips(self) -> tuple[Chip, ...]:

@@ -1,0 +1,32 @@
+"""Every report that shows the shared filters wires the sticky footer, chips and presets (#951)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent / "fpdb_3_legacy"
+
+# report -> the button that loads it (1 or 2), as passed to create_active_bar
+REPORTS = {
+    "GuiGraphViewer.py": 1,
+    "GuiSessionViewer.py": 1,
+    "GuiHandViewer.py": 1,
+    "GuiTourneyGraphViewer.py": 1,
+    "GuiOpponentsReport.py": 2,
+    "GuiTourHandViewer.py": 1,
+    "GuiTourneyPlayerStats.py": 2,
+    "ring_stats/__init__.py": 2,
+}
+
+
+@pytest.mark.parametrize(("name", "button"), REPORTS.items())
+def test_report_wires_the_shared_filter_features(name: str, button: int) -> None:
+    source = (ROOT / name).read_text(encoding="utf-8")
+    assert "self.filters.build_sidebar(" in source, "Apply must stay outside the scrolling filters"
+    assert f"create_active_bar(apply_button={button})" in source
+    assert "self.filters.mark_applied()" in source, "an automatic load must still set the applied chips"
+    assert re.search(r'"Presets":\s*True', source)
+    assert "QScrollArea()" not in source or "filterSidebar" not in source, "the sidebar scroll area is Filters' own"
