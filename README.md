@@ -172,7 +172,7 @@ them:
 | [research-browser.md](docs/research-browser.md), [query-engine.md](docs/query-engine.md), [dynamic-panels.md](docs/dynamic-panels.md), [stat-definitions.md](docs/stat-definitions.md), [icm.md](docs/icm.md) | implementation reference |
 
 Every screenshot above is generated from a **deterministic demo workspace** of
-invented players — no private hand history is ever needed:
+invented players — no private hand history is ever needed (see [Demo mode](#demo-mode)):
 
 ```sh
 python tools/make_demo_workspace.py
@@ -347,6 +347,42 @@ python fpdb_3_legacy/fpdb.pyw
 # HUD process
 python fpdb_3_legacy/HUD_main.pyw
 ```
+
+### Demo mode
+
+Want to see what fpdb does without importing a single real hand? One command
+builds a **demo workspace** of invented players, hands and statistics in
+`~/fpdb-demo`, with its own database and its own `HUD_config.xml`:
+
+```bash
+python tools/make_demo_workspace.py                  # build ~/fpdb-demo (about a minute)
+python fpdb_3_legacy/fpdb.pyw -c ~/fpdb-demo/HUD_config.xml
+```
+
+Your own configuration and your own database are never read or written. The
+build is deterministic (same seed, same hands, same statistics), so it is also
+what the screenshots in this README are taken from. It covers:
+
+| Corpus | What it contains |
+| --- | --- |
+| Hold'em cash | 6-max No Limit ring games, twelve invented playing styles, 120 days of sessions |
+| Tournaments | PokerStars sit-and-gos and multi-table tournaments, with summaries, places and prizes |
+| Lottery sit-and-gos | Winamax Expresso (3-max, prize pool a multiple of the buy-in) |
+| Omaha and mixed games | Omaha, Omaha Hi/Lo, `Mixed NLH/PLO` and `Mixed Omaha H/L` rotations, cash and tournaments |
+| HORSE, HOSE and 8-Game | Stud, Razz, Stud Hi/Lo, 2-7 Triple Draw and the flop games, rotating: cash, sit-and-gos and tournaments |
+
+Useful options:
+
+```bash
+python tools/make_demo_workspace.py --hands 8000 --out /tmp/fpdb-demo   # more hands, other folder
+python tools/make_demo_workspace.py --seed 7                            # another, equally reproducible, set
+python tools/make_demo_workspace.py --generate-only                     # write the hand files, skip the import
+```
+
+Three reference HUD configurations are generated next to it
+(`HUD_config.xml` Basic, `HUD_config.advanced.xml`, `HUD_config.dynamic.xml`);
+launch with the one you want to look at. The workspace's own `README.md` lists
+what to open first.
 
 ### macOS prebuilt builds
 

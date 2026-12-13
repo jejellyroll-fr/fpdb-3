@@ -39,10 +39,12 @@ menu of sizes rather than a continuous range, for the same reason: the sizing
 analysis buckets bets, so arbitrary sizes would fill one bucket and leave the
 others bare.
 
-Deliberately not modelled: all-ins and side pots (stacks are deep and bet sizes
-clamped well below them), tournaments, and any game but Hold'em. They add engine
-complexity the screenshots do not need. Wanting a screenshot of a tournament
-report is a reason to extend this, not to fall back on real hands.
+Deliberately not modelled here: all-ins and side pots (stacks are deep and bet
+sizes clamped well below them), tournaments, and any game but Hold'em. The
+tournaments, the Expresso lottery sit-and-gos and the Omaha and mixed-game cash
+live in ``tools/make_demo_extras.py``, which ``make_demo_workspace`` runs next
+to this; they draw from generators of their own, so they never move a card of
+the corpus dealt here.
 """
 
 from __future__ import annotations
@@ -888,6 +890,11 @@ def generate(out_dir: Path, hand_count: int, seed: int, *, anchor: datetime | No
     return hands_dir
 
 
+# The sites the demo plays on, and the directory under the workspace that holds each one's hands.
+# PokerStars is the Hold'em cash corpus; Winamax carries the Expresso lottery sit-and-gos.
+DEMO_SITES: Final = {"PokerStars": "hands", "PokerStars.COM": "hands", "Winamax": "hands_expresso"}
+
+
 def write_config(out_dir: Path) -> Path:
     """Copy the real HUD_config.xml and repoint its SQLite database at the demo.
 
@@ -912,11 +919,12 @@ def write_config(out_dir: Path) -> Path:
             database.set("db_path", str(out_dir))
             database.set("default", "True")
     for site in tree.getroot().iter("site"):
-        is_demo_site = site.get("site_name") in {"PokerStars", "PokerStars.COM"}
+        site_name = site.get("site_name")
+        is_demo_site = site_name in DEMO_SITES
         site.set("enabled", "True" if is_demo_site else "False")
         if is_demo_site:
             site.set("screen_name", HERO)
-            site.set("HH_path", str(out_dir / "hands"))
+            site.set("HH_path", str(out_dir / DEMO_SITES[site_name]))
             site.set("TS_path", "")
 
     # The source profile may leave the Hold'em rule sets disabled. Enable a

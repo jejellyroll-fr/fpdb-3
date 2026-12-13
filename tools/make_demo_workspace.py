@@ -9,7 +9,11 @@ does" -- with one command and one directory:
     python tools/make_demo_workspace.py --hands 8000 --out /tmp/fpdb-demo
 
     fpdb-demo/
-      hands/                    the invented hand histories
+      hands/                    the invented Hold'em cash hand histories
+      hands_tournaments/        PokerStars sit-and-gos and tournaments, with summaries
+      hands_expresso/           Winamax Expresso lottery sit-and-gos, with summaries
+      hands_omaha/              Omaha, Omaha Hi/Lo and mixed-game cash
+      hands_mixed/              HORSE, HOSE and 8-Game: cash, SNG and MTT (stud, razz, draw)
       demo.db3                  SQLite database: imported, analytics current
       HUD_config.xml            default -- the Basic reference HUD, selected
       HUD_config.advanced.xml   the same table, Advanced HUD selected
@@ -54,7 +58,7 @@ from typing import Any, Final
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from tools import make_demo_db  # noqa: E402 - the repo has to be importable first
+from tools import make_demo_db, make_demo_extras  # noqa: E402 - the repo has to be importable first  # pylint: disable=wrong-import-position
 
 
 def package_dir() -> Path:
@@ -107,6 +111,10 @@ DEMO_GAME: Final = "holdem"
 DEMO_GAME_TYPE: Final = "ring"
 DEMO_SEATS: Final = 6
 
+# The population the measured Research views are asked about: the Hold'em cash
+# corpus, not the tournaments and Omaha hands dealt beside it.
+DEMO_POPULATION: Final[dict[str, Any]] = {"game": "holdem", "tournament": False}
+
 # One question per Research view (#331). Read from the workbench's own
 # catalogue rather than restated here: the question a screenshot shows, the
 # example this file documents and the view the screen offers are then one
@@ -116,11 +124,20 @@ DEMO_SEATS: Final = 6
 # The hands view is not a question of its own -- it is the drill-down of
 # whichever row is clicked -- so it is measured separately, below.
 def demo_views() -> tuple[tuple[str, str, dict[str, Any]], ...]:
-    """The workbench's views, as the (id, question, preset) triples measured here."""
+    """The workbench's views, as the (id, question, preset) triples measured here.
+
+    Each is narrowed to Hold'em cash (:data:`DEMO_POPULATION`). The workspace
+    also holds tournaments, Expresso lottery sit-and-gos and Omaha hands, and a
+    question about continuation bets or a 13x13 range is a Hold'em cash-game
+    question: the range grid refuses a population that mixes in Omaha, and the
+    other views would answer for a blend nobody asked about.
+    """
     from fpdb_3_legacy import research_views as rv
 
     return tuple(
-        (spec.id, spec.question, rv.preset(spec)) for spec in rv.VIEWS if spec.kind != rv.HANDS
+        (spec.id, spec.question, rv.preset(spec, DEMO_POPULATION))
+        for spec in rv.VIEWS
+        if spec.kind != rv.HANDS
     )
 
 
@@ -183,6 +200,8 @@ class WorkspaceReport:
     examples: Path | None = None
     readme: Path | None = None
     screenshots: Path | None = None
+    extras: make_demo_extras.ExtrasReport | None = None
+    """The tournaments, lottery sit-and-gos and Omaha / mixed cash dealt next to the cash hands."""
     stale_before_rebuild: tuple[str, ...] = ()
     rebuilt: tuple[str, ...] = ()
     view_counts: dict[str, dict[str, int]] = field(default_factory=dict)
@@ -368,7 +387,7 @@ def _measure(database: Any, spec: Any, preset: dict[str, Any]) -> dict[str, int]
     from fpdb_3_legacy import research_views as rv
 
     if spec.kind == rv.GRID:
-        matrix = rv.range_matrix(database, spec)
+        matrix = rv.range_matrix(database, spec, extra_filters=DEMO_POPULATION)
         cells = matrix.known_cells()
         return {
             "opportunities": matrix.total_opportunities,
@@ -377,7 +396,7 @@ def _measure(database: Any, spec: Any, preset: dict[str, Any]) -> dict[str, int]
             "decisions_without_cards": matrix.unknown_opportunities(),
         }
     if spec.kind == rv.COMPOSITION:
-        composition = rv.hand_composition(database, spec)
+        composition = rv.hand_composition(database, spec, extra_filters=DEMO_POPULATION)
         return {
             "opportunities": composition.total,
             "rows": len(composition.rows),
@@ -385,7 +404,7 @@ def _measure(database: Any, spec: Any, preset: dict[str, Any]) -> dict[str, int]
             "without_known_cards": composition.unclassified,
         }
     if spec.kind == rv.MONEY:
-        report = rv.money_report(database, spec)
+        report = rv.money_report(database, spec, extra_filters=DEMO_POPULATION)
         return {"opportunities": report.total.hands, "rows": len(report.rows)}
     result = rb.execute_preset(database, preset)
     return {"opportunities": int(result.total_opportunities), "rows": len(result.rows)}
@@ -472,6 +491,10 @@ def readme_text(report: WorkspaceReport) -> str:
         "| Sessions and Graphs | 120 days of sessions, played by the same roster |",
         "| HUD Preferences | All three reference HUDs, and the dynamic panel editor |",
         "| Replayer | Any hand, with the decision cards |",
+        "| Tournaments | PokerStars sit-and-gos and multi-table tournaments, with places and prizes |",
+        "| Lottery sit-and-gos | Winamax Expresso: 3-max, prize pool a multiple of the buy-in |",
+        "| Omaha and mixed games | Omaha, Omaha Hi/Lo and the `Mixed NLH/PLO` / `Mixed Omaha H/L` rotations |",
+        "| HORSE, HOSE and 8-Game | Stud, Razz, Stud Hi/Lo, Triple Draw 2-7 and the flop games, rotating: cash, SNG and MTT |",
         "",
         "## The reference HUDs",
         "",
@@ -530,12 +553,16 @@ def build_workspace(
     hands: int = 2000,
     seed: int = DEFAULT_SEED,
     import_hands: bool = True,
+    extras: bool = True,
 ) -> WorkspaceReport:
     """Build (or rebuild) the whole demo workspace at ``root``.
 
     The order is the one the dependencies impose: hands before a database,
     a database before anything can be measured, and the configuration before
-    the HUD variants that are copies of it.
+    the HUD variants that are copies of it. ``extras`` adds the tournaments,
+    the Expresso lottery sit-and-gos and the Omaha and mixed-game cash that the
+    Hold'em corpus does not cover; each draws from a generator of its own, so
+    leaving them out changes no hand of the cash corpus and vice versa.
     """
     root = root.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -549,11 +576,15 @@ def build_workspace(
         screenshots=root / SCREENSHOT_DIR,
     )
     (root / SCREENSHOT_DIR).mkdir(exist_ok=True)
+    if extras:
+        report.extras = make_demo_extras.generate_extras(root, seed)
 
     config_path = make_demo_db.write_config(root)
     report.config = config_path
     if import_hands:
         make_demo_db.import_hands(config_path, hands_dir)
+        if report.extras is not None:
+            make_demo_extras.import_extras(config_path, report.extras)
         # Only meaningful once there is a database: opening one that has not
         # been imported would create an empty file and call every subsystem
         # stale, which is exactly the state a generate-only run is supposed to
@@ -590,6 +621,12 @@ def main(argv: list[str] | None = None) -> int:
     report = build_workspace(args.out, hands=args.hands, seed=args.seed, import_hands=not args.generate_only)
 
     print(f"  hands/            {report.hands} hands in {report.hand_files} session files")
+    if report.extras is not None:
+        extra = report.extras
+        print(f"  hands_tournaments/  {len(extra.stars_files)} PokerStars sit-and-gos and tournaments")
+        print(f"  hands_expresso/     {len(extra.winamax_files)} Winamax Expresso lottery sit-and-gos")
+        print(f"  hands_omaha/        {len(extra.omaha_files)} Omaha, Omaha Hi/Lo and mixed-game sessions")
+        print(f"  hands_mixed/        {len(extra.mixed_files)} HORSE, HOSE and 8-Game: cash sessions, sit-and-gos and tournaments")
     if report.stale_before_rebuild:
         print(f"  analytics         rebuilt {', '.join(report.stale_before_rebuild)}")
     else:
