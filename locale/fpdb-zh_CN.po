@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:14+0100\n"
+"POT-Creation-Date: 2026-12-13 14:45+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -313,7 +313,7 @@ msgstr "七张梭哈高低"
 msgid "A-5 Single Draw"
 msgstr "A-5 单次换牌"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "All"
 msgstr "全部"
@@ -506,7 +506,7 @@ msgstr "不含 splash pot 的净利润"
 msgid "Non-Showdown Winnings"
 msgstr "非摊牌赢利"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "None"
 msgstr "无"
@@ -1014,7 +1014,7 @@ msgstr "规则集"
 msgid "Run"
 msgstr "运行"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Search"
 msgstr "搜索"
@@ -4369,6 +4369,41 @@ msgid ""
 "allowing neither positional nor dynamic HUDs, and in every room not reviewed "
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear all"
+msgstr "全部清除"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear visible"
+msgstr "全部清除"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Options"
+msgstr "行动"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Search options"
+msgstr "搜索站点..."
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select all"
+msgstr "全选"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select visible"
+msgstr "选择日志文件:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "已选择的类别: {}"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."

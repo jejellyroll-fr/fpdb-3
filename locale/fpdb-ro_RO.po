@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:14+0100\n"
+"POT-Creation-Date: 2026-12-13 14:45+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -315,7 +315,7 @@ msgstr "Stud cu 7 cărți Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Tot"
 
@@ -495,7 +495,7 @@ msgstr "Profit net fără splash pot"
 msgid "Non-Showdown Winnings"
 msgstr "Cistigurile fara Showdown"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "None"
 msgstr "Nimic"
 
@@ -993,7 +993,7 @@ msgstr "Set de reguli"
 msgid "Run"
 msgstr "Rulează"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Search"
 msgstr "Caută"
@@ -4362,6 +4362,41 @@ msgid ""
 "allowing neither positional nor dynamic HUDs, and in every room not reviewed "
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear all"
+msgstr "Golește tot"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear visible"
+msgstr "Golește tot"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Options"
+msgstr "Acțiuni"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Search options"
+msgstr "Caută site-uri..."
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select all"
+msgstr "Selectează tot"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select visible"
+msgstr "Selectați fișierul jurnal:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "{} clase selectate"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
