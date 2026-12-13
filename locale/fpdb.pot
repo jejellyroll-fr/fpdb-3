@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:52+0100\n"
+"POT-Creation-Date: 2026-12-13 22:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -110,6 +110,42 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Close this menu"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Mark last hand"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Saving..."
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} was already bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No completed hand to bookmark yet"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "That hand is not in the database (yet); nothing was bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Could not bookmark the hand; nothing was saved"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py

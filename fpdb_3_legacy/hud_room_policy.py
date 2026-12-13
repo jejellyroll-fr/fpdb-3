@@ -335,3 +335,20 @@ def why_not(capability: Capability, site: str | None, network: str | None = None
         if candidate and not getattr(policy.capabilities, capability):
             return policy.reason
     return policy_for(site).reason
+
+
+#: Networks whose rules rule out a live bookmark control at the table. Empty:
+#: marking a *completed* hand stores the user's own annotation and reads
+#: nothing from the client or the hand in play. A network is added here, with
+#: the reason, if its rules are read as forbidding even that (#975).
+NO_LIVE_BOOKMARK: Final[dict[str, str]] = {}
+
+
+def why_not_bookmark(site: str | None, network: str | None = None) -> str | None:
+    """Why the table menu may not bookmark hands at ``site``, or None when it may."""
+    for candidate in (site, network):
+        if candidate:
+            reason = NO_LIVE_BOOKMARK.get(network_of(candidate))
+            if reason is not None:
+                return reason
+    return None

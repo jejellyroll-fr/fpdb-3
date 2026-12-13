@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 #    FreePokerTools modules
-from fpdb_3_legacy import Aux_Base, Configuration, Hud, Popup, Stats
+from fpdb_3_legacy import Aux_Base, Configuration, Hud, Popup, Stats, hud_hand_bookmark
 from fpdb_3_legacy.config_hud_layouts import grid_spacing
 from fpdb_3_legacy.hud_options_panel import COMPACT_STYLE, HudOptionsPanel, bound_combo, fit_to_content
 from fpdb_3_legacy.hud_profiles import HudPositionScope
@@ -2130,6 +2130,7 @@ class SimpleTablePopupMenu(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(4)
         layout.addLayout(self._create_actions_row())
+        layout.addLayout(self._create_bookmark_row())
         layout.addLayout(self._create_stat_set_row())
         self.options_panel = HudOptionsPanel(self.parentwin.hud.hud_params, self)
         self.options_panel.layout_changed.connect(self._fit_on_screen)
@@ -2148,6 +2149,72 @@ class SimpleTablePopupMenu(QWidget):
         row.addWidget(self.build_button(_("Stop"), "blacklist", _("Stop the HUD on this table")))
         row.addWidget(self.build_button(_("Close"), "close", _("Close this menu")))
         return row
+
+    def _create_bookmark_row(self) -> QHBoxLayout:
+        """The "Mark last hand" action and the line that says what became of it (#975)."""
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        self.bookmark_button = QPushButton(_("Mark last hand"))
+        self.bookmark_button.setObjectName("hud_mark_last_hand")
+        reason = hud_hand_bookmark.unavailable_reason(self._site_name())
+        if reason is None:
+            self.bookmark_button.setToolTip(
+                _("Bookmark the last completed hand of this table, to find it again in the Hand Viewer"),
+            )
+            self.bookmark_button.clicked.connect(self.mark_last_hand)
+        else:
+            self.bookmark_button.setEnabled(False)
+            self.bookmark_button.setToolTip(reason)
+        self.bookmark_feedback = QLabel("")
+        self.bookmark_feedback.setObjectName("hud_mark_feedback")
+        self.bookmark_feedback.setWordWrap(True)
+        row.addWidget(self.bookmark_button)
+        row.addWidget(self.bookmark_feedback, 1)
+        return row
+
+    def _site_name(self) -> str:
+        table = self.parentwin.hud.table
+        return str(getattr(table, "site", "") or "")
+
+    def mark_last_hand(self, *_args: object) -> None:
+        """Freeze the table's last applied hand now, then write it off the Qt thread."""
+        from fpdb_3_legacy.hud_bookmark_worker import start_bookmark
+
+        hud = self.parentwin.hud
+        captured = hud_hand_bookmark.capture_target(
+            getattr(hud.parent, "_last_processed_hands", {}),
+            hud.table.key,
+            self._site_name(),
+        )
+        if isinstance(captured, hud_hand_bookmark.HudBookmarkOutcome):
+            self._show_bookmark_outcome(captured)
+            return
+        self.bookmark_button.setEnabled(False)  # one write at a time; a second click cannot double-submit
+        self.bookmark_feedback.setText(_("Saving..."))
+        start_bookmark(hud.config, captured, self._on_bookmark_outcome)
+
+    def _on_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:
+        # The menu may have been closed (and deleted) while the write ran.
+        with contextlib.suppress(RuntimeError):
+            self.bookmark_button.setEnabled(True)
+            self._show_bookmark_outcome(outcome)
+
+    def _show_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:
+        """Say what happened; success is shown only for a committed bookmark."""
+        result = hud_hand_bookmark.BookmarkResult
+        if outcome.result is result.MARKED:
+            text = _("Hand {hand_id} bookmarked").format(hand_id=outcome.hand_id)
+        elif outcome.result is result.ALREADY_MARKED:
+            text = _("Hand {hand_id} was already bookmarked").format(hand_id=outcome.hand_id)
+        elif outcome.result is result.NO_HAND:
+            text = _("No completed hand to bookmark yet")
+        elif outcome.result is result.NOT_AVAILABLE:
+            text = outcome.detail
+        elif outcome.result is result.NOT_STORED:
+            text = _("That hand is not in the database (yet); nothing was bookmarked")
+        else:
+            text = _("Could not bookmark the hand; nothing was saved")
+        self.bookmark_feedback.setText(text)
 
     def _create_stat_set_row(self) -> QHBoxLayout:
         """Create the row choosing this table's stat set and forced layout."""

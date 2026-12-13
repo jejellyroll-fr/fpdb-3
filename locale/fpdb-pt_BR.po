@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:52+0100\n"
+"POT-Creation-Date: 2026-12-13 22:15+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -69,6 +69,12 @@ msgid "reading antes"
 msgstr "lendo antes"
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -77,6 +83,11 @@ msgstr "Fechar"
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Close this menu"
 msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Could not bookmark the hand; nothing was saved"
+msgstr "Arquivo não encontrado %s"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Drag to move this menu"
@@ -88,6 +99,25 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "HUD - stats"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} was already bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Mark last hand"
+msgstr "Mão feita"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No completed hand to bookmark yet"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -111,6 +141,11 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy
+msgid "Saving..."
+msgstr "Recarregando..."
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
 msgid "Stat set"
 msgstr "Estatísticas"
 
@@ -124,6 +159,10 @@ msgstr "Parar"
 #, fuzzy
 msgid "Stop the HUD on this table"
 msgstr "Copiar a tabela inteira"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "That hand is not in the database (yet); nothing was bookmarked"
+msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy, python-brace-format

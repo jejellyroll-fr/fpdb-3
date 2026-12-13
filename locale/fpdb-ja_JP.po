@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:52+0100\n"
+"POT-Creation-Date: 2026-12-13 22:15+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -74,6 +74,12 @@ msgid "reading antes"
 msgstr "アンティ読込中"
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "閉じる"
@@ -81,6 +87,13 @@ msgstr "閉じる"
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Close this menu"
 msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Could not bookmark the hand; nothing was saved"
+msgstr ""
+"ハンドレビューを保存できませんでした:\n"
+"%s"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Drag to move this menu"
@@ -94,6 +107,25 @@ msgstr "レイアウトを強制指定"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "HUD - stats"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} was already bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Mark last hand"
+msgstr "完成役"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No completed hand to bookmark yet"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -117,6 +149,11 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy
+msgid "Saving..."
+msgstr "再読み込み中..."
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
 msgid "Stat set"
 msgstr "統計"
 
@@ -130,6 +167,10 @@ msgstr "停止"
 #, fuzzy
 msgid "Stop the HUD on this table"
 msgstr "テーブル全体をコピー"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "That hand is not in the database (yet); nothing was bookmarked"
+msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy, python-brace-format
