@@ -424,7 +424,11 @@ class Filters(QWidget):
         if "day_start" in gen:
             self.day_start = float(gen["day_start"])
 
-        self.setLayout(QVBoxLayout())
+        root_layout = QVBoxLayout()
+        # Compact sidebar (#951): tight margins, flat sections.
+        root_layout.setContentsMargins(6, 4, 6, 4)
+        root_layout.setSpacing(2)
+        self.setLayout(root_layout)
 
         self.callback: dict[str, Any] = {}
 
@@ -585,7 +589,7 @@ class Filters(QWidget):
         container = QWidget()
         layout = QVBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(2)
 
         # Title Label styled as badge
         title_label = QLabel(title)
@@ -608,7 +612,7 @@ class Filters(QWidget):
         """Create the player selection frame."""
         self.leHeroes: dict[str, QLineEdit] = {}
         return self._create_card_container(
-            "🎭 " + self.filterText["playerstitle"],
+            self.filterText["playerstitle"],
             self.fillPlayerFrame,
             "Select the poker player (hero) to analyze",
             self.display,
@@ -618,7 +622,7 @@ class Filters(QWidget):
         """Create the sites selection frame."""
         self.cbSites = {}
         return self._create_card_container(
-            "🌐 " + self.filterText["sitestitle"],
+            self.filterText["sitestitle"],
             self.fillSitesFrame,
             "Filter by poker sites (PokerStars, Winamax, etc.)",
         )
@@ -626,7 +630,7 @@ class Filters(QWidget):
     def create_games_frame(self) -> QWidget:
         """Create the games selection frame."""
         return self._create_card_container(
-            "🃏 " + self.filterText["gamestitle"],
+            self.filterText["gamestitle"],
             self.fillGamesFrame,
             "Filter by poker game variants (Hold'em, Omaha, Stud, etc.)",
         )
@@ -635,7 +639,7 @@ class Filters(QWidget):
         """Create the tournament type selection frame."""
         self.cbTourney = {}
         return self._create_card_container(
-            "🏆 " + self.filterText["tourneytitle"],
+            self.filterText["tourneytitle"],
             self.fillTourneyTypesFrame,
             "Filter by tournament type (Ring games vs Tournaments)",
         )
@@ -688,7 +692,7 @@ class Filters(QWidget):
     def create_limits_frame(self) -> QWidget:
         """Create the limits selection frame."""
         return self._create_card_container(
-            "💰 " + self.filterText["limitstitle"],
+            self.filterText["limitstitle"],
             self.fillLimitsFrame,
             "Filter by betting limits and stake levels",
             self.display,
@@ -720,7 +724,7 @@ class Filters(QWidget):
     def create_date_frame(self) -> QWidget:
         """Create the date range selection frame."""
         return self._create_card_container(
-            "📅 " + self.filterText["datestitle"], self.fillDateFrame, "Filter by date range for your poker sessions"
+            self.filterText["datestitle"], self.fillDateFrame, "Filter by date range for your poker sessions"
         )
 
     def create_cards_frame(self) -> QWidget:
