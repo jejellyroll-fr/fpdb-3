@@ -67,7 +67,7 @@ def test_a_drag_is_saved_once_it_stops_not_at_every_move(parts, qtbot) -> None:
     for width in (300, 320, 340, 360):
         splitter.setSizes([width, 900 - width])
         splitter.splitterMoved.emit(width, 1)
-    assert saves == [], "nothing is written while the handle moves"
+    assert not saves, "nothing is written while the handle moves"
     qtbot.waitUntil(lambda: len(saves) == 1)
     assert saves[0]["width"] == splitter.sizes()[0]
     assert store == {}

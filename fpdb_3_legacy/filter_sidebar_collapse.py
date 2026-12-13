@@ -23,7 +23,7 @@ MIN_WIDTH = 120
 SAVE_DELAY_MS = 300  # a drag is saved once it stops, not at every pixel (each save rewrites the configuration)
 
 
-class SidebarCollapse(QObject):
+class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes  # a controller: widgets, state, store, timer
     collapsedChanged = Signal(bool)  # noqa: N815
 
     def __init__(
