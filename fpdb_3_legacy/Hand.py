@@ -230,6 +230,11 @@ class Hand:
         self.streets: dict[str, str] = {}
         self.actions: dict[str, list[Any]] = {}
         self.board: dict[str, list[str]] = {}
+        # A seventh-street card dealt to every live stud player when the stub
+        # runs short is a table card, while still belonging to each recipient's
+        # seven-card holding for evaluation and statistics.
+        self.sharedCard7: str | None = None
+        self.sharedCard7Players: set[str] = set()
         self.holecards: dict[str, dict[str, Any]] = {}
         self.discards: dict[str, dict[str, Any]] = {}
         self.showdownStrings: dict[str, Any] = {}
@@ -939,6 +944,17 @@ class Hand:
         if cards[4]:
             self.setCommunityCards("RIVER", [cards[4]])
 
+        shared_card = Card.valueSuitFromCard(hand_info.get("sharedcard7", 0) or 0)
+        if shared_card:
+            self.sharedCard7 = shared_card
+            self.setCommunityCards("SEVENTH", [shared_card])
+            for name in (player[1] for player in self.players):
+                seventh = self.holecards["SEVENTH"].get(name)
+                if seventh and shared_card in (*seventh[0], *seventh[1]):
+                    del self.holecards["SEVENTH"][name]
+                    self.sharedCard7Players.add(name)
+                    self.holecards["SEVENTH"][name] = ([], [])
+
         if hand_info["runittwice"] or self.gametype["split"]:
             # Fetch the boards first so we know how many runs there were
             # (run-it-twice and run-it-three both come through here).
@@ -1189,6 +1205,14 @@ class Hand:
     def setCommunityCards(self, street, cards) -> None:
         log.debug("setCommunityCards %s %s", street, cards)
         self.board[street] = [self.card(c) for c in cards]
+
+    def setSharedStudCard(self, card: str, players: list[str]) -> None:
+        """Record the seventh-street card shared by the listed stud players."""
+        self.sharedCard7 = self.card(card)
+        self.sharedCard7Players = set(players)
+        self.setCommunityCards("SEVENTH", [self.sharedCard7])
+        for player in self.sharedCard7Players:
+            self.holecards["SEVENTH"][player] = ([], [])
 
     def card(self, c):
         """Upper case the ranks but not suits, 'atjqk' => 'ATJQK'."""
@@ -2921,7 +2945,10 @@ class StudHand(Hand):
                 shown=shown,
                 mucked=mucked,
             )
-        if len(cards) > 6:
+        if player in self.sharedCard7Players:
+            last_card = None
+            self.holecards["SEVENTH"].pop(player, None)
+        elif len(cards) > 6:
             last_card = cards[6]
         else:
             # The seventh card is only in the deal line, which recorded it as
@@ -2944,14 +2971,17 @@ class StudHand(Hand):
                 # keep a seven-card hand. A hand won on 6th street (the player
                 # shows six cards, nobody is dealt a seventh) gets no such card.
                 last_card = "0x"
-        self.addHoleCards(
-            "SEVENTH",
-            player,
-            open=[],
-            closed=[last_card] if last_card else [],
-            shown=shown,
-            mucked=mucked,
-        )
+        if player not in self.sharedCard7Players:
+            self.addHoleCards(
+                "SEVENTH",
+                player,
+                open=[],
+                closed=[last_card] if last_card else [],
+                shown=shown,
+                mucked=mucked,
+            )
+        else:
+            self.holecards["SEVENTH"][player] = ([], [])
 
     def addPlayerCards(self, player, street, open=None, closed=None) -> None:
         """Assigns observed cards to a player.
@@ -3137,6 +3167,9 @@ class StudHand(Hand):
                         holecards = holecards + self.holecards[street][player][1]
                 else:
                     holecards = holecards + self.holecards[street][player][0]
+
+        if player in self.sharedCard7Players and self.sharedCard7:
+            holecards.append(self.sharedCard7)
 
         if asList:
             if self.gametype["category"] == "5_studhi":

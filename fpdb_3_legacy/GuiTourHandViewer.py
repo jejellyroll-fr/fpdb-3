@@ -418,6 +418,8 @@ class TourHandViewer(QSplitter):
             later_streets.extend(hand.holecards["FIFTH"][hero][0])
             later_streets.extend(hand.holecards["SIXTH"][hero][0])
             later_streets.extend(hand.holecards["SEVENTH"][hero][0])
+            if hero in getattr(hand, "sharedCard7Players", set()) and hand.sharedCard7:
+                later_streets.append(hand.sharedCard7)
 
             pre_actions = hand.get_actions_short(hero, "THIRD")
             post_actions = ""

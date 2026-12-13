@@ -26,6 +26,7 @@ def hand_root_persistence_queries() -> dict[str, str]:
                                         boardcard3,
                                         boardcard4,
                                         boardcard5,
+                                        sharedcard7,
                                         runItTwice,
                                         playersAtStreet1,
                                         playersAtStreet2,
@@ -51,5 +52,5 @@ def hand_root_persistence_queries() -> dict[str, str]:
                                           (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                                           %s, %s, %s, %s, %s, %s)"""
+                                           %s, %s, %s, %s, %s, %s, %s)"""
     return query

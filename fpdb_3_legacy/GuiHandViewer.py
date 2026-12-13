@@ -1329,6 +1329,8 @@ class GuiHandViewer(QSplitter):
             later = []
             for s in ("FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
                 later.extend(hand.holecards[s][hero][0])
+            if hero in getattr(hand, "sharedCard7Players", set()) and hand.sharedCard7:
+                later.append(hand.sharedCard7)
             board_runs = [later] if later else []
             pre_actions = hand.get_actions_short(hero, "THIRD")
             post_actions = (
