@@ -201,6 +201,8 @@ def _existing_bookmark(
             "reason": "orphan occupies the stored hand id",
         }
     row = repository._run("bookmark_select_by_id", (bookmark_id,)).fetchone()
+    if row is None:
+        return None
     tags = tuple(str(r[0]) for r in repository._run("bookmark_tags_of_one", (bookmark_id,)).fetchall())
     current = repository._build(row, {bookmark_id: tags})
     same_tags = {normalize_tag_name(tag)[1] for tag in current.tags} == {
