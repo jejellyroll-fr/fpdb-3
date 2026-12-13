@@ -1582,6 +1582,9 @@ class fpdb(QMainWindow):
                 if item.handler == menu_layout.TEXT_SIZE_SUBMENU:
                     self._build_text_size_submenu(menu, _t(item.label))
                     continue
+                if item.handler == menu_layout.FILTER_DENSITY_SUBMENU:
+                    self._build_filter_density_submenu(menu, _t(item.label))
+                    continue
                 if item.separator_before:
                     menu.addSeparator()
                 action = self.makeAction(
@@ -1656,6 +1659,30 @@ class fpdb(QMainWindow):
             group.addAction(action)
             menu.addAction(action)
         self._text_size_menu = menu
+
+    def _build_filter_density_submenu(self, parent_menu, title) -> None:
+        """View > Filter density: how much room the filter sidebars take (#951)."""
+        from fpdb_3_legacy import menu_layout
+        from fpdb_3_legacy.filter_density import DENSITIES
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        menu = parent_menu.addMenu(title)
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        chosen = ThemeManager().get_filter_density()
+        for density in DENSITIES:
+            action = QAction(menu_layout.density_label(density), self, checkable=True)
+            action.setChecked(density == chosen)
+            action.triggered.connect(partial(self._on_select_filter_density, density))
+            group.addAction(action)
+            menu.addAction(action)
+
+    def _on_select_filter_density(self, density, checked=False) -> None:
+        """Re-space every open filter sidebar now and keep the choice."""
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        if not ThemeManager().set_filter_density(density):
+            QMessageBox.warning(self, _("Filter density"), _("Could not save the filter density."))
 
     def _on_select_text_size(self, scale, checked=False) -> None:
         """Rescale the application text now and keep it for the next start."""

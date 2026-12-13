@@ -27,6 +27,9 @@ class _Filters(QWidget):
     def mark_applied(self) -> None:
         pass
 
+    def build_sidebar(self) -> QWidget:
+        return QWidget()
+
 
 def _result(tourney_id: int, tourney_type_id: int, prize: float | None, day: int) -> TourneyResult:
     return TourneyResult(

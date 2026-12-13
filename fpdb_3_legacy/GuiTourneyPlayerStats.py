@@ -35,7 +35,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
-    QScrollArea,
     QSizePolicy,
     QSplitter,
     QStackedWidget,
@@ -513,10 +512,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         self.filters.registerButton2Callback(self.refreshStats)
         self._auto_load = TabAutoLoad(self, self.refreshStats, "tourney-stats")
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filters)
-        scroll.setWidgetResizable(True)
+        scroll = self.filters.build_sidebar()  # Apply stays in view under the scrolling filters (#951)
 
         # Declarative descriptor columns (stat_registry.py): the ChipEV-by-position
         # curves plus standard rate stats (VPIP/PFR/3Bet/C-bet/...), shown in the

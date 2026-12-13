@@ -28,6 +28,7 @@ __all__ = [
     "MenuItem",
     "N_",
     "menu_layout",
+    "density_label",
     "text_size_label",
     "translate",
 ]
@@ -58,6 +59,7 @@ class Menu:
 THEMES_SUBMENU = "__themes_submenu__"
 LANGUAGE_SUBMENU = "__language_submenu__"
 TEXT_SIZE_SUBMENU = "__text_size_submenu__"
+FILTER_DENSITY_SUBMENU = "__filter_density_submenu__"
 
 # Special language code meaning "follow the operating-system language".
 SYSTEM_LANGUAGE = "system"
@@ -68,6 +70,15 @@ SOURCE_LANGUAGE = "en"
 def text_size_label(scale: float) -> str:
     """The View > Text size entry for ``scale``: ``"115 %"``."""
     return f"{round(scale * 100)} %"
+
+
+def density_label(density: str) -> str:
+    """The View > Filter density entry: Compact, Standard or Comfortable."""
+    return {
+        "compact": translate(N_("Compact")),
+        "standard": translate(N_("Standard")),
+        "comfortable": translate(N_("Comfortable")),
+    }.get(density, density)
 
 
 def language_options(available: list[str], current: str | None) -> list[tuple[str, bool]]:
@@ -280,6 +291,7 @@ def menu_layout() -> tuple[Menu, ...]:
             (
                 MenuItem(N_("Themes"), THEMES_SUBMENU),
                 MenuItem(N_("Text size"), TEXT_SIZE_SUBMENU),
+                MenuItem(N_("Filter density"), FILTER_DENSITY_SUBMENU),
                 MenuItem(N_("Language"), LANGUAGE_SUBMENU),
             ),
         ),

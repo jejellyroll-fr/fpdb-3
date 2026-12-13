@@ -48,6 +48,7 @@ from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
 from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
+from fpdb_3_legacy.filter_density import metrics_for
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -465,10 +466,11 @@ class Filters(QWidget):
             self.day_start = float(gen["day_start"])
 
         root_layout = QVBoxLayout()
-        # Compact sidebar (#951): tight margins, flat sections.
-        root_layout.setContentsMargins(6, 4, 6, 4)
-        root_layout.setSpacing(2)
         self.setLayout(root_layout)
+        self._footer_layout: QVBoxLayout | None = None  # set by build_sidebar: Apply stays outside the scroll
+        self._footer: QWidget | None = None
+        self._button_frame: QWidget | None = None
+        self._apply_density_metrics()
 
         self.callback: dict[str, Any] = {}
 
@@ -476,6 +478,55 @@ class Filters(QWidget):
         # We only add specific adjustments if necessary
         self.setStyleSheet(self.get_filter_specific_styles())
         self.make_filter()
+
+    def _apply_density_metrics(self) -> None:
+        """Section spacing and margins of the saved density (#951)."""
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        metrics = metrics_for(ThemeManager().get_filter_density())
+        layout = self.layout()
+        if layout is not None:
+            layout.setContentsMargins(metrics.margin, metrics.margin // 2, metrics.margin, metrics.margin // 2)
+            layout.setSpacing(metrics.spacing)
+
+    def apply_density(self) -> None:
+        """Re-style the sidebar for the density just chosen (View > Filter density)."""
+        stylesheet = self.get_filter_specific_styles()
+        self.setStyleSheet(stylesheet)
+        if self._footer is not None:
+            self._footer.setStyleSheet(stylesheet)
+        self._apply_density_metrics()
+        self._fit_sidebar()
+
+    def build_sidebar(self) -> QWidget:
+        """The sidebar a report shows: the filters scroll, Apply and Reset stay in view (#951).
+
+        The buttons move out of the scrolling panel into a footer under it, so
+        a long list of filters never pushes Apply off screen.
+        """
+        container = QWidget()
+        outer = QVBoxLayout(container)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        scroll = QScrollArea()
+        scroll.setObjectName("filterSidebar")
+        scroll.setWidget(self)
+        scroll.setWidgetResizable(True)
+        footer = QWidget()
+        footer.setObjectName("filterSidebar")  # the buttons' styling hangs on this name
+        footer.setStyleSheet(self.get_filter_specific_styles())
+        self._footer = footer
+        self._footer_layout = QVBoxLayout(footer)
+        self._footer_layout.setContentsMargins(6, 6, 6, 6)
+        frame = self._button_frame
+        if frame is not None:
+            lay = self.layout()
+            if lay is not None:
+                lay.removeWidget(frame)
+            self._footer_layout.addWidget(frame)
+        outer.addWidget(scroll, 1)
+        outer.addWidget(footer)
+        return container
 
     def get_filter_specific_styles(self) -> str:
         """Specific styles for filters that complement the qt_material theme."""
@@ -552,7 +603,8 @@ class Filters(QWidget):
         if self.display.get("Cards", False):
             layout.addWidget(self.create_cards_frame())
         if self.display.get("Button1", False) or self.display.get("Button2", False):
-            layout.addWidget(self.create_buttons())
+            self._button_frame = self.create_buttons()
+            (self._footer_layout or layout).addWidget(self._button_frame)
 
         self.set_default_hero()
         self.end_read_transaction()
@@ -586,6 +638,11 @@ class Filters(QWidget):
         button2_text = self.Button2.text() if getattr(self, "Button2", None) else None
 
         self._clear_layout(self.layout())
+        if self._footer_layout is not None and self._button_frame is not None:
+            self._footer_layout.removeWidget(self._button_frame)
+            self._button_frame.setParent(None)
+            self._button_frame.deleteLater()
+        self._button_frame = None
 
         self.heroList = None
         self.tourneyFormat = None
@@ -789,6 +846,10 @@ class Filters(QWidget):
         if self.display.get("Button2", False):
             self.Button2 = QPushButton("Unnamed 2")
             button_layout.addWidget(self.Button2)
+        self.reset_button = QPushButton(_("Reset filters"))
+        self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
+        self.reset_button.clicked.connect(self.reset_filters)
+        button_layout.addWidget(self.reset_button)
         return button_frame
 
     # -- applied-population summary: chips above the results (#951) --------
@@ -874,12 +935,8 @@ class Filters(QWidget):
         """True when the filters differ from what the report last loaded."""
         return self._applied_chips is not None and tuple(self.describe_population()) != self._applied_chips
 
-    def clear_criterion(self, criterion: str) -> None:
-        """Put one criterion back to its default, then load the report the way its button does.
-
-        Reached from a chip: the same apply path as the button, so the chips, the
-        pending state and the results never disagree.
-        """
+    def _reset_criterion(self, criterion: str) -> None:
+        """Put one criterion back to its default, as an unapplied edit."""
         for chip_id, _title, boxes, through_row in self._chip_groups():
             if chip_id == criterion:
                 for key in self._offered_boxes(boxes, through_row=through_row):
@@ -893,6 +950,19 @@ class Filters(QWidget):
         selector = getattr(self, "date_preset", None)
         if criterion == "period" and selector is not None:
             selector.setCurrentIndex(selector.findData(dp.ALL_HISTORY))
+
+    def reset_filters(self, *_args: object) -> None:
+        """Every criterion back to its default. The hero stays; nothing is loaded until Apply."""
+        for criterion in [group[0] for group in self._chip_groups()] + ["tourney_format", "seats", "period"]:
+            self._reset_criterion(criterion)
+
+    def clear_criterion(self, criterion: str) -> None:
+        """Reset one criterion, then load the report the way its button does.
+
+        Reached from a chip: the same apply path as the button, so the chips, the
+        pending state and the results never disagree.
+        """
+        self._reset_criterion(criterion)
         button = {1: getattr(self, "Button1", None), 2: getattr(self, "Button2", None)}.get(self.apply_button or 0)
         if button is not None and button.isEnabled():
             button.click()

@@ -27,12 +27,14 @@ from fpdb_3_legacy.config_common import (
     ConfigBase,
     string_to_bool,
 )
+from fpdb_3_legacy.filter_density import DENSITIES, normalize_density
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("configuration")
 
 # The attributes of a stats-table <col>, in the order of a column's values.
 _COL_ATTRIBUTES = ("col_name", "col_title", "disp_all", "disp_posn", "field_format", "field_type", "xalignment")
+
 HAND_VIEWER_PAGE_SIZES = (25, 50, 100, 200, 500)
 
 #: The application text sizes offered in View > Text size (#946).
@@ -327,6 +329,19 @@ class ConfigGuiMixin(ConfigBase):
         for general_node in cx.find_all(self.doc, "general"):
             cx.set_attr(general_node, "hand_viewer_page_size", str(page_size))
             cx.set_attr(general_node, "hand_viewer_visible_columns", names)
+        self.save()
+
+    def get_filter_density(self) -> str:
+        """The filter sidebar density (#951), the default when unset or unknown."""
+        return normalize_density(self.general.get("filter_density"))
+
+    def set_filter_density(self, density: str) -> None:
+        """Save the filter sidebar density in ``<general filter_density>``."""
+        if density not in DENSITIES:
+            raise ValueError(f"Unsupported filter density: {density}")
+        self.general["filter_density"] = density
+        for general_node in cx.find_all(self.doc, "general"):
+            cx.set_attr(general_node, "filter_density", density)
         self.save()
 
     def get_text_scale(self) -> float:

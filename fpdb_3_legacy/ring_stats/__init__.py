@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QScrollArea,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -145,10 +144,7 @@ class GuiRingPlayerStats(QSplitter):
             raise RuntimeError("ring-stat filters were created without a layout")
         filters_layout.addWidget(self.columns_button)
 
-        sidebar_scroll = QScrollArea()
-        sidebar_scroll.setObjectName("filterSidebar")
-        sidebar_scroll.setWidget(self.filters)
-        self.addWidget(sidebar_scroll)
+        self.addWidget(self.filters.build_sidebar())  # Apply stays in view (#951)
 
         # 2. Zone d'affichage des statistiques modernisée (Droite)
         self.stats_tabs = ModernStatsWidget(self)
