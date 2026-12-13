@@ -137,3 +137,15 @@ def test_a_profile_link_to_a_skin_uses_its_rooms_checkbox(qtbot, fresh_db, rooms
     assert filters.getSites() == [first]
     assert filters.get_selected_players() == [(first, alice)]
     assert filters.get_selected_identities() == [(first, "alice")]
+
+
+def test_stake_game_and_currency_lists_are_searchable_views_of_the_boxes(qtbot, fresh_db) -> None:
+    """The legacy boxes stay the source of truth behind the new selectors (#951)."""
+    filters = Filters(fresh_db, {"Heroes": True, "Sites": True, "Games": True, "Currencies": True, "Limits": True})
+    qtbot.addWidget(filters)
+    boxes = [filters.cbGames, filters.cbCurrencies, filters.cbLimits]
+    assert len(filters.mirrors) == sum(1 for group in boxes if group)
+    for mirror in filters.mirrors:
+        assert all(box.parentWidget() is mirror.holder for box in mirror.boxes.values())
+        assert not mirror.holder.isVisible()
+    assert set(filters.getGames()) == set(filters.cbGames)

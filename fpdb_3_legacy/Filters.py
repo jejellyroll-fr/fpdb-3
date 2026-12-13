@@ -45,11 +45,12 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database
 from fpdb_3_legacy import date_presets as dp
+from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
-from fpdb_3_legacy.stake_keys import parse_stake_keys
+from fpdb_3_legacy.stake_keys import parse_stake_key, parse_stake_keys
 
 if __name__ == "__main__":
     Configuration.set_logfile("fpdb-log.txt")
@@ -122,6 +123,37 @@ def parse_tourney_buyin_key(value: str) -> tuple[int, int, str]:
     """Decode a tournament buy-in key, accepting the historical two-part form."""
     buyin, fee, *currency = value.split(",")
     return int(buyin), int(fee), currency[0] if currency else ""
+
+
+def _buyin_group(value: str) -> str | None:
+    """A buy-in is grouped under its currency, so equal amounts in two currencies stay apart."""
+    try:
+        return parse_tourney_buyin_key(value)[2] or "?"
+    except ValueError:  # the "None" entry: no buy-in stored
+        return None
+
+
+def _buyin_sort_key(value: str) -> tuple[int, ...]:
+    """Buy-ins sort by total amount, not as text ("$10" after "$2")."""
+    try:
+        buyin, fee, _currency = parse_tourney_buyin_key(value)
+    except ValueError:
+        return (-1,)
+    return (buyin + fee, buyin)
+
+
+def _stake_group(key: str) -> str | None:
+    try:
+        return parse_stake_key(key)[0].upper()
+    except ValueError:
+        return None
+
+
+def _stake_sort_key(key: str) -> tuple[int, ...]:
+    try:
+        return (parse_stake_key(key)[1],)
+    except ValueError:
+        return (0,)
 
 
 ROOM_ICON_NETWORK_HINTS = (
@@ -338,6 +370,7 @@ class Filters(QWidget):
         self.cbTourneyLim: dict[str, QCheckBox] = {}
         self.tourneyFormat: QComboBox | None = None  # knockout or freezeout (#447)
         self.cbTourneyBuyin: dict[str, QCheckBox] = {}
+        self.mirrors: list[CheckboxMirror] = []  # searchable views over the boxes above (#951)
 
         self.gameName = {
             "27_1draw": _("Single Draw 2-7 Lowball"),
@@ -454,6 +487,7 @@ class Filters(QWidget):
         and their conditional display logic.
         """
         t0 = time.perf_counter()
+        self.mirrors = []
         self.siteid: dict[str, int] = {}
         self.cards: dict[str, bool] = {}
         self.type: str | None = None
@@ -1387,7 +1421,16 @@ class Filters(QWidget):
 
                 self.cbTourneyBuyin[value] = QCheckBox(display_text)
                 self.cbTourneyBuyin[value].setChecked(True)
-                vbox1.addWidget(self.cbTourneyBuyin[value])
+            self.mirrors.append(
+                CheckboxMirror(
+                    frame,
+                    vbox1,
+                    self.cbTourneyBuyin,
+                    group_of=_buyin_group,
+                    sort_key_of=_buyin_sort_key,
+                    name=_("Buy-in"),
+                ),
+            )
         else:
             log.info("No buy-ins returned from database")
 
@@ -1417,33 +1460,7 @@ class Filters(QWidget):
             for line in sorted(result, key=lambda game: self.gameName.get(game[0], game[0])):
                 self.cbGames[line[0]] = QCheckBox(self.gameName.get(line[0], line[0]))
                 self.cbGames[line[0]].setChecked(True)
-                vbox1.addWidget(self.cbGames[line[0]])
-
-            if len(result) >= MIN_ITEMS_FOR_CONTROLS:
-                hbox = QHBoxLayout()
-                vbox1.addLayout(hbox)
-                hbox.addStretch()
-
-                btn_all = QPushButton(self.filterText["gamesall"])
-                btn_all.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbGames,
-                        set_state=True,
-                    ),
-                )
-                hbox.addWidget(btn_all)
-
-                btn_none = QPushButton(self.filterText["gamesnone"])
-                btn_none.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbGames,
-                        set_state=False,
-                    ),
-                )
-                hbox.addWidget(btn_none)
-                hbox.addStretch()
+            self.mirrors.append(CheckboxMirror(frame, vbox1, self.cbGames, name=_("Games")))
         else:
             log.debug("No games returned from database")
 
@@ -1550,35 +1567,7 @@ class Filters(QWidget):
                 cname = self.currencyName[line[0]] if line[0] in self.currencyName else line[0]
                 self.cbCurrencies[line[0]] = QCheckBox(cname)
                 self.cbCurrencies[line[0]].setChecked(True)
-                vbox1.addWidget(self.cbCurrencies[line[0]])
-
-            if len(result) >= MIN_ITEMS_FOR_CONTROLS:
-                hbox = QHBoxLayout()
-                vbox1.addLayout(hbox)
-                hbox.addStretch()
-
-                btn_all = QPushButton(self.filterText["currenciesall"])
-                btn_all.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbCurrencies,
-                        set_state=True,
-                    ),
-                )
-                hbox.addWidget(btn_all)
-
-                btn_none = QPushButton(self.filterText["currenciesnone"])
-                btn_none.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbCurrencies,
-                        set_state=False,
-                    ),
-                )
-                hbox.addWidget(btn_none)
-                hbox.addStretch()
-            else:
-                self.cbCurrencies[line[0]].setChecked(True)
+            self.mirrors.append(CheckboxMirror(frame, vbox1, self.cbCurrencies, name=_("Currencies")))
         else:
             log.info("No currencies returned from database")
 
@@ -1593,52 +1582,29 @@ class Filters(QWidget):
         types_found = set()
 
         if len(result) >= 1:
-            hbox = QHBoxLayout()
-            vbox1.addLayout(hbox)
-            vbox2 = QVBoxLayout()
-            hbox.addLayout(vbox2)
-            vbox3 = QVBoxLayout()
-            hbox.addLayout(vbox3)
-            for i, line in enumerate(result):
+            for line in result:
                 if "UseType" in self.display and line[0] != self.display["UseType"]:
                     continue
-                hbox = QHBoxLayout()
-                if i < (len(result) + 1) // 2:
-                    vbox2.addLayout(hbox)
-                else:
-                    vbox3.addLayout(hbox)
-                if True:
-                    name = str(line[2]) + line[1]
-                    limits_found.add(line[1])
-                    self.cbLimits[name] = QCheckBox(name)
-                    self.cbLimits[name].setChecked(True)
-                    hbox.addWidget(self.cbLimits[name])
+                name = str(line[2]) + line[1]
+                limits_found.add(line[1])
+                self.cbLimits[name] = QCheckBox(name)
+                self.cbLimits[name].setChecked(True)
                 types_found.add(line[0])
                 self.type = line[0]
+            self.mirrors.append(
+                CheckboxMirror(
+                    frame,
+                    vbox1,
+                    self.cbLimits,
+                    group_of=_stake_group,
+                    sort_key_of=_stake_sort_key,
+                    name=_("Limits"),
+                ),
+            )
             if "LimitSep" in display and display["LimitSep"] and len(result) >= MIN_ITEMS_FOR_CONTROLS:
                 hbox = QHBoxLayout()
                 vbox1.addLayout(hbox)
                 hbox.addStretch()
-
-                btn_all = QPushButton(self.filterText["limitsall"])
-                btn_all.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbLimits,
-                        set_state=True,
-                    ),
-                )
-                hbox.addWidget(btn_all)
-
-                btn_none = QPushButton(self.filterText["limitsnone"])
-                btn_none.clicked.connect(
-                    partial(
-                        self.__set_checkboxes,
-                        check_boxes=self.cbLimits,
-                        set_state=False,
-                    ),
-                )
-                hbox.addWidget(btn_none)
 
                 if "LimitType" in display and display["LimitType"] and len(limits_found) > 1:
                     for limit in limits_found:
