@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:45+0100\n"
+"POT-Creation-Date: 2026-12-13 14:51+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -360,6 +360,10 @@ msgstr "Badugi"
 msgid "Between:"
 msgstr "Min:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Buy-in"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Buyin"
@@ -467,6 +471,12 @@ msgstr ""
 #, fuzzy
 msgid "Limit Type"
 msgstr "Limit típusa"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Limits:"
+msgid "Limits"
+msgstr "Limitek:"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Limits:"
@@ -3188,10 +3198,6 @@ msgstr ""
 #, fuzzy
 msgid "Bounties"
 msgstr "Összegek"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Buy-in"
-msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Buy-in + fee"

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:45+0100\n"
+"POT-Creation-Date: 2026-12-13 14:51+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -366,6 +366,10 @@ msgstr "Badugi"
 msgid "Between:"
 msgstr "Intre:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Buy-in"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Buyin"
@@ -477,6 +481,12 @@ msgstr ""
 #, fuzzy
 msgid "Limit Type"
 msgstr "Tip de limită"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Limits:"
+msgid "Limits"
+msgstr "Limite:"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Limits:"
@@ -3207,10 +3217,6 @@ msgstr ""
 #, fuzzy
 msgid "Bounties"
 msgstr "Sume"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Buy-in"
-msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Buy-in + fee"

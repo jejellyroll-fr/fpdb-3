@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:45+0100\n"
+"POT-Creation-Date: 2026-12-13 14:51+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -364,6 +364,10 @@ msgstr "Badugi"
 msgid "Between:"
 msgstr " "
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Buy-in"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Buyin"
@@ -467,6 +471,11 @@ msgstr ""
 #, fuzzy
 msgid "Limit Type"
 msgstr "リミットの種類"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Limits"
+msgstr "リミット:"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -3172,10 +3181,6 @@ msgstr ""
 #, fuzzy
 msgid "Bounties"
 msgstr "金額"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Buy-in"
-msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Buy-in + fee"

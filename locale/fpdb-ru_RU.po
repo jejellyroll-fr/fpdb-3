@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:45+0100\n"
+"POT-Creation-Date: 2026-12-13 14:51+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -366,6 +366,10 @@ msgstr "Бадуги"
 msgid "Between:"
 msgstr "Между:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Buy-in"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Buyin"
@@ -479,6 +483,12 @@ msgstr ""
 #, fuzzy
 msgid "Limit Type"
 msgstr "Тип лимита"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Limits:"
+msgid "Limits"
+msgstr "Лимиты:"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Limits:"
@@ -3223,10 +3233,6 @@ msgstr ""
 #, fuzzy
 msgid "Bounties"
 msgstr "Суммы"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Buy-in"
-msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Buy-in + fee"
