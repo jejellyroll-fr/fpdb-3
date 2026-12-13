@@ -91,3 +91,12 @@ results calendar) do not use `Filters` yet.
 `filter_sidebar_collapse.SidebarCollapse` finds the `QSplitter` the sidebar is added to, toggles on a handle
 double-click or from the applied-filter bar's button, and stores `{"width", "collapsed"}` through
 `Config.get/set_table_layout("filter_sidebar")`: one layout shared by every report.
+
+## Visual regression
+
+Pixel baselines would only pass on the platform that made them (fonts differ), so the automated check measures
+geometry: `tests/qt/test_filter_sidebar_layout_regression.py` builds the cash and tournament sidebars at each density
+and at 240 and 320 px, and checks that nothing is wider than the sidebar, there is no sideways scrolling, Apply and
+Reset are fully in view, controls are at least 20 px tall, none overlap, and denser settings are never taller.
+`tools/render_filter_sidebar.py --out DIR` writes the pictures for a human to look at (throwaway database and a copy
+of the configuration).

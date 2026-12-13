@@ -1576,6 +1576,9 @@ class Filters(QWidget):
         vbox = QVBoxLayout()
         frame.setLayout(vbox)
         self.heroList = QComboBox()
+        # "name on Site" is long: sized by its longest entry it would widen the whole sidebar (#951).
+        self.heroList.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.heroList.setMinimumContentsLength(12)
 
         for _count, site in enumerate(self.conf.get_supported_sites(), start=1):
             aliases = self.conf.get_hero_aliases(site)
