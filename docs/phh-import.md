@@ -300,11 +300,19 @@ inside the importer. Each is a change of its own — a storage change, an
 evaluation, or a UI path — and a PHH file that needs one is refused, not
 imported approximately.
 
+## Board-card support
+
+* **A shared seventh stud card** (#420) is stored once on the board and included in each live
+  player's effective hand.
+* **Run it twice** (#421) is supported after an all-in when the remaining board actions describe
+  exactly two complete runouts. Streets dealt before the all-in stay shared; each later street is
+  stored for both runs. PHH `winnings` and `finishing_stacks` remain whole-hand totals, and are not
+  attributed to either run. Board-derived statistics and the hand viewers can read each run
+  independently.
+
 | What | Why it is not in the importer |
 | --- | --- |
 | **Tournament clock fields** | fpdb has no per-hand fields for PHH's `time_limit` or `time_banks`; they are type-checked and ignored. |
-| **A shared stud card** (#420) | Eight players to seventh street need one card for the whole table; fpdb's stud model has no shared seventh card. *Unsupported*. |
-| **Run it twice** (#421) | More than three board deals is *unsupported*. |
 | **Betting-state parity with PokerKit** (#422) | The reopen rules after short all-ins cover the cases PokerKit plays; a full betting state machine, cross-checked against PokerKit, is a piece of work of its own — not one more guard in `_Builder`. The cross-validator it would be measured with is #385. |
 | **A PHH writer** (#382) | fpdb reads PHH and never writes it: the round-trip the introduction mentions is one-way today. Filed with the export and round-trip work. |
 

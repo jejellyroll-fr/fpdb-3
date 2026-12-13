@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from fpdb_3_legacy import Card
+from fpdb_3_legacy.board_features import derive_board_rows
 from fpdb_3_legacy.phh_import import (
     GAMES,
     MALFORMED,
@@ -73,6 +74,29 @@ actions = [
   "p2 f",
 ]
 """
+
+RUN_IT_TWICE_PREFLOP = '''
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [0, 20]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cbr 10",
+  "p1 cc",
+  "d db 2c3c4c",
+  "d db 5c6c7c",
+  "d db 8c",
+  "d db 9c",
+  "d db Tc",
+  "d db Jc",
+  "p1 sm -",
+  "p2 sm -",
+]
+'''
 
 
 def document(text: str, label: str = "hand") -> PHHDocument:
@@ -394,12 +418,153 @@ def test_malformed_hands_are_refused_with_their_reason(change: tuple[str, str], 
     assert "test.phh:1" in str(error), "the file and line are named"
 
 
-def test_more_than_three_boards_is_a_run_it_twice_and_unsupported() -> None:
-    text = NT_HAND.replace(
-        '"p1 f",\n  "p2 f",',
-        '"p1 cc",\n  "p2 cc",\n  "d db AsKsQs",\n  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 2c",\n'
-        '  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 3c",\n  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 4c",',
+def test_run_it_twice_imports_both_boards_and_keeps_aggregate_winnings() -> None:
+    hand = build_hand(document(RUN_IT_TWICE_PREFLOP))
+
+    assert hand.runItTimes == 2
+    expected_boards = {
+        "FLOP1": ["2c", "3c", "4c"],
+        "FLOP2": ["5c", "6c", "7c"],
+        "TURN1": ["8c"],
+        "TURN2": ["9c"],
+        "RIVER1": ["Tc"],
+        "RIVER2": ["Jc"],
+    }
+    assert {street: hand.board[street] for street in expected_boards} == expected_boards
+    assert dict(hand.collectees) == {"p2": 20}
+
+    rows = derive_board_rows(hand)
+    assert [(row["boardId"], row["streetName"], row["cardCount"]) for row in rows] == [
+        (1, "flop", 3),
+        (1, "turn", 4),
+        (1, "river", 5),
+        (2, "flop", 3),
+        (2, "turn", 4),
+        (2, "river", 5),
+    ]
+
+
+def test_imported_runouts_survive_database_storage(importer, fresh_db, tmp_path) -> None:
+    path = tmp_path / "run-it-twice.phh"
+    path.write_text(RUN_IT_TWICE_PREFLOP, encoding="utf-8")
+    assert importer.addImportFile(str(path))
+    importer.runImport()
+
+    connection = sqlite3.connect(fresh_db.database)
+    connection.row_factory = sqlite3.Row
+    hand = connection.execute("SELECT id, runItTwice FROM Hands").fetchone()
+    boards = connection.execute(
+        "SELECT boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 "
+        "FROM Boards WHERE handId = ? ORDER BY boardId",
+        (hand["id"],),
+    ).fetchall()
+    profits = sorted(row["totalProfit"] for row in connection.execute("SELECT totalProfit FROM HandsPlayers"))
+    connection.close()
+
+    assert hand["runItTwice"] == 1
+    assert [row["boardId"] for row in boards] == [1, 2]
+    assert profits == [-1000, 1000]
+
+
+def test_run_it_twice_after_the_flop_keeps_the_flop_shared() -> None:
+    hand = build_hand(
+        document(
+            '''
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [20, 0]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2c3c4c",
+  "p1 cbr 8",
+  "p2 cc",
+  "d db 5c",
+  "d db 6c",
+  "d db 7c",
+  "d db 8c",
+  "p1 sm -",
+  "p2 sm -",
+]
+'''
+        )
     )
+
+    assert hand.runItTimes == 2
+    assert hand.board["FLOP"] == ["2c", "3c", "4c"]
+    assert hand.board["TURN1"] == ["5c"]
+    assert hand.board["TURN2"] == ["6c"]
+    assert hand.board["RIVER1"] == ["7c"]
+    assert hand.board["RIVER2"] == ["8c"]
+    assert dict(hand.collectees) == {"p1": 20}
+
+
+def test_run_it_twice_after_the_turn_keeps_the_turn_shared() -> None:
+    hand = build_hand(
+        document(
+            '''
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [0, 20]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2c3c4c",
+  "p1 cc",
+  "p2 cc",
+  "d db 5c",
+  "p1 cbr 8",
+  "p2 cc",
+  "d db 6c",
+  "d db 7c",
+  "p1 sm -",
+  "p2 sm -",
+]
+'''
+        )
+    )
+
+    assert hand.runItTimes == 2
+    assert hand.board["FLOP"] == ["2c", "3c", "4c"]
+    assert hand.board["TURN"] == ["5c"]
+    assert hand.board["RIVER1"] == ["6c"]
+    assert hand.board["RIVER2"] == ["7c"]
+    assert dict(hand.collectees) == {"p2": 20}
+
+
+def test_run_it_three_times_is_still_unsupported() -> None:
+    text = '''
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cbr 10",
+  "p1 cc",
+  "d db 2c3c4c",
+  "d db 5c6c7c",
+  "d db 8c",
+  "d db 9c",
+  "d db Tc",
+  "d db Jc",
+  "d db Qc",
+  "d db Kc",
+  "d db 3d4d5d",
+]
+'''
     assert refusal(text).kind == UNSUPPORTED
 
 
