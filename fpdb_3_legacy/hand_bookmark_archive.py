@@ -13,7 +13,7 @@ import os
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from fpdb_3_legacy.hand_bookmarks import (
     BOOKMARK_ARCHIVE_FORMAT,
@@ -29,8 +29,7 @@ from fpdb_3_legacy.hand_bookmarks import (
 def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
     """Return all local tags and annotations, including unresolved orphans."""
     tag_defs = [
-        {"name": tag.name, "color": tag.color, "description": tag.description}
-        for tag in repository.list_tags()
+        {"name": tag.name, "color": tag.color, "description": tag.description} for tag in repository.list_tags()
     ]
     tags_by_bookmark = repository._all_tags()
     rows = repository._run("bookmark_export_all").fetchall()
@@ -184,9 +183,7 @@ def _resolve_hand(
     if numeric_hand_no < 0:
         return None, "room hand number is invalid"
 
-    matches = repository._run(
-        "bookmark_export_hand_identity", (name, code, numeric_hand_no)
-    ).fetchall()
+    matches = repository._run("bookmark_export_hand_identity", (name, code, numeric_hand_no)).fetchall()
     if not matches:
         return None, "matching hand is not stored"
     if len(matches) != 1:
@@ -327,6 +324,9 @@ def _validate_bookmarks(
         )
         if not _identity_is_well_formed(name, code, source_site_id, hand_no):
             raise BookmarkError("Archived hand identity is malformed")
+        # The helper has just checked these are text; say so to the type checker.
+        hand_no = cast(str, hand_no)
+        source_site_id = cast(str, source_site_id)
         key = (
             name if name is not None else f"unresolved-site:{source_site_id}",
             code or "",

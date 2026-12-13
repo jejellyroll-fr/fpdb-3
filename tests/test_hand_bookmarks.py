@@ -258,8 +258,7 @@ def test_archive_keeps_duplicate_live_and_orphan_room_identities(db: Database) -
     repo.set_note(hand_id, "current annotation")
     cursor = db.get_cursor()
     cursor.execute(
-        "INSERT INTO HandBookmarks (handId, siteId, siteHandNo, note, reviewStatus, source) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO HandBookmarks (handId, siteId, siteHandNo, note, reviewStatus, source) VALUES (?, ?, ?, ?, ?, ?)",
         (999999, live.site_id, int(live.site_hand_no), "orphan annotation", hb.REVIEW_UNREVIEWED, hb.SOURCE_MANUAL),
     )
     db.commit()
