@@ -40,8 +40,8 @@ from typing import Final
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from tools.make_demo_db import HERO, HERO_STYLE, RANK_VALUE, describe, hand_rank, new_deck  # noqa: E402
-from tools.make_demo_extras import (  # noqa: E402
+from tools.make_demo_db import HERO, HERO_STYLE, RANK_VALUE, describe, hand_rank, new_deck  # noqa: E402  # pylint: disable=wrong-import-position
+from tools.make_demo_extras import (  # noqa: E402  # pylint: disable=wrong-import-position
     GAME_WORDS,
     MTT_PAID,
     ExtrasReport,
@@ -110,6 +110,15 @@ def value_text(values: list[int] | tuple[int, ...]) -> str:
     return ",".join("A" if value in {1, 14} else VALUE_LETTERS.get(value, str(value)) for value in values)
 
 
+def _by_frequency(counts: Counter[int]) -> Callable[[int], tuple[int, int]]:
+    """Sort key: the rank that occurs most often first, then the higher rank."""
+
+    def key(value: int) -> tuple[int, int]:
+        return counts[value], value
+
+    return key
+
+
 def razz_key(cards: list[str]) -> tuple[tuple[int, ...], tuple[int, ...]]:
     """The best A-5 low in ``cards``; smaller beats larger. Pairs are what make a low bad."""
     best: tuple[tuple[int, ...], tuple[int, ...]] | None = None
@@ -117,10 +126,11 @@ def razz_key(cards: list[str]) -> tuple[tuple[int, ...], tuple[int, ...]]:
         values = [_value(card, ace_low=True) for card in five]
         counts = Counter(values)
         shape = tuple(sorted(counts.values(), reverse=True))
-        ordered = tuple(sorted(values, key=lambda value: (counts[value], value), reverse=True))
+        ordered = tuple(sorted(values, key=_by_frequency(counts), reverse=True))
         if best is None or (shape, ordered) < best:
             best = (shape, ordered)
-    assert best is not None
+    if best is None:
+        raise ValueError("no five cards to rank")
     return best
 
 
@@ -172,7 +182,7 @@ def lowball_text(cards: list[str]) -> str:
 # --------------------------------------------------------------------------
 
 
-class LimitTable:
+class LimitTable:  # pylint: disable=too-many-instance-attributes
     """What stud and draw have in common: seats, a pot, events, and a fixed-limit betting round."""
 
     def __init__(self, rng: random.Random, seats: list[Seat], small_bet: int) -> None:
@@ -320,7 +330,7 @@ class LimitTable:
 # --------------------------------------------------------------------------
 
 
-class StudHand(LimitTable):
+class StudHand(LimitTable):  # pylint: disable=too-many-instance-attributes
     """Seven-card stud, razz or stud hi/lo: antes, a bring-in, and five betting rounds."""
 
     def __init__(
@@ -480,7 +490,7 @@ class StudHand(LimitTable):
 # --------------------------------------------------------------------------
 
 
-class DrawHand(LimitTable):
+class DrawHand(LimitTable):  # pylint: disable=too-many-instance-attributes
     """2-7 Triple Draw: blinds, five cards, and three draws with a betting round after each."""
 
     def __init__(self, rng: random.Random, seats: list[Seat], small_bet: int, button: int) -> None:
@@ -618,28 +628,31 @@ def _cards(cards: list[str]) -> str:
     return " ".join(cards)
 
 
+def _post_text(event: tuple, fmt: Callable[[int], str]) -> list[str]:
+    word = {"ante": "the ante", "sb": "small blind", "bb": "big blind"}[event[2]]
+    return [f"{event[1].name}: posts {word} {fmt(event[3])}{' and is all-in' if event[4] else ''}"]
+
+
+def _bring_text(event: tuple, fmt: Callable[[int], str]) -> list[str]:
+    return [f"{event[1].name}: brings in for {fmt(event[2])}{' and is all-in' if event[3] else ''}"]
+
+
+_EVENT_TEXT: Final[dict[str, Callable[[tuple, Callable[[int], str]], list[str]]]] = {
+    "post": _post_text,
+    "bring": _bring_text,
+    "act": lambda event, fmt: [_act_text(event, fmt)],
+    "capped": lambda _event, _fmt: ["Betting is capped"],
+    "uncalled": lambda event, fmt: [f"Uncalled bet ({fmt(event[2])}) returned to {event[1].name}"],
+    "stage": lambda event, _fmt: [f"*** {event[1]} ***"],
+    "deal": lambda event, _fmt: [_deal_text(event)],
+    "pat": lambda event, _fmt: [f"{event[1].name}: stands pat"],
+    "discard": lambda event, _fmt: _discard_lines(event),
+}
+
+
 def _event_lines(event: tuple, fmt: Callable[[int], str]) -> list[str]:
-    kind = event[0]
-    if kind == "post":
-        word = {"ante": "the ante", "sb": "small blind", "bb": "big blind"}[event[2]]
-        return [f"{event[1].name}: posts {word} {fmt(event[3])}{' and is all-in' if event[4] else ''}"]
-    if kind == "bring":
-        return [f"{event[1].name}: brings in for {fmt(event[2])}{' and is all-in' if event[3] else ''}"]
-    if kind == "act":
-        return [_act_text(event, fmt)]
-    if kind == "capped":
-        return ["Betting is capped"]
-    if kind == "uncalled":
-        return [f"Uncalled bet ({fmt(event[2])}) returned to {event[1].name}"]
-    if kind == "stage":
-        return [f"*** {event[1]} ***"]
-    if kind == "deal":
-        return [_deal_text(event)]
-    if kind == "pat":
-        return [f"{event[1].name}: stands pat"]
-    if kind == "discard":
-        return _discard_lines(event)
-    return []
+    handler = _EVENT_TEXT.get(event[0])
+    return handler(event, fmt) if handler else []
 
 
 def _deal_text(event: tuple) -> str:
@@ -742,7 +755,7 @@ def draw_labels(hand: DrawHand, button: Seat) -> Callable[[Seat], list[str]]:
 
 
 @dataclass
-class Session:
+class Session:  # pylint: disable=too-many-instance-attributes
     """What one mixed-game session needs to deal its next hand."""
 
     rng: random.Random
@@ -839,7 +852,7 @@ def generate_mixed(
         for child in directory.iterdir():
             child.unlink()
     directory.mkdir(parents=True, exist_ok=True)
-    rng = random.Random(seed ^ 0x40E5)
+    rng = random.Random(seed ^ 0x40E5)  # nosec B311 - a seeded generator is the point of the demo
     hand_id = MIXED_HAND_ID
     first_day = anchor - timedelta(days=SPAN_DAYS)
     jobs = [mix for _ in range(sessions) for mix in ROTATIONS]
@@ -893,7 +906,7 @@ class MixedTournament(Tournament):
     def _game(self, played: int) -> tuple[str, str]:
         return FLOP_GAMES.get(self._kind(played), ("holdem", "fl"))
 
-    def _game_words(self, rules: Rules) -> str:
+    def _game_words(self, rules: Rules) -> str:  # pylint: disable=unused-argument
         return f"{self.spec.mix} ({self._words})"
 
     def _play_hand(
@@ -910,7 +923,7 @@ class MixedTournament(Tournament):
     ) -> Callable[[dict[str, int], list[tuple[str, int, str]]], str] | None:
         reserve = _cut_stacks(seats) if FLOP_GAMES[kind][1] == "fl" else {}
         render = super()._play_hand(seats, level, small, big, ante)
-        _restore_stacks(seats, reserve)
+        _restore_stacks(reserve)
         return render
 
     def _play_table(
@@ -924,7 +937,7 @@ class MixedTournament(Tournament):
             hand = StudHand(self.rng, kind, seats, big, ante=max(1, big // 10), bring_in=max(1, big // 4))
         hand.rake_rate = 0.0
         hand.play(new_deck(self.rng))
-        _restore_stacks(seats, reserve)
+        _restore_stacks(reserve)
         button = seats[self.button]
         labels = draw_labels(hand, button) if isinstance(hand, DrawHand) else (lambda _seat: [])
 
@@ -945,7 +958,7 @@ def _cut_stacks(seats: list[Seat]) -> dict[Seat, int]:
     return reserve
 
 
-def _restore_stacks(seats: list[Seat], reserve: dict[Seat, int]) -> None:
+def _restore_stacks(reserve: dict[Seat, int]) -> None:
     for seat, aside in reserve.items():
         seat.stack += aside
 
@@ -960,7 +973,7 @@ def generate_mixed_tournaments(
     _write_tournaments(
         report,
         directory,
-        random.Random(seed ^ 0x7077),
+        random.Random(seed ^ 0x7077),  # nosec B311
         jobs,
         anchor - timedelta(days=SPAN_DAYS),
         (STUD_TOURNEY_HAND_ID, STUD_TOURNEY_ID),

@@ -58,7 +58,7 @@ from typing import Any, Final
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from tools import make_demo_db, make_demo_extras  # noqa: E402 - the repo has to be importable first
+from tools import make_demo_db, make_demo_extras  # noqa: E402 - the repo has to be importable first  # pylint: disable=wrong-import-position
 
 
 def package_dir() -> Path:

@@ -102,7 +102,7 @@ def test_short_stacked_tournament_hands_stay_heads_up_when_all_in(seed: int) -> 
 def test_a_tournament_ends_with_unique_places_and_conserved_chips() -> None:
     """``Tournament.play`` asserts conservation after every hand; the places are checked here."""
     rng = random.Random(SEED)
-    opponents = [style for style in make_demo_db.ROSTER][:8]
+    opponents = list(make_demo_db.ROSTER)[:8]
     tournament = extras.Tournament(rng, extras.SNG, opponents)
     texts, summary, _hand_id, result = tournament.play(extras.STARS_TOURNEY_HAND_ID, 123, datetime(2026, 1, 1, 20))
     places = [place for _name, place in result.places]
@@ -357,3 +357,14 @@ def test_the_mixed_tournaments_import_with_their_rankings(tmp_path) -> None:
         )
     }
     assert {"studhi", "razz", "27_3draw", "omahahilo", "holdem"} <= tournament_games
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_players_still_in_when_the_hero_is_out_are_placed_by_their_chips(seed: int) -> None:
+    rng = random.Random(seed)
+    tournament = extras.Tournament(rng, extras.SNG, extras._opponents(rng, extras.SNG.players - 1))
+    _texts, _summary, _next_id, result = tournament.play(extras.STARS_TOURNEY_HAND_ID, 1, datetime(2026, 1, 1, 20))
+    place_of = dict(result.places)
+    survivors = sorted(tournament.alive, key=lambda name: place_of[name])
+    chips = [tournament.stacks[name] for name in survivors]
+    assert chips == sorted(chips, reverse=True), "a bigger stack must not finish below a smaller one"

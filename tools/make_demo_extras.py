@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# pylint: disable=too-many-lines
 """Invent the demo hands ``make_demo_db`` deliberately leaves out.
 
 ``make_demo_db`` deals Hold'em 6-max cash, one stake. A demo that wants to show
@@ -53,7 +54,7 @@ from typing import Final
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from tools.make_demo_db import (  # noqa: E402 - the repo has to be importable first
+from tools.make_demo_db import (  # noqa: E402 - the repo has to be importable first  # pylint: disable=wrong-import-position
     DEMO_ANCHOR,
     HERO,
     HERO_STYLE,
@@ -120,7 +121,8 @@ def best_omaha(hole: list[str], board: list[str]) -> tuple[tuple[int, ...], list
             rank = hand_rank(cards)
             if best is None or rank > best:
                 best, best_cards = rank, cards
-    assert best is not None
+    if best is None:
+        raise ValueError("no hand to rank")
     return best, best_cards
 
 
@@ -170,7 +172,7 @@ def preflop_strength(game: str, cards: list[str]) -> float:
 
 
 @dataclass(eq=False)
-class Seat:
+class Seat:  # pylint: disable=too-many-instance-attributes
     """One player at the table for one hand. Identity, not value, like make_demo_db.Player."""
 
     style: Style
@@ -193,7 +195,7 @@ class Seat:
 
 
 @dataclass(frozen=True)
-class Rules:
+class Rules:  # pylint: disable=too-many-instance-attributes
     """What is being played, in the smallest unit of the currency (cents or chips)."""
 
     game: str
@@ -210,7 +212,7 @@ class Rules:
     rake_cap: int = 0
 
 
-class Hand:
+class Hand:  # pylint: disable=too-many-instance-attributes
     """Plays one hand and records what happened as events a renderer turns into text.
 
     Events are tuples: ``("post", seat, kind, amount, all_in)``, ``("act", seat,
@@ -734,7 +736,7 @@ def render_stars(
 
 def raise_by(hand: Hand, event: tuple) -> int:
     """The size of a raise: how far above the previous bet it went."""
-    _, seat, _verb, added, to, _all_in = event
+    _, _seat, _verb, _added, to, _all_in = event
     index = hand.events.index(event)
     previous = 0
     for earlier in reversed(hand.events[:index]):
@@ -776,7 +778,7 @@ def summary_line(hand: Hand, seat: Seat, fmt: Callable[[int], str]) -> str:
 
 
 @dataclass(frozen=True)
-class TourneySpec:
+class TourneySpec:  # pylint: disable=too-many-instance-attributes
     """One kind of tournament the demo plays."""
 
     label: str
@@ -801,7 +803,7 @@ def blind_levels(base: int) -> list[tuple[int, int]]:
     return [(round(base * step), round(base * step * 2)) for step in steps]
 
 
-class Tournament:
+class Tournament:  # pylint: disable=too-many-instance-attributes
     """Plays a tournament from the hero's table until the hero is out."""
 
     def __init__(self, rng: random.Random, spec: TourneySpec, opponents: list[Style]) -> None:
@@ -809,6 +811,20 @@ class Tournament:
         self.spec = spec
         self.field = [HERO_STYLE, *opponents[: spec.players - 1]]
         self.levels = blind_levels(spec.base_blind)
+        # the state of the tournament being played; ``_begin`` sets it for each one
+        self.tourney_no = 0
+        self.stacks: dict[str, int] = {}
+        self.seating: dict[str, int] = {}
+        self.styles: dict[str, Style] = {}
+        self.alive: list[str] = []
+        self.bench: list[str] = []
+        self.remaining_field = spec.players
+        self.order_out: list[tuple[str, int]] = []
+        self.eliminated_at: dict[str, int] = {}
+        self.hand_id = 0
+        self.button = 0
+        self.played = 0
+        self.when = datetime.min
 
     def play(self, hand_id_start: int, tourney_no: int, started: datetime) -> tuple[list[str], str, int, TourneyResult]:
         """Return the hand texts, the summary text, the next free hand id and the result."""
@@ -822,10 +838,9 @@ class Tournament:
 
         # Whoever is still in is placed by chips; the hero's place is the one the hands show.
         survivors = sorted(self.alive, key=lambda name: self.stacks[name], reverse=True)
-        place = self.remaining_field
-        for name in survivors:
+        first_place = self.remaining_field - len(survivors) + 1
+        for place, name in enumerate(survivors, start=first_place):
             self.order_out.append((name, place))
-            place -= 1
         self.order_out.sort(key=lambda item: item[1])
         result = TourneyResult(tourney_no, self.spec, self.order_out, self.hand_id, started, self.eliminated_at)
         return texts, self._summary(result), self.hand_id, result
@@ -840,8 +855,8 @@ class Tournament:
         self.alive = [style.name for style in table_styles]
         self.bench = [style.name for style in self.field[spec.max_seats :]]
         self.remaining_field = spec.players
-        self.order_out: list[tuple[str, int]] = []
-        self.eliminated_at: dict[str, int] = {}
+        self.order_out = []
+        self.eliminated_at = {}
         self.hand_id = hand_id_start
         self.button = self.rng.randrange(len(self.alive))
         self.played = 0
@@ -857,7 +872,7 @@ class Tournament:
             (Seat(self.styles[name], self.seating[name], self.stacks[name]) for name in self.alive),
             key=lambda seat: seat.seat,
         )
-        seats = self._select_seats(everyone, small, ante)
+        seats = self._select_seats(everyone)
         self.button %= len(seats)
         before = {seat.name: seat.stack for seat in seats}
         render = self._play_hand(seats, level, small, big, ante)
@@ -868,13 +883,14 @@ class Tournament:
         self.when += timedelta(seconds=self.rng.randint(25, 70))
         for seat in seats:
             self.stacks[seat.name] = seat.stack
-        assert sum(self.stacks.values()) == spec.start_stack * len(self.field), "chips were created or lost"
+        if sum(self.stacks.values()) != spec.start_stack * len(self.field):
+            raise AssertionError("chips were created or lost")
         busted = [seat for seat in seats if seat.stack == 0]
         text = render(before, self._record_busts(busted, before))
         self._reseat(busted)
         return text
 
-    def _select_seats(self, seats: list[Seat], small: int, ante: int) -> list[Seat]:
+    def _select_seats(self, seats: list[Seat]) -> list[Seat]:
         """Who is dealt in. Everyone, in a plain tournament."""
         return seats
 
@@ -1087,7 +1103,8 @@ def play_expresso(rng: random.Random, tourney_no: int, started: datetime, oppone
         texts.append(render_winamax(hand, header, table, before))
         for seat in seats:
             stacks[seat.name] = seat.stack
-        assert sum(stacks.values()) == EXPRESSO_START_STACK * 3, "chips were created or lost"
+        if sum(stacks.values()) != EXPRESSO_START_STACK * 3:
+            raise AssertionError("chips were created or lost")
         for seat in sorted((s for s in seats if s.stack == 0), key=lambda s: before[s.name], reverse=True):
             places.append((seat.name, len(alive)))
             alive.remove(seat.name)
@@ -1303,7 +1320,7 @@ def generate_extras(
         directory.mkdir(parents=True, exist_ok=True)
 
     # PokerStars sit-and-gos and multi-table tournaments
-    rng = random.Random(seed ^ 0x5701)
+    rng = random.Random(seed ^ 0x5701)  # nosec B311 - a seeded generator is the point of the demo
     jobs = [(SNG if index % 3 else SNG_TURBO) for index in range(sng)] + [MTT] * mtt
     rng.shuffle(jobs)
     _write_tournaments(
@@ -1314,12 +1331,12 @@ def generate_extras(
     # Mixed-game tournaments, on a generator and a hand-id range of their own
     mixed_jobs = [(MTT_MIXED_NLH_PLO, MTT_MIXED_OMAHA)[index % 2] for index in range(mixed_mtt)]
     _write_tournaments(
-        report, stars_dir, random.Random(seed ^ 0x3A3A), mixed_jobs, first_day, (MIXED_TOURNEY_HAND_ID, MIXED_TOURNEY_ID),
+        report, stars_dir, random.Random(seed ^ 0x3A3A), mixed_jobs, first_day, (MIXED_TOURNEY_HAND_ID, MIXED_TOURNEY_ID),  # nosec B311
         lambda index, spec, number: f"-m{index:02d} T{number} {_slug(spec.mix or '')}",
     )  # fmt: skip
 
     # Winamax Expresso, the lottery sit-and-go
-    rng = random.Random(seed ^ 0xE5E5)
+    rng = random.Random(seed ^ 0xE5E5)  # nosec B311
     for index in range(expresso):
         started = _when(first_day, rng, index, expresso)
         hands_text, summary = play_expresso(rng, index + 1, started, _opponents(rng, 2))
@@ -1330,7 +1347,7 @@ def generate_extras(
         report.summaries.append(winamax_dir / f"{stem}.summary.txt")
 
     # Omaha, Omaha Hi/Lo and the mixed games
-    rng = random.Random(seed ^ 0x0A0A)
+    rng = random.Random(seed ^ 0x0A0A)  # nosec B311
     hand_id = OMAHA_HAND_ID
     sessions = (
         [None] * omaha_sessions
