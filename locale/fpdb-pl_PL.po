@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:09+0100\n"
+"POT-Creation-Date: 2026-12-13 21:33+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -4514,6 +4514,11 @@ msgstr "Nazwa profilu"
 #, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplikuj"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Help on filters"
+msgstr "Filtry importu"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy

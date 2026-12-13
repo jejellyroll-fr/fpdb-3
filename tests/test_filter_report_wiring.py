@@ -30,3 +30,21 @@ def test_report_wires_the_shared_filter_features(name: str, button: int) -> None
     assert "self.filters.mark_applied()" in source, "an automatic load must still set the applied chips"
     assert re.search(r'"Presets":\s*True', source)
     assert "QScrollArea()" not in source or "filterSidebar" not in source, "the sidebar scroll area is Filters' own"
+
+
+def test_the_user_guide_describes_what_the_sidebar_offers() -> None:
+    """The guide names the real labels, so a renamed button or menu entry fails here."""
+    guide = (ROOT.parent / "docs" / "filters.md").read_text(encoding="utf-8")
+    for phrase in (
+        "Select visible",
+        "Clear visible",
+        "Reset filters",
+        "Changes not applied",
+        "Filter density",
+        "Save current filters as",
+        "filter_presets",
+    ):
+        assert phrase in guide, phrase
+    source = "".join(p.read_text(encoding="utf-8") for p in ROOT.glob("*.py"))
+    for label in ("Select visible", "Clear visible", "Reset filters", "Changes not applied", "Save current filters as"):
+        assert f'"{label}' in source, f"the guide documents a label the UI no longer has: {label}"

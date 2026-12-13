@@ -141,3 +141,22 @@ def test_clear_before_options_exist_keeps_none(qtbot) -> None:
     empty._popup.buttons["clear"].click()
     empty.set_options(OPTIONS)
     assert empty.selection() == Selection.none()
+
+
+def test_space_toggles_the_current_row_and_escape_closes_the_popup(box, qtbot) -> None:
+    """The user guide promises both; the list is native, so check it really does."""
+    from PySide6.QtTest import QTest
+
+    box.set_selection(Selection.none())
+    box.show_popup()
+    qtbot.waitUntil(box._popup.isVisible)
+    view = box._popup.list
+    first_option = next(
+        r for r in range(box._proxy.rowCount()) if not box._proxy.index(r, 0).data(Qt.ItemDataRole.UserRole + 1)
+    )
+    view.setCurrentIndex(box._proxy.index(first_option, 0))
+    view.setFocus()
+    QTest.keyClick(view, Qt.Key.Key_Space)
+    assert box.selection().mode.value == "subset" and len(box.selection().values) == 1
+    QTest.keyClick(box._popup, Qt.Key.Key_Escape)
+    assert not box._popup.isVisible()

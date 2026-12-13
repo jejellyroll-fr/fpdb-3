@@ -1,0 +1,122 @@
+# Filters
+
+The filter sidebar on the left of the statistics, graph, session and hand screens
+([#951](https://github.com/jejellyroll-fr/fpdb-3/issues/951)). It chooses **which hands or tournaments a
+screen reads**; the screen itself decides what to show about them.
+
+Screens that use it: Cash Player Stats, Tournament Player Stats, Graph Viewer, Tournament Graph Viewer,
+Session Viewer, Hand Viewer, Tournament Hand Viewer and the Opponents report.
+
+## The basics
+
+- **Nothing is read while you edit.** Changing a filter only changes the sidebar. The screen loads when you press
+  its button at the bottom (**Refresh Stats**, **Refresh Graph**, **Load Hands**, **Refresh**...). That button and
+  **Reset filters** stay in view under the filters, however long the list is.
+- A note **Changes not applied** appears above the results when the sidebar no longer matches what is shown.
+- **Reset filters** puts every filter back to "everything"; the hero stays. It does not load anything.
+- Only the filters that make sense for the screen are shown. A cash screen has stakes and no buy-ins; a
+  tournament screen has buy-ins and no cash stakes.
+
+## Choosing several values
+
+Games, currencies, stakes, buy-ins and the other long lists use one compact selector. The closed button says what
+is chosen: **All**, **None**, the one value's name, or **N selected** (hover for the full list).
+
+Click it to open a list with a search box:
+
+- Type to narrow the list. The search looks at the value and its group (a currency, a betting structure).
+- Tick or untick values with the mouse or the space bar. **Esc** closes the list.
+- **Select all** and **Clear all** act on every value. **Select visible** and **Clear visible** act only on the
+  values the search currently shows, so a bulk action never touches rows you cannot see.
+
+What the three states mean:
+
+| Shown | Meaning |
+| --- | --- |
+| **All** | No restriction. Values that appear after a later import are included. |
+| **N selected** / one name | Exactly those values. A later import does not add new ones. |
+| **None** | Nothing matches: the report will be empty. It is never read as "All". |
+
+Stakes are grouped by betting structure (FL, NL, PL...) and sorted by big blind. Buy-ins are grouped by
+currency and sorted by amount, so the same amount in two currencies is never merged. A buy-in that was never
+recorded is listed as **None**.
+
+If a value you selected is no longer in the database, it drops out of the list and the selection is **not**
+widened to All.
+
+## Period
+
+**All history**, **Today**, **Last 7 days**, **This month**, **This year** or **Custom** (two dates and a
+calendar). Days start at the *day start* hour of your configuration, so "Today" at 02:00 may still be yesterday's
+session. The "All history" bounds are not shown as dates.
+
+## What is applied: the chips
+
+Above the results, a chip names each filter that narrows what is loaded: `Games: Omaha`, `Currency: Euro`,
+`Stakes: 12 selected`, `Period: Last 7 days`. A filter left at "everything" has no chip.
+
+- Chips describe the **last load**, not your unapplied edits. They stay visible when the sidebar scrolls.
+- Click a chip's **×** to put that filter back to "everything" and reload at once.
+- The hero is shown as a chip but cannot be removed there.
+- Hover a chip for the full list of values behind a count.
+
+## Presets
+
+A preset is a named set of filters you can come back to, for example *My PLO grind* (PLO, EUR, 6-max, this
+month). The selector sits at the top of the sidebar; the **⋯** button next to it offers:
+
+- **Save current filters as...** (asks before replacing a preset of the same name),
+- **Update with current filters**, **Rename...**, **Duplicate**, **Delete**.
+
+Choosing a preset sets the sidebar and **loads nothing**: check it, then press the screen's button.
+
+What a preset keeps:
+
+- the games, currencies, stakes, buy-ins, sites, positions, tournament type, category and limit, tournament
+  format, number of players and period;
+- **a period such as Last 7 days stays relative**: next month it means the last 7 days of next month. Only a Custom
+  period keeps its two dates;
+- it does **not** keep the hero (it depends on the profile), the grouping and graph options, or a population
+  another screen handed to this one.
+
+Presets are for **cash or tournament screens** (the kind they were saved on), and for **the database** they were
+saved in. A preset only appears on screens that read its kind. Filters a preset does not mention are left as they
+are.
+
+When a preset cannot be applied fully, the sidebar says so under the selector instead of dropping it silently:
+
+- *Not available in this report* — the screen has no such filter (for example buy-ins on a cash screen);
+- *N saved values are no longer offered* — they left the database (hover for the list);
+- *N saved criteria could not be read*.
+
+Presets are stored with the rest of your settings in `HUD_config.xml` (attribute `filter_presets` of `<general>`).
+If the file holds presets written by a newer fpdb, or presets that cannot be read, fpdb leaves them untouched and
+refuses to save over them.
+
+## Density
+
+**View > Filter density** sets how much room the sidebar takes: **Compact** (default), **Standard** or
+**Comfortable**. It only changes spacing and control heights, not colors, and applies to open screens at once.
+It is separate from **View > Text size** and from the theme.
+
+## Cash and tournaments
+
+Cash screens filter by stakes (betting structure and big blind); tournament screens by buy-in (with its
+currency), category, limit type and, on the tournament statistics and graph, **Format**:
+
+- **All tournaments**, **Knockouts only** or **Freezeouts only**. A tournament whose knockout flag was never read
+  counts as a freezeout, as it always has.
+
+fpdb does **not** offer "MTT" or "SNG" filters: it does not hold reliable metadata to tell a scheduled
+tournament from a sit & go, or a single-table from a multi-table one (a multi-table sit & go exists), and it does
+not guess from names. Those will come when the data does.
+
+## Known limits
+
+- The period presets are the ones listed above (no "Last 30 days" yet).
+- Stake labels are still the stored keys (`2nl`, `10pl`); readable labels such as `€0.50/€1` and a separate
+  "unknown buy-in" versus "free" entry need data the filters do not read yet.
+- The sidebar cannot yet be collapsed or resized from the screen.
+- Research screens and the Results Calendar have their own controls and do not use this sidebar.
+
+For how it is built, see [filter-model.md](filter-model.md).

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:09+0100\n"
+"POT-Creation-Date: 2026-12-13 21:33+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -4516,6 +4516,11 @@ msgstr "Profilname"
 #, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplizieren"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Help on filters"
+msgstr "Importfilter"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
