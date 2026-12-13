@@ -31,6 +31,7 @@ opponents" limit, but on large databases (multi-million hands) and wide date
 ranges the first load can still take a while. Narrow the date range and/or
 limits in the filter sidebar to speed it up.
 """
+
 # Copyright 2008-2011 Steffen Schaumburg
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as published by
@@ -57,7 +58,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QSpinBox,
     QSplitter,
     QTableView,
@@ -410,6 +410,7 @@ class GuiOpponentsReport(QSplitter):
         self.opp_rows: list[dict] = []
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": True,
@@ -464,13 +465,13 @@ class GuiOpponentsReport(QSplitter):
         sort_layout.addWidget(self.sort_combo)
         filters_layout.addWidget(sort_box)
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filters)
+        scroll = self.filters.build_sidebar()  # Refresh stays in view (#951)
 
         self.stats_frame = QFrame()
         self.stats_frame.setObjectName("statsSurface")
         self.stats_frame.setLayout(QVBoxLayout())
+        self.active_filters = self.filters.create_active_bar(apply_button=2)
+        self.stats_frame.layout().addWidget(self.active_filters)
 
         self.view = QTableView()
         self.view.verticalHeader().hide()
@@ -494,6 +495,7 @@ class GuiOpponentsReport(QSplitter):
             self.db.disconnect()
 
     def refreshStats(self, checkState=None) -> None:
+        self.filters.mark_applied()
         try:
             self.fillStatsFrame()
         except ValueError as e:

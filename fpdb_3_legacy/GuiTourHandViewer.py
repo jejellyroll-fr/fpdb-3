@@ -31,7 +31,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QProgressDialog,
-    QScrollArea,
     QSplitter,
     QTableView,
     QVBoxLayout,
@@ -89,6 +88,7 @@ class TourHandViewer(QSplitter):
         self.db = Database.Database(self.config, sql=self.sql)
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": False,  # cash game
@@ -115,18 +115,14 @@ class TourHandViewer(QSplitter):
         self.filters.registerButton1Callback(self.loadHands)
         self.filters.registerCardsCallback(self.filter_cards_cb)
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self.filters)
-        # Without this the scroll area leaves the filter widget at a collapsed
-        # height, squashing list-heavy frames (e.g. the CATEGORY checkboxes) to a
-        # few pixels tall. Matches GuiTourneyPlayerStats.
-        scroll.setWidgetResizable(True)
+        scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
 
         self.handsFrame = QFrame()
         self.handsFrame.setObjectName("handsSurface")
         self.handsVBox = QVBoxLayout()
         self.handsFrame.setLayout(self.handsVBox)
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        self.handsVBox.addWidget(self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.handsFrame)
@@ -237,6 +233,7 @@ class TourHandViewer(QSplitter):
         return card_images
 
     def loadHands(self, checkState) -> None:
+        self.filters.mark_applied()
         hand_ids = self.get_hand_ids_from_date_range(
             self.filters.getDates()[0],
             self.filters.getDates()[1],

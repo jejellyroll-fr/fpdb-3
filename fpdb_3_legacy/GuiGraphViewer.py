@@ -29,7 +29,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame,
     QMessageBox,
-    QScrollArea,
     QSizePolicy,
     QSplitter,
     QVBoxLayout,
@@ -62,6 +61,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.db = Database.Database(self.conf, sql=self.sql)
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": True,
@@ -87,10 +87,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.filters.registerButton2Callback(self.exportGraph)
         self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "ring-graph")
 
-        scroll = QScrollArea()
-        scroll.setObjectName("filterSidebar")
+        scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
         scroll.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-        scroll.setWidget(self.filters)
         self.addWidget(scroll)
 
         self.graphFrame = QFrame()
@@ -99,6 +97,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.graphBox = QVBoxLayout()
 
         self.graphFrame.setLayout(self.graphBox)
+        self.active_filters = self.filters.create_active_bar(apply_button=1)
+        self.graphBox.addWidget(self.active_filters)
         self.addWidget(self.graphFrame)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
@@ -121,6 +121,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
                 self.plot_widget = None
 
     def generateGraph(self, widget) -> None:
+        self.filters.mark_applied()
         self.clearGraphData()
 
         sitenos = []

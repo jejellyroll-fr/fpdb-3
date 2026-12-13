@@ -74,3 +74,12 @@ applies to open sidebars at once. Compact is the default.
   control for, saved values no longer offered (with the list in the tooltip), saved criteria that could not be read.
 - The selector (`Presets` display flag) offers Save as, Update, Rename, Duplicate and Delete; replacing a name asks first.
   Pilots: Cash and Tournament Player Stats.
+
+## Reports using the shared features
+
+Cash and Tournament Player Stats, Graph Viewer, Tournament Graph Viewer, Session Viewer, Hand Viewer, Tournament
+Hand Viewer and the Opponents report all mount `Filters.build_sidebar()` (sticky Apply/Reset), show the applied-filter
+chips (`create_active_bar(apply_button=N)` with the button that loads the report) and offer presets (`Presets` flag).
+Each calls `mark_applied()` when it loads, so an automatic first load or a drill-down also sets the chips.
+`tests/test_filter_report_wiring.py` checks this wiring for every report. Reports not listed (research screens, the
+results calendar) do not use `Filters` yet.

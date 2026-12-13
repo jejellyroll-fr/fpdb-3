@@ -511,7 +511,7 @@ class Filters(QWidget):
         self._apply_density_metrics()
         self._fit_sidebar()
 
-    def build_sidebar(self) -> QWidget:
+    def build_sidebar(self, content: QWidget | None = None) -> QWidget:
         """The sidebar a report shows: the filters scroll, Apply and Reset stay in view (#951).
 
         The buttons move out of the scrolling panel into a footer under it, so
@@ -523,7 +523,7 @@ class Filters(QWidget):
         outer.setSpacing(0)
         scroll = QScrollArea()
         scroll.setObjectName("filterSidebar")
-        scroll.setWidget(self)
+        scroll.setWidget(content or self)  # a report may wrap the filters with its own panels
         scroll.setWidgetResizable(True)
         footer = QWidget()
         footer.setObjectName("filterSidebar")  # the buttons' styling hangs on this name
