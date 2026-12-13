@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, HandBookmarkRepository
 from fpdb_3_legacy.hand_review_counts import SessionReview, session_reviews
-from tests.test_hand_bookmarks import _hand_ids, db  # noqa: F401
+from tests.bookmark_db import open_bookmark_db
+from tests.test_hand_bookmarks import _hand_ids
 
 
-def test_session_counts_are_exact_distinct_hands(db) -> None:  # noqa: F811
+def test_session_counts_are_exact_distinct_hands(db) -> None:
     a, b, c, d = _hand_ids(db)[:4]
     repo = HandBookmarkRepository(db)
     for hand in (a, b, c):
@@ -29,13 +31,18 @@ def test_session_counts_are_exact_distinct_hands(db) -> None:  # noqa: F811
     ]
 
 
-def test_reviewing_never_removes_the_favorite(db) -> None:  # noqa: F811
+def test_reviewing_never_removes_the_favorite(db) -> None:
     hand = _hand_ids(db)[0]
     repo = HandBookmarkRepository(db)
     repo.mark(hand)
     repo.set_review_status(hand, REVIEW_REVIEWED)
     (review,) = session_reviews(repo, [(hand,)])
     assert review.favorites == (hand,) and review.to_review == ()
+
+
+@pytest.fixture
+def db(tmp_path: Path):
+    yield from open_bookmark_db(tmp_path)
 
 
 @pytest.fixture
@@ -47,7 +54,8 @@ def qapp():
 
 
 @pytest.fixture
-def pane(qapp, db):  # noqa: F811
+def pane(request, db):
+    request.getfixturevalue("qapp")  # the widget needs the application, which it never touches directly
     from fpdb_3_legacy.hand_review_pane import HandReviewPane
 
     widget = HandReviewPane(HandBookmarkRepository(db))
@@ -64,7 +72,7 @@ def test_an_unstored_hand_explains_why_it_cannot_be_annotated(pane) -> None:
 
 
 @pytest.mark.qt
-def test_favorite_note_and_status_persist_and_survive_reopening(pane, db) -> None:  # noqa: F811
+def test_favorite_note_and_status_persist_and_survive_reopening(pane, db) -> None:
     hand = _hand_ids(db)[0]
     pane.set_hand(hand)
     assert not pane.note.isEnabled()
@@ -88,7 +96,7 @@ def test_favorite_note_and_status_persist_and_survive_reopening(pane, db) -> Non
 
 
 @pytest.mark.qt
-def test_a_draft_never_lands_on_the_next_hand(pane, db) -> None:  # noqa: F811
+def test_a_draft_never_lands_on_the_next_hand(pane, db) -> None:
     first, second = _hand_ids(db)[:2]
     repo = HandBookmarkRepository(db)
     repo.mark(first)
@@ -105,7 +113,7 @@ def test_a_draft_never_lands_on_the_next_hand(pane, db) -> None:  # noqa: F811
 
 
 @pytest.mark.qt
-def test_a_failed_save_keeps_the_draft_and_asks_before_leaving(pane, db, monkeypatch) -> None:  # noqa: F811
+def test_a_failed_save_keeps_the_draft_and_asks_before_leaving(pane, db, monkeypatch) -> None:
     from PySide6.QtWidgets import QMessageBox
 
     hand = _hand_ids(db)[0]
@@ -126,7 +134,7 @@ def test_a_failed_save_keeps_the_draft_and_asks_before_leaving(pane, db, monkeyp
 
 
 @pytest.mark.qt
-def test_unmarking_a_hand_with_a_note_asks_first(pane, db, monkeypatch) -> None:  # noqa: F811
+def test_unmarking_a_hand_with_a_note_asks_first(pane, db, monkeypatch) -> None:
     from PySide6.QtWidgets import QMessageBox
 
     hand = _hand_ids(db)[0]
@@ -142,7 +150,7 @@ def test_unmarking_a_hand_with_a_note_asks_first(pane, db, monkeypatch) -> None:
 
 
 @pytest.mark.qt
-def test_a_folded_pane_hides_its_body_and_the_signal_reports_saves(pane, db) -> None:  # noqa: F811
+def test_a_folded_pane_hides_its_body_and_the_signal_reports_saves(pane, db) -> None:
     hand = _hand_ids(db)[0]
     seen: list[int] = []
     pane.annotations_changed.connect(seen.append)
@@ -155,12 +163,13 @@ def test_a_folded_pane_hides_its_body_and_the_signal_reports_saves(pane, db) -> 
 
 
 @pytest.mark.qt
-def test_the_replayer_stays_on_the_hand_when_the_draft_cannot_be_settled(qapp) -> None:
+@pytest.mark.usefixtures("qapp")
+def test_the_replayer_stays_on_the_hand_when_the_draft_cannot_be_settled() -> None:
     from types import SimpleNamespace
 
     from fpdb_3_legacy.GuiReplayer import GuiReplayer
 
-    replayer = GuiReplayer.__new__(GuiReplayer)
+    replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter  # __new__ is implicitly static
     replayer.handlist = [11, 12]
     replayer.handidx = 0
     replayer.review_pane = SimpleNamespace(settle=lambda: False)  # type: ignore[assignment]

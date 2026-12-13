@@ -42,7 +42,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 log = get_logger("db")
 
 
-class HandReviewPane(QWidget):
+class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  # a form: one attribute per control
     """Edit the annotations of the stored hand on screen."""
 
     #: A hand's bookmark changed (marked, unmarked, tagged, saved): its id.
