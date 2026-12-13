@@ -41,6 +41,17 @@ def bookmark_queries() -> dict[str, str]:
             FROM HandBookmarks b WHERE NOT
             EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo) ORDER BY b.id""",
+        "bookmark_export_all": """SELECT b.id, b.handId, b.siteId, b.siteHandNo, b.note, b.reviewStatus,
+                   b.source, b.createdTs, b.updatedTs, s.name, s.code
+            FROM HandBookmarks b LEFT JOIN Sites s ON s.id = b.siteId ORDER BY b.id""",
+        "bookmark_export_hand_identity": """SELECT h.id, g.siteId FROM Hands h
+            INNER JOIN Gametypes g ON g.id = h.gametypeId
+            INNER JOIN Sites s ON s.id = g.siteId
+            WHERE s.name = %s AND s.code = %s AND h.siteHandNo = %s
+            ORDER BY h.id""",
+        "bookmark_select_by_id": """SELECT b.id, b.handId, b.siteId, b.siteHandNo, b.note,
+                   b.reviewStatus, b.source, b.createdTs, b.updatedTs
+            FROM HandBookmarks b WHERE b.id = %s""",
         "bookmark_marked_in_range": """SELECT b.handId FROM HandBookmarks b
             WHERE b.handId BETWEEN %s AND %s AND EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)""",

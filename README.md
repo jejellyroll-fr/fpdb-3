@@ -156,6 +156,7 @@ them:
 | Guide | For |
 | --- | --- |
 | [What fpdb does while you play](docs/fair-play.md) | what runs at the table, what only runs afterwards, and what rooms say about it |
+| [Hand-review annotations](docs/hand-review-annotations.md) | local favorites, notes, review status, tags, and portable backup archives |
 | [Moving from PokerTracker 4 or Holdem Manager 3](docs/migrate-from-pt4-hm3.md) | bring your hand history over: where the files are, the import wizard, what comes next |
 | [Study Explorer quick start](docs/study-explorer-quick-start.md) | spot → compare → visualize → hands, in five minutes |
 | [Reading differences responsibly](docs/reading-differences.md) | what a Hero-vs-Field gap is, and is not |

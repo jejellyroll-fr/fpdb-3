@@ -25,6 +25,8 @@ REVIEW_REVIEWED = "reviewed"
 REVIEW_STATUSES = (REVIEW_UNREVIEWED, REVIEW_REVIEWED)
 SOURCE_MANUAL = "manual"
 MAX_TAG_NAME = 64
+BOOKMARK_ARCHIVE_FORMAT = "fpdb-hand-bookmarks"
+BOOKMARK_ARCHIVE_VERSION = 1
 
 _COLOR_LEN = 7
 
@@ -57,6 +59,16 @@ class HandTag:
     name: str
     color: str | None
     description: str | None
+
+
+@dataclass(frozen=True)
+class BookmarkRestoreResult:
+    """The outcome of an annotation restore; unresolved records remain in the archive."""
+
+    imported: int
+    unchanged: int
+    unresolved: tuple[dict[str, Any], ...]
+    conflicts: tuple[dict[str, Any], ...]
 
 
 def normalize_tag_name(name: str) -> tuple[str, str]:
@@ -387,3 +399,17 @@ class HandBookmarkRepository:
             return True
 
         return bool(self._transaction(work))
+
+    # -- local archive ----------------------------------------------------
+
+    def export_archive(self) -> dict[str, Any]:
+        """Return a versioned portable archive of local annotations."""
+        from fpdb_3_legacy.hand_bookmark_archive import export_archive
+
+        return export_archive(self)
+
+    def restore_archive(self, archive: Any) -> BookmarkRestoreResult:
+        """Restore exact room identities without guessing or overwriting conflicts."""
+        from fpdb_3_legacy.hand_bookmark_archive import restore_archive
+
+        return restore_archive(self, archive)
