@@ -60,6 +60,14 @@ def test_unsupported_categories_fail_with_a_specific_reason() -> None:
     assert "four hole cards" in capability.reason
 
 
+def test_ofc_is_explicitly_rejected() -> None:
+    capability = phh_export_capability({"base": "ofc", "category": "ofc", "limitType": "pl"})
+
+    assert not capability.supported
+    assert not capability.lossless
+    assert "no lossless mapping" in capability.reason
+
+
 def test_hand_with_too_many_known_hole_cards_is_rejected() -> None:
     document = next(item for item in iter_documents(FIXTURES / "pl_omaha.phh") if isinstance(item, PHHDocument))
     hand = build_hand(document)
