@@ -351,7 +351,9 @@ class IPokerStreetsActionsMixin:
                         street,
                         player,
                         closed=cards,
-                        shown=True,
+                        # Masked X cards normalize to empty values. Only real
+                        # cards in the Pocket entry indicate a reveal.
+                        shown=any(cards),
                         mucked=False,
                         dealt=True,
                     )
