@@ -29,6 +29,7 @@ from fpdb_3_legacy.phh_import import (
     UNSUPPORTED,
     PHHDocument,
     PHHImportError,
+    PHHTournamentContext,
     build_hand,
     hand_number,
     import_file,
@@ -122,6 +123,44 @@ def test_variants_without_an_fpdb_mapping_are_refused(variant: str) -> None:
     assert repr(variant) in str(caught.value)
 
 
+def test_a_tournament_level_needs_explicit_tournament_identity() -> None:
+    error = refusal(SHOWDOWN + "level = 4\n")
+
+    assert error.kind == UNSUPPORTED
+    assert "no tournament identity" in str(error)
+
+
+def test_explicit_tournament_context_sets_tournament_hand_fields() -> None:
+    tournament = PHHTournamentContext("WSOP-2024-ME", Decimal("10000"), Decimal("0"), "USD", "Main Event")
+    hand = build_hand(document(SHOWDOWN + "level = 4\n"), tournament=tournament)
+    ring_hand = build_hand(document(SHOWDOWN))
+    tournament_hand_without_level = build_hand(document(SHOWDOWN), tournament=tournament)
+
+    assert hand.gametype["type"] == "tour"
+    assert hand.tourNo == "WSOP-2024-ME"
+    assert hand.tourneyName == "Main Event"
+    assert hand.buyin == Decimal("10000")
+    assert hand.fee == Decimal("0")
+    assert hand.buyinCurrency == "USD"
+    assert hand.level == 4
+    assert tournament_hand_without_level.handid != ring_hand.handid
+
+
+def test_a_tournament_sidecar_supplies_explicit_event_metadata(tmp_path: Path) -> None:
+    from fpdb_3_legacy.phh_import import _tournament_sidecar
+
+    path = tmp_path / "hands.phhs"
+    path.write_text(SHOWDOWN, encoding="utf-8")
+    path.with_suffix(".tournament.toml").write_text(
+        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 10000\nfee = 0\ncurrency = "USD"\n',
+        encoding="utf-8",
+    )
+
+    assert _tournament_sidecar(path) == PHHTournamentContext(
+        "WSOP-2024-ME", Decimal("10000"), Decimal("0"), "USD", "Main Event"
+    )
+
+
 # -- every fixture, against PokerKit ------------------------------------------------------
 
 
@@ -146,6 +185,13 @@ def test_every_fixture_is_imported(imported) -> None:
     assert (summary.discovered, summary.imported) == (len(EXPECTED), len(EXPECTED))
 
 
+def test_unmarked_phh_hands_remain_ring_hands(imported) -> None:
+    _importer, _totals, connection = imported
+
+    assert connection.execute("SELECT COUNT(*) FROM Tourneys").fetchone()[0] == 0
+    assert all(row["tourneyId"] is None for row in connection.execute("SELECT tourneyId FROM Hands"))
+
+
 def test_each_player_result_matches_pokerkit(imported) -> None:
     _importer, _totals, connection = imported
     files = {row["id"]: Path(row["file"]).stem for row in connection.execute("SELECT * FROM Files")}
@@ -157,6 +203,32 @@ def test_each_player_result_matches_pokerkit(imported) -> None:
     for name, expected in EXPECTED.items():
         cents = [round(payoff * 100) for payoff in expected["payoffs"]]
         assert [profit for _seat, profit in sorted(results[name])] == cents, name
+
+
+def test_tournament_sidecar_stores_hands_in_tournament_tables(importer, fresh_db, tmp_path: Path) -> None:
+    hand_path = tmp_path / "wsop.phh"
+    hand_path.write_text(SHOWDOWN + "level = 4\n", encoding="utf-8")
+    hand_path.with_suffix(".tournament.toml").write_text(
+        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 10000\nfee = 0\ncurrency = "USD"\n',
+        encoding="utf-8",
+    )
+    assert importer.addImportFile(str(hand_path))
+
+    stored, duplicates, partial, skipped, errors, _seconds = importer.runImport()
+
+    assert (stored, duplicates, partial, skipped, errors) == (1, 0, 0, 0, 0)
+    connection = sqlite3.connect(fresh_db.database)
+    try:
+        row = connection.execute(
+            """SELECT t.siteTourneyNo, t.tourneyName, tt.buyin, tt.fee, tt.currency
+               FROM Hands h JOIN Tourneys t ON t.id = h.tourneyId
+               JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId""",
+        ).fetchone()
+        assert row == ("WSOP-2024-ME", "Main Event", 10000, 0, "USD")
+        (players,) = connection.execute("SELECT COUNT(*) FROM TourneysPlayers").fetchone()
+        assert players == 2
+    finally:
+        connection.close()
 
 
 def test_each_fixture_is_stored_as_its_fpdb_game(imported) -> None:

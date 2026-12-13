@@ -101,6 +101,33 @@ elsewhere is another file, its hands new ones. Every value is hashed with the
 TOML type it was written as, so two hands that differ in the type of one field
 — a date and the string that spells it — are two hands, not one.
 
+## Tournament hands
+
+PHH has no tournament identifier or buy-in fields. The optional `level` field
+signals tournament play, but is not enough to safely invent an event identity.
+When a file contains `level`, Bulk Import requires a sidecar named by replacing
+the hand file's suffix with `.tournament.toml` (for example,
+`hands.phhs` → `hands.tournament.toml`). The sidecar applies to every hand in
+that file; split files that contain different tournaments.
+
+```toml
+[tournament]
+number = "WSOP-2024-ME" # stable identifier unique within the PHH source
+name = "Main Event"
+buyin = 10000
+fee = 0
+currency = "USD"
+```
+
+`number`, `buyin`, `fee`, and an ISO 4217 `currency` are required. The optional
+`name` defaults to the PHH `event` value, then to the tournament number. The
+PHH `level` is stored on the fpdb hand. The same context is available to direct
+callers of `build_hand()` and `import_file()` through `PHHTournamentContext`.
+Without a sidecar or explicit context, a hand with `level` is reported as
+unsupported instead of being filed as cash. A file without `level` or a
+sidecar remains a ring-game import. PHH `time_limit` and `time_banks` remain
+type-checked but are not stored because fpdb has no corresponding hand fields.
+
 ## Capability matrix
 
 | PHH | Name | fpdb game | Limit | Family |
@@ -132,8 +159,8 @@ does with a given file is decidable without reading the code:
   it.** `phh_import._FIELD_TYPES` is that table, `variant` aside: it is resolved
   into a game before a hand is built, so it is checked where it is resolved.
   `author`, `url`, `venue`, `address`, `postal_code`, `currency_symbol`,
-  `level`, `hand`, `time_limit` and `time_banks` are read by nothing — fpdb
-  stores no tournament level and no shot clock — but a value of another type is
+  `hand`, `time_limit` and `time_banks` are read by nothing — fpdb stores no
+  shot clock — but a value of another type is
   still a specification violation, and the hand is refused as *malformed* rather
   than stored with its `str()`. A numeric
   array is checked entry by entry for the same reason: `time_banks` is read by
@@ -224,8 +251,9 @@ Only a hand where everyone folded to one player gets its winner without
 
 - Showdown results come from the file (`winnings` or `finishing_stacks`); fpdb
   does not evaluate hands to find the winners of a PHH showdown.
-- PHH does not mark tournament hands: every hand is imported as a ring game
-  (#418).
+- PHH has no tournament identifier. A hand with `level` is refused unless its
+  file has an explicit tournament sidecar; unmarked hands without a sidecar
+  continue to import as ring games.
 - The order of play is checked in hold'em and draw games; in stud it follows the
   best hand showing on each street, which would take evaluating the upcards, so
   only the end of each betting round is checked there.
@@ -273,7 +301,7 @@ imported approximately.
 
 | What | Why it is not in the importer |
 | --- | --- |
-| **Tournament hands** (#418) | PHH marks no tournament: `level`, `time_limit` and `time_banks` are validated and dropped, and every hand is stored as a ring game. Keeping them is a schema and reporting change. |
+| **Tournament clock fields** | fpdb has no per-hand fields for PHH's `time_limit` or `time_banks`; they are type-checked and ignored. |
 | **A shared stud card** (#420) | Eight players to seventh street need one card for the whole table; fpdb's stud model has no shared seventh card. *Unsupported*. |
 | **Run it twice** (#421) | More than three board deals is *unsupported*. |
 | **Betting-state parity with PokerKit** (#422) | The reopen rules after short all-ins cover the cases PokerKit plays; a full betting state machine, cross-checked against PokerKit, is a piece of work of its own — not one more guard in `_Builder`. The cross-validator it would be measured with is #385. |
