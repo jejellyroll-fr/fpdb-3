@@ -1,0 +1,485 @@
+"""Lossless PHH export for the Hand variants the PHH importer can represent."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from datetime import time as datetime_time
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from fpdb_3_legacy.phh_import import GAMES, PHHDocument, PHHImportError, build_hand, iter_documents
+
+UNSUPPORTED = "unsupported"
+MALFORMED = "malformed"
+_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
+_VARIANT_BY_GAME = {
+    (mapping.category, mapping.limit_type): variant for variant, mapping in GAMES.items()
+}
+UNSUPPORTED_GAME_CATEGORIES = {
+    "2_holdem": "PHH does not distinguish this two-board variant",
+    "irish": "Irish Hold'em has a distinct four-card deal and discard rule",
+    "fusion": "Fusion's staged hole-card deal is not represented by the PHH mapping",
+    "5_omahahi": "PHH's Omaha mapping has exactly four hole cards",
+    "6_omahahi": "PHH's Omaha mapping has exactly four hole cards",
+    "5_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
+    "6_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
+    "5_studhi": "PHH maps seven-card stud, not five-card stud",
+    "fivedraw": "PHH has no five-card draw mapping",
+    "a5_3draw": "PHH has no ace-to-five triple-draw mapping",
+    "a5_1draw": "PHH has no ace-to-five single-draw mapping",
+    "27_razz": "PHH has no seven-card lowball stud mapping",
+    "badacey": "PHH has no Badacey mapping",
+    "badeucey": "PHH has no Badeucey mapping",
+    "drawmaha": "PHH has no Drawmaha mapping",
+}
+_HOLE_CARD_COUNTS = {
+    "FT": 2, "NT": 2, "NS": 2, "PO": 4, "FO/8": 4, "F7S": 7,
+    "F7S/8": 7, "FR": 7, "N2L1D": 5, "F2L3D": 5, "FB": 4,
+}
+
+
+@dataclass(frozen=True)
+class PHHExportCapability:
+    variant: str | None
+    supported: bool
+    lossless: bool
+    reason: str = ""
+    minimum_version: int = 1
+
+
+PHH_EXPORT_CAPABILITIES: Mapping[str, PHHExportCapability] = {
+    variant: PHHExportCapability(variant, mapping.lossless, mapping.lossless)
+    for variant, mapping in GAMES.items()
+}
+
+
+def phh_export_capability(game_or_hand: Any) -> PHHExportCapability:
+    """Return the explicit PHH capability for a game mapping or fpdb Hand."""
+    game = getattr(game_or_hand, "gametype", game_or_hand)
+    if not isinstance(game, Mapping):
+        return PHHExportCapability(None, False, False, "the object has no fpdb game mapping")
+    category, limit_type = game.get("category"), game.get("limitType")
+    variant = _VARIANT_BY_GAME.get((category, limit_type)) if isinstance(category, str) and isinstance(limit_type, str) else None
+    if variant is None:
+        reason = UNSUPPORTED_GAME_CATEGORIES.get(
+            str(game.get("category")),
+            f"PHH has no lossless mapping for {game.get('category')!r}/{game.get('limitType')!r}",
+        )
+        return PHHExportCapability(
+            None,
+            False,
+            False,
+            reason,
+        )
+    if hasattr(game_or_hand, "gametype") and (restriction := _hand_capability_restriction(game_or_hand, game, variant)):
+        return PHHExportCapability(variant, False, False, restriction)
+    return PHH_EXPORT_CAPABILITIES[variant]
+
+
+def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: str) -> str | None:
+    if game.get("type", "ring") != "ring":
+        return "the PHH importer does not yet model tournament hands"
+    if getattr(hand, "runItTimes", 0):
+        return "run-it-twice boards are not losslessly represented yet"
+    if getattr(hand, "rake", None) not in (None, Decimal(0)):
+        return "PHH does not represent the rake amount separately"
+    if getattr(hand, "bombPot", 0) or getattr(hand, "splashPot", 0):
+        return "bomb-pot and splash-pot rules are not represented yet"
+    expected_cards = _HOLE_CARD_COUNTS[variant]
+    if game.get("base") == "hold":
+        for street_cards in getattr(hand, "holecards", {}).values():
+            for visible, down in street_cards.values():
+                known = [card for card in (*visible, *down) if card not in {"0x", "??"}]
+                if len(known) > expected_cards:
+                    return f"the hand contains more than {expected_cards} private cards"
+    return None
+
+
+def _toml_key(key: str) -> str:
+    return key if _KEY.fullmatch(key) else json.dumps(key, ensure_ascii=False)
+
+
+def _toml_value(value: Any) -> str:
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value is None:
+        raise ValueError("TOML has no null value")
+    if isinstance(value, (int, float, Decimal)):
+        return format(value, "f") if isinstance(value, Decimal) else repr(value)
+    if isinstance(value, (date, datetime, datetime_time)):
+        return value.isoformat()
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    if isinstance(value, Mapping):
+        return "{ " + ", ".join(f"{_toml_key(str(k))} = {_toml_value(v)}" for k, v in value.items()) + " }"
+    raise ValueError(f"PHH cannot encode {type(value).__name__}")
+
+
+def _render_document(data: Mapping[str, Any]) -> str:
+    lines = []
+    for key, value in data.items():
+        if value is None:
+            continue
+        lines.append(f"{_toml_key(str(key))} = {_toml_value(value)}")
+    return "\n".join(lines) + "\n"
+
+
+def _decimal(value: Any) -> Decimal:
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
+    # PHH requires coordinated player ordering, forced bets, stakes, and street fields.
+    capability = phh_export_capability(hand)
+    if not capability.supported or capability.variant is None:
+        raise PHHImportError(UNSUPPORTED, capability.reason, source=str(getattr(hand, "in_path", "")))
+
+    # A PHH-imported Hand carries its source fields so details that fpdb intentionally does not
+    # model (for example annotations) survive a PHH -> fpdb -> PHH cycle.
+    source = getattr(hand, "_phh_source_data", None)
+    if isinstance(source, Mapping):
+        document = dict(source)
+        if "table" not in document and "event" not in document:
+            document["table"] = hand.tablename
+        return document
+
+    game = hand.gametype
+    seats = sorted(hand.players, key=lambda player: int(player[0]))
+    if not seats:
+        raise PHHImportError(MALFORMED, "the hand has no players", source=str(getattr(hand, "in_path", "")))
+    names = [str(player[1]) for player in seats]
+    if len(set(names)) != len(names):
+        raise PHHImportError(MALFORMED, "player names are not unique", source=str(getattr(hand, "in_path", "")))
+
+    # PHH defines the final seat as the button. Rotate button games without changing the order
+    # of actions, so physical seat numbers are represented relative to the dealer.
+    if game.get("base") != "stud" and getattr(hand, "buttonpos", 0):
+        button_name = next((str(p[1]) for p in seats if int(p[0]) == hand.buttonpos), None)
+        if button_name is None:
+            raise PHHImportError(UNSUPPORTED, "button position is outside the seated players")
+        button_index = names.index(button_name)
+        seats = seats[button_index + 1 :] + seats[: button_index + 1]
+        names = [str(player[1]) for player in seats]
+    player_id = {name: f"p{index}" for index, name in enumerate(names, start=1)}
+
+    antes = {name: Decimal(0) for name in names}
+    blinds = {name: Decimal(0) for name in names}
+    for action in hand.actions.get("BLINDSANTES", []):
+        if len(action) < 3 or action[0] not in player_id:
+            continue
+        name, kind, amount = str(action[0]), str(action[1]).casefold(), _decimal(action[2])
+        if kind == "ante":
+            antes[name] += amount
+        elif kind in {"small blind", "big blind", "straddle", "button blind"}:
+            blinds[name] += amount
+
+    # In heads-up Hold'em, PHH stores the blind arrays in button/small-blind order and the
+    # importer reverses them when assigning the big blind to p1.
+    blind_values = [blinds[name] for name in names]
+    ante_values = [antes[name] for name in names]
+    if game.get("base") != "stud" and len(names) == 2:
+        ante_values = list(reversed(ante_values))
+        big = next((blinds[n] for n in names if blinds[n] == _decimal(game.get("bb", 0)) and blinds[n] > 0), Decimal(0))
+        small = next((blinds[n] for n in names if n != next((x for x in names if blinds[x] == big), None)), Decimal(0))
+        blind_values = [small, big]
+
+    data: dict[str, Any] = {
+        "variant": capability.variant,
+        "antes": ante_values,
+        "starting_stacks": [_decimal(player[2]) for player in seats],
+        "players": names,
+        "table": hand.tablename,
+        "actions": [],
+        "winnings": [sum((_decimal(amount) for player, amount in hand.collected if player == name), Decimal(0)) for name in names],
+    }
+    if game.get("base") != "stud":
+        data["blinds_or_straddles"] = blind_values
+    if game.get("currency") and game["currency"] != "play":
+        data["currency"] = game["currency"]
+
+    limit_type = game["limitType"]
+    bet_size = _decimal(game.get("bb", 0))
+    if limit_type == "fl":
+        data["small_bet"] = bet_size
+        data["big_bet"] = 2 * bet_size
+    else:
+        data["min_bet"] = bet_size
+
+    if game.get("base") == "stud":
+        bringin = next(
+            (_decimal(action[2]) for street in hand.actions.values() for action in street if len(action) > 2 and str(action[1]).casefold() == "bringin"),
+            None,
+        )
+        if bringin is not None:
+            data["bring_in"] = bringin
+
+    data["actions"] = _hand_actions(hand, names, player_id, blinds)
+    if getattr(hand, "startTime", None) is not None:
+        data["year"] = hand.startTime.year
+        data["month"] = hand.startTime.month
+        data["day"] = hand.startTime.day
+        data["time"] = hand.startTime.time()
+    return data
+
+
+def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], blinds: Mapping[str, Decimal]) -> list[str]:  # noqa: C901, PLR0912, PLR0915
+    # The action state machine preserves PHH ordering across deal, draw, and betting events.
+    game = hand.gametype
+    base = game["base"]
+    result: list[str] = []
+    committed = {name: Decimal(0) for name in names}
+    size_by_category = {"holdem": 2, "6_holdem": 2, "omahahi": 4, "omahahilo": 4,
+                        "27_1draw": 5, "27_3draw": 5, "badugi": 4}
+
+    def deal_private(street: str, initial: bool = False) -> None:
+        for name in names:
+            entry = hand.holecards.get(street, {}).get(name)
+            if not entry and not initial:
+                continue
+            visible, down = entry if entry else ([], [])
+            cards = list(down) + list(visible) if initial else list(visible)
+            if base == "stud" and not initial and street == "SEVENTH":
+                cards = list(down[-1:])
+            if initial:
+                required = 3 if base == "stud" else size_by_category.get(game["category"], 0)
+                if len(cards) < required:
+                    cards.extend(["0x"] * (required - len(cards)))
+                cards = cards[:required]
+            text = "".join("??" if card in {"0x", "??"} else str(card) for card in cards)
+            if text:
+                result.append(f"d dh {player_id[name]} {text}")
+
+    streets: tuple[str, ...]
+    if base == "hold":
+        deal_private("PREFLOP", initial=True)
+        streets = ("PREFLOP", "FLOP", "TURN", "RIVER")
+    elif base == "stud":
+        streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+    else:
+        deal_private("DEAL", initial=True)
+        streets = ("DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE")
+    previous_drawn = {
+        name: list(hand.holecards.get("DEAL", {}).get(name, ([], []))[0])
+        + list(hand.holecards.get("DEAL", {}).get(name, ([], []))[1])
+        for name in names
+    }
+
+    for street in streets:
+        committed = {name: (blinds.get(name, Decimal(0)) if street in {"PREFLOP", "DEAL"} else Decimal(0)) for name in names}
+        if base == "stud":
+            deal_private(street, initial=street == "THIRD")
+        if base == "hold":
+            board = hand.board.get(street, [])
+            if board:
+                result.append("d db " + "".join(str(card) for card in board))
+        if base == "draw" and street != "DEAL":
+            # Draw actions carry discards; replacement cards follow each drawing round.
+            for action in hand.actions.get(street, []):
+                name = str(action[0])
+                if name not in player_id:
+                    continue
+                kind = str(action[1]).casefold()
+                if kind == "stands pat":
+                    result.append(f"{player_id[name]} sd")
+                elif kind == "discards":
+                    cards = "".join(str(action[3]).split()) if len(action) > 3 else ""
+                    result.append(f"{player_id[name]} sd {cards}".rstrip())
+            for name in names:
+                entry = hand.holecards.get(street, {}).get(name)
+                if entry:
+                    drawn = list(entry[0])
+                    if not drawn:
+                        current = list(entry[1])
+                        remaining = list(previous_drawn.get(name, []))
+                        drawn = []
+                        for card in current:
+                            if card in remaining:
+                                remaining.remove(card)
+                            else:
+                                drawn.append(card)
+                    if drawn:
+                        cards = "".join("??" if card in {"0x", "??"} else str(card) for card in drawn)
+                        result.append(f"d dh {player_id[name]} {cards}")
+                        previous_drawn[name] = list(entry[0]) + list(entry[1])
+
+        for action in hand.actions.get(street, []):
+            if len(action) < 2:
+                continue
+            name, kind = str(action[0]), str(action[1]).casefold()
+            if name not in player_id:
+                continue
+            who = player_id[name]
+            if kind in {"stands pat", "discards"}:
+                continue
+            if kind == "folds":
+                result.append(f"{who} f")
+            elif kind in {"checks", "calls"}:
+                result.append(f"{who} cc")
+                if kind == "calls" and len(action) > 2:
+                    committed[name] += _decimal(action[2])
+            elif kind in {"bets", "raises", "completes"}:
+                amount = _decimal(action[3] if kind in {"raises", "completes"} and len(action) > 3 else action[2])
+                total = amount if kind in {"raises", "completes"} else committed[name] + amount
+                result.append(f"{who} cbr {_toml_value(total)}")
+                committed[name] = total
+            elif kind == "bringin":
+                result.append(f"{who} pb")
+
+    # Hand's shown/mucked flags are independent of whether the source dealt those cards face up.
+    for name in names:
+        if name in getattr(hand, "mucked", set()):
+            result.append(f"{player_id[name]} sm")
+        elif name in getattr(hand, "shown", set()):
+            result.append(f"{player_id[name]} sm -")
+    return result
+
+
+def export_hand_to_phh(hand: Any) -> str:
+    """Export one supported fpdb Hand as PHH TOML, refusing lossy game mappings."""
+    capability = phh_export_capability(hand)
+    if not capability.supported:
+        raise PHHImportError(UNSUPPORTED, capability.reason, source=str(getattr(hand, "in_path", "")))
+    return _render_document(_hand_document(hand))
+
+
+def canonical_hand_semantics(hand: Any) -> dict[str, Any]:
+    """Return the stable semantic fields shared by a Hand and its PHH re-import."""
+    players = sorted(hand.players, key=lambda player: int(player[0]))
+    action_streets = {}
+    for street in hand.actionStreets:
+        rows = []
+        for action in hand.actions.get(street, []):
+            rows.append([str(value) if isinstance(value, Decimal) else value for value in action])
+        if street == "BLINDSANTES":
+            rows.sort(key=lambda action: (str(action[1]), str(action[0]), tuple(map(str, action[2:]))))
+        action_streets[street] = rows
+    return {
+        "game": {key: hand.gametype.get(key) for key in ("type", "base", "category", "limitType", "currency")},
+        "players": [[int(p[0]), str(p[1]), str(p[2])] for p in players],
+        "button": hand.buttonpos,
+        "table": hand.tablename,
+        "start_time": hand.startTime.isoformat() if hand.startTime is not None else None,
+        "tournament": {
+            "number": hand.tourNo,
+            "name": hand.tourneyName,
+            "buyin": str(hand.buyin) if hand.buyin is not None else None,
+            "fee": str(hand.fee) if hand.fee is not None else None,
+            "level": hand.level,
+        },
+        "actions": action_streets,
+        "holecards": hand.holecards,
+        "discards": hand.discards,
+        "board": hand.board,
+        "collected": hand.collected,
+        "collectees": {name: str(amount) for name, amount in hand.collectees.items()},
+        "total_pot": str(hand.totalPot()),
+        "total_collected": str(hand.totalcollected),
+        "rake": str(hand.rake) if hand.rake is not None else None,
+        "pot": {
+            "committed": {name: str(amount) for name, amount in hand.pot.committed.items()},
+            "returned": {name: str(amount) for name, amount in hand.pot.returned.items()},
+            "side_pots": [
+                {"amount": str(amount), "eligible": sorted(players)} for amount, players in hand.pot.pots
+            ],
+        },
+        "shown": sorted(hand.shown),
+        "mucked": sorted(hand.mucked),
+    }
+
+
+def _first_difference(a: Any, b: Any, path: str = "") -> dict[str, Any] | None:
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        for key in dict.fromkeys((*a.keys(), *b.keys())):
+            child = f"{path}.{key}" if path else str(key)
+            if key not in a or key not in b:
+                return {"field": child, "expected": a.get(key), "actual": b.get(key)}
+            if difference := _first_difference(a[key], b[key], child):
+                return difference
+        return None
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        for index, (left_item, right_item) in enumerate(zip(a, b)):
+            if difference := _first_difference(left_item, right_item, f"{path}[{index}]"):
+                return difference
+        if len(a) != len(b):
+            index = min(len(a), len(b))
+            return {"field": f"{path}[{index}]", "expected": a[index:], "actual": b[index:]}
+        return None
+    if a != b:
+        return {"field": path, "expected": a, "actual": b}
+    return None
+
+
+def compare_hand_semantics(expected: Any, actual: Any) -> dict[str, Any] | None:
+    """Return the first structured semantic difference, or None when hands match."""
+    left = canonical_hand_semantics(expected)
+    difference = _first_difference(left, canonical_hand_semantics(actual))
+    if difference is not None:
+        match = re.match(r"^actions\.([^[]+)\[(\d+)\]", difference["field"])
+        if match:
+            street, row_index = match.group(1), int(match.group(2))
+            try:
+                action = left["actions"][street][row_index]
+                difference["street"] = street
+                difference["player"] = action[0]
+            except (IndexError, KeyError, TypeError):
+                pass
+    return difference
+
+
+def round_trip_phh(document: PHHDocument) -> tuple[Any, Any, dict[str, Any] | None]:
+    """Build, export, and rebuild a PHH document, returning both Hands and first diff."""
+    original = build_hand(document)
+    exported = export_hand_to_phh(original)
+    with tempfile.TemporaryDirectory(prefix="fpdb-phh-roundtrip-") as temp_dir:
+        path = Path(temp_dir) / "roundtrip.phh"
+        path.write_text(exported, encoding="utf-8")
+        rebuilt_document = next(iter_documents(path))
+    if isinstance(rebuilt_document, PHHImportError):
+        raise rebuilt_document
+    rebuilt = build_hand(rebuilt_document)
+    return original, rebuilt, compare_hand_semantics(original, rebuilt)
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Import one PHH hand with fpdb and export it as PHH")
+    parser.add_argument("source", help="path to a single-hand .phh file")
+    parser.add_argument("destination", help="output .phh path")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        parsed = list(iter_documents(args.source))
+        errors = [item for item in parsed if isinstance(item, PHHImportError)]
+        if errors:
+            raise errors[0]
+        documents = [item for item in parsed if isinstance(item, PHHDocument)]
+        if len(documents) != 1:
+            raise PHHImportError(MALFORMED, f"expected one PHH hand, found {len(documents)}", source=args.source)
+        hand = build_hand(documents[0])
+        payload = export_hand_to_phh(hand)
+        destination = Path(args.destination)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(payload, encoding="utf-8")
+    except (PHHImportError, OSError, ValueError) as error:
+        print(f"phh-export: error: {error}", file=sys.stderr)
+        return 2
+    print(f"Exported one hand to {destination}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
