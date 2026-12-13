@@ -3933,46 +3933,33 @@ msgstr ""
 "configurés et prévisualisés dans les Préférences."
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "Clear All"
 msgid "Clear all"
 msgstr "Tout effacer"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "Clear list"
 msgid "Clear visible"
-msgstr "Vider la liste"
+msgstr "Effacer les visibles"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "HUD Options"
 msgid "Options"
-msgstr "Options du HUD"
+msgstr "Options"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "Search stats"
 msgid "Search options"
-msgstr "Rechercher des stats"
+msgstr "Rechercher dans les options"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "Select All"
 msgid "Select all"
 msgstr "Tout sélectionner"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy
-#| msgid "Select Log File:"
 msgid "Select visible"
-msgstr "Fichier de journal :"
+msgstr "Sélectionner les visibles"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-#| msgid "{} classes selected"
+#, python-brace-format
 msgid "{n} selected"
-msgstr "{} classes sélectionnées"
+msgstr "{n} sélectionnés"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
