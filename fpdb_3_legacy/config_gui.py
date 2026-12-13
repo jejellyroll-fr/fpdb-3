@@ -344,6 +344,24 @@ class ConfigGuiMixin(ConfigBase):
             cx.set_attr(general_node, "filter_density", density)
         self.save()
 
+    def get_filter_presets(self) -> str | None:
+        """The saved filter presets (#951), one JSON document, or None."""
+        raw = self.general.get("filter_presets")
+        return str(raw) if raw else None
+
+    def set_filter_presets(self, document: str | None) -> None:
+        """Save the filter presets in ``<general filter_presets>``; None forgets them all."""
+        if document:
+            self.general["filter_presets"] = document
+        else:
+            self.general.pop("filter_presets", None)
+        for general_node in cx.find_all(self.doc, "general"):
+            if document:
+                cx.set_attr(general_node, "filter_presets", document)
+            else:
+                cx.del_attr(general_node, "filter_presets")
+        self.save()
+
     def get_text_scale(self) -> float:
         """The application text size (#946), 1.0 when unset or not one of the offered sizes."""
         return normalize_text_scale(self.general.get("ui_text_scale"))

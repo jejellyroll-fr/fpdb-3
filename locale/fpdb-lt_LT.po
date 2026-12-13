@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -371,6 +371,7 @@ msgid "Between:"
 msgstr "Tarp:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
@@ -429,7 +430,7 @@ msgid "Euro"
 msgstr "Euras"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Format"
@@ -454,6 +455,7 @@ msgid "Fusion"
 msgstr "Sesijos"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Games"
 msgstr "Žaidimai"
@@ -561,7 +563,7 @@ msgstr "Žaidimo pinigai"
 msgid "Players"
 msgstr "Žaidėjai"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Positions"
 msgstr "Pozicija"
@@ -622,6 +624,7 @@ msgstr "Single Draw 2-7 Lowball"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Sites"
 msgstr "Kambariai"
@@ -671,7 +674,7 @@ msgstr "Triple Draw 2-7 Lowball"
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 #| msgid "Type"
 msgid "Type"
@@ -1488,7 +1491,7 @@ msgid "Default database changed"
 msgstr "Numatytoji duomenų bazė pakeista"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Delete"
@@ -1545,7 +1548,7 @@ msgid "Name"
 msgstr "Pavadinimas"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Name:"
@@ -3669,7 +3672,8 @@ msgstr ""
 msgid "From the PokerTracker 4 database"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Herojus"
@@ -4478,6 +4482,32 @@ msgstr "Pasirinkta klasių: {}"
 msgid "{title}: none"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+msgid "Graph series"
+msgstr "Grafikai"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Grouping"
+msgstr "Grupavimas:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hole cards"
+msgstr "Turimos kortos"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Number of Players:"
+msgid "Number of players"
+msgstr "Žaidėjų skaičius:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4507,6 +4537,96 @@ msgstr "Pažymėti visus"
 #, fuzzy
 msgid "Select visible"
 msgstr "Pasirinkite žurnalo failą:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Delete preset"
+msgstr "Ištrinti"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "Delete the preset '{name}'?"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Duplicate"
+msgstr "📋 Dubliuoti"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Atstatyti įspėjimus"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "No preset"
+msgstr "Įrašyti šabloną"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset actions"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Presets"
+msgstr "Ankstesnis veiksmas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Rename preset"
+msgstr "Įrašyti šabloną"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Replace preset"
+msgstr "Įrašyti šabloną"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save filters as"
+msgstr "Atstatyti įspėjimus"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4883,11 +5003,6 @@ msgstr "Naudotojo vardas"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
-msgid "Rename…"
-msgstr "Naudotojo vardas"
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
 msgid "Tag name"
 msgstr "Naudotojo vardas"
 
@@ -5220,10 +5335,6 @@ msgstr ""
 #, fuzzy
 msgid "Opponents"
 msgstr "Varžovų ataskaita"
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
-msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid ""
@@ -9311,10 +9422,6 @@ msgstr "Rankos prieš"
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
 msgstr ""
 "Herojaus sprendimai arba visi, išskyrus herojų. „Bet kuris“ palieka abu."
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Hole cards"
-msgstr "Turimos kortos"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

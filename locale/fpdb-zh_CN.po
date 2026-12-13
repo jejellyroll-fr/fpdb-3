@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -373,6 +373,7 @@ msgid "Between:"
 msgstr "介于:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
@@ -432,7 +433,7 @@ msgid "Euro"
 msgstr "欧元"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Format"
@@ -458,6 +459,7 @@ msgid "Fusion"
 msgstr "Fusion"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Games"
 msgstr "游戏"
@@ -570,7 +572,7 @@ msgstr "游戏币"
 msgid "Players"
 msgstr "人数"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Positions"
 msgstr "位置:"
@@ -637,6 +639,7 @@ msgstr "单次换牌 2-7 低牌"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Sites"
 msgstr "站点"
@@ -688,7 +691,7 @@ msgstr "三次换牌 2-7 低牌"
 msgid "Triple Draw A-5 Lowball"
 msgstr "三次换牌 A-5 低牌"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 msgid "Type"
 msgstr ""
 
@@ -1496,7 +1499,7 @@ msgid "Default database changed"
 msgstr "默认数据库已更改"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Delete"
@@ -1554,7 +1557,7 @@ msgid "Name"
 msgstr "名称"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Name:"
@@ -3653,7 +3656,8 @@ msgstr ""
 msgid "From the PokerTracker 4 database"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "主角"
@@ -4459,6 +4463,31 @@ msgstr "已选择的类别: {}"
 msgid "{title}: none"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+msgid "Graph series"
+msgstr "图表"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+msgid "Grouping"
+msgstr "分组:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hole cards"
+msgstr "底牌"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+msgid "Number of players"
+msgstr "人数:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4488,6 +4517,96 @@ msgstr "全选"
 #, fuzzy
 msgid "Select visible"
 msgstr "选择日志文件:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Delete preset"
+msgstr "删除"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "Delete the preset '{name}'?"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Duplicate"
+msgstr "📋 复制"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "重置提醒"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "No preset"
+msgstr "保存预设"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset"
+msgstr "上一个行动"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset actions"
+msgstr "上一个行动"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Presets"
+msgstr "上一个行动"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Rename preset"
+msgstr "保存预设"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Replace preset"
+msgstr "保存预设"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save filters as"
+msgstr "重置提醒"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4859,11 +4978,6 @@ msgstr "文件名：%s"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
-msgid "Rename…"
-msgstr "文件名：%s"
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
 msgid "Tag name"
 msgstr "文件名：%s"
 
@@ -5195,10 +5309,6 @@ msgstr ""
 #, fuzzy
 msgid "Opponents"
 msgstr "对手报告"
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
-msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid ""
@@ -9239,11 +9349,6 @@ msgstr "此手牌之前"
 #, fuzzy
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
 msgstr "主角自己的决策，或除主角外的所有人。“任意”两者都保留。"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Hole cards"
-msgstr "底牌"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

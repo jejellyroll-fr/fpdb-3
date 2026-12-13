@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -401,10 +401,12 @@ msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Sites"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Games"
 msgstr ""
 
@@ -417,7 +419,7 @@ msgid "Category"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr ""
@@ -499,14 +501,15 @@ msgid "Currency"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 msgid "Positions"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 msgid "Type"
 msgstr ""
 
@@ -1225,7 +1228,7 @@ msgid "Edit database"
 msgstr ""
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Name:"
 msgstr ""
@@ -1306,7 +1309,7 @@ msgid "Edit..."
 msgstr ""
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Delete"
 msgstr ""
@@ -3203,7 +3206,8 @@ msgstr ""
 msgid "Errors"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 msgid "Hero"
 msgstr ""
 
@@ -3787,6 +3791,27 @@ msgstr ""
 msgid "Period: {value}"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
+#: fpdb_3_legacy/filter_model/definitions.py
+msgid "Number of players"
+msgstr ""
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hole cards"
+msgstr ""
+
+#: fpdb_3_legacy/filter_model/definitions.py
+msgid "Grouping"
+msgstr ""
+
+#: fpdb_3_legacy/filter_model/definitions.py
+msgid "Graph series"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Search options"
 msgstr ""
@@ -3809,6 +3834,83 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Clear visible"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Named sets of filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset actions"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Rename…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Duplicate"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "No preset"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Presets"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save filters as"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Replace preset"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Rename preset"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Delete preset"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Delete the preset '{name}'?"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -4118,10 +4220,6 @@ msgid "New…"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-msgid "Rename…"
-msgstr ""
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Delete…"
 msgstr ""
 
@@ -4409,10 +4507,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "Blinds"
-msgstr ""
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -8463,10 +8557,6 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Action"
-msgstr ""
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Hole cards"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

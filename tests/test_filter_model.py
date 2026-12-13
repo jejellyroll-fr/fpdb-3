@@ -88,7 +88,7 @@ def test_reconcile_never_broadens() -> None:
 
 def test_period_and_range_validation() -> None:
     period, seats = definition("period"), definition("seats")
-    validate(period, PeriodValue("last_30_days"))
+    validate(period, PeriodValue("last7"))
     with pytest.raises(ValueError):
         validate(period, PeriodValue("custom", "2025-02-01", "2025-01-01"))
     with pytest.raises(ValueError):

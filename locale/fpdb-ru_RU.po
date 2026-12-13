@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -371,6 +371,7 @@ msgid "Between:"
 msgstr "Между:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
@@ -429,7 +430,7 @@ msgid "Euro"
 msgstr "Евро"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Format"
@@ -454,6 +455,7 @@ msgid "Fusion"
 msgstr "Сессии"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Games"
 msgstr "Игры"
@@ -560,7 +562,7 @@ msgstr "Игровые деньги"
 msgid "Players"
 msgstr "Игроки"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Positions"
 msgstr "Позиция"
@@ -621,6 +623,7 @@ msgstr "Single Draw 2-7 Lowball"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Sites"
 msgstr "Сайты"
 
@@ -669,7 +672,7 @@ msgstr "Triple Draw 2-7 Lowball"
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 #| msgid "Type"
 msgid "Type"
@@ -1482,7 +1485,7 @@ msgid "Default database changed"
 msgstr "Основная база данных изменена"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Delete"
@@ -1539,7 +1542,7 @@ msgid "Name"
 msgstr "Имя"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Name:"
@@ -3656,7 +3659,8 @@ msgstr ""
 msgid "From the PokerTracker 4 database"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Герой"
@@ -4465,6 +4469,33 @@ msgstr "Выбрано классов: {}"
 msgid "{title}: none"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Graphs"
+msgid "Graph series"
+msgstr "Графики"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Grouping"
+msgstr "Группировка:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hole cards"
+msgstr "Карманные карты"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Number of Players:"
+msgid "Number of players"
+msgstr "Количество игроков:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4494,6 +4525,96 @@ msgstr "Выбрать все"
 #, fuzzy
 msgid "Select visible"
 msgstr "Выберите файл журнала:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Delete preset"
+msgstr "Удалить"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "Delete the preset '{name}'?"
+msgstr "Файл:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Duplicate"
+msgstr "📋 Дублировать"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Сбросить оповещения"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "No preset"
+msgstr "Сохранить пресет"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset"
+msgstr "Предыдущее действие"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset actions"
+msgstr "Предыдущее действие"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Presets"
+msgstr "Предыдущее действие"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Rename preset"
+msgstr "Сохранить пресет"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Файл:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Replace preset"
+msgstr "Сохранить пресет"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save filters as"
+msgstr "Сбросить оповещения"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4868,11 +4989,6 @@ msgstr "Файл:"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
-msgid "Rename…"
-msgstr "Файл:"
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
 msgid "Tag name"
 msgstr "Имя пользователя"
 
@@ -5204,10 +5320,6 @@ msgstr ""
 #, fuzzy
 msgid "Opponents"
 msgstr "Статы по кэш игрокам"
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
-msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid ""
@@ -9293,10 +9405,6 @@ msgstr "Вьюверы"
 #, fuzzy
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
 msgstr "Решения героя или всех, кроме героя. «Любое» оставляет оба варианта."
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Hole cards"
-msgstr "Карманные карты"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

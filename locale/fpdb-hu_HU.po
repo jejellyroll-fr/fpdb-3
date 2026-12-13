@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -365,6 +365,7 @@ msgid "Between:"
 msgstr "Min:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
@@ -420,7 +421,7 @@ msgid "Euro"
 msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr "Formátum"
@@ -444,6 +445,7 @@ msgid "Fusion"
 msgstr "Fusion"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Games"
 msgstr "Játékok"
 
@@ -544,7 +546,7 @@ msgstr "Játékpénz"
 msgid "Players"
 msgstr "Játékosok"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Positions"
 msgstr "Pozíció"
@@ -603,6 +605,7 @@ msgstr "Single Draw 2-7 Lowball"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Sites"
 msgstr "Termek"
 
@@ -647,7 +650,7 @@ msgstr "Triple Draw 2-7 LowballTriple Draw 2-7 Lowball"
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 #| msgid "Type"
 msgid "Type"
@@ -1457,7 +1460,7 @@ msgid "Default database changed"
 msgstr "Az alapértelmezett adatbázis megváltozott"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Delete"
@@ -1514,7 +1517,7 @@ msgid "Name"
 msgstr "Név"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Name:"
@@ -3629,7 +3632,8 @@ msgstr ""
 msgid "From the PokerTracker 4 database"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Hős"
@@ -4440,6 +4444,33 @@ msgstr "{} osztály kiválasztva"
 msgid "{title}: none"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Graphs"
+msgid "Graph series"
+msgstr "Grafikonok"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Grouping"
+msgstr "Csoportosítás:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hole cards"
+msgstr "Osztott lapok"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Number of Players:"
+msgid "Number of players"
+msgstr "Játékosok száma:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4469,6 +4500,97 @@ msgstr "Összes kijelölése"
 #, fuzzy
 msgid "Select visible"
 msgstr "Naplófájl kiválasztása:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Delete preset"
+msgstr "Törlés"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "Delete the preset '{name}'?"
+msgstr "Fájlnév:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Duplicate"
+msgstr "📋 Másolat"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "No preset"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset actions"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+#| msgid "Errors: %s"
+msgid "Presets"
+msgstr "Hibák: %s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Rename preset"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Szabály neve"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Replace preset"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save filters as"
+msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4848,11 +4970,6 @@ msgstr "Szabály neve"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
-msgid "Rename…"
-msgstr "Szabály neve"
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
 msgid "Tag name"
 msgstr "Játékváltás."
 
@@ -5189,10 +5306,6 @@ msgstr ""
 #, fuzzy
 msgid "Opponents"
 msgstr "Ellenféljelentés"
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
-msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid ""
@@ -9315,10 +9428,6 @@ msgid "Hero's own decisions, or everyone except hero. Any keeps both."
 msgstr ""
 "A hős saját döntései, vagy mindenkié a hős kivételével. A „Bármelyik” "
 "mindkettőt megtartja."
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Hole cards"
-msgstr "Osztott lapok"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

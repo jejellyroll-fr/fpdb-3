@@ -16,6 +16,7 @@ import itertools
 import sys
 import time
 import unicodedata
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
@@ -49,6 +50,10 @@ from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
 from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.filter_density import metrics_for
+from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
+from fpdb_3_legacy.filter_model.state import Mode
+from fpdb_3_legacy.filter_preset_bar import PresetBar
+from fpdb_3_legacy.filter_presets import PresetRepository
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -294,6 +299,14 @@ def _accepted_positional_count(callback: Any) -> int:
         if parameter.kind in (parameter.POSITIONAL_ONLY, parameter.POSITIONAL_OR_KEYWORD):
             count += 1
     return count
+
+
+@dataclass
+class PresetOutcome:
+    """What applying a saved state could not do: said to the user, never dropped silently."""
+
+    unsupported: list[str] = field(default_factory=list)  # criteria this report has no control for
+    unavailable: dict[str, list[str]] = field(default_factory=dict)  # saved values no longer offered
 
 
 class Filters(QWidget):
@@ -570,6 +583,8 @@ class Filters(QWidget):
         layout = self.layout()
         assert layout is not None
 
+        if self.display.get("Presets", False) and (presets := self.create_presets_frame()) is not None:
+            layout.addWidget(presets)
         if self.display.get("Heroes", False):
             layout.addWidget(self.create_player_frame())
         if self.display.get("Sites", False):
@@ -1028,6 +1043,104 @@ class Filters(QWidget):
         self.appliedChanged.connect(show_applied)
         chips_bar.chipRemoveRequested.connect(self.clear_criterion)
         return chips_bar
+
+    # -- presets: the filters as a FilterState (#951) -----------------------
+
+    def report_scope(self) -> Scope:
+        """Cash or tournament, from the report's own flags."""
+        return capabilities_from_display("filters", self.display).default_scope
+
+    def capture_state(self) -> FilterState:
+        """The population the sidebar describes now, as canonical ids (hero and display options excluded)."""
+        values: dict[str, Any] = {}
+        for criterion, _title, boxes, through_row in self._chip_groups():
+            if not boxes:
+                continue
+            keys = self._offered_boxes(boxes, through_row=through_row)
+            checked = [key for key in keys if boxes[key].isChecked()]
+            if keys and len(checked) == len(keys):
+                values[criterion] = Selection.all()
+            else:
+                values[criterion] = Selection.subset(checked)
+        if self.tourneyFormat is not None:
+            fmt = self.tourneyFormat.currentData()
+            values["tourney_format"] = None if fmt == "all" else fmt
+        seats = getattr(self, "sbSeats", {})
+        if "from" in seats and "to" in seats:
+            values["seats"] = RangeValue(seats["from"].value(), seats["to"].value())
+        selector = getattr(self, "date_preset", None)
+        if selector is not None:
+            preset = selector.currentData()
+            if preset == dp.CUSTOM:
+                start, end = self._date_range()
+                values["period"] = PeriodValue(preset, start.isoformat(), end.isoformat())
+            else:
+                values["period"] = PeriodValue(preset)
+        return FilterState.of(values)
+
+    def apply_state(self, state: FilterState) -> PresetOutcome:
+        """Set the sidebar to ``state`` as an unapplied edit; report what it could not set.
+
+        Criteria the state does not mention are left as they are.
+        """
+        outcome = PresetOutcome()
+        groups = {c: (title, boxes, row) for c, title, boxes, row in self._chip_groups()}
+        for criterion, value in state.as_dict().items():
+            if criterion in groups and groups[criterion][1] and isinstance(value, Selection):
+                title, boxes, through_row = groups[criterion]
+                keys = self._offered_boxes(boxes, through_row=through_row)
+                if value.mode is Mode.SUBSET:
+                    lost = [v for v in value.values if v not in keys]
+                    if lost:
+                        outcome.unavailable[str(title)] = lost
+                for key in keys:
+                    boxes[key].setChecked(value.contains(key))
+            elif criterion == "tourney_format" and self.tourneyFormat is not None:
+                index = self.tourneyFormat.findData(value or "all")
+                self.tourneyFormat.setCurrentIndex(max(index, 0))
+            elif criterion == "seats" and "from" in getattr(self, "sbSeats", {}) and isinstance(value, RangeValue):
+                low, high = self.sbSeats["from"], self.sbSeats["to"]
+                low.setValue(low.minimum() if value.low is None else value.low)
+                high.setValue(high.maximum() if value.high is None else value.high)
+            elif (
+                criterion == "period"
+                and getattr(self, "date_preset", None) is not None
+                and isinstance(value, PeriodValue)
+            ):
+                self._apply_period(value)
+            else:
+                outcome.unsupported.append(self._criterion_title(criterion))
+        return outcome
+
+    def _apply_period(self, value: PeriodValue) -> None:
+        selector = self.date_preset
+        selector.setCurrentIndex(max(selector.findData(value.preset), 0))
+        if value.preset == dp.CUSTOM and value.start and value.end:
+            self._set_date_range(date.fromisoformat(value.start), date.fromisoformat(value.end))
+            self._sync_date_preset()
+
+    @staticmethod
+    def _criterion_title(criterion: str) -> str:
+        from fpdb_3_legacy.filter_model.definitions import definition
+
+        try:
+            return _(definition(criterion).label)
+        except KeyError:
+            return criterion
+
+    def preset_repository(self) -> PresetRepository | None:
+        """The saved presets of this database, through the configuration; None without one."""
+        getter, setter = getattr(self.conf, "get_filter_presets", None), getattr(self.conf, "set_filter_presets", None)
+        if not callable(getter) or not callable(setter):
+            return None
+        return PresetRepository(getter, setter, database=getattr(self.conf, "db_selected", None))
+
+    def create_presets_frame(self) -> QWidget | None:
+        repository = self.preset_repository()
+        if repository is None:
+            return None
+        self.preset_bar = PresetBar(self, repository, self.report_scope())
+        return self.preset_bar
 
     def getNumHands(self) -> int:
         """Get the number of hands filter value."""
