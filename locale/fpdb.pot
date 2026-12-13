@@ -4548,7 +4548,7 @@ msgstr ""
 msgid "Favorite"
 msgstr ""
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 msgid "Favorite hand"
 msgstr ""
 
@@ -8066,6 +8066,18 @@ msgid "Not added to ICM $EV: this is not a complete PKO model."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Review status"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has any of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has all of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Poker room"
 msgstr ""
 
@@ -8379,6 +8391,24 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Hand state known"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -8789,6 +8819,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Manual review"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

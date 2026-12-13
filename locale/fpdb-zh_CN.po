@@ -5334,7 +5334,7 @@ msgstr "此手牌无法发送到 PreflopAdvisor。"
 msgid "Favorite"
 msgstr "保存手牌"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "保存手牌"
@@ -9588,6 +9588,18 @@ msgid "Facing an all-in"
 msgstr "面对全下"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "固定限注、无限注以及其他下注结构。"
@@ -9601,6 +9613,16 @@ msgstr "游戏与级别"
 #, fuzzy
 msgid "Game family"
 msgstr "游戏类别"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hand has all of these tags"
+msgstr "来源手牌"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hand has any of these tags"
+msgstr "来源手牌"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9727,6 +9749,11 @@ msgstr "成牌"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "成牌等级"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "保存手牌复盘"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9877,6 +9904,11 @@ msgstr "将样本群体限制为一名玩家。"
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "限制为某个关联的（站点, 别名）身份。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "保存手牌"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10220,6 +10252,12 @@ msgstr "行动者持有的对子: 超对、顶对、暗三等。"
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "手牌所在的扑克室。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

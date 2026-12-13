@@ -5359,7 +5359,7 @@ msgstr "Esta mão não pode ser enviada ao PreflopAdvisor."
 msgid "Favorite"
 msgstr "Salvar mão"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Salvar mão"
@@ -9659,6 +9659,18 @@ msgid "Facing an all-in"
 msgstr "Diante de um all-in"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limite fixo, no limit e as outras estruturas de aposta."
@@ -9672,6 +9684,18 @@ msgstr "Jogo e stake"
 #, fuzzy
 msgid "Game family"
 msgstr "Família de jogo"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has all of these tags"
+msgstr "Fim do arquivo atingido"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has any of these tags"
+msgstr "Fim do arquivo atingido"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9799,6 +9823,11 @@ msgstr "Mão feita"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "Ranking da mão feita"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "Salvar revisão de mão"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9949,6 +9978,11 @@ msgstr "Restringir a população a um jogador."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restringir a uma identidade vinculada (sala, apelido)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Salvar mão"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10297,6 +10331,12 @@ msgstr "Qual par quem agiu tinha: overpair, top pair, set e assim por diante."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Em qual sala de pôquer as mãos foram jogadas."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
