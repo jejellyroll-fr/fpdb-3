@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import QDate
 from PySide6.QtWidgets import QApplication, QCheckBox, QToolButton
 
 from fpdb_3_legacy import date_presets as dp
@@ -111,3 +112,28 @@ def test_hidden_values_do_not_make_a_chip(qtbot, filters) -> None:
     box.setEnabled(False)
     box.setVisible(False)
     assert not any(c.criterion == "games" for c in filters.describe_population())
+
+
+def test_editing_a_custom_date_marks_the_changes_as_not_applied(qtbot, filters) -> None:
+    """A custom range is typed into the date fields: the preset selector never hears of it."""
+    bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(bar)
+    filters.Button2.click()
+    assert not bar.pending
+    filters.start_date.setDate(QDate(2020, 1, 1))
+    QApplication.processEvents()
+    assert filters.has_pending_changes()
+    assert bar.pending
+
+
+def test_the_pending_state_survives_a_rebuild_of_the_filters(qtbot, filters) -> None:
+    """After an import the controls are recreated; the bar outlives them and must follow the new ones."""
+    bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(bar)
+    filters.Button2.click()
+    filters.rebuild()
+    QApplication.processEvents()
+    assert not bar.pending
+    filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.THIS_YEAR))
+    QApplication.processEvents()
+    assert bar.pending

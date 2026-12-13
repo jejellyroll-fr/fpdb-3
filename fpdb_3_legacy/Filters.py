@@ -310,6 +310,7 @@ class Filters(QWidget):
     appliedChanged = Signal()  # noqa: N815 - the apply button ran: the applied population is new (#951)
     apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
     _applied_chips: tuple[Chip, ...] | None = None
+    _pending_refresh: QTimer | None = None  # looks once at the pending state, after a burst of edits
 
     def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
         super().showEvent(event)
@@ -617,6 +618,9 @@ class Filters(QWidget):
             self.registerButton2Callback(saved_callbacks["button2"])
         if "cards" in saved_callbacks:
             self.callback["cards"] = saved_callbacks["cards"]
+        self._connect_pending()
+        if self._pending_refresh is not None:
+            self._pending_refresh.start()  # the controls are back at their defaults: look again
 
     def set_default_hero(self) -> None:
         """Set the default hero selection to the first available hero."""
@@ -893,6 +897,37 @@ class Filters(QWidget):
         if button is not None and button.isEnabled():
             button.click()
 
+    def _connect_pending(self) -> None:
+        """Watch every control that shapes the population, for the bar's "not applied" state.
+
+        Runs again after :meth:`rebuild`, which recreates the controls: the bar outlives
+        them, and its connections were on the ones that are gone.
+        """
+        refresh = self._pending_refresh
+        if refresh is None:
+            return
+
+        def look(*_args: object) -> None:
+            refresh.start()
+
+        for mirror in self.mirrors:
+            mirror.select.selectionChanged.connect(look)
+        for _criterion, _title, boxes, _through_row in self._chip_groups():
+            for box in boxes.values():
+                box.toggled.connect(look)  # the boxes no mirror stands in front of
+        selector = getattr(self, "date_preset", None)
+        if selector is not None:
+            selector.currentIndexChanged.connect(look)
+        for name in ("start_date", "end_date"):  # a custom range is edited here, not on the preset
+            edit = getattr(self, name, None)
+            if edit is not None:
+                edit.dateChanged.connect(look)
+        for control in (self.heroList, self.tourneyFormat):
+            if control is not None:
+                control.currentIndexChanged.connect(look)
+        for spin in getattr(self, "sbSeats", {}).values():
+            spin.valueChanged.connect(look)
+
     def create_active_bar(self, apply_button: int) -> ActiveFilterBar:
         """The chips bar for a report whose ``apply_button`` (1 or 2) loads it."""
         self.apply_button = apply_button
@@ -900,15 +935,19 @@ class Filters(QWidget):
         refresh = QTimer(bar)
         refresh.setSingleShot(True)
         refresh.setInterval(0)  # a cascade touches many boxes: look once, after it
-        refresh.timeout.connect(lambda: bar.set_pending(self.has_pending_changes()))
-        for mirror in self.mirrors:
-            mirror.select.selectionChanged.connect(refresh.start)
-        selector = getattr(self, "date_preset", None)
-        if selector is not None:
-            selector.currentIndexChanged.connect(lambda *_: refresh.start())
-        if self.heroList is not None:
-            self.heroList.currentIndexChanged.connect(lambda *_: refresh.start())
-        self.appliedChanged.connect(lambda: (bar.set_chips(self.applied_chips()), bar.set_pending(False)))
+
+        def show_pending() -> None:
+            bar.set_pending(self.has_pending_changes())
+
+        refresh.timeout.connect(show_pending)
+        self._pending_refresh = refresh
+        self._connect_pending()
+
+        def show_applied() -> None:
+            bar.set_chips(self.applied_chips())
+            bar.set_pending(False)
+
+        self.appliedChanged.connect(show_applied)
         bar.chipRemoveRequested.connect(self.clear_criterion)
         return bar
 
