@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy import hud_bookmark_worker, hud_room_policy
 from fpdb_3_legacy.hud_hand_bookmark import BookmarkResult, HudBookmarkOutcome, HudBookmarkTarget
-from tests.test_hud_menu_teardown import _button, _Parent, _popped_menu, _qapp, slot_errors  # noqa: F401
+from tests.test_hud_menu_teardown import _button, _Parent, _popped_menu, slot_errors  # noqa: F401
 
 pytestmark = pytest.mark.qt
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _application():
+    # Read when the application is created, so these menus stay off a developer's screen.
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    return QApplication.instance() or QApplication([])
 
 
 def _parent(hands: dict[str, str], site: str = "PokerStars"):

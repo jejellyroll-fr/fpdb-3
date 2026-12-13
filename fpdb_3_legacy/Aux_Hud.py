@@ -2114,6 +2114,9 @@ class SimpleTablePopupMenu(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.parentwin = parentwin
         self._drag_offset: QPoint | None = None
+        # The "Mark last hand" button and its status line, set up by _create_bookmark_row.
+        self.bookmark_button = QPushButton()
+        self.bookmark_feedback = QLabel("")
         table_x = max(0, self.parentwin.hud.table.x) if self.parentwin.hud.table.x is not None else 50
         table_y = max(0, self.parentwin.hud.table.y) if self.parentwin.hud.table.y is not None else 50
         self.move(table_x + self.parentwin.aw.xshift, table_y + self.parentwin.aw.yshift)
@@ -2154,7 +2157,7 @@ class SimpleTablePopupMenu(QWidget):
         """The "Mark last hand" action and the line that says what became of it (#975)."""
         row = QHBoxLayout()
         row.setSpacing(4)
-        self.bookmark_button = QPushButton(_("Mark last hand"))
+        self.bookmark_button.setText(_("Mark last hand"))
         self.bookmark_button.setObjectName("hud_mark_last_hand")
         reason = hud_hand_bookmark.unavailable_reason(self._site_name())
         if reason is None:
@@ -2165,7 +2168,6 @@ class SimpleTablePopupMenu(QWidget):
         else:
             self.bookmark_button.setEnabled(False)
             self.bookmark_button.setToolTip(reason)
-        self.bookmark_feedback = QLabel("")
         self.bookmark_feedback.setObjectName("hud_mark_feedback")
         self.bookmark_feedback.setWordWrap(True)
         row.addWidget(self.bookmark_button)

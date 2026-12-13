@@ -9,6 +9,7 @@ connection. The Qt thread only starts it and receives the outcome by signal.
 from __future__ import annotations
 
 import contextlib
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -77,3 +78,21 @@ def start_bookmark(
     worker.finished.connect(worker.deleteLater)
     worker.start()
     return worker
+
+
+def wait_for_bookmarks(timeout_ms: int = 5000) -> bool:
+    """Wait for the writes still running; True when none is left within ``timeout_ms``.
+
+    The HUD calls it as it shuts down: a write that waits on a database lock must not
+    be cut off before it commits, nor its thread destroyed while it runs.
+    """
+    deadline = time.monotonic() + timeout_ms / 1000
+    for worker in list(_RUNNING):
+        remaining = max(0, int((deadline - time.monotonic()) * 1000))
+        try:
+            if not worker.wait(remaining):
+                log.warning("A HUD bookmark was still being written when the HUD stopped")
+                return False
+        except RuntimeError:  # the thread object is already gone: it has finished
+            continue
+    return True

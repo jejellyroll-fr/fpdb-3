@@ -748,6 +748,11 @@ class HudMain(
                 zmq_receiver.close()
             self.zmq_receiver = None
 
+        # A bookmark still being written must commit before the process goes.
+        from fpdb_3_legacy import hud_bookmark_worker
+
+        hud_bookmark_worker.wait_for_bookmarks()
+
         db_profile.get_profile().log_report("HUD database round-trip profile:")
 
         log.info("Quitting normally")
