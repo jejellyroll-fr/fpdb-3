@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import BinaryIO
+from typing import IO
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_PATH = Path(__file__).with_name("manifest.toml")
@@ -180,7 +180,7 @@ def _archive_path(corpus: Corpus, cache: Path) -> Path:
     return path
 
 
-def _read_stream(source: BinaryIO, destination: Path, expected_size: int) -> tuple[str, int]:
+def _read_stream(source: IO[bytes], destination: Path, expected_size: int) -> tuple[str, int]:
     digest = hashlib.sha256()
     size = 0
     with destination.open("wb") as output:
@@ -264,7 +264,7 @@ def _expansion_limit(corpus: Corpus) -> int:
     return min(MAX_EXPANSION_BYTES, max(1024 * 1024, int(corpus.unpacked_size * 1.15) + 1024 * 1024))
 
 
-def _copy_limited(source: BinaryIO, destination: Path, current_total: int, limit: int) -> tuple[str, int]:
+def _copy_limited(source: IO[bytes], destination: Path, current_total: int, limit: int) -> tuple[str, int]:
     digest = hashlib.sha256()
     size = 0
     destination.parent.mkdir(parents=True, exist_ok=True)
