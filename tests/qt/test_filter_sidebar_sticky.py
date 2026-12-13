@@ -1,5 +1,7 @@
 """Apply and Reset stay in view under the scrolling filters; density re-spaces them (#951)."""
 
+# pylint: disable=cyclic-import  # Filters and ThemeManager import each other in the application itself
+
 from __future__ import annotations
 
 import pytest
@@ -12,7 +14,7 @@ pytestmark = pytest.mark.qt
 
 
 @pytest.fixture
-def filters(qtbot, fresh_db) -> Filters:
+def filters(fresh_db) -> Filters:
     # Not registered with qtbot: the tests that build a sidebar hand it to the scroll area,
     # and the sidebar is what gets closed. The others register the panel themselves.
     return Filters(fresh_db, {"Heroes": True, "Sites": True, "Dates": True, "Button2": True})
@@ -65,7 +67,7 @@ def test_reset_restores_defaults_without_applying(qtbot, filters) -> None:
     filters.cbGames["holdem"].setChecked(False)
     filters.reset_button.click()
     assert all(box.isChecked() for box in filters.cbGames.values())
-    assert calls == []
+    assert not calls
 
 
 def test_changing_density_restyles_open_sidebars(qtbot, filters) -> None:
