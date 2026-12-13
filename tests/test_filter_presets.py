@@ -53,7 +53,7 @@ def test_state_round_trips_through_json_without_display_options() -> None:
     encoded = encode_state(STATE)
     assert "group_by" not in encoded
     decoded, problems = decode_state(json.loads(json.dumps(encoded)))
-    assert problems == []
+    assert not problems
     assert decoded.get("games") == Selection.subset(["omahahi"])
     assert decoded.get("stakes") == Selection.all()
     assert decoded.get("seats") == RangeValue(2, 6)
@@ -161,3 +161,11 @@ def test_a_preset_only_applies_to_reports_reading_its_scope(repo) -> None:
     preset = repo.save("Grind", Scope.CASH, STATE)
     assert applicable(preset, capabilities_from_display("cash", {"UseType": "ring", "Games": True}))
     assert not applicable(preset, capabilities_from_display("tour", {"UseType": "tour", "TourneyBuyin": True}))
+
+
+@pytest.mark.parametrize("bad", [None, 3, "text", ["low", "high"]])
+def test_a_criterion_that_is_not_an_object_is_reported_not_raised(bad) -> None:
+    """A damaged document must not stop the readable criteria from applying."""
+    decoded, problems = decode_state({"seats": bad, "games": bad, "period": bad, "stakes": {"mode": "all"}})
+    assert sorted(problem.split(":")[0] for problem in problems) == ["games", "period", "seats"]
+    assert decoded.get("stakes") == Selection.all()

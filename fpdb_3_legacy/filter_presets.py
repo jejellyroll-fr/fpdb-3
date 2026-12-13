@@ -92,6 +92,9 @@ def decode_state(criteria: Mapping[str, Any]) -> tuple[FilterState, list[str]]:
 
 
 def _decode(kind: Kind, raw: Any) -> Any:
+    if kind in (Kind.MULTI, Kind.RANGE, Kind.PERIOD) and not isinstance(raw, Mapping):
+        # A hand-edited or damaged document: refuse it as a criterion, never as a crash.
+        raise ValueError("expected an object")
     if kind is Kind.MULTI:
         mode = Mode(raw["mode"])
         items = raw.get("values", [])

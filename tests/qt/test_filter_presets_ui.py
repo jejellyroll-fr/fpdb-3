@@ -37,17 +37,17 @@ def filters(qtbot, fresh_db) -> Filters:
 
 
 @pytest.fixture
-def bar(qtbot, filters):
+def preset_bar(qtbot, filters):
     store = Store()
     repository = PresetRepository(store.read, store.write, database="main")
-    preset_bar = PresetBar(filters, repository, Scope.CASH)
-    qtbot.addWidget(preset_bar)
-    preset_bar.messages = []  # type: ignore[attr-defined]
-    preset_bar.warn = preset_bar.messages.append  # type: ignore[method-assign]
-    preset_bar.answers = []  # type: ignore[attr-defined]
-    preset_bar.ask_name = lambda title, default="": preset_bar.answers.pop(0)  # type: ignore[method-assign]
-    preset_bar.confirm = lambda title, question: True  # type: ignore[method-assign]
-    return preset_bar
+    widget = PresetBar(filters, repository, Scope.CASH)
+    qtbot.addWidget(widget)
+    widget.messages = []  # type: ignore[attr-defined]
+    widget.warn = widget.messages.append  # type: ignore[method-assign]
+    widget.answers = []  # type: ignore[attr-defined]
+    widget.ask_name = lambda title, default="": widget.answers.pop(0)  # type: ignore[method-assign]
+    widget.confirm = lambda title, question: True  # type: ignore[method-assign]
+    return widget
 
 
 def checked(boxes) -> list[str]:
@@ -88,76 +88,76 @@ def test_criteria_a_preset_does_not_mention_are_left_alone(filters) -> None:
     assert checked(filters.cbCurrencies) == ["USD"]
 
 
-def test_save_choose_and_the_period_stays_relative(filters, bar) -> None:
+def test_save_choose_and_the_period_stays_relative(filters, preset_bar) -> None:
     filters.cbGames["holdem"].setChecked(False)
     filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.LAST_7_DAYS))
-    bar.answers.append("My PLO grind")
-    bar.save_as()
-    assert bar.combo.currentText() == "My PLO grind"
-    saved = bar.selected()
+    preset_bar.answers.append("My PLO grind")
+    preset_bar.save_as()
+    assert preset_bar.combo.currentText() == "My PLO grind"
+    saved = preset_bar.selected()
     assert saved is not None and saved.criteria["period"]["start"] is None
 
     filters.reset_filters()
     filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.ALL_HISTORY))
-    bar.combo.setCurrentIndex(0)
-    bar.combo.setCurrentIndex(bar.combo.findData(saved.id))
-    bar._chosen(bar.combo.currentIndex())
+    preset_bar.combo.setCurrentIndex(0)
+    preset_bar.combo.setCurrentIndex(preset_bar.combo.findData(saved.id))
+    preset_bar._chosen(preset_bar.combo.currentIndex())
     assert checked(filters.cbGames) == ["omahahi", "razz"]
     assert filters.date_preset.currentData() == dp.LAST_7_DAYS
 
 
-def test_choosing_a_preset_queries_nothing(filters, bar) -> None:
+def test_choosing_a_preset_queries_nothing(filters, preset_bar) -> None:
     calls: list[int] = []
     filters.display["Button2"] = True
     filters.Button2 = type("B", (), {"click": lambda self: calls.append(1)})()  # type: ignore[assignment]
     filters.cbGames["holdem"].setChecked(False)
-    bar.answers.append("Grind")
-    bar.save_as()
-    bar._chosen(bar.combo.currentIndex())
-    assert calls == []
+    preset_bar.answers.append("Grind")
+    preset_bar.save_as()
+    preset_bar._chosen(preset_bar.combo.currentIndex())
+    assert not calls
 
 
-def test_a_preset_that_cannot_fully_apply_says_so(filters, bar) -> None:
+def test_a_preset_that_cannot_fully_apply_says_so(filters, preset_bar) -> None:
     filters.cbGames["holdem"].setChecked(False)
-    bar.answers.append("Grind")
-    bar.save_as()  # saved as: omahahi, razz
+    preset_bar.answers.append("Grind")
+    preset_bar.save_as()  # saved as: omahahi, razz
     del filters.cbGames["razz"]  # the value left the database
-    bar._chosen(bar.combo.currentIndex())
-    assert not bar.notice.isHidden()
-    assert "1" in bar.notice.text()
-    assert "razz" in bar.notice.toolTip()
+    preset_bar._chosen(preset_bar.combo.currentIndex())
+    assert not preset_bar.notice.isHidden()
+    assert "1" in preset_bar.notice.text()
+    assert "razz" in preset_bar.notice.toolTip()
     assert checked(filters.cbGames) == ["omahahi"]
 
 
-def test_rename_duplicate_update_delete(filters, bar) -> None:
-    bar.answers.append("A")
-    bar.save_as()
-    bar.answers.append("B")
-    bar.rename_selected()
-    assert bar.combo.currentText() == "B"
-    bar.duplicate_selected()
-    assert bar.combo.currentText() == "B (copy)"
+def test_rename_duplicate_update_delete(filters, preset_bar) -> None:
+    preset_bar.answers.append("A")
+    preset_bar.save_as()
+    preset_bar.answers.append("B")
+    preset_bar.rename_selected()
+    assert preset_bar.combo.currentText() == "B"
+    preset_bar.duplicate_selected()
+    assert preset_bar.combo.currentText() == "B (copy)"
     filters.cbGames["holdem"].setChecked(False)
-    bar.update_selected()
-    assert bar.selected().criteria["games"]["mode"] == "subset"
-    bar.delete_selected()
-    assert bar.combo.currentText() == "No preset" and bar.combo.count() == 2
+    preset_bar.update_selected()
+    assert preset_bar.selected().criteria["games"]["mode"] == "subset"
+    preset_bar.delete_selected()
+    assert preset_bar.combo.currentText() == "No preset" and preset_bar.combo.count() == 2
 
 
-def test_a_name_clash_is_confirmed_before_replacing_and_errors_are_shown(filters, bar) -> None:
-    bar.answers.extend(["A", "a"])
-    bar.save_as()
-    bar.confirm = lambda title, question: False  # type: ignore[method-assign]
-    bar.save_as()
-    assert bar.combo.count() == 2  # not replaced, no duplicate
-    bar.answers.append("   ")
-    bar.save_as()
-    assert bar.messages and "name" in bar.messages[0]
+def test_a_name_clash_is_confirmed_before_replacing_and_errors_are_shown(preset_bar) -> None:
+    preset_bar.answers.extend(["A", "a"])
+    preset_bar.save_as()
+    preset_bar.confirm = lambda title, question: False  # type: ignore[method-assign]
+    preset_bar.save_as()
+    assert preset_bar.combo.count() == 2  # not replaced, no duplicate
+    preset_bar.answers.append("   ")
+    preset_bar.save_as()
+    assert preset_bar.messages and "name" in preset_bar.messages[0]
 
 
-def test_actions_need_a_chosen_preset(bar) -> None:
-    assert not bar.actions_by_name["rename"].isEnabled()
-    assert bar.actions_by_name["save"].isEnabled()
+def test_actions_need_a_chosen_preset(preset_bar) -> None:
+    assert not preset_bar.actions_by_name["rename"].isEnabled()
+    assert preset_bar.actions_by_name["save"].isEnabled()
 
 
 def test_the_sidebar_shows_the_bar_only_when_asked(qtbot, fresh_db) -> None:
