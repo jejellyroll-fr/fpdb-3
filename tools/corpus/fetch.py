@@ -299,7 +299,10 @@ def _extract_zip(archive: Path, root: Path, corpus: Corpus) -> dict[str, dict[st
         if len(members) > MAX_MEMBERS:
             raise CorpusError(f"Archive has too many members ({len(members)} > {MAX_MEMBERS})")
         for member in members:
-            path = _safe_member_path(member.filename.rstrip("/"), root)
+            # ZipInfo.filename normalizes backslashes to slashes on Windows.
+            # Validate the archive's original name so platform-specific
+            # separators are rejected consistently on every OS.
+            path = _safe_member_path(member.orig_filename.rstrip("/"), root)
             if member.is_dir():
                 continue
             mode = (member.external_attr >> 16) & 0xFFFF
