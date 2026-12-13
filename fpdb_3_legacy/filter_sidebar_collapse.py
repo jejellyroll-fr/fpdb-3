@@ -20,6 +20,7 @@ __all__ = ["SidebarCollapse"]
 
 DEFAULT_WIDTH = 280
 MIN_WIDTH = 120
+SAVE_DELAY_MS = 300  # a drag is saved once it stops, not at every pixel (each save rewrites the configuration)
 
 
 class SidebarCollapse(QObject):
@@ -45,6 +46,10 @@ class SidebarCollapse(QObject):
         except (TypeError, ValueError):
             self._width = DEFAULT_WIDTH
         self._collapsed = bool(saved.get("collapsed", False))
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.setInterval(SAVE_DELAY_MS)
+        self._save_timer.timeout.connect(self._remember)
         sidebar.installEventFilter(self)
         if isinstance(sidebar.parent(), QSplitter):
             QTimer.singleShot(0, self._attach)
@@ -67,12 +72,19 @@ class SidebarCollapse(QObject):
         return value if isinstance(value, dict) else {}
 
     def _remember(self) -> None:
+        """Save the width and state now."""
+        self._save_timer.stop()
         if self._save is not None:
             self._save({"width": self._width, "collapsed": self._collapsed})
 
+    def flush(self) -> None:
+        """Save at once what a drag has changed and not yet saved (the window is closing)."""
+        if self._save_timer.isActive():
+            self._remember()
+
     # -- splitter -------------------------------------------------------------
 
-    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if obj is self._sidebar and event.type() == QEvent.Type.ParentChange and self._splitter is None:
             if isinstance(self._sidebar.parent(), QSplitter):
                 QTimer.singleShot(0, self._attach)  # the splitter has not indexed it yet
@@ -103,8 +115,7 @@ class SidebarCollapse(QObject):
         return _("Double-click to hide or show the filters")
 
     def _index(self) -> int:
-        assert self._splitter is not None
-        return self._splitter.indexOf(self._sidebar)
+        return self._splitter.indexOf(self._sidebar) if self._splitter is not None else -1
 
     def _apply(self) -> None:
         """Put the splitter in the remembered state."""
@@ -116,9 +127,8 @@ class SidebarCollapse(QObject):
         width = 0 if self._collapsed else min(self._width, max(total - MIN_WIDTH, MIN_WIDTH))
         sizes[index] = width
         rest = max(total - width, 1)
-        for i in range(len(sizes)):
-            if i != index:
-                sizes[i] = rest if len(sizes) == 2 else sizes[i]
+        if len(sizes) == 2:
+            sizes[1 - index] = rest
         self._splitter.setSizes(sizes)
         self.collapsedChanged.emit(self._collapsed)
 
@@ -133,7 +143,7 @@ class SidebarCollapse(QObject):
         if collapsed != self._collapsed:
             self._collapsed = collapsed
             self.collapsedChanged.emit(collapsed)
-        self._remember()
+        self._save_timer.start()  # in memory now, on disk once the drag stops
 
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed)

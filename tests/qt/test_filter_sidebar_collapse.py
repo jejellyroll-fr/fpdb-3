@@ -47,16 +47,40 @@ def test_toggle_hides_then_restores_the_width(parts) -> None:
     assert store["v"] == {"width": before, "collapsed": False}
 
 
-def test_dragging_the_handle_is_remembered(parts) -> None:
+def test_dragging_the_handle_is_remembered(parts, qtbot) -> None:
     splitter, _sidebar, collapse, store = parts
     splitter.setSizes([400, 500])
     width = splitter.sizes()[0]
     splitter.splitterMoved.emit(width, 1)
-    assert store["v"] == {"width": width, "collapsed": False}
+    qtbot.waitUntil(lambda: store.get("v") == {"width": width, "collapsed": False})
     splitter.setSizes([0, 900])
     splitter.splitterMoved.emit(0, 1)
-    assert collapse.collapsed and store["v"]["collapsed"] is True
+    qtbot.waitUntil(lambda: store["v"]["collapsed"] is True)
+    assert collapse.collapsed
     assert store["v"]["width"] == width, "the width to come back to is kept"
+
+
+def test_a_drag_is_saved_once_it_stops_not_at_every_move(parts, qtbot) -> None:
+    splitter, _sidebar, collapse, store = parts
+    saves: list[dict] = []
+    collapse._save = saves.append
+    for width in (300, 320, 340, 360):
+        splitter.setSizes([width, 900 - width])
+        splitter.splitterMoved.emit(width, 1)
+    assert saves == [], "nothing is written while the handle moves"
+    qtbot.waitUntil(lambda: len(saves) == 1)
+    assert saves[0]["width"] == splitter.sizes()[0]
+    assert store == {}
+
+
+def test_flush_saves_a_drag_that_is_still_waiting(parts) -> None:
+    splitter, _sidebar, collapse, store = parts
+    splitter.setSizes([350, 550])
+    splitter.splitterMoved.emit(350, 1)
+    assert "v" not in store
+    collapse.flush()
+    assert store["v"]["width"] == splitter.sizes()[0]
+    collapse.flush()  # nothing left to save
 
 
 def test_double_click_on_the_handle_toggles(parts) -> None:
@@ -78,7 +102,7 @@ def test_a_remembered_collapsed_state_is_restored(qtbot) -> None:
 
 
 @pytest.mark.parametrize("junk", [None, "x", 3, {"width": "wide"}])
-def test_an_unreadable_saved_layout_is_ignored(qtbot, junk) -> None:
+def test_an_unreadable_saved_layout_is_ignored(junk) -> None:
     try:
         collapse = SidebarCollapse(QWidget(), lambda: junk, None)
     except (TypeError, ValueError):
@@ -87,18 +111,18 @@ def test_an_unreadable_saved_layout_is_ignored(qtbot, junk) -> None:
 
 
 def test_the_bar_offers_a_toggle_and_stays_visible(qtbot) -> None:
-    bar = ActiveFilterBar()
-    qtbot.addWidget(bar)
-    assert bar.isHidden(), "without a sidebar to toggle and no chips, nothing shows"
+    toggle_bar = ActiveFilterBar()
+    qtbot.addWidget(toggle_bar)
+    assert toggle_bar.isHidden(), "without a sidebar to toggle and no chips, nothing shows"
     asked: list[bool] = []
-    bar.sidebarToggleRequested.connect(lambda: asked.append(True))
-    bar.enable_sidebar_toggle()
-    assert not bar.isHidden()
-    button = bar.findChild(QWidget, "filterSidebarToggle")
+    toggle_bar.sidebarToggleRequested.connect(lambda: asked.append(True))
+    toggle_bar.enable_sidebar_toggle()
+    assert not toggle_bar.isHidden()
+    button = toggle_bar.findChild(QWidget, "filterSidebarToggle")
     assert button.text() == "Hide filters"
     button.click()
     assert asked == [True]
-    bar.set_sidebar_collapsed(True)
+    toggle_bar.set_sidebar_collapsed(True)
     assert button.text() == "Show filters"
-    bar.set_chips([])
-    assert not bar.isHidden() and bar.findChild(QWidget, "filterSidebarToggle") is button
+    toggle_bar.set_chips([])
+    assert not toggle_bar.isHidden() and toggle_bar.findChild(QWidget, "filterSidebarToggle") is button
