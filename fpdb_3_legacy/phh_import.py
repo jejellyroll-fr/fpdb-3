@@ -906,6 +906,7 @@ class _Builder:
         # Whether the antes are part of each player's wager the pots are cut at (#419): set
         # when they are posted.
         self.layered_antes = False
+        self.action_position = 0
 
     def fail(self, message: str, kind: str = MALFORMED) -> PHHImportError:
         return PHHImportError(kind, message, source=self.document.where, hand=self.document.label)
@@ -1252,7 +1253,6 @@ class _Builder:
         self.runout_start_street_index: int | None = None
         self.runout_deals_seen = 0
         self.board_deal_positions: list[int] = []
-        self.action_position = 0
         self.cards: dict[str, list[str]] = {seat.name: [] for seat in seats}
         # Known cards in play, so one card cannot be dealt twice; discards leave it, since a
         # draw game reshuffles them when the stub runs out.
