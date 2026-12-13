@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:33+0100\n"
+"POT-Creation-Date: 2026-12-13 21:52+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -4517,6 +4517,49 @@ msgstr "全选"
 #, fuzzy
 msgid "Select visible"
 msgstr "选择日志文件:"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Cap No Limit"
+msgstr "显示级别"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Fixed Limit"
+msgstr "级别"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Freeroll"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Half Pot Limit"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "No Limit"
+msgstr "级别"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Pot Limit"
+msgstr "级别"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Unknown buy-in"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/filter_options.py
+#, python-brace-format
+msgid "{structure}{bb} (BB {amount})"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+#, python-brace-format
+msgid "{total} ({buyin} + {fee})"
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
