@@ -122,3 +122,22 @@ def test_long_list_is_model_backed(qtbot) -> None:
     widget.set_options([Option(str(i), f"T{i}") for i in range(5000)])
     assert widget._model.rowCount() == 5000
     assert len(widget._popup.findChildren(type(widget))) == 0  # no widget per value
+
+
+def test_select_all_before_options_exist_keeps_all(qtbot) -> None:
+    empty = MultiSelect()
+    qtbot.addWidget(empty)
+    empty.set_selection(Selection.none())
+    empty._popup.buttons["all"].click()
+    assert empty.selection() == Selection.all()
+    empty.set_options(OPTIONS)
+    assert empty.selection() == Selection.all()
+    assert all(item.checkState() == Qt.CheckState.Checked for item in empty._items.values())
+
+
+def test_clear_before_options_exist_keeps_none(qtbot) -> None:
+    empty = MultiSelect()
+    qtbot.addWidget(empty)
+    empty._popup.buttons["clear"].click()
+    empty.set_options(OPTIONS)
+    assert empty.selection() == Selection.none()

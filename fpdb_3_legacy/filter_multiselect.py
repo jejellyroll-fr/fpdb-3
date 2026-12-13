@@ -269,7 +269,13 @@ class MultiSelect(QToolButton):
             if item is not None and not item.data(HEADER_ROLE):
                 item.setCheckState(state)
         self._updating = False
-        self._sync_mode()
+        if visible_only:
+            self._sync_mode()
+        else:
+            # "Select all" / "Clear" are explicit about the whole list, even an empty one: with no
+            # options yet there is nothing to derive the mode from, and ALL must still follow
+            # the options discovered later.
+            self._mode = Mode.ALL if checked else Mode.NONE
         self._refresh_summary()
         self.selectionChanged.emit()
 
