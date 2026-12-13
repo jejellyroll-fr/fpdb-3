@@ -26,6 +26,7 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.hud_situation import stack_bucket_for
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
 from fpdb_3_legacy.WinningToFpdb import Winning
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +43,14 @@ REGULAR = ROOT / "regression-test-files" / "cash" / "Winning" / "NLHE-6max-USD-0
 # A PokerStars cap table: "$0.25/$0.50 - $10 Cap", i.e. a 20bb cap, not WPN's 30.
 STARS_CAP = (
     ROOT / "regression-test-files" / "cash" / "Stars" / "Flop" / "NLHE-CAP-9max-USD-0.25-0.50-201011.Capped.preflop.txt"
+)
+WINAMAX_SIDE_POT = (
+    ROOT
+    / "regression-test-files"
+    / "cash"
+    / "Winamax"
+    / "Flop"
+    / "NLHE-FR-EUR-0.02-0.05-201010.Side.pot.Biggest.stack.loses.main.txt"
 )
 
 # plo8_cap_2026: $0.50/$1.00 "Vesta (Cap)", dave "caps $19.50" on top of his
@@ -199,6 +208,19 @@ def test_regular_tables_keep_the_full_stack(config: Config) -> None:
     assert cap_limit_cents(hand) == 0
     # 30bb at $0.05 would be 150 cents; the deepest stacks here far exceed it.
     assert max(row["effStack"] for row in stats.handsplayers.values()) > 150
+
+
+def test_effective_stack_uses_each_players_starting_stack(config: Config) -> None:
+    hands = Winamax(config=config, in_path=str(WINAMAX_SIDE_POT), autostart=True).getProcessedHands()
+    assert len(hands) == 1
+    stats = DerivedStats()
+    stats.getStats(hands[0])
+
+    assert {player: stats.handsplayers[player]["effStack"] for player in ("Player1", "Player5", "Player6")} == {
+        "Player1": 160,
+        "Player5": 425,
+        "Player6": 200,
+    }
 
 
 # -- the per-action effective stack and SPR ----------------------------------

@@ -387,18 +387,21 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
         for player in hand.players:
             player_name = player[1]
             if player_name in self.handsplayers and player_name not in hand.sitout:
-                # Try to get stack from hand.stacks first, then player data, then handsplayers
+                # Effective stacks use the amount available at hand start. The
+                # hand's current stack is reduced by wagers and may include
+                # uncalled returns, so consult it only when starting data is absent.
                 stack = 0
-
-                # Check hand.stacks attribute first
-                if hasattr(hand, "stacks") and player_name in hand.stacks:
-                    with contextlib.suppress(ValueError, TypeError):
-                        stack = int(CENTS_MULTIPLIER * hand.stacks[player_name])  # Convert to cents
 
                 # Try player tuple data
                 if stack == 0 and len(player) > MIN_PLAYER_TUPLE_LENGTH:
                     with contextlib.suppress(ValueError, TypeError, IndexError):
                         stack = int(CENTS_MULTIPLIER * Decimal(str(player[2])))  # Convert to cents
+
+                # Fall back to the hand's remaining stack only when the parser
+                # did not provide a starting stack.
+                if stack == 0 and hasattr(hand, "stacks") and player_name in hand.stacks:
+                    with contextlib.suppress(ValueError, TypeError):
+                        stack = int(CENTS_MULTIPLIER * hand.stacks[player_name])  # Convert to cents
 
                 # Finally try handsplayers
                 if stack == 0:
