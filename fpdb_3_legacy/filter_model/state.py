@@ -102,6 +102,7 @@ class RangeValue:
 
 
 def default_value(definition: FilterDefinition) -> Any:
+    """The value a criterion has when nothing was set."""
     return {
         Kind.MULTI: Selection.all(),
         Kind.RANGE: RangeValue(),
