@@ -450,8 +450,6 @@ msgid "Limit Type"
 msgstr "Type de limite"
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-#| msgid "Limits:"
 msgid "Limits"
 msgstr "Limites"
 
