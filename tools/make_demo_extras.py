@@ -579,8 +579,9 @@ class Hand:  # pylint: disable=too-many-instance-attributes
         top.committed -= excess
         top.all_in = top.all_in and top.stack == 0
         self.pot -= excess
-        if not self.rules.winamax:
-            self.events.append(("uncalled", top, excess))
+        # Winamax prints no "uncalled" line: the chips come back inside the owner's collected lines
+        kind = "refund" if self.rules.winamax else "uncalled"
+        self.events.append((kind, top, excess))
 
     # -- the end ---------------------------------------------------------
 
@@ -1175,6 +1176,20 @@ def _winamax_summary_line(hand: Hand, seat: Seat) -> str | None:
     return f"{prefix} won {seat.result}" if seat.result else None
 
 
+def _winamax_collect_lines(hand: Hand) -> list[str]:
+    """What each player collected, with a returned bet added to its owner's last line (or alone if he lost)."""
+    collected = [[event[1].name, event[2]] for event in hand.events if event[0] == "collect"]
+    for event in hand.events:
+        if event[0] != "refund":
+            continue
+        own = [entry for entry in collected if entry[0] == event[1].name]
+        if own:
+            own[-1][1] += event[2]
+        else:
+            collected.append([event[1].name, event[2]])
+    return [f"{name} collected {amount} from pot" for name, amount in collected]
+
+
 def render_winamax(hand: Hand, header: str, table_line: str, start_stacks: dict[str, int]) -> str:
     """The Winamax text of one hand."""
     lines = [header, table_line]
@@ -1191,7 +1206,7 @@ def render_winamax(hand: Hand, header: str, table_line: str, start_stacks: dict[
         lines += [
             f"{seat.name} shows [{' '.join(seat.cards)}] ({describe(seat.cards + hand.board)})" for seat in hand.shown
         ]
-    lines += [f"{event[1].name} collected {event[2]} from pot" for event in hand.events if event[0] == "collect"]
+    lines += _winamax_collect_lines(hand)
     lines.append("*** SUMMARY ***")
     lines.append(f"Total pot {hand.pot} | No rake")
     if hand.board:
