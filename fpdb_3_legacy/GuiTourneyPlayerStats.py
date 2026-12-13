@@ -538,6 +538,11 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         frame_layout.setContentsMargins(12, 10, 12, 10)
         frame_layout.setSpacing(8)
 
+        # Outside the stacked pages: the placeholder hides the results page, and with the sidebar collapsed the
+        # bar's "Show filters" button is then the only way back to the filters (#951).
+        self.active_filters = self.filters.create_active_bar(apply_button=2)
+        frame_layout.addWidget(self.active_filters)
+
         self._pages = QStackedWidget()
         table_panel = self._build_table_panel()
         self._pages.addWidget(self._build_placeholder())
@@ -595,9 +600,6 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         header.addSpacing(12)
         header.addWidget(self.subtitle_label, 1)
         layout.addLayout(header)
-
-        self.active_filters = self.filters.create_active_bar(apply_button=2)
-        layout.addWidget(self.active_filters)
 
         self.breadcrumb_bar = QFrame()
         self.breadcrumb_bar.setObjectName("breadcrumbBar")
