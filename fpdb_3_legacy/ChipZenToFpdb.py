@@ -57,7 +57,7 @@ class ChipZen(HandHistoryConverter):
         discriminator = round_id or str(hand_number or "")
         if not match_id or not discriminator:
             raise FpdbParseError("ChipZen hand is missing match_id/round_id identity")
-        raw = f"{match_id}:{discriminator}".encode("utf-8")
+        raw = f"{match_id}:{discriminator}".encode()
         digest = hashlib.blake2b(raw, digest_size=8, person=b"fpdb-cz1").digest()
         return int.from_bytes(digest, "big") & 0x7FFF_FFFF_FFFF_FFFF
 
@@ -85,51 +85,48 @@ class ChipZen(HandHistoryConverter):
 
     @classmethod
     def _community(cls, record: dict[str, Any]) -> dict[str, list[str]]:
-        phase_changes = record.get("phase_changes") or []
         community: dict[str, list[str]] = {}
         seen: set[str] = set()
-        all_cards: list[str] = []
+        for change in record.get("phase_changes") or []:
+            cls._record_board_change(change, community, seen)
+        cls._require_reached_streets(record, seen)
+        return community
 
-        for change in phase_changes:
-            state = change.get("state", change) if isinstance(change, dict) else {}
-            phase = str(state.get("phase") or "").lower()
-            if phase not in cls._EXPECTED_BOARD_LEN:
-                continue
-            board = state.get("board")
-            if not isinstance(board, list) or len(board) != cls._EXPECTED_BOARD_LEN[phase]:
-                raise FpdbParseError(
-                    f"ChipZen invalid {phase} board: expected {cls._EXPECTED_BOARD_LEN[phase]} cards, got {board!r}"
-                )
-            board = [str(card) for card in board]
-            if len(set(board)) != len(board):
-                raise FpdbParseError(f"ChipZen {phase} board contains duplicate cards: {board!r}")
+    @classmethod
+    def _record_board_change(cls, change: Any, community: dict[str, list[str]], seen: set[str]) -> None:
+        state = change.get("state", change) if isinstance(change, dict) else {}
+        phase = str(state.get("phase") or "").lower()
+        if phase not in cls._EXPECTED_BOARD_LEN:
+            return
+        raw_board = state.get("board")
+        if not isinstance(raw_board, list) or len(raw_board) != cls._EXPECTED_BOARD_LEN[phase]:
+            expected = cls._EXPECTED_BOARD_LEN[phase]
+            raise FpdbParseError(f"ChipZen invalid {phase} board: expected {expected} cards, got {raw_board!r}")
+        board = [str(card) for card in raw_board]
+        if len(set(board)) != len(board):
+            raise FpdbParseError(f"ChipZen {phase} board contains duplicate cards: {board!r}")
+        if phase == "flop":
+            community["FLOP"] = board
+        elif phase == "turn":
+            if "FLOP" not in community or board[:3] != community["FLOP"]:
+                raise FpdbParseError("ChipZen turn board does not extend the recorded flop")
+            community["TURN"] = [board[-1]]
+        else:
+            expected_prefix = community.get("FLOP", []) + community.get("TURN", [])
+            if len(expected_prefix) != 4 or board[:4] != expected_prefix:
+                raise FpdbParseError("ChipZen river board does not extend the recorded turn")
+            community["RIVER"] = [board[-1]]
+        seen.add(phase)
 
-            if phase == "flop":
-                community["FLOP"] = board
-            elif phase == "turn":
-                if "FLOP" not in community or board[:3] != community["FLOP"]:
-                    raise FpdbParseError("ChipZen turn board does not extend the recorded flop")
-                community["TURN"] = [board[-1]]
-            else:
-                expected_prefix = community.get("FLOP", []) + community.get("TURN", [])
-                if len(expected_prefix) != 4 or board[:4] != expected_prefix:
-                    raise FpdbParseError("ChipZen river board does not extend the recorded turn")
-                community["RIVER"] = [board[-1]]
-
-            all_cards = board
-            seen.add(phase)
-
-        if len(all_cards) != len(set(all_cards)):
-            raise FpdbParseError(f"ChipZen board contains duplicate cards: {all_cards!r}")
-
+    @classmethod
+    def _require_reached_streets(cls, record: dict[str, Any], seen: set[str]) -> None:
         # If the action history says a street was reached, its phase_change is
         # mandatory because round_result deliberately does not carry the board.
         actions = record.get("round_result", {}).get("result", {}).get("action_history") or []
-        reached = {str(a.get("phase") or "").lower() for a in actions if isinstance(a, dict)}
+        reached = {str(action.get("phase") or "").lower() for action in actions if isinstance(action, dict)}
         for phase in ("flop", "turn", "river"):
             if phase in reached and phase not in seen:
                 raise FpdbParseError(f"ChipZen hand reached {phase} but the required phase_change is missing")
-        return community
 
     @staticmethod
     def _turn_result_amounts(record: dict[str, Any]) -> dict[tuple[int, str], deque[Decimal]]:
@@ -231,121 +228,130 @@ class ChipZen(HandHistoryConverter):
         history = record.get("round_result", {}).get("result", {}).get("action_history")
         if not isinstance(history, list) or not history:
             raise FpdbParseError("ChipZen round_result.action_history is missing")
-
-        actions: list[dict[str, Any]] = []
         contributions: dict[tuple[str, int], Decimal] = defaultdict(Decimal)
         turn_result_amounts = cls._turn_result_amounts(record)
-
-        for entry in history:
-            if not isinstance(entry, dict):
-                raise FpdbParseError("ChipZen action_history contains a non-object entry")
-            try:
-                seat = int(entry["seat"])
-                kind = str(entry["action"])
-                phase = str(entry["phase"]).lower()
-                amount = Decimal(str(entry.get("amount", 0)))
-            except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
-                raise FpdbParseError(f"Malformed ChipZen action: {entry!r}") from exc
-            if seat not in names:
-                raise FpdbParseError(f"ChipZen action references unknown seat {seat}")
-            if phase not in cls._PHASE_TO_STREET:
-                raise FpdbParseError(f"ChipZen action has unknown phase {phase!r}")
-            if amount < 0:
-                raise FpdbParseError(f"ChipZen action has negative amount: {entry!r}")
-
-            street = cls._PHASE_TO_STREET[phase]
-            player = names[seat]
-            key = (phase, seat)
-            observed = None if kind in cls._SYNTHETIC_ACTIONS else cls._next_turn_result_amount(
-                turn_result_amounts, seat, kind
-            )
-
-            if kind == "post_small_blind":
-                actions.append({"type": "small blind", "player": player, "amount": amount})
-                contributions[key] += amount
-            elif kind == "post_big_blind":
-                actions.append({"type": "big blind", "player": player, "amount": amount})
-                contributions[key] += amount
-            elif kind == "post_ante":
-                actions.append({"type": "ante", "player": player, "amount": amount})
-            elif kind == "fold":
-                actions.append({"type": "folds", "street": street, "player": player})
-            elif kind == "check":
-                actions.append({"type": "checks", "street": street, "player": player})
-            elif kind == "call":
-                prior = contributions[key]
-                highest = cls._highest_contribution(contributions, phase)
-                increment = cls._call_increment(
-                    history_amount=amount,
-                    turn_result_amount=observed,
-                    prior=prior,
-                    highest=highest,
-                    player=player,
-                    phase=phase,
-                )
-                actions.append({"type": "calls", "street": street, "player": player, "amount": increment})
-                contributions[key] += increment
-            elif kind == "raise":
-                # turn_result and turn_action both define raises as raise-to
-                # totals, which maps directly to Hand.addRaiseTo().
-                raise_to = observed if observed is not None else amount
-                prior = contributions[key]
-                highest = cls._highest_contribution(contributions, phase)
-                if raise_to < prior or raise_to <= highest:
-                    raise FpdbParseError(
-                        f"ChipZen raise-to {raise_to} is not above the current contribution {highest} for {player}"
-                    )
-                actions.append({"type": "raises", "street": street, "player": player, "to": raise_to})
-                contributions[key] = raise_to
-            else:
-                raise FpdbParseError(f"Unsupported ChipZen NLHE action {kind!r}")
-
-            if entry.get("is_timeout"):
-                log.debug("ChipZen timeout action imported: seat=%s phase=%s action=%s", seat, phase, kind)
-        return actions
+        return [
+            cls._normalize_action(entry, names, contributions, turn_result_amounts)
+            for entry in history
+        ]
 
     @classmethod
-    def normalize_record(cls, record: dict[str, Any]) -> dict[str, Any]:
-        """Translate one ChipZen bundle into fpdb's normalized capture model."""
-        match = record.get("match") or {}
-        game = match.get("game_config") or {}
-        round_start = record.get("round_start") or {}
-        start_state = round_start.get("state") or {}
-        round_result = record.get("round_result") or {}
-        result = round_result.get("result") or {}
+    def _normalize_action(
+        cls,
+        entry: Any,
+        names: dict[int, str],
+        contributions: dict[tuple[str, int], Decimal],
+        turn_result_amounts: dict[tuple[int, str], deque[Decimal]],
+    ) -> dict[str, Any]:
+        seat, kind, phase, amount = cls._parse_action(entry, names)
+        player = names[seat]
+        street = cls._PHASE_TO_STREET[phase]
+        key = (phase, seat)
+        observed = None if kind in cls._SYNTHETIC_ACTIONS else cls._next_turn_result_amount(
+            turn_result_amounts, seat, kind
+        )
+        if kind in {"post_small_blind", "post_big_blind"}:
+            action_type = "small blind" if kind == "post_small_blind" else "big blind"
+            contributions[key] += amount
+            action = {"type": action_type, "player": player, "amount": amount}
+        elif kind == "post_ante":
+            action = {"type": "ante", "player": player, "amount": amount}
+        elif kind in {"fold", "check"}:
+            action_type = "folds" if kind == "fold" else "checks"
+            action = {"type": action_type, "street": street, "player": player}
+        elif kind == "call":
+            increment = cls._call_increment(
+                history_amount=amount,
+                turn_result_amount=observed,
+                prior=contributions[key],
+                highest=cls._highest_contribution(contributions, phase),
+                player=player,
+                phase=phase,
+            )
+            contributions[key] += increment
+            action = {"type": "calls", "street": street, "player": player, "amount": increment}
+        elif kind == "raise":
+            action = cls._normalize_raise(observed, amount, contributions, key, player, street, phase)
+        else:
+            raise FpdbParseError(f"Unsupported ChipZen NLHE action {kind!r}")
+        if entry.get("is_timeout"):
+            log.debug("ChipZen timeout action imported: seat=%s phase=%s action=%s", seat, phase, kind)
+        return action
 
-        if game.get("variant") not in (None, "nlhe"):
-            raise FpdbParseError(f"Unsupported ChipZen variant {game.get('variant')!r}; MVP supports NLHE only")
+    @classmethod
+    def _normalize_raise(
+        cls,
+        observed: Decimal | None,
+        amount: Decimal,
+        contributions: dict[tuple[str, int], Decimal],
+        key: tuple[str, int],
+        player: str,
+        street: str,
+        phase: str,
+    ) -> dict[str, Any]:
+        # turn_result and turn_action define raises as raise-to totals.
+        raise_to = observed if observed is not None else amount
+        highest = cls._highest_contribution(contributions, phase)
+        if raise_to < contributions[key] or raise_to <= highest:
+            raise FpdbParseError(
+                f"ChipZen raise-to {raise_to} is not above the current contribution {highest} for {player}"
+            )
+        contributions[key] = raise_to
+        return {"type": "raises", "street": street, "player": player, "to": raise_to}
 
-        names = cls._seat_names(record)
+    @classmethod
+    def _parse_action(cls, entry: Any, names: dict[int, str]) -> tuple[int, str, str, Decimal]:
+        if not isinstance(entry, dict):
+            raise FpdbParseError("ChipZen action_history contains a non-object entry")
+        try:
+            seat = int(entry["seat"])
+            kind = str(entry["action"])
+            phase = str(entry["phase"]).lower()
+            amount = Decimal(str(entry.get("amount", 0)))
+        except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+            raise FpdbParseError(f"Malformed ChipZen action: {entry!r}") from exc
+        if seat not in names:
+            raise FpdbParseError(f"ChipZen action references unknown seat {seat}")
+        if phase not in cls._PHASE_TO_STREET:
+            raise FpdbParseError(f"ChipZen action has unknown phase {phase!r}")
+        if amount < 0:
+            raise FpdbParseError(f"ChipZen action has negative amount: {entry!r}")
+        return seat, kind, phase, amount
+
+    @classmethod
+    def _seat_count_and_stacks(
+        cls, game: dict[str, Any], names: dict[int, str], start_state: dict[str, Any]
+    ) -> tuple[int, list[Any]]:
         num_players = int(game.get("num_players") or len(names) or 0)
         if num_players < 2 or num_players > 6 or len(names) < 2:
             raise FpdbParseError(f"Invalid ChipZen table size/seats: num_players={num_players}, seats={names!r}")
-
         stacks = start_state.get("stacks")
         if not isinstance(stacks, list) or len(stacks) < num_players:
             raise FpdbParseError("ChipZen round_start.state.stacks is missing/incomplete")
+        return num_players, stacks
 
-        match_id = str(match.get("match_id") or round_start.get("match_id") or round_result.get("match_id") or "")
-        round_id = str(round_start.get("round_id") or round_result.get("round_id") or "") or None
-        hand_number = start_state.get("hand_number", result.get("hand_number"))
-        hand_id = cls.stable_hand_id(match_id, round_id, hand_number)
-        short_match = match_id.replace("-", "")[:8] or "unknown"
-
+    @staticmethod
+    def _players_and_hero(
+        match: dict[str, Any], names: dict[int, str], num_players: int, stacks: list[Any]
+    ) -> tuple[list[dict[str, Any]], str]:
         players = []
         hero = ""
+        seat_metadata = {entry.get("seat"): entry for entry in match.get("seats") or [] if isinstance(entry, dict)}
         for seat in range(num_players):
             name = names.get(seat, f"ChipZen-seat-{seat}")
             players.append({"seat_idx": seat, "name": name, "starting_stack": stacks[seat], "dealt": True})
-            seat_meta = next((s for s in match.get("seats") or [] if isinstance(s, dict) and s.get("seat") == seat), {})
-            if seat_meta.get("is_self"):
+            if seat_metadata.get(seat, {}).get("is_self"):
                 hero = name
+        return players, hero
 
+    @staticmethod
+    def _holecards(
+        start_state: dict[str, Any], result: dict[str, Any], names: dict[int, str], hero: str
+    ) -> list[dict[str, Any]]:
         holecards = []
         hero_cards = start_state.get("your_hole_cards")
         if hero and isinstance(hero_cards, list) and hero_cards:
             holecards.append({"player": hero, "cards": list(hero_cards), "street": "PREFLOP", "dealt": True})
-
         shown_players: set[str] = set()
         for shown in result.get("showdown") or []:
             if not isinstance(shown, dict) or shown.get("seat") not in names:
@@ -363,12 +369,13 @@ class ChipZen(HandHistoryConverter):
                         "dealt": True,
                     }
                 )
-
-        # Avoid adding the hero twice when their private cards are also present
-        # in showdown. The shown version is richer and should win.
+        # If hero cards are also present at showdown, keep the richer record.
         if hero in shown_players:
             holecards = [entry for entry in holecards if entry.get("player") != hero or entry.get("shown")]
+        return holecards
 
+    @staticmethod
+    def _collections(result: dict[str, Any], names: dict[int, str]) -> list[dict[str, Any]]:
         collections = []
         for payout in result.get("payouts") or []:
             if not isinstance(payout, dict):
@@ -379,6 +386,29 @@ class ChipZen(HandHistoryConverter):
             collections.append({"player": names[int(seat)], "pot": payout.get("amount", 0)})
         if not collections:
             raise FpdbParseError("ChipZen completed hand has no payouts")
+        return collections
+
+    @classmethod
+    def normalize_record(cls, record: dict[str, Any]) -> dict[str, Any]:
+        """Translate one ChipZen bundle into fpdb's normalized capture model."""
+        match = record.get("match") or {}
+        game = match.get("game_config") or {}
+        round_start = record.get("round_start") or {}
+        start_state = round_start.get("state") or {}
+        round_result = record.get("round_result") or {}
+        result = round_result.get("result") or {}
+        if game.get("variant") not in (None, "nlhe"):
+            raise FpdbParseError(f"Unsupported ChipZen variant {game.get('variant')!r}; MVP supports NLHE only")
+        names = cls._seat_names(record)
+        num_players, stacks = cls._seat_count_and_stacks(game, names, start_state)
+        match_id = str(match.get("match_id") or round_start.get("match_id") or round_result.get("match_id") or "")
+        round_id = str(round_start.get("round_id") or round_result.get("round_id") or "") or None
+        hand_number = start_state.get("hand_number", result.get("hand_number"))
+        hand_id = cls.stable_hand_id(match_id, round_id, hand_number)
+        short_match = match_id.replace("-", "")[:8] or "unknown"
+        players, hero = cls._players_and_hero(match, names, num_players, stacks)
+        holecards = cls._holecards(start_state, result, names, hero)
+        collections = cls._collections(result, names)
 
         sb = game.get("small_blind", 0)
         bb = game.get("big_blind", 0)
@@ -392,7 +422,10 @@ class ChipZen(HandHistoryConverter):
             "table_id": f"ChipZen {short_match}",
             "timestamp": timestamp,
             "hero": hero,
-            "buttonpos": int(button) + 1 if button is not None else None,
+            # The shared capture builder converts the protocol's 0-based seat
+            # index into fpdb's 1-based seat number. Passing it through here
+            # avoids adding one twice.
+            "buttonpos": int(button) if button is not None else None,
             "game": {"base": "hold", "category": "holdem", "fpdb_supported": True},
             "gametype": {
                 "type": "ring",
