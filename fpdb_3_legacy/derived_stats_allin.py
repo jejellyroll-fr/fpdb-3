@@ -354,7 +354,8 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
             log.debug("Getting boards dict for hand %s", hand.handid)
             boards = {}
             cumulative_board: list[Any] = []
-            runs = hand.runItTimes if isinstance(getattr(hand, "runItTimes", 0), int) else 0
+            run_it_times = getattr(hand, "runItTimes", 0)
+            runs = run_it_times if isinstance(run_it_times, int) else 0
             # One cumulative board per run, once a street has been dealt per run
             # (FLOP1/FLOP2, TURN1/TURN2...). Streets dealt before the all-in stay shared.
             run_boards: list[list[Any]] = []
