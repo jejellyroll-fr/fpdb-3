@@ -293,6 +293,19 @@ def _validate_tags(
     return definitions, metadata
 
 
+def _non_empty_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
+def _identity_is_well_formed(name: Any, code: Any, source_site_id: Any, hand_no: Any) -> bool:
+    """A hand number and source site id are text; the room name and code come together or not at all."""
+    if not (_non_empty_text(hand_no) and _non_empty_text(source_site_id)):
+        return False
+    if (name is None) != (code is None):
+        return False
+    return name is None or (_non_empty_text(name) and _non_empty_text(code))
+
+
 def _validate_bookmarks(
     raw_bookmarks: list[Any],
     tag_metadata: dict[str, tuple[str | None, str | None]],
@@ -312,15 +325,7 @@ def _validate_bookmarks(
             identity.get("source_site_id"),
             identity.get("site_hand_no"),
         )
-        if (
-            not isinstance(hand_no, str)
-            or not hand_no
-            or not isinstance(source_site_id, str)
-            or not source_site_id
-            or (name is not None and (not isinstance(name, str) or not name))
-            or (code is not None and (not isinstance(code, str) or not code))
-            or ((name is None) != (code is None))
-        ):
+        if not _identity_is_well_formed(name, code, source_site_id, hand_no):
             raise BookmarkError("Archived hand identity is malformed")
         key = (
             name if name is not None else f"unresolved-site:{source_site_id}",

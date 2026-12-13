@@ -231,7 +231,7 @@ def test_archive_restore_does_not_overwrite_different_annotations(db: Database, 
     path.write_text(json.dumps(archive), encoding="utf-8")
 
     result = restore_archive_file(repo, path)
-    assert result.imported == 0 and result.unchanged == 0 and result.unresolved == ()
+    assert result.imported == 0 and result.unchanged == 0 and not result.unresolved
     assert result.conflicts[0]["reason"] == "existing annotation differs; it was kept"
     assert repo.get(hand_id).note == "annotation from another backup"  # type: ignore[union-attr]
 
@@ -246,7 +246,7 @@ def test_archive_restore_reports_missing_hands_without_guessing(db: Database) ->
     # The importer must not attach the annotation by number alone.
     archive["bookmarks"][0]["hand"]["site_name"] = "PokerStars nonexistent regional skin"
     result = repo.restore_archive(archive)
-    assert result.imported == 0 and result.unchanged == 0 and result.conflicts == ()
+    assert result.imported == 0 and result.unchanged == 0 and not result.conflicts
     assert result.unresolved[0]["reason"] == "matching hand is not stored"
     assert _count(db, "HandBookmarks") == 0
 
@@ -267,7 +267,7 @@ def test_archive_keeps_duplicate_live_and_orphan_room_identities(db: Database) -
     archive = repo.export_archive()
     assert len(archive["bookmarks"]) == 2
     result = repo.restore_archive(archive)
-    assert result.imported == 0 and result.unchanged == 0 and result.unresolved == ()
+    assert result.imported == 0 and result.unchanged == 0 and not result.unresolved
     assert len(result.conflicts) == 2
     assert all("multiple annotations" in conflict["reason"] for conflict in result.conflicts)
     assert repo.get(hand_id).note == "current annotation"  # type: ignore[union-attr]
