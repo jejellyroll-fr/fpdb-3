@@ -92,3 +92,29 @@ def test_the_all_matching_group_is_withheld_while_the_card_grid_filters(viewer) 
 
     titles = [a.text() for a in menu.actions()]
     assert titles == ["Selected hands (1)"]
+
+
+@pytest.mark.usefixtures("boxes")
+def test_only_the_selection_can_be_sent_for_solver_review(viewer, monkeypatch, tmp_path) -> None:  # noqa: F811
+    from PySide6.QtWidgets import QFileDialog
+
+    first, second = viewer.hand_ids
+    viewer.reload_hands([first, second])
+    viewer.all_handids = [first, second]
+    viewer.view.selectRow(0)
+    menu = QMenu()
+    batch_ui.add_batch_actions(menu, viewer)
+    selected, everything = (a.menu() for a in menu.actions())
+    assert "Export the favorites for solver review…" in [a.text() for a in selected.actions()]
+    assert "Export the favorites for solver review…" not in [a.text() for a in everything.actions()]
+
+    sent: list[Any] = []
+    monkeypatch.setattr(batch_ui, "hand_off_favorites", lambda _repo, ids, *_a, **_k: sent.append(tuple(ids)) or None)
+    monkeypatch.setattr(batch_ui, "handoff_summary", lambda _r: "done")
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a, **_k: (str(tmp_path / "r.json"), ""))
+    batch_ui.export_favorites_for_review(viewer, batch_ui.selected_hand_ids(viewer))
+
+    assert sent == [(first,)]  # the selected row only, not the other hand on the page
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_a, **_k: ("", ""))
+    batch_ui.export_favorites_for_review(viewer, (first,))
+    assert sent == [(first,)]  # cancelling the dialog sends nothing
