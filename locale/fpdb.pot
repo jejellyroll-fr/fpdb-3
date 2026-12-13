@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:15+0100\n"
+"POT-Creation-Date: 2026-12-13 22:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3674,6 +3674,22 @@ msgid "The filters changed since the results were loaded."
 msgstr ""
 
 #: fpdb_3_legacy/active_filter_bar.py
+msgid "Hide filters"
+msgstr ""
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Show filters"
+msgstr ""
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Hide the filter sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Show the filter sidebar"
+msgstr ""
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, python-brace-format
 msgid "Remove filter: {name}"
 msgstr ""
@@ -3989,6 +4005,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "Delete the preset '{name}'?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_sidebar_collapse.py
+msgid "Double-click to hide or show the filters"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw

@@ -116,3 +116,15 @@ def test_a_report_can_wrap_the_filters_in_its_own_panel(qtbot, filters) -> None:
     scroll = sidebar.findChild(QScrollArea)
     assert scroll is not None and scroll.widget() is panel
     assert filters._footer is not None and filters._footer.isAncestorOf(filters.Button2)
+
+
+def test_the_sidebar_collapse_uses_one_layout_for_every_report(qtbot, filters) -> None:
+    saved: dict = {}
+    filters.conf.get_table_layout = lambda name: saved.get(name)
+    filters.conf.set_table_layout = lambda name, value: saved.__setitem__(name, value)
+    sidebar = filters.build_sidebar()
+    qtbot.addWidget(sidebar)
+    filters.sidebar_collapse.set_collapsed(True)
+    assert saved == {"filter_sidebar": {"width": 280, "collapsed": True}}
+    bar = filters.create_active_bar(apply_button=1)
+    assert bar.findChild(QWidget, "filterSidebarToggle") is not None

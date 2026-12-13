@@ -94,6 +94,13 @@ Presets are stored with the rest of your settings in `HUD_config.xml` (attribute
 If the file holds presets written by a newer fpdb, or presets that cannot be read, fpdb leaves them untouched and
 refuses to save over them.
 
+## Hiding the sidebar
+
+To give the results the whole width, **double-click the divider** between the sidebar and the results, or press
+**Hide filters** at the left of the applied-filter bar (the same button shows them again). Dragging the divider all
+the way to the left does the same. The chips stay visible while the sidebar is hidden, so you can still read what
+is applied and remove a chip. The width and the hidden state are remembered, and shared by every report.
+
 ## Density
 
 **View > Filter density** sets how much room the sidebar takes: **Compact** (default), **Standard** or
@@ -117,7 +124,6 @@ not guess from names. Those will come when the data does.
 - The period presets are the ones listed above (no "Last 30 days" yet).
 - Stake labels give the big blind only (`NL2 (BB 0.02)`): the stakes query does not read the small blind or the
   currency, so `€0.01/€0.02` cannot be shown yet.
-- The sidebar cannot yet be collapsed or resized from the screen.
 - Research screens and the Results Calendar have their own controls and do not use this sidebar.
 
 For how it is built, see [filter-model.md](filter-model.md).

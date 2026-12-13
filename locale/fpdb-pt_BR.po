@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:15+0100\n"
+"POT-Creation-Date: 2026-12-13 22:29+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -4341,9 +4341,29 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Hide filters"
+msgstr "Aplicar filtros de revisão"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Hide the filter sidebar"
+msgstr "Perfis de herói"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy, python-brace-format
 msgid "Remove filter: {name}"
 msgstr "Remover este filtro"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+#| msgid "Show Limits"
+msgid "Show filters"
+msgstr "Mostrar Limites"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Show the filter sidebar"
+msgstr ""
 
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
@@ -4716,6 +4736,11 @@ msgstr ""
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""
+
+#: fpdb_3_legacy/filter_sidebar_collapse.py
+#, fuzzy
+msgid "Double-click to hide or show the filters"
+msgstr "Clique duas vezes na linha para carregar suas mãos."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."

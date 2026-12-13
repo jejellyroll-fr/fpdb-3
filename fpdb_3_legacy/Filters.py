@@ -55,6 +55,7 @@ from fpdb_3_legacy.filter_model.state import Mode
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetRepository
+from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
@@ -508,6 +509,13 @@ class Filters(QWidget):
             self._footer_layout.addWidget(frame)
         outer.addWidget(scroll, 1)
         outer.addWidget(footer)
+        getter = getattr(self.conf, "get_table_layout", None)
+        setter = getattr(self.conf, "set_table_layout", None)
+        self.sidebar_collapse = SidebarCollapse(
+            container,
+            (lambda: getter("filter_sidebar")) if getter else None,  # one layout, shared by every report
+            (lambda value: setter("filter_sidebar", value)) if setter else None,
+        )
         return container
 
     def get_filter_specific_styles(self) -> str:
@@ -1020,6 +1028,11 @@ class Filters(QWidget):
 
         self.appliedChanged.connect(show_applied)
         chips_bar.chipRemoveRequested.connect(self.clear_criterion)
+        collapse = getattr(self, "sidebar_collapse", None)
+        if collapse is not None:
+            chips_bar.enable_sidebar_toggle(collapse.collapsed)
+            chips_bar.sidebarToggleRequested.connect(collapse.toggle)
+            collapse.collapsedChanged.connect(chips_bar.set_sidebar_collapsed)
         return chips_bar
 
     # -- presets: the filters as a FilterState (#951) -----------------------
