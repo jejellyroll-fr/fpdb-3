@@ -1201,7 +1201,7 @@ class _Builder:
         actions = self.data["actions"]
         if not isinstance(actions, list) or not all(isinstance(action, str) for action in actions):
             raise self.fail("actions must be a list of strings")
-        self.board_deal_positions = []
+        self.board_deal_positions.clear()
         for position, action in enumerate(actions):
             text = action.split("#", 1)[0].strip()
             match = _ACTION_RE.match(text)
