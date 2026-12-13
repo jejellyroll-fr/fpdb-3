@@ -912,7 +912,8 @@ class _Builder:
 
     def _tournament_values(self) -> tuple[str, str, Decimal, Decimal, str]:
         context = self.tournament
-        assert context is not None
+        if context is None:
+            raise self.fail("tournament context is required", UNSUPPORTED)
         if not isinstance(context.number, str) or not context.number.strip():
             raise self.fail("tournament number must be a non-empty string", UNSUPPORTED)
         if context.name is not None and not isinstance(context.name, str):
