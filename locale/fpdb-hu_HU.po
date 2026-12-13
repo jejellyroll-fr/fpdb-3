@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:52+0100\n"
+"POT-Creation-Date: 2026-12-13 22:15+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -66,6 +66,12 @@ msgid "reading antes"
 msgstr "antek olvasása"
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -74,6 +80,13 @@ msgstr "Bezárás"
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Close this menu"
 msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Could not bookmark the hand; nothing was saved"
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Drag to move this menu"
@@ -85,6 +98,25 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "HUD - stats"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} was already bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Mark last hand"
+msgstr "Kész kéz"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No completed hand to bookmark yet"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -108,6 +140,11 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy
+msgid "Saving..."
+msgstr "Újratöltés..."
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
 msgid "Stat set"
 msgstr "Statisztikák"
 
@@ -121,6 +158,10 @@ msgstr "Leállítás"
 #, fuzzy
 msgid "Stop the HUD on this table"
 msgstr "Teljes táblázat másolása"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "That hand is not in the database (yet); nothing was bookmarked"
+msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy, python-brace-format
