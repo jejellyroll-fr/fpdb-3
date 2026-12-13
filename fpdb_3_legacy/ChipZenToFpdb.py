@@ -8,6 +8,9 @@ single line is one completed hand and carries the match/round metadata, every
 amount validation, and the canonical ``round_result.action_history``.
 """
 
+# Converter module names are configured by their historical CamelCase names.
+# pylint: disable=invalid-name
+
 from __future__ import annotations
 
 import hashlib
@@ -184,7 +187,7 @@ class ChipZen(HandHistoryConverter):
         if turn_result_amount is not None:
             if turn_result_amount < 0:
                 raise FpdbParseError(f"ChipZen call has negative turn_result amount for {player}")
-            if turn_result_amount > expected and expected > 0:
+            if turn_result_amount > expected > 0:
                 raise FpdbParseError(
                     f"ChipZen call turn_result amount {turn_result_amount} exceeds {expected} to call for {player} on {phase}"
                 )
