@@ -43,3 +43,15 @@ to its default and runs the same apply button, so chips, pending state and resul
 shown but not removable. A criterion at its default (everything offered) has no chip; nothing selected shows as
 "none", never as All; a long selection shows a count with the full list in the tooltip. Values hidden by the hero
 cascade are not "offered" and do not count as a narrowed selection. Pilots: Cash Player Stats and Tournament Player Stats.
+
+## Sticky Apply and density
+
+`Filters.build_sidebar()` returns the sidebar a report mounts: the filters scroll, and the report's button(s) plus
+**Reset filters** sit in a footer under them, so a long list never pushes Apply out of view. Reset puts every
+criterion back to its default (the hero stays) and loads nothing. Pilots: Cash and Tournament Player Stats; other
+reports keep the buttons at the end of the panel.
+
+The density (Compact / Standard / Comfortable, `fpdb_3_legacy/filter_density.py`) is independent of the theme and of the
+text size: it only changes control padding, secondary-button and list-row heights, and section spacing, in logical
+pixels (Compact controls are 28 px high). It is saved as `general/filter_density`, chosen in **View > Filter density**, and
+applies to open sidebars at once. Compact is the default.

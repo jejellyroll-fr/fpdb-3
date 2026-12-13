@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:07+0100\n"
+"POT-Creation-Date: 2026-12-13 20:39+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -331,6 +331,10 @@ msgid "AoF Omaha"
 msgstr "Omaha AoF"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Back to every value; nothing is loaded until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Badacey"
 msgstr "Badacey"
 
@@ -530,6 +534,10 @@ msgstr "Razz"
 #: fpdb_3_legacy/Filters.py
 msgid "Refresh Filters"
 msgstr "Rafraîchir les filtres"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Reset filters"
+msgstr "Réinitialiser les filtres"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -4084,6 +4092,10 @@ msgid "Could not save the backup setting:"
 msgstr "Impossible d’enregistrer le réglage de sauvegarde :"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Could not save the filter density."
+msgstr "Impossible d'enregistrer la densité des filtres."
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr "Impossible d'enregistrer la taille du texte."
 
@@ -4118,6 +4130,10 @@ msgstr "Activer ou désactiver les sites pour l'affichage du HUD"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Every hand already holds the right raise counts."
 msgstr "Toutes les mains ont déjà les bons comptes de relances."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Filter density"
+msgstr "Densité des filtres"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Free Poker DB 3"
@@ -4863,6 +4879,14 @@ msgstr ""
 "HUD"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Comfortable"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Compact"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Configure"
 msgstr "Configurer"
 
@@ -5088,6 +5112,11 @@ msgstr "Partager un HUD ou un pack"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Site Settings"
 msgstr "Paramètres des sites"
+
+#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Standard"
+msgstr "Standard"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Stat Packs"
@@ -6457,10 +6486,6 @@ msgstr "Étendue :"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Speed"
 msgstr "Vitesse"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Standard"
-msgstr "Standard"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Statistic…"

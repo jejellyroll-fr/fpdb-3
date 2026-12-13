@@ -553,6 +553,10 @@ def _check_text_scale(config: Config) -> None:
     assert config.get_text_scale() == 1.25
 
 
+def _check_filter_density(config: Config) -> None:
+    assert config.get_filter_density() == "comfortable"
+
+
 TABLE_LAYOUT = {"order": ["Net", "Date"], "widths": {"Net": 90}}
 
 
@@ -670,6 +674,12 @@ EDITS = (
         {"general": None},
     ),
     Edit("set_text_scale", lambda config: config.set_text_scale(1.25), _check_text_scale, {"general": None}),
+    Edit(
+        "set_filter_density",
+        lambda config: config.set_filter_density("comfortable"),
+        _check_filter_density,
+        {"general": None},
+    ),
 )
 
 # Public methods named like setters that never write the file: set_timezone and

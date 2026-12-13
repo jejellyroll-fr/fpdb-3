@@ -17,6 +17,7 @@ import defusedxml.ElementTree as ET
 from defusedxml.common import DefusedXmlException
 
 from fpdb_3_legacy import color_contrast
+from fpdb_3_legacy.filter_density import metrics_for, normalize_density
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("theme_manager")
@@ -105,6 +106,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             self._qt_material_theme = "dark_purple.xml"
             self._popup_theme = "material_dark"
             self._text_scale = 1.0  # application text size (#946), read from the config
+            self._filter_density = normalize_density(None)  # filter sidebar density (#951)
             self._config: Any | None = None
             self._main_window = None
             # What apply_saved_theme() last put on screen, None before its first run.
@@ -741,12 +743,13 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             {FPDB_THEME_END}
         """
 
-    def build_filter_stylesheet(self) -> str:
+    def build_filter_stylesheet(self, density: str | None = None) -> str:
         """Build theme-aware styling for the legacy filter sidebar.
 
         Unscaled: it is a widget's own stylesheet, which ``text_scale`` scales
         with every other widget's (#946). Scaling it here too would compound.
         """
+        m = metrics_for(self._filter_density if density is None else density)
         c = self.get_legacy_palette()
         dark = self._is_dark(c["window"])
         # Every colour comes from the theme: fixed dark greys here made the
@@ -838,6 +841,20 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {accent_panel};
             }}
 
+            #filterSidebar QPushButton#filterReset {{
+                background-color: transparent;
+                color: {text};
+                border: 1px solid {border_rgba};
+                font-weight: 600;
+                text-transform: none;
+                letter-spacing: 0px;
+                min-height: {m.button_height}px;
+            }}
+            #filterSidebar QPushButton#filterReset:hover {{
+                background-color: {card_hover};
+                color: {hover_text};
+            }}
+
             /* Boutons secondaires / options (à l'intérieur des cadres) */
             #filterSidebar QGroupBox QPushButton {{
                 background-color: {input_bg};
@@ -849,7 +866,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 font-size: 11px;
                 text-transform: none;
                 letter-spacing: 0px;
-                min-height: 20px;
+                min-height: {m.button_height}px;
             }}
             #filterSidebar QGroupBox QPushButton:hover {{
                 background-color: {card_hover};
@@ -864,7 +881,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
             /* Cases à cocher et boutons radio modernisés */
             QCheckBox, QRadioButton {{
                 spacing: 6px;
-                padding: 1px 4px;
+                padding: {m.row_padding};
                 color: {text};
                 font-size: 12px;
                 border-radius: 4px;
@@ -910,7 +927,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {input_bg};
                 border: 1px solid {border_rgba};
                 border-radius: 5px;
-                padding: 2px 6px;
+                padding: {m.control_padding};
                 color: {text};
                 font-size: 12px;
                 font-weight: 600;
@@ -930,7 +947,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 outline: 0px;
             }}
             QComboBox QAbstractItemView::item {{
-                min-height: 24px;
+                min-height: {m.item_height}px;
                 padding: 2px 8px;
             }}
             QComboBox:disabled, QDateEdit:disabled, QSpinBox:disabled, QLineEdit:disabled,
@@ -1109,6 +1126,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                     widget.setObjectName("filterSidebar")
                 if widget.__class__.__name__ == "Filters":
                     widget.setStyleSheet(filter_stylesheet)
+                    footer = getattr(widget, "_footer", None)  # the Apply/Reset footer is a sibling, not a child
+                    if footer is not None:
+                        footer.setStyleSheet(filter_stylesheet)
                     widget.update()
                 if isinstance(widget, QAbstractItemView):
                     widget.setAlternatingRowColors(True)
@@ -1209,6 +1229,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
 
             if hasattr(self._config, "get_text_scale"):
                 self._text_scale = self._config.get_text_scale()
+            if hasattr(self._config, "get_filter_density"):
+                self._filter_density = self._config.get_filter_density()
 
             saved_qt_theme = general.get("qt_material_theme", "dark_purple.xml")
             saved_popup_theme = general.get("popup_theme", "material_dark")
@@ -1445,6 +1467,26 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
     def get_text_scale(self) -> float:
         """The saved application text size (#946)."""
         return self._text_scale
+
+    def get_filter_density(self) -> str:
+        """The filter sidebar density (#951): compact, standard or comfortable."""
+        return self._filter_density
+
+    def set_filter_density(self, density: str, save: bool = True) -> bool:
+        """Show the filter sidebars at ``density`` now and remember it."""
+        if normalize_density(density) != density:
+            log.warning("Unsupported filter density: %s", density)
+            return False
+        self._filter_density = density
+        _restyle_filters()
+        config = self._config
+        if save and config is not None and hasattr(config, "set_filter_density"):
+            try:
+                config.set_filter_density(density)
+            except (OSError, ValueError):
+                log.exception("Could not save the filter density")
+                return False
+        return True
 
     def apply_text_scale(self) -> float:
         """Put the saved text size on the application, before its theme is applied.
@@ -1822,3 +1864,14 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         except (ImportError, OSError, RuntimeError, AttributeError) as e:
             log.exception(f"Error applying theme to application: {e}")
             return False
+
+
+def _restyle_filters() -> None:
+    """Re-apply the filter stylesheet and spacing to every open filter sidebar."""
+    from PySide6.QtWidgets import QApplication
+
+    from fpdb_3_legacy.Filters import Filters
+
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, Filters):
+            widget.apply_density()

@@ -60,7 +60,12 @@ def test_all_handlers_are_defined_on_the_main_window():
     with open(FPDB_PYW, encoding="utf-8") as fh:
         source = fh.read()
     defined = set(re.findall(r"def (\w+)\s*\(", source))
-    sentinels = {menu_layout.THEMES_SUBMENU, menu_layout.LANGUAGE_SUBMENU, menu_layout.TEXT_SIZE_SUBMENU}
+    sentinels = {
+        menu_layout.THEMES_SUBMENU,
+        menu_layout.LANGUAGE_SUBMENU,
+        menu_layout.TEXT_SIZE_SUBMENU,
+        menu_layout.FILTER_DENSITY_SUBMENU,
+    }
     for _menu, item in _all_items():
         if item.handler in sentinels:
             continue
