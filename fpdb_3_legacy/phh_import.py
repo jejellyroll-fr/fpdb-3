@@ -907,6 +907,13 @@ class _Builder:
         # when they are posted.
         self.layered_antes = False
         self.action_position = 0
+        # PHH's PokerKit runouts complete one board before dealing the next: turn 1, river 1,
+        # turn 2, river 2. Betting state advances only while the first board is dealt.
+        self.runout_board_count = 1
+        self.runout_start_street_index: int | None = None
+        self.runout_deals_seen = 0
+        self.board_deal_positions: list[int] = []
+        self.action_position = 0
 
     def fail(self, message: str, kind: str = MALFORMED) -> PHHImportError:
         return PHHImportError(kind, message, source=self.document.where, hand=self.document.label)
@@ -1247,12 +1254,6 @@ class _Builder:
         self.raise_size = self.level
         self.uncalled = {seat.name: Decimal(0) for seat in seats}
         self.boards = 0
-        # PHH's PokerKit runouts complete one board before dealing the next: turn 1, river 1,
-        # turn 2, river 2. Betting state advances only while the first board is dealt.
-        self.runout_board_count = 1
-        self.runout_start_street_index: int | None = None
-        self.runout_deals_seen = 0
-        self.board_deal_positions: list[int] = []
         self.cards: dict[str, list[str]] = {seat.name: [] for seat in seats}
         # Known cards in play, so one card cannot be dealt twice; discards leave it, since a
         # draw game reshuffles them when the stub runs out.
