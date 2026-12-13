@@ -228,10 +228,10 @@ class DerivedStatsBase:
 
         for act in street_actions:
             if act[0] == player:
-                break
+                return True
             if act[1] in ("bets", "raises", "completes"):
                 return False
-        return True
+        return False
 
     def aggr(self, hand: Any, i: int) -> None:
         """Calculate aggression statistics for a given street."""

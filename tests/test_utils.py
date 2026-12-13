@@ -159,6 +159,7 @@ class TestUtilityMethodsFinal:
         assert self.stats.firstsBetOrRaiser(actions["THIRD"]) == "Player1"
         assert self.stats.lastBetOrRaiser(actions, "THIRD") == "Player1"
         assert self.stats.noBetsBefore(actions, "THIRD", "Player2") is False
+        assert self.stats.noBetsBefore(actions, "THIRD", "Player3") is False
 
     def test_lasts_bet_or_raiser_no_raiser(self) -> None:
         """Test lastBetOrRaiser when no one raises."""
