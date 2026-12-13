@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:14+0100\n"
+"POT-Creation-Date: 2026-12-13 14:45+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -314,7 +314,7 @@ msgstr "7 Card Stud Hi / Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Wszystkie"
 
@@ -490,7 +490,7 @@ msgstr "Zysk netto bez splash potów"
 msgid "Non-Showdown Winnings"
 msgstr "Wygrane bez wyłożenia"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "None"
 msgstr "Żadne"
 
@@ -980,7 +980,7 @@ msgstr "Zestaw reguł"
 msgid "Run"
 msgstr "Uruchom"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Search"
 msgstr "Szukaj"
@@ -4342,6 +4342,41 @@ msgid ""
 "allowing neither positional nor dynamic HUDs, and in every room not reviewed "
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear all"
+msgstr "Wyczyść wszystko"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear visible"
+msgstr "Wyczyść wszystko"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Options"
+msgstr "Akcje"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Search options"
+msgstr "Szukaj sal..."
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select all"
+msgstr "Zaznacz wszystko"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select visible"
+msgstr "Wybierz plik dziennika:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "Wybrano klasy: {}"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."

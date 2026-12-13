@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:14+0100\n"
+"POT-Creation-Date: 2026-12-13 14:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -371,11 +371,11 @@ msgstr ""
 msgid "Play Money"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "None"
 msgstr ""
 
@@ -853,7 +853,7 @@ msgstr ""
 msgid "Player"
 msgstr ""
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
 msgid "Search"
 msgstr ""
 
@@ -3707,6 +3707,35 @@ msgstr ""
 msgid ""
 "Your room's terms prevail. Read them, and turn this on only if they allow "
 "it. Help ▸ What fpdb does while you play says what each room's page says."
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Search options"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Options"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Select all"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Clear all"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Select visible"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Clear visible"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, python-brace-format
+msgid "{n} selected"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw

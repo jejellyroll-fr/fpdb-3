@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 20:14+0100\n"
+"POT-Creation-Date: 2026-12-13 14:45+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -313,7 +313,7 @@ msgstr "7 Card Stud Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Alle"
 
@@ -498,7 +498,7 @@ msgstr "Nettowinst zonder splash pots"
 msgid "Non-Showdown Winnings"
 msgstr "Winst zonder showdown"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "None"
 msgstr "Geen"
 
@@ -1007,7 +1007,7 @@ msgstr "Regelset"
 msgid "Run"
 msgstr "Uitvoeren"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Search"
 msgstr "Zoeken"
@@ -4400,6 +4400,41 @@ msgid ""
 "allowing neither positional nor dynamic HUDs, and in every room not reviewed "
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear all"
+msgstr "Alles wissen"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Clear visible"
+msgstr "Alles wissen"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Options"
+msgstr "Acties"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Search options"
+msgstr "Sites zoeken..."
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select all"
+msgstr "Alles selecteren"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Select visible"
+msgstr "Logbestand kiezen:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "{} klassen geselecteerd"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
