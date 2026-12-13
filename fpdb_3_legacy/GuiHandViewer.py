@@ -913,7 +913,6 @@ class GuiHandViewer(QSplitter):
         return card_images
 
     def loadHands(self, checkState) -> None:
-        self.filters.mark_applied()
         with interactive_work("hand-viewer-load"):
             hand_ids = self.get_hand_ids_from_date_range(
                 self.filters.getDates()[0],
@@ -922,6 +921,9 @@ class GuiHandViewer(QSplitter):
             if not getattr(self, "_last_hand_query_ok", True):
                 return
             if self.reload_hands(hand_ids):
+                # Only a load that went through describes what is shown: an aborted one
+                # leaves the previous hands, and the chips that go with them.
+                self.filters.mark_applied()
                 self._has_loaded_hand_query = True
                 self._stale = False
                 self._set_search_status("")
@@ -1063,6 +1065,7 @@ class GuiHandViewer(QSplitter):
             gui_empty_state.show_no_data(self, context="Hand viewer", db=self.db)
             self._has_loaded_hand_query = True
             self._stale = False
+            self._forget_applied_filters(external_selection)
             return True
         previous_heroes = self.sent_heroes
         previous_external_selection = getattr(self, "_external_hand_selection", False)
@@ -1082,7 +1085,13 @@ class GuiHandViewer(QSplitter):
             return False
         self._has_loaded_hand_query = True
         self._stale = False
+        self._forget_applied_filters(external_selection)
         return True
+
+    def _forget_applied_filters(self, external_selection: bool) -> None:
+        """A selection sent from another tab is not the sidebar's population: drop its chips."""
+        if external_selection:
+            self.filters.clear_applied()
 
     def page_count(self) -> int:
         if not self.all_handids:

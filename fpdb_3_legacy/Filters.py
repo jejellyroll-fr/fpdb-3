@@ -943,6 +943,15 @@ class Filters(QWidget):
         self._applied_chips = tuple(self.describe_population())
         self.appliedChanged.emit()
 
+    def clear_applied(self) -> None:
+        """Forget the applied population: what is shown no longer comes from these filters.
+
+        A report showing a selection another tab sent (a session, a calendar day) is not
+        the result of the sidebar, so it must not keep the chips of an earlier load.
+        """
+        self._applied_chips = None
+        self.appliedChanged.emit()
+
     def applied_chips(self) -> tuple[Chip, ...]:
         """Chips of the population the report last loaded; empty before the first load."""
         return self._applied_chips or ()

@@ -137,3 +137,16 @@ def test_the_pending_state_survives_a_rebuild_of_the_filters(qtbot, filters) -> 
     filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.THIS_YEAR))
     QApplication.processEvents()
     assert chips_bar.pending
+
+
+def test_clearing_the_applied_population_empties_the_chips_and_the_pending_flag(qtbot, filters) -> None:
+    """A report showing another tab's selection is not the sidebar's result."""
+    chips_bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(chips_bar)
+    filters.cbGames["holdem"].setChecked(False)
+    filters.Button2.click()
+    assert any(c.criterion == "games" for c in chips_bar.chips)
+    filters.clear_applied()
+    assert filters.applied_chips() == ()
+    assert not chips_bar.chips
+    assert not filters.has_pending_changes()
