@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
+    QWidget,
 )
 
 from fpdb_3_legacy import Card, Database, Filters, gui_empty_state
@@ -169,7 +170,15 @@ class GuiRingPlayerStats(QSplitter):
         self.hands_tab.cell_activated.connect(self._on_range_cell_activated)
         self.stats_tabs.addTab(self.hands_tab, _("Starting Hands"))
 
-        self.addWidget(self.stats_tabs)
+        # The applied filters, as chips above the results (#951).
+        self.active_filters = self.filters.create_active_bar(apply_button=2)
+        results = QWidget()
+        results_layout = QVBoxLayout(results)
+        results_layout.setContentsMargins(0, 0, 0, 0)
+        results_layout.setSpacing(4)
+        results_layout.addWidget(self.active_filters)
+        results_layout.addWidget(self.stats_tabs, 1)
+        self.addWidget(results)
 
         # Configuration des étirements
         self.setStretchFactor(0, 0)
@@ -225,6 +234,7 @@ class GuiRingPlayerStats(QSplitter):
 
     def refreshStats(self, checkState=None) -> None:
         """Déclenché lors d'un rafraîchissement des filtres."""
+        self.filters.mark_applied()
         # Forcer la mise à jour des feuilles de style pour s'adapter à un changement de thème
         self._apply_theme()
 

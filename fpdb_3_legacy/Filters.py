@@ -21,7 +21,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer
+from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCalendarWidget,
@@ -45,7 +45,9 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database
 from fpdb_3_legacy import date_presets as dp
+from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
 from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
+from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -304,6 +306,10 @@ class Filters(QWidget):
     """
 
     _sidebar_fit_pending = False  # a _fit_sidebar_now is queued (#946)
+
+    appliedChanged = Signal()  # noqa: N815 - the apply button ran: the applied population is new (#951)
+    apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
+    _applied_chips: tuple[Chip, ...] | None = None
 
     def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
         super().showEvent(event)
@@ -781,6 +787,131 @@ class Filters(QWidget):
             button_layout.addWidget(self.Button2)
         return button_frame
 
+    # -- applied-population summary: chips above the results (#951) --------
+
+    def _chip_groups(self) -> list[tuple[str, str, dict[str, QCheckBox], bool]]:
+        """``(criterion id, title, boxes, offered-through-its-row)`` for each multi-value filter."""
+        return [
+            ("sites", _("Sites"), self.cbSites, True),
+            ("games", _("Games"), self.cbGames, False),
+            ("stakes", _("Stakes"), self.cbLimits, False),
+            ("currencies", _("Currency"), self.cbCurrencies, False),
+            ("buyin", _("Buy-in"), self.cbTourneyBuyin, False),
+            ("positions", _("Positions"), self.cbPositions, False),
+            ("tourney_type", _("Type"), self.cbTourney, False),
+            ("tourney_category", _("Category"), self.cbTourneyCat, False),
+            ("tourney_limit", _("Limit type"), self.cbTourneyLim, False),
+        ]
+
+    def _offered_boxes(self, boxes: dict[str, QCheckBox], *, through_row: bool) -> list[str]:
+        """The values a filter offers: enabled, and not hidden by the hero cascade."""
+        for mirror in self.mirrors:
+            if mirror.boxes is boxes:
+                return mirror.offered()
+        offered = []
+        for key, box in boxes.items():
+            row = box.parentWidget() if through_row else None
+            if box.isEnabled() and not box.isHidden() and not (row is not None and row.isHidden()):
+                offered.append(key)
+        return offered
+
+    def describe_population(self) -> list[Chip]:
+        """Chips for what the filters select now; nothing for a criterion left at its default."""
+        chips: list[Chip] = []
+        if self.heroList is not None and self.heroList.count() > 0 and self.heroList.currentText():
+            chips.append(Chip("hero", self.heroList.currentText(), removable=False))
+        for criterion, title, boxes, through_row in self._chip_groups():
+            keys = self._offered_boxes(boxes, through_row=through_row)
+            chip = selection_chip(
+                criterion,
+                title,
+                [(key, boxes[key].text()) for key in keys],
+                {key for key in keys if boxes[key].isChecked()},
+            )
+            if chip is not None:
+                chips.append(chip)
+        if self.tourneyFormat is not None and self.tourneyFormat.currentIndex() > 0:
+            chips.append(Chip("tourney_format", f"{_('Format')}: {self.tourneyFormat.currentText()}"))
+        seats = getattr(self, "sbSeats", {})
+        if "from" in seats and "to" in seats:
+            chip = range_chip(
+                "seats",
+                _("Players"),
+                seats["from"].value(),
+                seats["to"].value(),
+                (seats["from"].minimum(), seats["to"].maximum()),
+            )
+            if chip is not None:
+                chips.append(chip)
+        selector = getattr(self, "date_preset", None)
+        if selector is not None:
+            preset = selector.currentData()
+            start, end = self._date_range()
+            custom = f"{start.isoformat()} → {end.isoformat()}" if preset == dp.CUSTOM else None
+            chip = period_chip(selector.currentText(), is_default=preset == dp.ALL_HISTORY, custom_range=custom)
+            if chip is not None:
+                chips.append(chip)
+        return chips
+
+    def mark_applied(self) -> None:
+        """Record the filters as the population the report is loading now.
+
+        The apply button does this itself; a report loaded some other way (an
+        automatic first load, a drill-down) calls it so the chips follow.
+        """
+        self._applied_chips = tuple(self.describe_population())
+        self.appliedChanged.emit()
+
+    def applied_chips(self) -> tuple[Chip, ...]:
+        """Chips of the population the report last loaded; empty before the first load."""
+        return self._applied_chips or ()
+
+    def has_pending_changes(self) -> bool:
+        """True when the filters differ from what the report last loaded."""
+        return self._applied_chips is not None and tuple(self.describe_population()) != self._applied_chips
+
+    def clear_criterion(self, criterion: str) -> None:
+        """Put one criterion back to its default, then load the report the way its button does.
+
+        Reached from a chip: the same apply path as the button, so the chips, the
+        pending state and the results never disagree.
+        """
+        for chip_id, _title, boxes, through_row in self._chip_groups():
+            if chip_id == criterion:
+                for key in self._offered_boxes(boxes, through_row=through_row):
+                    boxes[key].setChecked(True)
+        if criterion == "tourney_format" and self.tourneyFormat is not None:
+            self.tourneyFormat.setCurrentIndex(0)
+        seats = getattr(self, "sbSeats", {})
+        if criterion == "seats" and "from" in seats and "to" in seats:
+            seats["from"].setValue(seats["from"].minimum())
+            seats["to"].setValue(seats["to"].maximum())
+        selector = getattr(self, "date_preset", None)
+        if criterion == "period" and selector is not None:
+            selector.setCurrentIndex(selector.findData(dp.ALL_HISTORY))
+        button = {1: getattr(self, "Button1", None), 2: getattr(self, "Button2", None)}.get(self.apply_button or 0)
+        if button is not None and button.isEnabled():
+            button.click()
+
+    def create_active_bar(self, apply_button: int) -> ActiveFilterBar:
+        """The chips bar for a report whose ``apply_button`` (1 or 2) loads it."""
+        self.apply_button = apply_button
+        bar = ActiveFilterBar()
+        refresh = QTimer(bar)
+        refresh.setSingleShot(True)
+        refresh.setInterval(0)  # a cascade touches many boxes: look once, after it
+        refresh.timeout.connect(lambda: bar.set_pending(self.has_pending_changes()))
+        for mirror in self.mirrors:
+            mirror.select.selectionChanged.connect(refresh.start)
+        selector = getattr(self, "date_preset", None)
+        if selector is not None:
+            selector.currentIndexChanged.connect(lambda *_: refresh.start())
+        if self.heroList is not None:
+            self.heroList.currentIndexChanged.connect(lambda *_: refresh.start())
+        self.appliedChanged.connect(lambda: (bar.set_chips(self.applied_chips()), bar.set_pending(False)))
+        bar.chipRemoveRequested.connect(self.clear_criterion)
+        return bar
+
     def getNumHands(self) -> int:
         """Get the number of hands filter value."""
         return self.phands.value() if self.phands else 0
@@ -1062,7 +1193,7 @@ class Filters(QWidget):
         """Register button 1 name."""
         self.Button1.setText(title)
 
-    def _releasing_read_locks(self, callback: Any) -> Any:
+    def _releasing_read_locks(self, callback: Any, button: int | None = None) -> Any:
         """Wrap a filter button's callback so it cannot leave a read open.
 
         Every tab reaches its data through one of these two buttons, so this is
@@ -1089,16 +1220,22 @@ class Filters(QWidget):
         wanted = _accepted_positional_count(callback)
 
         def run(checked: bool = False) -> Any:
+            applies = button is not None and button == self.apply_button
+            if applies:
+                # The population the report is about to read, kept for the chips (#951).
+                self._applied_chips = tuple(self.describe_population())
             try:
                 return callback(*(checked,)[:wanted])
             finally:
                 self.end_read_transaction()
+                if applies:
+                    self.appliedChanged.emit()
 
         return run
 
     def registerButton1Callback(self, callback: Any) -> None:
         """Register button 1 callback."""
-        self.Button1.clicked.connect(self._releasing_read_locks(callback))
+        self.Button1.clicked.connect(self._releasing_read_locks(callback, 1))
         self.Button1.setEnabled(True)
         self.callback["button1"] = callback
 
@@ -1108,7 +1245,7 @@ class Filters(QWidget):
 
     def registerButton2Callback(self, callback: Any) -> None:
         """Register button 2 callback."""
-        self.Button2.clicked.connect(self._releasing_read_locks(callback))
+        self.Button2.clicked.connect(self._releasing_read_locks(callback, 2))
         self.Button2.setEnabled(True)
         self.callback["button2"] = callback
 

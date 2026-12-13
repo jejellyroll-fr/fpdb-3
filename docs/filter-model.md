@@ -33,3 +33,13 @@ Date and hero criteria are not bridged yet.
 
 Widget wiring, the options provider, preset persistence, and metadata extraction for start mechanism and
 table structure (the enums exist, no data source fills them).
+
+## Applied-filter chips
+
+`Filters.create_active_bar(apply_button)` returns an `ActiveFilterBar` for a report. The chips describe the
+population **applied** by the report's apply button (`Filters.mark_applied()` for loads that bypass it), never
+unapplied edits; a "Changes not applied" note shows when the sidebar differs. Removing a chip resets that criterion
+to its default and runs the same apply button, so chips, pending state and results stay in step. The hero chip is
+shown but not removable. A criterion at its default (everything offered) has no chip; nothing selected shows as
+"none", never as All; a long selection shows a count with the full list in the tooltip. Values hidden by the hero
+cascade are not "offered" and do not count as a narrowed selection. Pilots: Cash Player Stats and Tournament Player Stats.

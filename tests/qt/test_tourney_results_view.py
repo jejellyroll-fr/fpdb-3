@@ -21,6 +21,12 @@ class _Filters(QWidget):
     def registerButton2Callback(self, *_args) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Filters API
         pass
 
+    def create_active_bar(self, *_args, **_kwargs) -> QWidget:
+        return QWidget()
+
+    def mark_applied(self) -> None:
+        pass
+
 
 def _result(tourney_id: int, tourney_type_id: int, prize: float | None, day: int) -> TourneyResult:
     return TourneyResult(

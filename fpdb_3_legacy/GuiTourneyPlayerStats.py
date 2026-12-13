@@ -599,6 +599,9 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         header.addWidget(self.subtitle_label, 1)
         layout.addLayout(header)
 
+        self.active_filters = self.filters.create_active_bar(apply_button=2)
+        layout.addWidget(self.active_filters)
+
         self.breadcrumb_bar = QFrame()
         self.breadcrumb_bar.setObjectName("breadcrumbBar")
         crumb_layout = QHBoxLayout(self.breadcrumb_bar)
@@ -738,6 +741,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
     # ------------------------------------------------------------------ #
     def refreshStats(self) -> None:
         """Reload the tournaments for the current filters and redraw the page."""
+        self.filters.mark_applied()
         start = time()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
