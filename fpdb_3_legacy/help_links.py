@@ -64,6 +64,7 @@ class HelpTopic:
 #: with nothing behind it. The id is what the button calls; the filename is the
 #: *user* guide, never a developer reference beside it.
 TOPICS: Final[tuple[HelpTopic, ...]] = (
+    HelpTopic("filters", "Filters", "filters.md"),
     HelpTopic("research", "Research Browser", "research-quick-start.md"),
     HelpTopic("research-omaha", "Research Browser for Omaha", "research-omaha.md"),
     HelpTopic("hud-dynamic", "Dynamic HUD panels", "hud-dynamic-guide.md"),

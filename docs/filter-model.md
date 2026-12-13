@@ -1,7 +1,8 @@
 # Filter domain model (#951)
 
-`fpdb_3_legacy/filter_model/` is the Qt-free model behind the shared filter sidebar. Nothing in it
-imports a widget or opens a database; the legacy `Filters` widget is not migrated to it yet.
+`fpdb_3_legacy/filter_model/` is the Qt-free model behind the shared filter sidebar (user guide: [filters.md](filters.md)).
+Nothing in it imports a widget or opens a database. The legacy `Filters` widget does not run on it yet: it keeps its
+check boxes as the source of truth and bridges to the model (`capture_state`, `apply_state`, `describe_population`).
 
 | Module | Role |
 | --- | --- |
@@ -27,12 +28,13 @@ imports a widget or opens a database; the legacy `Filters` widget is not migrate
 
 The legacy getters return the checked values, so ALL and a full explicit subset look the same there.
 `from_legacy()` needs the offered options: everything checked is ALL, nothing checked is NONE.
-Date and hero criteria are not bridged yet.
+Hero is not bridged; the period is bridged by `Filters.capture_state` / `apply_state` rather than `from_legacy`.
 
 ## Not covered yet
 
-Widget wiring, the options provider, preset persistence, and metadata extraction for start mechanism and
-table structure (the enums exist, no data source fills them).
+The options provider (readable stake labels, unknown versus zero buy-in), metadata extraction for start mechanism and
+table structure (the enums exist, no data source fills them), a collapsible and resizable sidebar, visual regression
+captures, and migrating the widget itself onto `FilterController`.
 
 ## Applied-filter chips
 

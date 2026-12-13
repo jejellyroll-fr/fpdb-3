@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:09+0100\n"
+"POT-Creation-Date: 2026-12-13 21:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3862,6 +3862,10 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Duplicate"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Help on filters"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py

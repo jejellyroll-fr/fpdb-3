@@ -164,3 +164,13 @@ def test_the_sidebar_shows_the_bar_only_when_asked(qtbot, fresh_db) -> None:
     plain = Filters(fresh_db, {"Heroes": True})
     qtbot.addWidget(plain)
     assert not hasattr(plain, "preset_bar")
+
+
+def test_the_menu_opens_the_filters_guide(bar, monkeypatch) -> None:
+    from fpdb_3_legacy import help_links
+
+    opened: list[str] = []
+    monkeypatch.setattr(help_links, "open_help", lambda topic, **_kw: opened.append(topic) or True)
+    bar.actions_by_name["help"].trigger()
+    assert opened == ["filters"]
+    assert help_links.help_topic("filters").exists()

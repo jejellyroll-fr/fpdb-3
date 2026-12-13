@@ -58,6 +58,7 @@ class PresetBar(QWidget):
             ("rename", _("Rename…"), self.rename_selected),
             ("duplicate", _("Duplicate"), self.duplicate_selected),
             ("delete", _("Delete"), self.delete_selected),
+            ("help", _("Help on filters"), self.open_help),
         ):
             action = menu.addAction(label)
             action.triggered.connect(lambda _checked=False, f=slot: f())
@@ -122,6 +123,11 @@ class PresetBar(QWidget):
         QMessageBox.warning(self, _("Presets"), message)
 
     # -- actions -------------------------------------------------------
+    def open_help(self) -> None:
+        from fpdb_3_legacy import help_links
+
+        help_links.open_help("filters")
+
     def _chosen(self, _index: int) -> None:
         self._sync_actions()
         preset = self.selected()
