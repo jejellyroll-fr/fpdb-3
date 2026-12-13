@@ -83,6 +83,15 @@ def restore_archive(
         nonlocal imported, unchanged
         tag_rows = _restore_tag_definitions(repository, tag_defs, conflicts)
         for record in records:
+            if record["duplicate_identity"]:
+                conflicts.append(
+                    {
+                        "kind": "bookmark",
+                        "hand": record["hand_json"],
+                        "reason": "archive has multiple annotations with this room identity; kept in archive",
+                    }
+                )
+                continue
             outcome, details = _restore_record(repository, record, tag_rows)
             if outcome == "imported":
                 imported += 1
@@ -289,7 +298,8 @@ def _validate_bookmarks(
     tag_metadata: dict[str, tuple[str | None, str | None]],
 ) -> list[dict[str, Any]]:
     records = []
-    seen: set[tuple[str, str, str]] = set()
+    keys: list[tuple[str, str, str]] = []
+    key_counts: dict[tuple[str, str, str], int] = {}
     for raw in raw_bookmarks:
         if not isinstance(raw, dict):
             raise BookmarkError("Each archived bookmark must be an object")
@@ -317,10 +327,11 @@ def _validate_bookmarks(
             code or "",
             hand_no,
         )
-        if key in seen:
-            raise BookmarkError(f"Duplicate archived hand identity: {key!r}")
-        seen.add(key)
+        keys.append(key)
+        key_counts[key] = key_counts.get(key, 0) + 1
         records.append(_validate_bookmark(raw, identity, name, code, hand_no, tag_metadata))
+    for record, key in zip(records, keys):
+        record["duplicate_identity"] = key_counts[key] > 1
     return records
 
 

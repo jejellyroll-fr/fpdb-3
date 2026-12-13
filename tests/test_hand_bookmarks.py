@@ -251,6 +251,29 @@ def test_archive_restore_reports_missing_hands_without_guessing(db: Database) ->
     assert _count(db, "HandBookmarks") == 0
 
 
+def test_archive_keeps_duplicate_live_and_orphan_room_identities(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    live = repo.mark(hand_id)
+    repo.set_note(hand_id, "current annotation")
+    cursor = db.get_cursor()
+    cursor.execute(
+        "INSERT INTO HandBookmarks (handId, siteId, siteHandNo, note, reviewStatus, source) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (999999, live.site_id, int(live.site_hand_no), "orphan annotation", hb.REVIEW_UNREVIEWED, hb.SOURCE_MANUAL),
+    )
+    db.commit()
+
+    archive = repo.export_archive()
+    assert len(archive["bookmarks"]) == 2
+    result = repo.restore_archive(archive)
+    assert result.imported == 0 and result.unchanged == 0 and result.unresolved == ()
+    assert len(result.conflicts) == 2
+    assert all("multiple annotations" in conflict["reason"] for conflict in result.conflicts)
+    assert repo.get(hand_id).note == "current annotation"  # type: ignore[union-attr]
+    assert [bookmark.note for bookmark in repo.find_orphans()] == ["orphan annotation"]
+
+
 def test_a_failed_archive_restore_rolls_back_tags_and_bookmarks(db: Database, monkeypatch) -> None:
     repo = HandBookmarkRepository(db)
     hand_id = _hand_ids(db)[0]
