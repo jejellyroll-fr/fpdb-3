@@ -85,8 +85,16 @@ MINIMUM_FLOPS = {"suit_structure": 3, "rank_bucket": 4, "pairing": 2, "connectiv
 
 @pytest.fixture(scope="module")
 def workspace(tmp_path_factory) -> make_demo_workspace.WorkspaceReport:
+    """The Hold'em cash workspace alone: the claims below are about that corpus.
+
+    The tournaments, lottery sit-and-gos and Omaha hands the full build adds
+    sit in the same database, so counts like "the hero holds known cards in all
+    ``HANDS`` hands" would be answering for them too. ``test_demo_extras`` and
+    :func:`test_the_full_build_adds_the_extras_without_emptying_a_view` cover the
+    full build.
+    """
     root = tmp_path_factory.mktemp("demo-workspace")
-    return make_demo_workspace.build_workspace(root, hands=HANDS)
+    return make_demo_workspace.build_workspace(root, hands=HANDS, extras=False)
 
 
 @pytest.fixture(scope="module")
@@ -430,3 +438,27 @@ def test_a_generate_only_build_skips_the_database_and_the_measurements(tmp_path)
     # The configuration work still happens: the HUD stage is independent of the
     # database, and a contributor regenerating screenshots needs both.
     assert report.profiles_are_selected
+
+
+def test_the_full_build_adds_the_extras_without_emptying_a_view(tmp_path) -> None:
+    """The default build deals the extras too, and the Research views stay about Hold'em cash."""
+    report = make_demo_workspace.build_workspace(tmp_path / "full", hands=HANDS)
+
+    assert report.extras is not None
+    assert report.extras.stars_files and report.extras.winamax_files and report.extras.omaha_files
+    # Every Research view is still answered, which is what fails when an Omaha
+    # hand leaks into the 13x13 range grid.
+    assert report.view_counts
+    assert all(counts["opportunities"] > 0 for counts in report.view_counts.values())
+
+    connection = sqlite3.connect(report.root / "demo.db3")
+    try:
+        kinds = {
+            row[0]
+            for row in connection.execute(
+                "SELECT g.category || '/' || g.type FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId",
+            )
+        }
+    finally:
+        connection.close()
+    assert {"holdem/ring", "holdem/tour", "omahahi/ring", "omahahilo/ring"} <= kinds
