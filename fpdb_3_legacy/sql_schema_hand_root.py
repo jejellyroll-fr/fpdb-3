@@ -24,6 +24,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     boardcard3 smallint,
                                     boardcard4 smallint,
                                     boardcard5 smallint,
+                                    sharedcard7 smallint DEFAULT 0,
                                     texture smallint,
                                     runItTwice BOOLEAN,
                                     playersVpi SMALLINT NOT NULL,         /* num of players vpi */
@@ -68,6 +69,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     boardcard3 smallint,
                                     boardcard4 smallint,
                                     boardcard5 smallint,
+                                    sharedcard7 smallint DEFAULT 0,
                                     texture smallint,
                                     runItTwice BOOLEAN,
                                     playersVpi SMALLINT NOT NULL,         /* num of players vpi */
@@ -111,6 +113,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     boardcard3 INT,
                                     boardcard4 INT,
                                     boardcard5 INT,
+                                    sharedcard7 INT DEFAULT 0,
                                     texture INT,
                                     runItTwice BOOLEAN,
                                     playersVpi INT NOT NULL,         /* num of players vpi */

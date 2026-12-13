@@ -62,6 +62,8 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
         # Redefined by _assembleBoardFeatures (#295) as the flop texture mask;
         # 0 means no flop, since every flop sets at least a suit structure flag.
         self.hands["texture"] = 0
+        shared_card = getattr(hand, "sharedCard7", None)
+        self.hands["sharedcard7"] = Card.encodeCard(shared_card) if shared_card else 0
         self.hands["tourneyId"] = hand.tourneyId
         log.debug("Set tourneyId: %s", hand.tourneyId)
 

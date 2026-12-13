@@ -1398,10 +1398,82 @@ def test_a_wall_time_the_clocks_skip_is_malformed() -> None:
     assert build_hand(document(after)).startTime == datetime.datetime(2026, 3, 8, 7, 30)
 
 
-def test_a_shared_stud_card_is_unsupported() -> None:
+def test_a_shared_stud_card_cannot_be_dealt_before_seventh_street() -> None:
     error = refusal(stud_fourth("F7S", "9d", 5).replace('"d dh p2 9d",', '"d db 9d",'))
-    assert error.kind == UNSUPPORTED
-    assert "a shared stud card" in str(error)
+    assert error.kind == MALFORMED
+    assert "only dealt on seventh street" in str(error)
+
+
+def test_a_shared_seventh_card_is_a_table_card_and_part_of_each_recipients_hand() -> None:
+    hand = build_hand(document(stud_fourth("F7S", "9d", 5)))
+    hand.addPlayerCards("p1", "FIFTH", open=["4c"])
+    hand.addPlayerCards("p1", "SIXTH", open=["5c"])
+
+    hand.setSharedStudCard("As", ["p1"])
+
+    assert hand.board["SEVENTH"] == ["As"]
+    assert "SEVENTH" not in hand.communityStreets
+    assert hand.holecards["SEVENTH"]["p1"] == ([], [])
+    assert hand.join_holecards("p1", asList=True)[-1] == "As"
+    assert len(hand.join_holecards("p1", asList=True)) == 7
+
+
+def test_phh_stud_players_share_the_seventh_card() -> None:
+    text = (FIXTURES / "stud_hi.phh").read_text(encoding="utf-8")
+    text = text.replace('"p3 f",\n]', '"p3 cc",\n  "d db 8s",\n  "p3 f",\n]')
+
+    hand = build_hand(document(text))
+
+    assert hand.board["SEVENTH"] == ["8s"]
+    assert hand.sharedCard7Players == {"p2", "p3"}
+    for player in hand.sharedCard7Players:
+        assert hand.join_holecards(player, asList=True)[-1] == "8s"
+        assert "8s" not in (*hand.holecards["SEVENTH"][player][0], *hand.holecards["SEVENTH"][player][1])
+
+
+def eight_player_stud_shared_text() -> str:
+    streets = (
+        ["2c", "3c", "4c", "5c", "6c", "7c", "8c", "9c"],
+        ["Td", "Jd", "Qd", "Kd", "Ad", "Ts", "Js", "Qs"],
+        ["2h", "3h", "4h", "5h", "6h", "7h", "8h", "9h"],
+        ["2s", "3s", "4s", "5s", "6s", "7s", "8s", "9s"],
+    )
+    actions = [f"d dh p{seat} ????{streets[0][seat - 1]}" for seat in range(1, 9)]
+    actions.extend(["p1 pb", *(f"p{seat} cc" for seat in range(2, 9))])
+    for street in streets[1:]:
+        actions.extend(f"d dh p{seat} {street[seat - 1]}" for seat in range(1, 9))
+    actions.append("d db As")
+    return (
+        'variant = "F7S"\n'
+        "antes = [0, 0, 0, 0, 0, 0, 0, 0]\n"
+        "bring_in = 1\nsmall_bet = 5\nbig_bet = 10\n"
+        "starting_stacks = [1, 1, 1, 1, 1, 1, 1, 1]\n"
+        f"actions = {json.dumps(actions)}\n"
+        "winnings = [0, 0, 0, 0, 0, 0, 0, 0]\n"
+    )
+
+def test_eight_player_stud_deals_one_shared_seventh_card() -> None:
+    hand = build_hand(document(eight_player_stud_shared_text()))
+
+    assert len(hand.players) == 8
+    assert hand.board["SEVENTH"] == ["As"]
+    assert hand.sharedCard7Players == {f"p{seat}" for seat in range(1, 9)}
+    assert all(hand.join_holecards(player, asList=True)[-1] == "As" for player in hand.sharedCard7Players)
+
+
+def test_eight_player_shared_card_is_persisted(importer, fresh_db, tmp_path: Path) -> None:
+    hand_path = tmp_path / "eight-stud.phh"
+    hand_path.write_text(eight_player_stud_shared_text(), encoding="utf-8")
+    assert importer.addImportFile(str(hand_path))
+    assert importer.runImport()[:5] == (1, 0, 0, 0, 0)
+
+    connection = sqlite3.connect(fresh_db.database)
+    hand_card = connection.execute("SELECT sharedcard7 FROM Hands").fetchone()[0]
+    player_cards = [row[0] for row in connection.execute("SELECT card7 FROM HandsPlayers ORDER BY seatNo")]
+    connection.close()
+
+    assert hand_card == Card.encodeCard("As")
+    assert player_cards == [Card.encodeCard("As")] * 8
 
 
 STUD_SHORT_COMPLETION = """

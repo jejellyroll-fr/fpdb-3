@@ -469,6 +469,7 @@ class ReplayFrame:
     board_mode: str = "single"
     # Game category (e.g. "cour_hi"); used to expose the Courchevel flopet pre-flop.
     category: str = ""
+    base: str = ""
 
 
 @dataclass
@@ -2020,6 +2021,7 @@ class GuiReplayer(QWidget):
             if len(board_runs) > 1
             else "single",
             category=category,
+            base=base,
         )
 
     def _compute_run_winners(self, players, board_runs, base, category) -> list:
@@ -2390,6 +2392,8 @@ class GuiReplayer(QWidget):
         for street in ("FLOP", "TURN", "RIVER"):
             if street in frame.render_board and frame.board.get(street):
                 single.extend(frame.board[street])
+        if frame.base == "stud" and "SEVENTH" in frame.render_board and frame.board.get("SEVENTH"):
+            single.extend(frame.board["SEVENTH"])
         if single:
             runs.append(single)
         for r in (1, 2, 3):
@@ -4002,6 +4006,14 @@ class Player:
         self.discardCount = 0
         self.discardCards: list[str] = []
         self.holecards = hand.join_holecards(name, asList=True)
+        if (
+            hand.gametype["base"] == "stud"
+            and name in getattr(hand, "sharedCard7Players", set())
+            and hand.sharedCard7
+            and self.holecards
+            and self.holecards[-1] == hand.sharedCard7
+        ):
+            self.holecards = self.holecards[:-1]
         self.streetcards = {}
         if hand.gametype["base"] == "draw":
             for street in hand.actionStreets[1:]:

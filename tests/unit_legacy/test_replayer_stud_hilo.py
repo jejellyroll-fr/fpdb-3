@@ -5,9 +5,17 @@ from types import MethodType, SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from PySide6.QtCore import QRectF
 
 from fpdb_3_legacy import Card
-from fpdb_3_legacy.GuiReplayer import GuiReplayer, ReplayPlayer, build_replay_layout, stud_hilo_winners
+from fpdb_3_legacy.GuiReplayer import (
+    GuiReplayer,
+    Player,
+    ReplayFrame,
+    ReplayPlayer,
+    build_replay_layout,
+    stud_hilo_winners,
+)
 
 
 @pytest.fixture
@@ -86,6 +94,44 @@ def test_no_winning_highlights_before_showdown(stud_replayer):
     for player in stud_replayer._frame_from_state(state).players:
         assert not player.winning_cards
         assert not player.hi_winner and not player.lo_winner
+
+
+def test_shared_seventh_card_stays_on_the_table_in_the_replayer():
+    private = ["As", "Ah", "Kd", "Qd", "Js", "2c"]
+    hand = SimpleNamespace(
+        gametype={"base": "stud", "category": "studhi"},
+        actionStreets=["BLINDSANTES", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"],
+        maxseats=8,
+        sharedCard7="8s",
+        sharedCard7Players={"Hero"},
+        join_holecards=lambda _name, asList=False: [*private, "8s"],
+    )
+
+    player = Player(hand, "Hero", 100, 0)
+
+    assert player.holecards == private[:3]
+    assert player.streetcards["SIXTH"] == private
+    assert player.streetcards["SEVENTH"] == private
+
+
+def test_replayer_renders_a_shared_seventh_card_for_razz():
+    frame = ReplayFrame(
+        street="SEVENTH",
+        board={"SEVENTH": ["As"]},
+        render_board={"SEVENTH"},
+        pot=Decimal(0),
+        players=[],
+        category="razz",
+        base="stud",
+    )
+    draw_cards = Mock()
+    replayer = SimpleNamespace(_draw_cards=draw_cards, cardheight=100, cardwidth=70, chips=None)
+    replayer._draw_board = MethodType(GuiReplayer._draw_board, replayer)
+    layout = SimpleNamespace(board_rect=QRectF(0, 0, 500, 140), card_height=100)
+
+    replayer._draw_board(Mock(), frame, layout)
+
+    assert draw_cards.call_args.args[1] == ["As"]
 
 
 def test_stud_hilo_winners_are_evaluated_for_each_eligible_pot():

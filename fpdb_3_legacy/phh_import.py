@@ -1601,9 +1601,19 @@ class _Builder:
 
     def _deal_board(self, cards: list[str]) -> None:
         if self.base == "stud":
-            # Seventh street dealt as one shared card, when the deck runs short (eight players):
-            # fpdb's stud hand has no community card to hold it.
-            raise self.fail("a shared stud card (the deck ran short) is not supported", UNSUPPORTED)
+            if self.street != "SIXTH":
+                raise self.fail("a shared stud card is only dealt on seventh street")
+            if len(cards) != 1:
+                raise self.fail(f"seventh street deals one shared card, not {len(cards)}")
+            self._next_street()
+            if self.street != "SEVENTH":
+                raise self.fail("a shared stud card is only dealt on seventh street")
+            recipients = [seat.name for seat in self.seats if not seat.folded]
+            self.hand.setSharedStudCard(cards[0], recipients)
+            for name in recipients:
+                self.cards[name].append(cards[0])
+            self.dealt_this_street.update(recipients)
+            return
         if self.base != "hold":
             raise self.fail("only hold'em games deal a board")
         self.boards += 1
@@ -1823,6 +1833,8 @@ class _Builder:
                 dealt_to = 3 + index
                 if len(merged) < dealt_to:
                     break
+                if street == "SEVENTH" and seat.name in self.hand.sharedCard7Players:
+                    continue
                 cards = merged[:3] if index == 0 else [merged[dealt_to - 1]]
                 self._place_stud(seat.name, street, merged[: dealt_to - len(cards)], cards)
             return

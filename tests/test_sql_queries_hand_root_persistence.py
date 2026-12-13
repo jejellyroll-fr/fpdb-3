@@ -16,10 +16,10 @@ def test_hand_root_persistence_query_is_installed_with_sqlite_placeholders() -> 
 def test_hand_root_persistence_keeps_column_and_placeholder_alignment() -> None:
     store = hand_root_persistence_queries()["store_hand"]
 
-    assert store.count("%s") == 39
+    assert store.count("%s") == 40
     for ordered_columns in (
         ("id", "tablename", "sitehandno", "tourneyId", "gametypeid", "sessionId", "fileId"),
-        ("boardcard1", "boardcard2", "boardcard3", "boardcard4", "boardcard5", "runItTwice"),
+        ("boardcard1", "boardcard2", "boardcard3", "boardcard4", "boardcard5", "sharedcard7", "runItTwice"),
         (
             "street0Pot",
             "street1Pot",

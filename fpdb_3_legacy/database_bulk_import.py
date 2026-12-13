@@ -448,6 +448,7 @@ class DatabaseBulkImportMixin:
                 hdata["boardcard3"],
                 hdata["boardcard4"],
                 hdata["boardcard5"],
+                hdata.get("sharedcard7", 0),
                 hdata["runItTwice"],
                 hdata["playersAtStreet1"],
                 hdata["playersAtStreet2"],
