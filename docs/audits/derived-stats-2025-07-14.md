@@ -5,8 +5,10 @@ refactor is [53dc251](https://github.com/jejellyroll-fr/fpdb-3/commit/53dc2512d7
 compared here with its parent
 [9581048](https://github.com/jejellyroll-fr/fpdb-3/commit/9581048810a422089dc6fb4e19046b5fee81a59d).
 
-This is a first, partial pass: the raise counters and the preflop 3-bet. It is
-not the method-by-method inventory the issue asks for.
+The audit includes a method-by-method source inventory, current implementation
+mapping, high-risk semantic checks, regression links, and a mutation pilot.
+Findings fixed by later PRs are marked separately from the remaining execution
+limitations at the end of the report.
 
 ## Dispositions
 
@@ -19,18 +21,75 @@ Obtained by reading both versions of each function.
 | `aggr`, `bets`, `raises`, `calls` | non-semantic | f-strings, renamed local, docstrings. |
 | `folds` | non-semantic | `flag is True` became `flag`; the flag is a boolean. |
 | `calcSteals` | non-semantic at 53dc251 | Types, an `if stealer` guard that always holds, `elif` after `break`. Rewritten since on purpose (raise first in, #796). |
-| `vpip` | **outstanding regression** | The rule that a big blind who is never asked to act, and a player sitting out, have no VPIP and no aggression opportunity was dropped. See below. |
+| `vpip` | fixed regression | The walk and sitting-out opportunity rule was dropped; fixed in [#1018](https://github.com/jejellyroll-fr/fpdb-3/pull/1018), as detailed below. |
 
-Not examined here: `__init__`, `assembleHands`, `assembleHandsPlayers`,
-`assembleHandsActions`, `assembleHandsStove`, `getAllInEV`, `getBoardsList`,
-`getBoardsDict`, `awardPots`, `assembleHandsPots`, `setPositions`,
-`playersAtStreetX`, `calcCBets`, `calcCheckCallRaise`,
-`countPlayers`, `pfba`, `pfbao`, `calcEffectiveStack` (see
-[#967](https://github.com/jejellyroll-fr/fpdb-3/issues/967)),
-`firstsBetOrRaiser`, `lastBetOrRaiser`, `noBetsBefore`, and the removed
-`betStreet` and `foldTofirstsBetOrRaiser`. This list comes from comparing the
-syntax trees without docstrings and annotations, so some of these may differ
-only in form.
+## Full method inventory and current mapping
+
+The audit script below reports 44 changed, added, or removed definitions. The
+table assigns a disposition to each. “No regression found” means the source
+comparison and the named current tests agreed with the independent behavior
+described here; it does not claim that every game variant has a database
+round-trip test.
+
+| Historical definition | Current implementation | Disposition and evidence |
+| --- | --- | --- |
+| `__init__`, `getStats`, `_buildStatsInitializer` | `DerivedStats.py` | Intentional initialization/schema work. Defaults are pinned by `test_derived_stats_initializer.py`; walk/sit-out opportunity semantics were restored in #1018. |
+| `_raise_invalid_run_it_times_error` (added) | `derived_stats_allin.py` | Intentional input validation for invalid run counts; covered with board/run-it-twice cases. |
+| `aggr`, `bets`, `calls`, `raises` | `derived_stats_base.py` | No behavioral delta found: local-name/string formatting and doc changes; action counters are asserted by golden/action-event tests. |
+| `folds` | `derived_stats_base.py` | `is True` became truthiness; initialized and persisted flags are booleans. Golden and action-event tests cover its consumer. |
+| `countPlayers` | `derived_stats_base.py` | Intentional implementation of a historical `pass`; returns the number of hand players. Import and round-trip tests consume the count. |
+| `pfba`, `pfbao` | `derived_stats_base.py` | Filter and ordering logic retained; `limit_actions` renamed `limit`, and `unique` became keyword-only. The graph shows only two internal callers of `pfbao` (`playersAtStreetX`, `setPositions`) and both use the current signature; utility tests cover ordered and non-unique results. |
+| `firstsBetOrRaiser`, `lastBetOrRaiser`, `noBetsBefore` | `derived_stats_base.py` | The refactor dropped `completes` from aggression, and `noBetsBefore` returned true when the player never appeared. Both differences are corrected in PR #1029; Stud `completes` and absent-player cases are pinned by `test_completes_count_as_aggression`. |
+| `betStreet` (removed) | Inline first-action check in `derived_stats_postflop.calcCBets` | Replaced by a first non-discard action check; covered by c-bet done tests. |
+| `foldTofirstsBetOrRaiser` (removed) | Inline responses after the c-bet in `calcCBets` | Replaced by per-player response scanning; golden check-raise case and fold-to-c-bet tests cover the distinction. |
+| `calcCBets` | `derived_stats_postflop.py` | Confirmed regression, fixed by PR #1029: the refactor reused the preflop raiser for every street and credited bets after prior aggression. Current calculation carries the prior street's last aggressor and requires an unbet opportunity. Tests cover a checked-through flop/delayed turn c-bet, a changed flop aggressor, barrels, real hands, and golden expectations. |
+| `calcCheckCallRaise` | `derived_stats_postflop.py` | Per-player action scan replaces action-stream checker tracking. The independent rule is “checked before the first bet, then called/raised when next facing it”; current check-call/raise fixtures cover each outcome. No mismatch found in these cases. |
+| `calc34BetStreet0` | `derived_stats_preflop.py` | No semantic delta found: the `elif` chain becomes independent branches whose prior branches `continue`; constants name the same raise levels. Hand-counted Stud and Hold’em opportunity tests, plus mutation pilot, cover it. |
+| `calcCalledRaiseStreet0` | `derived_stats_preflop.py` | Executable behavior is unchanged; only prose/comments changed. |
+| `calcSteals` | `derived_stats_preflop.py` | The historical refactor itself is equivalent: the small-blind branch follows a big-blind branch that always breaks; the empty-string sentinel is guarded. Later raise-first-in changes are intentional (#796). Blind opportunity/outcome mutations are caught by `test_steal_opportunities.py`. |
+| `vpip` | `derived_stats_preflop.py` | Confirmed regression, fixed by PR #1018: a big blind walk and a sit-out incorrectly retained VPIP/aggression opportunity defaults. `test_vpip_walk.py` checks synthetic and imported hands; `test_derived_stats_vpip.py` covers voluntary action and all-in blinds. |
+| `assembleHands` | `DerivedStats.py` | Reorganized orchestration, guarded logging and totals. No independent output mismatch found in golden, import, and database round-trip tests. |
+| `assembleHandsPlayers` | `DerivedStats.py` | Player rows now rely on the shared initializer and explicit ordered calculations; #967's start-stack source regression was separately fixed in PR #1027. Coverage includes effective-stack, action-event, VPIP, cash-out-fee, and golden tests. |
+| `assembleHandsActions` | `derived_stats_actions.py` | Safer street iteration, explicit all-in action ID, and logging/error handling. Action IDs and all-in events are covered by `test_action_events.py`, importer, and DB tests. |
+| `assembleHandsPots` | `derived_stats_allin.py` | Pot/rake assembly remains a high-risk path with current side-pot, cash-out, cap-table, multi-board and database-round-trip coverage. No surviving mismatch was identified in those cases. Decimal/rake edge cases beyond fixtures remain a limitation. |
+| `awardPots` | `derived_stats_allin.py` | Rewritten as best-effort evaluation, but current call graph has no callers (`trace_path(awardPots, inbound)` returned none). It does not affect current imports. Reconnect only with separate split-pot/run-it-twice review. |
+| `assembleHandsStove` | `derived_stats_allin.py` | Equity rows follow current board and all-in inputs; covered by all-in EV, stove, and run-it-twice tests. No mismatch found in current fixtures. |
+| `getAllInEV` | `derived_stats_allin.py` | The July rewrite lost layered side-pot/street accounting; current implementation restores per-pot eligibility and all-in street timing (#836). Side-pot and short-stack tests cover the current implementation. |
+| `getAllInEVDraw` (added) | `derived_stats_allin.py` | Intentional draw-game implementation; returns no EV where future draws were unknown at all-in. Draw all-in fixtures cover supported timing. |
+| `getBoardsDict`, `getBoardsList` | `derived_stats_allin.py` | Current complete-board-per-run behavior fixes the refactor's street/board shape and run-it-twice split errors. Run-it-twice and pot-evaluation fixtures cover shared flop and numbered turn/river runs. |
+| `assembleHudCache` | `DerivedStats.py` | Empty body replaced by a docstring; no calculation was added or removed. |
+| `playersAtStreetX` | `derived_stats_hands.py` | Rewritten survivor/fold/all-in walk. Current action, showdown, and golden fixtures cover street counts and last-to-act position; incomplete and variant-specific histories remain limited. |
+| `streetXRaises` | `derived_stats_hands.py` | Confirmed street-index regression fixed by #1004; persisted hand rows repaired by #1006. Hand-counted Hold’em/Stud and repair-vs-import tests cover it. |
+| `setPositions` | `derived_stats_players.py` | Position walk retained with guards and formatting changes; heads-up, Stud bring-in, straddle, and position fixtures cover supported cases. |
+| `calcEffectiveStack` | `derived_stats_players.py` | Confirmed regression fixed in PR #1027 for #967: starting stacks now take precedence over end-of-hand stacks. Expected cents (160/425/200) are asserted from the Winamax side-pot history. |
+| `getHands`, `getHandsActions`, `getHandsPlayers`, `getHandsPots`, `getHandsStove` | `DerivedStats.py` | Getters preserve the tuple/list API and their call sites. No consumer regression found. |
+| `calcFoldToOtherRaisedStreet` (added) | `derived_stats_postflop.py` | New separate fold-to-bet/raise statistic pass; current golden deviation remains documented and pinned, rather than silently changing expected outputs. |
+
+The source inventory includes both split and moved methods. The source-graph
+mapping was taken from the current `issue-968` checkout after indexing it; the
+report does not infer a current implementation from line numbers in the 2025
+file.
+
+### Reproducible source inventory
+
+From the repository root, run:
+
+```bash
+uv run --extra test-no-gui python tools/derived_stats_ast_diff.py \
+  --base 9581048810a422089dc6fb4e19046b5fee81a59d \
+  --target 53dc2512d75a47fbe8248e63d9577db18c575e25
+```
+
+Pass `--function DerivedStats.calcCBets` (or another qualified historical
+method) to print the parent/target source diff. The tool uses `git show`, strips
+locations and annotations, and reports docstring-only versus executable AST
+changes. The hand-history differential for `calcSteals` and `vpip` used
+extracted historical functions and identical imported hand states; that
+one-off runner is not committed because static analysis flags execution of
+extracted source. Its reported dataset is `regression-test-files/cash`, and its
+counts and affected fields are recorded below. A general baseline-vs-target
+full-application runner remains unavailable; current behavior is tested with
+independent fixtures instead of treating old output as the oracle.
 
 ## Mutation pilot
 
@@ -95,13 +154,18 @@ extracted source, which the repository's static analysis refuses.
   263 are walks: the big blind is alone at the table once everyone has folded,
   never acts, and the parent set both columns to `False`. 53dc251 leaves them at
   their initial `True`. One is a player sitting out, treated the same way. The
-  current code still does this: on
+  pre-#1018 code did this: on
   `Stars/Flop/LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt` the big blind
   reads `street0VPIChance = 1`, `street0AggrChance = 1`.
 
-The effect is a larger denominator for VPIP and PFR in every hand a big blind
-walks. Whether the walk should count is a decision, not something this audit
-restores: no test pins the current behaviour either way.
+The effect was a larger denominator for VPIP and PFR in every hand a big blind
+walks. Independent tracker documentation excludes a walk from VPIP/PFR
+opportunities: [Hold'em Manager support](https://forums.holdemmanager.com/showthread.php?p=2258382&s=b8abf48cf996962023021e266271544d&t=490642&viewfull=1)
+states that a walk gives no VPIP or PFR opportunity and that only the last
+preflop raiser can continuation bet. PR #1018 restored the walk and sit-out
+rules; `tests/test_vpip_walk.py` now asserts the synthetic cases and imports
+the archived Stars walk history. The `=1` value above describes the pre-fix
+development version, not current behavior.
 
 ## Mutation pilot, second batch
 
@@ -143,3 +207,21 @@ from a seat that is not a steal seat, for all six players each time.
 | V6 an all-in blind keeps the opportunity | caught | caught |
 | V7 a bomb pot is not recognised | **survived** | caught |
 | V8 any player's action counts | caught | caught |
+
+## Persisted data and remaining limits
+
+These values are stored per hand in `HandsPlayers`; updating calculation code
+does not rewrite rows already imported. The current targeted repairs cover
+street raise counts (#1006). The effective-stack fix (#1027), the walk/sit-out
+fix (#1018), and the continuation-bet fix (#1029) apply to fresh imports; an
+analytics-only rebuild does not recalculate those source fields. No automatic
+destructive migration or mass reimport was included. Existing affected rows
+need a targeted repair or replacement/reimport of those histories, followed by
+a HUD-cache refresh. That repair is not yet provided for VPIP, effective stack,
+or c-bet fields; only street raise counts have a repair path (#1006).
+
+The audit tests high-risk calculations with hand-counted and golden fixtures,
+but it does not exhaust every poker variant, malformed history, currency, or
+database backend. It did not execute the entire application at both historical
+commits. Those are explicit limits on the equivalence claim, not evidence that
+the untested combinations match.
