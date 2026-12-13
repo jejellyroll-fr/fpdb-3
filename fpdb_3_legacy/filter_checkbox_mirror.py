@@ -60,7 +60,7 @@ class CheckboxMirror(QObject):
         layout.addWidget(self.select)
         self.refresh()
 
-    def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
+    def eventFilter(self, _obj: QObject, event: QEvent) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if event.type() in _WATCHED:
             self.schedule()
         return False
