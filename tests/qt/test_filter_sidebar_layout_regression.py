@@ -61,9 +61,11 @@ def sidebar(qtbot, fresh_db, request):
     filters.apply_density()
     container = filters.build_sidebar()
     qtbot.addWidget(container)
+    container.setFixedWidth(width)  # a control that wants more must not be able to widen the sidebar
     container.resize(width, 700)
     container.show()
     qtbot.wait(50)
+    assert container.width() == width, f"the sidebar was asked for {width}px and is {container.width()}px"
     assert len(_interactive(filters)) >= 4, "the measurements below would check nothing"
     yield filters, container
     manager.set_filter_density(original, save=False)
@@ -81,7 +83,9 @@ def test_the_sidebar_fits_its_width_and_keeps_apply_in_view(sidebar) -> None:
     for widget in _interactive(filters):
         top_left = widget.mapTo(container, widget.rect().topLeft())
         assert top_left.x() >= 0 and top_left.x() + widget.width() <= container.width() + 1, (
-            f"{widget.metaObject().className()} {widget.objectName()!r} overflows the sidebar"
+            f"{widget.metaObject().className()} {widget.objectName()!r} ({widget.width()}px, parent "
+            f"{widget.parentWidget().objectName() or widget.parentWidget().metaObject().className()}) "
+            f"overflows the {container.width()}px sidebar"
         )
     for button in (filters.Button2, filters.reset_button):
         top_left = button.mapTo(container, button.rect().topLeft())
@@ -91,7 +95,7 @@ def test_the_sidebar_fits_its_width_and_keeps_apply_in_view(sidebar) -> None:
 
 @pytest.mark.parametrize("sidebar", CASES, indirect=True, ids=lambda c: "-".join(map(str, c)))
 def test_controls_are_tall_enough_and_do_not_overlap(sidebar) -> None:
-    filters, container = sidebar
+    filters, _container = sidebar
     boxes = []
     for widget in _interactive(filters):
         assert widget.height() >= MIN_TARGET, (

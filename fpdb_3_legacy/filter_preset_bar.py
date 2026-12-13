@@ -44,6 +44,9 @@ class PresetBar(QWidget):
         self.combo = QComboBox()
         self.combo.setAccessibleName(_("Preset"))
         self.combo.setToolTip(_("Named sets of filters"))
+        # Sized by its longest preset name it would widen the whole sidebar: it takes the room it is given and elides.
+        self.combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo.setMinimumContentsLength(8)
         self.combo.activated.connect(self._chosen)
 
         self.menu_button = QToolButton()
