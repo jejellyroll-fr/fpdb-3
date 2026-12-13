@@ -931,25 +931,25 @@ class Filters(QWidget):
     def create_active_bar(self, apply_button: int) -> ActiveFilterBar:
         """The chips bar for a report whose ``apply_button`` (1 or 2) loads it."""
         self.apply_button = apply_button
-        bar = ActiveFilterBar()
-        refresh = QTimer(bar)
+        chips_bar = ActiveFilterBar()
+        refresh = QTimer(chips_bar)
         refresh.setSingleShot(True)
         refresh.setInterval(0)  # a cascade touches many boxes: look once, after it
 
         def show_pending() -> None:
-            bar.set_pending(self.has_pending_changes())
+            chips_bar.set_pending(self.has_pending_changes())
 
         refresh.timeout.connect(show_pending)
         self._pending_refresh = refresh
         self._connect_pending()
 
         def show_applied() -> None:
-            bar.set_chips(self.applied_chips())
-            bar.set_pending(False)
+            chips_bar.set_chips(self.applied_chips())
+            chips_bar.set_pending(False)
 
         self.appliedChanged.connect(show_applied)
-        bar.chipRemoveRequested.connect(self.clear_criterion)
-        return bar
+        chips_bar.chipRemoveRequested.connect(self.clear_criterion)
+        return chips_bar
 
     def getNumHands(self) -> int:
         """Get the number of hands filter value."""
