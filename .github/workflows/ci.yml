@@ -552,10 +552,10 @@ jobs:
     # emitted by `cargo init` since Rust 1.85.
     env:
       RUSTUP_TOOLCHAIN: "1.83.0"
-      # A version tag covers both final releases and prereleases (including
-      # RCs), so neither may fall back to an ad-hoc identity once one is set.
-      FPDB_MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY || '-' }}
-      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}
+      # Keep ordinary CI artifacts ad-hoc. Every version-tag build, including
+      # RCs and manual rebuilds of a tag, must use the stable identity.
+      FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}
+      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -597,15 +597,12 @@ jobs:
           # the bundle is subject to App Translocation. That is a real cost,
           # and it is the cost every fpdb release has paid so far.
           #
-          # With no identity configured at all, warn and carry on rather than
-          # withhold the only macOS artefact the project ships. Once
-          # MACOS_SIGNING_IDENTITY exists this becomes a hard gate again --
-          # see the branch below, which fails when signing is configured only
-          # halfway. A half-configured release must never quietly downgrade
-          # itself to ad-hoc; that would be a mistake rather than a choice.
+          # A version-tag build is a release candidate, even before its GitHub
+          # Release draft is published. Do not attach an ad-hoc macOS artifact
+          # to a release: it has no stable TCC identity and is not notarized.
           if [[ -z "${FPDB_MACOS_SIGNING_IDENTITY}" || "${FPDB_MACOS_SIGNING_IDENTITY}" == "-" ]]; then
-            echo "::warning::MACOS_SIGNING_IDENTITY is not configured: this release ships an ad-hoc macOS bundle. Users must re-grant Automation access after every update, and Gatekeeper will quarantine the app (see docs/macos-gatekeeper.md). Configure a Developer ID Application identity to publish a stable, notarised build."
-            exit 0
+            echo "::error::MACOS_SIGNING_IDENTITY is required for a version-tag build; configure the six macOS release secrets in docs/macos-gatekeeper.md"
+            exit 1
           fi
           missing=0
           for name in MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_NOTARY_API_KEY_P8_BASE64 MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do

@@ -184,9 +184,9 @@ python tools/capture_wiki_screenshots.py --config ~/fpdb-demo/HUD_config.xml --o
 Standalone builds for macOS (Apple Silicon), Windows x64 and Linux x64 are attached to every
 [release](https://github.com/jejellyroll-fr/fpdb-3/releases/latest). They bundle their own Python
 runtime — no install step. On macOS, read [docs/macos-gatekeeper.md](docs/macos-gatekeeper.md) first:
-release artifacts are Developer ID signed and notarized only when the repository's macOS release
-credentials are configured; otherwise the workflow publishes an ad-hoc artifact with the limitations
-described there.
+version-tag builds require the repository's macOS signing and notarization credentials. The workflow
+fails if they are missing, so a release cannot publish an ad-hoc macOS artifact. Ordinary CI artifacts
+remain ad hoc and have the limitations described there.
 
 Running from source on a Mac instead (an Intel Mac, or to follow `development`)? `./install_macos.sh`
 sets it up in one step: see [docs/macos-install.md](docs/macos-install.md).
@@ -350,9 +350,9 @@ python fpdb_3_legacy/HUD_main.pyw
 
 ### macOS prebuilt builds
 
-For an ad-hoc build (including a release built without the optional signing secrets), Gatekeeper
-assesses the `fpdb.app` bundle as a unit, but the app is not notarized and its privacy identity is
-not stable across builds. Move the bundle out of `~/Downloads` and clear the quarantine attribute:
+For an ad-hoc local or CI build, Gatekeeper assesses the `fpdb.app` bundle as a unit, but the app is
+not notarized and its privacy identity is not stable across builds. Move the bundle out of
+`~/Downloads` and clear the quarantine attribute:
 
 ```bash
 mv ~/Downloads/fpdb.app /Applications/

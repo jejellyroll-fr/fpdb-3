@@ -123,19 +123,22 @@ real motivation is configuration-code readability and safety, not speed.
 
 ## 5. Provision macOS signing/notarization secrets
 
-**Status as of 2026-08-13.** The workflow can sign releases with Developer ID,
-hardened runtime and the Apple Events entitlement, then notarize and staple the
-macOS bundle when the secrets are configured. 3.7.0 retains an explicit ad-hoc
-fallback when `MACOS_SIGNING_IDENTITY` is not provisioned; PR builds remain
-deliberately ad hoc.
+**Status as of 2026-12-13.** The workflow is configured to sign releases with
+Developer ID, hardened runtime and the Apple Events entitlement, then notarize
+and staple the macOS bundle. Version-tag builds now fail closed when any
+signing or notarization secret is missing; pull-request and branch artifacts
+remain deliberately ad hoc. The secrets still need to be provisioned before
+the next release can publish a macOS artifact.
 
 **Measured effect.** Profiling traces from a 3.4.1 session show paths such as
 `/private/var/…/AppTranslocation/…`: each first window opening pays Gatekeeper's
 validation cost for the resources it loads.
 
-**To provision.** The six secrets described in
+**To finish.** Provision the six secrets described in
 `docs/macos-gatekeeper.md`, using the same Developer ID Application certificate
-for PyInstaller, PyOxidizer and all subsequent releases.
+for every subsequent PyOxidizer macOS release. Then publish a notarized release,
+verify that TCC permissions survive an upgrade to the next release, and remove
+the ad-hoc quarantine workaround from the README if it is no longer needed.
 
 **Why.** An ad-hoc signature has a designated requirement tied to the build's
 CDHash. Even with a stable `CFBundleIdentifier`, TCC therefore cannot reuse
