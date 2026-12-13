@@ -115,6 +115,32 @@ class FilterController:
         self._draft = self._draft.with_value(criterion, value)
         self._notify()
 
+    def replace_draft(self, state: FilterState) -> tuple[str, ...]:
+        """Take ``state`` as the draft, for a view that is the source of the edits.
+
+        A value that is not valid for its criterion, or a criterion this report
+        does not have in this scope, is left out and returned: the view can be
+        caught mid-edit (a custom period whose end is before its start).
+        """
+        known = {d.id: d for d in self.definitions()}
+        values: dict[str, Any] = {}
+        rejected: list[str] = []
+        for criterion, value in state.as_dict().items():
+            definition = known.get(criterion)
+            if definition is None:
+                continue
+            try:
+                validate(definition, value)
+            except ValueError:
+                rejected.append(criterion)
+                value = self._draft.get(criterion, default_value(definition))
+            values[criterion] = value
+        draft = FilterState.of(values)
+        if draft != self._draft:
+            self._draft = draft
+            self._notify()
+        return tuple(rejected)
+
     def clear(self, criterion: str) -> None:
         """Back to the criterion's default, as a pending change."""
         definition = self._definition(criterion)

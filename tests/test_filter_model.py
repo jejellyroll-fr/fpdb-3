@@ -243,3 +243,23 @@ def test_cards_value_is_frozen_against_later_edits() -> None:
     assert not ctl.is_dirty
     assert dict(request.state.get("cards")) == {"AA": True, "KK": False}
     assert hash(request.state) is not None
+
+
+def test_replace_draft_keeps_valid_values_and_reports_the_rest() -> None:
+    controller = FilterController(capabilities_from_display("t", {"Dates": True, "Games": True, "UseType": "ring"}))
+    state = FilterState.of(
+        {
+            "games": Selection.subset(["holdem"]),
+            "period": PeriodValue("custom", "2026-05-02", "2026-05-01"),  # mid-edit: ends before it starts
+            "buyin": Selection.subset(["x"]),  # not a criterion of this report
+        },
+    )
+    rejected = controller.replace_draft(state)
+    assert rejected == ("period",)
+    assert controller.draft.get("games") == Selection.subset(["holdem"])
+    assert controller.draft.get("buyin") is None
+    assert controller.is_dirty
+    calls: list[int] = []
+    controller.subscribe(lambda: calls.append(1))
+    controller.replace_draft(state)  # same again: nothing to announce
+    assert not calls

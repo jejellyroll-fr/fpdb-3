@@ -51,6 +51,7 @@ from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.filter_density import metrics_for
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
+from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController
 from fpdb_3_legacy.filter_model.state import Mode
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
@@ -295,6 +296,9 @@ class Filters(QWidget):
     apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
     _applied_chips: tuple[Chip, ...] | None = None
     _pending_refresh: QTimer | None = None  # looks once at the pending state, after a burst of edits
+    _applied_hero: str = ""
+    _controller: FilterController | None = None
+    last_request: ApplyRequest | None = None
 
     def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
         super().showEvent(event)
@@ -911,13 +915,39 @@ class Filters(QWidget):
                 chips.append(chip)
         return chips
 
+    @property
+    def controller(self) -> FilterController:
+        """The draft/applied state of this sidebar (#951); the widgets stay the source of the edits."""
+        if self._controller is None:
+            self._controller = FilterController(capabilities_from_display("filters", self.display))
+        return self._controller
+
+    def _sync_draft(self) -> None:
+        self.controller.replace_draft(self.capture_state())
+
+    def _current_hero(self) -> str:
+        hero = self.heroList
+        return hero.currentText() if hero is not None and hero.count() > 0 else ""
+
+    def _freeze_applied(self) -> ApplyRequest:
+        """The population the report is about to read: draft frozen as applied, chips kept for the bar."""
+        self._sync_draft()
+        self._applied_chips = tuple(self.describe_population())
+        self._applied_hero = self._current_hero()
+        self.last_request = self.controller.apply()
+        return self.last_request
+
+    def is_current_request(self, request: ApplyRequest) -> bool:
+        """False once a newer apply has happened: a slow response must not overwrite newer results."""
+        return self.controller.is_current(request)
+
     def mark_applied(self) -> None:
         """Record the filters as the population the report is loading now.
 
         The apply button does this itself; a report loaded some other way (an
         automatic first load, a drill-down) calls it so the chips follow.
         """
-        self._applied_chips = tuple(self.describe_population())
+        self._freeze_applied()
         self.appliedChanged.emit()
 
     def clear_applied(self) -> None:
@@ -935,7 +965,10 @@ class Filters(QWidget):
 
     def has_pending_changes(self) -> bool:
         """True when the filters differ from what the report last loaded."""
-        return self._applied_chips is not None and tuple(self.describe_population()) != self._applied_chips
+        if self._applied_chips is None:
+            return False
+        self._sync_draft()
+        return self.controller.is_dirty or self._current_hero() != self._applied_hero
 
     def _reset_criterion(self, criterion: str) -> None:
         """Put one criterion back to its default, as an unapplied edit."""
@@ -1443,8 +1476,7 @@ class Filters(QWidget):
         def run(checked: bool = False) -> Any:
             applies = button is not None and button == self.apply_button
             if applies:
-                # The population the report is about to read, kept for the chips (#951).
-                self._applied_chips = tuple(self.describe_population())
+                self._freeze_applied()  # the population the report is about to read (#951)
             try:
                 return callback(*(checked,)[:wanted])
             finally:
