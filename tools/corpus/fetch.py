@@ -46,8 +46,9 @@ class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+# This record deliberately mirrors the reviewable provenance fields in the manifest.
 @dataclass(frozen=True)
-class Corpus:
+class Corpus:  # pylint: disable=too-many-instance-attributes
     id: str
     title: str
     kind: str
@@ -154,7 +155,15 @@ def _validate_downloadable_entry(entry: Corpus) -> None:
         raise CorpusError(f"{entry.id}: sha256 must be 64 lowercase hexadecimal characters")
     if entry.compressed_size <= 0 or entry.unpacked_size < 0 or entry.approximate_hand_count < 0:
         raise CorpusError(f"{entry.id}: sizes and hand count must be non-negative (compressed_size must be positive)")
-    if not entry.games or not entry.cash_tournament_coverage or not entry.expected_adapter or not entry.citation or not entry.extract or not entry.caveats:
+    required_metadata = (
+        entry.games,
+        entry.cash_tournament_coverage,
+        entry.expected_adapter,
+        entry.citation,
+        entry.extract,
+        entry.caveats,
+    )
+    if any(not value for value in required_metadata):
         raise CorpusError(
             f"{entry.id}: games, cash/tournament coverage, expected_adapter, citation, extraction, and caveats are required"
         )
