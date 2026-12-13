@@ -36,85 +36,52 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not hasattr(self, "handsplayers"):
             return
 
-        # Find preflop aggressor
-        preflop_actions = hand.actions.get(hand.actionStreets[1], [])
-        preflop_aggressor = None
-        for act in reversed(preflop_actions):
-            if act[1] in ["raises", "bets"]:
-                preflop_aggressor = act[0]
-                break
+        # A c-bet carries the last aggressor's initiative from the previous
+        # street. In particular, a PFR who checks the flop and leads the turn
+        # has a delayed turn c-bet, not a turn barrel.
+        preflop_aggressor = self.lastBetOrRaiser(hand.actions, hand.actionStreets[1])
+        if preflop_aggressor in self.handsplayers:
+            for i in range(1, min(5, len(hand.actionStreets) - 1)):
+                stats = self.handsplayers[preflop_aggressor]
+                stats.setdefault(f"street{i}CBChance", False)
+                stats.setdefault(f"street{i}CBDone", False)
 
-        if not preflop_aggressor:
-            return
-
-        # Track if preflop aggressor has folded
-        aggressor_folded = False
-
-        # Check for CBets on each street
         for i in range(1, min(5, len(hand.actionStreets) - 1)):
+            previous_street = hand.actionStreets[i]
             street_name = hand.actionStreets[i + 1]
             street_actions = hand.actions.get(street_name, [])
+            aggressor = self.lastBetOrRaiser(hand.actions, previous_street)
 
-            if preflop_aggressor in self.handsplayers:
-                # Initialize street stats if they don't exist (for run-it-twice scenarios)
-                if f"street{i}CBChance" not in self.handsplayers[preflop_aggressor]:
-                    self.handsplayers[preflop_aggressor][f"street{i}CBChance"] = False
-                if f"street{i}CBDone" not in self.handsplayers[preflop_aggressor]:
-                    self.handsplayers[preflop_aggressor][f"street{i}CBDone"] = False
+            if aggressor and aggressor in self.handsplayers:
+                player_stats = self.handsplayers[aggressor]
+                chance_key = f"street{i}CBChance"
+                done_key = f"street{i}CBDone"
+                player_stats.setdefault(chance_key, False)
+                player_stats.setdefault(done_key, False)
 
-                # A chance needs the street to have been played by the aggressor:
-                # not folded earlier, and acting on it. A hand won preflop deals no
-                # flop, and an aggressor all-in before the street cannot bet it, so
-                # neither is a c-bet opportunity (#791; PT4 flg_f_cbet_opp).
-                acted_on_street = any(act[0] == preflop_aggressor for act in street_actions)
-                if not aggressor_folded and acted_on_street:
-                    self.handsplayers[preflop_aggressor][f"street{i}CBChance"] = True
-
-                # Check if they bet first on this street, and track if they fold
-                cbet_made = False
-                for act in street_actions:
-                    if act[0] == preflop_aggressor:
-                        if act[1] in ["bets", "raises"]:
-                            if not aggressor_folded:
-                                self.handsplayers[preflop_aggressor][f"street{i}CBDone"] = True
-                                cbet_made = True
-                            break
-                        elif act[1] == "folds":
-                            aggressor_folded = True
-                            break
-
-                # If a CBet was made, check for fold to CBet for other players
-                if cbet_made:
-                    # Find the position of the CBet in the action sequence
-                    cbet_position = -1
-                    for idx, act in enumerate(street_actions):
-                        if act[0] == preflop_aggressor and act[1] in ["bets", "raises"]:
-                            cbet_position = idx
+                acted_on_street = any(act[0] == aggressor for act in street_actions)
+                if acted_on_street and self.noBetsBefore(hand.actions, street_name, aggressor):
+                    player_stats[chance_key] = True
+                    for act in street_actions:
+                        if act[0] == aggressor and act[1] not in ("discards", "stands pat"):
+                            cbet_made = act[1] in ("bets", "raises", "completes")
+                            if cbet_made:
+                                player_stats[done_key] = True
+                                cbet_position = street_actions.index(act)
+                                for pname, opponent_stats in self.handsplayers.items():
+                                    if pname == aggressor:
+                                        continue
+                                    for response in street_actions[cbet_position + 1 :]:
+                                        if response[0] == pname:
+                                            opponent_stats[f"foldToStreet{i}CBChance"] = True
+                                            if response[1] == "folds":
+                                                opponent_stats[f"foldToStreet{i}CBDone"] = True
+                                            break
                             break
 
-                    if cbet_position >= 0:
-                        for player in self.handsplayers:
-                            if player != preflop_aggressor:
-                                # Check if this player acted after the CBet
-                                player_faced_cbet = False
-                                player_folded_to_cbet = False
-
-                                # Look for actions by this player after the CBet
-                                for idx in range(cbet_position + 1, len(street_actions)):
-                                    act = street_actions[idx]
-                                    if act[0] == player:
-                                        player_faced_cbet = True
-                                        if act[1] == "folds":
-                                            player_folded_to_cbet = True
-                                        break
-
-                                if player_faced_cbet:
-                                    self.handsplayers[player][f"foldToStreet{i}CBChance"] = True
-                                    if player_folded_to_cbet:
-                                        self.handsplayers[player][f"foldToStreet{i}CBDone"] = True
-
-        self._calc_delayed_turn_cbet(hand, preflop_aggressor)
-        self._calc_turn_probe(hand, preflop_aggressor)
+        if preflop_aggressor:
+            self._calc_delayed_turn_cbet(hand, preflop_aggressor)
+            self._calc_turn_probe(hand, preflop_aggressor)
 
     def _calc_turn_probe(self, hand: Any, preflop_aggressor: str) -> None:
         """Turn probe bet: a non-PFR opens the turn after the PFR checked the flop.

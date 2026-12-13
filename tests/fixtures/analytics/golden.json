@@ -50,18 +50,6 @@
       ]
     },
     {
-      "id": "check_raise_recorded_as_cbet",
-      "column": "street1CBDone",
-      "observed_true_rows": 22,
-      "note": [
-        "One of the 22 rows that carry street1CBDone is a preflop aggressor who checked the",
-        "flop, faced a donk bet and check-raised (hand 3100000010, Boris). Poker counts that",
-        "as a check-raise, not a continuation bet, and the pipeline records the check-raise",
-        "correctly in street1CheckRaiseDone -- so a c-bet-frequency stat built on",
-        "street1CBDone over-counts check-raises."
-      ]
-    },
-    {
       "id": "fold_to_other_raise_counts_a_bet",
       "column": "foldToOtherRaisedStreet2",
       "observed_true_rows": 6,
@@ -73,17 +61,6 @@
         "fold-to-bet and fold-to-raise as one number. Hand 3100000031 is the same shape.",
         "The turn count is pinned so that",
         "separating the two shows up here."
-      ]
-    },
-    {
-      "id": "fold_to_cbet_counts_a_raise_as_cbet",
-      "column": "foldToStreet1CBDone",
-      "observed_true_rows": 19,
-      "note": [
-        "One of the 19 rows that carry foldToStreet1CBDone is a player who bet the flop and",
-        "folded to a raise (hand 3100000010, Cara). The flop aggressor raised rather than",
-        "continuation bet, so the poker-correct flag is fold-to-a-raise, which the pipeline",
-        "records separately in foldToOtherRaisedStreet1."
       ]
     }
   ],
@@ -748,11 +725,7 @@
                 "first_to_act_flop": true,
                 "check_raise_flop_opportunity": true,
                 "check_raise_flop_done": true,
-                "cbet_flop_done": {
-                  "poker": false,
-                  "current": true,
-                  "deviation": "check_raise_recorded_as_cbet"
-                },
+                "cbet_flop_done": false,
                 "vs_donk_flop_response": "R",
                 "raise_made_bp_flop": 10500,
                 "winnings_cents": 2700
@@ -767,11 +740,7 @@
                 "bets_flop": 1,
                 "bet_made_bp_flop": 5384,
                 "faced_raise_flop": true,
-                "fold_to_cbet_flop_done": {
-                  "poker": false,
-                  "current": true,
-                  "deviation": "fold_to_cbet_counts_a_raise_as_cbet"
-                },
+                "fold_to_cbet_flop_done": false,
                 "fold_to_other_raise_flop": true,
                 "aggressor_flop": true,
                 "folded_flop": true,
