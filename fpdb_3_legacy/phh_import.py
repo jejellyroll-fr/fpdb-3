@@ -53,6 +53,17 @@ class PHHGameMapping:
     lossless: bool
 
 
+@dataclass(frozen=True)
+class PHHTournamentContext:
+    """Explicit event identity; buy-in and fee are in currency units, converted to fpdb cents."""
+
+    number: str
+    buyin: Decimal
+    fee: Decimal
+    currency: str
+    name: str | None = None
+
+
 #: Every PHH variant, mapped explicitly. All eleven have an fpdb game that holds them
 #: without loss; anything else is refused by :func:`mapping_for`.
 GAMES: Final = {
@@ -881,6 +892,7 @@ class _Builder:
         mapping: PHHGameMapping,
         config: Any,
         taken: Mapping[str, str] | None = None,
+        tournament: PHHTournamentContext | None = None,
     ) -> None:
         self.document = document
         self.data = document.data
@@ -890,12 +902,50 @@ class _Builder:
         # The PHH players the database already holds, keyed by the name it compares them under
         # (``_storage_key``): a name that meets one of them there is that player's row.
         self.taken: Mapping[str, str] = taken if taken is not None else {}
+        self.tournament = tournament
         # Whether the antes are part of each player's wager the pots are cut at (#419): set
         # when they are posted.
         self.layered_antes = False
 
     def fail(self, message: str, kind: str = MALFORMED) -> PHHImportError:
         return PHHImportError(kind, message, source=self.document.where, hand=self.document.label)
+
+    def _tournament_values(self) -> tuple[str, str, Decimal, Decimal, str]:
+        context = self.tournament
+        if context is None:
+            raise self.fail("tournament context is required", UNSUPPORTED)
+        if not isinstance(context.number, str) or not context.number.strip():
+            raise self.fail("tournament number must be a non-empty string", UNSUPPORTED)
+        if context.name is not None and not isinstance(context.name, str):
+            raise self.fail("tournament name must be a string", MALFORMED)
+        if not isinstance(context.currency, str) or context.currency not in _ISO_4217:
+            raise self.fail("tournament currency must be an ISO 4217 code", MALFORMED)
+        amounts = []
+        for label, amount in (("buy-in", context.buyin), ("fee", context.fee)):
+            if isinstance(amount, bool) or not isinstance(amount, (int, float, Decimal)):
+                raise self.fail(f"tournament {label} must be a non-negative finite amount", MALFORMED)
+            try:
+                decimal_amount = amount if isinstance(amount, Decimal) else Decimal(str(amount))
+            except (InvalidOperation, ValueError):
+                raise self.fail(f"tournament {label} must be a non-negative finite amount", MALFORMED) from None
+            if not decimal_amount.is_finite() or decimal_amount < 0:
+                raise self.fail(f"tournament {label} must be a non-negative finite amount", MALFORMED)
+            cents = decimal_amount * 100
+            if cents != cents.to_integral_value():
+                raise self.fail(f"tournament {label} has more than two decimal places", UNSUPPORTED)
+            amounts.append(cents)
+        return context.number.strip(), context.name or self.data.get("event") or context.number, amounts[0], amounts[1], context.currency
+
+    def _apply_tournament_context(self, hand: Any) -> None:
+        if self.tournament is None:
+            return
+        number, name, buyin, fee, currency = self._tournament_values()
+        hand.tourNo = number
+        hand.tourneyName = name
+        hand.buyin = buyin
+        hand.fee = fee
+        hand.buyinCurrency = currency
+        hand.level = self.data.get("level")
 
     def _cards(self, text: str) -> list[str]:
         """Cards, refused when the variant's deck has no such card (short deck: no 2 to 5)."""
@@ -1103,8 +1153,11 @@ class _Builder:
         antes = self._per_player("antes", count)
         blinds = self._per_player("blinds_or_straddles", count) if self.base != "stud" else [Decimal(0)] * count
         gametype = self._gametype(blinds)
+        gametype["type"] = "tour" if self.tournament is not None else "ring"
         hand_class = {"hold": HoldemOmahaHand, "stud": StudHand, "draw": DrawHand}[self.base]
-        number = hand_number(self.data, f"{os.path.abspath(self.document.source)}\0{self.document.label}")
+        occurrence = f"{os.path.abspath(self.document.source)}\0{self.document.label}"
+        occurrence += f"\0tournament:{self.tournament.number}" if self.tournament is not None else ""
+        number = hand_number(self.data, occurrence)
         # The concrete class (stud, draw) is chosen here; typed Any for the methods only it has.
         hand: Any = hand_class(
             self.config, _PHHSource(self.document.source), PHH_SITE_NAME, gametype, "", "PHH", number
@@ -1117,6 +1170,12 @@ class _Builder:
         hand.tablename = self._table_name()
         hand.maxseats = self._seat_count(seats)
         hand.startTime = _start_time(self.data, self.fail)
+        if self.tournament is None and "level" in self.data:
+            raise self.fail(
+                "PHH marks a tournament level but carries no tournament identity; provide a .tournament.toml sidecar",
+                UNSUPPORTED,
+            )
+        self._apply_tournament_context(hand)
         hero = self.data.get("_hero")
         hand.hero = hero if isinstance(hero, str) and hero in {seat.name for seat in seats} else ""
         # Button games: the last player has the button (the PHH convention). Stud has none.
@@ -1940,7 +1999,12 @@ class _PHHConfig:
         return {"saveActions": True, "callFpdbHud": False, "cacheSessions": False, "publicDB": False}
 
 
-def build_hand(document: PHHDocument, config: Any = None, taken: Mapping[str, str] | None = None) -> Any:
+def build_hand(
+    document: PHHDocument,
+    config: Any = None,
+    taken: Mapping[str, str] | None = None,
+    tournament: PHHTournamentContext | None = None,
+) -> Any:
     """The fpdb Hand a PHH hand describes, or :class:`PHHImportError`.
 
     *taken* is the PHH players already in the database, keyed by the name the unique index
@@ -1952,7 +2016,7 @@ def build_hand(document: PHHDocument, config: Any = None, taken: Mapping[str, st
         raise PHHImportError(MALFORMED, "missing required field 'variant'", source=document.where, hand=document.label)
     mapping = mapping_for(data["variant"], source=document.where, hand=document.label)
     try:
-        return _Builder(document, mapping, config or _PHHConfig(), taken).build()
+        return _Builder(document, mapping, config or _PHHConfig(), taken, tournament).build()
     except PHHImportError:
         raise
     except Exception as error:  # noqa: BLE001 - Hand.py's own refusal of a hand that does not add up.
@@ -2069,6 +2133,7 @@ def import_file(
     *,
     file_id: int = 0,
     on_stored: Callable[[list[Any]], None] | None = None,
+    tournament: PHHTournamentContext | None = None,
 ) -> PHHImportResult:
     """Import every hand of one PHH file into *db*; what was found and done.
 
@@ -2080,17 +2145,14 @@ def import_file(
 
     started = time.monotonic()
     result = PHHImportResult()
-    if not _players_name_compares_binary(db):
-        # Checked before anything is written: on a column still carrying the server's default
-        # collation, ``insertPlayer`` would upsert the later spelling onto the earlier player's
-        # row and the two seats' actions would be one player's for good.
-        result.add_failure(PHHImportError(UNSUPPORTED, _NAMES_NOT_BINARY, source=str(path)))
-        result.seconds = time.monotonic() - started
-        return result
-    try:
-        ensure_phh_site(db)
-    except PHHImportError as error:
-        result.add_failure(PHHImportError(error.kind, error.reason, source=str(path)))
+    if tournament is None:
+        try:
+            tournament = _tournament_sidecar(path)
+        except PHHImportError as error:
+            result.add_failure(error)
+            result.seconds = time.monotonic() - started
+            return result
+    if not _prepare_import_database(db, path, result):
         result.seconds = time.monotonic() - started
         return result
     build_config = _ImportConfig(config)
@@ -2103,10 +2165,9 @@ def import_file(
         if isinstance(item, PHHImportError):
             result.add_failure(item)
             continue
-        try:
-            hand = build_hand(item, build_config, taken)
-        except PHHImportError as error:
-            result.add_failure(error)
+        hand = _build_import_hand(item, build_config, taken, tournament)
+        if isinstance(hand, PHHImportError):
+            result.add_failure(hand)
             continue
         # The names as they will be stored, read before the store: a hand the database refuses
         # must not reserve them.
@@ -2124,10 +2185,89 @@ def import_file(
             db.resetBulkCache()
             result.add_failure(PHHImportError(MALFORMED, f"not stored: {error}", source=item.where, hand=item.label))
             continue
-        if on_stored is not None:
-            on_stored(list(db.hids))
+        _notify_hand_stored(on_stored, db)
         for name in names:
             taken[_storage_key(name)] = name
         result.imported += 1
     result.seconds = time.monotonic() - started
     return result
+
+
+def _build_import_hand(
+    document: PHHDocument,
+    config: Any,
+    taken: Mapping[str, str],
+    tournament: PHHTournamentContext | None,
+) -> Any | PHHImportError:
+    try:
+        return build_hand(document, config, taken, tournament)
+    except PHHImportError as error:
+        return error
+
+
+def _notify_hand_stored(callback: Callable[[list[Any]], None] | None, db: Any) -> None:
+    if callback is not None:
+        callback(list(db.hids))
+
+
+def _prepare_import_database(db: Any, path: str | Path, result: PHHImportResult) -> bool:
+    if not _players_name_compares_binary(db):
+        # Checked before writing: an older collation could merge distinct player names.
+        result.add_failure(PHHImportError(UNSUPPORTED, _NAMES_NOT_BINARY, source=str(path)))
+        return False
+    try:
+        ensure_phh_site(db)
+    except PHHImportError as error:
+        result.add_failure(PHHImportError(error.kind, error.reason, source=str(path)))
+        return False
+    return True
+
+
+def _tournament_sidecar(path: str | Path) -> PHHTournamentContext | None:
+    """Read explicit tournament identity from ``<file>.tournament.toml``, if present."""
+    source = Path(path).with_suffix(".tournament.toml")
+    if not source.exists():
+        return None
+    try:
+        with source.open("rb") as file:
+            document = tomllib.load(file)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise PHHImportError(MALFORMED, f"invalid tournament sidecar ({error})", source=str(source)) from None
+
+    section = document.get("tournament")
+    unexpected_sections = set(document) - {"tournament"}
+    if unexpected_sections:
+        raise PHHImportError(
+            MALFORMED,
+            f"unknown tournament sidecar tables: {', '.join(sorted(unexpected_sections))}",
+            source=str(source),
+        )
+    if not isinstance(section, dict):
+        raise PHHImportError(MALFORMED, "sidecar must contain a [tournament] table", source=str(source))
+    unexpected = set(section) - {"number", "name", "buyin", "fee", "currency"}
+    if unexpected:
+        raise PHHImportError(MALFORMED, f"unknown tournament sidecar fields: {', '.join(sorted(unexpected))}", source=str(source))
+    number, name = section.get("number"), section.get("name")
+    if not isinstance(number, str) or not number.strip():
+        raise PHHImportError(MALFORMED, "tournament.number must be a non-empty string", source=str(source))
+    if name is not None and not isinstance(name, str):
+        raise PHHImportError(MALFORMED, "tournament.name must be a string", source=str(source))
+    buyin = _sidecar_amount(section, "buyin", source)
+    fee = _sidecar_amount(section, "fee", source)
+    currency = section.get("currency")
+    if not isinstance(currency, str) or currency not in _ISO_4217:
+        raise PHHImportError(MALFORMED, "tournament.currency must be a three-letter ISO 4217 code", source=str(source))
+    return PHHTournamentContext(number.strip(), buyin, fee, currency, name)
+
+
+def _sidecar_amount(section: Mapping[str, Any], key: str, source: Path) -> Decimal:
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise PHHImportError(MALFORMED, f"tournament.{key} must be a number", source=str(source))
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        raise PHHImportError(MALFORMED, f"tournament.{key} must be a finite amount", source=str(source)) from None
+    if not amount.is_finite() or amount < 0:
+        raise PHHImportError(MALFORMED, f"tournament.{key} must be a non-negative finite amount", source=str(source))
+    return amount
