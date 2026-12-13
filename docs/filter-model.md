@@ -33,7 +33,7 @@ Hero is not bridged; the period is bridged by `Filters.capture_state` / `apply_s
 ## Not covered yet
 
 `filter_options.py` turns stored stake and buy-in keys into labels, groups and order (keys are unchanged, so presets and queries keep working). Not covered: small blind and currency in stake labels, metadata extraction for start mechanism and
-table structure (the enums exist, no data source fills them), a collapsible and resizable sidebar, visual regression
+table structure (the enums exist, no data source fills them), visual regression
 captures, and migrating the widget itself onto `FilterController`.
 
 ## Applied-filter chips
@@ -85,3 +85,9 @@ chips (`create_active_bar(apply_button=N)` with the button that loads the report
 Each calls `mark_applied()` when it loads, so an automatic first load or a drill-down also sets the chips.
 `tests/test_filter_report_wiring.py` checks this wiring for every report. Reports not listed (research screens, the
 results calendar) do not use `Filters` yet.
+
+## Collapsing the sidebar
+
+`filter_sidebar_collapse.SidebarCollapse` finds the `QSplitter` the sidebar is added to, toggles on a handle
+double-click or from the applied-filter bar's button, and stores `{"width", "collapsed"}` through
+`Config.get/set_table_layout("filter_sidebar")`: one layout shared by every report.

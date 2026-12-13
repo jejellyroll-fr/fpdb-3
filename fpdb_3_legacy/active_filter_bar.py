@@ -73,6 +73,7 @@ class ActiveFilterBar(QWidget):
     """Chips for the applied population; a removable one asks for its criterion to be cleared."""
 
     chipRemoveRequested = Signal(str)  # noqa: N815
+    sidebarToggleRequested = Signal()  # noqa: N815
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -81,6 +82,7 @@ class ActiveFilterBar(QWidget):
         self._flow = _FlowLayout(self)
         self._chips: tuple[Chip, ...] = ()
         self._pending = False
+        self._toggle: QToolButton | None = None
         self._pending_label = QLabel(_("Changes not applied"))
         self._pending_label.setObjectName("mutedLabel")
         self._pending_label.setToolTip(_("The filters changed since the results were loaded."))
@@ -94,6 +96,24 @@ class ActiveFilterBar(QWidget):
             " border-color: palette(highlight); }",
         )
         self.hide()
+
+    def enable_sidebar_toggle(self, collapsed: bool = False) -> None:
+        """Show a button that hides or shows the sidebar; the bar then stays visible."""
+        if self._toggle is None:
+            self._toggle = QToolButton(self)
+            self._toggle.setObjectName("filterSidebarToggle")
+            self._toggle.setAutoRaise(True)
+            self._toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._toggle.clicked.connect(lambda _checked=False: self.sidebarToggleRequested.emit())
+        self.set_sidebar_collapsed(collapsed)
+        self._rebuild()
+
+    def set_sidebar_collapsed(self, collapsed: bool) -> None:
+        if self._toggle is None:
+            return
+        self._toggle.setText(_("Show filters") if collapsed else _("Hide filters"))
+        self._toggle.setToolTip(_("Show the filter sidebar") if collapsed else _("Hide the filter sidebar"))
+        self._toggle.setAccessibleName(self._toggle.toolTip())
 
     @property
     def chips(self) -> tuple[Chip, ...]:
@@ -115,10 +135,13 @@ class ActiveFilterBar(QWidget):
     def _rebuild(self) -> None:
         while (item := self._flow.takeAt(0)) is not None:
             widget = item.widget()
-            if widget is not None and widget is not self._pending_label:
+            if widget is not None and widget is not self._pending_label and widget is not self._toggle:
                 widget.setParent(None)
                 widget.deleteLater()
         self._pending_label.setParent(None)
+        if self._toggle is not None:
+            self._flow.addWidget(self._toggle)
+            self._toggle.show()
         for chip in self._chips:
             widget = self._button(chip)
             self._flow.addWidget(widget)
@@ -127,7 +150,7 @@ class ActiveFilterBar(QWidget):
             self._flow.addWidget(self._pending_label)
             self._pending_label.show()  # re-parenting hid it
         self._flow.invalidate()
-        self.setVisible(bool(self._chips) or self._pending)
+        self.setVisible(bool(self._chips) or self._pending or self._toggle is not None)
 
     def _button(self, chip: Chip) -> QWidget:
         if not chip.removable:  # e.g. the hero: shown, not removable
