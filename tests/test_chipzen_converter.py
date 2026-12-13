@@ -146,7 +146,9 @@ def test_normalize_maps_official_protocol_example_to_fpdb_capture_model() -> Non
     assert data["gametype"]["category"] == "holdem"
     assert data["gametype"]["limitType"] == "nl"
     assert data["gametype"]["currency"] == "play"
-    assert data["buttonpos"] == 1
+    # Capture envelopes keep the source's 0-based seat index; the shared
+    # builder converts it once when constructing the Hand.py object.
+    assert data["buttonpos"] == 0
     assert data["players"][0]["seat_idx"] == 0
     assert data["players"][1]["seat_idx"] == 1
     assert data["community"] == {"FLOP": ["Qs", "7h", "3d"]}
@@ -174,7 +176,7 @@ def test_build_real_fpdb_hand_from_chipzen_record() -> None:
     assert hand.maxseats == 2
     assert [player[1] for player in hand.players] == ["Bot A", "Bot B"]
     assert hand.board["FLOP"] == ["Qs", "7h", "3d"]
-    assert hand.collected == [["Bot A", 100]] or hand.collected == [("Bot A", 100)]
+    assert hand.collected == [["Bot A", "100"]]
 
 
 def test_full_board_and_showdown_are_reconstructed() -> None:
