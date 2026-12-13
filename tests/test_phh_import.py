@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from fpdb_3_legacy import Card
+from fpdb_3_legacy.board_features import derive_board_rows
 from fpdb_3_legacy.phh_import import (
     GAMES,
     MALFORMED,
@@ -71,6 +72,29 @@ actions = [
   "p3 cbr 6",
   "p1 f",
   "p2 f",
+]
+"""
+
+RUN_IT_TWICE_PREFLOP = """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [0, 20]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cbr 10",
+  "p1 cc",
+  "d db 2c3c4c",
+  "d db 5c",
+  "d db 6c",
+  "d db 7c8c9c",
+  "d db Tc",
+  "d db Jc",
+  "p1 sm -",
+  "p2 sm -",
 ]
 """
 
@@ -394,12 +418,202 @@ def test_malformed_hands_are_refused_with_their_reason(change: tuple[str, str], 
     assert "test.phh:1" in str(error), "the file and line are named"
 
 
-def test_more_than_three_boards_is_a_run_it_twice_and_unsupported() -> None:
-    text = NT_HAND.replace(
-        '"p1 f",\n  "p2 f",',
-        '"p1 cc",\n  "p2 cc",\n  "d db AsKsQs",\n  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 2c",\n'
-        '  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 3c",\n  "p1 cc",\n  "p2 cc",\n  "p3 cc",\n  "d db 4c",',
+def test_run_it_twice_imports_both_boards_and_keeps_aggregate_winnings() -> None:
+    hand = build_hand(document(RUN_IT_TWICE_PREFLOP))
+
+    assert hand.runItTimes == 2
+    expected_boards = {
+        "FLOP1": ["2c", "3c", "4c"],
+        "FLOP2": ["7c", "8c", "9c"],
+        "TURN1": ["5c"],
+        "TURN2": ["Tc"],
+        "RIVER1": ["6c"],
+        "RIVER2": ["Jc"],
+    }
+    assert {street: hand.board[street] for street in expected_boards} == expected_boards
+    assert dict(hand.collectees) == {"p2": 20}
+
+    rows = derive_board_rows(hand)
+    assert [(row["boardId"], row["streetName"], row["cardCount"]) for row in rows] == [
+        (1, "flop", 3),
+        (1, "turn", 4),
+        (1, "river", 5),
+        (2, "flop", 3),
+        (2, "turn", 4),
+        (2, "river", 5),
+    ]
+
+
+def test_imported_runouts_survive_database_storage(importer, fresh_db, tmp_path) -> None:
+    path = tmp_path / "run-it-twice.phh"
+    path.write_text(RUN_IT_TWICE_PREFLOP, encoding="utf-8")
+    assert importer.addImportFile(str(path))
+    importer.runImport()
+
+    connection = sqlite3.connect(fresh_db.database)
+    connection.row_factory = sqlite3.Row
+    hand = connection.execute("SELECT id, runItTwice FROM Hands").fetchone()
+    boards = connection.execute(
+        "SELECT boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 "
+        "FROM Boards WHERE handId = ? ORDER BY boardId",
+        (hand["id"],),
+    ).fetchall()
+    profits = sorted(row["totalProfit"] for row in connection.execute("SELECT totalProfit FROM HandsPlayers"))
+    connection.close()
+
+    assert hand["runItTwice"] == 1
+    assert [row["boardId"] for row in boards] == [1, 2]
+    assert profits == [-1000, 1000]
+
+
+def test_run_it_twice_after_the_flop_keeps_the_flop_shared() -> None:
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [20, 0]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2c3c4c",
+  "p1 cbr 8",
+  "p2 cc",
+  "d db 5c",
+  "d db 6c",
+  "d db 7c",
+  "d db 8c",
+  "p1 sm -",
+  "p2 sm -",
+]
+"""
+        )
     )
+
+    assert hand.runItTimes == 2
+    assert hand.board["FLOP"] == ["2c", "3c", "4c"]
+    assert hand.board["TURN1"] == ["5c"]
+    assert hand.board["TURN2"] == ["7c"]
+    assert hand.board["RIVER1"] == ["6c"]
+    assert hand.board["RIVER2"] == ["8c"]
+    assert dict(hand.collectees) == {"p1": 20}
+
+
+def _stove_boards(hand: Any) -> dict[str, list[list[str]]]:
+    from fpdb_3_legacy.derived_stats_allin import DerivedStatsAllInMixin
+
+    streets = Card.games[hand.gametype["category"]][3]
+    boards = DerivedStatsAllInMixin.getBoardsDict(DerivedStatsAllInMixin(), hand, "hold", streets)
+    return {street: [[str(card) for card in board] for board in value["board"]] for street, value in boards.items()}
+
+
+def test_run_it_twice_boards_reach_the_hand_ranking_evaluator() -> None:
+    preflop = build_hand(document(RUN_IT_TWICE_PREFLOP))
+    boards = _stove_boards(preflop)
+    assert len(boards["FLOP"]) == len(boards["TURN"]) == len(boards["RIVER"]) == 2
+    assert all(len(run) == 5 for run in boards["RIVER"])
+    assert boards["RIVER"][0] != boards["RIVER"][1]
+    assert [run[:3] for run in boards["TURN"]] == [run[:3] for run in boards["FLOP"]]
+
+    flop = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [20, 0]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2c3c4c",
+  "p1 cbr 8",
+  "p2 cc",
+  "d db 5c",
+  "d db 6c",
+  "d db 7c",
+  "d db 8c",
+  "p1 sm -",
+  "p2 sm -",
+]
+"""
+        )
+    )
+    boards = _stove_boards(flop)
+    assert boards["FLOP"] == [["2c", "3c", "4c"]]
+    assert boards["TURN"] == [["2c", "3c", "4c", "5c"], ["2c", "3c", "4c", "7c"]]
+    assert boards["RIVER"] == [["2c", "3c", "4c", "5c", "6c"], ["2c", "3c", "4c", "7c", "8c"]]
+
+
+def test_run_it_twice_after_the_turn_keeps_the_turn_shared() -> None:
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+winnings = [0, 20]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2c3c4c",
+  "p1 cc",
+  "p2 cc",
+  "d db 5c",
+  "p1 cbr 8",
+  "p2 cc",
+  "d db 6c",
+  "d db 7c",
+  "p1 sm -",
+  "p2 sm -",
+]
+"""
+        )
+    )
+
+    assert hand.runItTimes == 2
+    assert hand.board["FLOP"] == ["2c", "3c", "4c"]
+    assert hand.board["TURN"] == ["5c"]
+    assert hand.board["RIVER1"] == ["6c"]
+    assert hand.board["RIVER2"] == ["7c"]
+    assert dict(hand.collectees) == {"p2": 20}
+
+
+def test_run_it_three_times_is_still_unsupported() -> None:
+    text = """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [10, 10]
+actions = [
+  "d dh p1 AsAd",
+  "d dh p2 KsKd",
+  "p2 cbr 10",
+  "p1 cc",
+  "d db 2c3c4c",
+  "d db 5c6c7c",
+  "d db 8c",
+  "d db 9c",
+  "d db Tc",
+  "d db Jc",
+  "d db Qc",
+  "d db Kc",
+  "d db 3d4d5d",
+]
+"""
     assert refusal(text).kind == UNSUPPORTED
 
 
@@ -1452,6 +1666,7 @@ def eight_player_stud_shared_text() -> str:
         "winnings = [0, 0, 0, 0, 0, 0, 0, 0]\n"
     )
 
+
 def test_eight_player_stud_deals_one_shared_seventh_card() -> None:
     hand = build_hand(document(eight_player_stud_shared_text()))
 
@@ -2010,7 +2225,7 @@ def test_the_table_label_is_the_table_then_the_event_then_the_file_name() -> Non
         ("time_banks = 5", "time_banks must be a list"),
         ("currency_symbol = 1", "currency_symbol 1 is not a string"),
         ("hand = true", "hand must be a string or an integer"),
-        ('url = 1', "url 1 is not a string"),
+        ("url = 1", "url 1 is not a string"),
         ("postal_code = 1", "postal_code 1 is not a string"),
     ],
 )
@@ -2093,7 +2308,9 @@ def test_an_undated_hand_is_still_held_to_its_zone_and_abbreviation() -> None:
     assert "is not America/New_York's abbreviation" in str(error)
 
     # The zone the abbreviation belongs to, and a zone on its own, still import at the epoch.
-    assert build_hand(document(SHOWDOWN + 'time_zone = "America/New_York"\n')).startTime == datetime.datetime(1970, 1, 1)
+    assert build_hand(document(SHOWDOWN + 'time_zone = "America/New_York"\n')).startTime == datetime.datetime(
+        1970, 1, 1
+    )
     kept = SHOWDOWN + 'time_zone = "America/New_York"\ntime_zone_abbreviation = "EST"\n'
     assert build_hand(document(kept)).startTime == datetime.datetime(1970, 1, 1)
 
@@ -2438,9 +2655,7 @@ finishing_stacks = [100, 100]
         (["", ""], ["p1", "p2"]),
     ],
 )
-def test_an_unnamed_player_steps_around_a_name_the_index_would_take(
-    given: list[str], expected: list[str]
-) -> None:
+def test_an_unnamed_player_steps_around_a_name_the_index_would_take(given: list[str], expected: list[str]) -> None:
     """The generated name has to clear the bar ``_seats`` sets for the file's own names.
 
     An unnamed player is called ``pN``. The index files a generated ``p1`` and a supplied
@@ -2836,9 +3051,7 @@ ESCAPED_KEY = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("first", "second", "key", "what"), ESCAPED_KEY, ids=[case[3] for case in ESCAPED_KEY]
-)
+@pytest.mark.parametrize(("first", "second", "key", "what"), ESCAPED_KEY, ids=[case[3] for case in ESCAPED_KEY])
 def test_a_key_written_with_an_escape_is_the_key_toml_reads(
     first: str, second: str, key: str, what: str, tmp_path, importer
 ) -> None:
@@ -2904,7 +3117,7 @@ def test_keys_an_escape_does_not_join_still_read_as_their_own_hands(tmp_path) ->
     razz = (FIXTURES / "razz.phh").read_text(encoding="utf-8")
     badugi = (FIXTURES / "badugi.phh").read_text(encoding="utf-8")
     path = tmp_path / "another.phhs"
-    path.write_text(f"[1]\n{razz}\n[\"\\u0032\"]\n{badugi}\n", encoding="utf-8")
+    path.write_text(f'[1]\n{razz}\n["\\u0032"]\n{badugi}\n', encoding="utf-8")
 
     items = list(iter_documents(path))
     assert [item.label for item in items if isinstance(item, PHHDocument)] == ["1", "2"]
@@ -3019,9 +3232,7 @@ _TYPED_HERO = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("spelled", "text", "what"), _TYPED_HERO, ids=[case[2] for case in _TYPED_HERO]
-)
+@pytest.mark.parametrize(("spelled", "text", "what"), _TYPED_HERO, ids=[case[2] for case in _TYPED_HERO])
 def test_a_hand_that_changes_a_fields_type_is_another_hand(spelled: str, text: str, what: str) -> None:
     """A TOML date, time or datetime is not the string that spells it, and the hash says so.
 
@@ -3068,9 +3279,7 @@ def phh_players(db: Any) -> list[str]:
 
 
 @pytest.mark.parametrize("second", ["alice", "Álice"], ids=["another case", "another accent"])
-def test_a_name_the_database_holds_in_another_case_or_accent_is_another_player(
-    second: str, tmp_path, importer
-) -> None:
+def test_a_name_the_database_holds_in_another_case_or_accent_is_another_player(second: str, tmp_path, importer) -> None:
     """The index compares a stored name byte for byte, so the later hand adds a player.
 
     Measured before the schema change: MySQL's usual collation, which compares names without
@@ -3165,8 +3374,7 @@ def test_names_the_database_would_cut_short_are_refused_in_every_hand(tmp_path, 
     """
     path = tmp_path / "long.phhs"
     path.write_text(
-        f"[1]\n{heads_up([f'{_LONG_NAME}x', 'Bob'])}\n"
-        f"[2]\n{heads_up([f'{_LONG_NAME}y', 'Bob'], raise_size=20)}\n",
+        f"[1]\n{heads_up([f'{_LONG_NAME}x', 'Bob'])}\n[2]\n{heads_up([f'{_LONG_NAME}y', 'Bob'], raise_size=20)}\n",
         encoding="utf-8",
     )
 

@@ -354,14 +354,34 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
             log.debug("Getting boards dict for hand %s", hand.handid)
             boards = {}
             cumulative_board: list[Any] = []
+            run_it_times = getattr(hand, "runItTimes", 0)
+            runs = run_it_times if isinstance(run_it_times, int) else 0
+            # One cumulative board per run, once a street has been dealt per run
+            # (FLOP1/FLOP2, TURN1/TURN2...). Streets dealt before the all-in stay shared.
+            run_boards: list[list[Any]] = []
 
             for street_name in streets:
                 try:
-                    if street_name == "PREFLOP" or street_name in hand.board:
-                        cumulative_board.extend(hand.board.get(street_name, []) or [])
+                    numbered = runs >= MIN_RUN_IT_TIMES and any(
+                        f"{street_name}{run}" in hand.board for run in range(1, runs + 1)
+                    )
+                    if street_name == "PREFLOP" or street_name in hand.board or numbered:
+                        if numbered:
+                            if not run_boards:
+                                run_boards = [list(cumulative_board) for _ in range(runs)]
+                            for run, run_board in enumerate(run_boards, start=1):
+                                run_board.extend(
+                                    hand.board.get(f"{street_name}{run}") or hand.board.get(street_name) or []
+                                )
+                        elif run_boards:
+                            for run_board in run_boards:
+                                run_board.extend(hand.board.get(street_name, []) or [])
+                        else:
+                            cumulative_board.extend(hand.board.get(street_name, []) or [])
                         street_actions = hand.actions.get(street_name, [])
                         allin = any(_is_all_in(action) for action in street_actions)
-                        boards[street_name] = {"board": [list(cumulative_board)], "allin": allin}
+                        current = [list(b) for b in run_boards] if run_boards else [list(cumulative_board)]
+                        boards[street_name] = {"board": current, "allin": allin}
                         log.debug("Added board for %s: %s", street_name, boards[street_name])
                     else:
                         log.error("Street %s not found in hand.board", street_name)

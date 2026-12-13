@@ -906,6 +906,14 @@ class _Builder:
         # Whether the antes are part of each player's wager the pots are cut at (#419): set
         # when they are posted.
         self.layered_antes = False
+        self.action_position = 0
+        # PHH's PokerKit runouts complete one board before dealing the next: turn 1, river 1,
+        # turn 2, river 2. Betting state advances only while the first board is dealt.
+        self.runout_board_count = 1
+        self.runout_start_street_index: int | None = None
+        self.runout_deals_seen = 0
+        self.board_deal_positions: list[int] = []
+        self.action_position = 0
 
     def fail(self, message: str, kind: str = MALFORMED) -> PHHImportError:
         return PHHImportError(kind, message, source=self.document.where, hand=self.document.label)
@@ -1201,10 +1209,17 @@ class _Builder:
         actions = self.data["actions"]
         if not isinstance(actions, list) or not all(isinstance(action, str) for action in actions):
             raise self.fail("actions must be a list of strings")
+        self.board_deal_positions.clear()
+        for position, action in enumerate(actions):
+            text = action.split("#", 1)[0].strip()
+            match = _ACTION_RE.match(text)
+            if match is not None and match.group("dealer") == "d" and match.group("deal") == "db":
+                self.board_deal_positions.append(position)
         for index, raw in enumerate(actions, start=1):
             text = raw.split("#", 1)[0].strip()
             if text:
                 try:
+                    self.action_position = index - 1
                     self._act(text)
                 except PHHImportError as error:
                     raise self.fail(f"action {index} {raw.strip()!r}: {error.reason}", error.kind) from None
@@ -1601,28 +1616,74 @@ class _Builder:
 
     def _deal_board(self, cards: list[str]) -> None:
         if self.base == "stud":
-            if self.street != "SIXTH":
-                raise self.fail("a shared stud card is only dealt on seventh street")
-            if len(cards) != 1:
-                raise self.fail(f"seventh street deals one shared card, not {len(cards)}")
-            self._next_street()
-            if self.street != "SEVENTH":
-                raise self.fail("a shared stud card is only dealt on seventh street")
-            recipients = [seat.name for seat in self.seats if not seat.folded]
-            self.hand.setSharedStudCard(cards[0], recipients)
-            for name in recipients:
-                self.cards[name].append(cards[0])
-            self.dealt_this_street.update(recipients)
+            self._deal_shared_stud_card(cards)
             return
         if self.base != "hold":
             raise self.fail("only hold'em games deal a board")
+        if self.runout_start_street_index is None:
+            self._detect_two_runouts()
+        street, suffix = self._next_board_street()
         self.boards += 1
-        if self.boards > len(_BOARD_SIZES):
-            raise self.fail("more than three board deals: run-it-twice boards are not supported", UNSUPPORTED)
+        if len(cards) != _BOARD_SIZES[street]:
+            raise self.fail(f"the {street.lower()} deals {_BOARD_SIZES[street]} cards, not {len(cards)}")
+        self.hand.setCommunityCards(f"{street}{suffix}", cards)
+        if self.runout_start_street_index is not None:
+            self.runout_deals_seen += 1
+
+    def _deal_shared_stud_card(self, cards: list[str]) -> None:
+        if self.street != "SIXTH":
+            raise self.fail("a shared stud card is only dealt on seventh street")
+        if len(cards) != 1:
+            raise self.fail(f"seventh street deals one shared card, not {len(cards)}")
         self._next_street()
-        if len(cards) != _BOARD_SIZES[self.street]:
-            raise self.fail(f"the {self.street.lower()} deals {_BOARD_SIZES[self.street]} cards, not {len(cards)}")
-        self.hand.setCommunityCards(self.street, cards)
+        if self.street != "SEVENTH":
+            raise self.fail("a shared stud card is only dealt on seventh street")
+        recipients = [seat.name for seat in self.seats if not seat.folded]
+        self.hand.setSharedStudCard(cards[0], recipients)
+        for name in recipients:
+            self.cards[name].append(cards[0])
+        self.dealt_this_street.update(recipients)
+
+    def _detect_two_runouts(self) -> None:
+        next_street_index = self.street_index + 1
+        remaining_streets = len(self.streets) - next_street_index
+        can_run_out = (
+            remaining_streets > 0
+            and len([seat for seat in self.seats if not seat.folded and seat.behind > 0]) <= 1
+            and self._street_closed()
+            and not self._undealt()
+        )
+        remaining_deals = sum(position >= self.action_position for position in self.board_deal_positions)
+        if not can_run_out or remaining_deals <= remaining_streets:
+            return
+        if remaining_deals != 2 * remaining_streets:
+            raise self.fail(
+                "board deals after an all-in must describe one or two complete runouts",
+                UNSUPPORTED,
+            )
+        self.runout_board_count = 2
+        self.runout_start_street_index = next_street_index
+        self.hand.runItTimes = 2
+
+    def _next_board_street(self) -> tuple[str, str]:
+        if self.runout_start_street_index is None:
+            if self.boards >= len(_BOARD_SIZES):
+                raise self.fail("more than three board deals: run-it-twice boards are not supported", UNSUPPORTED)
+            self._next_street()
+            return self.street, ""
+        total_runout_deals = self.runout_board_count * (len(self.streets) - self.runout_start_street_index)
+        if self.runout_deals_seen >= total_runout_deals:
+            raise self.fail("more than two board runs are not supported", UNSUPPORTED)
+        streets_per_runout = len(self.streets) - self.runout_start_street_index
+        board_index, street_offset = divmod(self.runout_deals_seen, streets_per_runout)
+        street_index = self.runout_start_street_index + street_offset
+        if board_index == 0:
+            if self.street_index + 1 != street_index:
+                raise self.fail("board deals do not follow the hand's remaining streets")
+            self._next_street()
+        # Run-suffixed streets identify each board independently; streets dealt before the
+        # all-in remain shared and keep the base name.
+        return self.streets[street_index], str(board_index + 1)
 
     def _check_deal_order(self, seat: _Seat) -> None:
         """Hole cards go round from the first player still in to the last, once each."""
@@ -1867,6 +1928,10 @@ class _Builder:
         """Whether the actions reach the end of the hand: the last street dealt and closed."""
         if self.street_index != len(self.streets) - 1:
             return False
+        if self.runout_start_street_index is not None:
+            total_runout_deals = self.runout_board_count * (len(self.streets) - self.runout_start_street_index)
+            if self.runout_deals_seen < total_runout_deals:
+                return False
         live = [seat for seat in self.seats if not seat.folded]
         if self.base == "hold" and self.boards < len(_BOARD_SIZES):
             return False
