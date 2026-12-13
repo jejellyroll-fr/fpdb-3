@@ -126,6 +126,7 @@ from fpdb_3_legacy.hud_read_service import HudBatchReadRequest as HudBatchReadRe
 from fpdb_3_legacy.hud_read_service import HudPreparedHand as HudPreparedHand
 from fpdb_3_legacy.hud_read_service import HudReadService as HudReadService
 from fpdb_3_legacy.hud_read_service import HudTableReadContext as HudTableReadContext
+from fpdb_3_legacy.hud_recent_hands import RecentHands as RecentHands
 from fpdb_3_legacy.hud_window_registry import ClaimOutcome as ClaimOutcome
 from fpdb_3_legacy.hud_workers import DB_RECOVERY_INTERVAL_S as DB_RECOVERY_INTERVAL_S
 from fpdb_3_legacy.hud_workers import DbRecoveryWorker as DbRecoveryWorker
@@ -374,6 +375,8 @@ class HudMain(
             # once; this makes read_stdin idempotent so each hand refreshes the
             # HUD exactly once, without re-running create/update on a duplicate.
             self._last_processed_hands: dict[str, str] = {}
+            # The hands each table applied lately, for the table menu's Recent hands (#978).
+            self._recent_hands = RecentHands()
             # Tables whose window this session found at least once, and tables
             # already reported as not found. Together they keep "table not found"
             # an error the first time and a routine note once the table is known
@@ -867,7 +870,7 @@ class HudMain(
             self.kill_hud(None, temp_key)
             self._create_new_hud(new_hand_id, temp_key, table_info, site_id, num_seats, hud_site_name)
             if temp_key in self.hud_dict:
-                self._last_processed_hands[temp_key] = new_hand_id
+                self._note_applied_hand(temp_key, new_hand_id, info.fast)
                 return temp_key
             return None
 
@@ -906,13 +909,20 @@ class HudMain(
             self._create_new_hud(new_hand_id, temp_key, table_info, site_id, num_seats, hud_site_name)
         if temp_key not in self.hud_dict:
             return None
-        self._last_processed_hands[temp_key] = new_hand_id
+        self._note_applied_hand(temp_key, new_hand_id, info.fast)
         if info.fast:
             # Past the idempotence check and past creation: this hand really
             # reached the screen, which is the only case worth announcing.
             self._log_fast_fold_import_applied(new_hand_id, temp_key)
         return temp_key
 
+
+    def _note_applied_hand(self, temp_key: str, new_hand_id: str, fast: bool) -> None:
+        """Remember the hand this table's HUD just applied: the last one, and the recent ones."""
+        self._last_processed_hands[temp_key] = new_hand_id
+        recent = getattr(self, "_recent_hands", None)
+        if recent is not None:
+            recent.record(temp_key, new_hand_id, fast_fold=fast or temp_key in getattr(self, "_fast_fold_tables", ()))
 
     def idle_create(self, args: HUDCreationArgs) -> None:
         """Handle the idle create event."""

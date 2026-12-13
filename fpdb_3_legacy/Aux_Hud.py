@@ -23,6 +23,7 @@ import contextlib
 import json
 import logging
 import os
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -2117,6 +2119,8 @@ class SimpleTablePopupMenu(QWidget):
         # The "Mark last hand" button and its status line, set up by _create_bookmark_row.
         self.bookmark_button = QPushButton()
         self.bookmark_feedback = QLabel("")
+        self.recent_button = QPushButton()
+        self.recent_menu = QMenu(self.recent_button)
         table_x = max(0, self.parentwin.hud.table.x) if self.parentwin.hud.table.x is not None else 50
         table_y = max(0, self.parentwin.hud.table.y) if self.parentwin.hud.table.y is not None else 50
         self.move(table_x + self.parentwin.aw.xshift, table_y + self.parentwin.aw.yshift)
@@ -2168,9 +2172,19 @@ class SimpleTablePopupMenu(QWidget):
         else:
             self.bookmark_button.setEnabled(False)
             self.bookmark_button.setToolTip(reason)
+        self.recent_button.setText(_("Recent..."))
+        self.recent_button.setObjectName("hud_mark_recent")
+        self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
+        self.recent_button.setMenu(self.recent_menu)
+        if reason is None:
+            self.recent_button.setToolTip(_("Choose one of this table's recent hands to bookmark"))
+        else:
+            self.recent_button.setEnabled(False)
+            self.recent_button.setToolTip(reason)
         self.bookmark_feedback.setObjectName("hud_mark_feedback")
         self.bookmark_feedback.setWordWrap(True)
         row.addWidget(self.bookmark_button)
+        row.addWidget(self.recent_button)
         row.addWidget(self.bookmark_feedback, 1)
         return row
 
@@ -2180,8 +2194,6 @@ class SimpleTablePopupMenu(QWidget):
 
     def mark_last_hand(self, *_args: object) -> None:
         """Freeze the table's last applied hand now, then write it off the Qt thread."""
-        from fpdb_3_legacy.hud_bookmark_worker import start_bookmark
-
         hud = self.parentwin.hud
         captured = hud_hand_bookmark.capture_target(
             getattr(hud.parent, "_last_processed_hands", {}),
@@ -2191,14 +2203,35 @@ class SimpleTablePopupMenu(QWidget):
         if isinstance(captured, hud_hand_bookmark.HudBookmarkOutcome):
             self._show_bookmark_outcome(captured)
             return
+        self._start_bookmark(captured)
+
+    def _start_bookmark(self, target: hud_hand_bookmark.HudBookmarkTarget) -> None:
+        from fpdb_3_legacy.hud_bookmark_worker import start_bookmark
+
         self.bookmark_button.setEnabled(False)  # one write at a time; a second click cannot double-submit
+        self.recent_button.setEnabled(False)
         self.bookmark_feedback.setText(_("Saving..."))
-        start_bookmark(hud.config, captured, self._on_bookmark_outcome)
+        start_bookmark(self.parentwin.hud.config, target, self._on_bookmark_outcome)
+
+    def _fill_recent_menu(self) -> None:
+        """List this table's own recent hands; each entry is bound to its own hand."""
+        self.recent_menu.clear()
+        hud = self.parentwin.hud
+        recent = getattr(hud.parent, "_recent_hands", None)
+        entries = recent.entries(hud.table.key) if recent is not None else ()
+        if not entries:
+            self.recent_menu.addAction(_("No recent hand for this table")).setEnabled(False)
+            return
+        for entry in entries:
+            when = datetime.fromtimestamp(entry.applied_at).strftime("%H:%M:%S")
+            action = self.recent_menu.addAction(_("{time} - hand {hand_id}").format(time=when, hand_id=entry.hand_id))
+            action.triggered.connect(partial(self._start_bookmark, entry.target(self._site_name())))
 
     def _on_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:
         # The menu may have been closed (and deleted) while the write ran.
         with contextlib.suppress(RuntimeError):
             self.bookmark_button.setEnabled(True)
+            self.recent_button.setEnabled(hud_hand_bookmark.unavailable_reason(self._site_name()) is None)
             self._show_bookmark_outcome(outcome)
 
     def _show_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:

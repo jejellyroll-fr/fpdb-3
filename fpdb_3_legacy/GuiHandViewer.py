@@ -63,6 +63,7 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
+from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
 from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
 from fpdb_3_legacy.hand_bookmark_filters import (
     MARKED_ONLY,
@@ -1818,6 +1819,8 @@ class GuiHandViewer(QSplitter):
             add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
             add_batch_review_action(m, self.hands_in_view, self)
             m.addSeparator()
+        add_batch_actions(m, self)
+        m.addSeparator()
         # The rows as a table: copy and CSV/TSV, like the other stats tables (#944).
         add_export_actions(m, self.view)
         # A QContextMenuEvent has globalPos(), not the pointer events' globalPosition():
