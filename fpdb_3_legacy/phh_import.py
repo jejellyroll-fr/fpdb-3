@@ -1246,8 +1246,8 @@ class _Builder:
         self.raise_size = self.level
         self.uncalled = {seat.name: Decimal(0) for seat in seats}
         self.boards = 0
-        # PHH deals multiple runouts one board at a time for each remaining street: turn 1,
-        # turn 2, river 1, river 2. Betting state advances only on the first board per street.
+        # PHH's PokerKit runouts complete one board before dealing the next: turn 1, river 1,
+        # turn 2, river 2. Betting state advances only while the first board is dealt.
         self.runout_board_count = 1
         self.runout_start_street_index: int | None = None
         self.runout_deals_seen = 0
@@ -1673,15 +1673,16 @@ class _Builder:
         total_runout_deals = self.runout_board_count * (len(self.streets) - self.runout_start_street_index)
         if self.runout_deals_seen >= total_runout_deals:
             raise self.fail("more than two board runs are not supported", UNSUPPORTED)
-        board_index = self.runout_deals_seen % self.runout_board_count
-        street_index = self.runout_start_street_index + self.runout_deals_seen // self.runout_board_count
+        streets_per_runout = len(self.streets) - self.runout_start_street_index
+        board_index, street_offset = divmod(self.runout_deals_seen, streets_per_runout)
+        street_index = self.runout_start_street_index + street_offset
         if board_index == 0:
+            if self.street_index + 1 != street_index:
+                raise self.fail("board deals do not follow the hand's remaining streets")
             self._next_street()
-        if self.street_index != street_index:
-            raise self.fail("board deals do not follow the hand's remaining streets")
         # Run-suffixed streets identify each board independently; streets dealt before the
         # all-in remain shared and keep the base name.
-        return self.street, str(board_index + 1)
+        return self.streets[street_index], str(board_index + 1)
 
     def _check_deal_order(self, seat: _Seat) -> None:
         """Hole cards go round from the first player still in to the last, once each."""

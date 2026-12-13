@@ -88,9 +88,9 @@ actions = [
   "p2 cbr 10",
   "p1 cc",
   "d db 2c3c4c",
-  "d db 5c6c7c",
-  "d db 8c",
-  "d db 9c",
+  "d db 5c",
+  "d db 6c",
+  "d db 7c8c9c",
   "d db Tc",
   "d db Jc",
   "p1 sm -",
@@ -424,10 +424,10 @@ def test_run_it_twice_imports_both_boards_and_keeps_aggregate_winnings() -> None
     assert hand.runItTimes == 2
     expected_boards = {
         "FLOP1": ["2c", "3c", "4c"],
-        "FLOP2": ["5c", "6c", "7c"],
-        "TURN1": ["8c"],
-        "TURN2": ["9c"],
-        "RIVER1": ["Tc"],
+        "FLOP2": ["7c", "8c", "9c"],
+        "TURN1": ["5c"],
+        "TURN2": ["Tc"],
+        "RIVER1": ["6c"],
         "RIVER2": ["Jc"],
     }
     assert {street: hand.board[street] for street in expected_boards} == expected_boards
@@ -498,8 +498,8 @@ actions = [
     assert hand.runItTimes == 2
     assert hand.board["FLOP"] == ["2c", "3c", "4c"]
     assert hand.board["TURN1"] == ["5c"]
-    assert hand.board["TURN2"] == ["6c"]
-    assert hand.board["RIVER1"] == ["7c"]
+    assert hand.board["TURN2"] == ["7c"]
+    assert hand.board["RIVER1"] == ["6c"]
     assert hand.board["RIVER2"] == ["8c"]
     assert dict(hand.collectees) == {"p1": 20}
 

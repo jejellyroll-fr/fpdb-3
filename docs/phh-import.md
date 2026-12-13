@@ -305,10 +305,11 @@ imported approximately.
 * **A shared seventh stud card** (#420) is stored once on the board and included in each live
   player's effective hand.
 * **Run it twice** (#421) is supported after an all-in when the remaining board actions describe
-  exactly two complete runouts. Streets dealt before the all-in stay shared; each later street is
-  stored for both runs. PHH `winnings` and `finishing_stacks` remain whole-hand totals, and are not
-  attributed to either run. Board-derived statistics and the hand viewers can read each run
-  independently.
+  exactly two complete runouts. Streets dealt before the all-in stay shared. The board actions
+  follow PokerKit's run-major order (finish run one, then run two), and each later street is stored
+  for its run; PHH has no action field that can distinguish a street-major ordering. PHH `winnings`
+  and `finishing_stacks` remain whole-hand totals, and are not attributed to either run. Board-derived
+  statistics and the hand viewers can read each run independently.
 
 | What | Why it is not in the importer |
 | --- | --- |
