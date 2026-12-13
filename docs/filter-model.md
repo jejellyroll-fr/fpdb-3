@@ -34,7 +34,7 @@ Hero is not bridged; the period is bridged by `Filters.capture_state` / `apply_s
 
 `filter_options.py` turns stored stake and buy-in keys into labels, groups and order (keys are unchanged, so presets and queries keep working). Not covered: small blind and currency in stake labels, metadata extraction for start mechanism and
 table structure (the enums exist, no data source fills them), visual regression
-captures, and migrating the widget itself onto `FilterController`.
+captures, and moving the check boxes themselves out of `Filters`.
 
 ## Applied-filter chips
 
@@ -100,3 +100,18 @@ and at 240 and 320 px, and checks that nothing is wider than the sidebar, there 
 Reset are fully in view, controls are at least 20 px tall, none overlap, and denser settings are never taller.
 `tools/render_filter_sidebar.py --out DIR` writes the pictures for a human to look at (throwaway database and a copy
 of the configuration).
+
+## The controller in the widget
+
+`Filters.controller` is a `FilterController` built from the report's display flags. The check boxes stay where the
+edits happen; the controller owns what the widgets only used to imply:
+
+- the **draft** is the widgets' `capture_state()`, taken with `replace_draft` (invalid or foreign values are left out
+  and reported, since the widget can be caught mid-edit);
+- the **applied** state is frozen by `apply()` when the report's button runs (or `mark_applied()` for an automatic
+  load), and `last_request` is the `ApplyRequest` of that load;
+- **pending changes** are `controller.is_dirty` plus a changed hero (the hero is not part of the state);
+- `Filters.is_current_request(request)` is false once a newer apply has happened, so a report's background load can
+  drop a response that is no longer the latest. The reports do not use it yet.
+
+The chips still come from `describe_population()`: they need the labels, which the state does not carry.

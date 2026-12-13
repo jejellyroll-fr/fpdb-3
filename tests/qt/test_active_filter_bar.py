@@ -48,7 +48,7 @@ def test_pending_label_follows_the_flag(qtbot) -> None:
 
 @pytest.fixture
 def filters(qtbot, fresh_db) -> Filters:
-    widget = Filters(fresh_db, {"Heroes": True, "Sites": True, "Dates": True, "Button2": True})
+    widget = Filters(fresh_db, {"Heroes": True, "Sites": True, "Games": True, "Dates": True, "Button2": True})
     qtbot.addWidget(widget)
     widget.cbGames = {k: QCheckBox(k, widget) for k in ("holdem", "omahahi")}
     for box in widget.cbGames.values():
@@ -150,3 +150,34 @@ def test_clearing_the_applied_population_empties_the_chips_and_the_pending_flag(
     assert filters.applied_chips() == ()
     assert not chips_bar.chips
     assert not filters.has_pending_changes()
+
+
+def test_the_controller_owns_the_draft_and_the_applied_state(filters) -> None:
+    from fpdb_3_legacy.filter_model import Selection
+
+    filters.create_active_bar(apply_button=2)
+    filters.cbGames["holdem"].setChecked(False)
+    filters.Button2.click()
+    request = filters.last_request
+    assert request is not None and request.state.get("games") == Selection.subset(["omahahi"])
+    assert filters.controller.applied == request.state
+    filters.cbGames["holdem"].setChecked(True)
+    assert filters.has_pending_changes()
+    assert filters.controller.is_dirty
+
+
+def test_a_newer_apply_makes_an_older_request_stale(filters) -> None:
+    filters.create_active_bar(apply_button=2)
+    filters.Button2.click()
+    first = filters.last_request
+    filters.Button2.click()
+    assert first is not None and not filters.is_current_request(first)
+    assert filters.last_request is not None and filters.is_current_request(filters.last_request)
+
+
+def test_changing_the_hero_is_a_pending_change(filters) -> None:
+    filters.create_active_bar(apply_button=2)
+    filters.Button2.click()
+    assert not filters.has_pending_changes()
+    filters._applied_hero = "someone else"  # the hero is not part of the state: it is compared by name
+    assert filters.has_pending_changes()
