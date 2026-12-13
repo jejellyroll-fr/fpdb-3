@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 from PySide6.QtCore import Qt
@@ -11,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy import hud_bookmark_worker, hud_room_policy
 from fpdb_3_legacy.hud_hand_bookmark import BookmarkResult, HudBookmarkOutcome, HudBookmarkTarget
-from tests.test_hud_menu_teardown import _button, _Parent, _popped_menu, slot_errors  # noqa: F401
+from tests.test_hud_menu_teardown import _button, _Parent, _popped_menu
 
 pytestmark = pytest.mark.qt
 
@@ -21,6 +22,14 @@ def _application():
     # Read when the application is created, so these menus stay off a developer's screen.
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def slot_errors(monkeypatch):
+    """Collect what Qt would otherwise swallow from a slot."""
+    errors = []
+    monkeypatch.setattr(sys, "excepthook", lambda _type, value, _tb: errors.append(value))
+    return errors
 
 
 def _parent(hands: dict[str, str], site: str = "PokerStars"):
@@ -42,7 +51,7 @@ def started(monkeypatch):
     return calls
 
 
-def test_the_click_freezes_the_hand_of_its_own_table(started, slot_errors) -> None:  # noqa: F811
+def test_the_click_freezes_the_hand_of_its_own_table(started, slot_errors) -> None:
     hands = {"table A": "11", "table B": "22"}
     menu = _popped_menu(_parent(hands))
     button = _button(menu, "Mark last hand")
@@ -56,7 +65,7 @@ def test_the_click_freezes_the_hand_of_its_own_table(started, slot_errors) -> No
     menu.close()
 
 
-def test_success_is_shown_only_when_the_worker_reports_it(started, slot_errors) -> None:  # noqa: F811
+def test_success_is_shown_only_when_the_worker_reports_it(started, slot_errors) -> None:
     menu = _popped_menu(_parent({"table A": "11"}))
     QTest.mouseClick(_button(menu, "Mark last hand"), Qt.MouseButton.LeftButton)
     assert "bookmarked" not in menu.bookmark_feedback.text()
