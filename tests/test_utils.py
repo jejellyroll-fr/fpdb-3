@@ -152,6 +152,15 @@ class TestUtilityMethodsFinal:
         last_raiser = self.stats.lastBetOrRaiser(self.stats.hand.actions, "PREFLOP")
         assert last_raiser == "Player3"
 
+    def test_completes_count_as_aggression(self) -> None:
+        """Stud completes retain the historical bet-or-raise semantics."""
+        actions = {"THIRD": [("Player1", "completes", 20, 20, 10, False)]}
+
+        assert self.stats.firstsBetOrRaiser(actions["THIRD"]) == "Player1"
+        assert self.stats.lastBetOrRaiser(actions, "THIRD") == "Player1"
+        assert self.stats.noBetsBefore(actions, "THIRD", "Player2") is False
+        assert self.stats.noBetsBefore(actions, "THIRD", "Player3") is False
+
     def test_lasts_bet_or_raiser_no_raiser(self) -> None:
         """Test lastBetOrRaiser when no one raises."""
         self.stats.hand.actions = {

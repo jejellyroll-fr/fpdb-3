@@ -169,11 +169,11 @@ class TestCalcCBets:
 
     def test_multiple_streets(self):
         """Test cbet calculation across multiple streets."""
-        self.derived_stats.handsplayers = {"aggressor": {}}
+        self.derived_stats.handsplayers = {"aggressor": {}, "caller": {}}
 
         preflop_actions = [("aggressor", "raises", 200, None, False)]
         flop_actions = [("aggressor", "bets", 150, None, False)]
-        turn_actions = [("aggressor", "checks", None, None, False)]
+        turn_actions = [("aggressor", "bets", 300, None, False)]
         river_actions = [("aggressor", "bets", 300, None, False)]
 
         hand = self.create_mock_hand(
@@ -191,13 +191,54 @@ class TestCalcCBets:
         assert self.derived_stats.handsplayers["aggressor"]["street1CBChance"] is True
         assert self.derived_stats.handsplayers["aggressor"]["street1CBDone"] is True
 
-        # Turn: chance but not done
+        # Turn: the flop aggressor's called c-bet carries to the turn.
         assert self.derived_stats.handsplayers["aggressor"]["street2CBChance"] is True
-        assert self.derived_stats.handsplayers["aggressor"]["street2CBDone"] is False
+        assert self.derived_stats.handsplayers["aggressor"]["street2CBDone"] is True
 
         # River: chance and done
         assert self.derived_stats.handsplayers["aggressor"]["street3CBChance"] is True
         assert self.derived_stats.handsplayers["aggressor"]["street3CBDone"] is True
+
+    def test_checked_through_flop_turn_lead_is_delayed_cbet(self):
+        """A turn lead after a checked-through flop is delayed, not a barrel."""
+        self.derived_stats.handsplayers = {"aggressor": {}, "caller": {}}
+        hand = self.create_mock_hand(
+            actions={
+                "PREFLOP": [("aggressor", "raises", 200, None, False)],
+                "FLOP": [("caller", "checks", None, None, False), ("aggressor", "checks", None, None, False)],
+                "TURN": [("aggressor", "bets", 300, None, False)],
+            },
+        )
+
+        self.derived_stats.calcCBets(hand)
+
+        assert self.derived_stats.handsplayers["aggressor"]["street1CBChance"] is True
+        assert self.derived_stats.handsplayers["aggressor"]["street1CBDone"] is False
+        assert self.derived_stats.handsplayers["aggressor"]["street2CBChance"] is False
+        assert self.derived_stats.handsplayers["aggressor"]["street2CBDone"] is False
+        assert self.derived_stats.handsplayers["aggressor"]["street2DelayedCBChance"] is True
+        assert self.derived_stats.handsplayers["aggressor"]["street2DelayedCBDone"] is True
+
+    def test_turn_cbet_uses_last_flop_aggressor(self):
+        """The last flop raiser carries initiative into the turn."""
+        self.derived_stats.handsplayers = {"pfr": {}, "caller": {}}
+        hand = self.create_mock_hand(
+            actions={
+                "PREFLOP": [("pfr", "raises", 200, None, False)],
+                "FLOP": [
+                    ("pfr", "bets", 150, None, False),
+                    ("caller", "raises", 450, None, False),
+                    ("pfr", "calls", 450, None, False),
+                ],
+                "TURN": [("caller", "bets", 600, None, False)],
+            },
+        )
+
+        self.derived_stats.calcCBets(hand)
+
+        assert self.derived_stats.handsplayers["caller"]["street2CBChance"] is True
+        assert self.derived_stats.handsplayers["caller"]["street2CBDone"] is True
+        assert self.derived_stats.handsplayers["pfr"]["street2CBChance"] is False
 
     def test_fold_to_cbet_chance(self):
         """Test that fold to cbet chance is set for players facing cbets."""
@@ -362,8 +403,8 @@ class TestCalcCBets:
 
         self.derived_stats.calcCBets(hand)
 
-        # Aggressor should have CBet chance on flop (street1) but not done (someone bet before)
-        assert self.derived_stats.handsplayers["aggressor"]["street1CBChance"] is True
+        # A donk lead before the PFR removes the c-bet opportunity.
+        assert self.derived_stats.handsplayers["aggressor"]["street1CBChance"] is False
         assert self.derived_stats.handsplayers["aggressor"]["street1CBDone"] is False
 
         # Aggressor should NOT have CBet chance on turn (street2) because they folded
@@ -400,8 +441,8 @@ class TestCalcCBets:
         assert self.derived_stats.handsplayers["aggressor"]["street1CBChance"] is True
         assert self.derived_stats.handsplayers["aggressor"]["street1CBDone"] is True
 
-        # Turn: Chance exists but folded before acting aggressively
-        assert self.derived_stats.handsplayers["aggressor"]["street2CBChance"] is True
+        # The opponent led the turn before the PFR acted, so no barrel chance.
+        assert self.derived_stats.handsplayers["aggressor"]["street2CBChance"] is False
         assert self.derived_stats.handsplayers["aggressor"]["street2CBDone"] is False
 
         # River: No chance because folded on turn

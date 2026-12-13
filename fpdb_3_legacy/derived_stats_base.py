@@ -213,13 +213,13 @@ class DerivedStatsBase:
     def firstsBetOrRaiser(self, actions: Any) -> str | None:
         """Find the first player to bet or raise."""
         for act in actions:
-            if act[1] in ["bets", "raises"]:
+            if act[1] in ("bets", "raises", "completes"):
                 return act[0]
         return None
 
     def lastBetOrRaiser(self, actions: Any, street: Any) -> str | None:
         """Find the last player to bet or raise on a given street."""
-        aggressors = [act[0] for act in actions.get(street, []) if act[1] in ["bets", "raises"]]
+        aggressors = [act[0] for act in actions.get(street, []) if act[1] in ("bets", "raises", "completes")]
         return aggressors[-1] if aggressors else None
 
     def noBetsBefore(self, actions: Any, street: Any, player: Any) -> bool:
@@ -228,10 +228,10 @@ class DerivedStatsBase:
 
         for act in street_actions:
             if act[0] == player:
-                break
-            if act[1] in ["bets", "raises"]:
+                return True
+            if act[1] in ("bets", "raises", "completes"):
                 return False
-        return True
+        return False
 
     def aggr(self, hand: Any, i: int) -> None:
         """Calculate aggression statistics for a given street."""
