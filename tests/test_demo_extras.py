@@ -268,6 +268,18 @@ def test_a_draw_hand_conserves_chips(seed: int) -> None:
     assert all(len(seat.cards) == 5 for seat in seats)
 
 
+@pytest.mark.parametrize("button", [0, 1])
+def test_a_heads_up_draw_hand_has_the_button_post_the_small_blind_and_open(button: int) -> None:
+    rng = random.Random(button)
+    seats = [extras.Seat(style, index + 1, 3000) for index, style in enumerate(make_demo_db.ROSTER[:2])]
+    hand = mixed.DrawHand(rng, seats, 10, button)
+    hand.play(make_demo_db.new_deck(rng))
+    assert hand.sb_seat is seats[button]
+    assert hand.bb_seat is seats[1 - button]
+    first_act = next(event for event in hand.events if event[0] == "act")
+    assert first_act[1] is seats[button], "heads-up the button acts first before the draw"
+
+
 def test_the_mixed_rotations_deal_the_games_their_name_promises(tmp_path) -> None:
     report = extras.generate_extras(tmp_path, SEED, **SMALL)
     games: dict[str, set[str]] = {"HORSE": set(), "HOSE": set(), "8-Game": set()}

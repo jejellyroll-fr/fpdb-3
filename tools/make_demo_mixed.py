@@ -496,8 +496,10 @@ class DrawHand(LimitTable):  # pylint: disable=too-many-instance-attributes
     def __init__(self, rng: random.Random, seats: list[Seat], small_bet: int, button: int) -> None:
         super().__init__(rng, seats, small_bet)
         self.button = button
-        self.sb_seat = seats[(button + 1) % len(seats)]
-        self.bb_seat = seats[(button + 2) % len(seats)]
+        # heads-up the button posts the small blind
+        offset = 0 if len(seats) == 2 else 1
+        self.sb_seat = seats[(button + offset) % len(seats)]
+        self.bb_seat = seats[(button + offset + 1) % len(seats)]
         self.discarded: list[str] = []
         self.rake_cap = small_bet * 5
 
@@ -513,7 +515,7 @@ class DrawHand(LimitTable):  # pylint: disable=too-many-instance-attributes
         hero = next((seat for seat in self.seats if seat.name == HERO), None)
         if hero:
             self.events.append(("deal", hero, hero.cards[:], None))
-        first = (self.button + 3) % len(self.seats)
+        first = (self.button + (0 if len(self.seats) == 2 else 3)) % len(self.seats)  # heads-up: the button opens
         order = self.seats[first:] + self.seats[:first]
         alive = self._betting(order, blind, self.small_bet, 1)
         for draw in (1, 2, 3):
