@@ -690,8 +690,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 outline: 0px;
             }}
             QComboBox QAbstractItemView::item {{
-                min-height: 28px;
-                padding: 6px 10px;
+                min-height: 24px;
+                padding: 2px 8px;
             }}
             QLineEdit:hover, QTextEdit:hover, QPlainTextEdit:hover, QComboBox:hover, QDateEdit:hover, QSpinBox:hover {{
                 background-color: {c["input_hover"]};
@@ -784,46 +784,37 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: transparent;
             }}
 
-            /* Cadres et Groupes */
+            /* Flat sections (#951): a subtle divider instead of a framed card. */
             QGroupBox {{
-                border: 1px solid {border_rgba};
-                border-radius: 8px;
-                padding: 16px 12px 12px 12px;
-                background-color: {card};
-                margin-top: 10px;
+                border: none;
+                border-top: 1px solid {border_rgba};
+                border-radius: 0;
+                padding: 4px 0 2px 0;
+                background-color: transparent;
+                margin-top: 2px;
             }}
             QGroupBox::title {{
                 subcontrol-origin: margin;
                 subcontrol-position: top left;
-                padding: 2px 8px;
+                padding: 0 2px;
                 color: {group_title};
                 font-weight: bold;
                 font-size: 11px;
-                text-transform: uppercase;
-                background-color: {sidebar};
-                border-radius: 4px;
-                border: 1px solid {border_rgba};
-                margin-left: 8px;
-            }}
-            QGroupBox:hover {{
-                border-color: {accent_hover}2b;
-                background-color: {card_hover};
+                background-color: transparent;
             }}
 
-            /* Titres de section épurés (plus de boîte verte opaque avec bordure) */
+            /* Short section headings */
             QLabel#filterTitle {{
                 background-color: transparent;
                 color: {heading};
                 border: none;
                 border-radius: 0;
                 padding: 0;
-                font-weight: 800;
+                font-weight: 700;
                 font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 1.5px;
-                margin-left: 4px;
-                margin-top: 14px;
-                margin-bottom: 2px;
+                margin-left: 0;
+                margin-top: 6px;
+                margin-bottom: 0;
             }}
 
             /* Boutons d'action principaux (au bas de la sidebar) */
@@ -853,12 +844,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 color: {text};
                 border: 1px solid {border_rgba};
                 border-radius: 4px;
-                padding: 3px 6px;
+                padding: 1px 6px;
                 font-weight: 600;
                 font-size: 11px;
                 text-transform: none;
                 letter-spacing: 0px;
-                min-height: 22px;
+                min-height: 20px;
             }}
             #filterSidebar QGroupBox QPushButton:hover {{
                 background-color: {card_hover};
@@ -872,8 +863,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
 
             /* Cases à cocher et boutons radio modernisés */
             QCheckBox, QRadioButton {{
-                spacing: 8px;
-                padding: 4px 6px;
+                spacing: 6px;
+                padding: 1px 4px;
                 color: {text};
                 font-size: 12px;
                 border-radius: 4px;
@@ -884,10 +875,10 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {card_hover};
             }}
             QCheckBox::indicator {{
-                width: 16px;
-                height: 16px;
+                width: 14px;
+                height: 14px;
                 border: 2px solid {border_rgba};
-                border-radius: 4px;
+                border-radius: 3px;
                 background-color: {input_bg};
             }}
             QCheckBox::indicator:hover {{
@@ -919,12 +910,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {input_bg};
                 border: 1px solid {border_rgba};
                 border-radius: 5px;
-                padding: 4px 8px;
+                padding: 2px 6px;
                 color: {text};
                 font-size: 12px;
                 font-weight: 600;
-                min-width: 90px;
-                min-height: 28px;
+                min-width: 60px;
+                min-height: 22px;
             }}
             QComboBox:hover, QDateEdit:hover, QSpinBox:hover, QLineEdit:hover {{
                 border-color: {accent};
@@ -939,8 +930,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 outline: 0px;
             }}
             QComboBox QAbstractItemView::item {{
-                min-height: 28px;
-                padding: 6px 10px;
+                min-height: 24px;
+                padding: 2px 8px;
             }}
             QComboBox:disabled, QDateEdit:disabled, QSpinBox:disabled, QLineEdit:disabled,
             QCheckBox:disabled, QRadioButton:disabled {{
