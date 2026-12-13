@@ -43,10 +43,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 
-# The one documented deviation that separates the situation model from the
-# HUD cache on the fold-to-flop-c-bet stat: HudCache counts the flop *raise*
-# Cara folded to as if it were a c-bet (golden.json deviation
-# ``fold_to_cbet_counts_a_raise_as_cbet``, hand 3100000010).
+
 @pytest.fixture(scope="module")
 def query_db(tmp_path_factory) -> Database:
     """The golden corpus imported once into a throwaway SQLite database."""
