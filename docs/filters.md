@@ -37,9 +37,10 @@ What the three states mean:
 | **N selected** / one name | Exactly those values. A later import does not add new ones. |
 | **None** | Nothing matches: the report will be empty. It is never read as "All". |
 
-Stakes are grouped by betting structure (FL, NL, PL...) and sorted by big blind. Buy-ins are grouped by
-currency and sorted by amount, so the same amount in two currencies is never merged. A buy-in that was never
-recorded is listed as **None**.
+Stakes read like `NL2 (BB 0.02)`, grouped by betting structure (No Limit, Pot Limit, Fixed Limit...) and sorted by
+big blind. Buy-ins show their total and, when there is a fee, the split (`$5.50 ($5.00 + $0.50)`); they are grouped
+by currency and sorted by amount, so the same amount in two currencies is never merged. A tournament whose buy-in was
+never read is listed as **Unknown buy-in**, which is not the same as a **Freeroll** (a buy-in of zero).
 
 If a value you selected is no longer in the database, it drops out of the list and the selection is **not**
 widened to All.
@@ -114,8 +115,8 @@ not guess from names. Those will come when the data does.
 ## Known limits
 
 - The period presets are the ones listed above (no "Last 30 days" yet).
-- Stake labels are still the stored keys (`2nl`, `10pl`); readable labels such as `€0.50/€1` and a separate
-  "unknown buy-in" versus "free" entry need data the filters do not read yet.
+- Stake labels give the big blind only (`NL2 (BB 0.02)`): the stakes query does not read the small blind or the
+  currency, so `€0.01/€0.02` cannot be shown yet.
 - The sidebar cannot yet be collapsed or resized from the screen.
 - Research screens and the Results Calendar have their own controls and do not use this sidebar.
 

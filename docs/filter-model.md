@@ -32,7 +32,7 @@ Hero is not bridged; the period is bridged by `Filters.capture_state` / `apply_s
 
 ## Not covered yet
 
-The options provider (readable stake labels, unknown versus zero buy-in), metadata extraction for start mechanism and
+`filter_options.py` turns stored stake and buy-in keys into labels, groups and order (keys are unchanged, so presets and queries keep working). Not covered: small blind and currency in stake labels, metadata extraction for start mechanism and
 table structure (the enums exist, no data source fills them), a collapsible and resizable sidebar, visual regression
 captures, and migrating the widget itself onto `FilterController`.
 

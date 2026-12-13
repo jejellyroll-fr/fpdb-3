@@ -52,13 +52,13 @@ from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_
 from fpdb_3_legacy.filter_density import metrics_for
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
 from fpdb_3_legacy.filter_model.state import Mode
+from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetRepository
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
-from fpdb_3_legacy.stake_keys import parse_stake_key, parse_stake_keys
+from fpdb_3_legacy.stake_keys import parse_stake_keys
 
 if __name__ == "__main__":
     Configuration.set_logfile("fpdb-log.txt")
@@ -131,37 +131,6 @@ def parse_tourney_buyin_key(value: str) -> tuple[int, int, str]:
     """Decode a tournament buy-in key, accepting the historical two-part form."""
     buyin, fee, *currency = value.split(",")
     return int(buyin), int(fee), currency[0] if currency else ""
-
-
-def _buyin_group(value: str) -> str | None:
-    """A buy-in is grouped under its currency, so equal amounts in two currencies stay apart."""
-    try:
-        return parse_tourney_buyin_key(value)[2] or "?"
-    except ValueError:  # the "None" entry: no buy-in stored
-        return None
-
-
-def _buyin_sort_key(value: str) -> tuple[int, ...]:
-    """Buy-ins sort by total amount, not as text ("$10" after "$2")."""
-    try:
-        buyin, fee, _currency = parse_tourney_buyin_key(value)
-    except ValueError:
-        return (-1,)
-    return (buyin + fee, buyin)
-
-
-def _stake_group(key: str) -> str | None:
-    try:
-        return parse_stake_key(key)[0].upper()
-    except ValueError:
-        return None
-
-
-def _stake_sort_key(key: str) -> tuple[int, ...]:
-    try:
-        return (parse_stake_key(key)[1],)
-    except ValueError:
-        return (0,)
 
 
 ROOM_ICON_NETWORK_HINTS = (
@@ -1787,23 +1756,16 @@ class Filters(QWidget):
 
         if len(result) >= 1:
             for _count, (buyin, fee, currency) in enumerate(result):
-                if buyin is None and fee is None:
-                    display_text = "None"
-                    value = "None"
-                else:
-                    total = (buyin + fee) / 100
-                    display_text = format_currency(total, str(currency or "USD"))
-                    value = tourney_buyin_key(buyin, fee, currency)
-
-                self.cbTourneyBuyin[value] = QCheckBox(display_text)
+                value = UNKNOWN_BUYIN_KEY if buyin is None and fee is None else tourney_buyin_key(buyin, fee, currency)
+                self.cbTourneyBuyin[value] = QCheckBox(buyin_option(value).label)
                 self.cbTourneyBuyin[value].setChecked(True)
             self.mirrors.append(
                 CheckboxMirror(
                     frame,
                     vbox1,
                     self.cbTourneyBuyin,
-                    group_of=_buyin_group,
-                    sort_key_of=_buyin_sort_key,
+                    group_of=lambda key: buyin_option(key).group,
+                    sort_key_of=lambda key: buyin_option(key).sort_key,
                     name=_("Buy-in"),
                 ),
             )
@@ -1963,7 +1925,7 @@ class Filters(QWidget):
                     continue
                 name = str(line[2]) + line[1]
                 limits_found.add(line[1])
-                self.cbLimits[name] = QCheckBox(name)
+                self.cbLimits[name] = QCheckBox(stake_option(name).label)
                 self.cbLimits[name].setChecked(True)
                 types_found.add(line[0])
                 self.type = line[0]
@@ -1972,8 +1934,8 @@ class Filters(QWidget):
                     frame,
                     vbox1,
                     self.cbLimits,
-                    group_of=_stake_group,
-                    sort_key_of=_stake_sort_key,
+                    group_of=lambda key: stake_option(key).group,
+                    sort_key_of=lambda key: stake_option(key).sort_key,
                     name=_("Limits"),
                 ),
             )

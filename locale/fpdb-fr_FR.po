@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:33+0100\n"
+"POT-Creation-Date: 2026-12-13 21:52+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4058,6 +4058,44 @@ msgstr "Tout sélectionner"
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Select visible"
 msgstr "Sélectionner les visibles"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Cap No Limit"
+msgstr "No Limit plafonné"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Fixed Limit"
+msgstr "Limite fixe"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Freeroll"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Half Pot Limit"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+msgid "No Limit"
+msgstr "No Limit"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Pot Limit"
+msgstr "Pot Limit"
+
+#: fpdb_3_legacy/filter_options.py
+msgid "Unknown buy-in"
+msgstr "Buy-in inconnu"
+
+#: fpdb_3_legacy/filter_options.py
+#, python-brace-format
+msgid "{structure}{bb} (BB {amount})"
+msgstr ""
+
+#: fpdb_3_legacy/filter_options.py
+#, python-brace-format
+msgid "{total} ({buyin} + {fee})"
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
