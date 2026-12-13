@@ -59,6 +59,7 @@ class Corpus:
     compressed_size: int
     unpacked_size: int
     approximate_hand_count: int
+    cash_tournament_coverage: str
     games: tuple[str, ...]
     expected_adapter: str
     site: str
@@ -102,6 +103,7 @@ def load_registry(path: Path = MANIFEST_PATH) -> dict[str, Corpus]:
                 compressed_size=item["compressed_size"],
                 unpacked_size=item["unpacked_size"],
                 approximate_hand_count=item["approximate_hand_count"],
+                cash_tournament_coverage=item["cash_tournament_coverage"],
                 games=tuple(item["games"]),
                 expected_adapter=item["expected_adapter"],
                 site=item["site"],
@@ -152,8 +154,10 @@ def _validate_downloadable_entry(entry: Corpus) -> None:
         raise CorpusError(f"{entry.id}: sha256 must be 64 lowercase hexadecimal characters")
     if entry.compressed_size <= 0 or entry.unpacked_size < 0 or entry.approximate_hand_count < 0:
         raise CorpusError(f"{entry.id}: sizes and hand count must be non-negative (compressed_size must be positive)")
-    if not entry.games or not entry.expected_adapter or not entry.citation or not entry.extract or not entry.caveats:
-        raise CorpusError(f"{entry.id}: games, expected_adapter, citation, extraction, and caveats are required")
+    if not entry.games or not entry.cash_tournament_coverage or not entry.expected_adapter or not entry.citation or not entry.extract or not entry.caveats:
+        raise CorpusError(
+            f"{entry.id}: games, cash/tournament coverage, expected_adapter, citation, extraction, and caveats are required"
+        )
     if not entry.tags:
         raise CorpusError(f"{entry.id}: at least one tag is required")
     for url in entry.source_urls:

@@ -79,10 +79,11 @@ registered, add range-resume support only when its source reliably supports it.
 
 Add a `[[corpus]]` record to `tools/corpus/manifest.toml`. Give it a stable ID,
 type, format, upstream URL, immutable version or commit, SHA-256, compressed and
-unpacked sizes, estimated hand count, game coverage, expected parser/adapter,
-license and terms, source citation, anonymization status, extraction details,
-caveats, and tags. External sources must use HTTPS and one of the supported
-archive formats (`zip`, `tar`, `tar.gz`, or `tar.xz`). Use `kind = "normalized"`
+unpacked sizes, estimated hand count, game and cash/tournament coverage,
+expected parser/adapter, license and terms, source citation, anonymization
+status, extraction details, caveats, and tags. External sources must use HTTPS
+and one of the supported archive formats (`zip`, `tar`, `tar.gz`, or `tar.xz`).
+Use `kind = "normalized"`
 for exchange records such as PHH and `kind = "raw-room-hh"` for native room
 histories. Entries with `archive_format = "none"` describe checked-in test data
 and are not downloadable.

@@ -50,6 +50,7 @@ def test_manifest_has_unique_versioned_entries_and_separates_kinds():
     assert len(entries) == 2
     assert entries["phh-dataset-v4"].kind == "normalized"
     assert entries["phh-dataset-v4"].sha256 == "56d87518476d284704b28b169e682938ff116dd3a97f95d3a05f8a66b3fe25dc"
+    assert "WSOP" in entries["phh-dataset-v4"].cash_tournament_coverage
     assert entries["fpdb-native-fixtures"].kind == "raw-room-hh"
     assert not entries["fpdb-native-fixtures"].downloadable
 
