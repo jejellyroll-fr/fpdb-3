@@ -131,7 +131,7 @@ def test_a_tournament_level_needs_explicit_tournament_identity() -> None:
 
 
 def test_explicit_tournament_context_sets_tournament_hand_fields() -> None:
-    tournament = PHHTournamentContext("WSOP-2024-ME", Decimal("10000"), Decimal("0"), "USD", "Main Event")
+    tournament = PHHTournamentContext("WSOP-2024-ME", Decimal("100"), Decimal("0"), "USD", "Main Event")
     hand = build_hand(document(SHOWDOWN + "level = 4\n"), tournament=tournament)
     ring_hand = build_hand(document(SHOWDOWN))
     tournament_hand_without_level = build_hand(document(SHOWDOWN), tournament=tournament)
@@ -152,12 +152,12 @@ def test_a_tournament_sidecar_supplies_explicit_event_metadata(tmp_path: Path) -
     path = tmp_path / "hands.phhs"
     path.write_text(SHOWDOWN, encoding="utf-8")
     path.with_suffix(".tournament.toml").write_text(
-        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 10000\nfee = 0\ncurrency = "USD"\n',
+        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 100\nfee = 0\ncurrency = "USD"\n',
         encoding="utf-8",
     )
 
     assert _tournament_sidecar(path) == PHHTournamentContext(
-        "WSOP-2024-ME", Decimal("10000"), Decimal("0"), "USD", "Main Event"
+        "WSOP-2024-ME", Decimal("100"), Decimal("0"), "USD", "Main Event"
     )
 
 
@@ -209,7 +209,7 @@ def test_tournament_sidecar_stores_hands_in_tournament_tables(importer, fresh_db
     hand_path = tmp_path / "wsop.phh"
     hand_path.write_text(SHOWDOWN + "level = 4\n", encoding="utf-8")
     hand_path.with_suffix(".tournament.toml").write_text(
-        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 10000\nfee = 0\ncurrency = "USD"\n',
+        '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 100\nfee = 0\ncurrency = "USD"\n',
         encoding="utf-8",
     )
     assert importer.addImportFile(str(hand_path))

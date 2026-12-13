@@ -55,7 +55,7 @@ class PHHGameMapping:
 
 @dataclass(frozen=True)
 class PHHTournamentContext:
-    """Explicit event identity PHH itself does not carry for a tournament hand."""
+    """Explicit event identity; buy-in and fee are in currency units, converted to fpdb cents."""
 
     number: str
     buyin: Decimal
@@ -929,7 +929,10 @@ class _Builder:
                 raise self.fail(f"tournament {label} must be a non-negative finite amount", MALFORMED) from None
             if not decimal_amount.is_finite() or decimal_amount < 0:
                 raise self.fail(f"tournament {label} must be a non-negative finite amount", MALFORMED)
-            amounts.append(decimal_amount)
+            cents = decimal_amount * 100
+            if cents != cents.to_integral_value():
+                raise self.fail(f"tournament {label} has more than two decimal places", UNSUPPORTED)
+            amounts.append(cents)
         return context.number.strip(), context.name or self.data.get("event") or context.number, amounts[0], amounts[1], context.currency
 
     def _apply_tournament_context(self, hand: Any) -> None:

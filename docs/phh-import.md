@@ -114,12 +114,13 @@ that file; split files that contain different tournaments.
 [tournament]
 number = "WSOP-2024-ME" # stable identifier unique within the PHH source
 name = "Main Event"
-buyin = 10000
+buyin = 100
 fee = 0
 currency = "USD"
 ```
 
-`number`, `buyin`, `fee`, and an ISO 4217 `currency` are required. The optional
+`number`, `buyin`, `fee`, and an ISO 4217 `currency` are required. Enter
+`buyin` and `fee` in currency units (not cents); fpdb stores them as cents. The optional
 `name` defaults to the PHH `event` value, then to the tournament number. The
 PHH `level` is stored on the fpdb hand. The same context is available to direct
 callers of `build_hand()` and `import_file()` through `PHHTournamentContext`.
