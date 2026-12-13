@@ -166,3 +166,73 @@ def test_the_summary_collected_keeps_its_uncalled_bet_out_of_the_pot() -> None:
     assert hand.rake == Decimal("0.00")  # the file says "Rake: $0"
     assert hand.collectees["Player3"] == Decimal("0.18")
     assert hand.pot.returned["Player3"] == Decimal("0.13")  # the uncalled flop bet
+
+
+@pytest.mark.parametrize(
+    ("filename", "expected_actions"),
+    [
+        (
+            "NLHE-6max-USD-0.02-0.04-201303.extra.spaces.txt",
+            {("Player4", "raises"), ("Player2", "calls")},
+        ),
+        (
+            "PLO-6max-USD-5-10-201202.diff.format.txt",
+            {("Player3", "raises"), ("Hero", "calls")},
+        ),
+        (
+            "NLHE-6max-USD-0.10-0.25-201212.Mac.Format.txt",
+            {("Player1", "raises"), ("Player3", "calls"), ("Player4", "calls")},
+        ),
+        (
+            "NLHE-6max-USD-0.05-0.10-201608.fastforward.txt",
+            {("Player4", "raises"), ("Hero", "calls")},
+        ),
+        (
+            "NLHE-6max-USD-0.02-0.04-201209.club.wpt.format.txt",
+            {("Player0", "calls"), ("Hero", "raises")},
+        ),
+        (
+            "LHE-6max-USD-15-30-201104.live.second.sb.txt",
+            {("Player1", "calls"), ("Hero", "raises")},
+        ),
+        (
+            "NLHE-USD-0.01-0.02-20100731.bigBlindIsForcedAllIn.txt",
+            {("Player4", "calls"), ("Hero", "calls")},
+        ),
+        (
+            "NLHE-USD-0.01-0.02-201008.Sample.txt",
+            {("Tortozendo", "raises"), ("suicini03", "calls"), ("Hero", "calls")},
+        ),
+        (
+            "Short-Deck-6max-USD-1.00-1.00-201904.txt",
+            {("Lamar_Odom37", "raises"), ("Player5", "raises"), ("Lamar_Odom37", "calls")},
+        ),
+    ],
+)
+def test_usd_preflop_actions_survive_export_format_variants(
+    filename: str,
+    expected_actions: set[tuple[str, str]],
+) -> None:
+    """USD action amounts and line prefixes must not erase VPIP/PFR actions."""
+    from fpdb_3_legacy.Configuration import Config
+
+    parser = PartyPoker(config=Config(), in_path=str(CASH / filename), autostart=True)
+    hands = parser.getProcessedHands()
+
+    assert len(hands) == 1
+    hand = hands[0]
+    actions = {(action[0], action[1]) for action in hand.actions["PREFLOP"]}
+    assert expected_actions <= actions
+
+    from fpdb_3_legacy.DerivedStats import DerivedStats, _buildStatsInitializer
+
+    derived = DerivedStats()
+    derived.handsplayers = {player[1]: _buildStatsInitializer() for player in hand.players}
+    derived.hands = {}
+    derived.vpip(hand)
+
+    vpip_players = {player for player, _ in expected_actions}
+    assert derived.hands["playersVpi"] == len(vpip_players)
+    for player in vpip_players:
+        assert derived.handsplayers[player]["street0VPIChance"] is True
+        assert derived.handsplayers[player]["street0VPI"] is True

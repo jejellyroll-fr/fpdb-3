@@ -372,7 +372,7 @@ class PartyPoker(HandHistoryConverter):
         # because autostart=True triggers start() -> processHand() which uses re_Action
         self.re_Action = re.compile(
             r"(?P<PNAME>.+?)\s(?P<ATYPE>bets|checks|raises|completes|bring-ins|calls|folds|is\sall-In|double\sbets)"
-            r"(?:\s*[\[\(\)\]]?\s?(€|\$)?(?P<BET>[.,\d]+)\s*(EUR|USD)?\s*[\]\)]?)?"
+            r"(?:\s*[\[\(\)\]]?\s?(€|\$)?(?P<BET>[.,\d]+)\s*(?:EUR|USD|DOL)?\s*[\]\)]?)?"
             r"(?:\sto\s[.,\d]+)?\.?\s*$",
             re.MULTILINE,
         )
@@ -443,7 +443,7 @@ class PartyPoker(HandHistoryConverter):
                 "re_PostDead": rf"{subst['PLYR']} posts big blind \+ dead [\[\(\)\]]?{subst['CUR_SYM']}?(?P<BBNDEAD>[.,0-9]+)\s*{subst['CUR_SYM']}?[\[\(\)\]]?\.?\s*$",
                 "re_PostBUB": rf"{subst['PLYR']} posts button blind  ?[\[\(\)\]]?{subst['CUR_SYM']}?(?P<BUB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
                 "re_Antes": rf"{subst['PLYR']} posts ante(?: of)? [\[\(\)\]]?{subst['CUR_SYM']}?(?P<ANTE>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
-                "re_Action": r"""(?P<PNAME>.+?)\s(?P<ATYPE>bets|checks|raises|completes|bring-ins|calls|folds|is\sall-In|double\sbets)(?:\s*[\[\(\)\]]?\s?(€|\$)?(?P<BET>[.,\d]+)\s*(EUR|DOL)?\s*[\]\)]?)?(?:\sto\s[.,\d]+)?\.?\s*$""",
+                "re_Action": r"""(?P<PNAME>.+?)\s(?P<ATYPE>bets|checks|raises|completes|bring-ins|calls|folds|is\sall-In|double\sbets)(?:\s*[\[\(\)\]]?\s?(€|\$)?(?P<BET>[.,\d]+)\s*(?:EUR|USD|DOL)?\s*[\]\)]?)?(?:\sto\s[.,\d]+)?\.?\s*$""",
                 "re_HeroCards": rf"Dealt to {subst['PLYR']} \[\s*(?P<NEWCARDS>.+)\s*\]",
                 "re_ShownCards": rf"{subst['PLYR']}(?: (?P<SHOWED>(?:doesn\'t )?shows?)|(?:\s+Cashed\s+out)?\s+balance\s+[^\[\n]+)\s*\[\s*(?P<CARDS>[A-Za-z0-9,\s]+?)\s*\](?:\s*\[\s*|\s*)(?P<COMBINATION>[^\]\n\.]*?)(?:\s*\]|\.|\s*$)",
                 "re_CollectPot": rf"{subst['PLYR']}(?:\s+wins\s+(?:Lo\s\()?|(?:\s+Cashed\s+out)?\s+balance\s+[^,\n]+,\s*(?:bet\s+[^,\n]+,\s*)?collected\s+){subst['CUR_SYM']}?(?P<POT>[.,\d]+)",
@@ -1538,7 +1538,7 @@ class PartyPoker(HandHistoryConverter):
         seated_players = {p[1] for p in hand.players}
         m = self.re_Action.finditer(hand.streets[street])
         for action in m:
-            playerName = action.group("PNAME")
+            playerName = action.group("PNAME").lstrip("\x00")
 
             if ":" in playerName:
                 continue  # Skip chat messages

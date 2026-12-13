@@ -168,6 +168,10 @@ KNOWN_EMPTY = {
     "regression/PartyPoker/Flop/NLHE-6max-USD-0.10-0.25-201212.unseated.big.blind.txt",
     "regression/PartyPoker/Flop/NLHE-6max-USD-0.10-0.25-201309.player.joins.and.posts.a.bb.txt",
     "regression/PartyPoker/Flop/NLHE-6max-USD-0.10-0.25-201309.player.joins.as.bb.txt",
+    # Accepting USD-tagged action lines exposes actions by players omitted from
+    # the anonymised seat preamble; these hands cannot be reconstructed safely.
+    "regression/PartyPoker/Flop/NLHE-USD-0.01-0.02-201105.Unseated.player.is.only.big.blind.txt",
+    "regression/PartyPoker/Flop/PLO-2max-USD-0.50-1.00-201601.unknown.preamble.txt",
     "regression/PartyPoker/Flop/NLHE-6max-USD-0.50-1.00-201301.partial.player.names.txt",
     "regression/PartyPoker/Flop/NLHE-6max-USD-5-10-201408.joins.and.posts.bb.txt",
     "regression/PartyPoker/Flop/NLHE-USD-0.02-0.04-20100811.unseatedPlayerActions.txt",
