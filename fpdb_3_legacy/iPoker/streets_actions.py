@@ -351,7 +351,10 @@ class IPokerStreetsActionsMixin:
                         street,
                         player,
                         closed=cards,
-                        shown=True,
+                        # PREFLOP/DEAL cards are private hole cards, including
+                        # real hero cards; their presence in the export is not
+                        # a showdown reveal.
+                        shown=False,
                         mucked=False,
                         dealt=True,
                     )
