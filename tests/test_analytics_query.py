@@ -47,9 +47,6 @@ from tests.helpers import analytics_golden as golden
 # HUD cache on the fold-to-flop-c-bet stat: HudCache counts the flop *raise*
 # Cara folded to as if it were a c-bet (golden.json deviation
 # ``fold_to_cbet_counts_a_raise_as_cbet``, hand 3100000010).
-DEVIATION_PLAYER = "Cara"
-
-
 @pytest.fixture(scope="module")
 def query_db(tmp_path_factory) -> Database:
     """The golden corpus imported once into a throwaway SQLite database."""
@@ -588,14 +585,8 @@ class TestEquivalenceWithPredefinedStats:
 
         for player, (chances, folds) in cache.items():
             opportunities, actions = engine.get(player, (0, 0))
-            if player == DEVIATION_PLAYER:
-                # The corpus documents that HudCache counts the flop raise handed
-                # to this player as a c-bet; the situation model does not.
-                assert chances - opportunities == 1
-                assert folds - actions == 1
-            else:
-                assert opportunities == chances
-                assert actions == folds
+            assert opportunities == chances
+            assert actions == folds
 
     def test_larger_population_than_the_cache(self, query_db: Database) -> None:
         # The engine is not limited to the cache's hand-level counters: it can
