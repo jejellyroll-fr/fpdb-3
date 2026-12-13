@@ -12,6 +12,7 @@ repository refuses to save rather than destroy it.
 
 from __future__ import annotations
 
+import builtins
 import json
 import uuid
 from collections.abc import Callable, Mapping
@@ -130,7 +131,7 @@ class PresetRepository:
         self.database = database
 
     # -- reading -------------------------------------------------------
-    def list(self, scope: Scope | None = None) -> list[Preset]:
+    def list(self, scope: Scope | None = None) -> builtins.list[Preset]:
         presets, _blocked = self._load()
         shown = [p for p in presets if p.database in (None, self.database) and (scope is None or p.scope is scope)]
         return sorted(shown, key=lambda p: p.name.casefold())
@@ -200,7 +201,7 @@ class PresetRepository:
             raise PresetError(f"A preset name has at most {MAX_NAME_LENGTH} characters.")
         return name
 
-    def _same_name(self, presets: list[Preset], name: str, scope: Scope) -> Preset | None:
+    def _same_name(self, presets: builtins.list[Preset], name: str, scope: Scope) -> Preset | None:
         return next(
             (
                 p
@@ -211,19 +212,19 @@ class PresetRepository:
         )
 
     @staticmethod
-    def _find(presets: list[Preset], preset_id: str) -> Preset:
+    def _find(presets: builtins.list[Preset], preset_id: str) -> Preset:
         found = next((p for p in presets if p.id == preset_id), None)
         if found is None:
             raise PresetError("That preset no longer exists.")
         return found
 
-    def _writable(self) -> tuple[list[Preset], str | None]:
+    def _writable(self) -> tuple[builtins.list[Preset], str | None]:
         presets, blocked = self._load()
         if blocked:
             raise PresetError(blocked)
         return presets, None
 
-    def _store(self, presets: list[Preset]) -> None:
+    def _store(self, presets: builtins.list[Preset]) -> None:
         document = {
             "version": SCHEMA_VERSION,
             "presets": [
@@ -239,7 +240,7 @@ class PresetRepository:
         }
         self._write(json.dumps(document, separators=(",", ":"), sort_keys=True))
 
-    def _load(self) -> tuple[list[Preset], str | None]:
+    def _load(self) -> tuple[builtins.list[Preset], str | None]:
         """The stored presets, and why saving is refused (None when it is safe)."""
         raw = self._read()
         if not raw:
