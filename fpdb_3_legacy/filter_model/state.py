@@ -22,12 +22,15 @@ __all__ = [
     "RangeValue",
     "Selection",
     "default_value",
+    "freeze",
     "reconcile",
     "validate",
 ]
 
 
 class Mode(StrEnum):
+    """How a multi-value criterion selects."""
+
     ALL = "all"
     NONE = "none"
     SUBSET = "subset"
@@ -35,15 +38,19 @@ class Mode(StrEnum):
 
 @dataclass(frozen=True)
 class Selection:
+    """All, none, or an explicit subset of canonical ids."""
+
     mode: Mode = Mode.ALL
     values: tuple[str, ...] = ()
 
     @classmethod
     def all(cls) -> Selection:
+        """Unrestricted, including options discovered later."""
         return cls(Mode.ALL)
 
     @classmethod
     def none(cls) -> Selection:
+        """Matches nothing."""
         return cls(Mode.NONE)
 
     @classmethod
@@ -53,6 +60,7 @@ class Selection:
         return cls(Mode.SUBSET, unique) if unique else cls.none()
 
     def contains(self, value: str) -> bool:
+        """Whether ``value`` is selected."""
         return self.mode is Mode.ALL or (self.mode is Mode.SUBSET and value in self.values)
 
     def resolve(self, options: Sequence[str]) -> tuple[str, ...]:
@@ -87,6 +95,8 @@ class PeriodValue:
 
 @dataclass(frozen=True)
 class RangeValue:
+    """Inclusive bounds; ``None`` is open."""
+
     low: int | None = None
     high: int | None = None
 
@@ -123,6 +133,20 @@ def validate(definition: FilterDefinition, value: Any) -> None:
         raise ValueError(f"{definition.id}: unsupported value {value!r}")
 
 
+def freeze(value: Any) -> Any:
+    """An immutable, hashable copy of ``value``, so an applied state cannot be edited through it.
+
+    Mappings become sorted ``(key, value)`` tuples, lists tuples and sets frozensets.
+    """
+    if isinstance(value, Mapping):
+        return tuple(sorted(((k, freeze(v)) for k, v in value.items()), key=lambda kv: str(kv[0])))
+    if isinstance(value, (list, tuple)):
+        return tuple(freeze(v) for v in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(freeze(v) for v in value)
+    return value
+
+
 @dataclass(frozen=True)
 class FilterState:
     """criterion id -> value; absent means the criterion's default."""
@@ -131,20 +155,29 @@ class FilterState:
 
     @classmethod
     def of(cls, values: Mapping[str, Any]) -> FilterState:
-        return cls(tuple(sorted(values.items())))
+        """Build a state, freezing mutable values."""
+        return cls(tuple(sorted((k, freeze(v)) for k, v in values.items())))
 
     def as_dict(self) -> dict[str, Any]:
+        """A mutable copy of the items."""
         return dict(self._items)
 
+    def criteria(self) -> tuple[str, ...]:
+        """Ids of the criteria that hold a value."""
+        return tuple(k for k, _ in self._items)
+
     def get(self, criterion: str, default: Any = None) -> Any:
+        """The value of ``criterion``, or ``default``."""
         return self.as_dict().get(criterion, default)
 
     def with_value(self, criterion: str, value: Any) -> FilterState:
+        """A copy with ``criterion`` set."""
         data = self.as_dict()
         data[criterion] = value
         return FilterState.of(data)
 
     def without(self, criteria: Iterable[str]) -> FilterState:
+        """A copy without ``criteria``."""
         drop = set(criteria)
         return FilterState.of({k: v for k, v in self._items if k not in drop})
 

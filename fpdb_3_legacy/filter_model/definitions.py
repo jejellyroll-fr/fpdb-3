@@ -11,6 +11,8 @@ __all__ = ["REGISTRY", "FilterDefinition", "Kind", "definition", "definitions_fo
 
 
 class Kind(StrEnum):
+    """The shape of a criterion's value."""
+
     SINGLE = "single"  # one value (hero, tournament format)
     MULTI = "multi"  # all / none / subset
     RANGE = "range"  # inclusive from-to (seats)
@@ -19,7 +21,7 @@ class Kind(StrEnum):
 
 
 @dataclass(frozen=True)
-class FilterDefinition:
+class FilterDefinition:  # pylint: disable=too-many-instance-attributes
     """One criterion. ``label`` is a msgid; state never holds translated text."""
 
     id: str
@@ -68,6 +70,7 @@ _BY_ID = {d.id: d for d in REGISTRY}
 
 
 def definition(criterion_id: str) -> FilterDefinition:
+    """The registered definition for an id."""
     return _BY_ID[criterion_id]
 
 

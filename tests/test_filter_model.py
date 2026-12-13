@@ -211,3 +211,35 @@ def test_state_is_hashable_and_order_independent() -> None:
     a = FilterState.of({"x": 1, "y": 2})
     b = FilterState.of({"y": 2, "x": 1})
     assert a == b and hash(a) == hash(b)
+
+
+def _both_scopes() -> FilterController:
+    caps = capabilities_from_display(
+        "both", {"Heroes": True, "Tourney": True, "Limits": True, "TourneyBuyin": True, "Dates": True}
+    )
+    return FilterController(caps)
+
+
+def test_applied_scope_is_tracked_apart_from_the_draft_scope() -> None:
+    ctl = _both_scopes()
+    ctl.set_value("stakes", Selection.subset(["nl:200"]))
+    request = ctl.apply()
+    ctl.set_scope(Scope.TOURNAMENT)
+    assert ctl.is_dirty  # the queried population is still the cash one
+    assert ctl.applied_scope is Scope.CASH and request.scope is Scope.CASH
+    assert [c.criterion for c in ctl.active_filters()] == ["stakes"]
+    assert ctl.value("stakes", applied=True) == Selection.subset(["nl:200"])
+    assert ctl.apply().scope is Scope.TOURNAMENT
+    assert not ctl.is_dirty and ctl.active_filters() == ()
+
+
+def test_cards_value_is_frozen_against_later_edits() -> None:
+    ctl = FilterController(capabilities_from_display("cash", {"Heroes": True, "Cards": True}))
+    cards = {"AA": True, "KK": False}
+    ctl.set_value("cards", cards)
+    request = ctl.apply()
+    cards["QQ"] = True
+    ctl.value("cards")  # reading must not hand out something mutable
+    assert not ctl.is_dirty
+    assert dict(request.state.get("cards")) == {"AA": True, "KK": False}
+    assert hash(request.state) is not None

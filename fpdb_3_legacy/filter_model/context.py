@@ -86,10 +86,12 @@ class ReportCapabilities:
     scope_switchable: bool = False
 
     def supports(self, criterion: str) -> bool:
+        """Whether the report offers ``criterion``."""
         return criterion in self.criteria
 
     @property
     def default_scope(self) -> Scope:
+        """Cash when supported, else tournament."""
         return Scope.CASH if Scope.CASH in self.scopes else Scope.TOURNAMENT
 
 
