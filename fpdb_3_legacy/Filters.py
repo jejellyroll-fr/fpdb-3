@@ -956,6 +956,13 @@ class Filters(QWidget):
         """Every criterion back to its default. The hero stays; nothing is loaded until Apply."""
         for criterion in [group[0] for group in self._chip_groups()] + ["tourney_format", "seats", "period"]:
             self._reset_criterion(criterion)
+        # "All players" bypasses the hero in the queries, so a reset that left it checked would
+        # still load everyone; its minimum-hands threshold goes back with it.
+        all_players = self.cbGroups.get("allplayers")
+        if all_players is not None:
+            all_players.setChecked(False)
+        if self.phands is not None:
+            self.phands.setValue(self.phands.minimum())
 
     def clear_criterion(self, criterion: str) -> None:
         """Reset one criterion, then load the report the way its button does.

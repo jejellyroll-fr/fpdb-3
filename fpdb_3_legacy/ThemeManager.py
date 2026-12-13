@@ -1126,6 +1126,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                     widget.setObjectName("filterSidebar")
                 if widget.__class__.__name__ == "Filters":
                     widget.setStyleSheet(filter_stylesheet)
+                    footer = getattr(widget, "_footer", None)  # the Apply/Reset footer is a sibling, not a child
+                    if footer is not None:
+                        footer.setStyleSheet(filter_stylesheet)
                     widget.update()
                 if isinstance(widget, QAbstractItemView):
                     widget.setAlternatingRowColors(True)

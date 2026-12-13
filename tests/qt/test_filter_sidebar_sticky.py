@@ -81,3 +81,25 @@ def test_changing_density_restyles_open_sidebars(qtbot, filters) -> None:
         assert not manager.set_filter_density("roomy", save=False)
     finally:
         manager.set_filter_density(original, save=False)
+
+
+def test_reset_also_clears_all_players_and_its_minimum_hands(qtbot, fresh_db) -> None:
+    """"All players" makes the queries ignore the hero: a reset that kept it would still load everyone."""
+    panel = Filters(fresh_db, {"Heroes": True, "Sites": True, "GroupsAll": True, "Button2": True})
+    qtbot.addWidget(panel)
+    panel.cbGroups["allplayers"].setChecked(True)
+    panel.phands.setValue(50)
+    panel.reset_button.click()
+    assert not panel.cbGroups["allplayers"].isChecked()
+    assert panel.phands.value() == panel.phands.minimum()
+
+
+def test_a_theme_change_restyles_the_detached_footer(qtbot, filters) -> None:
+    """The footer is a sibling of the panel, so the panel's own refresh does not reach it."""
+    sidebar = filters.build_sidebar()
+    qtbot.addWidget(sidebar)
+    assert filters._footer is not None
+    filters._footer.setStyleSheet("/* stale */")
+    ThemeManager().apply_legacy_polish()
+    assert filters._footer.styleSheet() != "/* stale */"
+    assert filters._footer.styleSheet() == filters.styleSheet()
