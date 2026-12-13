@@ -59,7 +59,7 @@ class Option:
 class _SearchProxy(QSortFilterProxyModel):
     """Case-insensitive label/group search; a group header stays while one of its rows matches."""
 
-    def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:  # noqa: N802
+    def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         model = self.sourceModel()
         text = self.filterRegularExpression().pattern()
         if not text:
@@ -111,7 +111,7 @@ class _Popup(QFrame):
         self.search.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setTabOrder(self.search, self.list)
 
-    def keyPressEvent(self, event) -> None:  # noqa: N802
+    def keyPressEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if event.key() == Qt.Key.Key_Escape:
             self.close()
             return
