@@ -1109,6 +1109,10 @@ class _Builder:
         hand: Any = hand_class(
             self.config, _PHHSource(self.document.source), PHH_SITE_NAME, gametype, "", "PHH", number
         )
+        # Keep a detached copy of the parsed interchange document with the in-memory Hand.
+        # The exporter can preserve PHH-only metadata that fpdb's canonical model does not
+        # represent, while still rebuilding native Hands from their actual fields.
+        hand._phh_source_data = dict(self.data)
         hand.handid = number
         hand.tablename = self._table_name()
         hand.maxseats = self._seat_count(seats)

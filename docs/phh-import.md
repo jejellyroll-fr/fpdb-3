@@ -12,6 +12,9 @@ fpdb imports PHH files as an **external format**
   of any room's text format;
 - as a base for round-trip and cross-validation tests against PokerKit.
 
+See [PHH export and semantic round trips](phh-interoperability.md) for the
+lossless export mappings, CLI, and semantic diff API.
+
 ## What PHH is, and is not, in fpdb
 
 A PHH hand is turned into fpdb's own model — `HoldemOmahaHand`, `StudHand` or

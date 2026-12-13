@@ -19,7 +19,12 @@ def _entries():
 def _zip_bytes(*, malicious: str | None = None, symlink: bool = False) -> bytes:
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as archive:
-        info = zipfile.ZipInfo(malicious or "phh-dataset/data/hand.phh")
+        member_name = malicious or "phh-dataset/data/hand.phh"
+        info = zipfile.ZipInfo(member_name)
+        # ZipInfo normalizes backslashes on Windows during construction. Set
+        # filename back to the requested archive name so this fixture can
+        # exercise validation of a raw platform-specific separator.
+        info.filename = member_name
         if symlink:
             info.create_system = 3
             info.external_attr = (0o120777 << 16) | 0xA000
