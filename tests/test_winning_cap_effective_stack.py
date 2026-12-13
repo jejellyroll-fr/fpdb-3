@@ -26,8 +26,8 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.hud_situation import stack_bucket_for
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.WinningToFpdb import Winning
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
+from fpdb_3_legacy.WinningToFpdb import Winning
 
 ROOT = Path(__file__).resolve().parents[1]
 PLO8_CAP = ROOT / "tests" / "fixtures" / "hands" / "winning" / "plo8_cap_2026.txt"
