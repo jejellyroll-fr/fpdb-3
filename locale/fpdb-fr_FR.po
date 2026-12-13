@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1869,7 +1869,7 @@ msgstr "Postflop"
 msgid "Preflop"
 msgstr "Préflop"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 msgid "Private note for this hand"
 msgstr "Note privée pour cette main"
 
@@ -1901,9 +1901,9 @@ msgstr "Actualisation des mains…"
 msgid "Remove from favorites"
 msgstr "Retirer des favoris"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 msgid "Reviewed"
-msgstr "Revues"
+msgstr "Revue faite"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2365,6 +2365,11 @@ msgid "This hand has no big blind to count amounts in"
 msgstr "Cette main n'a pas de grosse blinde pour compter les montants"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr ""
+"Ce replay n'est pas une main enregistrée : elle ne peut pas être annotée."
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
 msgstr "Utilisez les flèches ou Espace pour revoir les décisions"
 
@@ -2605,7 +2610,8 @@ msgstr ""
 msgid "Running…"
 msgstr "En cours…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -4591,7 +4597,7 @@ msgstr "Les tags sont à vous : le programme n'en pose jamais."
 msgid "Tags of this hand"
 msgstr "Tags de cette main"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 msgid "The change was not saved."
 msgstr "La modification n'a pas été enregistrée."
 
@@ -4705,6 +4711,70 @@ msgstr "Cette décision"
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Cette main ne peut pas être envoyée à PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Favorite"
+msgstr "Favori"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Favorite hand"
+msgstr "Main favorite"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr "Indépendant des tags : une main revue reste un favori"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr "Ouvrez une main enregistrée pour la revoir."
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Private note"
+msgstr "Note privée"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Remove favorite"
+msgstr "Retirer le favori"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr "Retirer ce favori supprime aussi sa note et ses tags. Continuer ?"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Review"
+msgstr "Revue"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Review not saved"
+msgstr "Revue non enregistrée"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Show or hide the review pane of this hand"
+msgstr "Afficher ou masquer le panneau de revue de cette main"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr "Tags..."
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+"La note n'a pas pu être enregistrée. L'abandonner et quitter cette main ?"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The review data could not be read."
+msgstr ""
+"Les données de revue n'ont pas pu être lues.La base de données de "
+"PokerTracker 4 n'a pas pu être lue :\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The review was not saved."
+msgstr "La revue n'a pas été enregistrée."
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr "Cette main n'est pas enregistrée : elle ne peut pas être annotée."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Amounts"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -2101,7 +2101,7 @@ msgstr "Постфлоп"
 msgid "Preflop"
 msgstr "Префлоп"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Имя пользователя"
@@ -2138,7 +2138,7 @@ msgstr "Обновить раздачи"
 msgid "Remove from favorites"
 msgstr "Удалить этот фильтр"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Разбор:"
@@ -2675,6 +2675,11 @@ msgstr "В этой игре нет большого блайнда для пе�
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s не является запускаемой программой."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Решение видели три или более игрока."
 
@@ -2952,7 +2957,8 @@ msgstr "Задаёт один и тот же вопрос дважды -- для
 msgid "Running…"
 msgstr "Выполнение…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Сохранить"
 
@@ -5115,7 +5121,7 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "Имя пользователя"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
@@ -5244,6 +5250,79 @@ msgstr "Это решение"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Эту раздачу нельзя отправить в PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Сохранить раздачу"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "Сохранить раздачу"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Remove favorite"
+msgstr "Удалить этот фильтр"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "Разбор:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "Сообщить о проблеме"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "Показывать панели, подходящие к раздаче"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy

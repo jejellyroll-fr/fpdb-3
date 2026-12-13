@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -2113,7 +2113,7 @@ msgstr "翻牌后"
 msgid "Preflop"
 msgstr "翻牌前"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "文件名：%s"
@@ -2150,7 +2150,7 @@ msgstr "刷新手牌"
 msgid "Remove from favorites"
 msgstr "删除此筛选"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "复盘:"
@@ -2685,6 +2685,11 @@ msgstr "此游戏没有可用于计算的大盲注。"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s 不是可以启动的程序。"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "三名或更多玩家参与了该决策。"
 
@@ -2959,7 +2964,8 @@ msgstr "将同一问题运行两次 — 你的和对手池的 — 并排显示�
 msgid "Running…"
 msgstr "正在运行…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Save"
 msgstr "保存"
@@ -5101,7 +5107,7 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "文件名：%s"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
@@ -5230,6 +5236,79 @@ msgstr "此决策"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "此手牌无法发送到 PreflopAdvisor。"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Remove favorite"
+msgstr "删除此筛选"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "复盘:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "报告问题"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "显示适合该手牌的面板"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
