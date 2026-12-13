@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -388,6 +388,11 @@ msgstr "Courchevel Hi/Lo"
 msgid "Currencies"
 msgstr "Pénznemek"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Currency"
+msgstr "Pénznem"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Custom dates"
@@ -415,6 +420,11 @@ msgstr "Euro"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr "Formátum"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy, python-brace-format
+msgid "Format: {value}"
+msgstr "vagy írjon be egy értéket"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -474,6 +484,11 @@ msgstr "Limit típusa"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Limit type"
+msgstr "Limit típusa"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 #| msgid "Limits:"
 msgid "Limits"
 msgstr "Limitek:"
@@ -519,6 +534,16 @@ msgstr "Omaha Hi/Lo"
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Játékpénz"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Players"
+msgstr "Játékosok"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Positions"
+msgstr "Pozíció"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -572,6 +597,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Termek"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "Egyszínű"
@@ -608,6 +637,12 @@ msgstr "Triple Draw 2-7 LowballTriple Draw 2-7 Lowball"
 #: fpdb_3_legacy/Filters.py
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Type"
+msgid "Type"
+msgstr "Típus"
 
 #: fpdb_3_legacy/Filters.py
 msgid "US Dollar"
@@ -4203,6 +4238,27 @@ msgstr "Versenyek"
 msgid "e.g., my_custom_theme"
 msgstr "pl. sajat_temam"
 
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Applied filters"
+msgstr "Elemzési szűrők alkalmazása"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Changes not applied"
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "Szűrő eltávolítása"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -4355,6 +4411,26 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_chips.py
+#, fuzzy
+msgid "Nothing selected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4384,11 +4460,6 @@ msgstr "Összes kijelölése"
 #, fuzzy
 msgid "Select visible"
 msgstr "Naplófájl kiválasztása:"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-msgid "{n} selected"
-msgstr "{} osztály kiválasztva"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6878,11 +6949,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Players"
-msgstr "Játékosok"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -9098,11 +9164,6 @@ msgstr "Cserélt lapok (0 = állva marad)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Currency"
-msgstr "Pénznem"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Draw (all of)"
 msgstr "Húzó (mind)"
 
@@ -9539,10 +9600,6 @@ msgstr "Zsetonkészlet/kassza arány a lépés előtt."
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "Tét (nagyvakok)"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

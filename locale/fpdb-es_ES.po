@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -391,6 +391,11 @@ msgstr "Courchevel Hi/Lo"
 msgid "Currencies"
 msgstr "Monedas"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Currency"
+msgstr "Divisa"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Custom dates"
@@ -418,6 +423,11 @@ msgstr "Euro"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr "Formato"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy, python-brace-format
+msgid "Format: {value}"
+msgstr "o escriba un valor"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -477,6 +487,11 @@ msgstr "Tipo de límite"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Limit type"
+msgstr "Tipo de límite"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 #| msgid "Limits:"
 msgid "Limits"
 msgstr "Límites:"
@@ -522,6 +537,16 @@ msgstr "Omaha Hi/Lo"
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Jugar con dinero"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Players"
+msgstr "Jugadores"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Positions"
+msgstr "Posición"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -575,6 +600,10 @@ msgstr "Solo Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Sitios"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "Adecuado"
@@ -611,6 +640,12 @@ msgstr "Triple Draw 2-7 Lowball"
 #: fpdb_3_legacy/Filters.py
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Type"
+msgid "Type"
+msgstr "Tipo"
 
 #: fpdb_3_legacy/Filters.py
 msgid "US Dollar"
@@ -4201,6 +4236,27 @@ msgstr "Torneos"
 msgid "e.g., my_custom_theme"
 msgstr "p. ej., mi_tema_personal"
 
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Applied filters"
+msgstr "Aplicar filtros de revisión"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Changes not applied"
+msgstr ""
+"El estado del paquete no se cambió:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "Quitar este filtro"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -4353,6 +4409,26 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_chips.py
+#, fuzzy
+msgid "Nothing selected"
+msgstr "{} clases seleccionadas"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "{} clases seleccionadas"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4382,11 +4458,6 @@ msgstr "Seleccionar todo"
 #, fuzzy
 msgid "Select visible"
 msgstr "Seleccionar archivo de registro:"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-msgid "{n} selected"
-msgstr "{} clases seleccionadas"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6883,11 +6954,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Players"
-msgstr "Jugadores"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -9093,11 +9159,6 @@ msgstr "Cartas cambiadas (0 = servido)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Currency"
-msgstr "Divisa"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Draw (all of)"
 msgstr "Proyecto (todos)"
 
@@ -9533,10 +9594,6 @@ msgstr "Relación stack/bote antes de la acción."
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "Stake (ciegas grandes)"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

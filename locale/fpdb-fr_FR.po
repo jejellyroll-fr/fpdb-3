@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -371,6 +371,10 @@ msgstr "Courchevel Hi/Lo"
 msgid "Currencies"
 msgstr "Devises"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Currency"
+msgstr "Devise"
+
 #: fpdb_3_legacy/Filters.py
 msgid "Custom dates"
 msgstr "Dates personnalisées"
@@ -396,6 +400,11 @@ msgstr "Euro"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr "Format"
+
+#: fpdb_3_legacy/Filters.py
+#, python-brace-format
+msgid "Format: {value}"
+msgstr "Format : {value}"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -450,6 +459,10 @@ msgid "Limit Type"
 msgstr "Type de limite"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Limit type"
+msgstr "Type de limite"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Limits"
 msgstr "Limites"
 
@@ -492,6 +505,15 @@ msgstr "Omaha Hi/Lo"
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "Argent fictif"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Players"
+msgstr "Joueurs"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Positions"
+msgstr "Positions"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Positions:"
@@ -542,6 +564,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Sites"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr "Mises"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "Suité"
@@ -577,6 +603,10 @@ msgstr "Triple Draw 2-7 Lowball"
 #: fpdb_3_legacy/Filters.py
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Type"
+msgstr "Type"
 
 #: fpdb_3_legacy/Filters.py
 msgid "US Dollar"
@@ -3789,6 +3819,23 @@ msgstr "Votre nom"
 msgid "e.g., my_custom_theme"
 msgstr "ex. mon_theme_perso"
 
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Applied filters"
+msgstr "Filtres appliqués"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Changes not applied"
+msgstr "Modifications non appliquées"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "Retirer le filtre : {name}"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr "<"
@@ -3936,6 +3983,25 @@ msgstr ""
 "dans toute room pas encore vérifiée. D'ici là, les panneaux peuvent être "
 "configurés et prévisualisés dans les Préférences."
 
+#: fpdb_3_legacy/filter_chips.py
+msgid "Nothing selected"
+msgstr "Aucune sélection"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr "Période : {value}"
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, python-brace-format
+msgid "{n} selected"
+msgstr "{n} sélectionnés"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Clear all"
 msgstr "Tout effacer"
@@ -3959,11 +4025,6 @@ msgstr "Tout sélectionner"
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Select visible"
 msgstr "Sélectionner les visibles"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, python-brace-format
-msgid "{n} selected"
-msgstr "{n} sélectionnés"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6233,11 +6294,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr "Pixels ajoutés à l'écart par défaut du HUD entre les lignes."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Players"
-msgstr "Joueurs"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -8326,10 +8382,6 @@ msgid "Cards drawn (0 = stand pat)"
 msgstr "Cartes tirées (0 = servi)"
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Currency"
-msgstr "Devise"
-
-#: fpdb_3_legacy/research_labels.py
 msgid "Draw (all of)"
 msgstr "Tirage (tous)"
 
@@ -8690,10 +8742,6 @@ msgstr "Ratio tapis/pot avant l'action."
 #: fpdb_3_legacy/research_labels.py
 msgid "Stake (big blinds)"
 msgstr "Limite (grosses blindes)"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr "Mises"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Starting hand"

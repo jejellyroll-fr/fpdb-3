@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -397,6 +397,11 @@ msgstr "Courchevel 高低"
 msgid "Currencies"
 msgstr "货币"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Currency"
+msgstr "货币"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Custom dates"
@@ -428,6 +433,11 @@ msgstr "欧元"
 #, fuzzy
 msgid "Format"
 msgstr "格式"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy, python-brace-format
+msgid "Format: {value}"
+msgstr "或输入一个值"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -492,6 +502,11 @@ msgstr "限注类型"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Limit type"
+msgstr "限注类型"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 msgid "Limits"
 msgstr "级别:"
 
@@ -544,6 +559,17 @@ msgstr "奥马哈高低"
 #, fuzzy
 msgid "Play Money"
 msgstr "游戏币"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Players"
+msgstr "人数"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Positions"
+msgstr "位置:"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -606,6 +632,10 @@ msgstr "单次换牌 2-7 低牌"
 msgid "Sites"
 msgstr "站点"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Suited"
@@ -648,6 +678,10 @@ msgstr "三次换牌 2-7 低牌"
 #, fuzzy
 msgid "Triple Draw A-5 Lowball"
 msgstr "三次换牌 A-5 低牌"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Type"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -4223,6 +4257,27 @@ msgstr "文件%s无法找到"
 msgid "e.g., my_custom_theme"
 msgstr "例如 my_custom_theme"
 
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Applied filters"
+msgstr "应用分析筛选"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Changes not applied"
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "删除此筛选"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -4375,6 +4430,26 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_chips.py
+#, fuzzy
+msgid "Nothing selected"
+msgstr "已选择的类别: {}"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "已选择的类别: {}"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4404,11 +4479,6 @@ msgstr "全选"
 #, fuzzy
 msgid "Select visible"
 msgstr "选择日志文件:"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-msgid "{n} selected"
-msgstr "已选择的类别: {}"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6855,12 +6925,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Players"
-msgstr "人数"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -9030,11 +9094,6 @@ msgstr "换掉的牌（0 = 不换牌）"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Currency"
-msgstr "货币"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Draw (all of)"
 msgstr "听牌（全部）"
 
@@ -9468,10 +9527,6 @@ msgstr "行动前的筹码底池比。"
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "级别（大盲注）"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
