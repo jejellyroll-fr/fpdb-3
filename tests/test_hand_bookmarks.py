@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 from fpdb_3_legacy import hand_bookmarks as hb
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_bookmark_archive import export_archive_file, restore_archive_file
 from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.SQL import Sql
@@ -181,6 +183,98 @@ def test_note_status_and_unicode_round_trip_across_a_restart(db: Database) -> No
     assert again.note == "Relance € très « spéciale » 日本語 ♠"
     assert again.review_status == hb.REVIEW_REVIEWED
     assert again.tags == ("Bluff catch ☂",)
+
+
+def test_annotation_archive_round_trips_unicode_without_fpdb_row_ids(db: Database, tmp_path: Path) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    repo.set_note(hand_id, "Relance € très « spéciale » 日本語 ♠")
+    repo.set_review_status(hand_id, hb.REVIEW_REVIEWED)
+    repo.create_tag("Bluff catch ☂", color="#123abc", description="Value / bluff mix 日本語")
+    repo.assign_tag(hand_id, "Bluff catch ☂")
+    repo.create_tag("not assigned", description="Preserve tag catalog too")
+
+    archive_path = tmp_path / "hand-review.json"
+    assert export_archive_file(repo, archive_path) > 0
+    payload = archive_path.read_text(encoding="utf-8")
+    assert "日本語" in payload and "hand_id" not in payload and '"scope": "fpdb-database"' in payload
+    with pytest.raises(FileExistsError):
+        export_archive_file(repo, archive_path)
+
+    repo.unmark(hand_id)
+    restored = restore_archive_file(repo, archive_path)
+    assert (restored.imported, restored.unchanged, restored.unresolved, restored.conflicts) == (1, 0, (), ())
+    repeated = restore_archive_file(repo, archive_path)
+    assert (repeated.imported, repeated.unchanged, repeated.unresolved, repeated.conflicts) == (0, 1, (), ())
+    bookmark = repo.get(hand_id)
+    assert bookmark is not None
+    assert (bookmark.note, bookmark.review_status, bookmark.tags) == (
+        "Relance € très « spéciale » 日本語 ♠",
+        hb.REVIEW_REVIEWED,
+        ("Bluff catch ☂",),
+    )
+    assert [(tag.name, tag.color, tag.description) for tag in repo.list_tags()] == [
+        ("Bluff catch ☂", "#123abc", "Value / bluff mix 日本語"),
+        ("not assigned", None, "Preserve tag catalog too"),
+    ]
+
+
+def test_archive_restore_does_not_overwrite_different_annotations(db: Database, tmp_path: Path) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    repo.set_note(hand_id, "annotation from another backup")
+    archive = repo.export_archive()
+    archive["bookmarks"][0]["note"] = "new archive note"
+    path = tmp_path / "conflict.json"
+    path.write_text(json.dumps(archive), encoding="utf-8")
+
+    result = restore_archive_file(repo, path)
+    assert result.imported == 0 and result.unchanged == 0 and result.unresolved == ()
+    assert result.conflicts[0]["reason"] == "existing annotation differs; it was kept"
+    assert repo.get(hand_id).note == "annotation from another backup"  # type: ignore[union-attr]
+
+
+def test_archive_restore_reports_missing_hands_without_guessing(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    repo.mark(hand_id)
+    archive = repo.export_archive()
+    repo.unmark(hand_id)
+    # Keep a real room hand number but claim another room with the same code.
+    # The importer must not attach the annotation by number alone.
+    archive["bookmarks"][0]["hand"]["site_name"] = "PokerStars nonexistent regional skin"
+    result = repo.restore_archive(archive)
+    assert result.imported == 0 and result.unchanged == 0 and result.conflicts == ()
+    assert result.unresolved[0]["reason"] == "matching hand is not stored"
+    assert _count(db, "HandBookmarks") == 0
+
+
+def test_a_failed_archive_restore_rolls_back_tags_and_bookmarks(db: Database, monkeypatch) -> None:
+    repo = HandBookmarkRepository(db)
+    hand_id = _hand_ids(db)[0]
+    source = HandBookmarkRepository(db)
+    source.mark(hand_id)
+    source.assign_tag(hand_id, "restore me")
+    archive = source.export_archive()
+    source.unmark(hand_id)
+    archive["tags"][0]["name"] = "restored atomically"
+    archive["bookmarks"][0]["tags"] = ["restored atomically"]
+    real_run = repo._run
+
+    def failing(statement: str, params: tuple = ()):
+        if statement == "tag_link_insert":
+            raise RuntimeError("write failure")
+        return real_run(statement, params)
+
+    monkeypatch.setattr(repo, "_run", failing)
+    with pytest.raises(RuntimeError, match="write failure"):
+        repo.restore_archive(archive)
+    monkeypatch.undo()
+    assert _count(db, "HandBookmarks") == 0
+    assert [tag.name for tag in repo.list_tags()] == ["restore me"]
+    assert _count(db, "HandBookmarkTags") == 0
 
 
 def test_an_unknown_review_status_is_refused(db: Database) -> None:
