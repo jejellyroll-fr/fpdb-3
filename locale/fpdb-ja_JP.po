@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -390,6 +390,11 @@ msgstr "クールシュベルH/L"
 msgid "Currencies"
 msgstr "通貨"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Currency"
+msgstr "通貨"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Custom dates"
@@ -416,6 +421,11 @@ msgstr "ユーロ"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Format"
 msgstr "書式"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy, python-brace-format
+msgid "Format: {value}"
+msgstr "または値を入力"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -474,6 +484,11 @@ msgstr "リミットの種類"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Limit type"
+msgstr "リミットの種類"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 msgid "Limits"
 msgstr "リミット:"
 
@@ -519,6 +534,17 @@ msgstr "オマハH/L"
 #: fpdb_3_legacy/Filters.py
 msgid "Play Money"
 msgstr "プレイマネー"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Players"
+msgstr "プレイヤー"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Positions:"
+msgid "Positions"
+msgstr "ポジション:"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Positions:"
@@ -571,6 +597,10 @@ msgstr "2-7シングルドロー"
 msgid "Sites"
 msgstr "ポーカーサイト"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "スーテッド"
@@ -607,6 +637,12 @@ msgstr "2-7トリプルドロー"
 #: fpdb_3_legacy/Filters.py
 msgid "Triple Draw A-5 Lowball"
 msgstr "A-5トリプルドロー"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "DB Type"
+msgid "Type"
+msgstr "データベースタイプ"
 
 #: fpdb_3_legacy/Filters.py
 msgid "US Dollar"
@@ -4189,6 +4225,27 @@ msgstr "あなたの名前"
 msgid "e.g., my_custom_theme"
 msgstr "例: my_custom_theme"
 
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Applied filters"
+msgstr "分析フィルターを適用"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Changes not applied"
+msgstr ""
+"パックの状態は変更されませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "このフィルターを削除"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -4341,6 +4398,26 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_chips.py
+#, fuzzy
+msgid "Nothing selected"
+msgstr "選択されたクラス: {}"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "選択されたクラス: {}"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4370,11 +4447,6 @@ msgstr "すべて選択"
 #, fuzzy
 msgid "Select visible"
 msgstr "ログファイルを選択:"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-msgid "{n} selected"
-msgstr "選択されたクラス: {}"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6842,11 +6914,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Players"
-msgstr "プレイヤー"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -9056,11 +9123,6 @@ msgstr "交換したカード (0 = スタンドパット)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Currency"
-msgstr "通貨"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Draw (all of)"
 msgstr "ドロー (すべて)"
 
@@ -9498,10 +9560,6 @@ msgstr "アクション前のスタック対ポット比。"
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "ステーク (ビッグブラインド)"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

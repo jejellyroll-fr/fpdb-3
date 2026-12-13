@@ -41,7 +41,7 @@ def selection_chip(
         return None
     tooltip = "\n".join(chosen) or _("Nothing selected")
     if not chosen:
-        text = f"{title}: {_('none')}"
+        text = _("{title}: none").format(title=title)
     elif len(chosen) == 1:
         text = f"{title}: {chosen[0]}"
     else:
@@ -53,7 +53,7 @@ def period_chip(label: str, *, is_default: bool, custom_range: str | None = None
     if is_default:
         return None
     text = custom_range or label
-    return Chip("period", f"{_('Period')}: {text}", text)
+    return Chip("period", _("Period: {value}").format(value=text), text)
 
 
 def range_chip(criterion: str, title: str, low: int, high: int, default: tuple[int, int]) -> Chip | None:

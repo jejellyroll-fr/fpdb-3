@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:51+0100\n"
+"POT-Creation-Date: 2026-12-13 20:07+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -395,6 +395,11 @@ msgstr "Courchevel Hi/Lo"
 msgid "Currencies"
 msgstr "Moedas"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Currency"
+msgstr "Moeda"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Custom dates"
@@ -425,6 +430,11 @@ msgstr "Euro"
 #, fuzzy
 msgid "Format"
 msgstr "Formato"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy, python-brace-format
+msgid "Format: {value}"
+msgstr "ou digite um valor"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
@@ -486,6 +496,11 @@ msgstr "Tipo de limite"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Limit type"
+msgstr "Tipo de limite"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 #| msgid "Limits:"
 msgid "Limits"
 msgstr "Limites:"
@@ -534,6 +549,17 @@ msgstr "Omaha Hi/Lo"
 #, fuzzy
 msgid "Play Money"
 msgstr "Dinheiro fictício"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Players"
+msgstr "Jogadores"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Positions"
+msgstr "Posição"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -590,6 +616,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Salas"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+msgid "Stakes"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Suited"
@@ -630,6 +660,12 @@ msgstr "Triple Draw 2-7 Lowball"
 #, fuzzy
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Type"
+msgid "Type"
+msgstr "Tipo"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -4240,6 +4276,27 @@ msgstr "Torneios"
 msgid "e.g., my_custom_theme"
 msgstr "ex.: meu_tema_personalizado"
 
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Applied filters"
+msgstr "Aplicar filtros de revisão"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Changes not applied"
+msgstr ""
+"O estado do pacote não foi alterado:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Remove filter: {name}"
+msgstr "Remover este filtro"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "The filters changed since the results were loaded."
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -4392,6 +4449,26 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_chips.py
+#, fuzzy
+msgid "Nothing selected"
+msgstr "{} classes selecionadas"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "Period: {value}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#, fuzzy, python-brace-format
+msgid "{n} selected"
+msgstr "{} classes selecionadas"
+
+#: fpdb_3_legacy/filter_chips.py
+#, python-brace-format
+msgid "{title}: none"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4421,11 +4498,6 @@ msgstr "Selecionar tudo"
 #, fuzzy
 msgid "Select visible"
 msgstr "Selecionar arquivo de registro:"
-
-#: fpdb_3_legacy/filter_multiselect.py
-#, fuzzy, python-brace-format
-msgid "{n} selected"
-msgstr "{} classes selecionadas"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -6905,12 +6977,6 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Players"
-msgstr "Jogadores"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid ""
 "Point size of this profile's cells. The lowest value uses the HUD window's "
 "size."
@@ -9093,11 +9159,6 @@ msgstr "Cartas trocadas (0 = servido)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Currency"
-msgstr "Moeda"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Draw (all of)"
 msgstr "Projeto (todos)"
 
@@ -9533,10 +9594,6 @@ msgstr "Razão stack/pote antes da ação."
 #, fuzzy
 msgid "Stake (big blinds)"
 msgstr "Stake (big blinds)"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Stakes"
-msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

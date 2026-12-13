@@ -831,7 +831,7 @@ class Filters(QWidget):
             if chip is not None:
                 chips.append(chip)
         if self.tourneyFormat is not None and self.tourneyFormat.currentIndex() > 0:
-            chips.append(Chip("tourney_format", f"{_('Format')}: {self.tourneyFormat.currentText()}"))
+            chips.append(Chip("tourney_format", _("Format: {value}").format(value=self.tourneyFormat.currentText())))
         seats = getattr(self, "sbSeats", {})
         if "from" in seats and "to" in seats:
             chip = range_chip(
