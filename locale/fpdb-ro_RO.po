@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:07+0100\n"
+"POT-Creation-Date: 2026-12-13 20:39+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -348,6 +348,10 @@ msgid "AoF Omaha"
 msgstr "Omaha AoF"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Back to every value; nothing is loaded until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Badacey"
 msgstr "Badacey"
@@ -577,6 +581,11 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "Reîmprospătează filtrele"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Reset filters"
+msgstr "Resetează alertele"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -4542,6 +4551,11 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Could not save the filter density."
+msgstr "nu se gaseste turneul: ignorare"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr ""
 
@@ -4583,6 +4597,12 @@ msgstr "Activează sau dezactivează site-urile pentru afișarea HUD"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Every hand already holds the right raise counts."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Filter density"
+msgstr "Filters"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -5376,6 +5396,14 @@ msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Comfortable"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Compact"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Configure"
 msgstr "Fisier configurare"
@@ -5627,6 +5655,11 @@ msgstr ""
 #, fuzzy
 msgid "Site Settings"
 msgstr "Setari"
+
+#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Standard"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -7131,10 +7164,6 @@ msgstr ""
 #, fuzzy
 msgid "Speed"
 msgstr "Viteză"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Standard"
-msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy

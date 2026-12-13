@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:07+0100\n"
+"POT-Creation-Date: 2026-12-13 20:39+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -346,6 +346,10 @@ msgid "AoF Omaha"
 msgstr "AoF Omaha"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Back to every value; nothing is loaded until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Badacey"
 msgstr "Badacey"
@@ -581,6 +585,11 @@ msgstr "Razz"
 #, fuzzy
 msgid "Refresh Filters"
 msgstr "Ververs"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Reset filters"
+msgstr "Waarschuwingen herstellen"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Ring"
@@ -4577,6 +4586,11 @@ msgid "Could not save the backup setting:"
 msgstr "Kan bestand %s niet vinden"
 
 #: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Could not save the filter density."
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Could not save the text size."
 msgstr ""
 
@@ -4618,6 +4632,11 @@ msgstr "Sites voor HUD-weergave in- of uitschakelen"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Every hand already holds the right raise counts."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Filter density"
+msgstr "Filters"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -5409,6 +5428,14 @@ msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Comfortable"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Compact"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Configure"
 msgstr "Configureren"
@@ -5669,6 +5696,11 @@ msgstr ""
 #, fuzzy
 msgid "Site Settings"
 msgstr "Site-instellingen"
+
+#: fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Standard"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -7166,10 +7198,6 @@ msgstr ""
 #, fuzzy
 msgid "Speed"
 msgstr "Snelheid"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Standard"
-msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy

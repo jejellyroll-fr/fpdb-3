@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtWidgets import QCheckBox, QScrollArea
+from PySide6.QtWidgets import QCheckBox, QPushButton, QScrollArea
 
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.ThemeManager import ThemeManager
@@ -47,7 +47,7 @@ def test_rebuild_keeps_the_footer_buttons_and_their_wiring(qtbot, filters) -> No
     filters.rebuild()
     assert filters.Button2.text() == "Refresh"
     assert filters._footer is not None and filters._footer.isAncestorOf(filters.Button2)
-    assert len(filters._footer.findChildren(type(filters.Button2), "")) >= 2  # Apply + Reset, no leftover pair
+    assert len(filters._footer.findChildren(QPushButton)) == 2  # Apply + Reset, no leftover pair
     filters.Button2.click()
     assert calls == [1]
 

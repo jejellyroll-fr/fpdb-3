@@ -841,6 +841,20 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {accent_panel};
             }}
 
+            #filterSidebar QPushButton#filterReset {{
+                background-color: transparent;
+                color: {text};
+                border: 1px solid {border_rgba};
+                font-weight: 600;
+                text-transform: none;
+                letter-spacing: 0px;
+                min-height: {m.button_height}px;
+            }}
+            #filterSidebar QPushButton#filterReset:hover {{
+                background-color: {card_hover};
+                color: {hover_text};
+            }}
+
             /* Boutons secondaires / options (à l'intérieur des cadres) */
             #filterSidebar QGroupBox QPushButton {{
                 background-color: {input_bg};

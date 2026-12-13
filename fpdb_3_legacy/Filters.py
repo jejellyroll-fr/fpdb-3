@@ -847,6 +847,7 @@ class Filters(QWidget):
             self.Button2 = QPushButton("Unnamed 2")
             button_layout.addWidget(self.Button2)
         self.reset_button = QPushButton(_("Reset filters"))
+        self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
         self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
         self.reset_button.clicked.connect(self.reset_filters)
         button_layout.addWidget(self.reset_button)
