@@ -1,0 +1,51 @@
+schema_version = 1
+
+[[corpus]]
+id = "phh-dataset-v4"
+title = "Public PHH hand-history dataset (v4)"
+kind = "normalized"
+format = "phh"
+source_urls = ["https://codeload.github.com/uoftcprg/phh-dataset/zip/refs/tags/v4"]
+upstream = "uoftcprg/phh-dataset"
+version = "v4 @ e01f44652afcbb6052a0af19beb1ed3eda80fea4"
+sha256 = "56d87518476d284704b28b169e682938ff116dd3a97f95d3a05f8a66b3fe25dc"
+compressed_size = 4468035
+unpacked_size = 5529256
+approximate_hand_count = 10088
+cash_tournament_coverage = "WSOP tournament hands plus Pluribus and historical research hands; no room cash-hand archive."
+games = ["Hold'em", "Omaha", "Stud", "Draw", "Badugi", "mixed variants"]
+expected_adapter = "PHH adapter (#381)"
+site = ""
+anonymized = false
+license = "MIT (upstream v4 repository; source-level attribution is retained in its README)"
+terms = "Research/public hand records as described by upstream; the repository archive excludes data marked as removed in upstream's README."
+citation = "uoftcprg/phh-dataset v4; Pluribus records cite Brown and Sandholm (2019)."
+extract = "Only PHH, text, and Markdown data files are exposed by the downloader."
+caveats = "Includes 10,000 Pluribus hands, 83 televised WSOP hands, and small historical examples; not a raw room-parser corpus."
+tags = ["extended", "manual", "normalized"]
+archive_format = "zip"
+
+[[corpus]]
+id = "fpdb-native-fixtures"
+title = "Native room hand-history fixtures shipped with fpdb-3"
+kind = "raw-room-hh"
+format = "native-room-hand-history"
+source_urls = ["repository:tests/fixtures"]
+upstream = "fpdb-3 repository"
+version = "the checked-out Git revision"
+sha256 = ""
+compressed_size = 0
+unpacked_size = 0
+approximate_hand_count = 0
+cash_tournament_coverage = "Varies by checked-in fixture; not inventoried as a corpus."
+games = ["multiple variants"]
+expected_adapter = "site-specific native parsers"
+site = "multiple"
+anonymized = "varies by fixture; see fixture source notes"
+license = "Repository license and any fixture-specific source terms"
+terms = "Use only for local and CI regression tests; preserve fixture provenance and source terms."
+citation = "Individual fixture source notes and tests in this repository."
+extract = "Already checked out; no download or extraction."
+caveats = "This reference class validates native parsers; it is not downloaded by this tool. Fixture inventory is maintained with the tests."
+tags = ["local", "reference", "raw-room-hh"]
+archive_format = "none"
