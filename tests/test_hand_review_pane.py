@@ -150,6 +150,45 @@ def test_unmarking_a_hand_with_a_note_asks_first(pane, db, monkeypatch) -> None:
 
 
 @pytest.mark.qt
+def test_unmarking_asks_about_an_unsaved_note_and_keeps_the_draft(pane, db, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)  # no stored note, no tags: only the draft is at stake
+    pane.set_hand(hand)
+    pane.note.setPlainText("typed, not saved")
+    asked: list[bool] = []
+
+    def decline(*_args, **_kwargs):
+        asked.append(True)
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr(QMessageBox, "question", decline)
+
+    pane.favorite.click()
+
+    assert asked, "the unsaved note must be part of the confirmation"
+    assert repo.is_marked(hand) and pane.favorite.isChecked()
+    assert pane.note.toPlainText() == "typed, not saved", "declining keeps the draft"
+
+
+@pytest.mark.qt
+def test_unmarking_a_plain_favorite_does_not_ask(pane, db, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+    monkeypatch.setattr(QMessageBox, "question", lambda *_a, **_k: pytest.fail("nothing to lose: no question"))
+
+    pane.favorite.click()
+
+    assert not repo.is_marked(hand)
+
+
+@pytest.mark.qt
 def test_a_folded_pane_hides_its_body_and_the_signal_reports_saves(pane, db) -> None:
     hand = _hand_ids(db)[0]
     seen: list[int] = []
@@ -177,3 +216,28 @@ def test_the_replayer_stays_on_the_hand_when_the_draft_cannot_be_settled() -> No
     replayer.play_hand(1)
 
     assert replayer.handidx == 0
+
+
+@pytest.mark.qt
+@pytest.mark.usefixtures("qapp")
+def test_the_replayer_settles_the_draft_even_when_the_same_index_is_reloaded() -> None:
+    """A second double-click on the hand on screen, or a replaced list, reloads the pane: settle first."""
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer
+
+    settled: list[bool] = []
+
+    def settle() -> bool:
+        settled.append(True)
+        return False  # the draft cannot be settled: the replayer must stay put
+
+    replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter  # __new__ is implicitly static
+    replayer.handlist = [11, 12]
+    replayer.handidx = 1
+    replayer.review_pane = SimpleNamespace(settle=settle)  # type: ignore[assignment]
+
+    replayer.play_hand(1)  # the index already shown
+
+    assert settled == [True]
+    assert replayer.handidx == 1

@@ -191,7 +191,8 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.repo.mark(hand_id)
             else:
                 bookmark = self.repo.get(hand_id)
-                if bookmark is not None and (bookmark.note or bookmark.tags):
+                # What the unmark deletes includes what is typed and not yet saved.
+                if bookmark is not None and (bookmark.note or bookmark.tags or self.dirty):
                     answer = QMessageBox.question(
                         self,
                         _("Remove favorite"),

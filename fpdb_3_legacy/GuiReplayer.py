@@ -3371,8 +3371,11 @@ class GuiReplayer(QWidget):
         if handidx < 0 or handidx >= len(self.handlist):
             return
         # An unsaved note belongs to the hand on screen: save it or let the user
-        # decide before leaving; a failed save keeps this hand (#977).
-        if handidx != self.handidx and not self.review_pane.settle():
+        # decide before leaving; a failed save keeps this hand (#977). Always,
+        # not only for another index: the same index can be reloaded (a second
+        # double-click) or hold another hand after the list was replaced, and
+        # either reload resets the pane and drops the draft.
+        if not self.review_pane.settle():
             return
         self._apply_replayer_style()
         previous = self.handidx
