@@ -76,18 +76,6 @@
       ]
     },
     {
-      "id": "effective_stack_uses_remaining_stacks",
-      "column": "effStack",
-      "note": [
-        "effStack is min(own remaining stack, largest opponent remaining stack) taken from the",
-        "stacks as the parser left them once the betting is in, not from the stacks at the",
-        "start of the hand. With everyone on 100bb it reports 19800 for a big blind and 19900",
-        "for a small blind instead of 20000, and a player who is all-in for their whole stack",
-        "reports that whole stack. Hand level stack buckets built on this are shifted by the",
-        "money already committed."
-      ]
-    },
-    {
       "id": "fold_to_cbet_counts_a_raise_as_cbet",
       "column": "foldToStreet1CBDone",
       "observed_true_rows": 19,
@@ -165,11 +153,7 @@
                 "vpip": false,
                 "folded_bb_to_steal": true,
                 "position_code": "B",
-                "effective_stack_cents": {
-                  "poker": 20000,
-                  "current": 19800,
-                  "deviation": "effective_stack_uses_remaining_stacks"
-                }
+                "effective_stack_cents": 20000
               }
             },
             "Frank": {
@@ -1178,11 +1162,7 @@
                 "won_at_showdown": true,
                 "winnings_cents": 40300,
                 "profit_cents": 20300,
-                "effective_stack_cents": {
-                  "poker": 20000,
-                  "current": 20000,
-                  "deviation": "effective_stack_uses_remaining_stacks"
-                }
+                "effective_stack_cents": 20000
               }
             },
             "Frank": {
