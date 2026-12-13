@@ -109,22 +109,24 @@ def _toml_key(key: str) -> str:
 
 def _toml_value(value: Any) -> str:
     if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if value is None:
+        rendered = "true"
+    elif value is False:
+        rendered = "false"
+    elif value is None:
         raise ValueError("TOML has no null value")
-    if isinstance(value, (int, float, Decimal)):
-        return format(value, "f") if isinstance(value, Decimal) else repr(value)
-    if isinstance(value, (date, datetime, datetime_time)):
-        return value.isoformat()
-    if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
-    if isinstance(value, (list, tuple)):
-        return "[" + ", ".join(_toml_value(item) for item in value) + "]"
-    if isinstance(value, Mapping):
-        return "{ " + ", ".join(f"{_toml_key(str(k))} = {_toml_value(v)}" for k, v in value.items()) + " }"
-    raise ValueError(f"PHH cannot encode {type(value).__name__}")
+    elif isinstance(value, (int, float, Decimal)):
+        rendered = format(value, "f") if isinstance(value, Decimal) else repr(value)
+    elif isinstance(value, (date, datetime, datetime_time)):
+        rendered = value.isoformat()
+    elif isinstance(value, str):
+        rendered = json.dumps(value, ensure_ascii=False)
+    elif isinstance(value, (list, tuple)):
+        rendered = "[" + ", ".join(_toml_value(item) for item in value) + "]"
+    elif isinstance(value, Mapping):
+        rendered = "{ " + ", ".join(f"{_toml_key(str(k))} = {_toml_value(v)}" for k, v in value.items()) + " }"
+    else:
+        raise ValueError(f"PHH cannot encode {type(value).__name__}")
+    return rendered
 
 
 def _render_document(data: Mapping[str, Any]) -> str:
@@ -234,6 +236,48 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
     return data
 
 
+def _draw_actions(
+    hand: Any,
+    street: str,
+    names: list[str],
+    player_id: Mapping[str, str],
+    previous_drawn: dict[str, list[str]],
+    result: list[str],
+) -> None:
+    # PHH orders draw/discard events alongside betting actions on the same street.
+    for action in hand.actions.get(street, []):
+        name = str(action[0])
+        if name not in player_id:
+            continue
+        kind = str(action[1]).casefold()
+        if kind == "stands pat":
+            result.append(f"{player_id[name]} sd")
+        elif kind == "discards":
+            cards = "".join(str(action[3]).split()) if len(action) > 3 else ""
+            result.append(f"{player_id[name]} sd {cards}".rstrip())
+    for name in names:
+        entry = hand.holecards.get(street, {}).get(name)
+        if not entry:
+            continue
+        drawn = _replacement_cards(entry, previous_drawn.get(name, []))
+        if drawn:
+            cards = "".join("??" if card in {"0x", "??"} else str(card) for card in drawn)
+            result.append(f"d dh {player_id[name]} {cards}")
+            previous_drawn[name] = list(entry[0]) + list(entry[1])
+
+
+def _replacement_cards(entry: Any, previous: list[str]) -> list[str]:
+    drawn = list(entry[0])
+    if not drawn:
+        remaining = list(previous)
+        for card in entry[1]:
+            if card in remaining:
+                remaining.remove(card)
+            else:
+                drawn.append(card)
+    return drawn
+
+
 def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], blinds: Mapping[str, Decimal]) -> list[str]:  # noqa: C901, PLR0912, PLR0915
     # The action state machine preserves PHH ordering across deal, draw, and betting events.
     game = hand.gametype
@@ -285,34 +329,7 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
             if board:
                 result.append("d db " + "".join(str(card) for card in board))
         if base == "draw" and street != "DEAL":
-            # Draw actions carry discards; replacement cards follow each drawing round.
-            for action in hand.actions.get(street, []):
-                name = str(action[0])
-                if name not in player_id:
-                    continue
-                kind = str(action[1]).casefold()
-                if kind == "stands pat":
-                    result.append(f"{player_id[name]} sd")
-                elif kind == "discards":
-                    cards = "".join(str(action[3]).split()) if len(action) > 3 else ""
-                    result.append(f"{player_id[name]} sd {cards}".rstrip())
-            for name in names:
-                entry = hand.holecards.get(street, {}).get(name)
-                if entry:
-                    drawn = list(entry[0])
-                    if not drawn:
-                        current = list(entry[1])
-                        remaining = list(previous_drawn.get(name, []))
-                        drawn = []
-                        for card in current:
-                            if card in remaining:
-                                remaining.remove(card)
-                            else:
-                                drawn.append(card)
-                    if drawn:
-                        cards = "".join("??" if card in {"0x", "??"} else str(card) for card in drawn)
-                        result.append(f"d dh {player_id[name]} {cards}")
-                        previous_drawn[name] = list(entry[0]) + list(entry[1])
+            _draw_actions(hand, street, names, player_id, previous_drawn, result)
 
         for action in hand.actions.get(street, []):
             if len(action) < 2:
@@ -400,25 +417,27 @@ def canonical_hand_semantics(hand: Any) -> dict[str, Any]:
 
 
 def _first_difference(a: Any, b: Any, path: str = "") -> dict[str, Any] | None:
+    difference = None
     if isinstance(a, Mapping) and isinstance(b, Mapping):
         for key in dict.fromkeys((*a.keys(), *b.keys())):
             child = f"{path}.{key}" if path else str(key)
             if key not in a or key not in b:
-                return {"field": child, "expected": a.get(key), "actual": b.get(key)}
-            if difference := _first_difference(a[key], b[key], child):
-                return difference
-        return None
-    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+                difference = {"field": child, "expected": a.get(key), "actual": b.get(key)}
+                break
+            difference = _first_difference(a[key], b[key], child)
+            if difference:
+                break
+    elif isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         for index, (left_item, right_item) in enumerate(zip(a, b)):
-            if difference := _first_difference(left_item, right_item, f"{path}[{index}]"):
-                return difference
-        if len(a) != len(b):
+            difference = _first_difference(left_item, right_item, f"{path}[{index}]")
+            if difference:
+                break
+        if difference is None and len(a) != len(b):
             index = min(len(a), len(b))
-            return {"field": f"{path}[{index}]", "expected": a[index:], "actual": b[index:]}
-        return None
-    if a != b:
-        return {"field": path, "expected": a, "actual": b}
-    return None
+            difference = {"field": f"{path}[{index}]", "expected": a[index:], "actual": b[index:]}
+    elif a != b:
+        difference = {"field": path, "expected": a, "actual": b}
+    return difference
 
 
 def compare_hand_semantics(expected: Any, actual: Any) -> dict[str, Any] | None:
