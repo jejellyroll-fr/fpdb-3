@@ -121,7 +121,9 @@ def test_the_table_menu_is_compact(params) -> None:
 def test_the_actions_share_one_row(params) -> None:
     menu = _menu(params)
 
-    assert len({button.y() for button in menu.findChildren(QPushButton)}) == 1
+    # The table actions; the bookmark buttons sit on a row of their own (#975).
+    actions = {"Restart", "Save layout", "Stop", "Close"}
+    assert len({b.y() for b in menu.findChildren(QPushButton) if b.text() in actions}) == 1
     menu.close()
 
 
