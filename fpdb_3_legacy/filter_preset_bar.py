@@ -150,7 +150,8 @@ class PresetBar(QWidget):
             self.warn(str(exc))
 
     def save_as(self) -> None:
-        name = self.ask_name(_("Save filters as"), self.selected().name if self.selected() else "")
+        current = self.selected()
+        name = self.ask_name(_("Save filters as"), current.name if current else "")
         if name is None:
             return
 
