@@ -486,6 +486,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         self.debug = debug
 
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Seats": True,

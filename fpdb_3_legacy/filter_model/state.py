@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.filter_model.definitions import FilterDefinition, Kind
 
 __all__ = [
@@ -72,16 +73,8 @@ class Selection:
         return tuple(v for v in options if v in self.values)
 
 
-PERIOD_PRESETS: tuple[str, ...] = (
-    "all",
-    "today",
-    "last_7_days",
-    "last_30_days",
-    "last_90_days",
-    "this_month",
-    "this_year",
-    "custom",
-)
+# The presets of the shared date filter (#942); never a second list.
+PERIOD_PRESETS: tuple[str, ...] = dp.PRESETS
 
 
 @dataclass(frozen=True)

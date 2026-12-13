@@ -114,6 +114,7 @@ class GuiRingPlayerStats(QSplitter):
 
         # 1. Barre latérale des filtres (Gauche)
         filters_display = {
+            "Presets": True,
             "Heroes": True,
             "Sites": True,
             "Games": True,

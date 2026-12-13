@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 20:39+0100\n"
+"POT-Creation-Date: 2026-12-13 20:52+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -371,6 +371,7 @@ msgid "Between:"
 msgstr "Entre:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_model/definitions.py
 msgid "Buy-in"
 msgstr ""
 
@@ -429,7 +430,7 @@ msgid "Euro"
 msgstr "Euro"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Format"
@@ -454,6 +455,7 @@ msgid "Fusion"
 msgstr "Sessões"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Games"
 msgstr "Jogos"
@@ -560,7 +562,7 @@ msgstr "Dinheiro fictício"
 msgid "Players"
 msgstr "Jogadores"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Positions"
 msgstr "Posição"
@@ -621,6 +623,7 @@ msgstr "Single Draw 2-7 Lowball"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 msgid "Sites"
 msgstr "Salas"
@@ -670,7 +673,7 @@ msgstr "Triple Draw 2-7 Lowball"
 msgid "Triple Draw A-5 Lowball"
 msgstr "Triple Draw A-5 Lowball"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
 #, fuzzy
 #| msgid "Type"
 msgid "Type"
@@ -1489,7 +1492,7 @@ msgid "Default database changed"
 msgstr "Banco de dados padrão alterado"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Delete"
@@ -1546,7 +1549,7 @@ msgid "Name"
 msgstr "Nome"
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ModernSitePreferences.py
+#: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/filter_preset_bar.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Name:"
@@ -3668,7 +3671,8 @@ msgstr ""
 msgid "From the PokerTracker 4 database"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Herói"
@@ -4478,6 +4482,33 @@ msgstr "{} classes selecionadas"
 msgid "{title}: none"
 msgstr ""
 
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Graphs"
+msgid "Graph series"
+msgstr "Gráficos"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Grouping"
+msgstr "Grupo:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+msgid "Hole cards"
+msgstr "Cartas Escondidas"
+
+#: fpdb_3_legacy/filter_model/definitions.py
+#, fuzzy
+#| msgid "Number of Players:"
+msgid "Number of players"
+msgstr "Número de Jogadores:"
+
+#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Period"
+msgstr ""
+
 #: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Clear all"
@@ -4507,6 +4538,96 @@ msgstr "Selecionar tudo"
 #, fuzzy
 msgid "Select visible"
 msgstr "Selecionar arquivo de registro:"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Delete preset"
+msgstr "Excluir"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "Delete the preset '{name}'?"
+msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Duplicate"
+msgstr "📋 Duplicar"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Redefinir alertas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "No preset"
+msgstr "Salvar predefinição"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preset actions"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Presets"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Rename preset"
+msgstr "Salvar predefinição"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "Rename…"
+msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Replace preset"
+msgstr "Salvar predefinição"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save filters as"
+msgstr "Redefinir alertas"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy, python-brace-format
+msgid "{n} saved criteria could not be read"
+msgstr ""
+"Não foi possível exibir esta mão:\n"
+"%s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "{n} saved values are no longer offered"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4880,11 +5001,6 @@ msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
-msgid "Rename…"
-msgstr "Nome de Usuário"
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
 msgid "Tag name"
 msgstr "Nome de Usuário"
 
@@ -5217,10 +5333,6 @@ msgstr ""
 #, fuzzy
 msgid "Opponents"
 msgstr "Relatório de adversários"
-
-#: fpdb_3_legacy/hud_options_panel.py fpdb_3_legacy/results_calendar.py
-msgid "Period"
-msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid ""
@@ -9307,10 +9419,6 @@ msgstr "Mãos antes de"
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
 msgstr ""
 "As decisões do herói, ou todos exceto o herói. \"Qualquer\" mantém ambos."
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Hole cards"
-msgstr "Cartas Escondidas"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

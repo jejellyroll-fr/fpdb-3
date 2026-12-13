@@ -55,3 +55,22 @@ The density (Compact / Standard / Comfortable, `fpdb_3_legacy/filter_density.py`
 text size: it only changes control padding, secondary-button and list-row heights, and section spacing, in logical
 pixels (Compact controls are 28 px high). It is saved as `general/filter_density`, chosen in **View > Filter density**, and
 applies to open sidebars at once. Compact is the default.
+
+## Presets
+
+`filter_presets.py` (Qt-free) stores named presets as one JSON document in `<general filter_presets>`:
+`{"version": 1, "presets": [{id, name, scope, database, criteria}]}`.
+
+- **Canonical ids only**: `criteria` holds ids and modes (`all` / `none` / `subset` + values), never labels, SQL or code.
+  Hero and display options (grouping, graph series) are not saved.
+- **Relative periods**: a period is a #942 preset name (`last7`, `this_month`...) and is recomputed when applied; only
+  Custom keeps its two dates.
+- **Scope**: cash or tournament; a preset is offered only to reports that read its scope. Names are unique per scope
+  (case-insensitive); a preset belongs to the database it was saved in.
+- **Version safety**: older documents go through `_MIGRATIONS`; a newer or unreadable document is left untouched and
+  saving is refused with a message instead of overwriting it.
+- **Applying** (`Filters.apply_state`) sets the sidebar as an unapplied edit (nothing is queried) and leaves criteria the
+  preset does not mention as they are. What it could not set is shown under the selector: criteria this report has no
+  control for, saved values no longer offered (with the list in the tooltip), saved criteria that could not be read.
+- The selector (`Presets` display flag) offers Save as, Update, Rename, Duplicate and Delete; replacing a name asks first.
+  Pilots: Cash and Tournament Player Stats.
