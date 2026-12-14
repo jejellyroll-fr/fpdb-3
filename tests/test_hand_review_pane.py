@@ -131,6 +131,7 @@ def test_a_failed_save_keeps_the_draft_and_asks_before_leaving(pane, db, monkeyp
     assert not pane.settle()  # the user stays: the hand and the draft are kept
     assert pane.note.toPlainText() == "precious" and pane.dirty
     assert pane.settle()  # the user discards it
+    assert not pane.dirty and pane.note.toPlainText() == "", "a discarded draft is really gone"
 
 
 @pytest.mark.qt

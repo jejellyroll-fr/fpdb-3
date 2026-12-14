@@ -278,7 +278,11 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
             _("Review not saved"),
             _("The note could not be saved. Discard it and leave this hand?"),
         )
-        return answer == QMessageBox.StandardButton.Yes
+        if answer != QMessageBox.StandardButton.Yes:
+            return False
+        # Discarded for real: back to the stored state, so nothing retries it later.
+        self._show(self._bookmark, "")
+        return True
 
 
 def repository_for(db: Any) -> HandBookmarkRepository | None:
