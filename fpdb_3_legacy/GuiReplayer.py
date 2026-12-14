@@ -3375,8 +3375,15 @@ class GuiReplayer(QWidget):
         # not only for another index: the same index can be reloaded (a second
         # double-click) or hold another hand after the list was replaced, and
         # either reload resets the pane and drops the draft.
+        # Autoplay is held while the question is open, and stays paused when the
+        # user declines: otherwise the next tick would ask again, every time.
+        resume = bool(getattr(self, "playing", False)) and bool(getattr(self.review_pane, "dirty", False))
+        if resume:
+            self._pause_playback()
         if not self.review_pane.settle():
             return
+        if resume:
+            self.play_clicked(True)
         self._apply_replayer_style()
         previous = self.handidx
         self.handidx = handidx

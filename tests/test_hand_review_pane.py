@@ -260,3 +260,25 @@ def test_a_failed_unmark_read_keeps_the_draft(pane, db, monkeypatch) -> None:
     assert pane.note.toPlainText() == "typed, not saved"
     assert pane.dirty
     assert pane.favorite.isChecked(), "the box goes back to the stored state"
+
+
+@pytest.mark.qt
+@pytest.mark.usefixtures("qapp")
+def test_autoplay_stays_paused_when_the_draft_cannot_be_settled() -> None:
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer
+
+    replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter  # __new__ is implicitly static
+    replayer.handlist = [11, 12]
+    replayer.handidx = 0
+    replayer.playing = True
+    paused: list[bool] = []
+    replayer.play_clicked = lambda _state: paused.append(True) or setattr(replayer, "playing", False)  # type: ignore[method-assign,func-returns-value]
+    replayer.review_pane = SimpleNamespace(settle=lambda: False, dirty=True)  # type: ignore[assignment]
+
+    replayer.play_hand(1)
+
+    assert paused == [True]
+    assert not replayer.playing
+    assert replayer.handidx == 0
