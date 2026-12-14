@@ -209,7 +209,7 @@ def test_a_closed_plot_widget_is_skipped_not_fatal():
     an earlier test left alive must not break every later resize."""
 
     class ClosedPlot:
-        def getPlotItem(self):  # noqa: N802 - pyqtgraph's name
+        def getPlotItem(self):  # noqa: N802  # pylint: disable=invalid-name  # pyqtgraph's name
             return None
 
     text_scale.scale_plot(ClosedPlot())  # does not raise

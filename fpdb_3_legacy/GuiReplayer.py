@@ -1105,6 +1105,7 @@ class GuiReplayer(QWidget):
         self.review_pane = HandReviewPane(repository_for(self.db))
         self.review_pane.annotations_changed.connect(self.annotations_changed)
         self.review_pane.busy_changed.connect(self._review_dialog_busy)
+        self.review_pane.stay_paused.connect(self._keep_playback_paused)
         self._resume_after_review = False
         self.replayBox.addWidget(self.review_pane, False)
         self.replayBox.addLayout(self.playbackBox)
@@ -3514,6 +3515,10 @@ class GuiReplayer(QWidget):
             self._resume_after_review = False
             if not self.playing:
                 self.play_clicked(True)
+
+    def _keep_playback_paused(self) -> None:
+        """A kept draft: do not resume when the review dialog's hold ends."""
+        self._resume_after_review = False
 
     def _pause_playback(self) -> None:
         """Stop playing, so no hand is loaded behind the user's back."""

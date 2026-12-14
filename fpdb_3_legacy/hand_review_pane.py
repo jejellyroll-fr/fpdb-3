@@ -51,6 +51,8 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
     annotations_changed = Signal(int)
     # True while a dialog of the pane is open: whoever plays hands behind it must wait.
     busy_changed = Signal(bool)
+    # The user kept a draft that could not be saved: playback must stay paused.
+    stay_paused = Signal()
 
     def __init__(self, repo: HandBookmarkRepository | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -229,12 +231,14 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _edit_tags(self) -> None:
         if self.repo is None or self.hand_id is None:
             return
-        if not self.settle():
-            return
-        hand_id = self.hand_id
-        dialog = HandTagsDialog(self.repo, hand_id, self)
+        # One hold across the settlement question and the editor: a tick between
+        # them would reload another hand behind both.
         with self._dialog_open():
-            accepted = dialog.exec()
+            if not self.settle():
+                self.stay_paused.emit()
+                return
+            hand_id = self.hand_id
+            accepted = HandTagsDialog(self.repo, hand_id, self).exec()
         if accepted:
             self.refresh()
             self.annotations_changed.emit(hand_id)

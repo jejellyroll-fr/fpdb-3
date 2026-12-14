@@ -341,3 +341,36 @@ def test_the_replayer_pauses_for_a_review_dialog_and_resumes_after() -> None:
     assert not replayer.playing
     replayer._review_dialog_busy(False)  # pylint: disable=protected-access
     assert replayer.playing and toggles == [False, True]
+
+    replayer._review_dialog_busy(True)  # pylint: disable=protected-access
+    replayer._keep_playback_paused()  # pylint: disable=protected-access
+    replayer._review_dialog_busy(False)  # pylint: disable=protected-access
+    assert not replayer.playing, "a kept draft leaves playback paused"
+
+
+@pytest.mark.qt
+def test_the_tags_editor_holds_playback_across_the_settlement_and_stays_paused(pane, db, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    hand = _hand_ids(db)[0]
+    HandBookmarkRepository(db).mark(hand)
+    pane.set_hand(hand)
+    pane.note.setPlainText("typed")
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(pane.repo, "set_note", broken)
+    events: list[str] = []
+    pane.busy_changed.connect(lambda busy: events.append(f"busy={busy}"))
+    pane.stay_paused.connect(lambda: events.append("stay"))
+
+    def keep(*_a, **_k):
+        events.append("asked")
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr(QMessageBox, "question", keep)
+    pane._edit_tags()  # pylint: disable=protected-access
+
+    assert events == ["busy=True", "asked", "stay", "busy=False"]
+    assert pane.note.toPlainText() == "typed"
