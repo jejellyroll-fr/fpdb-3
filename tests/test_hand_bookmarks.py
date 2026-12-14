@@ -564,3 +564,34 @@ def test_an_unknown_tag_matches_nothing_and_bad_values_are_refused(db: Database)
             build_bookmark_clauses(bad, "?")
     with pytest.raises(ValueError):
         build_bookmark_clauses({}, "$1")
+
+
+def test_a_deleted_tag_id_is_never_handed_out_again(db) -> None:  # noqa: F811
+    repo = HandBookmarkRepository(db)
+    gone = repo.create_tag("old")
+    assert repo.delete_tag("old")
+
+    fresh = repo.create_tag("new")
+
+    assert fresh.id != gone.id
+
+
+def test_the_migration_makes_an_existing_tag_table_keep_its_ids_and_stop_recycling(db) -> None:  # noqa: F811
+    repo = HandBookmarkRepository(db)
+    cursor = db.get_cursor()
+    # An older database: the bare INTEGER PRIMARY KEY table, with two tags.
+    cursor.execute("DROP TABLE HandTags")
+    cursor.execute(
+        "CREATE TABLE HandTags (id INTEGER PRIMARY KEY, name VARCHAR(64) NOT NULL, "
+        "nameKey VARCHAR(64) NOT NULL UNIQUE, color VARCHAR(7), description TEXT, createdTs timestamp)"
+    )
+    cursor.execute("INSERT INTO HandTags (id, name, nameKey) VALUES (3, 'Bluff', 'bluff'), (7, 'Hero', 'hero')")
+    db.commit()
+
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
+
+    assert sorted((t.id, t.name) for t in repo.list_tags()) == [(3, "Bluff"), (7, "Hero")]
+    repo.delete_tag("Hero")
+    assert repo.create_tag("Other").id > 7
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # a second pass changes nothing
+    assert sorted(t.name for t in repo.list_tags()) == ["Bluff", "Other"]

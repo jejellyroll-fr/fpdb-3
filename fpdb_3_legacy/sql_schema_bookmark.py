@@ -52,6 +52,7 @@ def bookmark_schema_queries(db_server: str) -> dict[str, str]:
     if db_server == "postgresql":
         tokens = {
             "<id>": "BIGSERIAL, PRIMARY KEY (id)",
+            "<tagid>": "BIGSERIAL, PRIMARY KEY (id)",
             "<ts>": "timestamp without time zone DEFAULT CURRENT_TIMESTAMP",
             "<big>": "BIGINT",
             "<site>": "SMALLINT",
@@ -59,6 +60,8 @@ def bookmark_schema_queries(db_server: str) -> dict[str, str]:
     else:
         tokens = {
             "<id>": "INTEGER PRIMARY KEY",
+            # A tag id is a saved filter's identity: SQLite must never hand a deleted id out again.
+            "<tagid>": "INTEGER PRIMARY KEY AUTOINCREMENT",
             "<ts>": "timestamp DEFAULT CURRENT_TIMESTAMP",
             "<big>": "INT",
             "<site>": "INT",
@@ -85,7 +88,7 @@ _PORTABLE_TABLES = {
                         createdTs <ts>,
                         updatedTs <ts>)""",
     "createHandTagsTable": """CREATE TABLE HandTags (
-                        id <id>,
+                        id <tagid>,
                         name VARCHAR(64) NOT NULL,
                         nameKey VARCHAR(64) NOT NULL UNIQUE,
                         color VARCHAR(7),
