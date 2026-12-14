@@ -2286,10 +2286,21 @@ class GuiReplayer(QWidget):
         painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
         if skin is not None:
             skin.draw_background(painter, QRectF(self._canvas_rect()))
-        if skin is not None and skin.draws_table:
-            skin.draw_table(painter, layout.table_rect)
-            self._draw_felt_game_label(painter, layout.table_rect.adjusted(26, 24, -26, -24))
-            return
+        # Each layer comes from the skin when it has it, and from the built-in painting otherwise (#1013).
+        skin_frame = skin is not None and skin.draws_table_frame
+        skin_felt = skin is not None and skin.draws_table_felt
+        inner = layout.table_rect.adjusted(26, 24, -26, -24)
+        if not skin_frame:
+            self._draw_builtin_table_frame(painter, layout)
+        if skin is not None and skin_felt:
+            skin.draw_table_felt(painter, layout.table_rect)
+        else:
+            self._draw_builtin_table_felt(painter, inner)
+        if skin is not None and skin_frame:
+            skin.draw_table_frame(painter, layout.table_rect)
+        self._draw_felt_game_label(painter, inner)
+
+    def _draw_builtin_table_frame(self, painter: QPainter, layout: ReplayLayout) -> None:
         outer = QLinearGradient(layout.table_rect.topLeft(), layout.table_rect.bottomRight())
         outer.setColorAt(0, QColor("#565e66"))
         outer.setColorAt(0.5, QColor("#161a1f"))
@@ -2298,7 +2309,7 @@ class GuiReplayer(QWidget):
         painter.setBrush(outer)
         painter.drawEllipse(layout.table_rect)
 
-        inner = layout.table_rect.adjusted(26, 24, -26, -24)
+    def _draw_builtin_table_felt(self, painter: QPainter, inner: QRectF) -> None:
         felt = QLinearGradient(inner.topLeft(), inner.bottomRight())
         felt.setColorAt(0, QColor("#273137"))
         felt.setColorAt(0.55, QColor("#11171b"))
@@ -2331,8 +2342,6 @@ class GuiReplayer(QWidget):
         painter.setPen(QColor("#6aa9ff"))
         painter.drawText(poker_rect, Qt.AlignmentFlag.AlignCenter, "POKER")
         painter.restore()
-
-        self._draw_felt_game_label(painter, inner)
 
     def _draw_felt_game_label(self, painter: QPainter, inner: QRectF) -> None:
         label = self._felt_game_label()

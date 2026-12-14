@@ -28,6 +28,7 @@ _CLIPPED = (
 
 
 def _skin_dir(tmp_path: Path, **files: str) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         (tmp_path / f"{name}.svg").write_text(content, encoding="utf-8")
     return tmp_path
@@ -145,6 +146,29 @@ def test_the_active_frame_is_used_when_the_skin_has_one(tmp_path: Path) -> None:
 
     assert plain.pixelColor(100, 50) == QColor("#ff0000")
     assert active.pixelColor(100, 50) == QColor("#0000ff")
+
+
+def test_table_layers_are_reported_independently(tmp_path: Path) -> None:
+    felt_only = load_skin_renderer(_skin_dir(tmp_path / "a", table_felt=_RED_DISC))
+    frame_only = load_skin_renderer(_skin_dir(tmp_path / "b", table_frame=_BLUE_BAR))
+    assert felt_only is not None
+    assert frame_only is not None
+
+    assert (felt_only.draws_table_felt, felt_only.draws_table_frame) == (True, False)
+    assert (frame_only.draws_table_felt, frame_only.draws_table_frame) == (False, True)
+
+
+def test_an_active_only_skin_has_a_player_frame_but_only_for_the_active_seat(tmp_path: Path) -> None:
+    renderer = load_skin_renderer(_skin_dir(tmp_path, player_active_frame=_BLUE_BAR))
+    assert renderer is not None
+    image, painter = _canvas()
+
+    assert renderer.draws_player_frame
+    assert not renderer.draw_player_frame(painter, QRectF(0, 0, 200, 100))
+    assert renderer.draw_player_frame(painter, QRectF(0, 0, 200, 100), active=True)
+    painter.end()
+
+    assert image.pixelColor(100, 50) == QColor("#0000ff")
 
 
 def test_a_layer_the_skin_lacks_draws_nothing(tmp_path: Path) -> None:

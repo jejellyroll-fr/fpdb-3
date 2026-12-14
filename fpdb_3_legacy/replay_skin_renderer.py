@@ -102,8 +102,17 @@ class ReplaySkinRenderer:
         return self.skin.has("table_felt") or self.skin.has("table_frame")
 
     @property
+    def draws_table_felt(self) -> bool:
+        return self.skin.has("table_felt")
+
+    @property
+    def draws_table_frame(self) -> bool:
+        return self.skin.has("table_frame")
+
+    @property
     def draws_player_frame(self) -> bool:
-        return self.skin.has("player_frame")
+        """Whether the skin has a seat panel, the plain one or the active one."""
+        return self.skin.has("player_frame") or self.skin.has("player_active_frame")
 
     @property
     def draws_header(self) -> bool:
@@ -120,8 +129,18 @@ class ReplaySkinRenderer:
         drawn_frame = self._draw(painter, "table_frame", rect)
         return drawn_felt or drawn_frame
 
+    def draw_table_felt(self, painter: QPainter, rect: QRectF) -> bool:
+        return self._draw(painter, "table_felt", rect)
+
+    def draw_table_frame(self, painter: QPainter, rect: QRectF) -> bool:
+        return self._draw(painter, "table_frame", rect)
+
     def draw_player_frame(self, painter: QPainter, rect: QRectF, *, active: bool = False) -> bool:
-        """A seat panel; the active one falls back on the plain one when the skin has no active frame."""
+        """A seat panel; the active one falls back on the plain one when the skin has no active frame.
+
+        Returns False when the skin has nothing for this state (a plain panel asked of a skin that only has the active
+        one), so that the caller paints its own.
+        """
         if active and self._draw(painter, "player_active_frame", rect):
             return True
         return self._draw(painter, "player_frame", rect)
