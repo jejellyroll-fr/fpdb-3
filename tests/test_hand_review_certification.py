@@ -31,7 +31,16 @@ FILES = {
     "stars_tour": REPO / "regression-test-files/tour/Stars/Flop/LHE-USD-MTT-2-201007.Mixed.Holdem.txt",
     "winamax_cash": REPO / "regression-test-files/cash/Winamax/Flop/5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
 }
-STAT_TABLES = ("Hands", "HandsPlayers", "HandsActions", "HudCache", "Players", "Tourneys", "TourneysPlayers")
+# One literal statement per table: no SQL is built from a table name.
+STAT_QUERIES = {
+    "Hands": "SELECT * FROM Hands ORDER BY 1",
+    "HandsPlayers": "SELECT * FROM HandsPlayers ORDER BY 1",
+    "HandsActions": "SELECT * FROM HandsActions ORDER BY 1",
+    "HudCache": "SELECT * FROM HudCache ORDER BY 1",
+    "Players": "SELECT * FROM Players ORDER BY 1",
+    "Tourneys": "SELECT * FROM Tourneys ORDER BY 1",
+    "TourneysPlayers": "SELECT * FROM TourneysPlayers ORDER BY 1",
+}
 
 
 def _config(tmp_path: Path) -> Config:
@@ -82,7 +91,7 @@ def _rows(db: Database, statement: str) -> list[tuple]:
 
 def _fingerprint(db: Database) -> dict[str, list[tuple]]:
     """Every row of every statistic table: any change to a hand, stat or cache shows here."""
-    return {table: _rows(db, f"SELECT * FROM {table} ORDER BY 1") for table in STAT_TABLES}  # noqa: S608
+    return {table: _rows(db, statement) for table, statement in STAT_QUERIES.items()}
 
 
 def _hands_by_kind(db: Database) -> dict[str, list[int]]:
@@ -132,10 +141,9 @@ def test_mark_tag_note_filter_review_and_restart(config: Config) -> None:
         {"marked": "marked", "review": REVIEW_UNREVIEWED, "tag_ids": [tag_id]}, "?"
     )
     cursor = db.get_cursor()
-    cursor.execute(
-        "SELECT h.id FROM Hands h INNER JOIN Gametypes gt ON gt.id = h.gametypeId WHERE " + " AND ".join(clauses),
-        params,
-    )
+    # The clauses are the Hand Viewer's own fixed fragments (placeholders only, no user text).
+    query = "SELECT h.id FROM Hands h INNER JOIN Gametypes gt ON gt.id = h.gametypeId WHERE " + " AND ".join(clauses)
+    cursor.execute(query, params)  # nosemgrep
     selected = {int(r[0]) for r in cursor.fetchall()}
     assert selected == {cash}
 
