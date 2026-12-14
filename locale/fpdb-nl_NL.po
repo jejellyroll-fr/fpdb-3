@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 06:53+0100\n"
+"POT-Creation-Date: 2026-12-14 15:50+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -74,6 +74,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -117,6 +121,15 @@ msgstr "Gemaakte hand"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "No completed hand to bookmark yet"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "No recent hand for this table"
+msgstr "Hele tabel kopiëren"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -166,6 +179,11 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{label} - HUD configuration"
 msgstr "Configuratie herladen"
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
+msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, python-format
@@ -1790,7 +1808,7 @@ msgstr "75–100% pot"
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Dit filter toevoegen"
@@ -1944,7 +1962,7 @@ msgstr "Tegen c-bet"
 msgid "Faced open"
 msgstr "Tegen open"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Favorite hands"
 msgstr "Hand opslaan"
@@ -2051,12 +2069,12 @@ msgstr "Handen laden…"
 msgid "Manage tags…"
 msgstr "HUD-sites beheren"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Handreview opslaan"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Handreview opslaan"
@@ -2150,7 +2168,7 @@ msgstr ""
 msgid "Refreshing hands…"
 msgstr "Ververs"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Dit filter verwijderen"
@@ -4064,6 +4082,7 @@ msgstr "Wijzigingen automatisch opslaan"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -5094,6 +5113,79 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "Uw database bevat nog geen handen."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Add a tag…"
+msgstr "Database bewerken"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Remove a tag…"
+msgstr "Gebruikersnaam"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The change could not be applied; nothing was saved."
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Updating favorites…"
+msgstr "Dit filter toevoegen"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+"Deze hand kon niet worden weergegeven:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} hands updated."
+msgstr "{count} limiet(en) bereikt"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 06:53+0100\n"
+"POT-Creation-Date: 2026-12-14 15:50+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -72,6 +72,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -117,6 +121,15 @@ msgstr "Kész kéz"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "No completed hand to bookmark yet"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "No recent hand for this table"
+msgstr "kezdőkezek ennél az asztalnál"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -167,6 +180,11 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{label} - HUD configuration"
 msgstr "Beállítások újratöltése"
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
+msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, fuzzy, python-format
@@ -1750,7 +1768,7 @@ msgstr "A kassza 75–100%-a"
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Szűrő hozzáadása"
@@ -1905,7 +1923,7 @@ msgstr "C-bettel szemben"
 msgid "Faced open"
 msgstr "Nyitással szemben"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Favorite hands"
 msgstr "Leosztás mentése"
@@ -2013,12 +2031,12 @@ msgstr "Leosztások"
 msgid "Manage tags…"
 msgstr "HUD termek kezelése"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Leosztáselemzés mentése"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Leosztáselemzés mentése"
@@ -2111,7 +2129,7 @@ msgstr ""
 msgid "Refreshing hands…"
 msgstr "Leosztások frissítése"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Szűrő eltávolítása"
@@ -4015,6 +4033,7 @@ msgstr "Változások automatikus mentése"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -5052,6 +5071,81 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "Az adatbázisa még nem tartalmaz leosztásokat."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Add a tag…"
+msgstr "Adatbázis szerkesztése"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Remove a tag…"
+msgstr "Szabály neve"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The change could not be applied; nothing was saved."
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Updating favorites…"
+msgstr "Szűrő hozzáadása"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} hands updated."
+msgstr "{count} limit elérve"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -13267,10 +13361,6 @@ msgstr ""
 
 #~ msgid "HandToWrite.set_all error: "
 #~ msgstr "HandToWrite.set_all hiba: "
-
-#, fuzzy
-#~ msgid "Hands seen at this table"
-#~ msgstr "kezdőkezek ennél az asztalnál"
 
 #, fuzzy
 #~ msgid "Hands seen at this table\n"

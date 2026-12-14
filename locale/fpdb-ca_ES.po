@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 06:53+0100\n"
+"POT-Creation-Date: 2026-12-14 15:50+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -77,6 +77,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -120,6 +124,15 @@ msgstr "Mà feta"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "No completed hand to bookmark yet"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "No recent hand for this table"
+msgstr "Copia tota la taula"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -169,6 +182,11 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{label} - HUD configuration"
 msgstr "Torna a carregar la configuració"
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
+msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, python-format
@@ -1792,7 +1810,7 @@ msgstr "75–100% del pot"
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Afegeix aquest filtre"
@@ -1946,7 +1964,7 @@ msgstr "Davant d'una c-bet"
 msgid "Faced open"
 msgstr "Davant d'una obertura"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Favorite hands"
 msgstr "Desa la mà"
@@ -2053,12 +2071,12 @@ msgstr "Carregant les mans…"
 msgid "Manage tags…"
 msgstr "Gestiona les sales del HUD"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Desa la revisió de mà"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Desa la revisió de mà"
@@ -2151,7 +2169,7 @@ msgstr ""
 msgid "Refreshing hands…"
 msgstr "Actualitza les mans"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Treu aquest filtre"
@@ -4064,6 +4082,7 @@ msgstr "Desa els canvis automàticament"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -5092,6 +5111,79 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "La vostra base de dades encara no conté cap mà."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Add a tag…"
+msgstr "Edita la base de dades"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Remove a tag…"
+msgstr "Nom de la regla"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The change could not be applied; nothing was saved."
+msgstr "No es pot trobar el fitxer %s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Updating favorites…"
+msgstr "Afegeix aquest filtre"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} hands updated."
+msgstr "{count} límit(s) assolit(s)"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py

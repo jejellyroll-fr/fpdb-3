@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 06:53+0100\n"
+"POT-Creation-Date: 2026-12-14 15:50+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -80,6 +80,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "閉じる"
@@ -130,6 +134,16 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy
+#| msgid "Hands seen at this table\n"
+msgid "No recent hand for this table"
+msgstr "ハンドこの卓で取得\n"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
 msgid "Restart"
 msgstr "最初"
 
@@ -176,6 +190,11 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{label} - HUD configuration"
 msgstr "設定を再読み込み"
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
+msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, python-format
@@ -1748,7 +1767,7 @@ msgstr "ポットの 75–100%"
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "このフィルターを追加"
@@ -1902,7 +1921,7 @@ msgstr "Cベットに対して"
 msgid "Faced open"
 msgstr "オープンに対して"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Favorite hands"
 msgstr "ハンドを保存"
@@ -2010,12 +2029,12 @@ msgstr "ハンドを読み込み中…"
 msgid "Manage tags…"
 msgstr "HUD サイトの管理"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "ハンドレビューを保存"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "ハンドレビューを保存"
@@ -2107,7 +2126,7 @@ msgstr ""
 msgid "Refreshing hands…"
 msgstr "ハンドを更新"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "このフィルターを削除"
@@ -4003,6 +4022,7 @@ msgstr "変更を自動保存"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -5040,6 +5060,81 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "データベースにはまだハンドがありません。"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Add a tag…"
+msgstr "データベースを編集"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Remove a tag…"
+msgstr "ルール名"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The change could not be applied; nothing was saved."
+msgstr ""
+"ハンドレビューを保存できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Updating favorites…"
+msgstr "このフィルターを追加"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} hands updated."
+msgstr "{count} 件の上限に到達"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -12407,9 +12502,6 @@ msgstr ""
 
 #~ msgid "Hand.addHoleCards: '%s': Major failure while adding holecards: '%s'"
 #~ msgstr "Hand.addHoleCards: '%s': ホールカード追加中に失敗 '%s'"
-
-#~ msgid "Hands seen at this table\n"
-#~ msgstr "ハンドこの卓で取得\n"
 
 #~ msgid "Hero cards %s: %s"
 #~ msgstr "Hero カード %s: %s"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 06:53+0100\n"
+"POT-Creation-Date: 2026-12-14 15:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -123,7 +123,24 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 msgid "Saving..."
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No recent hand for this table"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -1901,7 +1918,7 @@ msgstr ""
 msgid "Private note for this hand"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Favorite hands"
 msgstr ""
 
@@ -1917,11 +1934,11 @@ msgstr ""
 msgid "Copy hand history"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Add to favorites"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Remove from favorites"
 msgstr ""
 
@@ -1933,11 +1950,11 @@ msgstr ""
 msgid "Edit note…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Mark as reviewed"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Mark as to review"
 msgstr ""
 
@@ -3480,6 +3497,7 @@ msgstr ""
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Cancel"
@@ -4291,6 +4309,73 @@ msgstr ""
 
 #: fpdb_3_legacy/gui_empty_state.py
 msgid "No data to display"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Add a tag…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Remove a tag…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Updating favorites…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "The change could not be applied; nothing was saved."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} hands updated."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
