@@ -54,6 +54,7 @@ def stud_replayer():
         height=lambda: 900,
         cardwidth=70,
         cardheight=100,
+        _replay_skin=lambda: None,
     )
     for method in (
         "_normalized_cards",

@@ -1,9 +1,11 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QRectF
+from PySide6.QtCore import QRect, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter
 
+from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.replay_skin_renderer import (
     CACHE_LIMIT,
     ReplaySkin,
@@ -51,7 +53,7 @@ def test_only_the_layers_present_are_loaded(tmp_path: Path) -> None:
     renderer = load_skin_renderer(_skin_dir(tmp_path, table_felt=_RED_DISC))
 
     assert renderer is not None
-    assert renderer.draws_table
+    assert renderer.draws_table_felt
     assert not renderer.draws_player_frame
     assert not renderer.draws_header
     assert set(renderer.skin.layers) == {"table_felt"}
@@ -76,7 +78,7 @@ def test_the_layer_is_stretched_to_the_rectangle(tmp_path: Path) -> None:
     assert renderer is not None
     image, painter = _canvas()
 
-    assert renderer.draw_table(painter, QRectF(20, 10, 160, 80))
+    assert renderer.draw_table_felt(painter, QRectF(20, 10, 160, 80))
     painter.end()
 
     assert image.pixelColor(100, 50) == QColor("#ff0000")
@@ -86,15 +88,36 @@ def test_the_layer_is_stretched_to_the_rectangle(tmp_path: Path) -> None:
     assert image.pixelColor(2, 2).alpha() == 0
 
 
-def test_the_frame_is_drawn_over_the_felt(tmp_path: Path) -> None:
-    renderer = load_skin_renderer(_skin_dir(tmp_path, table_felt=_RED_DISC, table_frame=_BLUE_BAR))
-    assert renderer is not None
-    image, painter = _canvas()
+@pytest.mark.parametrize(
+    ("layers", "expected"),
+    [
+        ({}, ["built-in frame", "built-in felt"]),
+        ({"table_felt": _RED_DISC}, ["built-in frame", "skin felt"]),
+        ({"table_frame": _BLUE_BAR}, ["built-in felt", "skin frame"]),
+        ({"table_felt": _RED_DISC, "table_frame": _BLUE_BAR}, ["skin felt", "skin frame"]),
+    ],
+)
+def test_the_replayer_paints_the_table_layers_the_skin_lacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layers: dict[str, str], expected: list[str]
+) -> None:
+    skin = load_skin_renderer(_skin_dir(tmp_path, **layers))
+    painted: list[str] = []
+    if skin is not None:
+        monkeypatch.setattr(skin, "draw_table_felt", lambda *_args: painted.append("skin felt"))
+        monkeypatch.setattr(skin, "draw_table_frame", lambda *_args: painted.append("skin frame"))
+    replayer = SimpleNamespace(
+        _replay_skin=lambda: skin,
+        _canvas_rect=lambda: QRect(0, 0, 200, 100),
+        _draw_builtin_table_frame=lambda *_args: painted.append("built-in frame"),
+        _draw_builtin_table_felt=lambda *_args: painted.append("built-in felt"),
+        _draw_felt_game_label=lambda *_args: None,
+    )
+    _image, painter = _canvas()
 
-    renderer.draw_table(painter, QRectF(0, 0, 200, 100))
+    GuiReplayer._draw_table(replayer, painter, SimpleNamespace(table_rect=QRectF(0, 0, 200, 100)))
     painter.end()
 
-    assert image.pixelColor(100, 50) == QColor("#0000ff")
+    assert painted == expected
 
 
 def test_a_layer_with_a_clip_path_still_loads_and_paints(tmp_path: Path) -> None:
@@ -102,7 +125,7 @@ def test_a_layer_with_a_clip_path_still_loads_and_paints(tmp_path: Path) -> None
     assert renderer is not None
     image, painter = _canvas()
 
-    assert renderer.draw_table(painter, QRectF(0, 0, 200, 100))
+    assert renderer.draw_table_felt(painter, QRectF(0, 0, 200, 100))
     painter.end()
 
     assert image.pixelColor(100, 50) == QColor("#00ff00")
@@ -116,7 +139,7 @@ def test_clip_path_is_not_relied_on(tmp_path: Path) -> None:
     assert renderer is not None
     image, painter = _canvas()
 
-    renderer.draw_table(painter, QRectF(0, 0, 200, 100))
+    renderer.draw_table_felt(painter, QRectF(0, 0, 200, 100))
     painter.end()
 
     assert image.pixelColor(1, 1).alpha() == 0
@@ -190,7 +213,7 @@ def test_an_empty_or_absurd_rectangle_is_ignored(tmp_path: Path, rect: QRectF) -
     assert renderer is not None
     _image, painter = _canvas()
 
-    assert not renderer.draw_table(painter, rect)
+    assert not renderer.draw_table_felt(painter, rect)
     painter.end()
 
 
@@ -199,9 +222,9 @@ def test_a_layer_is_rendered_once_per_size(tmp_path: Path) -> None:
     assert renderer is not None
     layer = renderer.skin.layers["table_felt"]
 
-    first = renderer._image("table_felt", layer, QRectF(0, 0, 160, 80).size().toSize())
-    again = renderer._image("table_felt", layer, QRectF(5, 5, 160, 80).size().toSize())
-    other = renderer._image("table_felt", layer, QRectF(0, 0, 161, 80).size().toSize())
+    first = renderer._image("table_felt", layer, QRectF(0, 0, 160, 80).size())
+    again = renderer._image("table_felt", layer, QRectF(5, 5, 160, 80).size())
+    other = renderer._image("table_felt", layer, QRectF(0, 0, 161, 80).size())
 
     assert first is again
     assert other is not first
@@ -213,6 +236,51 @@ def test_the_cache_is_bounded(tmp_path: Path) -> None:
     layer = renderer.skin.layers["table_felt"]
 
     for width in range(10, 10 + CACHE_LIMIT + 10):
-        renderer._image("table_felt", layer, QRectF(0, 0, width, 10).size().toSize())
+        renderer._image("table_felt", layer, QRectF(0, 0, width, 10).size())
 
     assert len(renderer._cache) == CACHE_LIMIT
+
+
+@pytest.mark.parametrize("ratio", [1.0, 1.5, 2.0])
+def test_a_layer_is_rendered_in_the_pixels_of_the_screen(tmp_path: Path, ratio: float) -> None:
+    renderer = load_skin_renderer(_skin_dir(tmp_path, table_felt=_RED_DISC))
+    assert renderer is not None
+    image = QImage(int(200 * ratio), int(100 * ratio), QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(ratio)
+    image.fill(QColor(0, 0, 0, 0))
+    painter = QPainter(image)
+
+    assert renderer.draw_table_felt(painter, QRectF(0, 0, 200, 100))
+    painter.end()
+
+    (layer,) = renderer._cache.values()
+    assert (layer.width(), layer.height()) == (image.width(), image.height())
+    # The ellipse spans the whole canvas: the layer is neither enlarged nor shrunk by the ratio.
+    middle = image.height() // 2
+    assert image.pixelColor(3, middle) == QColor("#ff0000")
+    assert image.pixelColor(image.width() - 4, middle) == QColor("#ff0000")
+
+
+def test_the_action_colour_goes_on_the_light_lines_inside_the_shape(tmp_path: Path) -> None:
+    panel = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">'
+        '<rect x="10" y="10" width="80" height="30" fill="#ffffff"/>'
+        '<rect x="20" y="20" width="60" height="10" fill="#101010"/></svg>'
+    )
+    renderer = load_skin_renderer(_skin_dir(tmp_path, player_frame=panel))
+    assert renderer is not None
+    plain, plain_painter = _canvas()
+    tinted, tinted_painter = _canvas()
+
+    renderer.draw_player_frame(tinted_painter, QRectF(0, 0, 200, 100), tint=QColor("#ff0000"))
+    # The plain panel, drawn after it, must not come out of the cache in the other seat's colour.
+    renderer.draw_player_frame(plain_painter, QRectF(0, 0, 200, 100))
+    plain_painter.end()
+    tinted_painter.end()
+
+    assert plain.pixelColor(30, 50) == QColor("#ffffff")
+    assert tinted.pixelColor(30, 50) == QColor("#ff0000")
+    # The dark middle, under the player's name, stays dark.
+    assert tinted.pixelColor(100, 50).lightness() <= plain.pixelColor(100, 50).lightness()
+    # What was transparent stays so.
+    assert tinted.pixelColor(5, 5).alpha() == 0

@@ -18,8 +18,8 @@ File                      Reference size         Drawn by
 This module only paints. It receives the rectangles the replayer has already
 computed and holds no poker logic, no database access and no state of the hand.
 
-Each layer is rendered once per size into a ``QImage`` and the image is reused
-until the size changes, so stepping through the actions of a hand does not
+Each layer is rendered once per size, in the physical pixels of the screen, into
+a ``QImage`` and the image is reused until the size changes, so stepping through the actions of a hand does not
 re-run the vector renderer. Layers that share a coordinate system (felt and
 frame) are stretched to the same rectangle and so stay aligned.
 """
@@ -27,11 +27,11 @@ frame) are stretched to the same rectangle and so stay aligned.
 from __future__ import annotations
 
 import logging
+import math
 from collections import OrderedDict
-from collections.abc import Iterable
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtCore import QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
@@ -92,14 +92,9 @@ class ReplaySkinRenderer:
 
     def __init__(self, skin: ReplaySkin) -> None:
         self.skin = skin
-        self._cache: OrderedDict[tuple[str, int, int], QImage] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, int, int, float, int | None], QImage] = OrderedDict()
 
     # -- what the skin provides ------------------------------------------------------------------------------------
-
-    @property
-    def draws_table(self) -> bool:
-        """Whether the table is painted by the skin: the felt, the frame, or both."""
-        return self.skin.has("table_felt") or self.skin.has("table_frame")
 
     @property
     def draws_table_felt(self) -> bool:
@@ -123,27 +118,26 @@ class ReplaySkinRenderer:
     def draw_background(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "background", rect)
 
-    def draw_table(self, painter: QPainter, rect: QRectF) -> bool:
-        """The felt, then the frame over it, both stretched to ``rect``."""
-        drawn_felt = self._draw(painter, "table_felt", rect)
-        drawn_frame = self._draw(painter, "table_frame", rect)
-        return drawn_felt or drawn_frame
-
     def draw_table_felt(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "table_felt", rect)
 
     def draw_table_frame(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "table_frame", rect)
 
-    def draw_player_frame(self, painter: QPainter, rect: QRectF, *, active: bool = False) -> bool:
+    def draw_player_frame(
+        self, painter: QPainter, rect: QRectF, *, active: bool = False, tint: QColor | None = None
+    ) -> bool:
         """A seat panel; the active one falls back on the plain one when the skin has no active frame.
+
+        ``tint`` colours the light lines of the artwork, whatever its shape, and leaves its dark parts dark, so that
+        what is written over the panel stays readable.
 
         Returns False when the skin has nothing for this state (a plain panel asked of a skin that only has the active
         one), so that the caller paints its own.
         """
-        if active and self._draw(painter, "player_active_frame", rect):
+        if active and self._draw(painter, "player_active_frame", rect, tint):
             return True
-        return self._draw(painter, "player_frame", rect)
+        return self._draw(painter, "player_frame", rect, tint)
 
     def draw_header(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "tournament_header", rect)
@@ -153,21 +147,24 @@ class ReplaySkinRenderer:
 
     # -- internals -------------------------------------------------------------------------------------------------
 
-    def _draw(self, painter: QPainter, name: str, rect: QRectF) -> bool:
+    def _draw(self, painter: QPainter, name: str, rect: QRectF, tint: QColor | None = None) -> bool:
         renderer = self.skin.layers.get(name)
         if renderer is None or rect.isEmpty():
             return False
-        image = self._image(name, renderer, rect.size().toSize())
+        image = self._image(name, renderer, rect.size(), painter.device().devicePixelRatio(), tint)
         if image is None:
             return False
         painter.drawImage(rect.topLeft(), image)
         return True
 
-    def _image(self, name: str, renderer: QSvgRenderer, size: QSize) -> QImage | None:
-        width, height = size.width(), size.height()
+    def _image(
+        self, name: str, renderer: QSvgRenderer, size: QSizeF, ratio: float = 1.0, tint: QColor | None = None
+    ) -> QImage | None:
+        """The layer at ``size``, in logical pixels, with ``ratio`` physical pixels for each of them."""
+        width, height = math.ceil(size.width() * ratio), math.ceil(size.height() * ratio)
         if width <= 0 or height <= 0 or max(width, height) > MAX_SIDE:
             return None
-        key = (name, width, height)
+        key = (name, width, height, ratio, tint.rgba() if tint is not None else None)
         cached = self._cache.get(key)
         if cached is not None:
             self._cache.move_to_end(key)
@@ -182,6 +179,17 @@ class ReplaySkinRenderer:
         renderer.setAspectRatioMode(Qt.AspectRatioMode.IgnoreAspectRatio)
         renderer.render(painter, QRectF(0, 0, width, height))
         painter.end()
+        if tint is not None:
+            shape = image.copy()
+            painter = QPainter(image)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply)
+            painter.fillRect(image.rect(), tint)
+            # Multiplying also fills what was transparent: cut the artwork's own shape out again.
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            painter.drawImage(0, 0, shape)
+            painter.end()
+        # Set once painted: the painters above work in physical pixels.
+        image.setDevicePixelRatio(ratio)
         self._cache[key] = image
         while len(self._cache) > CACHE_LIMIT:
             self._cache.popitem(last=False)
@@ -198,7 +206,3 @@ def load_skin_renderer(directory: str | Path | None) -> ReplaySkinRenderer | Non
         return None
     skin = ReplaySkin.from_directory(folder)
     return ReplaySkinRenderer(skin) if skin else None
-
-
-def known_layers() -> Iterable[str]:
-    return LAYER_FILES.keys()

@@ -2605,7 +2605,14 @@ class GuiReplayer(QWidget):
         if (
             skin is None
             or not skin.draws_player_frame
-            or not skin.draw_player_frame(painter, seat.panel_rect, active=player.justacted)
+            or not skin.draw_player_frame(
+                painter,
+                seat.panel_rect,
+                active=player.justacted,
+                # The artwork replaces the border that tells a fold from a raise: its lines take that colour.
+                # The player who just acted keeps the skin's own: the halo around the panel has the colour.
+                tint=border if player.action and not player.justacted else None,
+            )
         ):
             painter.setPen(QPen(border, 2.2 if player.justacted else 1.4))
             painter.setBrush(panel_color)
