@@ -128,10 +128,8 @@ msgid "No completed hand to bookmark yet"
 msgstr "Aucune main terminée à mettre en favori pour l'instant"
 
 #: fpdb_3_legacy/Aux_Hud.py
-#, fuzzy
-#| msgid "Stop the HUD on this table"
 msgid "No recent hand for this table"
-msgstr "Arrêter le HUD de cette table"
+msgstr "Aucune main récente pour cette table"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Recent..."
@@ -4568,10 +4566,8 @@ msgid "Your database contains no hands yet."
 msgstr "Votre base de données ne contient encore aucune main."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-#| msgid "Edit tags…"
 msgid "Add a tag…"
-msgstr "Modifier les tags…"
+msgstr "Ajouter un tag…"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
@@ -4588,10 +4584,8 @@ msgid "Hands that are not favorites yet become favorites."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-#| msgid "Rename tag"
 msgid "Remove a tag…"
-msgstr "Renommer le tag"
+msgstr "Retirer un tag…"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
@@ -4599,19 +4593,12 @@ msgid "Selected hands ({count})"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-#| msgid "Tags"
 msgid "Tag"
-msgstr "Tags"
+msgstr "Tag"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-#| msgid "Could not bookmark the hand; nothing was saved"
 msgid "The change could not be applied; nothing was saved."
-msgstr ""
-"Impossible de mettre la main en favori ; rien n'a été enregistréImpossible "
-"d'enregistrer la revue de main :\n"
-"%s"
+msgstr "Le changement n'a pas pu être appliqué ; rien n'a été enregistré."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
@@ -4622,10 +4609,8 @@ msgid "There are no tags yet."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-#| msgid "Add to favorites"
 msgid "Updating favorites…"
-msgstr "Ajouter aux favoris"
+msgstr "Mise à jour des favoris…"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
@@ -4633,16 +4618,14 @@ msgid "{action} for {count} hands?"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy, python-brace-format
-#| msgid "The hands could not be saved: %s"
+#, python-brace-format
 msgid "{count} could not be saved."
-msgstr "Les mains n'ont pas pu être enregistrées : %s"
+msgstr "{count} n'ont pas pu être enregistrées."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy, python-brace-format
-#| msgid "{count} hand(s) repaired."
+#, python-brace-format
 msgid "{count} hands updated."
-msgstr "{count} main(s) réparée(s)."
+msgstr "{count} mains mises à jour."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
