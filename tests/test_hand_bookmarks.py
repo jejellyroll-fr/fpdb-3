@@ -595,3 +595,31 @@ def test_the_migration_makes_an_existing_tag_table_keep_its_ids_and_stop_recycli
     assert repo.create_tag("Other").id > 7
     db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # a second pass changes nothing
     assert sorted(t.name for t in repo.list_tags()) == ["Bluff", "Other"]
+
+
+def test_the_tag_id_migration_leaves_other_backends_and_a_missing_table_alone(db, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setattr(db, "backend", db.MYSQL_INNODB)
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # not SQLite: nothing is touched
+    monkeypatch.undo()
+
+    db.get_cursor().execute("DROP TABLE HandTags")
+    db.commit()
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # no table yet: nothing to rebuild
+
+
+def test_a_failed_tag_id_migration_rolls_back_and_keeps_the_tags(db, monkeypatch) -> None:  # noqa: F811
+    cursor = db.get_cursor()
+    cursor.execute("DROP TABLE HandTags")
+    cursor.execute(
+        "CREATE TABLE HandTags (id INTEGER PRIMARY KEY, name VARCHAR(64) NOT NULL, "
+        "nameKey VARCHAR(64) NOT NULL UNIQUE, color VARCHAR(7), description TEXT, createdTs timestamp)"
+    )
+    cursor.execute("INSERT INTO HandTags (id, name, nameKey) VALUES (5, 'Bluff', 'bluff')")
+    db.commit()
+    queries = db.sql.query
+    monkeypatch.setitem(queries, "createHandTagsTable", "CREATE TABLE broken (")  # the rebuild fails half-way
+
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
+
+    monkeypatch.undo()
+    assert [(t.id, t.name) for t in HandBookmarkRepository(db).list_tags()] == [(5, "Bluff")]
