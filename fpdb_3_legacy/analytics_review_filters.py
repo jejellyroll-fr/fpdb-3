@@ -32,6 +32,15 @@ REVIEW_FILTERS: Final = ("favorite", "review_status", "hand_tag_any", "hand_tag_
 
 _SAME_HAND = "bk.handId = H.id AND bk.siteId = G.siteId AND bk.siteHandNo = H.siteHandNo"
 
+# Fixed statements: the only substitutions are the driver's placeholder and the
+# count of placeholders, both produced here, never a value from a caller.
+_FAVORITE_SQL = "@KW (SELECT 1 FROM HandBookmarks bk WHERE @SAME)"
+_STATUS_SQL = "EXISTS (SELECT 1 FROM HandBookmarks bk WHERE @SAME AND bk.reviewStatus IN (@MARKS))"
+_ONE_TAG_SQL = (
+    "EXISTS (SELECT 1 FROM HandBookmarks bk INNER JOIN HandBookmarkTags bkt ON bkt.bookmarkId = bk.id "
+    "WHERE @SAME AND bkt.tagId = @PH)"
+)
+
 
 def _tag_ids(value: Any, name: str) -> list[int]:
     items = [value] if isinstance(value, (int, str)) and not isinstance(value, bool) else list(value or [])
@@ -55,22 +64,17 @@ def compile_review_filter(name: str, value: Any, placeholder: str) -> tuple[list
     """One review filter to (SQL conditions, bound parameters)."""
     if name == "favorite":
         keyword = "EXISTS" if bool(value) else "NOT EXISTS"
-        return [f"{keyword} (SELECT 1 FROM HandBookmarks bk WHERE {_SAME_HAND})"], []
+        return [_FAVORITE_SQL.replace("@KW", keyword).replace("@SAME", _SAME_HAND)], []
     if name == "review_status":
         statuses = [value] if isinstance(value, str) else list(value or [])
         bad = [s for s in statuses if s not in REVIEW_STATUSES]
         if bad or not statuses:
             raise ValueError(f"review_status must be one of {list(REVIEW_STATUSES)}, got {statuses!r}")
         marks = ", ".join([placeholder] * len(statuses))
-        return [f"EXISTS (SELECT 1 FROM HandBookmarks bk WHERE {_SAME_HAND} AND bk.reviewStatus IN ({marks}))"], list(
-            statuses
-        )
+        return [_STATUS_SQL.replace("@SAME", _SAME_HAND).replace("@MARKS", marks)], list(statuses)
     if name in ("hand_tag_any", "hand_tag_all"):
         ids = _tag_ids(value, name)
-        one_tag = (
-            "EXISTS (SELECT 1 FROM HandBookmarks bk INNER JOIN HandBookmarkTags bkt ON bkt.bookmarkId = bk.id "
-            f"WHERE {_SAME_HAND} AND bkt.tagId = {placeholder})"
-        )
+        one_tag = _ONE_TAG_SQL.replace("@SAME", _SAME_HAND).replace("@PH", placeholder)
         joiner = " OR " if name == "hand_tag_any" else " AND "
         return ["(" + joiner.join([one_tag] * len(ids)) + ")"], ids
     raise ValueError(f"Not a review filter: {name!r}")
