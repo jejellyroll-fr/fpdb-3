@@ -190,6 +190,8 @@ def scale_plot(plot: Any) -> None:
     """
     get_item = getattr(plot, "getPlotItem", None)
     item = get_item() if callable(get_item) else plot
+    if item is None:  # a plot widget that was closed: its plot item is gone
+        return
     kept = getattr(item, _PLOT_LABELS, None)
     if kept is None:
         kept = {}

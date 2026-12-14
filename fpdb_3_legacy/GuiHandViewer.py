@@ -1693,13 +1693,27 @@ class GuiHandViewer(QSplitter):
             self.db.rollback()
             QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
             return None
-        if marked:
-            self._bookmarked = self._bookmarked | {int(hand_id)}
-        else:
-            self._bookmarked = self._bookmarked - {int(hand_id)}
-        self._refresh_flags_cell(int(hand_id))
-        self._refresh_filtered_population()
+        self._apply_favorite_state(int(hand_id), marked)
         return marked
+
+    def _apply_favorite_state(self, hand_id: int, marked: bool) -> None:
+        """Bring the cache, the Flags cell and the favorite filter in line with ``marked``."""
+        if marked:
+            self._bookmarked = self._bookmarked | {hand_id}
+        else:
+            self._bookmarked = self._bookmarked - {hand_id}
+        self._refresh_flags_cell(hand_id)
+        self._refresh_filtered_population()
+
+    def _on_annotations_changed(self, hand_id: int) -> None:
+        """The replayer's review pane changed ``hand_id``: re-read whether it is a favorite."""
+        try:
+            marked = int(hand_id) in HandBookmarkRepository(self.db).marked_among([int(hand_id)])
+        except Exception:  # noqa: BLE001 - the cache stays as it was; the viewer stays usable.
+            log.exception("Could not read the favorite state of hand %s", hand_id)
+            self.db.rollback()
+            return
+        self._apply_favorite_state(int(hand_id), marked)
 
     def _refresh_flags_cell(self, hand_id: int) -> None:
         id_col, flags_col = self.colnum["HandId"], self.colnum["Flags"]
@@ -1902,6 +1916,7 @@ class GuiHandViewer(QSplitter):
                 handlist,
                 db=self.db,
             )
+            self.replayer.annotations_changed.connect(self._on_annotations_changed)
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
             self.replayer.activateWindow()

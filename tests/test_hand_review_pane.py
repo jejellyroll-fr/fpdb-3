@@ -241,3 +241,22 @@ def test_the_replayer_settles_the_draft_even_when_the_same_index_is_reloaded() -
 
     assert settled == [True]
     assert replayer.handidx == 1
+
+
+@pytest.mark.qt
+def test_a_failed_unmark_read_keeps_the_draft(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+    pane.note.setPlainText("typed, not saved")
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(pane.repo, "get", broken)
+    pane.favorite.click()
+
+    assert pane.note.toPlainText() == "typed, not saved"
+    assert pane.dirty
+    assert pane.favorite.isChecked(), "the box goes back to the stored state"

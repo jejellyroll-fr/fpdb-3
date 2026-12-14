@@ -204,7 +204,8 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.repo.unmark(hand_id)
         except Exception as exc:  # noqa: BLE001 - shown; nothing was changed
             log.exception("Could not change the favorite of hand %s", hand_id)
-            self.refresh()
+            # Not refresh(): it would replace the unsaved note. Only the box goes back.
+            self.favorite.setChecked(not checked)
             self._fail(str(exc) if isinstance(exc, BookmarkError) else _("The change was not saved."))
             return
         self.refresh()

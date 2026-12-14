@@ -421,3 +421,17 @@ def test_deleting_the_last_filtered_tag_reloads_the_viewer_population(viewer, mo
 
     assert viewer._filter_tag_ids == set()
     assert set(viewer.all_handids) >= {first, second}
+
+
+def test_a_favorite_set_from_the_replayer_updates_the_viewer(viewer) -> None:
+    first, second = viewer.hand_ids
+    viewer.reload_hands([first, second])
+    HandBookmarkRepository(viewer.db).mark(first)  # what the replayer's review pane does
+
+    viewer._on_annotations_changed(first)
+
+    assert _flags(viewer) == ["★ AI SD", "AI SD"]
+    assert first in viewer._bookmarked
+    HandBookmarkRepository(viewer.db).unmark(first)
+    viewer._on_annotations_changed(first)
+    assert _flags(viewer) == ["AI SD", "AI SD"]
