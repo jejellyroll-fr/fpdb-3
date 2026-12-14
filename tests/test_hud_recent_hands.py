@@ -7,7 +7,13 @@ import pytest
 from fpdb_3_legacy import hud_bookmark_worker
 from fpdb_3_legacy.hud_hand_bookmark import HudBookmarkTarget
 from fpdb_3_legacy.hud_recent_hands import MAX_RECENT, RecentHands
-from tests.test_hud_menu_teardown import _button, _Parent, _popped_menu, _qapp, slot_errors  # noqa: F401
+from tests.test_hud_menu_teardown import (  # noqa: F401  # pylint: disable=unused-import
+    _button,
+    _Parent,
+    _popped_menu,
+    _qapp,
+    slot_errors,
+)
 
 
 def test_each_table_keeps_its_own_newest_first_history() -> None:
@@ -17,7 +23,7 @@ def test_each_table_keeps_its_own_newest_first_history() -> None:
 
     assert [e.hand_id for e in recent.entries("A")] == [3, 1]
     assert [e.hand_id for e in recent.entries("B")] == [4, 2]
-    assert recent.entries("C") == ()
+    assert not recent.entries("C")
 
 
 def test_overlapping_room_numbers_in_two_tables_stay_apart() -> None:
@@ -43,7 +49,7 @@ def test_the_history_is_bounded_and_can_be_forgotten() -> None:
     entries = recent.entries("A")
     assert len(entries) == MAX_RECENT and entries[0].hand_id == MAX_RECENT + 5
     recent.forget("A")
-    assert recent.entries("A") == ()
+    assert not recent.entries("A")
 
 
 def test_an_entry_names_exactly_its_own_hand() -> None:
@@ -81,7 +87,7 @@ def test_the_menu_bookmarks_the_clicked_entry_not_the_latest(monkeypatch, slot_e
 
 
 @pytest.mark.qt
-def test_a_table_without_history_says_so(slot_errors) -> None:  # noqa: F811
+def test_a_table_without_history_says_so(slot_errors) -> None:  # noqa: F811  # pylint: disable=unused-argument
     parent = _Parent()
     parent.hud.table.key = "table A"
     parent.hud.table.site = "PokerStars"

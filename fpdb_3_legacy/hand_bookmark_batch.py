@@ -19,7 +19,9 @@ from fpdb_3_legacy.hand_bookmarks import (
     REVIEW_REVIEWED,
     REVIEW_UNREVIEWED,
     BookmarkError,
+    HandBookmark,
     HandBookmarkRepository,
+    normalize_tag_name,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -94,6 +96,8 @@ def apply_batch(
     """
     if action.needs_tag and not (tag and tag.strip()):
         raise BookmarkError("This action needs a tag name")
+    if action.needs_tag:
+        normalize_tag_name(tag or "")  # a tag that cannot be stored fails the batch before any hand is touched
     ids = unique_ids(hand_ids)
     report = BatchReport(requested=len(ids))
     for position, hand_id in enumerate(ids):
@@ -122,21 +126,40 @@ def _apply_one(repo: HandBookmarkRepository, hand_id: int, action: BatchAction, 
     if action is BatchAction.UNMARK:
         return repo.unmark(hand_id)
     if action is BatchAction.ADD_TAG:
-        repo.mark(hand_id)
-        before = repo.get(hand_id)
-        repo.assign_tag(hand_id, tag)
-        after = repo.get(hand_id)
-        return before is None or after is None or set(before.tags) != set(after.tags)
+        return _add_tag(repo, hand_id, tag)
     bookmark = repo.get(hand_id)
     if bookmark is None:
         return False  # only a favorite can carry a tag to remove or a review status
     if action is BatchAction.REMOVE_TAG:
-        if tag.strip().casefold() not in {name.casefold() for name in bookmark.tags}:
-            return False
-        repo.unassign_tag(hand_id, tag)
-        return True
+        return _remove_tag(repo, bookmark, tag)
+    return _set_review(repo, bookmark, action)
+
+
+def _add_tag(repo: HandBookmarkRepository, hand_id: int, tag: str) -> bool:
+    """Tag the hand, marking it first; a failed tag leaves a hand that was not a favorite as it was."""
+    was_marked = repo.is_marked(hand_id)
+    before = repo.get(hand_id)
+    repo.mark(hand_id)
+    try:
+        repo.assign_tag(hand_id, tag)
+    except Exception:
+        if not was_marked:
+            repo.unmark(hand_id)  # the favorite only existed for this tag
+        raise
+    after = repo.get(hand_id)
+    return before is None or after is None or set(before.tags) != set(after.tags)
+
+
+def _remove_tag(repo: HandBookmarkRepository, bookmark: HandBookmark, tag: str) -> bool:
+    if tag.strip().casefold() not in {name.casefold() for name in bookmark.tags}:
+        return False
+    repo.unassign_tag(bookmark.hand_id, tag)
+    return True
+
+
+def _set_review(repo: HandBookmarkRepository, bookmark: HandBookmark, action: BatchAction) -> bool:
     status = REVIEW_REVIEWED if action is BatchAction.SET_REVIEWED else REVIEW_UNREVIEWED
     if bookmark.review_status == status:
         return False
-    repo.set_review_status(hand_id, status)
+    repo.set_review_status(bookmark.hand_id, status)
     return True
