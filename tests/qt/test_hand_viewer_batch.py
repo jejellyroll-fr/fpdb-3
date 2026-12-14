@@ -78,3 +78,17 @@ def test_a_failed_hand_is_reported_not_called_a_success(viewer, boxes) -> None: 
     assert report is not None and report.committed == [first] and list(report.failed) == [999999]
     assert boxes["info"] == ["1 hands updated.\n1 could not be saved."]
     assert _flags(viewer) == ["★ AI SD"]
+
+
+def test_the_all_matching_group_is_withheld_while_the_card_grid_filters(viewer) -> None:  # noqa: F811
+    first, second = viewer.hand_ids
+    viewer.reload_hands([first, second])
+    viewer.all_handids = [first, second]
+    viewer.view.selectRow(0)
+    viewer.filters.getCards.return_value = {"AKs": True}
+    menu = QMenu()
+
+    batch_ui.add_batch_actions(menu, viewer)
+
+    titles = [a.text() for a in menu.actions()]
+    assert titles == ["Selected hands (1)"]
