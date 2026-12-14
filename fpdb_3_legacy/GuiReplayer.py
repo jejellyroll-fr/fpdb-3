@@ -75,6 +75,7 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
@@ -2270,8 +2271,25 @@ class GuiReplayer(QWidget):
             x += spacing
         painter.restore()
 
+    def _replay_skin(self) -> ReplaySkinRenderer | None:
+        """The SVG skin of the replayer, or None for the built-in painting (#1013).
+
+        Prototype: the skin folder comes from the ``FPDB_REPLAY_SKIN`` environment variable. It is read once.
+        """
+        if not getattr(self, "_replay_skin_loaded", False):
+            self._replay_skin_loaded = True
+            self._replay_skin_renderer = load_skin_renderer(os.environ.get("FPDB_REPLAY_SKIN"))
+        return getattr(self, "_replay_skin_renderer", None)
+
     def _draw_table(self, painter: QPainter, layout: ReplayLayout) -> None:
+        skin = self._replay_skin()
         painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
+        if skin is not None:
+            skin.draw_background(painter, QRectF(self._canvas_rect()))
+        if skin is not None and skin.draws_table:
+            skin.draw_table(painter, layout.table_rect)
+            self._draw_felt_game_label(painter, layout.table_rect.adjusted(26, 24, -26, -24))
+            return
         outer = QLinearGradient(layout.table_rect.topLeft(), layout.table_rect.bottomRight())
         outer.setColorAt(0, QColor("#565e66"))
         outer.setColorAt(0.5, QColor("#161a1f"))
@@ -2314,6 +2332,9 @@ class GuiReplayer(QWidget):
         painter.drawText(poker_rect, Qt.AlignmentFlag.AlignCenter, "POKER")
         painter.restore()
 
+        self._draw_felt_game_label(painter, inner)
+
+    def _draw_felt_game_label(self, painter: QPainter, inner: QRectF) -> None:
         label = self._felt_game_label()
         if label:
             # Below the board and the pot: in a mixed game, which one this hand is.
@@ -2571,9 +2592,15 @@ class GuiReplayer(QWidget):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(focus_rect, 9, 9)
 
-        painter.setPen(QPen(border, 2.2 if player.justacted else 1.4))
-        painter.setBrush(panel_color)
-        painter.drawRoundedRect(seat.panel_rect, 6, 6)
+        skin = self._replay_skin()
+        if (
+            skin is None
+            or not skin.draws_player_frame
+            or not skin.draw_player_frame(painter, seat.panel_rect, active=player.justacted)
+        ):
+            painter.setPen(QPen(border, 2.2 if player.justacted else 1.4))
+            painter.setBrush(panel_color)
+            painter.drawRoundedRect(seat.panel_rect, 6, 6)
 
         painter.setPen(text)
         painter.setFont(QFont("Helvetica", name_font_size, QFont.Weight.Bold))
