@@ -5,7 +5,7 @@ There are two ways to run fpdb on a Mac:
 | | Prebuilt `fpdb.app` | Source install (`install_macos.sh`) |
 |---|---|---|
 | Who it is for | players | contributors, testers, Intel Macs |
-| Python needed | no (bundled) | Python 3.11+ (3.13 installed by the script) |
+| Python needed | no (bundled) | Python 3.11.5+ (3.13 installed by the script) |
 | Architectures | Apple Silicon (arm64) | Apple Silicon and Intel |
 | Privacy permissions granted to | `fpdb.app` | the terminal app that starts fpdb |
 | Updates | download the next release | `git pull` and rerun the script |

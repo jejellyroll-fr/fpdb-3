@@ -9,7 +9,9 @@ description = "Free Poker Database (FPDB-3) - Legacy Python Implementation"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
-requires-python = ">=3.11,<4.0"
+# 3.11.5 is the oldest Python that soupsieve (through beautifulsoup4) still fixes
+# security issues for; a lower floor keeps its vulnerable 2.x release in uv.lock.
+requires-python = ">=3.11.5,<4.0"
 dependencies = [
     "beautifulsoup4==4.12.3",
     "pandas>=2.2.2",
@@ -46,7 +48,7 @@ build = [
     # executable, and needs Pillow to do it. Pillow used to arrive transitively
     # through matplotlib; dropping that dependency broke the Windows build, so
     # the build-time requirement is now declared where it belongs.
-    "pillow>=10.0.0",
+    "pillow>=13.0.0",
 ]
 test = [
     "pytest>=8.3.2",
