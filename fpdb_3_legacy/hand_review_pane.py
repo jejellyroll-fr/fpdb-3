@@ -14,6 +14,8 @@ which the Replayer takes as "stay on this hand".
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from PySide6.QtCore import Signal
@@ -47,6 +49,8 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     #: A hand's bookmark changed (marked, unmarked, tagged, saved): its id.
     annotations_changed = Signal(int)
+    # True while a dialog of the pane is open: whoever plays hands behind it must wait.
+    busy_changed = Signal(bool)
 
     def __init__(self, repo: HandBookmarkRepository | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -128,6 +132,16 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     def _fail(self, text: str) -> None:
         self.message.setText(text)
+        self.message.setVisible(True)
+
+    @contextmanager
+    def _dialog_open(self) -> Iterator[None]:
+        """Announce a modal dialog: its answer must still apply to the hand that opened it."""
+        self.busy_changed.emit(True)
+        try:
+            yield
+        finally:
+            self.busy_changed.emit(False)
 
     # -- showing a hand ---------------------------------------------------
 
@@ -193,11 +207,12 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
                 bookmark = self.repo.get(hand_id)
                 # What the unmark deletes includes what is typed and not yet saved.
                 if bookmark is not None and (bookmark.note or bookmark.tags or self.dirty):
-                    answer = QMessageBox.question(
-                        self,
-                        _("Remove favorite"),
-                        _("Removing this favorite also deletes its note and tag links. Continue?"),
-                    )
+                    with self._dialog_open():
+                        answer = QMessageBox.question(
+                            self,
+                            _("Remove favorite"),
+                            _("Removing this favorite also deletes its note and tag links. Continue?"),
+                        )
                     if answer != QMessageBox.StandardButton.Yes:
                         self.favorite.setChecked(True)
                         return
@@ -216,10 +231,13 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
             return
         if not self.settle():
             return
-        dialog = HandTagsDialog(self.repo, self.hand_id, self)
-        if dialog.exec():
+        hand_id = self.hand_id
+        dialog = HandTagsDialog(self.repo, hand_id, self)
+        with self._dialog_open():
+            accepted = dialog.exec()
+        if accepted:
             self.refresh()
-            self.annotations_changed.emit(self.hand_id)
+            self.annotations_changed.emit(hand_id)
 
     def save(self) -> bool:
         """Write the draft to the hand it was typed for; True when nothing is left unsaved."""
@@ -236,7 +254,6 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         except Exception as exc:  # noqa: BLE001 - shown; the draft is kept
             log.exception("Could not save the review of hand %s", hand_id)
             self._fail(str(exc) if isinstance(exc, BookmarkError) else _("The review was not saved."))
-            self.message.setVisible(True)
             return False
         self.refresh()
         self.annotations_changed.emit(hand_id)

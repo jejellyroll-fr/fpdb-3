@@ -282,3 +282,62 @@ def test_autoplay_stays_paused_when_the_draft_cannot_be_settled() -> None:
     assert paused == [True]
     assert not replayer.playing
     assert replayer.handidx == 0
+
+
+@pytest.mark.qt
+def test_a_failed_favorite_change_shows_why(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    pane.set_hand(hand)  # loads normally: the message label is hidden
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(pane.repo, "mark", broken)
+    pane.favorite.click()
+
+    assert not pane.message.isHidden() and pane.message.text()
+    assert not pane.favorite.isChecked()
+
+
+@pytest.mark.qt
+def test_the_unmark_confirmation_holds_playback_while_it_is_open(pane, db, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    repo.set_note(hand, "keep me")
+    pane.set_hand(hand)
+    seen: list[bool] = []
+    pane.busy_changed.connect(seen.append)
+    during: list[list[bool]] = []
+
+    def decline(*_a, **_k):
+        during.append(list(seen))
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr(QMessageBox, "question", decline)
+    pane.favorite.click()
+
+    assert during == [[True]] and seen == [True, False]
+
+
+@pytest.mark.qt
+@pytest.mark.usefixtures("qapp")
+def test_the_replayer_pauses_for_a_review_dialog_and_resumes_after() -> None:
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer
+
+    replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter  # __new__ is implicitly static
+    replayer.playing = True
+    toggles: list[bool] = []
+
+    def toggle(_state) -> None:
+        replayer.playing = not replayer.playing
+        toggles.append(replayer.playing)
+
+    replayer.play_clicked = toggle  # type: ignore[method-assign]
+
+    replayer._review_dialog_busy(True)  # pylint: disable=protected-access
+    assert not replayer.playing
+    replayer._review_dialog_busy(False)  # pylint: disable=protected-access
+    assert replayer.playing and toggles == [False, True]

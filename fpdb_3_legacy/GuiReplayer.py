@@ -1104,6 +1104,8 @@ class GuiReplayer(QWidget):
         # Favorite, tags, note and review status of the stored hand (#977); folded by default.
         self.review_pane = HandReviewPane(repository_for(self.db))
         self.review_pane.annotations_changed.connect(self.annotations_changed)
+        self.review_pane.busy_changed.connect(self._review_dialog_busy)
+        self._resume_after_review = False
         self.replayBox.addWidget(self.review_pane, False)
         self.replayBox.addLayout(self.playbackBox)
         self.replayBox.addLayout(self.buttonBox)
@@ -3502,6 +3504,16 @@ class GuiReplayer(QWidget):
         self.handidx = max(0, min(previous, len(self.handlist) - 1))
         self._sync_hand_controls()
         self.update()
+
+    def _review_dialog_busy(self, busy: bool) -> None:
+        """Hold autoplay while a review dialog is open, so it answers for the hand that opened it."""
+        if busy:
+            self._resume_after_review = bool(self.playing)
+            self._pause_playback()
+        elif self._resume_after_review:
+            self._resume_after_review = False
+            if not self.playing:
+                self.play_clicked(True)
 
     def _pause_playback(self) -> None:
         """Stop playing, so no hand is loaded behind the user's back."""
