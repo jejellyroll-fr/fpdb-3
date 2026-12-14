@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -2119,7 +2119,7 @@ msgstr "Postflop"
 msgid "Preflop"
 msgstr "Preflop"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Jugadors a la mà"
@@ -2156,7 +2156,7 @@ msgstr "Actualitza les mans"
 msgid "Remove from favorites"
 msgstr "Treu aquest filtre"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Revisió:"
@@ -2696,6 +2696,11 @@ msgstr "Aquest joc no té cega gran amb què comptar."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s no és un programa que es pugui iniciar."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Tres jugadors o més van veure la decisió."
 
@@ -2979,7 +2984,8 @@ msgstr ""
 msgid "Running…"
 msgstr "Executant…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Save"
 msgstr "Desa"
@@ -5142,7 +5148,7 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "Jugadors a la mà"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
@@ -5271,6 +5277,79 @@ msgstr "Aquesta decisió"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Aquesta mà no es pot enviar a PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "Jugadors a la mà"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Remove favorite"
+msgstr "Treu aquest filtre"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "Revisió:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "Informa d'un problema"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "Mostra els taulers que encaixen amb la mà"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy

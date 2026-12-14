@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -2111,7 +2111,7 @@ msgstr "Postflopas"
 msgid "Preflop"
 msgstr "Preflopas"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Naudotojo vardas"
@@ -2148,7 +2148,7 @@ msgstr "Atnaujinti rankas"
 msgid "Remove from favorites"
 msgstr "Pašalinti šį filtrą"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Peržiūra:"
@@ -2687,6 +2687,11 @@ msgstr "Šis žaidimas neturi didžiojo blindo, pagal kurį skaičiuoti."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s nėra paleidžiama programa."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Sprendimą matė trys ar daugiau žaidėjų."
 
@@ -2966,7 +2971,8 @@ msgstr ""
 msgid "Running…"
 msgstr "Vykdoma…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Išsaugoti"
 
@@ -5128,7 +5134,7 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "Naudotojo vardas"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
@@ -5257,6 +5263,79 @@ msgstr "Šis sprendimas"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Šios rankos negalima išsiųsti į PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Remove favorite"
+msgstr "Pašalinti šį filtrą"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "Peržiūra:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "Pranešti apie problemą"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "Rodyti rankai tinkančius skydelius"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1857,7 +1857,7 @@ msgstr ""
 msgid "To review"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 msgid "Reviewed"
 msgstr ""
 
@@ -1897,7 +1897,7 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 msgid "Private note for this hand"
 msgstr ""
 
@@ -2267,6 +2267,10 @@ msgstr ""
 msgid "Returned %s"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiResearchViews.py
 msgid "Decisions"
 msgstr ""
@@ -2425,7 +2429,8 @@ msgstr ""
 msgid "Open the Research Browser quick start"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr ""
 
@@ -4288,7 +4293,7 @@ msgstr ""
 msgid "No data to display"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 msgid "The change was not saved."
 msgstr ""
 
@@ -4440,6 +4445,66 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%s is not a program that can be started."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Show or hide the review pane of this hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Favorite hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Private note"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The review data could not be read."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Remove favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The review was not saved."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Review not saved"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py

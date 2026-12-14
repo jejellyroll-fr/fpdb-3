@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 06:53+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -2080,7 +2080,7 @@ msgstr "Postflop"
 msgid "Preflop"
 msgstr "Preflop"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Gracze w rozdaniu"
@@ -2117,7 +2117,7 @@ msgstr "Odśwież rozdania"
 msgid "Remove from favorites"
 msgstr "Usuń ten filtr"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Przegląd:"
@@ -2638,6 +2638,11 @@ msgstr "Ta gra nie ma big blinda do przeliczenia."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s nie jest programem, który można uruchomić."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Use the arrows or space to review the decisions"
 msgstr "Trzech lub więcej graczy widziało decyzję."
 
@@ -2913,7 +2918,8 @@ msgstr "Zadaje to samo pytanie dwa razy -- twoje i fieldu -- obok siebie."
 msgid "Running…"
 msgstr "Uruchamianie…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Zapisz"
 
@@ -5091,7 +5097,7 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "Gracze w rozdaniu"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
@@ -5220,6 +5226,79 @@ msgstr "Ta decyzja"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Tego rozdania nie można wysłać do PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Zapisz rozdanie"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "Zapisz rozdanie"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "Gracze w rozdaniu"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Remove favorite"
+msgstr "Usuń ten filtr"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Removing this favorite also deletes its note and tag links. Continue?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "Przegląd:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "Zgłoś problem"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "Pokaż panele pasujące do rozdania"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"Nie udało się wyświetlić tego rozdania:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"Stan pakietu nie został zmieniony:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy

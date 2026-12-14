@@ -59,6 +59,7 @@ from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
+from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
 from fpdb_3_legacy.hand_share import big_blind, game_name, supports_bb_amounts
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog
 from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_hand
@@ -859,6 +860,8 @@ class GuiReplayer(QWidget):
     hand_changed = Signal(int)
     # The small chip graph was clicked: the owner of the tournament's hands opens the full one (#1013).
     chip_graph_requested = Signal()
+    # The favorite, tags, note or review status of a hand were saved from the review pane: its id (#977).
+    annotations_changed = Signal(int)
 
     ACTION_DELAY_MS = 700  # between two actions at 1x
     SHOWDOWN_DELAY_MS = 1800  # on a finished hand before auto-play loads the next one
@@ -1098,6 +1101,13 @@ class GuiReplayer(QWidget):
         self.main_splitter.splitterMoved.connect(self._inspector_resized)
         self.replayBox.addWidget(self.main_splitter, 1)
         self.replayBox.addWidget(self.stateSlider, False)
+        # Favorite, tags, note and review status of the stored hand (#977); folded by default.
+        self.review_pane = HandReviewPane(repository_for(self.db))
+        self.review_pane.annotations_changed.connect(self.annotations_changed)
+        self.review_pane.busy_changed.connect(self._review_dialog_busy)
+        self.review_pane.stay_paused.connect(self._keep_playback_paused)
+        self._resume_after_review = False
+        self.replayBox.addWidget(self.review_pane, False)
         self.replayBox.addLayout(self.playbackBox)
         self.replayBox.addLayout(self.buttonBox)
         self.replayBox.addLayout(self.buttonBox2)
@@ -3363,6 +3373,20 @@ class GuiReplayer(QWidget):
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
             return
+        # An unsaved note belongs to the hand on screen: save it or let the user
+        # decide before leaving; a failed save keeps this hand (#977). Always,
+        # not only for another index: the same index can be reloaded (a second
+        # double-click) or hold another hand after the list was replaced, and
+        # either reload resets the pane and drops the draft.
+        # Autoplay is held while the question is open, and stays paused when the
+        # user declines: otherwise the next tick would ask again, every time.
+        resume = bool(getattr(self, "playing", False)) and bool(getattr(self.review_pane, "dirty", False))
+        if resume:
+            self._pause_playback()
+        if not self.review_pane.settle():
+            return
+        if resume:
+            self.play_clicked(True)
         self._apply_replayer_style()
         previous = self.handidx
         self.handidx = handidx
@@ -3462,6 +3486,12 @@ class GuiReplayer(QWidget):
         # Playback carries on across a change of hand, from a full step.
         self._restart_play_timer()
         self.update()
+        self.review_pane.set_hand(
+            self.shared_hand_id,
+            ""
+            if self.shared_hand_id is not None
+            else _("This replay is not a stored hand, so it cannot be annotated."),
+        )
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
 
@@ -3475,6 +3505,20 @@ class GuiReplayer(QWidget):
         self.handidx = max(0, min(previous, len(self.handlist) - 1))
         self._sync_hand_controls()
         self.update()
+
+    def _review_dialog_busy(self, busy: bool) -> None:
+        """Hold autoplay while a review dialog is open, so it answers for the hand that opened it."""
+        if busy:
+            self._resume_after_review = bool(self.playing)
+            self._pause_playback()
+        elif self._resume_after_review:
+            self._resume_after_review = False
+            if not self.playing:
+                self.play_clicked(True)
+
+    def _keep_playback_paused(self) -> None:
+        """A kept draft: do not resume when the review dialog's hold ends."""
+        self._resume_after_review = False
 
     def _pause_playback(self) -> None:
         """Stop playing, so no hand is loaded behind the user's back."""
@@ -3573,6 +3617,9 @@ class GuiReplayer(QWidget):
         # A closed replayer must not keep loading hands in the background.
         if self.playing:
             self.play_clicked(False)
+        if not self.review_pane.settle():
+            event.ignore()
+            return
         super().closeEvent(event)
 
     _FOLD_DURATION = 0.45  # seconds

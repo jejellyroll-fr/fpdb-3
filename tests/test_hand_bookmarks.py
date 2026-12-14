@@ -3,53 +3,25 @@
 from __future__ import annotations
 
 import json
-import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy import hand_bookmarks as hb
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmark_archive import export_archive_file, restore_archive_file
 from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
-from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_schema_bookmark import bookmark_schema_queries
+from tests.bookmark_db import open_bookmark_db
 
-REPO = Path(__file__).resolve().parent.parent
-CASH_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt"
 TABLES = ("HandBookmarks", "HandTags", "HandBookmarkTags")
 
 
 @pytest.fixture
-def db(tmp_path: Path):
-    shutil.copyfile(REPO / "HUD_config.xml", tmp_path / "HUD_config.xml")
-    config = Config(file=str(tmp_path / "HUD_config.xml"))
-    params = config.get_db_parameters()
-    params.update(
-        {
-            "db-server": "sqlite",
-            "db-backend": 4,
-            "db-databaseName": str(tmp_path / "bookmarks.sqlite3"),
-            "db-path": "",
-        }
-    )
-    config.get_db_parameters = lambda: params
-    schema = Database(config)
-    schema.recreate_tables()
-    schema.close_connection()
-
-    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-    importer.setCallHud(False)
-    importer.addImportFile(str(CASH_FILE), "auto")
-    importer.runImport()
-    importer.close()
-
-    database = Database(config)
-    database.test_config = config  # type: ignore[attr-defined]
-    yield database
-    database.close_connection()
+def db(tmp_path: Path) -> Iterator[Database]:
+    yield from open_bookmark_db(tmp_path)
 
 
 def _tables(db: Database) -> set[str]:

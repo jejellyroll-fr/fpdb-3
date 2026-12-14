@@ -202,3 +202,14 @@ def test_graph_axis_labels_follow_the_size(themed, qtbot, monkeypatch) -> None:
     themed.set_text_scale(1.25, save=False)
     assert sizes() == ("11.2pt", "13.8pt")
     assert QApplication.font().pointSizeF() > 0
+
+
+def test_a_closed_plot_widget_is_skipped_not_fatal():
+    """pyqtgraph's PlotWidget.close() sets its plot item to None; a closed graph
+    an earlier test left alive must not break every later resize."""
+
+    class ClosedPlot:
+        def getPlotItem(self):  # noqa: N802  # pylint: disable=invalid-name  # pyqtgraph's name
+            return None
+
+    text_scale.scale_plot(ClosedPlot())  # does not raise
