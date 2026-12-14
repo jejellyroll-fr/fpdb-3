@@ -254,7 +254,14 @@ def test_release_and_rc_pyoxidizer_artifacts_require_stable_developer_id() -> No
     # so it is the shared distribution gate.
     assert "tags: [ 'v*' ]" in workflow
     assert "FPDB_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}" in workflow
-    assert "FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}" in pyoxidizer
+    # Both need the tag: the certificate is only imported for one, so a manual
+    # branch build that selected the identity would fail to sign.
+    on_tag = "startsWith(github.ref, 'refs/tags/v')"
+    assert f"FPDB_MACOS_SIGNING_IDENTITY: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY || '-' }}}}" in pyoxidizer
+    assert (
+        f"FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}}}"
+        in pyoxidizer
+    )
     assert 'if [[ -n "$FPDB_RELEASE_TAG" && "$FPDB_REQUIRE_STABLE_MACOS_SIGNING" == "1" ]]; then' in pyoxidizer
     assert '"Developer ID Application: "*' in pyoxidizer
     assert 'grep -Fqx "Authority=$FPDB_MACOS_SIGNING_IDENTITY"' in pyoxidizer

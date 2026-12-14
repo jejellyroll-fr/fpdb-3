@@ -554,8 +554,9 @@ jobs:
       RUSTUP_TOOLCHAIN: "1.83.0"
       # A version tag covers both final releases and prereleases (including
       # RCs), so neither may fall back to an ad-hoc identity once one is set.
-      FPDB_MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY || '-' }}
-      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}
+      # Any other run stays ad-hoc: the certificate is only imported for a tag.
+      FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}
+      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:
