@@ -292,33 +292,33 @@ def test_a_save_as_over_the_same_name_keeps_the_criteria_it_cannot_show(report, 
 
 def test_a_save_as_that_is_cancelled_writes_nothing(report, bars, store) -> None:
     source = report()
-    bar = bars(source)
+    source_bar = bars(source)
 
-    bar.answers.append(None)  # the name dialog was cancelled
-    bar.save_as()
+    source_bar.answers.append(None)  # the name dialog was cancelled
+    source_bar.save_as()
     assert store.writes == 0 and store.raw is None
 
-    bar.answers.extend(["Grind", "Grind"])
-    bar.save_as()
+    source_bar.answers.extend(["Grind", "Grind"])
+    source_bar.save_as()
     written, writes = store.raw, store.writes
-    bar.confirm = lambda title, question: False  # type: ignore[method-assign]
-    bar.save_as()
+    source_bar.confirm = lambda title, question: False  # type: ignore[method-assign]
+    source_bar.save_as()
     assert store.raw == written and store.writes == writes
 
 
 def test_a_write_that_fails_is_reported_and_changes_nothing(report, bars, store) -> None:
     source = report()
     source.sbSeats["to"].setValue(6)
-    bar = bars(source)
-    bar.answers.append("Grind")
-    bar.save_as()
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
     written, writes = store.raw, store.writes
 
     store.fail = True
     source.sbSeats["to"].setValue(5)
-    bar.update_selected()
+    source_bar.update_selected()
 
-    assert bar.messages and "could not be saved" in bar.messages[-1]
+    assert source_bar.messages and "could not be saved" in source_bar.messages[-1]
     assert store.raw == written and store.writes == writes
 
 
