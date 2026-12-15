@@ -410,7 +410,7 @@ def test_no_hole_cards_in_the_context(replays):
 def test_random_seek_matches_sequential_play(replays):
     """Forward, backward and random seeking give the same frames as playing through."""
     rng = random.Random(984)
-    for hand, contexts in replays[:30]:
+    for hand, _contexts in replays[:30]:
         sequential = contexts_of(hand).all()
         seeking = contexts_of(hand)
         order = list(range(len(sequential)))
@@ -538,7 +538,7 @@ def test_unknown_position_is_not_out_of_position(replays):
     resolver = HudSituationResolver([PanelRule.from_mapping({"panel": "oop", "when": {"in_position": False}})])
     decision = next(c.decision for _hand, contexts in replays for c in contexts.all() if c.decision is not None)
     unknown = replace(decision, position=None, in_position=False)
-    assert resolver.resolve(hud_context(unknown)).panels == ()
+    assert not resolver.resolve(hud_context(unknown)).panels
     known = replace(decision, position=2, in_position=False)
     assert resolver.resolve(hud_context(known)).panels == ("oop",)
 
@@ -628,3 +628,13 @@ def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus):
             compared += 1
         assert from_db.at(0).db_hand_id == hand_id
     assert compared > 10
+
+
+def test_cap_read_from_the_whole_hand_withholds_the_hud_context(replays):
+    """A cap only the later actions reveal must not steer the panel of an earlier frame."""
+    from fpdb_3_legacy.replay_context import DIAG_CAP_FROM_HAND
+
+    _hand, contexts = replays[0]
+    assert contexts.hud_supported
+    contexts.hand_diagnostics = (*contexts.hand_diagnostics, DIAG_CAP_FROM_HAND)
+    assert not contexts.hud_supported

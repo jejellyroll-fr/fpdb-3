@@ -167,7 +167,7 @@ class NextAction:
 
 
 @dataclass(frozen=True)
-class TakenAction:
+class TakenAction:  # pylint: disable=too-many-instance-attributes  # one record per action
     """One action already shown, as the history of a frame lists it.
 
     ``amount`` is the chips it put in, in cents (a raise counts the raise and
@@ -205,7 +205,7 @@ class SeatContext:
 
 
 @dataclass(frozen=True)
-class ReplayContext:
+class ReplayContext:  # pylint: disable=too-many-instance-attributes  # a frame is one record
     """What one replay frame knows: the contract of #984.
 
     * ``frame_index`` is the Replayer's slider value; ``actions_applied`` the
@@ -369,7 +369,7 @@ def hud_context(situation: PlayerSituation) -> HudSituationContext:
     return HudSituationContext.from_situation(situation, **overrides)
 
 
-class _PrefixHand:
+class _PrefixHand:  # pylint: disable=too-many-instance-attributes  # a frame is one record
     """The hand as it stood before one action: what the canonical walks read.
 
     Only the actions before the decision (plus the neutral stand-in for it)
@@ -477,7 +477,7 @@ def _all_in_flag(action: Sequence[Any], word: str) -> bool:
     return action[-1] is True
 
 
-class ReplayContexts:
+class ReplayContexts:  # pylint: disable=too-many-instance-attributes  # a frame is one record
     """The context of every frame of one replayed hand, computed on demand.
 
     ``states`` and ``steps`` are the Replayer's (``ReplayModel``); ``hand`` is
@@ -547,7 +547,7 @@ class ReplayContexts:
     @property
     def hud_supported(self) -> bool:
         """Whether the panel resolver's vocabulary applies to this hand at all."""
-        refused = (DIAG_VARIANT_NOT_POSITIONAL, DIAG_MULTI_BOARD, DIAG_POSITIONS_UNKNOWN)
+        refused = (DIAG_VARIANT_NOT_POSITIONAL, DIAG_MULTI_BOARD, DIAG_POSITIONS_UNKNOWN, DIAG_CAP_FROM_HAND)
         return self.consistent and not any(diag.split(":")[0] in refused for diag in self.hand_diagnostics)
 
     # -- one frame ------------------------------------------------------------

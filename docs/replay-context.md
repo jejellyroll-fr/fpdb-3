@@ -112,7 +112,7 @@ choice is removed, for every decision of the corpus.
 | `positions_unknown` | a player has no stored position: no resolver context |
 | `variant_not_positional:<category>` | stud, razz, draw: the decision is derived with the game's own street names, but no hold'em positional context is invented (`hud` is `None`) |
 | `multi_board` | actions on numbered or bomb-pot boards: no resolver context |
-| `cap_known_from_hand` | a cap table outside ACR/WPN: the cap amount is read from the whole hand |
+| `cap_known_from_hand` | a cap table outside ACR/WPN: the cap amount is read from the whole hand, so it could depend on a later action: no resolver context (`hud` is `None`) |
 | `table_size_unknown` | a stored hand loaded without its `Gametypes.maxSeats`: `table_size` is 0 (unknown) |
 | `awaiting_street`, `forced_action`, `draw_action_not_modelled`, `action_not_modelled`, `situation_not_derived` | why one frame has no decision context |
 
