@@ -109,6 +109,8 @@ class Selection:
             msg = f"Invalid corpus selection {text!r}; expected CORPUS[:PATH][#INDEX]"
             raise fetch.CorpusError(msg)
         path = (match["path"] or "").strip("/")
+        if re.search(r"#[0-9]+$", path):  # "#0", "#01": an index that is not one, not a file name
+            raise fetch.CorpusError(f"Invalid hand index in corpus selection {text!r}")
         if path and any(part in {"", ".", ".."} for part in path.split("/")):
             raise fetch.CorpusError(f"Invalid path in corpus selection {text!r}")
         index = int(match["index"]) if match["index"] else None
