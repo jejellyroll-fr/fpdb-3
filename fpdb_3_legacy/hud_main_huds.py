@@ -409,7 +409,9 @@ class HudMainHudsMixin(HudMainBase):
                 self.hero_ids[site_id] = -1 if player_id is None else player_id
 
             for db_site in self._get_db_site_aliases(site):
-                if db_site == site:
+                if db_site == site or db_site in enabled_sites:
+                    # A regional room enabled on its own keeps its own screen
+                    # name, wherever it sits in the configuration (#990).
                     continue
                 if result := self.db_connection.get_site_id(db_site):
                     site_id = result[0][0]

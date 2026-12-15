@@ -17,6 +17,14 @@ tournament summary under PokerStars.RO only on provenance:
 Never on the currency, a plain header or a screen name. A copy of the files anywhere
 else is filed by its content, as before: PokerStars.COM.
 
+One exception keeps an older setup working. If PokerStars.RO is **not** enabled and
+the `PokerStars.RO` folder is the HH or TS path of another PokerStars site that is
+enabled (typically PokerStars.COM, the only place the Romanian client could be set
+up before this room existed), its files are filed under that site. That site has
+the screen name and the HUD settings, so the HUD shows as it did; a hand filed under
+a room that is off had no hero and no HUD. Enable PokerStars.RO to file them there
+instead.
+
 ## Setting it up
 
 1. In **Site Settings**, enable **PokerStars.RO** and fill in the screen name.
@@ -24,7 +32,22 @@ else is filed by its content, as before: PokerStars.COM.
 3. Import again if you want older hands moved: hands already imported are not moved.
 
 The HUD attaches to the table window by its title, `… - Tournament <id> Table <n>`,
-which is the one the other PokerStars sites use.
+which is the one the other PokerStars sites use. A 9-max SNG window seen in #990
+reads `$0.50 NL Hold'em [Turbo] - 200/400 ante 25 - Tournament 4053509860 Table 1`.
+
+## When the HUD does not show
+
+The HUD log says which link failed. Look for these lines after a hand of the table:
+
+- `HUD attach: table=… site=…`: the HUD found the window. If nothing is drawn, the
+  problem is elsewhere (layout, Windows display scaling).
+- `HUD creation skipped for hand … db_site=… hud_site=… site_enabled=False`: the
+  hand was filed under a site that is not enabled. Enable that site (or
+  PokerStars.RO), or import again.
+- `HUD not created for hand … hero '…' (site_id=…) not among players`: the screen name of the
+  site in `hud_site` is not the one in the hand.
+- `Window '…' not found`, followed by `Currently open windows: […]`: the title of the
+  table is not the expected one; the second line lists the real titles.
 
 ## Notes
 
