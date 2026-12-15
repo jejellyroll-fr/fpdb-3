@@ -52,7 +52,7 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
         self._save_timer.timeout.connect(self._remember)
         sidebar.installEventFilter(self)
         if isinstance(sidebar.parent(), QSplitter):
-            QTimer.singleShot(0, self._attach)
+            QTimer.singleShot(0, self, self._attach)  # self as context: dropped if the report closes first
 
     # -- state ----------------------------------------------------------------
 
@@ -87,7 +87,7 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if obj is self._sidebar and event.type() == QEvent.Type.ParentChange and self._splitter is None:
             if isinstance(self._sidebar.parent(), QSplitter):
-                QTimer.singleShot(0, self._attach)  # the splitter has not indexed it yet
+                QTimer.singleShot(0, self, self._attach)  # the splitter has not indexed it yet
         elif obj is self._handle and event.type() == QEvent.Type.MouseButtonDblClick:
             self.toggle()
             return True
@@ -107,7 +107,7 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
             self._handle.installEventFilter(self)
             self._handle.setToolTip(self.tooltip())
         splitter.splitterMoved.connect(self._moved)
-        QTimer.singleShot(0, self._apply)
+        QTimer.singleShot(0, self, self._apply)
 
     def tooltip(self) -> str:
         from fpdb_3_legacy.i18n import gettext as _

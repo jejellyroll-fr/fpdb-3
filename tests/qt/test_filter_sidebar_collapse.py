@@ -126,3 +126,30 @@ def test_the_bar_offers_a_toggle_and_stays_visible(qtbot) -> None:
     assert button.text() == "Show filters"
     toggle_bar.set_chips([])
     assert not toggle_bar.isHidden() and toggle_bar.findChild(QWidget, "filterSidebarToggle") is button
+
+
+def test_a_report_closed_before_the_sidebar_attaches_raises_nothing(qtbot) -> None:
+    """A report deleted before the event loop runs must not leave a timer behind (#951)."""
+    import shiboken6
+
+    splitter = QSplitter()
+    sidebar = QWidget()
+    splitter.addWidget(sidebar)
+    splitter.addWidget(QLabel("results"))
+    SidebarCollapse(sidebar)  # parented to the splitter already: it attaches on the next turn of the loop
+    shiboken6.delete(splitter)
+    qtbot.wait(20)  # an exception in a leftover callback fails the test here
+
+
+def test_a_report_closed_before_the_layout_is_applied_raises_nothing(qtbot) -> None:
+    import shiboken6
+
+    splitter = QSplitter()
+    sidebar = QWidget()
+    splitter.addWidget(sidebar)
+    splitter.addWidget(QLabel("results"))
+    collapse = SidebarCollapse(sidebar)
+    collapse._attach()  # pylint: disable=protected-access  # attached now; the sizes come on the next turn
+    assert collapse.attached
+    shiboken6.delete(splitter)
+    qtbot.wait(20)
