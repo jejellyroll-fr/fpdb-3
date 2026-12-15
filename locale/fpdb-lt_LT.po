@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -5098,6 +5098,11 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Jūsų duomenų bazėje dar nėra rankų."
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add a tag…"
@@ -5113,9 +5118,27 @@ msgstr ""
 msgid "Cancelled: {count} hands were not changed."
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Hand review (*.json)"
+msgstr "Rankos peržiūra (*.json)"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Hands that are not favorites yet become favorites."
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "No hand was exported."
+msgstr "Stabdomas automatinis importas..."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
@@ -5127,6 +5150,11 @@ msgstr "Naudotojo vardas"
 msgid "Selected hands ({count})"
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Solver review"
+msgstr "Solverio peržiūra"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Tag"
 msgstr ""
@@ -5135,6 +5163,20 @@ msgstr ""
 #, fuzzy
 msgid "The change could not be applied; nothing was saved."
 msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The hands could not be exported."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
@@ -5235,11 +5277,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 
@@ -5266,17 +5303,8 @@ msgid "Every hero decision of the hand"
 msgstr "Visi herojaus sprendimai šioje rankoje"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Export the hands in view for solver review..."
 msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
-msgid "Hand review (*.json)"
-msgstr "Rankos peržiūra (*.json)"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5331,20 +5359,8 @@ msgstr "Įrašyti rankos peržiūrą"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid "Solver review"
-msgstr "Solverio peržiūra"
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
 msgid "Solver review (PreflopAdvisor)..."
 msgstr "Solverio peržiūra (PreflopAdvisor)..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy, python-format
-msgid "The hands could not be saved: %s"
-msgstr ""
-"Šios rankos nepavyko atvaizduoti:\n"
-"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
