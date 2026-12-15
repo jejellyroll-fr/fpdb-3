@@ -1094,7 +1094,10 @@ or None if we fail to get the info """
     def getTableTitleRe(type, table_name=None, tournament=None, table_number=None):
         """Returns string to search in windows titles."""
         if type == "tour":
-            return re.escape(str(tournament)) + ".+\\Table " + re.escape(str(table_number))
+            # "Table <n>" not followed by another digit: table 1 is not table 10.
+            # The expression used to read ".+\\Table", an invalid escape, so no
+            # tournament window of a room without its own expression was found.
+            return re.escape(str(tournament)) + ".+Table " + re.escape(str(table_number)) + r"(?!\d)"
         return re.escape(table_name)
 
     @staticmethod
@@ -1151,9 +1154,17 @@ def getTableTitleRe(config, sitename, *args, **kwargs):
         # Site enabled without a usable <hhc> converter (e.g. live-capture-only
         # sites, or name-mismatched sites). Fall back to searching
         # the window title for the table name instead of aborting HUD creation.
-        import re as _re
-
-        return _re.escape(str(kwargs.get("table_name") or (args[0] if args else "")))
+        game_type = kwargs.get("type", args[0] if args else None)
+        if game_type == "tour" and kwargs.get("tournament") is not None:
+            # A tournament has no table name: searching for the game type
+            # itself ("tour") matched any window whose title holds
+            # "Tournament", so the HUD could sit on another table (#990).
+            return HandHistoryConverter.getTableTitleRe(
+                "tour",
+                tournament=kwargs["tournament"],
+                table_number=kwargs.get("table_number"),
+            )
+        return re.escape(str(kwargs.get("table_name") or (args[0] if args else "")))
     import inspect
 
     func = hhc.getTableTitleRe

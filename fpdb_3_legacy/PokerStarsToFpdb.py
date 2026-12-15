@@ -135,6 +135,15 @@ POKERSTARS_CONFIGURED_PATH_SKINS: tuple[str, ...] = (
     "PokerStars.RO",
 )
 
+# Rooms whose folder name gives way to the folder the user configured for an
+# enabled PokerStars room, while the room itself is off. Before PokerStars.RO
+# existed (#990), the Romanian client could only be set up as another PokerStars
+# site, its PokerStars.RO folder as that site's HH path; filing those hands
+# under a room that is off left them with no hero and no HUD. The other
+# regional folders keep their room: their hands have been filed there all
+# along, and moving the new ones would split a player's history.
+POKERSTARS_FOLDER_SKINS_YIELDING_TO_CONFIG: tuple[str, ...] = ("PokerStars.RO",)
+
 _HEADER_DATE = re.compile(r"\b(?P<Y>\d{4})/(?P<M>\d{1,2})/(?P<D>\d{1,2})\b")
 # PokerStars on Betfair writes PokerStars histories under its own name:
 # "Betfair Hand #N: ..." and "Betfair Tournament #N, ..." (#733, #854). The
@@ -739,6 +748,15 @@ class PokerStars(HandHistoryConverter):
             and (path_result := self._detectSkinByPath(file_path))
             and self._skinWasOpen(path_result[0], hand_text)
         ):
+            # The folder's name points to a room the user has not enabled, while
+            # the file lies in the folder they configured for one they have:
+            # that room is where they look for the hand (#990).
+            if (
+                path_result[0] in POKERSTARS_FOLDER_SKINS_YIELDING_TO_CONFIG
+                and (owner := self._detectEnabledSkinByConfiguredPath(file_path, path_result[0]))
+                and self._skinWasOpen(owner[0], hand_text)
+            ):
+                return owner
             return path_result
 
         # Finally, analyze content
@@ -752,12 +770,43 @@ class PokerStars(HandHistoryConverter):
         named. The folder must hold the file, not merely share a prefix with
         its path. The most specific configured folder wins.
         """
+        return self._skinOwningFolder(file_path, POKERSTARS_CONFIGURED_PATH_SKINS)
+
+    def _detectEnabledSkinByConfiguredPath(self, file_path: str, folder_skin: str) -> tuple[str, int] | None:
+        """The enabled skin whose configured folder holds ``file_path``, when ``folder_skin`` is not enabled.
+
+        ``folder_skin`` is the room the folder's name points to. It keeps the
+        file whenever the user enabled it, or when no enabled room claims the
+        folder: this only settles a folder the user gave to another room.
+        """
+        supported = getattr(getattr(self, "config", None), "supported_sites", None) or {}
+        named = supported.get(folder_skin)
+        if named is not None and getattr(named, "enabled", False):
+            return None
+        return self._skinOwningFolder(
+            file_path,
+            tuple(name for name in POKERSTARS_SKIN_IDS if name != folder_skin),
+            enabled_only=True,
+        )
+
+    def _skinOwningFolder(
+        self,
+        file_path: str,
+        skin_names: tuple[str, ...],
+        *,
+        enabled_only: bool = False,
+    ) -> tuple[str, int] | None:
+        """The skin among ``skin_names`` whose configured HH or TS folder holds ``file_path``.
+
+        The folder must hold the file, not merely share a prefix with its path.
+        The most specific configured folder wins.
+        """
         supported = getattr(getattr(self, "config", None), "supported_sites", None) or {}
         norm_path = os.path.normcase(os.path.abspath(file_path))
         best: tuple[int, str] | None = None
-        for skin_name in POKERSTARS_CONFIGURED_PATH_SKINS:
+        for skin_name in skin_names:
             site = supported.get(skin_name)
-            if site is None:
+            if site is None or (enabled_only and not getattr(site, "enabled", False)):
                 continue
             for cfg_path in (getattr(site, "HH_path", ""), getattr(site, "TS_path", "")):
                 if not cfg_path or not str(cfg_path).strip():
