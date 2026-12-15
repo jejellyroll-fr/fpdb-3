@@ -45,7 +45,27 @@ class _FlowLayout(QLayout):
         self._place(rect, apply=True)
 
     def sizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        return self.minimumSize()
+        """Every chip side by side, on one row.
+
+        A layout that has height-for-width owes Qt two answers that agree: this
+        hint, and ``heightForWidth`` at the width it returned. Answering with
+        ``minimumSize()`` -- as the Qt flow layout example does -- claimed a
+        one-chip-wide bar and therefore a stack of rows as its preferred height;
+        Qt then made the widget's hint that tall, and every container that sizes
+        by a hint rather than by height-for-width (a splitter, a stacked page)
+        reserved that band of blank space above the report (#1084).
+        """
+        height = 0
+        width = 0
+        for item in self._items:
+            hint = item.sizeHint()
+            width += hint.width() + (self.spacing() if width else 0)
+            height = max(height, hint.height())
+        margins = self.contentsMargins()
+        return QSize(
+            width + margins.left() + margins.right(),
+            height + margins.top() + margins.bottom(),
+        )
 
     def minimumSize(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         size = QSize()

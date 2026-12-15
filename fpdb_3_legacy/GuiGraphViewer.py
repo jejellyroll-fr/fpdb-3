@@ -291,7 +291,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             + f": ({display_in}): {format_number(green[-1])}",
         )
 
-        self.graphBox.addWidget(self.plot_widget)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.graphBox.addWidget(self.plot_widget, 1)
 
     def getRingProfitGraph(self, names, sites, limits, games, currencies, units):
         log.warning(

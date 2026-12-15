@@ -181,3 +181,63 @@ def test_changing_the_hero_is_a_pending_change(filters) -> None:
     assert not filters.has_pending_changes()
     filters._applied_hero = "someone else"  # the hero is not part of the state: it is compared by name
     assert filters.has_pending_changes()
+
+
+def _many_chips() -> list[Chip]:
+    return [
+        Chip("alice on PokerStars", "hero", removable=False),
+        Chip("Games: Texas Holdem", "games"),
+        Chip("Stakes: NL 0.05/0.10", "stakes"),
+        Chip("Currency: USD", "currencies"),
+        Chip("Period: this year", "period"),
+    ]
+
+
+def test_the_flow_layout_reports_and_places_the_rows_the_chips_need(qtbot) -> None:
+    """A narrow bar needs more rows, and gives the layout that height instead of one fixed row."""
+    chips_bar = ActiveFilterBar()
+    qtbot.addWidget(chips_bar)
+    chips_bar.set_chips(_many_chips())
+    chips_bar.resize(900, 200)
+    chips_bar.show()
+    qtbot.wait(30)
+    one_row = chips_bar.heightForWidth(900)
+    rows = chips_bar.heightForWidth(200)
+    assert rows > one_row, "the chips did not wrap at 200px"
+    chips_bar.resize(200, rows)
+    qtbot.wait(30)
+    flow = chips_bar.layout()
+    placed = [flow.itemAt(i) for i in range(flow.count())]
+    bottom = max(item.geometry().bottom() for item in placed if item.widget() is not None)
+    assert bottom < rows, "a wrapped chip was placed below the height the layout asked for"
+
+
+def test_the_bar_prefers_one_row(qtbot) -> None:
+    """The preferred size is the whole strip, so a container that sizes by a hint reserves one row."""
+    chips_bar = ActiveFilterBar()
+    qtbot.addWidget(chips_bar)
+    chips_bar.set_chips(_many_chips())
+    chips_bar.resize(900, 200)
+    chips_bar.show()
+    qtbot.wait(30)
+    flow = chips_bar.layout()
+    tallest = max(flow.itemAt(i).sizeHint().height() for i in range(flow.count()))
+    widest = sum(flow.itemAt(i).sizeHint().width() for i in range(flow.count()))
+    hint = chips_bar.sizeHint()
+    assert hint.height() == tallest, "the bar asks for more than one row of height"
+    assert hint.width() >= widest, "the bar asks for less than its chips side by side"
+    assert chips_bar.heightForWidth(hint.width()) == hint.height()
+
+
+def test_the_pending_note_stays_inside_the_bar(qtbot) -> None:
+    """The note is another chip: it wraps with them and must not hang below the bar's rectangle."""
+    chips_bar = ActiveFilterBar()
+    qtbot.addWidget(chips_bar)
+    chips_bar.set_chips(_many_chips())
+    chips_bar.set_pending(True)
+    chips_bar.show()
+    qtbot.wait(30)
+    note = chips_bar._pending_label
+    assert note.isVisible()
+    assert chips_bar.height() >= chips_bar.heightForWidth(chips_bar.width())
+    assert note.geometry().bottom() < chips_bar.height(), "the pending note is detached from the bar"

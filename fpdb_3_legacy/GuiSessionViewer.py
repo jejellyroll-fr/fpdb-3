@@ -587,7 +587,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         ticks = [(sid, str(int(sid))) for sid in session_ids]
         self.plot_widget.getAxis("bottom").setTicks([ticks])
 
-        self.graphBox.layout().addWidget(self.plot_widget)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.graphBox.layout().addWidget(self.plot_widget, 1)
 
     def addTable(self, frame, results) -> None:
         colxalign, colheading = list(range(2))

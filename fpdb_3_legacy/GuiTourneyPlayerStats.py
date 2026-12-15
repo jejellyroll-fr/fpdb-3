@@ -547,7 +547,8 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         table_panel = self._build_table_panel()
         self._pages.addWidget(self._build_placeholder())
         self._pages.addWidget(self._build_results_page(table_panel))
-        frame_layout.addWidget(self._pages)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        frame_layout.addWidget(self._pages, 1)
 
         self.addWidget(scroll)
         self.addWidget(self.stats_frame)
