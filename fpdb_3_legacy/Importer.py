@@ -389,6 +389,11 @@ def cannot_list_directory(path: str) -> bool:
 class Importer:
     """Importer class for handling file imports and processing."""
 
+    # Held on the class, not looked up through the module: at interpreter
+    # shutdown CPython may set this module's globals (``sys`` among them) to
+    # None before a leftover importer is freed (#1079).
+    _is_finalizing = staticmethod(sys.is_finalizing)
+
     def __init__(self, caller, settings, config, sql=None, parent=None, event_bus=None) -> None:
         """Initialize the Importer for handling file imports and processing.
 
@@ -2318,9 +2323,16 @@ class Importer:
         """Destructor to clean up resources used by the importer.
 
         Closes the ZMQ sender and database connections to prevent resource leaks and timeout issues.
+        Does nothing at interpreter shutdown: the process is exiting, and the module globals the
+        cleanup needs (``zmq``, ``log``, the caught exception classes) may already be None (#1079).
         """
-        if hasattr(self, "zmq_sender") and self.zmq_sender is not None:
-            self.zmq_sender.close()
+        if self._is_finalizing():
+            return
+        try:
+            if hasattr(self, "zmq_sender") and self.zmq_sender is not None:
+                self.zmq_sender.close()
+        except Exception as e:  # intentional broad catch: destructor cleanup must not raise.
+            log.debug(f"ZMQ sender close failed in Importer.__del__: {e}")
         # Clean up database connections to prevent timeout issues
         if hasattr(self, "database") and self.database is not None:
             try:
