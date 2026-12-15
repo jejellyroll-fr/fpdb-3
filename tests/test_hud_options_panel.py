@@ -25,7 +25,7 @@ from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
 from fpdb_3_legacy.hud_options_panel import OPTION_FIELDS, HudOptionsDialog
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 SHIPPED = Path(__file__).resolve().parents[1] / "HUD_config.xml"
 STAT_SETS = ["set_a", "set_b"]

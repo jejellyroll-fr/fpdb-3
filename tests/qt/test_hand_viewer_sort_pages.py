@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.hand_viewer_sort import SortKeys
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 IDS = list(range(1001, 1251))  # three pages of 100
 

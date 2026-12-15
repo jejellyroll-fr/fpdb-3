@@ -4,6 +4,8 @@ import types
 
 import pytest
 
+pytestmark = pytest.mark.disposes_windows
+
 
 @pytest.mark.qt
 def test_site_card_prefills_extra_aliases(qtbot) -> None:

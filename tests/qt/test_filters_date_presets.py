@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QDateEdit, QGroupBox, QWidget
 from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.Filters import Filters
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 NOW = datetime(2026, 12, 3, 10, 30)
 

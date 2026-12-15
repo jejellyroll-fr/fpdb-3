@@ -13,7 +13,7 @@ from fpdb_3_legacy import Card, gui_empty_state
 from fpdb_3_legacy.ring_stats import GuiRingPlayerStats
 from tests.helpers import stake_hands
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 ROOT = Path(__file__).resolve().parents[2]
 

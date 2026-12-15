@@ -17,7 +17,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.Importer import Importer
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 REPO = Path(__file__).resolve().parents[2]
 CASH_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt"

@@ -16,7 +16,7 @@ from fpdb_3_legacy.filter_multiselect import MultiSelect
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 DISPLAYS = {
     "cash": {

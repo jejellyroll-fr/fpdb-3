@@ -14,7 +14,7 @@ from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.replay_history import ReplayHistoryEntry
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars"
 

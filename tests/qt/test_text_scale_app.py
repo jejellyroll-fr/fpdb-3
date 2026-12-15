@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QScrollArea, QW
 from fpdb_3_legacy import text_scale
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
 
 
 def _font_sizes(css: str) -> list[str]:

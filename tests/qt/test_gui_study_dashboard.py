@@ -12,7 +12,7 @@ from fpdb_3_legacy.research_studies import builtin_studies
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from tests.helpers import analytics_golden as golden
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 @pytest.fixture(scope="module")

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QCheckBox, QPushButton, QScrollArea, QVBoxLayout, 
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
 
 
 @pytest.fixture

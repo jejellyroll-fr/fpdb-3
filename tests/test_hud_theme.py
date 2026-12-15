@@ -21,7 +21,7 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
 from fpdb_3_legacy.ThemeManager import DEFAULT_QT_THEME, ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
 
 SHIPPED = Path(__file__).resolve().parents[1] / "HUD_config.xml"
 CUSTOM_THEME = "test_emerald.xml"

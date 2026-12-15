@@ -11,7 +11,7 @@ from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
 from fpdb_3_legacy.filter_chips import Chip
 from fpdb_3_legacy.Filters import Filters
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def test_bar_hides_when_empty_and_marks_the_hero_as_fixed(qtbot) -> None:
