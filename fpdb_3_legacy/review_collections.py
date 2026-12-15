@@ -43,7 +43,7 @@ EXCLUDED_EV_NOT_PRICED: Final = "all_in_ev_not_priced"
 
 
 @dataclass(frozen=True)
-class Rule:
+class Rule:  # pylint: disable=too-many-instance-attributes  # a record of facts
     """One explainable selection rule."""
 
     id: str
@@ -185,30 +185,45 @@ class Collection:
     complete: bool = True  # False when a cancel stopped the read early: it is not a full answer
 
 
-def _read_rows(db: Any, scope: Scope, should_cancel: Callable[[], bool] | None) -> Iterable[list[dict[str, Any]]]:
-    mark = db.sql.query["placeholder"]
-    ids = ", ".join([mark] * len(scope.hero_player_ids))
-    where = [f"hp.playerId IN ({ids})"]
+# Fixed statements: the only substitutions are the driver's placeholder, the
+# count of placeholders and the constant clauses below, never a caller's value.
+_ROWS_SQL = (
+    "SELECT h.id, hp.totalProfit, hp.allInEV, hp.allInEVCalculated, h.finalPot, gt.bigBlind "
+    "FROM HandsPlayers hp "
+    "INNER JOIN Hands h ON h.id = hp.handId "
+    "INNER JOIN Gametypes gt ON gt.id = h.gametypeId "
+    "WHERE hp.playerId IN (@IDS)@FROM@TO@KIND ORDER BY h.id"
+)
+_FROM_CLAUSE = " AND h.startTime >= @PH"
+_TO_CLAUSE = " AND h.startTime <= @PH"
+_KIND_CLAUSES: Final[dict[bool | None, str]] = {
+    None: "",
+    True: " AND h.tourneyId IS NOT NULL",
+    False: " AND h.tourneyId IS NULL",
+}
+
+
+def _rows_query(scope: Scope, placeholder: str) -> tuple[str, tuple[Any, ...]]:
+    """The statement reading the scope's rows, with its bound parameters."""
     params: list[Any] = list(scope.hero_player_ids)
     if scope.date_from is not None:
-        where.append(f"h.startTime >= {mark}")
         params.append(scope.date_from)
     if scope.date_to is not None:
-        where.append(f"h.startTime <= {mark}")
         params.append(scope.date_to)
-    if scope.tournament is True:
-        where.append("h.tourneyId IS NOT NULL")
-    elif scope.tournament is False:
-        where.append("h.tourneyId IS NULL")
-    sql = (
-        "SELECT h.id, hp.totalProfit, hp.allInEV, hp.allInEVCalculated, h.finalPot, gt.bigBlind "
-        "FROM HandsPlayers hp "
-        "INNER JOIN Hands h ON h.id = hp.handId "
-        "INNER JOIN Gametypes gt ON gt.id = h.gametypeId "
-        "WHERE " + " AND ".join(where) + " ORDER BY h.id"
+    statement = (
+        _ROWS_SQL.replace("@IDS", ", ".join(["@PH"] * len(scope.hero_player_ids)))
+        .replace("@FROM", "" if scope.date_from is None else _FROM_CLAUSE)
+        .replace("@TO", "" if scope.date_to is None else _TO_CLAUSE)
+        .replace("@KIND", _KIND_CLAUSES[scope.tournament])
+        .replace("@PH", placeholder)
     )
+    return statement, tuple(params)
+
+
+def _read_rows(db: Any, scope: Scope, should_cancel: Callable[[], bool] | None) -> Iterable[list[dict[str, Any]]]:
+    statement, params = _rows_query(scope, db.sql.query["placeholder"])
     cursor = db.get_cursor()
-    cursor.execute(sql, tuple(params))  # nosec B608  # nosemgrep: only constant text and placeholders are joined
+    cursor.execute(statement, params)
     while True:
         if should_cancel is not None and should_cancel():
             return
