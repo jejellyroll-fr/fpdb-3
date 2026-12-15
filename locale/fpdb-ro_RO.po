@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -5083,6 +5083,11 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Baza dvs. de date nu conține încă mâini."
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add a tag…"
@@ -5098,9 +5103,27 @@ msgstr ""
 msgid "Cancelled: {count} hands were not changed."
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Hand review (*.json)"
+msgstr "Analiză de mână (*.json)"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Hands that are not favorites yet become favorites."
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "No hand was exported."
+msgstr "Opreste Auto Import"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
@@ -5112,6 +5135,11 @@ msgstr "Nume fisier:"
 msgid "Selected hands ({count})"
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Solver review"
+msgstr "Analiză cu solver"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Tag"
 msgstr ""
@@ -5120,6 +5148,20 @@ msgstr ""
 #, fuzzy
 msgid "The change could not be applied; nothing was saved."
 msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The hands could not be exported."
+msgstr ""
+"Această mână nu a putut fi afișată:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+"Această mână nu a putut fi afișată:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
@@ -5219,11 +5261,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 
@@ -5250,17 +5287,8 @@ msgid "Every hero decision of the hand"
 msgstr "Fiecare decizie a eroului în mână"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Export the hands in view for solver review..."
 msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
-msgid "Hand review (*.json)"
-msgstr "Analiză de mână (*.json)"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5315,20 +5343,8 @@ msgstr "Salvează analiza de mână"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid "Solver review"
-msgstr "Analiză cu solver"
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
 msgid "Solver review (PreflopAdvisor)..."
 msgstr "Analiză cu solver (PreflopAdvisor)..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy, python-format
-msgid "The hands could not be saved: %s"
-msgstr ""
-"Această mână nu a putut fi afișată:\n"
-"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5345,7 +5361,7 @@ msgstr "Această mână nu poate fi trimisă la PreflopAdvisor."
 msgid "Favorite"
 msgstr "Salvează mâna"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Salvează mâna"
@@ -9665,6 +9681,18 @@ msgid "Facing an all-in"
 msgstr "În fața unui all-in"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limită fixă, no limit și celelalte structuri de pariere."
@@ -9678,6 +9706,18 @@ msgstr "Joc și miză"
 #, fuzzy
 msgid "Game family"
 msgstr "Familie de joc"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has all of these tags"
+msgstr "S-a ajuns la sfirsitul fisierului"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has any of these tags"
+msgstr "S-a ajuns la sfirsitul fisierului"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9813,6 +9853,11 @@ msgstr "Mână făcută"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "Rangul mâinii făcute"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "Salvează analiza de mână"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9962,6 +10007,11 @@ msgstr "Restrânge populația la un jucător."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restrânge la o identitate legată (site, alias)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10312,6 +10362,12 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "În ce cameră de poker s-au jucat mâinile."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

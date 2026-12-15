@@ -675,6 +675,7 @@ class DatabaseMigrationsMixin:
 
         self._ensure_gametype_category_width()
         self._ensure_players_name_collation()
+        self._ensure_handtags_never_reuse_ids()
         self.ensure_sites_rows()
 
         # The analytics lifecycle bookkeeping (#305): the meta table itself,
@@ -859,6 +860,37 @@ class DatabaseMigrationsMixin:
         except Exception:  # noqa: BLE001 - a catalogue that cannot be read cannot vouch for the column
             self.rollback()
             return False
+
+    def _ensure_handtags_never_reuse_ids(self) -> None:
+        """Make SQLite stop recycling the id of a deleted tag (#979).
+
+        ``HandTags.id`` was a bare ``INTEGER PRIMARY KEY``: deleting the highest tag let the
+        next one take its id, so a saved analytics filter naming the deleted tag silently
+        selected the hands of an unrelated new tag. ``AUTOINCREMENT`` keeps a high-water mark
+        in ``sqlite_sequence``. SQLite cannot add it in place, so the table is rebuilt once,
+        ids kept, inside one transaction; ids freed before this migration cannot be recovered.
+        PostgreSQL sequences never reuse a value.
+        """
+        if self.backend != self.SQLITE:
+            return
+        try:
+            c = self.get_cursor()
+            c.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'HandTags'")
+            row = c.fetchone()
+            if row is None or "AUTOINCREMENT" in str(row[0]).upper():
+                return
+            c.execute("BEGIN")
+            c.execute("ALTER TABLE HandTags RENAME TO HandTags_old")
+            c.execute(self.sql.query["createHandTagsTable"])
+            c.execute(
+                "INSERT INTO HandTags (id, name, nameKey, color, description, createdTs) "
+                "SELECT id, name, nameKey, color, description, createdTs FROM HandTags_old"
+            )
+            c.execute("DROP TABLE HandTags_old")
+            self.commit()
+        except Exception:  # noqa: BLE001 - best effort like the other migrations; retried on the next connection
+            log.exception("Could not make HandTags ids permanent")
+            self.rollback()
 
     def _ensure_players_name_collation(self) -> None:
         """Give ``Players.name`` an explicit binary collation (#417).

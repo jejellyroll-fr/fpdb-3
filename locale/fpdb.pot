@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4330,6 +4330,40 @@ msgid "All matching results ({count})"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Hand review (*.json)"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "The hands could not be exported."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "No hand was exported."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "{action} for {count} hands?"
 msgstr ""
@@ -4440,33 +4474,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "No hands are in view to export."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Hand review (*.json)"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
-msgid "The hands could not be saved: %s"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
@@ -4548,7 +4560,7 @@ msgstr ""
 msgid "Favorite"
 msgstr ""
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 msgid "Favorite hand"
 msgstr ""
 
@@ -8066,6 +8078,18 @@ msgid "Not added to ICM $EV: this is not a complete PKO model."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Review status"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has any of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has all of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Poker room"
 msgstr ""
 
@@ -8379,6 +8403,24 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Hand state known"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -8789,6 +8831,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Manual review"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

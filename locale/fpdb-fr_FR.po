@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -79,7 +79,7 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Choose one of this table's recent hands to bookmark"
-msgstr ""
+msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 
 #: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
@@ -133,7 +133,7 @@ msgstr "Aucune main récente pour cette table"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Recent..."
-msgstr ""
+msgstr "Récentes..."
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Restart"
@@ -181,7 +181,7 @@ msgstr "{label} - configuration du HUD"
 #: fpdb_3_legacy/Aux_Hud.py
 #, python-brace-format
 msgid "{time} - hand {hand_id}"
-msgstr ""
+msgstr "{time} - main {hand_id}"
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, python-format
@@ -4565,6 +4565,11 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Votre base de données ne contient encore aucune main."
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr "%(count)d mains exportées vers %(path)s."
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Add a tag…"
 msgstr "Ajouter un tag…"
@@ -4572,16 +4577,32 @@ msgstr "Ajouter un tag…"
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "All matching results ({count})"
-msgstr ""
+msgstr "Tous les résultats ({count})"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "Cancelled: {count} hands were not changed."
-msgstr ""
+msgstr "Annulé : {count} mains n'ont pas été modifiées."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr "Exporter les mains pour une revue solveur"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr "Exporter les favoris pour une revue solveur…"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Hand review (*.json)"
+msgstr "Revue de mains (*.json)"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Hands that are not favorites yet become favorites."
-msgstr ""
+msgstr "Les mains qui ne sont pas encore favorites le deviennent."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "No hand was exported."
+msgstr "Aucune main n'a été exportée."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Remove a tag…"
@@ -4590,7 +4611,11 @@ msgstr "Retirer un tag…"
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "Selected hands ({count})"
-msgstr ""
+msgstr "Mains sélectionnées ({count})"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Solver review"
+msgstr "Revue solver"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Tag"
@@ -4601,12 +4626,22 @@ msgid "The change could not be applied; nothing was saved."
 msgstr "Le changement n'a pas pu être appliqué ; rien n'a été enregistré."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "The hands could not be exported."
+msgstr "Les mains n'ont pas pu être exportées."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "The hands could not be saved: %s"
+msgstr "Les mains n'ont pas pu être enregistrées : %s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
 msgstr ""
+"Leurs notes et leurs tags sont supprimés. Cette action est irréversible."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "There are no tags yet."
-msgstr ""
+msgstr "Il n'y a pas encore de tag."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Updating favorites…"
@@ -4615,7 +4650,7 @@ msgstr "Mise à jour des favoris…"
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "{action} for {count} hands?"
-msgstr ""
+msgstr "{action} pour {count} mains ?"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
@@ -4630,7 +4665,7 @@ msgstr "{count} mains mises à jour."
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "{count} needed no change."
-msgstr ""
+msgstr "{count} n'avaient pas besoin de changement."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -4688,11 +4723,6 @@ msgstr "La modification n'a pas été enregistrée."
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr "%(count)d mains exportées vers %(path)s."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 "%d mains n'ont pas pu être décrites exactement et ont été laissées de côté :"
@@ -4720,16 +4750,8 @@ msgid "Every hero decision of the hand"
 msgstr "Toutes les décisions du héros dans la main"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr "Exporter les mains pour une revue solveur"
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Export the hands in view for solver review..."
 msgstr "Exporter les mains affichées pour une revue solveur..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Hand review (*.json)"
-msgstr "Revue de mains (*.json)"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "Locate PreflopAdvisor"
@@ -4777,17 +4799,8 @@ msgid "Save hand review"
 msgstr "Enregistrer la revue de main"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Solver review"
-msgstr "Revue solver"
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Solver review (PreflopAdvisor)..."
 msgstr "Revue solver (PreflopAdvisor)..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
-msgid "The hands could not be saved: %s"
-msgstr "Les mains n'ont pas pu être enregistrées : %s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "This decision"
@@ -4801,7 +4814,7 @@ msgstr "Cette main ne peut pas être envoyée à PreflopAdvisor."
 msgid "Favorite"
 msgstr "Favori"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 msgid "Favorite hand"
 msgstr "Main favorite"
 
@@ -8824,6 +8837,20 @@ msgid "Facing an all-in"
 msgstr "Face à un tapis"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr "Mains favorites portant au moins l'un de ces tags (ids)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr "Mains favorites portant tous ces tags (ids)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+"Mains favorites que vous avez marquées revues ou encore à revoir "
+"(unreviewed)."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limite fixe, no limit et les autres structures d'enchères."
 
@@ -8834,6 +8861,14 @@ msgstr "Jeu et limite"
 #: fpdb_3_legacy/research_labels.py
 msgid "Game family"
 msgstr "Famille de jeu"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has all of these tags"
+msgstr "La main a tous ces tags"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has any of these tags"
+msgstr "La main a l'un de ces tags"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Hand state known"
@@ -8940,6 +8975,10 @@ msgstr "Main faite"
 #: fpdb_3_legacy/research_labels.py
 msgid "Made hand rank"
 msgstr "Rang de la main faite"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Manual review"
+msgstr "Revue manuelle"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Multiway"
@@ -9062,6 +9101,10 @@ msgstr "Restreindre la population à un joueur."
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restreindre à une identité liée (site, alias)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Review status"
+msgstr "Statut de revue"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Role"
@@ -9341,6 +9384,12 @@ msgstr "La paire de l'acteur : overpair, top pair, brelan, etc."
 #: fpdb_3_legacy/research_labels.py
 msgid "Which poker room the hands were played on."
 msgstr "La salle de poker où les mains ont été jouées."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Yes for knockout tournaments, No for every other hand."

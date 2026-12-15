@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import shiboken6
 from PySide6.QtCore import QEvent, QObject, QTimer, Signal
 from PySide6.QtWidgets import QSplitter, QWidget
 
@@ -52,7 +53,7 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
         self._save_timer.timeout.connect(self._remember)
         sidebar.installEventFilter(self)
         if isinstance(sidebar.parent(), QSplitter):
-            QTimer.singleShot(0, self, self._attach)  # self as context: dropped if the report closes first
+            QTimer.singleShot(0, self, self._attach)
 
     # -- state ----------------------------------------------------------------
 
@@ -119,7 +120,10 @@ class SidebarCollapse(QObject):  # pylint: disable=too-many-instance-attributes 
 
     def _apply(self) -> None:
         """Put the splitter in the remembered state."""
-        if self._splitter is None:
+        # Deferred calls are bound to this controller, so Qt drops them when the
+        # report is destroyed; the splitter check covers a report torn down
+        # while the controller's wrapper is still alive.
+        if self._splitter is None or not shiboken6.isValid(self._splitter):
             return
         sizes = self._splitter.sizes()
         index = self._index()

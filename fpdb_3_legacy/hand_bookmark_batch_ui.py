@@ -10,13 +10,16 @@ matching results asks first, with the count.
 
 from __future__ import annotations
 
+import datetime
 from functools import partial
+from pathlib import Path
 from typing import Any
 
-from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox, QProgressDialog
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMenu, QMessageBox, QProgressDialog
 
 from fpdb_3_legacy.hand_bookmark_batch import BatchAction, BatchReport, apply_batch, unique_ids
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_review_handoff import HandoffReport, hand_off_favorites
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -48,11 +51,20 @@ def selected_hand_ids(viewer: Any) -> tuple[int, ...]:
     return unique_ids(model.index(row, column).data() for row in rows)
 
 
+def _card_filter_active(viewer: Any) -> bool:
+    filters = getattr(viewer, "filters", None)
+    getter = getattr(filters, "getCards", None)
+    return bool(getter()) if callable(getter) else False
+
+
 def add_batch_actions(menu: QMenu, viewer: Any) -> None:
     """Add the *Selected hands* and *All matching results* groups when they have hands."""
+    # The card grid narrows only the rows of the page on screen, never the loaded list, so with it
+    # active "all matching" would reach hands the user filtered out: only the selection is offered.
+    everything = () if _card_filter_active(viewer) else unique_ids(getattr(viewer, "all_handids", ()))
     groups = (
         (_("Selected hands ({count})"), selected_hand_ids(viewer)),
-        (_("All matching results ({count})"), unique_ids(getattr(viewer, "all_handids", ()))),
+        (_("All matching results ({count})"), everything),
     )
     for position, (title, ids) in enumerate(groups):
         if not ids:
@@ -63,6 +75,48 @@ def add_batch_actions(menu: QMenu, viewer: Any) -> None:
             entry = sub.addAction(label)
             if entry is not None:
                 entry.triggered.connect(partial(run_batch, viewer, ids, action, broad=position == 1))
+        if position == 0:  # only hands the user selected on screen go to the solver, never the whole result set
+            sub.addSeparator()
+            handoff = sub.addAction(_("Export the favorites for solver review…"))
+            if handoff is not None:
+                handoff.triggered.connect(partial(export_favorites_for_review, viewer, ids))
+
+
+def export_favorites_for_review(viewer: Any, ids: tuple[int, ...]) -> HandoffReport | None:
+    """Save the review document of the selected favorites and say what was left out and why."""
+    path, _filter = QFileDialog.getSaveFileName(
+        viewer, _("Export hands for solver review"), "fpdb-hand-review.json", _("Hand review (*.json)")
+    )
+    if not path:
+        return None
+    try:
+        report = hand_off_favorites(
+            HandBookmarkRepository(viewer.db),
+            ids,
+            viewer.hands.get,
+            Path(path),
+            generated_at=datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+        )
+    except OSError as exc:
+        QMessageBox.warning(viewer, _("Solver review"), _("The hands could not be saved: %s") % exc)
+        return None
+    except Exception:  # noqa: BLE001 - nothing was sent; the favorites are untouched
+        log.exception("Could not export the selected favorites for review")
+        viewer.db.rollback()
+        QMessageBox.warning(viewer, _("Solver review"), _("The hands could not be exported."))
+        return None
+    QMessageBox.information(viewer, _("Solver review"), handoff_summary(report))
+    return report
+
+
+def handoff_summary(report: HandoffReport) -> str:
+    """What was exported and, per reason, how many selected hands were left out."""
+    if not report.exported:
+        lines = [_("No hand was exported.")]
+    else:
+        lines = [_("%(count)d hands exported to %(path)s.") % {"count": report.exported, "path": report.path}]
+    lines.extend(f"  {code}: {len(hands)}" for code, hands in sorted(report.left_out.items()))
+    return "\n".join(lines)
 
 
 def confirm(viewer: Any, action: BatchAction, count: int, *, broad: bool) -> bool:

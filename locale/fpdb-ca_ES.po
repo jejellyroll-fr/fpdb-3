@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -5112,6 +5112,11 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "La vostra base de dades encara no conté cap mà."
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add a tag…"
@@ -5127,9 +5132,27 @@ msgstr ""
 msgid "Cancelled: {count} hands were not changed."
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Hand review (*.json)"
+msgstr "Revisió de mà (*.json)"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Hands that are not favorites yet become favorites."
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "No hand was exported."
+msgstr "Aturant la importació automàtica..."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
@@ -5141,6 +5164,11 @@ msgstr "Nom de la regla"
 msgid "Selected hands ({count})"
 msgstr ""
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Solver review"
+msgstr "Revisió amb solver"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Tag"
 msgstr ""
@@ -5149,6 +5177,20 @@ msgstr ""
 #, fuzzy
 msgid "The change could not be applied; nothing was saved."
 msgstr "No es pot trobar el fitxer %s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The hands could not be exported."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
@@ -5249,11 +5291,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 
@@ -5280,17 +5317,8 @@ msgid "Every hero decision of the hand"
 msgstr "Totes les decisions de l'heroi a la mà"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Export the hands in view for solver review..."
 msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
-msgid "Hand review (*.json)"
-msgstr "Revisió de mà (*.json)"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5345,20 +5373,8 @@ msgstr "Desa la revisió de mà"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid "Solver review"
-msgstr "Revisió amb solver"
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
 msgid "Solver review (PreflopAdvisor)..."
 msgstr "Revisió amb solver (PreflopAdvisor)..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy, python-format
-msgid "The hands could not be saved: %s"
-msgstr ""
-"No s'ha pogut mostrar aquesta mà:\n"
-"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5375,7 +5391,7 @@ msgstr "Aquesta mà no es pot enviar a PreflopAdvisor."
 msgid "Favorite"
 msgstr "Desa la mà"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Desa la mà"
@@ -9683,6 +9699,18 @@ msgid "Facing an all-in"
 msgstr "Davant d'un all-in"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Límit fix, no limit i les altres estructures d'aposta."
@@ -9696,6 +9724,16 @@ msgstr "Joc i stake"
 #, fuzzy
 msgid "Game family"
 msgstr "Família de joc"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hand has all of these tags"
+msgstr "Mans d'origen"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Hand has any of these tags"
+msgstr "Mans d'origen"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9824,6 +9862,11 @@ msgstr "Mà feta"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "Rang de la mà feta"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "Desa la revisió de mà"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9976,6 +10019,11 @@ msgstr "Restringeix la població a un jugador."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restringeix a una identitat vinculada (sala, àlies)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Desa la mà"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10324,6 +10372,12 @@ msgstr "Quina parella tenia qui actuava: overpair, top pair, set, etc."
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "A quina sala de pòquer es van jugar les mans."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
