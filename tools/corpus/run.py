@@ -89,7 +89,8 @@ ROOM_DIRECTORIES = {
 }
 
 log = logging.getLogger("corpus")
-_CASE = re.compile(r"^(?P<corpus>[a-z0-9][a-z0-9-]*)(?::(?P<path>[^#]*?))?(?:#(?P<index>[1-9][0-9]*))?$")
+# Only a trailing "#INDEX" selects a hand: a "#" inside a file name is part of the path.
+_CASE = re.compile(r"^(?P<corpus>[a-z0-9][a-z0-9-]*)(?::(?P<path>.*?))?(?:#(?P<index>[1-9][0-9]*))?$")
 _ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 
 

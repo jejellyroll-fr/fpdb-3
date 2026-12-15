@@ -334,3 +334,12 @@ def test_digest_moves_when_hole_cards_change():
 
     assert runner.hand_digest(hand(["Ks", "Kd"])) != runner.hand_digest(hand(["2s", "3d"]))
     assert runner.hand_digest(hand(["Ks", "Kd"])) == runner.hand_digest(hand(["Ks", "Kd"]))
+
+
+def test_a_hash_inside_a_file_name_is_part_of_the_path():
+    name = "tests/fixtures/pokertracker_ipoker_rooms/T#1192577340 - bob.txt"
+    whole = runner.Selection.parse(f"fpdb-native-fixtures:{name}")
+    assert (whole.path, whole.index) == (name, None)
+    hand = runner.Selection.parse(f"fpdb-native-fixtures:{name}#2")
+    assert (hand.path, hand.index) == (name, 2)
+    assert str(hand) == f"fpdb-native-fixtures:{name}#2"
