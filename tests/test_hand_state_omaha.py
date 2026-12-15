@@ -400,16 +400,16 @@ class TestStore:
         assert decision.state.holdings == FLOP_HOLDINGS
 
     def test_two_shown_cards_of_four_are_not_a_hand(self) -> None:
-        assert enumerate_hand_states([_situation("omahahi")], {"p": _encoded("Kd", "Qc")}) == []
-        assert enumerate_hand_states([_situation("omahahi")], {"p": _encoded("Kd", "Qc", "0x", "9h")}) == []
+        assert not enumerate_hand_states([_situation("omahahi")], {"p": _encoded("Kd", "Qc")})
+        assert not enumerate_hand_states([_situation("omahahi")], {"p": _encoded("Kd", "Qc", "0x", "9h")})
 
     def test_a_fifth_known_card_is_not_a_four_card_hand(self) -> None:
         cards = _encoded("Kd", "Qc", "Jh", "9h", "3d")
-        assert enumerate_hand_states([_situation("omahahi")], {"p": cards}) == []
+        assert not enumerate_hand_states([_situation("omahahi")], {"p": cards})
 
     def test_five_card_omaha_gets_no_row(self) -> None:
         cards = _encoded("Kd", "Qc", "Jh", "9h", "3d")
-        assert enumerate_hand_states([_situation("5_omahahi")], {"p": cards}) == []
+        assert not enumerate_hand_states([_situation("5_omahahi")], {"p": cards})
 
     def test_holdem_rows_are_read_from_two_cards_as_before(self) -> None:
         (decision,) = enumerate_hand_states([_situation("holdem")], {"p": _encoded("Kd", "Qc")})

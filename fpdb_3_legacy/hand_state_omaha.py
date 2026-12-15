@@ -174,8 +174,12 @@ def _pair_detail(
         return _trips_detail(hole_ranks, made_counts)
     if made_hand == "two_pair":
         return _two_pair_detail(made_counts, board_sorted)
-    pocket_pair = hole_ranks[0] == hole_ranks[1]
-    if pocket_pair:
+    return _one_pair_detail(hole_ranks, board_ranks, board_sorted)
+
+
+def _one_pair_detail(hole_ranks: Sequence[int], board_ranks: Sequence[int], board_sorted: Sequence[int]) -> str | None:
+    """Which pair a hole card makes with the board, or a pocket pair against it."""
+    if hole_ranks[0] == hole_ranks[1]:
         return "overpair" if hole_ranks[0] > board_sorted[0] else "pocket_pair_below_board"
     pairing = [rank for rank in hole_ranks if rank in set(board_ranks)]
     if not pairing:
