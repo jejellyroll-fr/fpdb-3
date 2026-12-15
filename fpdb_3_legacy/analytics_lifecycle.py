@@ -54,7 +54,9 @@ EXTRACTOR_VERSIONS: Final[dict[str, int]] = {
     # The postflop hand states (#302). Version 1 is the first extractor: a
     # database imported before it has no HandStates rows and is stale by
     # definition, which is what makes a rebuild (not a re-import) the fix.
-    "hand_strength": 1,
+    # Version 2 classifies four-card Omaha high under its own rules (#1059):
+    # an Omaha database rebuilt at version 1 has no Omaha rows to show.
+    "hand_strength": 2,
 }
 
 # The version of the analytics schema itself (the AnalyticsMeta table and

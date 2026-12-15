@@ -109,6 +109,11 @@ DRAW_CATEGORIES: Final[tuple[str, ...]] = (
     "double_gutshot",
     "backdoor_straight_draw",
     "combo_draw",
+    # Appended for four-card Omaha (#1059). The bits above keep their meaning;
+    # these name what only a hand of more than two hole cards can hold.
+    "wrap",
+    "double_flush_draw",
+    "redraw",
 )
 _DRAW_DEFINITIONS: Final[dict[str, str]] = {
     "flush_draw": "exactly four cards of one suit are visible (the hole contributes at least one)",
@@ -119,6 +124,9 @@ _DRAW_DEFINITIONS: Final[dict[str, str]] = {
     "double_gutshot": "two different interior ranks each complete a straight",
     "backdoor_straight_draw": "on the flop, no straight draw yet but two ranks would complete one",
     "combo_draw": "a straight draw and a flush draw at once",
+    "wrap": "Omaha: three or more ranks complete a straight with exactly two hole and three board cards",
+    "double_flush_draw": "Omaha: flush draws in two suits at once, two hole and two board cards each",
+    "redraw": "Omaha: a made straight still drawing to a flush or to a higher straight",
 }
 
 #: Nutness bands. ``nuts`` and ``near_nuts`` are exact; the other three are
@@ -146,6 +154,10 @@ BLOCKER_CATEGORIES: Final[tuple[str, ...]] = (
     "paired_board_blocker",
     "straight_blocker",
     "overcard_blocker",
+    # Appended for four-card Omaha (#1059): a hole rank the best straight the
+    # board allows has to take from the hole. Not Hold'em's straight_blocker,
+    # which is a rank the board itself is one card away from.
+    "nut_straight_blocker",
 )
 
 # The draws and blockers are stored as bitmasks, exactly like the board
@@ -158,13 +170,39 @@ BLOCKER_BITS: Final[dict[str, int]] = {name: 1 << index for index, name in enume
 
 
 #: The games whose postflop hand state this module classifies, and the only
-#: honest answer to "can a study show hand strength for this variant". Hold'em
-#: only: an Omaha hand's best two cards are not a Hold'em hand, a short-deck
-#: board does not rank hands the same way, and a four-card holding read as two
-#: would produce a confident answer to a question nothing here can answer
-#: (#368). Anything that gates a hand-state panel asks this set rather than
-#: spelling the rule out a second time.
-CLASSIFIED_GAMES: Final[frozenset[str]] = frozenset({"holdem"})
+#: honest answer to "can a study show hand strength for this variant". Hold'em,
+#: and four-card Omaha high (``omahahi``) under its own rules -- exactly two
+#: hole cards and exactly three board cards, never a four-card holding read as
+#: its best two (#368, #1059). Anything that gates a hand-state panel asks this
+#: set rather than spelling the rule out a second time.
+CLASSIFIED_GAMES: Final[frozenset[str]] = frozenset({"holdem", "omahahi"})
+
+#: How many hole cards a classified game deals. A stored hand with fewer known
+#: cards is unknown, and one with more is not a hand of that game.
+HOLE_CARDS_BY_GAME: Final[dict[str, int]] = {"holdem": 2, "omahahi": 4}
+
+#: Games this module refuses by name, with the reason a caller is shown. Any
+#: other unclassified game is refused too, with the generic reason.
+_REFUSED_GAMES: Final[dict[str, str]] = {
+    "omahahilo": (
+        "Omaha Hi/Lo splits the pot with a qualifying low, which this classifier does not evaluate: "
+        "describing only the high half would misstate the hand"
+    ),
+    "5_omahahi": (
+        "five-card Omaha is not classified yet: it needs its own rule fixtures and a performance gate "
+        "for its larger holding counts (#1059)"
+    ),
+    "6_omahahi": (
+        "six-card Omaha is not classified yet: it needs its own rule fixtures and a performance gate "
+        "for its larger holding counts (#1059)"
+    ),
+    "5_omaha8": "five-card Omaha Hi/Lo is not classified: neither the low half nor five hole cards are supported",
+    "6_omaha8": "six-card Omaha Hi/Lo is not classified: neither the low half nor six hole cards are supported",
+    "cour_hi": "Courchevel deals a board card preflop and five hole cards; it is not classified",
+    "cour_hilo": "Courchevel Hi/Lo is not classified: five hole cards and a low half",
+    "fusion": "Fusion changes the number of hole cards street by street; it is not classified",
+    "aof_omaha": "all-in-or-fold Omaha has no postflop decision to classify",
+}
 
 
 class HandStateError(ValueError):
@@ -181,6 +219,20 @@ class NotPostflop(HandStateError):
 
 class EvaluatorUnavailable(HandStateError):
     """``pokereval`` could not be loaded, and this project has one evaluator."""
+
+
+class UnsupportedGame(HandStateError):
+    """A game this module does not classify, with the reason in the message."""
+
+
+def unsupported_reason(game: str) -> str | None:
+    """Why a game's hands are not classified, or ``None`` for a classified game."""
+    if game in CLASSIFIED_GAMES:
+        return None
+    reason = _REFUSED_GAMES.get(game)
+    if reason is None:
+        reason = f"{game!r} is not a classified game"
+    return f"{reason}; classified games: {sorted(CLASSIFIED_GAMES)}"
 
 
 # --------------------------------------------------------------------------- #
@@ -659,7 +711,7 @@ class HandState:
     """One player's known hand on one street: what it is, and what it could do."""
 
     street: str
-    hole_cards: tuple[str, str]
+    hole_cards: tuple[str, ...]
     board: tuple[str, ...]
     made_hand: str
     made_hand_label: str
@@ -670,6 +722,9 @@ class HandState:
     beats: int
     holdings: int
     blockers: frozenset[str]
+    #: The game whose rules classified it. ``holdem`` reads any five of seven
+    #: cards; ``omahahi`` exactly two hole and three board cards.
+    game: str = "holdem"
 
     @property
     def made_hand_rank(self) -> int:
@@ -694,6 +749,7 @@ class HandState:
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
+            "game": self.game,
             "street": self.street,
             "hole_cards": list(self.hole_cards),
             "board": list(self.board),
@@ -731,17 +787,22 @@ def classify(hole_cards: Any, board: Any, *, game: str = "holdem") -> HandState:
 
     Refuses anything it cannot honestly classify: fewer than three board cards
     (there is no state before the flop), more than five, duplicate cards, a card
-    it cannot read, or a game whose hand this is not -- an Omaha hand's two best
-    cards are not a Hold'em hand.
+    it cannot read, a hole-card count that is not the game's, or a game whose
+    rules are not implemented -- an Omaha hand's two best cards are not a
+    Hold'em hand, and a four-card Omaha hand is classified under Omaha's own
+    two-plus-three rule (:mod:`fpdb_3_legacy.hand_state_omaha`).
     """
+    reason = unsupported_reason(game)
+    if reason is not None:
+        raise UnsupportedGame(f"{game!r} hands are not classified: {reason}")
     hole = _normalize(hole_cards)
     visible = _normalize(board)
+    if game == "omahahi":
+        from .hand_state_omaha import classify_omaha_high  # noqa: PLC0415 - it imports this module
+
+        return classify_omaha_high(hole, visible)
     if len(hole) != 2:
         raise UnknownHoleCards(f"A Hold'em hand state needs exactly two hole cards, not {len(hole)}")
-    if game not in CLASSIFIED_GAMES:
-        raise HandStateError(
-            f"Only {sorted(CLASSIFIED_GAMES)} hands are classified, not {game!r}",
-        )
     street = street_of(visible)
     cards = [*hole, *visible]
     if len(set(cards)) != len(cards):
@@ -811,11 +872,13 @@ __all__ = [
     "PAIR_DETAILS",
     "STREETS_BY_BOARD_SIZE",
     "STRONG_PERCENTILE",
+    "HOLE_CARDS_BY_GAME",
     "EvaluatorUnavailable",
     "HandState",
     "HandStateError",
     "NotPostflop",
     "UnknownHoleCards",
+    "UnsupportedGame",
     "blockers_mask",
     "board_through_street",
     "categories",
@@ -827,4 +890,5 @@ __all__ = [
     "has_straight",
     "mask_names",
     "street_of",
+    "unsupported_reason",
 ]

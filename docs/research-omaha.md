@@ -5,9 +5,10 @@ examples. This guide is the same tool read from an Omaha seat: what every group
 of options is for, which ones carry the weight in four- and five-card games,
 and the two that cannot work at all.
 
-Nothing here is Omaha-only in the engine. The situations, the board features and
-the hand states are derived for every game fpdb stores — an Omaha database is a
-first-class citizen, not a degraded Hold'em one.
+Nothing here is Omaha-only in the engine. The situations and the board
+features are derived for every game fpdb stores. The hand states are derived
+for Hold'em and, under Omaha's own rules, for four-card Omaha high. An Omaha
+database is a first-class citizen, not a degraded Hold'em one.
 
 ## Start from the PLO study pack, not from a blank question
 
@@ -49,10 +50,13 @@ the hands behind the field's are one click apart.
 
 ### What the PLO pack deliberately does not ship
 
-No 13x13 range grid and no hand-strength panel. Both read two hole cards, and a
-four- or five-card hand has no honest two-card reading. A Hold'em study opened
-against an Omaha population disables those panels and says which and why,
-rather than drawing an empty one.
+No 13x13 range grid: it reads two hole cards, and a four- or five-card hand has
+no honest two-card reading. No hand-strength panel yet either. Four-card Omaha
+high is now classified (see [Hand strength](#hand-strength-strength--four-card-omaha-high)),
+but the pack's *Any game* population mixes 4c and 5c, and PLO panels with
+the right denominators are the next step of #1059. A Hold'em study opened
+against an Omaha population disables the panels that cannot answer for it
+and says which and why, rather than drawing an empty one.
 
 ## Read the value, not the selector
 
@@ -125,22 +129,34 @@ Pot-limit constrains the sizes available, which makes the distribution
 informative rather than arbitrary: a player who only ever bets pot is telling
 you something a no-limit player would not.
 
-### Hand strength (`strength`) — Hold'em only, for now
+### Hand strength (`strength`) — four-card Omaha high
 
 `Made hand`, `Draw (any of)`, `Blocker (any of)`, `Hand strength`, `Pair detail`
-all read the postflop hand state, and that classifier takes exactly two hole
-cards: an Omaha hand's best two are not a Hold'em holding, so it refuses rather
-than inventing a class. No Omaha decision is classified, and these filters
-return nothing on an Omaha population.
+all read the postflop hand state. For **four-card Omaha high** that state is
+classified under Omaha's own rule: exactly two hole cards and three board
+cards (#1059). One suited hole card on a four-flush board is not a flush. A
+straight that needs fewer than two hole cards does not exist. Nutness is
+counted over every four-card holding an opponent can hold. The Omaha
+vocabulary adds `wrap`, `double_flush_draw`, `redraw` and
+`nut_straight_blocker`. The definitions are in
+[hand-state.md](hand-state.md#four-card-omaha-high-1059).
 
-This is a gap rather than a decision — Omaha is where hand strength matters most
-— but an honest empty answer beats a plausible wrong one, which is what
-classifying the first two of four cards would produce.
+Three limits, all deliberate:
 
-The Study Explorer applies the same rule to whole panels: a hand-strength panel
-is offered only for a game the classifier reads, and is otherwise disabled with
-the reason on the tab. The rule lives in one place, so a variant the classifier
-learns later becomes available without anything here changing.
+* **Only hands whose four cards are known.** That is your own, plus whoever
+  showed all four. A player who showed two of four is not classified.
+* **Five- and six-card Omaha and every Hi/Lo game are not classified yet.**
+  On those populations these filters return nothing. A hand-strength panel
+  says why rather than drawing an empty one.
+* **One game at a time.** A composition over a population that holds
+  classified Hold'em *and* Omaha hands is refused rather than added up. Set
+  **Game** (or filter `game`) first. *Any game* in a PLO study is 4c + 5c, and
+  only the 4c decisions carry a hand state, so the composition says how many
+  decisions it covers.
+
+An Omaha database imported or rebuilt before this needs **Database → Rebuild
+Analytics Data** once: its hand states were derived by an extractor that did
+not read Omaha.
 
 ### Street and action context (`street`)
 
@@ -155,17 +171,14 @@ the filters says which one you asked.
 
 ## What does not work in Omaha
 
-Three things, all for the same reason: two of a four-card hand are not a
-Hold'em holding, and the engine refuses to classify them rather than producing a
-full, well-formed and meaningless answer.
+The **13x13 range grid** and the **`Starting hand`** filter. Both describe two
+hole cards, and a four-card holding has no 13x13 representation. The grid is
+not broken when it declines your population; it is declining.
 
-- **The 13x13 range grid** and the **`Starting hand`** filter. The grid is not
-  broken when it declines your population; it is declining.
-- **The hand-strength filters** above: `Made hand`, `Draw`, `Blocker`,
-  `Hand strength`, `Pair detail`.
-
-Everything else — situations, positions, stacks, boards, sizings,
-profitability — is yours, and those are the majority.
+The hand-strength filters work for four-card Omaha high. They do not work yet
+for five- and six-card Omaha or Hi/Lo (see above). Everything else
+(situations, positions, stacks, boards, sizings, profitability) works for
+every variant.
 
 ## Three questions worth asking of an Omaha database
 

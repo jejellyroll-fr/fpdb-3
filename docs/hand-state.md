@@ -1,14 +1,15 @@
-# Postflop hand state: strength, draws, nutness, blockers (#302)
+# Postflop hand state: strength, draws, nutness, blockers (#302, #1059)
 
 The analytics layers before this one describe the *action*: what happened
 (#293), in what spot (#294), against what board (#295), for how much (#296).
-This one describes the *hand*: what the player holding two known cards had on
+This one describes the *hand*: what the player holding known cards had on
 the street they acted — and it stores the answer, one row per classified
 decision, so a population can be composed by strength instead of by frequency.
 
 | Piece | Module | Stored as |
 | --- | --- | --- |
 | The classifier | `fpdb_3_legacy/hand_state.py` | — |
+| Its four-card Omaha high rules | `fpdb_3_legacy/hand_state_omaha.py` | — |
 | Its persistence | `fpdb_3_legacy/hand_state_store.py` | `HandStates` |
 | Its composition | `fpdb_3_legacy/hand_state_composition.py` | — |
 | Its CLI | `tools/hand_composition.py` | — |
@@ -31,9 +32,11 @@ bucket — and the composition reports them as their own number:
 Made hand composition: 35 classified decisions of 326 (10.7%), 291 not classified
 ```
 
-Structural, not best-effort: `HandsPlayers.card1`/`card2` are zero for a player
+Structural, not best-effort: `HandsPlayers.card1`… are zero for a player
 who never showed, the classifier refuses a placeholder card, and no row is
-written. A preflop decision has no row either — a hand state needs a board.
+written. An Omaha hand needs **all four** of its cards: a player who showed two
+of them (PokerStars' `shows [Ah As]` on a four-card hand) has no row. Two
+cards of four are not a hand, and an overpair read off them would be invented. A preflop decision has no row either — a hand state needs a board.
 That is also why the `hand_state_known` filter is a `NULL` check and why a
 composition of 26 flop decisions out of 56 says so.
 
@@ -43,9 +46,11 @@ composition of 26 flop decisions out of 56 says so.
 hand, its label, the pair detail, the draws, the nutness band and the blockers,
 with the raw counts behind them. It refuses anything it cannot honestly
 classify — fewer than three board cards, more than five, duplicate cards, a card
-it cannot read, or a game whose hand this is (two Omaha cards are not a Hold'em
-hand). `classify_known_cards(...)` returns `None` for unknown cards instead,
-which is what the extractor uses.
+it cannot read, a hole-card count that is not the game's, or a game it does not
+classify. `classify(hole, board, game="omahahi")` classifies four-card Omaha
+high under its own rules ([below](#four-card-omaha-high-1059)); every other
+game raises `UnsupportedGame` with its reason. `classify_known_cards(...)`
+returns `None` for unknown cards instead, which is what the extractor uses.
 
 The made hand comes from the project's own evaluator: `pokereval`
 (`pypoker-eval`), the same library `equity` and `DerivedStats` use for all-in
@@ -145,6 +150,126 @@ Each is a rule about the cards held, never about an opponent's range:
 A straight blocker needs a board that is four cards into a straight; a three-card
 board is nobody's out, so nothing is blocked there.
 
+## Four-card Omaha high (#1059)
+
+`CLASSIFIED_GAMES` is `{"holdem", "omahahi"}`. An `omahahi` hand (four hole
+cards, high only, under any betting structure) is classified with the same
+vocabulary and stored in the same `HandStates` rows, under Omaha's rule:
+**exactly two hole cards and exactly three board cards**. The Hold'em
+classifier is never handed an Omaha hand, and an Omaha hand is never reduced to
+its "best two cards".
+
+### Refused, with the reason
+
+| Game | Why it is not classified |
+| --- | --- |
+| `5_omahahi`, `6_omahahi` | not yet: each needs its own rule fixtures and a performance gate for its larger holding counts |
+| `omahahilo`, `5_omaha8`, `6_omaha8`, `cour_hilo` | the low half is not evaluated, so describing the high half alone would misstate the hand |
+| `cour_hi`, `fusion`, `aof_omaha` | a board card preflop, a hole-card count that changes by street, or no postflop decision |
+| anything else | not a classified game |
+
+`hand_state.unsupported_reason(game)` returns the sentence, and the Study
+Explorer shows it on a disabled hand-strength panel. In the store, a stored
+hand of a refused game simply has no row, like an unknown hand.
+
+### What the evaluator gives, and what it does not
+
+The made hand is `pokereval`'s: `best_hand("hi", hole, board)` with the hole
+cards and the board passed **apart** applies the two-plus-three rule (passed
+together, the same nine cards are read as Hold'em). That call does not report
+bad input: wrong hole or board counts, duplicates and placeholders all come
+back as an empty hand, so the module validates first and refuses an empty
+answer. poker-eval's typed Omaha features (`pe_hand_features.h`) are not
+exposed in Python yet (poker-eval #618). The draws, nut flag and blockers below
+follow that header's definitions, so a later switch to the native call changes
+no stored answer. Details and timings:
+[EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
+
+### Made hand and pair detail
+
+The made hand names are Hold'em's. The pair detail reads only the **two hole
+cards the best hand plays**: the other two do not play, so they make no set,
+pair or two pair. A pair or trips the board holds on its own is the board's
+hand and has no detail (`NULL`), as a board-forced pair has none in Hold'em. A
+straight that needs fewer than two hole cards does not exist, and one suited
+hole card on a four-flush board is not a flush.
+
+### Draws
+
+Counted under the same rule, on the flop and turn only:
+
+| Draw | Omaha definition |
+| --- | --- |
+| `flush_draw` | two hole and two board cards of one suit |
+| `nut_flush_draw` | that draw with the suit's ace in the hole |
+| `double_flush_draw` | flush draws in two suits at once |
+| `backdoor_flush_draw` | on the flop, two hole cards and one board card of a suit, with no flush draw |
+| `gutshot` | one rank completes a straight with some two hole and three board cards |
+| `open_ended_straight_draw` | two ranks do |
+| `wrap` | three or more ranks do |
+| `backdoor_straight_draw` | on the flop, no straight draw, but two more board cards would make one |
+| `redraw` | a made straight with a flush draw, or with ranks that make a higher straight |
+| `combo_draw` | a flush draw and a straight draw at once |
+
+An out is a **rank**, and it counts only while a card of it is unseen. Holding
+or seeing all four cards of a rank leaves nothing to draw. Hold'em's
+`double_gutshot` is not used for Omaha, where two completing ranks are
+open-ended whatever their shape. `wrap`, `double_flush_draw` and `redraw` are
+appended bits: no existing bit changed meaning.
+
+### Nutness: every four-card holding, counted exactly
+
+The denominator is **every four-card holding the board and the player's own
+four cards leave**:
+
+| Street | Holdings |
+| --- | --- |
+| flop | C(45,4) = 148,995 |
+| turn | C(44,4) = 135,751 |
+| river | C(43,4) = 123,410 |
+
+An Omaha holding plays its best two cards, so it beats a hand exactly when one
+of its six two-card pairs does. The value each two-card pair makes with three
+board cards is computed once per board and cached (1,176 pairs on a flop, about
+1–3 ms). A hand's `beats` is the number of four-card holdings whose six pairs
+are all below it: a four-clique count over those pairs, about 1 ms. The bands
+mean what they mean in Hold'em. `nuts`: no holding is better. `near_nuts`:
+every better holding has the best value any holding still reaches.
+`strong`/`medium`/`weak` are the same percentiles. The counts match a
+brute-force evaluation of every holding (`tests/test_hand_state_omaha.py`). A
+decision costs about 3–6 ms; Hold'em's costs 0.2–1.1 ms.
+
+### Blockers
+
+Structural flags about the cards held. None of them is a removal effect on an
+opponent's range, which needs a range this project does not have:
+
+| Blocker | Omaha rule |
+| --- | --- |
+| `nut_flush_blocker` | the ace of a suit a flush can be made in: three of it on the board, or two with a card to come |
+| `nut_straight_blocker` | a hole rank that the best straight the board allows needs from the hole (the highest five-rank window with three or more board ranks; the ranks it lacks) |
+| `paired_board_blocker` | a hole card of a rank the board has paired |
+| `overcard_blocker` | a hole card above every board card |
+
+Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
+`nut_straight_blocker` is an appended bit.
+
+### One game per composition
+
+`HandStates` has no game column: the game is on `Gametypes`, through the hand.
+A Hold'em top pair and an Omaha top pair are different hands, and their nutness
+is counted over different holdings. So `compose` and `compose_hands` **refuse**
+(`MixedVariants`) a population whose classified decisions span more than one
+game, and say which games. Filter on `game` to answer. The research browser
+and the Study Explorer show the refusal as the view's unavailable reason.
+
+### Version
+
+`EXTRACTOR_VERSIONS["hand_strength"]` is **2**. A database derived at version
+1 has no Omaha rows and is stale: **Database → Rebuild Analytics Data** (or
+`tools/analytics_rebuild.py --subsystems hand_strength`) re-derives it. The
+Hold'em rows come back identical.
+
 ## The table
 
 `HandStates` — one row per classified decision, keyed `(handId, actionNo)` like
@@ -213,7 +338,13 @@ counted, by construction. `compose_hands(db, dimension, key)` returns them.
 ## What is deliberately not here
 
 * **Any inference of unknown cards.** A range for a hand nobody showed is a
-  model, and this layer states facts.
+  model, and this layer states facts. That includes the hidden half of an
+  Omaha hand that was only partly shown.
+* **Five- and six-card Omaha, and every Hi/Lo game.** Refused with a reason
+  until each has its own rule fixtures and performance gate (#1059).
+* **Range-relative blocker effects.** The blocker flags are structural. "How
+  much does this card reduce their nut combos" needs a weighted range with
+  stated provenance (#1060).
 * **Theoretical equity.** That is `equity`'s job; nutness here is a count of the
   hands the deck allows, not an equity calculation.
 * **Multi-street state.** A row describes one street. A hand that was a draw on

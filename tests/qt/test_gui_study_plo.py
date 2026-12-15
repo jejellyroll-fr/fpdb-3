@@ -69,6 +69,10 @@ def test_a_holdem_study_opened_on_omaha_explains_its_disabled_panels() -> None:
         if panel.kind == "range_grid":
             assert reason and "two hole cards" in reason
         elif panel.kind == "hand_strength":
-            assert reason and "classifier" in reason
+            # Four-card Omaha high is classified under its own rules (#1059);
+            # five-card Omaha is not, and still says why.
+            assert reason is None
+            wider = panel_unavailable_reason(panel, "5_omahahi")
+            assert wider and "classifier" in wider
         else:
             assert reason is None, panel.id
