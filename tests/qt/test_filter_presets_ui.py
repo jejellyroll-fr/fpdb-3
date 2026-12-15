@@ -11,7 +11,7 @@ from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetRepository
 from fpdb_3_legacy.Filters import Filters
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class Store:

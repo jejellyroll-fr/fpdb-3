@@ -11,7 +11,7 @@ from fpdb_3_legacy.GuiSessionViewer import GuiSessionViewer
 from fpdb_3_legacy.GuiTourneyGraphViewer import GuiTourneyGraphViewer
 from fpdb_3_legacy.GuiTourneyPlayerStats import GuiTourneyPlayerStats
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def _ensure_application() -> None:

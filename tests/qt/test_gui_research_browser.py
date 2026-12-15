@@ -24,7 +24,7 @@ from fpdb_3_legacy.GuiDrillDown import _CardImagesDelegate
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def get_qapp():

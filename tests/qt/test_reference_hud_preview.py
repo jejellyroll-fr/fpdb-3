@@ -10,7 +10,7 @@ from fpdb_3_legacy.modern_hud_preferences.reference_preview import (
     ReferenceHudPreview,
 )
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 @pytest.fixture

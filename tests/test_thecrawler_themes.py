@@ -19,6 +19,9 @@ from fpdb_3_legacy import Configuration
 from fpdb_3_legacy import ThemeManager as theme_module
 from fpdb_3_legacy.ThemeManager import BUNDLED_THEMES_DIR, THEME_COLOR_ROLES, ThemeManager
 
+# The Qt tests below restyle the whole application, once per theme.
+pytestmark = pytest.mark.usefixtures("collected_widgets")
+
 THECRAWLER = ("thecrawler_dark.xml", "thecrawler_light.xml")
 
 #: The issue's dark palette, from the fork's COLOR_SYSTEM.md.

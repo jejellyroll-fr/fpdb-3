@@ -12,7 +12,7 @@ from fpdb_3_legacy.hand_bookmark_batch import BatchAction
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from tests.qt.test_hand_viewer_favorites import _flags, database, viewer  # noqa: F401  # pylint: disable=unused-import
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 @pytest.fixture

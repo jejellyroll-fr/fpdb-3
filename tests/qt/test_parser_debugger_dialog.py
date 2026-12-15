@@ -19,7 +19,7 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.parser_debug_report import Diagnostic
 from fpdb_3_legacy.parser_debugger_dialog import ParserDebuggerDialog, _standalone_fixture_text, show_parser_debugger
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 ROOT = Path(__file__).resolve().parents[2]
 SOKO = ROOT / "regression-test-files" / "unsupported-sites" / "soko" / "soko_2005_001_complete_anonymized.txt"

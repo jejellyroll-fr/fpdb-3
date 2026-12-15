@@ -174,10 +174,15 @@ jobs:
           # Windows or Linux implementation must not be able to leave the
           # macOS paths untested. Lowering this number is the regression.
           #
+          # The suite is spread over the runner's cores, a file to a worker:
+          # the tests of one file share module fixtures and the order they
+          # were written for (#1068). The Qt steps stay on one process: they
+          # share one QApplication.
+          #
           # One line, no backslash continuations: this job also runs on
           # windows-latest, where the default shell is PowerShell and a
           # trailing "\" makes it read the next line as a unary operator.
-          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
+          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short -n logical --dist loadfile --durations=25 --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
 
       # On Linux the same suite also measures the whole application, for the
       # coverage ratchet and the README badge: a separate coverage job used to
@@ -186,12 +191,15 @@ jobs:
       # tests are appended, so it holds on Linux exactly as on the other two.
       # tools/find_hud_windows.py is measured for that check only, and left
       # out of the reports below: the ratchet's floors cover the application.
+      # pytest-cov merges the workers' data into the one file the Qt step
+      # appends to.
       - name: Run tests (no GUI), measuring coverage (Linux)
         if: runner.os == 'Linux'
         env:
           QT_QPA_PLATFORM: offscreen
         run: >-
           python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short
+          -n logical --dist loadfile --durations=25
           --cov=fpdb_3_legacy --cov=fpdb --cov=tools.find_hud_windows --cov-report=
       - name: Check FastHUD coverage has not dropped (Linux)
         if: runner.os == 'Linux'

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QTableView, QWidget
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import table_text
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class _Layouts:

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QWidget
 from fpdb_3_legacy import GuiTourneyPlayerStats as module
 from fpdb_3_legacy.tourney_results import BY_BUYIN, BY_DATE, BY_DESCRIPTION, BY_TOURNAMENT, TourneyResult
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class _Filters(QWidget):
