@@ -64,7 +64,7 @@ from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, Gui
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
 from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
-from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
+from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog, confirm_favorite_removal
 from fpdb_3_legacy.hand_bookmark_filters import (
     MARKED_ONLY,
     REVIEW_ALL,
@@ -73,6 +73,7 @@ from fpdb_3_legacy.hand_bookmark_filters import (
     build_bookmark_clauses,
 )
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, HandBookmarkRepository
+from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
@@ -1685,16 +1686,43 @@ class GuiHandViewer(QSplitter):
     def toggle_favorite(self, hand_id: int) -> bool | None:
         """Add or remove ``hand_id`` from the favorites and refresh its row.
 
-        Returns whether it is now a favorite, or None when the change failed.
+        Removing a favorite that holds a note, tags, a review status or an unsaved
+        draft asks first and names what would go (#1081): the single-hand route
+        used to delete them on the same click that removed the star, while the
+        Replayer's pane asked. The question carries this hand's identity, so a
+        confirmation left open across a reload or the next hand cannot land on
+        another one.
+
+        Returns whether it is now a favorite, or None when the change failed or was
+        abandoned because the annotations changed while the user was asked.
         """
+        hand_id = int(hand_id)
+        service = HandReviewService(HandBookmarkRepository(self.db))
         try:
-            marked = HandBookmarkRepository(self.db).toggle(int(hand_id))
+            if service.is_favorite(hand_id):
+                removal = service.removal(hand_id)
+                if removal is not None and removal.destructive and not confirm_favorite_removal(self, removal):
+                    return True  # still a favorite: the row and its star never moved
+                if removal is not None:
+                    service.remove(removal)
+                marked = False
+            else:
+                marked = service.mark(hand_id)
+        except StaleAnnotationState:
+            # Another window saved an annotation while the question was open.
+            log.warning("The annotations of hand %s changed during the removal", hand_id)
+            QMessageBox.warning(
+                self,
+                _("Favorite hands"),
+                _("The annotations of this hand changed in another window; nothing was deleted."),
+            )
+            return None
         except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
             log.exception("Could not change the favorite state of hand %s", hand_id)
             self.db.rollback()
             QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
             return None
-        self._apply_favorite_state(int(hand_id), marked)
+        self._apply_favorite_state(hand_id, marked)
         return marked
 
     def _apply_favorite_state(self, hand_id: int, marked: bool) -> None:

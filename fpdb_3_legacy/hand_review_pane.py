@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog
+from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, confirm_favorite_removal
 from fpdb_3_legacy.hand_bookmarks import (
     REVIEW_REVIEWED,
     REVIEW_UNREVIEWED,
@@ -38,6 +38,7 @@ from fpdb_3_legacy.hand_bookmarks import (
     HandBookmark,
     HandBookmarkRepository,
 )
+from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -202,23 +203,29 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         if self.repo is None or self.hand_id is None:
             return
         hand_id = self.hand_id
+        service = HandReviewService(self.repo)
         try:
             if checked:
-                self.repo.mark(hand_id)
+                service.mark(hand_id)
             else:
-                bookmark = self.repo.get(hand_id)
-                # What the unmark deletes includes what is typed and not yet saved.
-                if bookmark is not None and (bookmark.note or bookmark.tags or self.dirty):
+                # The draft counts as a loss: it was typed for this hand and the
+                # unmark would take with it the bookmark it would be saved into.
+                removal = service.removal(hand_id, dirty_draft=self.dirty)
+                if removal is not None and removal.destructive:
                     with self._dialog_open():
-                        answer = QMessageBox.question(
-                            self,
-                            _("Remove favorite"),
-                            _("Removing this favorite also deletes its note and tag links. Continue?"),
-                        )
-                    if answer != QMessageBox.StandardButton.Yes:
+                        accepted = confirm_favorite_removal(self, removal)
+                    if not accepted:
                         self.favorite.setChecked(True)
                         return
-                self.repo.unmark(hand_id)
+                if removal is not None:
+                    service.remove(removal)
+        except StaleAnnotationState:
+            # Somebody else saved a note or a status while the question was open.
+            # Nothing was deleted, and the box goes back to the stored truth.
+            log.warning("The annotations of hand %s changed during the removal", hand_id)
+            self.favorite.setChecked(not checked)
+            self._fail(_("The annotations of this hand changed in another window; nothing was deleted."))
+            return
         except Exception as exc:  # noqa: BLE001 - shown; nothing was changed
             log.exception("Could not change the favorite of hand %s", hand_id)
             # Not refresh(): it would replace the unsaved note. Only the box goes back.
@@ -253,8 +260,9 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         note = self.note.toPlainText()
         status = REVIEW_REVIEWED if self.reviewed.isChecked() else REVIEW_UNREVIEWED
         try:
-            self.repo.set_note(hand_id, note)
-            self.repo.set_review_status(hand_id, status)
+            # One statement: a note stored as reviewed without the status reads as a
+            # review the user never gave (#1081).
+            self.repo.set_note_and_status(hand_id, note, status)
         except Exception as exc:  # noqa: BLE001 - shown; the draft is kept
             log.exception("Could not save the review of hand %s", hand_id)
             self._fail(str(exc) if isinstance(exc, BookmarkError) else _("The review was not saved."))

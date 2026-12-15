@@ -105,12 +105,12 @@ def test_the_room_identity_is_recorded(db: Database) -> None:
     assert (bookmark.site_id, bookmark.site_hand_no) == (site_id, str(site_hand_no))
 
 
-def test_unmark_and_toggle(db: Database) -> None:
+def test_unmark_and_mark(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     first, second = _hand_ids(db)[:2]
-    assert repo.toggle(first) is True
-    assert repo.toggle(second) is True
-    assert repo.toggle(first) is False
+    repo.mark(first)
+    repo.mark(second)
+    assert repo.unmark(first) is True
     assert not repo.is_marked(first)
     assert repo.is_marked(second)
     assert repo.unmark(first) is False

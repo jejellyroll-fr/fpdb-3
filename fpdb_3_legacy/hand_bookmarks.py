@@ -168,6 +168,10 @@ class HandBookmarkRepository:
         """Remove the bookmark of ``hand_id`` with its note and tag links.
 
         The tags themselves stay. Returns whether a bookmark was removed.
+
+        This deletes annotations and asks nothing: a surface reaches it through
+        :class:`fpdb_3_legacy.hand_review_actions.HandReviewService`, which states
+        what the removal costs before it gets here (#1081).
         """
         hand_id = _valid_hand_id(hand_id)
 
@@ -180,14 +184,6 @@ class HandBookmarkRepository:
             return True
 
         return bool(self._transaction(work))
-
-    def toggle(self, hand_id: int) -> bool:
-        """Flip the bookmark of ``hand_id``; returns True when it is now marked."""
-        if self.is_marked(hand_id):
-            self.unmark(hand_id)
-            return False
-        self.mark(hand_id)
-        return True
 
     def is_marked(self, hand_id: int) -> bool:
         return self._run("bookmark_find_live_id", (_valid_hand_id(hand_id),)).fetchone() is not None
@@ -261,6 +257,20 @@ class HandBookmarkRepository:
 
         def work() -> None:
             self._run("bookmark_set_status", (status, self._bookmark_id(hand_id)))
+
+        self._transaction(work)
+
+    def set_note_and_status(self, hand_id: int, note: str, status: str) -> None:
+        """Write the note and the review status together, or write neither (#1081).
+
+        The review pane saves both in one action. Two statements in two transactions
+        left the note stored as reviewed without the status whenever the second one
+        failed, which reads as a review the user never gave.
+        """
+        status = _valid_status(status)
+
+        def work() -> None:
+            self._run("bookmark_set_note_and_status", (note or "", status, self._bookmark_id(hand_id)))
 
         self._transaction(work)
 

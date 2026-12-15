@@ -157,7 +157,7 @@ def test_a_database_failure_leaves_the_viewer_usable(viewer, monkeypatch) -> Non
     first, _second = viewer.hand_ids
     viewer.reload_hands([first])
     monkeypatch.setattr(
-        "fpdb_3_legacy.GuiHandViewer.HandBookmarkRepository.toggle", lambda *_a: (_ for _ in ()).throw(OSError("x"))
+        "fpdb_3_legacy.GuiHandViewer.HandBookmarkRepository.mark", lambda *_a: (_ for _ in ()).throw(OSError("x"))
     )
     warned: list[Any] = []
     monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMessageBox.warning", lambda *a: warned.append(a))
@@ -435,3 +435,106 @@ def test_a_favorite_set_from_the_replayer_updates_the_viewer(viewer) -> None:
     HandBookmarkRepository(viewer.db).unmark(first)
     viewer._on_annotations_changed(first)
     assert _flags(viewer) == ["AI SD", "AI SD"]
+
+
+def test_removing_an_annotated_favorite_names_what_it_deletes_and_keeps_it_on_no(
+    viewer, monkeypatch, database
+) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.set_note(first, "relance au turn — « hero call », second pair")
+    repo.assign_tag(first, "bluff")
+    repo.set_review_status(first, "reviewed")
+    viewer.reload_hands([first, second])
+    site_hand_no = repo.get(first).site_hand_no  # type: ignore[union-attr]
+    asked: list[str] = []
+
+    def decline(_parent: Any, _title: str, text: str, *_args: Any, **_kwargs: Any) -> QMessageBox.StandardButton:
+        asked.append(text)
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr("fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", decline)
+
+    assert viewer.toggle_favorite(first) is True
+
+    assert asked, "removing a favorite that holds annotations must ask"
+    assert site_hand_no in asked[0], "the question names the hand it is about"
+    assert "note" in asked[0] and "tag" in asked[0] and "reviewed" in asked[0]
+    bookmark = repo.get(first)
+    assert bookmark is not None
+    assert (bookmark.note, bookmark.tags, bookmark.review_status) == (
+        "relance au turn — « hero call », second pair",
+        ("bluff",),
+        "reviewed",
+    )
+    assert _flags(viewer) == ["★ AI SD", "AI SD"], "the row never lost its star"
+
+
+def test_confirming_the_removal_deletes_the_bookmark_and_nothing_else(viewer, monkeypatch, database) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.set_note(first, "hero call")
+    repo.assign_tag(first, "bluff")
+    viewer.reload_hands([first, second])
+
+    cursor = database.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    hands_before = int(cursor.fetchone()[0])
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question",
+        lambda *_a, **_k: QMessageBox.StandardButton.Yes,
+    )
+
+    assert viewer.toggle_favorite(first) is False
+
+    assert repo.get(first) is None
+    assert [tag.name for tag in repo.list_tags()] == ["bluff"], "the tag definition stays"
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert int(cursor.fetchone()[0]) == hands_before, "the hand itself is untouched"
+    assert _flags(viewer) == ["AI SD", "AI SD"]
+
+
+def test_a_bare_favorite_is_removed_at_once_without_asking(viewer, monkeypatch) -> None:
+    first, second = viewer.hand_ids
+    HandBookmarkRepository(viewer.db).mark(first)
+    viewer.reload_hands([first, second])
+
+    def no_question(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("an unannotated favorite is removed without a question")
+
+    monkeypatch.setattr("fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", no_question)
+
+    assert viewer.toggle_favorite(first) is False  # the toggle stays one click
+    assert not HandBookmarkRepository(viewer.db).is_marked(first)
+
+
+def test_an_annotation_saved_while_the_question_was_open_is_not_destroyed(viewer, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    first, _second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.set_note(first, "what the user was shown")
+    viewer.reload_hands([first])
+    warned: list[Any] = []
+
+    def answer_after_saving_elsewhere(*_args: Any, **_kwargs: Any) -> QMessageBox.StandardButton:
+        repo.set_note(first, "saved in the replayer meanwhile")
+        return QMessageBox.StandardButton.Yes
+
+    monkeypatch.setattr("fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", answer_after_saving_elsewhere)
+    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMessageBox.warning", lambda *a: warned.append(a))
+
+    assert viewer.toggle_favorite(first) is None
+
+    bookmark = repo.get(first)
+    assert bookmark is not None
+    assert bookmark.note == "saved in the replayer meanwhile", "the other window's edit survives"
+    assert warned, "the user is told nothing was deleted"
+    assert _flags(viewer) == ["★ AI SD"], "the star stays as it was"
