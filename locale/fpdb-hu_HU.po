@@ -5338,7 +5338,7 @@ msgstr "Ez a leosztás nem küldhető el a PreflopAdvisornak."
 msgid "Favorite"
 msgstr "Leosztás mentése"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Leosztás mentése"
@@ -9675,6 +9675,18 @@ msgid "Facing an all-in"
 msgstr "All-innel szemben"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Fix limit, no limit és a többi tétstruktúra."
@@ -9688,6 +9700,18 @@ msgstr "Játék és tét"
 #, fuzzy
 msgid "Game family"
 msgstr "Játékcsalád"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has all of these tags"
+msgstr "Fájl vége"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has any of these tags"
+msgstr "Fájl vége"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9816,6 +9840,11 @@ msgstr "Kész kéz"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "A kész kéz rangja"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "Leosztáselemzés mentése"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9966,6 +9995,11 @@ msgstr "A populáció szűkítése egy játékosra."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Szűkítés egy összekapcsolt azonosságra (terem, álnév)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10312,6 +10346,12 @@ msgstr "Milyen pár volt a lépőnél: overpair, top pair, szett és így továb
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "Melyik pókerteremben játszották a leosztásokat."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

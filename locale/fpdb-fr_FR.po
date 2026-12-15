@@ -4603,6 +4603,7 @@ msgstr "Le changement n'a pas pu être appliqué ; rien n'a été enregistré."
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Their notes and tag links are deleted. This cannot be undone."
 msgstr ""
+"Leurs notes et leurs tags sont supprimés. Cette action est irréversible."
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "There are no tags yet."
@@ -4801,7 +4802,7 @@ msgstr "Cette main ne peut pas être envoyée à PreflopAdvisor."
 msgid "Favorite"
 msgstr "Favori"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 msgid "Favorite hand"
 msgstr "Main favorite"
 
@@ -8824,6 +8825,18 @@ msgid "Facing an all-in"
 msgstr "Face à un tapis"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr "Mains favorites portant au moins l'un de ces tags (ids)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr "Mains favorites portant tous ces tags (ids)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr "Mains favorites que vous avez marquées revues ou encore à revoir (unreviewed)."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limite fixe, no limit et les autres structures d'enchères."
 
@@ -8834,6 +8847,14 @@ msgstr "Jeu et limite"
 #: fpdb_3_legacy/research_labels.py
 msgid "Game family"
 msgstr "Famille de jeu"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has all of these tags"
+msgstr "La main a tous ces tags"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Hand has any of these tags"
+msgstr "La main a l'un de ces tags"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Hand state known"
@@ -8940,6 +8961,10 @@ msgstr "Main faite"
 #: fpdb_3_legacy/research_labels.py
 msgid "Made hand rank"
 msgstr "Rang de la main faite"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Manual review"
+msgstr "Revue manuelle"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Multiway"
@@ -9062,6 +9087,10 @@ msgstr "Restreindre la population à un joueur."
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restreindre à une identité liée (site, alias)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Review status"
+msgstr "Statut de revue"
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Role"
@@ -9341,6 +9370,12 @@ msgstr "La paire de l'acteur : overpair, top pair, brelan, etc."
 #: fpdb_3_legacy/research_labels.py
 msgid "Which poker room the hands were played on."
 msgstr "La salle de poker où les mains ont été jouées."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Yes for knockout tournaments, No for every other hand."

@@ -48,11 +48,20 @@ def selected_hand_ids(viewer: Any) -> tuple[int, ...]:
     return unique_ids(model.index(row, column).data() for row in rows)
 
 
+def _card_filter_active(viewer: Any) -> bool:
+    filters = getattr(viewer, "filters", None)
+    getter = getattr(filters, "getCards", None)
+    return bool(getter()) if callable(getter) else False
+
+
 def add_batch_actions(menu: QMenu, viewer: Any) -> None:
     """Add the *Selected hands* and *All matching results* groups when they have hands."""
+    # The card grid narrows only the rows of the page on screen, never the loaded list, so with it
+    # active "all matching" would reach hands the user filtered out: only the selection is offered.
+    everything = () if _card_filter_active(viewer) else unique_ids(getattr(viewer, "all_handids", ()))
     groups = (
         (_("Selected hands ({count})"), selected_hand_ids(viewer)),
-        (_("All matching results ({count})"), unique_ids(getattr(viewer, "all_handids", ()))),
+        (_("All matching results ({count})"), everything),
     )
     for position, (title, ids) in enumerate(groups):
         if not ids:

@@ -86,6 +86,11 @@ def _choices(*pairs: tuple[str, str]) -> tuple[Choice, ...]:
 # a filter with no label would fall back to its internal name, which is exactly
 # what this issue exists to stop.
 FILTER_LABELS: Final[dict[str, str]] = {
+    # -- manual review (#979) -----------------------------------------------
+    "favorite": N_("Favorite hand"),
+    "review_status": N_("Review status"),
+    "hand_tag_any": N_("Hand has any of these tags"),
+    "hand_tag_all": N_("Hand has all of these tags"),
     # -- game ---------------------------------------------------------------
     "site": N_("Poker room"),
     "game": N_("Game"),
@@ -192,6 +197,12 @@ FILTER_LABELS: Final[dict[str, str]] = {
 # The sentence a control's tooltip and the summary use. These describe the
 # *question*, not the schema: no column names, no table names.
 FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
+    "favorite": N_(
+        "Yes for hands you marked as favorites, No for the others. A hand counts once however many tags it has."
+    ),
+    "review_status": N_("Favorite hands you marked reviewed or still to review (unreviewed)."),
+    "hand_tag_any": N_("Favorite hands carrying at least one of these tag ids."),
+    "hand_tag_all": N_("Favorite hands carrying every one of these tag ids."),
     "site": N_("Which poker room the hands were played on."),
     "game": N_("The game variant, such as Hold'em or Omaha."),
     "game_base": N_("The game family: hold'em/omaha, stud or draw."),
@@ -541,6 +552,7 @@ FILTER_CHOICES: Final[dict[str, tuple[Choice, ...]]] = {
 
 # The human name of each engine filter group (``research_browser.FILTER_GROUPS``).
 FILTER_GROUP_LABELS: Final[dict[str, str]] = {
+    "review": N_("Manual review"),
     "game": N_("Game and stake"),
     "who": N_("Players"),
     "seat": N_("Position and stack"),
@@ -829,6 +841,7 @@ _BOOL_CLAUSES: Final[dict[str, tuple[str, str]]] = {
     ),
     "in_position_vs_facing": ("in position on the bettor", "out of position against the bettor"),
     "facing_all_in": ("facing an all-in", "not facing an all-in"),
+    "favorite": ("in hands you marked as favorites", "in hands not marked as favorites"),
     "tournament": ("in tournaments", "in cash games"),
     "knockout": ("in knockout tournaments", "outside knockout tournaments"),
     "hole_cards_known": ("with known hole cards", "with unknown hole cards"),
@@ -880,6 +893,7 @@ _CLAUSE_GROUPS: Final[tuple[str, ...]] = (
     "sizing",
     "board",
     "strength",
+    "review",
 )
 
 
@@ -1111,7 +1125,30 @@ def describe_query(preset: Mapping[str, Any], specs: Iterable[Any]) -> str:
     head = _population_phrase(filters)
     context = ", ".join(clauses)
     sentence = f"{head}: {context}." if context else f"{head}."
-    return f"{sentence} Measure {_measure_phrase(metric)}{_breakdown_phrase(preset.get('group_by') or ())}."
+    measure = f"Measure {_measure_phrase(metric)}{_breakdown_phrase(preset.get('group_by') or ())}."
+    caveat = review_selection_notice(filters)
+    return f"{sentence} {measure} {caveat}" if caveat else f"{sentence} {measure}"
+
+
+#: The filters that select hands by a person's own marking (#979).
+REVIEW_FILTER_NAMES: Final[tuple[str, ...]] = ("favorite", "review_status", "hand_tag_any", "hand_tag_all")
+
+
+def review_selection_notice(filters: Mapping[str, Any]) -> str:
+    """Say what a manual selection is: a chosen sample, counted in decisions.
+
+    Empty when no review filter is active. A hand picked by hand is not a random
+    draw and a bookmark says nothing about whether any decision in it was good,
+    so the result is a sample of the user's own picking, never a baseline to
+    compare with the whole field. The figures count decisions in those hands; a
+    hand is not a hand-player and not a decision.
+    """
+    if not any(filters.get(name) not in (None, [], ()) for name in REVIEW_FILTER_NAMES):
+        return ""
+    return (
+        "Selected by hand: these hands are a sample you chose, not a representative baseline, "
+        "and counts are decisions in them."
+    )
 
 
 __all__ = [
@@ -1132,7 +1169,9 @@ __all__ = [
     "FREQUENCY_METRICS",
     "HAND_FREQUENCY_METRICS",
     "METRIC_LABELS",
+    "REVIEW_FILTER_NAMES",
     "describe_query",
+    "review_selection_notice",
     "dimension_choices",
     "dimension_label",
     "filter_choices",

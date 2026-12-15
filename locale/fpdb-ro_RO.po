@@ -5345,7 +5345,7 @@ msgstr "Această mână nu poate fi trimisă la PreflopAdvisor."
 msgid "Favorite"
 msgstr "Salvează mâna"
 
-#: fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Salvează mâna"
@@ -9665,6 +9665,18 @@ msgid "Facing an all-in"
 msgstr "În fața unui all-in"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limită fixă, no limit și celelalte structuri de pariere."
@@ -9678,6 +9690,18 @@ msgstr "Joc și miză"
 #, fuzzy
 msgid "Game family"
 msgstr "Familie de joc"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has all of these tags"
+msgstr "S-a ajuns la sfirsitul fisierului"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has any of these tags"
+msgstr "S-a ajuns la sfirsitul fisierului"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9813,6 +9837,11 @@ msgstr "Mână făcută"
 #, fuzzy
 msgid "Made hand rank"
 msgstr "Rangul mâinii făcute"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Manual review"
+msgstr "Salvează analiza de mână"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9962,6 +9991,11 @@ msgstr "Restrânge populația la un jucător."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Restrânge la o identitate legată (site, alias)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10312,6 +10346,12 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "În ce cameră de poker s-au jucat mâinile."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

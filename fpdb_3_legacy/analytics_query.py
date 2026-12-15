@@ -327,6 +327,12 @@ FILTERS: Final[dict[str, _Filter]] = {
     # pairs, which is why it needs its own kind rather than the ``set`` shape.
     "identity": _Filter("P.name", ("P", "S"), "identity_set"),
     "hero": _Filter("SI.isHero", ("SI",), "hero"),
+    # -- manual review (#979): the hands the user bookmarked, reviewed or tagged.
+    # Correlated EXISTS on the hand, never a join: a hand with two tags counts once.
+    "favorite": _Filter("H.id", ("H", "G"), "review"),
+    "review_status": _Filter("H.id", ("H", "G"), "review"),
+    "hand_tag_any": _Filter("H.id", ("H", "G"), "review"),
+    "hand_tag_all": _Filter("H.id", ("H", "G"), "review"),
     # -- seat / stack ------------------------------------------------------
     "position": _Filter("A.position", ("A",), "set", _positions),
     "opponent_position": _Filter("SI.facingPosition", ("SI",), "set", _positions),
@@ -645,6 +651,10 @@ def _compile_condition_filter(
         return _stake_fragment(value, placeholder)
     if spec.kind == "label":
         return _label_fragment(column, value, placeholder)
+    if spec.kind == "review":
+        from fpdb_3_legacy.analytics_review_filters import compile_review_filter
+
+        return compile_review_filter(name, value, placeholder)
     raise ValueError(f"Unknown filter kind for {name!r}: {spec.kind!r}")
 
 

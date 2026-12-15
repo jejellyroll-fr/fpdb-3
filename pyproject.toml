@@ -301,6 +301,7 @@ module = [
     "fpdb_3_legacy.analytics_profit",
     "fpdb_3_legacy.analytics_query",
     "fpdb_3_legacy.analytics_rebuild",
+    "fpdb_3_legacy.analytics_review_filters",
     "fpdb_3_legacy.database_aof",
     "fpdb_3_legacy.database_auto_notes",
     "fpdb_3_legacy.database_connection",
