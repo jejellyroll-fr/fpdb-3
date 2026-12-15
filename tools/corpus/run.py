@@ -129,7 +129,7 @@ class Selection:
 
 
 @dataclass
-class Case:
+class Case:  # pylint: disable=too-many-instance-attributes
     """The outcome of one hand (or, when no hand could be told apart, of one file)."""
 
     corpus: str
@@ -169,7 +169,7 @@ class _Scrubber:
     prefixes: list[str] = field(default_factory=list)
 
     def add(self, path: Path) -> None:
-        for form in {str(path), str(path.resolve())}:
+        for form in (str(path), str(path.resolve())):
             self.prefixes.extend((form + "/", form + "\\", form))
         self.prefixes.sort(key=len, reverse=True)
 
@@ -240,12 +240,23 @@ def room_for(name: str, corpus: fetch.Corpus) -> str | None:
 # -- parsing --------------------------------------------------------------------------
 
 
+def _stable_cards(value: Any) -> Any:
+    """Hole cards as plain, ordered JSON data (street -> player -> cards)."""
+    if isinstance(value, dict):
+        return {str(key): _stable_cards(item) for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))}
+    if isinstance(value, (list, tuple, set)):
+        return [_stable_cards(item) for item in value]
+    return value
+
+
 def hand_digest(hand: Any) -> str:
     """A digest of what a hand means, without its id (PHH ids hash the file's location)."""
     from tests.helpers.parser_regression import hand_fingerprint, snapshot_digest  # noqa: PLC0415
 
     fingerprint = hand_fingerprint(hand)
     fingerprint.pop("handid", None)
+    # The shared fingerprint leaves private cards out; a regression that changes them must still move the digest.
+    fingerprint["holecards"] = _stable_cards(getattr(hand, "holecards", None))
     return snapshot_digest([fingerprint])[:16]
 
 

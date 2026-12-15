@@ -271,7 +271,7 @@ class _CrashingStars(PokerStars):
 
     calls = 0
 
-    def processHand(self, handText):
+    def processHand(self, handText):  # pylint: disable=invalid-name
         type(self).calls += 1
         if type(self).calls == 2:
             raise KeyError("street")
@@ -313,3 +313,24 @@ def test_command_line_writes_the_report_and_fails_on_a_changed_hand(tmp_path, ca
     assert "CHANGED fpdb-phh-fixtures:tests/fixtures/phh/badugi.phh#1" in capsys.readouterr().out
     assert runner.main(["--baseline", str(output)]) == 0
     assert runner.main(["--corpus", "no-such-corpus"]) == 2
+
+
+def test_digest_moves_when_hole_cards_change():
+    """The shared fingerprint leaves private cards out; the runner's digest must not."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    def hand(cards):
+        return SimpleNamespace(
+            handid=1,
+            gametype={},
+            players=[],
+            board={},
+            actions={},
+            collectees={},
+            totalpot=0,
+            rake=0,
+            holecards={"PREFLOP": {"alice": [set(), cards]}},
+        )
+
+    assert runner.hand_digest(hand(["Ks", "Kd"])) != runner.hand_digest(hand(["2s", "3d"]))
+    assert runner.hand_digest(hand(["Ks", "Kd"])) == runner.hand_digest(hand(["Ks", "Kd"]))
