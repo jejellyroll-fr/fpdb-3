@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 10:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4330,6 +4330,40 @@ msgid "All matching results ({count})"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Hand review (*.json)"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "The hands could not be exported."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "No hand was exported."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, python-brace-format
 msgid "{action} for {count} hands?"
 msgstr ""
@@ -4440,33 +4474,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
-msgid "%(count)d hands exported to %(path)s."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
 msgid "%d hands could not be described exactly and were left out:"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 msgid "No hands are in view to export."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-msgid "Hand review (*.json)"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
-msgid "The hands could not be saved: %s"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py

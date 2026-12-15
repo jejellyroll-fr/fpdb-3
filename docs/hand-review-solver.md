@@ -1,9 +1,11 @@
 # Sending favorites to a solver review (PreflopAdvisor)
 
 After a session, the selected favorites in the Hand Viewer can be exported with
-**Selected hands (N) → Export the favorites for solver review…**. It reuses the
-existing review document of the Replayer and the batch export (#328, #448): one
-builder, no second solver interface.
+**Selected hands (N) → Export the favorites for solver review…**. It writes the
+same document as the per-hand **Solver review** dialog (#328): the version 1
+preflop review that PreflopAdvisor's "Load a hand review" opens, one entry per
+hand. One builder, no second solver interface. (The whole-hand export of #448 is
+a different format, for postflop study tools, and is not what this menu writes.)
 
 ## What is sent, what is not
 

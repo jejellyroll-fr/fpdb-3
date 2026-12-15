@@ -1,8 +1,9 @@
 """Hand favorites to a PreflopAdvisor review, after the session (#973, #981).
 
 Qt-free glue between the favorites and the solver review that already exists
-(#328, #448): the same document builder and the same file transport, no second
-solver interface. Three rules:
+(#328): the same builder, document and file transport as the per-hand Solver
+review dialog, so the file is the version 1 preflop document PreflopAdvisor's
+"Load a hand review" opens. No second solver interface. Three rules:
 
 * **Explicit.** Only the hand ids the caller names are considered, and of those
   only the ones that are favorites; nothing is added from the view, the page or
@@ -27,7 +28,13 @@ from pathlib import Path
 from typing import Any
 
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
-from fpdb_3_legacy.hand_review_payload import BatchExport, HandReviewError, build_hand_review, export_hands
+from fpdb_3_legacy.hand_review_payload import (
+    HandReview,
+    HandReviewError,
+    JsonFileTransport,
+    build_hand_review,
+    review_document,
+)
 
 NOT_A_FAVORITE = "not_a_favorite"
 NOT_LOADED = "hand_not_loaded"
@@ -69,7 +76,7 @@ def hand_off_favorites(
     *,
     generated_at: str = "",
 ) -> HandoffReport:
-    """Write the review document of the favorites among ``hand_ids``.
+    """Write the PreflopAdvisor review document of the favorites among ``hand_ids``.
 
     ``load_hand`` returns the loaded hand for an id, or None when it is not
     available. Nothing is written when no hand can be described.
@@ -77,7 +84,7 @@ def hand_off_favorites(
     ids = list(dict.fromkeys(int(i) for i in hand_ids))
     report = HandoffReport(requested=len(ids))
     marked = repo.marked_among(ids) if ids else set()
-    sendable: list[tuple[int, Any]] = []
+    reviews: list[HandReview] = []
     for hand_id in ids:
         if hand_id not in marked:
             report.left_out.setdefault(NOT_A_FAVORITE, []).append(hand_id)
@@ -86,14 +93,14 @@ def hand_off_favorites(
         if hand is None:
             report.left_out.setdefault(NOT_LOADED, []).append(hand_id)
             continue
-        problem = review_support(hand)
-        if problem is not None:
-            report.left_out.setdefault(problem.code, []).append(hand_id)
-            continue
-        sendable.append((hand_id, hand))
-    if not sendable:
+        # The builder that checks a hand is the one whose result is written: a hand it
+        # accepts is exported as checked, and one it refuses is reported, never dropped.
+        try:
+            reviews.append(build_hand_review(hand, fpdb_hand_id=hand_id))
+        except HandReviewError as exc:
+            report.left_out.setdefault(exc.code, []).append(hand_id)
+    if not reviews:
         return report
-    export: BatchExport = export_hands([hand for _id, hand in sendable], path, generated_at=generated_at)
-    report.exported = export.exported
-    report.path = export.path
+    report.path = JsonFileTransport(path).send(review_document(reviews, generated_at=generated_at))
+    report.exported = len(reviews)
     return report
