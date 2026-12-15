@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn a coverage.py JSON report into a shields.io endpoint badge.
 
-The CI coverage job runs this on each push to ``development`` and commits the
+The CI coverage-badge job runs this on each push to ``development`` and commits the
 result to the orphan ``badges`` branch, where the README badge reads it through
 ``https://img.shields.io/endpoint?url=<raw coverage.json>``. No coverage service
 or extra secret is involved.
