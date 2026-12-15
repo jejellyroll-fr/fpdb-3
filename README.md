@@ -297,7 +297,7 @@ The available packagers depend on the platform:
 
 ## 🔧 Requirements
 
-- Source installation: Python 3.11+ (3.13 recommended).
+- Source installation: Python 3.11.5+ (3.13 recommended).
 - PyOxidizer binaries: no system Python is required; they embed CPython
   3.11.10, the newest PyOxidizer 0.24 can link (see `pyoxidizer.bzl`).
 - OS: Linux, Windows, macOS
