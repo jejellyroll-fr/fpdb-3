@@ -56,6 +56,8 @@ test = [
     "pytest-cov>=5.0.0",
     # CI bounds each offscreen Qt test with --timeout, so a hang names its test.
     "pytest-timeout>=2.3.1",
+    # CI spreads the no-GUI suite over the runner's cores, one file per worker (#1068).
+    "pytest-xdist>=3.6.0",
     "httpx>=0.28.0",
     "hypothesis>=6.100.0",
     "psycopg[binary]>=3.1.0",
