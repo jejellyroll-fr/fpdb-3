@@ -52,12 +52,14 @@ def _zip_corpus(data: bytes, *, unpacked_size: int = 1024) -> corpus_fetch.Corpu
 def test_manifest_has_unique_versioned_entries_and_separates_kinds():
     entries = _entries()
 
-    assert len(entries) == 2
+    assert len(entries) == 3
     assert entries["phh-dataset-v4"].kind == "normalized"
     assert entries["phh-dataset-v4"].sha256 == "56d87518476d284704b28b169e682938ff116dd3a97f95d3a05f8a66b3fe25dc"
     assert "WSOP" in entries["phh-dataset-v4"].cash_tournament_coverage
     assert entries["fpdb-native-fixtures"].kind == "raw-room-hh"
     assert not entries["fpdb-native-fixtures"].downloadable
+    assert entries["fpdb-phh-fixtures"].kind == "normalized"
+    assert not entries["fpdb-phh-fixtures"].downloadable
 
 
 def test_manifest_rejects_unknown_kinds_and_downloadable_entries_without_checksums():
@@ -68,10 +70,21 @@ def test_manifest_rejects_unknown_kinds_and_downloadable_entries_without_checksu
         corpus_fetch._validate_entry(replace(remote, sha256=""))
 
 
+def test_checked_in_entries_must_point_into_the_repository():
+    local = _entries()["fpdb-phh-fixtures"]
+    with pytest.raises(corpus_fetch.CorpusError, match="repository:<path>"):
+        corpus_fetch._validate_entry(replace(local, source_urls=("https://example.test/hands.zip",)))
+    with pytest.raises(corpus_fetch.CorpusError, match="archive hashes"):
+        corpus_fetch._validate_entry(replace(local, sha256="0" * 64))
+
+
 def test_list_filters_do_not_download_or_require_a_network(tmp_path: Path):
     entries = _entries()
 
-    assert [entry.id for entry in corpus_fetch.list_corpora(entries, tag="normalized")] == ["phh-dataset-v4"]
+    assert [entry.id for entry in corpus_fetch.list_corpora(entries, tag="normalized")] == [
+        "fpdb-phh-fixtures",
+        "phh-dataset-v4",
+    ]
     assert [entry.id for entry in corpus_fetch.list_corpora(entries, site="PokerStars")] == ["fpdb-native-fixtures"]
     assert not list(tmp_path.iterdir())
 

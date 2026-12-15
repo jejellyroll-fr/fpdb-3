@@ -1,0 +1,292 @@
+"""The corpus runner (#384): its report format, determinism, baseline comparison and replay."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.parser_registry import get_parser_class
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from tools.corpus import fetch
+from tools.corpus import run as runner
+
+ROOT = Path(__file__).resolve().parents[1]
+PHH_FIXTURES = ROOT / "tests" / "fixtures" / "phh"
+WALK = "tests/fixtures/hands/pokerstars/holdem/walk.txt"
+CANCELLED = "regression-test-files/cash/Stars/Flop/LO8-6max-USD-0.05-0.10-20090315.Hand-cancelled.txt"
+GOOD_HAND = (PHH_FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def config():
+    with runner.parser_config(ROOT) as parser_config:
+        yield parser_config
+
+
+@pytest.fixture(scope="module")
+def registry():
+    return fetch.load_registry()
+
+
+def _local(registry, corpus_id: str, *sources: str) -> dict[str, fetch.Corpus]:
+    """The registry with one checked-in entry pointed at other repository paths."""
+    entries = dict(registry)
+    entries[corpus_id] = replace(entries[corpus_id], source_urls=tuple(f"repository:{path}" for path in sources))
+    return entries
+
+
+def _case(report: dict, case_id: str) -> dict:
+    (record,) = [record for record in report["cases"] if record["case"] == case_id]
+    return record
+
+
+def _phhs(*hands: str) -> str:
+    return "".join(f"[{number}]\n{hand}\n" for number, hand in enumerate(hands, start=1))
+
+
+# -- selections and report format -----------------------------------------------------
+
+
+def test_selection_names_a_corpus_a_path_and_a_hand():
+    selection = runner.Selection.parse("fpdb-native-fixtures:regression-test-files/cash/Stars/a b.txt#12")
+
+    assert selection == runner.Selection("fpdb-native-fixtures", "regression-test-files/cash/Stars/a b.txt", 12)
+    assert str(selection) == "fpdb-native-fixtures:regression-test-files/cash/Stars/a b.txt#12"
+    assert str(runner.Selection.parse("fpdb-phh-fixtures")) == "fpdb-phh-fixtures"
+
+
+@pytest.mark.parametrize("text", ["Upper", "corpus#3", "corpus:a/../b", "corpus:a//b", "corpus:x.txt#0", ""])
+def test_selection_refuses_what_it_cannot_replay(text):
+    with pytest.raises(fetch.CorpusError):
+        runner.Selection.parse(text)
+
+
+def test_report_sorts_cases_by_file_then_hand_number_and_reads_back(registry):
+    cases = [
+        runner.Case("fpdb-phh-fixtures", "b.phhs", 10, runner.READ, digest="d10"),
+        runner.Case("fpdb-phh-fixtures", "b.phhs", 2, runner.REJECTED, "malformed", "not valid TOML"),
+        runner.Case("fpdb-phh-fixtures", "a.phh", 1, runner.SKIPPED, "unsupported", "variant 'X'"),
+    ]
+    report = runner.build_report(
+        [runner.Selection("fpdb-phh-fixtures")], None, {"fpdb-phh-fixtures": registry["fpdb-phh-fixtures"]}, cases
+    )
+    text = runner.dumps(report)
+
+    assert [record["case"] for record in report["cases"]] == [
+        "fpdb-phh-fixtures:a.phh#1",
+        "fpdb-phh-fixtures:b.phhs#2",
+        "fpdb-phh-fixtures:b.phhs#10",
+    ]
+    assert report["totals"] == {"files": 2, "cases": 3, "read": 1, "skipped": 1, "rejected": 1}
+    assert report["categories"] == {"rejected/malformed": 1, "skipped/unsupported": 1}
+    assert json.loads(text) == report
+    assert runner.dumps(json.loads(text)) == text
+    assert text.count("\n") == len(report) + 3 + len(cases)  # one line per header key and per case
+
+
+def test_reasons_lose_machine_specific_text(tmp_path):
+    scrub = runner._Scrubber()
+    scrub.add(tmp_path)
+
+    reason = scrub(f"cannot read {tmp_path}/hands/a.txt:\n  <Hand object at 0x10ef3a2b0>")
+
+    assert reason == "cannot read hands/a.txt: <Hand object at 0x?>"
+    assert len(scrub("x" * 1000)) == runner.MAX_REASON
+
+
+def test_every_room_directory_names_a_converter():
+    for room in set(runner.ROOM_DIRECTORIES.values()):
+        assert get_parser_class(room)
+
+
+def test_room_comes_from_the_corpus_site_or_the_first_room_directory(registry):
+    native = registry["fpdb-native-fixtures"]
+
+    assert runner.room_for("regression-test-files/cash/Stars/Flop/a.txt", native) == "PokerStars"
+    assert runner.room_for("tests/fixtures/hands/kingclub/a.txt", native) == "KingsClub"
+    assert runner.room_for("regression-test-files/cash/TheBigGame/a.txt", native) is None
+    assert runner.room_for("anything/a.txt", replace(native, site="PokerStars")) == "PokerStars"
+
+
+# -- baseline comparison --------------------------------------------------------------
+
+
+def _record(case: str, status: str = runner.READ, **fields) -> dict:
+    return {
+        "case": case,
+        "status": status,
+        "category": "",
+        "reason": "",
+        "hand": "1",
+        "parser": "P",
+        "digest": "d",
+    } | fields
+
+
+def test_comparison_tells_regressions_from_changes_and_improvements():
+    baseline = {
+        "cases": [
+            _record("c:f#1"),
+            _record("c:f#2"),
+            _record("c:f#3", runner.REJECTED, category="partial"),
+            _record("c:f#4"),
+            _record("c:f#5"),
+            _record("c:f#6", reason="old wording"),
+        ]
+    }
+    current = {
+        "cases": [
+            _record("c:f#1"),
+            _record("c:f#2", runner.REJECTED, category="crash", reason="KeyError: 'x'"),
+            _record("c:f#3"),
+            _record("c:f#4", digest="other"),
+            _record("c:f#6", reason="new wording"),
+            _record("c:f#7"),
+        ]
+    }
+
+    comparison = runner.compare(baseline, current)
+
+    assert comparison.regressions == ["c:f#2: read -> rejected/crash (KeyError: 'x')", "c:f#5: read -> absent"]
+    assert comparison.changes == ["c:f#4: read -> read: digest differ"]
+    assert comparison.improvements == ["c:f#3: rejected/partial -> read"]
+    assert comparison.new == ["c:f#7: absent -> read"]
+    assert comparison.failed
+    assert not runner.compare(baseline, baseline).failed
+
+
+# -- end to end, on fixtures the repository already has --------------------------------
+
+
+def test_native_and_phh_fixtures_run_to_the_same_bytes_twice(config):
+    selections = [
+        runner.Selection("fpdb-native-fixtures", WALK),
+        runner.Selection("fpdb-native-fixtures", CANCELLED),
+        runner.Selection("fpdb-phh-fixtures"),
+    ]
+
+    first = runner.run(selections, config=config)
+    second = runner.run(list(reversed(selections)), config=config)
+
+    assert runner.dumps(first) == runner.dumps(second)
+    walk = _case(first, f"fpdb-native-fixtures:{WALK}#1")
+    assert walk["status"] == runner.READ
+    assert walk["parser"] == "PokerStars"
+    assert walk["hand"].isdigit()
+    assert len(walk["digest"]) == 16
+    cancelled = [record for record in first["cases"] if CANCELLED in record["case"]]
+    assert [(record["status"], record["category"]) for record in cancelled] == [(runner.REJECTED, "partial")]
+    phh = [record for record in first["cases"] if record["case"].startswith("fpdb-phh-fixtures:")]
+    assert len(phh) == len(list(PHH_FIXTURES.glob("*.phh")))
+    assert {record["status"] for record in phh} == {runner.READ}
+    assert all(record["case"].startswith("fpdb-phh-fixtures:tests/fixtures/phh/") for record in phh)
+    assert str(ROOT) not in runner.dumps(first)
+
+
+def test_report_does_not_depend_on_where_the_corpus_lies(tmp_path, registry, config):
+    reports = []
+    for checkout in ("one", "elsewhere/two"):
+        repository = tmp_path / checkout
+        shutil.copytree(PHH_FIXTURES, repository / "phh")
+        (repository / "phh" / "broken.phhs").write_text(_phhs(GOOD_HAND, "variant = [", 'variant = "OFC"'))
+        (repository / "hands" / "pokerstars").mkdir(parents=True)
+        shutil.copy(ROOT / WALK, repository / "hands" / "pokerstars" / "walk.txt")
+        entries = _local(_local(registry, "fpdb-phh-fixtures", "phh"), "fpdb-native-fixtures", "hands")
+        selections = [runner.Selection("fpdb-phh-fixtures"), runner.Selection("fpdb-native-fixtures")]
+        reports.append(runner.dumps(runner.run(selections, registry=entries, repository=repository, config=config)))
+
+    assert reports[0] == reports[1]
+    assert str(tmp_path) not in reports[0]
+
+
+def test_bad_hands_are_classified_and_a_baseline_catches_the_regression(tmp_path, registry):
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    hands = tmp_path / "phh" / "session.phhs"
+    hands.parent.mkdir()
+    hands.write_text(_phhs(GOOD_HAND, GOOD_HAND.replace("Bob", "Carl"), 'variant = "OFC"'), encoding="utf-8")
+    selection = [runner.Selection("fpdb-phh-fixtures")]
+    baseline = runner.run(selection, registry=entries, repository=tmp_path)
+
+    hands.write_text(_phhs(GOOD_HAND, "variant = [", 'variant = "OFC"'), encoding="utf-8")
+    current = runner.run(selection, registry=entries, repository=tmp_path)
+
+    statuses = [(record["case"], record["status"], record["category"]) for record in current["cases"]]
+    assert statuses == [
+        ("fpdb-phh-fixtures:phh/session.phhs#1", runner.READ, ""),
+        ("fpdb-phh-fixtures:phh/session.phhs#2", runner.REJECTED, "malformed"),
+        ("fpdb-phh-fixtures:phh/session.phhs#3", runner.SKIPPED, "unsupported"),
+    ]
+    comparison = runner.compare(baseline, current)
+    assert [line.split(":")[1] for line in comparison.regressions] == ["phh/session.phhs#2"]
+    assert comparison.failed
+
+
+def test_a_case_id_replays_exactly_that_case(tmp_path, registry):
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    (tmp_path / "phh").mkdir()
+    (tmp_path / "phh" / "session.phhs").write_text(_phhs(GOOD_HAND, "variant = [", GOOD_HAND), encoding="utf-8")
+    full = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path)
+    (rejected,) = [record for record in full["cases"] if record["status"] == runner.REJECTED]
+
+    replayed = runner.run([runner.Selection.parse(rejected["case"])], registry=entries, repository=tmp_path)
+
+    assert replayed["cases"] == [rejected]
+    assert runner.replay_command(rejected["case"]) == (
+        "python -m tools.corpus.run --corpus 'fpdb-phh-fixtures:phh/session.phhs#2'"
+    )
+    with pytest.raises(fetch.CorpusError, match="no hand 9"):
+        runner.run(
+            [runner.Selection.parse("fpdb-phh-fixtures:phh/session.phhs#9")], registry=entries, repository=tmp_path
+        )
+    with pytest.raises(fetch.CorpusError, match="selects no phh file"):
+        runner.run([runner.Selection.parse("fpdb-phh-fixtures:phh/missing.phh")], registry=entries, repository=tmp_path)
+
+
+class _CrashingStars(PokerStars):
+    """A converter with a bug that only shows on the second hand of a file."""
+
+    calls = 0
+
+    def processHand(self, handText):
+        type(self).calls += 1
+        if type(self).calls == 2:
+            raise KeyError("street")
+        return super().processHand(handText)
+
+
+def test_an_unexpected_exception_is_a_crash_not_a_bad_hand(tmp_path, registry, config, monkeypatch):
+    two_hands = (ROOT / WALK).read_text(encoding="utf-8").strip()
+    (tmp_path / "hands" / "pokerstars").mkdir(parents=True)
+    (tmp_path / "hands" / "pokerstars" / "two.txt").write_text(f"{two_hands}\n\n\n\n{two_hands}\n\n\n\n{two_hands}\n")
+    monkeypatch.setattr("fpdb_3_legacy.parser_registry.get_parser_class", lambda room: _CrashingStars)
+    entries = _local(registry, "fpdb-native-fixtures", "hands")
+
+    report = runner.run(
+        [runner.Selection("fpdb-native-fixtures")], registry=entries, repository=tmp_path, config=config
+    )
+
+    assert [(record["case"], record["status"], record["category"], record["reason"]) for record in report["cases"]] == [
+        ("fpdb-native-fixtures:hands/pokerstars/two.txt#1", runner.READ, "", ""),
+        ("fpdb-native-fixtures:hands/pokerstars/two.txt#2", runner.REJECTED, "crash", "'street'"),
+    ]
+
+
+def test_command_line_writes_the_report_and_fails_on_a_changed_hand(tmp_path, capsys):
+    output = tmp_path / "report.json"
+
+    assert runner.main(["--corpus", "fpdb-phh-fixtures", "--output", str(output)]) == 0
+    assert "15 cases: 15 read, 0 skipped, 0 rejected" in capsys.readouterr().out
+
+    baseline = json.loads(output.read_text(encoding="utf-8"))
+    baseline["cases"][0]["digest"] = "0" * 16
+    stale = tmp_path / "baseline.json"
+    stale.write_text(runner.dumps(baseline), encoding="utf-8")
+
+    assert runner.main(["--baseline", str(stale)]) == 1
+    assert "CHANGED fpdb-phh-fixtures:tests/fixtures/phh/badugi.phh#1" in capsys.readouterr().out
+    assert runner.main(["--baseline", str(output)]) == 0
+    assert runner.main(["--corpus", "no-such-corpus"]) == 2
