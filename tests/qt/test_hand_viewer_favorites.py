@@ -437,9 +437,7 @@ def test_a_favorite_set_from_the_replayer_updates_the_viewer(viewer) -> None:
     assert _flags(viewer) == ["AI SD", "AI SD"]
 
 
-def test_removing_an_annotated_favorite_names_what_it_deletes_and_keeps_it_on_no(
-    viewer, monkeypatch, database
-) -> None:
+def test_removing_an_annotated_favorite_names_what_it_deletes_and_keeps_it_on_no(viewer, monkeypatch) -> None:
     from PySide6.QtWidgets import QMessageBox
 
     first, second = viewer.hand_ids

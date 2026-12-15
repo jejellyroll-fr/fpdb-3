@@ -34,8 +34,16 @@ def service(db: Database) -> HandReviewService:
 
 
 def _count(db: Database, table: str) -> int:
+    """Row count of one of the tables this file reads; the statements are the only SQL."""
+    statements = {
+        "Hands": "SELECT COUNT(*) FROM Hands",
+        "HandsPlayers": "SELECT COUNT(*) FROM HandsPlayers",
+        "HandsActions": "SELECT COUNT(*) FROM HandsActions",
+        "HandBookmarks": "SELECT COUNT(*) FROM HandBookmarks",
+        "HandBookmarkTags": "SELECT COUNT(*) FROM HandBookmarkTags",
+    }
     cursor = db.get_cursor()
-    cursor.execute(f"SELECT COUNT(*) FROM {table}")  # noqa: S608 - a fixed table name from the test
+    cursor.execute(statements[table])
     return int(cursor.fetchone()[0])
 
 
@@ -51,7 +59,7 @@ def test_a_bare_favorite_is_removed_without_a_question(service: HandReviewServic
 
     assert removal is not None and removal.site_hand_no
     assert not removal.destructive, "nothing is lost, so no confirmation is needed"
-    assert removal.reasons == ()
+    assert not removal.reasons
 
 
 def test_every_annotation_that_would_go_is_named(service: HandReviewService, db: Database) -> None:
@@ -90,7 +98,7 @@ def test_the_draft_is_reported_last(service: HandReviewService, db: Database) ->
 
 
 def test_removal_reasons_of_no_bookmark_is_empty() -> None:
-    assert removal_reasons(None) == ()
+    assert not removal_reasons(None)
 
 
 def test_removing_deletes_the_annotation_rows_and_nothing_else(service: HandReviewService, db: Database) -> None:
