@@ -180,11 +180,11 @@ def _build(name: str, qtbot, legacy_config, fresh_db):
     _forget_the_sidebar_layout(legacy_config)
     page, results, layout, follows = CASES[name](qtbot, legacy_config, fresh_db)
     _show(qtbot, page, SIZE)  # visible before the chips land, as a first load leaves it
-    bar = page.active_filters
-    bar.set_chips(CHIPS)
+    chips_bar = page.active_filters
+    chips_bar.set_chips(CHIPS)
     _show(qtbot, page, SIZE)
     assert results is not None, "the report built no results widget, so there is nothing to measure"
-    return page, bar, results, layout, follows
+    return page, chips_bar, results, layout, follows
 
 
 @pytest.fixture(params=sorted(CASES), ids=sorted(CASES))
@@ -201,21 +201,21 @@ def whole_column_report(request, qtbot, legacy_config, fresh_db):
 
 def test_the_bar_keeps_its_content_height_when_the_window_grows(report, qtbot) -> None:
     """A taller window is not a taller bar: the bar never asks for the spare room."""
-    page, bar, _results, _layout, _follows = report
-    before = bar.height()
+    page, chips_bar, _results, _layout, _follows = report
+    before = chips_bar.height()
     _show(qtbot, page, GROWN)
-    assert bar.height() == before, "the applied-filter bar grew with the window instead of the results"
-    assert before == bar.heightForWidth(bar.width()), "the bar does not even get the height its chips need"
+    assert chips_bar.height() == before, "the applied-filter bar grew with the window instead of the results"
+    assert before == chips_bar.heightForWidth(chips_bar.width()), "the bar does not even get the height its chips need"
 
 
 def test_the_first_result_follows_the_last_chip_row_and_takes_the_growth(report, qtbot) -> None:
     """The results start one layout spacing below the bar and grow when the window does."""
-    page, bar, results, layout, follows = report
+    page, chips_bar, results, layout, follows = report
     if follows:
-        bar_top = _top_left(bar, page).y()
+        bar_top = _top_left(chips_bar, page).y()
         result_top = _top_left(results, page).y()
-        assert result_top == bar_top + bar.height() + layout.spacing(), (
-            f"the results start {result_top - (bar_top + bar.height())}px below the bar, "
+        assert result_top == bar_top + chips_bar.height() + layout.spacing(), (
+            f"the results start {result_top - (bar_top + chips_bar.height())}px below the bar, "
             f"not the {layout.spacing()}px the layout documents"
         )
     before = results.height()
@@ -225,7 +225,7 @@ def test_the_first_result_follows_the_last_chip_row_and_takes_the_growth(report,
 
 def test_the_results_take_every_pixel_the_window_gains(whole_column_report, qtbot) -> None:
     """In a report whose results are the whole right-hand side, nothing else may absorb the growth."""
-    page, _bar, results, _layout, _follows = whole_column_report
+    page, _chips_bar, results, _layout, _follows = whole_column_report
     before = results.height()
     _show(qtbot, page, GROWN)
     assert results.height() - before == GROWN[1] - SIZE[1]
@@ -241,12 +241,12 @@ def test_the_tournament_placeholder_keeps_the_way_back_to_the_filters(qtbot, leg
     _loaded_filters(page.filters)
     _show(qtbot, page, SIZE)
     assert page._pages.currentIndex() == 0, "this report did not start on its placeholder page"
-    bar = page.active_filters
-    bar.set_chips(CHIPS)
-    bar.set_sidebar_collapsed(True)
+    chips_bar = page.active_filters
+    chips_bar.set_chips(CHIPS)
+    chips_bar.set_sidebar_collapsed(True)
     _show(qtbot, page, SIZE)
-    toggle = bar.findChild(QWidget, "filterSidebarToggle")
+    toggle = chips_bar.findChild(QWidget, "filterSidebarToggle")
     assert toggle is not None, "the bar offers no way back to the filters"
     assert toggle.text() == "Show filters" and toggle.isVisible(), "the way back is hidden on the empty report"
-    assert bar.isVisible()
-    assert bar.height() == bar.heightForWidth(bar.width()), "the empty report still gives the bar its spare height"
+    assert chips_bar.isVisible()
+    assert chips_bar.height() == chips_bar.heightForWidth(chips_bar.width()), "the empty report still gives the bar its spare height"
