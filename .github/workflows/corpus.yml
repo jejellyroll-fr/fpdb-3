@@ -1,0 +1,55 @@
+name: Corpus regression
+
+# The hand-history corpus runner (#384), started by hand only: it is kept out of
+# the pull-request CI, whose run time is budgeted (#1068). It reruns the
+# selection a stored baseline records, fails on any regression against it, and
+# keeps the fresh report as an artifact to refresh the baseline from.
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: "Stored report to compare with"
+        default: tools/corpus/baselines/tiny.json
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Keep in sync with ci.yml and [tool.uv] required-version in pyproject.toml.
+  UV_VERSION: "0.12.7"
+  UV_CONSTRAINT: .github/ci-constraints.txt
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39  # v3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install system dependencies
+        run: |
+          # The converters import QtGui: the same libraries ci.yml installs.
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+      - name: Install dependencies
+        run: |
+          uv pip install --system -e ".[test]"
+      - name: Run the corpus against its baseline
+        env:
+          QT_QPA_PLATFORM: offscreen
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          python -m tools.corpus.run --baseline "$BASELINE" --output corpus-report/report.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-report
+          path: corpus-report/
+          if-no-files-found: ignore

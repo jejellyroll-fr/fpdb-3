@@ -33,6 +33,7 @@ LARGE_CORPUS_BYTES = 50 * 1024**2
 DATA_SUFFIXES = frozenset({".phh", ".phhs", ".txt", ".log", ".json", ".jsonl", ".csv", ".md"})
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 CORPUS_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+REPOSITORY_PREFIX = "repository:"
 
 
 class CorpusError(ValueError):
@@ -142,8 +143,8 @@ def _validate_entry(entry: Corpus) -> None:
 
 
 def _validate_local_entry(entry: Corpus) -> None:
-    if entry.kind != "raw-room-hh":
-        raise CorpusError(f"{entry.id}: only checked-in raw-room references may use archive_format = 'none'")
+    if not entry.source_urls or not all(url.startswith(REPOSITORY_PREFIX) for url in entry.source_urls):
+        raise CorpusError(f"{entry.id}: checked-in entries must name repository:<path> sources")
     if entry.sha256 or entry.compressed_size or entry.unpacked_size:
         raise CorpusError(f"{entry.id}: local entries do not have archive hashes or archive sizes")
 
