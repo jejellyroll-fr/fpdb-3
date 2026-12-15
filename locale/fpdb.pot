@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:06+0100\n"
+"POT-Creation-Date: 2026-12-15 23:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1924,6 +1924,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "The change to this hand could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -4417,6 +4422,36 @@ msgid "The change was not saved."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the private note of this hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "the {count} tag(s) linked to this hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the reviewed status of this hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the note and status you typed and have not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "Removing {hand} from your favorites also deletes:"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "Remove favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Tags of this hand"
 msgstr ""
 
@@ -4582,14 +4617,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The review data could not be read."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Remove favorite"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Removing this favorite also deletes its note and tag links. Continue?"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py

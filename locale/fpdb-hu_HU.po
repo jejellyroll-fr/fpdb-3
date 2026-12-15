@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:06+0100\n"
+"POT-Creation-Date: 2026-12-15 23:23+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -2205,6 +2205,11 @@ msgstr ""
 "A szűrők által igényelt elemzési adatok állapotát nem sikerült ellenőrizni. "
 "Nem történt lekérdezés; ellenőrizze az adatbázist, és építse újra az "
 "elemzési adatokat, mielőtt újrapróbálja."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -5226,6 +5231,16 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
+msgid "Remove favorite"
+msgstr "Szűrő eltávolítása"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "Removing {hand} from your favorites also deletes:"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
 msgid "Rename tag"
 msgstr "Szabály neve"
 
@@ -5249,6 +5264,29 @@ msgid "The change was not saved."
 msgstr ""
 "A csomag állapota nem változott:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the note and status you typed and have not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the private note of this hand"
+msgstr "Játékosok a leosztásban"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the reviewed status of this hand"
+msgstr "A leosztáshoz illő panelek megjelenítése"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "the {count} tag(s) linked to this hand"
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -5371,15 +5409,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "Játékosok a leosztásban"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Remove favorite"
-msgstr "Szűrő eltávolítása"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Removing this favorite also deletes its note and tag links. Continue?"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy

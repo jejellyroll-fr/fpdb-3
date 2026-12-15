@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:06+0100\n"
+"POT-Creation-Date: 2026-12-15 23:23+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -2234,6 +2234,11 @@ msgstr ""
 "Não foi possível verificar o estado dos dados de análise necessários para "
 "estes filtros. Nenhum resultado foi consultado; verifique o banco de dados e "
 "reconstrua os dados de análise antes de tentar novamente."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -5249,6 +5254,16 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
+msgid "Remove favorite"
+msgstr "Remover este filtro"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "Removing {hand} from your favorites also deletes:"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
 msgid "Rename tag"
 msgstr "Nome de Usuário"
 
@@ -5272,6 +5287,29 @@ msgid "The change was not saved."
 msgstr ""
 "O estado do pacote não foi alterado:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the note and status you typed and have not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the private note of this hand"
+msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the reviewed status of this hand"
+msgstr "Mostrar os painéis adequados à mão"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "the {count} tag(s) linked to this hand"
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -5392,15 +5430,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "Nome de Usuário"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Remove favorite"
-msgstr "Remover este filtro"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Removing this favorite also deletes its note and tag links. Continue?"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy

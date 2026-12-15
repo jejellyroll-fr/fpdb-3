@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:06+0100\n"
+"POT-Creation-Date: 2026-12-15 23:23+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -2237,6 +2237,11 @@ msgid ""
 msgstr ""
 "无法检查这些筛选所需分析数据的状态。查询未执行；请检查数据库并重建分析数据后"
 "再试。"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -5224,6 +5229,16 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
+msgid "Remove favorite"
+msgstr "删除此筛选"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "Removing {hand} from your favorites also deletes:"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
 msgid "Rename tag"
 msgstr "文件名：%s"
 
@@ -5247,6 +5262,29 @@ msgid "The change was not saved."
 msgstr ""
 "统计包状态未更改:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the note and status you typed and have not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the private note of this hand"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the reviewed status of this hand"
+msgstr "显示适合该手牌的面板"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "the {count} tag(s) linked to this hand"
+msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -5367,15 +5405,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Remove favorite"
-msgstr "删除此筛选"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Removing this favorite also deletes its note and tag links. Continue?"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
