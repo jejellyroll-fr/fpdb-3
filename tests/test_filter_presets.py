@@ -9,11 +9,13 @@ import pytest
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
 from fpdb_3_legacy.filter_presets import (
     SCHEMA_VERSION,
+    PresetEdit,
     PresetError,
     PresetRepository,
     applicable,
     decode_state,
     encode_state,
+    merge_criteria,
 )
 
 STATE = FilterState.of(
@@ -117,7 +119,9 @@ def test_rename_duplicate_update_delete(repo) -> None:
     assert copy.name == "A2 (copy)" and copy.id != a.id and copy.criteria == a.criteria
     assert repo.duplicate(a.id).name == "A2 (copy 2)"
     updated = repo.update(b.id, FilterState.of({"currencies": Selection.none()}))
-    assert updated.criteria == {"currencies": {"mode": "none", "values": []}}
+    assert updated.criteria["currencies"] == {"mode": "none", "values": []}
+    # Everything the editing report did not mention is still there (#1085).
+    assert updated.criteria["seats"] == {"low": 2, "high": 6}
     repo.delete(b.id)
     assert repo.get(b.id) is None
     with pytest.raises(PresetError, match="no longer exists"):
@@ -169,3 +173,160 @@ def test_a_criterion_that_is_not_an_object_is_reported_not_raised(bad) -> None:
     decoded, problems = decode_state({"seats": bad, "games": bad, "period": bad, "stakes": {"mode": "all"}})
     assert sorted(problem.split(":")[0] for problem in problems) == ["games", "period", "seats"]
     assert decoded.get("stakes") == Selection.all()
+
+
+# Writing a preset from another report (#1085). The graph viewer has no seats
+# control, so a definition written from there used to lose everything that
+# screen could not show.
+
+
+def test_an_update_keeps_the_criteria_its_report_does_not_show(repo) -> None:
+    preset = repo.save("Grind", Scope.CASH, STATE)
+    edit = PresetEdit(FilterState.of({"games": Selection.subset(["holdem"])}), {"games": ("holdem", "omahahi")})
+
+    updated = repo.update(preset.id, edit)
+
+    assert updated.criteria["games"] == {"mode": "subset", "values": ["holdem"]}
+    assert updated.criteria["seats"] == {"low": 2, "high": 6}
+    assert updated.criteria["currencies"] == {"mode": "subset", "values": ["EUR"]}
+
+
+def test_an_update_writes_every_criterion_its_report_shows(repo) -> None:
+    preset = repo.save("Grind", Scope.CASH, STATE)
+    edit = PresetEdit(
+        FilterState.of({"seats": RangeValue(2, 2), "period": PeriodValue("custom", "2024-01-01", "2024-01-31")})
+    )
+
+    updated = repo.update(preset.id, edit)
+
+    assert updated.criteria["seats"] == {"low": 2, "high": 2}
+    assert updated.criteria["period"] == {"preset": "custom", "start": "2024-01-01", "end": "2024-01-31"}
+
+
+@pytest.mark.parametrize("selection", [Selection.all(), Selection.none()], ids=["all", "none"])
+def test_a_criterion_cleared_or_widened_on_screen_is_written_as_it_is(repo, selection) -> None:
+    """An intentional All or None comes from a control this screen shows, so it is an edit."""
+    preset = repo.save("Grind", Scope.CASH, STATE)
+    edit = PresetEdit(FilterState.of({"games": selection}), {"games": ("holdem", "omahahi")})
+
+    updated = repo.update(preset.id, edit)
+
+    assert updated.criteria["games"] == {"mode": selection.mode.value, "values": []}
+
+
+def test_a_saved_value_this_report_does_not_offer_stays_selected(repo) -> None:
+    """A stake from another database is not on screen, so the user cannot have unchecked it."""
+    preset = repo.save("Grind", Scope.CASH, FilterState.of({"stakes": Selection.subset(["2nl", "5pl"])}))
+    edit = PresetEdit(FilterState.of({"stakes": Selection.subset(["2nl"])}), {"stakes": ("2nl", "10pl")})
+
+    updated = repo.update(preset.id, edit)
+
+    assert updated.criteria["stakes"] == {"mode": "subset", "values": ["2nl", "5pl"]}
+
+
+def test_an_update_keeps_a_criterion_it_cannot_read() -> None:
+    raw = {"gadget": {"mode": "subset", "values": ["x"]}, "seats": {"low": 6, "high": 2}}
+    document = {
+        "version": SCHEMA_VERSION,
+        "presets": [{"id": "abc", "name": "Grind", "scope": "cash", "criteria": raw}],
+    }
+    store = Store(json.dumps(document))
+    repository = PresetRepository(store.read, store.write)
+
+    repository.update("abc", PresetEdit(FilterState.of({"period": PeriodValue("last7")})))
+
+    item = json.loads(store.raw)["presets"][0]
+    assert item["criteria"] == {**raw, "period": {"preset": "last7", "start": None, "end": None}}
+
+
+def test_an_update_keeps_the_id_scope_database_and_version_of_the_document() -> None:
+    narrow = {"seats": {"low": 2, "high": 6}}
+    document = {
+        "version": SCHEMA_VERSION,
+        "presets": [{"id": "abc", "name": "Grind", "scope": "tournament", "database": None, "criteria": narrow}],
+    }
+    store = Store(json.dumps(document))
+    repository = PresetRepository(store.read, store.write, database="main")
+
+    repository.update("abc", PresetEdit(FilterState.of({"period": PeriodValue("last7")})))
+
+    written = json.loads(store.raw)
+    assert written["version"] == SCHEMA_VERSION
+    assert written["presets"][0] | {"criteria": None} == {
+        "id": "abc",
+        "name": "Grind",
+        "scope": "tournament",
+        "database": None,
+        "criteria": None,
+    }
+
+
+def test_a_save_as_over_the_same_name_merges_into_the_preset_it_replaces(repo) -> None:
+    first = repo.save("Grind", Scope.CASH, STATE)
+    edit = PresetEdit(FilterState.of({"currencies": Selection.subset(["USD"])}))
+
+    again = repo.save("grind", Scope.CASH, edit, overwrite=True)
+
+    assert again.id == first.id and again.name == "grind"
+    assert again.criteria["currencies"] == {"mode": "subset", "values": ["USD"]}
+    assert again.criteria["seats"] == {"low": 2, "high": 6}
+
+
+def test_a_save_that_is_refused_writes_nothing(repo) -> None:
+    repo.save("Grind", Scope.CASH, STATE)
+    before = repo.store.raw
+    writes = repo.store.writes
+
+    with pytest.raises(PresetError, match="already exists"):
+        repo.save("grind", Scope.CASH, FilterState())
+    with pytest.raises(PresetError, match="needs a name"):
+        repo.save("   ", Scope.CASH, STATE)
+
+    assert repo.store.raw == before and repo.store.writes == writes
+
+
+def test_a_write_that_fails_is_reported_and_leaves_the_document_alone() -> None:
+    class ReadOnly(Store):
+        def write(self, value: str | None) -> None:
+            raise OSError("read-only settings file")
+
+    raw = json.dumps(
+        {"version": SCHEMA_VERSION, "presets": [{"id": "abc", "name": "Grind", "scope": "cash", "criteria": {}}]}
+    )
+    store = ReadOnly(raw)
+    repository = PresetRepository(store.read, store.write)
+
+    with pytest.raises(PresetError, match="could not be saved"):
+        repository.update("abc", PresetEdit(FilterState.of({"period": PeriodValue("last7")})))
+
+    assert store.raw == raw
+
+
+def test_a_round_trip_between_two_reports_keeps_each_report_s_edits(repo) -> None:
+    """Saved in Ring Player Stats, edited in the graph viewer, read back here (#1085)."""
+    options = {"games": ("holdem", "omahahi", "razz")}
+    source = repo.save("Grind", Scope.CASH, PresetEdit(FilterState.of({"seats": RangeValue(2, 6)}), options))
+    graph = PresetEdit(FilterState.of({"games": Selection.subset(["holdem"])}), options)
+
+    saved = repo.update(source.id, graph)
+
+    state, problems = decode_state(saved.criteria)
+    assert not problems
+    assert state.get("seats") == RangeValue(2, 6)
+    assert state.get("games") == Selection.subset(["holdem"])
+
+
+def test_a_relative_period_stays_relative_after_an_update_from_another_report(repo) -> None:
+    preset = repo.save("Grind", Scope.CASH, STATE)
+
+    updated = repo.update(preset.id, PresetEdit(FilterState.of({"seats": RangeValue(2, 2)})))
+
+    assert updated.criteria["period"] == {"preset": "last7", "start": None, "end": None}
+
+
+def test_merging_an_edit_only_touches_the_criteria_it_names() -> None:
+    saved = {"seats": {"low": 2, "high": 6}, "games": {"mode": "all", "values": []}}
+
+    merged = merge_criteria(saved, FilterState.of({"games": Selection.none()}))
+
+    assert merged == {"seats": {"low": 2, "high": 6}, "games": {"mode": "none", "values": []}}
