@@ -60,6 +60,7 @@ from .hand_state import (
     UnknownHoleCards,
     _evaluator,
     _hand_label,
+    nut_flush_card,
     street_of,
 )
 
@@ -262,19 +263,6 @@ def _backdoor_straight(hole_ranks: Sequence[int], board_ranks: Sequence[int]) ->
 # --------------------------------------------------------------------------- #
 # Draws.
 # --------------------------------------------------------------------------- #
-
-
-_RANK_LETTERS: Final = "23456789TJQKA"
-
-
-def nut_flush_card(suit: str, board: Sequence[str]) -> str:
-    """The highest card of a suit that is not on the board: the nut flush's card.
-
-    The ace, unless the ace is on the board -- then the king, and so on. This is
-    ``pe_hand_features.h``'s ``nut_flush_card``, not Hold'em's ace-only rule.
-    """
-    on_board = set(board)
-    return next(f"{letter}{suit}" for letter in reversed(_RANK_LETTERS) if f"{letter}{suit}" not in on_board)
 
 
 def _flush_draw_suits(hole: Sequence[str], board: Sequence[str]) -> list[str]:
