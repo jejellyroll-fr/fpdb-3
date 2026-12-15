@@ -107,17 +107,28 @@ need the HUD.
 
 ## 5. Back up, lose the database, restore
 
-1. **Database > Back Up Database Now**, then close fpdb.
-2. Run steps 3 to 6 of [sqlite-windows-validation.md](sqlite-windows-validation.md)
-   with the same `$data` and `$db`: damage the database, check that imports
-   stop, restore the backup you just made, check that imports resume. Set
-   `$backup` as that page shows.
-3. Start `.\fpdb.exe --data-dir $data` and repeat the checks of step 4.
+This step borrows commands from
+[sqlite-windows-validation.md](sqlite-windows-validation.md): define its
+`Test-Db` function first (top of that page), with the same `$data` and `$db`.
+
+1. **Database > Back Up Database Now**.
+2. In the Hand Viewer, add one more hand to the favorites and note its number
+   **K**. It is newer than the backup.
+3. Close fpdb and the HUD, then set `$backup` as step 2 of that page shows.
+4. Prepare `B.txt`: a hand-history file of the same room whose hands are not
+   imported yet (a later session), in a folder of its own.
+5. Damage the database with step 3 of that page. `Test-Db` must return **2**.
+6. Start `.\fpdb.exe --data-dir $data` and import `B.txt`: the import stops
+   with the checks of step 4.1 of that page. Close fpdb.
+7. Restore the backup with step 5 of that page: exit code **0**.
+8. Start `.\fpdb.exe --data-dir $data` and import `B.txt` again: its hands are
+   stored now. Then repeat the checks of step 4 above.
 
 | Check | Expected |
 | --- | --- |
-| Favorites, tags, note, status | as before the backup |
-| A favorite made after the backup | gone: the restore brings back the backup, nothing newer |
+| N and M | favorites, with the tags, note and status they had at the backup |
+| K | not a favorite: the restore brings back the backup, nothing newer |
+| `Test-Db` after closing fpdb | **0** |
 
 The annotation archive ([hand-review-annotations.md](hand-review-annotations.md))
 has no menu in the package; the full database backup is the way to keep
@@ -142,9 +153,11 @@ Messages or behavior that differ from this page:
 
 ## What has been checked so far
 
-Steps 1 to 5 are covered from source by
-`tests/test_hand_review_certification.py` (without a real table, the HUD's
-per-table record of the last hand is given to the same code the menu calls).
+From source, `tests/test_hand_review_certification.py` covers steps 1 to 4 and
+the backup and restore of step 5. Without a real table, the HUD's per-table
+record of the last hand is given to the same code the menu calls; the damage
+and the stopped import of step 5 are covered by the SQLite tests of #969, not
+together with annotations.
 
 Not checked: anything on the Windows package.
 

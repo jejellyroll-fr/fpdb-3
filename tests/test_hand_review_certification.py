@@ -358,7 +358,7 @@ def test_an_archive_restores_the_annotations_into_a_rebuilt_database(config: Con
         rebuilt.close_connection()
 
 
-def test_a_database_backup_restored_after_damage_brings_the_annotations_back(config: Config, tmp_path: Path) -> None:
+def test_a_backup_restored_over_a_later_database_brings_the_annotations_back(config: Config, tmp_path: Path) -> None:
     """The #969 recovery path: back up, keep working, restore; annotations made before the backup return."""
     db = Database(config)
     stars_cash, stars_tour = _hands_of(db, "stars_cash")[0], _hands_of(db, "stars_tour")[0]
