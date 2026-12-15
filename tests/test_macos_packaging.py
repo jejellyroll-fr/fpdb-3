@@ -231,19 +231,39 @@ def test_ci_distributes_macos_only_with_pyoxidizer() -> None:
 
 def test_native_ci_installs_the_released_poker_eval_wheel() -> None:
     workflow = CI_WORKFLOW.read_text()
-    native = _workflow_job(workflow, "native", "coverage")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    start = test_job.index("- name: Install the native equity backend (Python 3.13)")
+    native = test_job[start : test_job.index("\n      - name:", start + 1)]
 
     # The wheel the CI tests against is the version the project pins.
     pinned = re.search(r"poker-eval\.git@v(\d+\.\d+\.\d+)", (REPO_ROOT / "pyproject.toml").read_text())
     assert pinned is not None
     version = pinned.group(1)
 
-    assert "Install released pypoker-eval wheel" in native
+    assert "runner.os != 'Windows'" in native
     assert f"releases/download/v{version}/" in native
-    assert f"pypoker_eval-{version}-" in native
+    assert f"pypoker_eval-{version}-cp313-" in native
     assert "git clone --depth 1 https://github.com/jejellyroll-fr/poker-eval.git" not in native
     assert "manylinux_2_17_x86_64.manylinux2014_x86_64.whl" in native
     assert "macosx_11_0_arm64.whl" in native
+    # Its own environment: the 3.11 suite keeps testing the pure-Python fallback.
+    assert 'uv venv --python 3.13 "$venv"' in native
+
+
+def test_ci_gives_each_operating_system_one_job() -> None:
+    """The account runs 5 macOS jobs at once: a check of its own costs a slot.
+
+    The interposer compile, the native backend and the coverage measurement
+    each had jobs of their own, and the small ones waited hours for a runner.
+    """
+    workflow = CI_WORKFLOW.read_text()
+
+    for gone in ("interposer", "native", "coverage"):
+        assert f"\n  {gone}:\n" not in workflow, f"{gone} is a job of its own again"
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    assert "- name: Compile the SwC interposer" in test_job
+    assert "- name: Run native equity tests (Python 3.13)" in test_job
+    assert "- name: Enforce coverage ratchet" in test_job
 
 
 def test_release_and_rc_pyoxidizer_artifacts_require_stable_developer_id() -> None:
@@ -388,7 +408,7 @@ def test_version_comes_from_pyproject() -> None:
 
 def test_fast_hud_qt_contracts_do_not_hang_windows_ci() -> None:
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
 
     start = test_job.index("- name: Run FastHUD Qt regression tests (offscreen)")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
@@ -399,7 +419,7 @@ def test_fast_hud_qt_contracts_do_not_hang_windows_ci() -> None:
 
 def test_fast_hud_platform_contract_command_is_powershell_safe() -> None:
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
     start = test_job.index("- name: Run FastHUD platform contracts")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
 
@@ -419,7 +439,7 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
     Write the command on one line, or add `shell: bash` to the step.
     """
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
 
     offenders = [
         line.strip()
@@ -436,7 +456,7 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
 def test_the_fast_hud_coverage_gate_is_wired_up() -> None:
     """The gate is what stops the Fast-Fold modules slipping below 100%."""
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
     start = test_job.index("- name: Run tests (no GUI) and check FastHUD coverage has not dropped")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
 
@@ -452,3 +472,26 @@ def test_the_fast_hud_coverage_gate_is_wired_up() -> None:
         "OSXTables",
     ):
         assert f"--cov=fpdb_3_legacy.{module}" in step, f"{module} is no longer held at 100%"
+
+
+def test_the_fast_hud_coverage_gate_holds_on_linux_too() -> None:
+    """On Linux the gate reads the whole-application measurement, before Qt is appended."""
+    workflow = CI_WORKFLOW.read_text()
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    start = test_job.index("- name: Check FastHUD coverage has not dropped (Linux)")
+    step = test_job[start : test_job.index("\n      - name:", start + 1)]
+
+    assert "--fail-under=100" in step
+    for module in (
+        "fast_fold_engine",
+        "winamax_ax_seats",
+        "winamax_live_log_reader",
+        "winamax_pool_games",
+        "hud_window_registry",
+        "hud_diagnostics",
+        "OSXTables",
+        "interlocks",
+    ):
+        assert f"fpdb_3_legacy/{module}.py" in step, f"{module} is no longer held at 100% on Linux"
+    assert "tools/find_hud_windows.py" in step
+    assert test_job.index("Check FastHUD coverage has not dropped (Linux)") < test_job.index("appending coverage")

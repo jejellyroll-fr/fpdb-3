@@ -77,13 +77,19 @@ def test_main_fails_without_writing_when_the_report_is_missing(
 
 def test_ci_publishes_the_badge_from_development_pushes_only() -> None:
     workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml").read_text()
-    start = workflow.index("\n  coverage:\n")
-    coverage = workflow[start : workflow.index("\n  database-integration:\n", start)]
-    step_start = coverage.index("- name: Publish the coverage badge")
-    step = coverage[step_start : coverage.index("- name:", step_start + 1)]
+    start = workflow.index("\n  coverage-badge:\n")
+    job = workflow[start : workflow.index("\n  database-integration:\n", start)]
+    step_start = job.index("- name: Publish the coverage badge")
+    step = job[step_start:]
+    test_start = workflow.index("\n  test:\n")
+    test_job = workflow[test_start:start]
 
-    assert "      contents: write\n" in coverage
-    assert "if: github.event_name == 'push' && github.ref == 'refs/heads/development'" in step
+    # The write token is the badge job's alone: the test suite never holds it.
+    assert "      contents: write\n" in job
+    assert "contents: write" not in test_job
+    assert "if: github.event_name == 'push' && github.ref == 'refs/heads/development'" in job
+    assert "needs: test" in job
+    assert "name: coverage-report" in job
     assert 'python tools/coverage_badge.py coverage.json "$badge_dir/coverage.json"' in step
     assert "git push -q --force" in step
     assert step.rstrip().endswith("badges")
