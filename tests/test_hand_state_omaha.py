@@ -241,13 +241,31 @@ class TestDraws:
         assert 6 not in outs
 
     def test_a_made_straight_drawing_higher_or_to_a_flush_is_a_redraw(self) -> None:
+        # T-high straight; a jack makes the J-high one, hearts the flush.
         state = _classify(("9h", "8h", "Kc", "2d"), ("7h", "6h", "Tc"))
         assert state.made_hand == "straight"
-        assert {"redraw", "flush_draw"} <= state.draws
-        assert not state.draws & {"gutshot", "open_ended_straight_draw", "wrap", "combo_draw"}
+        assert omaha.straight_outs(state.hole_cards, state.board) == (11,)
+        # The draw to the higher straight keeps its name, as the native feature does.
+        assert {"redraw", "flush_draw", "gutshot"} <= state.draws
+        assert "combo_draw" not in state.draws  # a gutshot is not enough for a combo
 
-    def test_a_flush_draw_and_a_straight_draw_are_a_combo(self) -> None:
+    def test_nothing_draws_once_the_hand_is_past_a_straight(self) -> None:
+        # A made flush with another suit's draw on the turn is still not drawing.
+        state = _classify(("Ah", "3h", "Kc", "4c"), ("2h", "5h", "8h", "9c"))
+        assert state.made_hand == "flush"
+        assert state.draws == frozenset()
+
+    def test_a_flush_draw_and_an_open_ended_or_better_draw_are_a_combo(self) -> None:
         assert {"nut_flush_draw", "wrap", "combo_draw"} <= _classify(("Ah", "Kh", "Td", "9c"), ("Qh", "Jh", "2c")).draws
+        gutshot = _classify(("Ah", "Kh", "5d", "3c"), ("Qh", "Jh", "2c")).draws
+        assert {"nut_flush_draw", "gutshot"} <= gutshot
+        assert "combo_draw" not in gutshot
+
+    def test_with_the_ace_on_the_board_the_king_is_the_nut_flush_draw(self) -> None:
+        state = _classify(("Kh", "5h", "Qc", "Js"), ("Ah", "7h", "2c"))
+        assert "nut_flush_draw" in state.draws
+        assert "nut_flush_blocker" in state.blockers
+        assert omaha.nut_flush_card("h", ("Ah", "7h", "2c")) == "Kh"
 
     def test_nothing_draws_on_the_river(self) -> None:
         assert _classify(("9s", "8s", "6d", "5d"), ("7c", "Th", "2h", "Kd", "3c")).draws == frozenset()
@@ -261,6 +279,11 @@ class TestDraws:
 class TestBlockers:
     def test_the_ace_of_a_suit_with_two_on_the_flop_blocks_the_nut_flush(self) -> None:
         assert "nut_flush_blocker" in _classify(("Ah", "Kd", "Qc", "Js"), ("2h", "5h", "8c")).blockers
+
+    def test_one_card_of_the_suit_on_the_flop_is_still_live_runner_runner(self) -> None:
+        assert "nut_flush_blocker" in _classify(("Ah", "Kd", "Qc", "Js"), ("2h", "8c", "9d")).blockers
+        turn = _classify(("Ah", "Kd", "Qc", "Js"), ("2h", "8c", "9d", "3s"))
+        assert "nut_flush_blocker" not in turn.blockers
 
     def test_on_the_river_the_board_needs_three_of_the_suit(self) -> None:
         state = _classify(("Ah", "Kd", "Qc", "Js"), ("2h", "5h", "8c", "9d", "Ts"))
@@ -519,3 +542,27 @@ class TestComposition:
         report = compose(omaha_db, Query(metric="opportunities", filters={"game": ["5_omahahi"]}), "made_hand")
         assert report.total > 0
         assert report.classified == 0
+
+    def test_the_research_view_and_the_study_panel_show_the_refusal_as_unavailable(self, omaha_db: Database) -> None:
+        from dataclasses import replace
+
+        from fpdb_3_legacy import research_views as rv
+        from fpdb_3_legacy.research_studies import StudyUnavailable, builtin_studies, execute_panel
+
+        spec = rv.view("hand_strength")
+        with pytest.raises(rv.Unavailable, match="filter on one game"):
+            rv.hand_composition(omaha_db, spec, extra_filters={}, replace_filters=True)
+        report = rv.hand_composition(omaha_db, spec, extra_filters={"game": ["omahahi"]}, replace_filters=True)
+        assert report.classified == sum(1 for row in _rows(omaha_db) if row[0] == "omahahi")
+
+        panel = next(
+            compiled
+            for study in builtin_studies().studies
+            if study.game == "holdem"
+            for compiled in study.panels_compiled()
+            if compiled.adapter == "composition"
+        )
+        with pytest.raises(StudyUnavailable, match="filter on one game"):
+            execute_panel(omaha_db, replace(panel, query=Query(metric="opportunities")), min_sample=0)
+        pinned = replace(panel, query=Query(metric="opportunities", filters={"game": ["omahahi"]}))
+        assert execute_panel(omaha_db, pinned, min_sample=0).classified > 0

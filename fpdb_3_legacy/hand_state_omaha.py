@@ -23,8 +23,9 @@ query engine and the compositions read one model:
   same rule: a flush draw is two hole and two board cards of a suit, a straight
   out is a rank with which some two hole cards and three board cards make a
   straight. One completing rank is a gutshot, two are open-ended, three or more
-  are a wrap (the definitions of poker-eval's ``pe_hand_features.h``, so a
-  later switch to the native features changes no answer).
+  are a wrap. Draws, the nut flush card and the blockers follow poker-eval's
+  ``pe_hand_features.h`` (``hand_features.c``, v1.3.3); where fpdb keeps a
+  name of its own, ``docs/hand-state.md`` lists the difference.
 * **Nutness** counts every four-card holding an opponent can hold -- C(45,4) =
   148,995 on the flop, C(44,4) = 135,751 on the turn, C(43,4) = 123,410 on the
   river -- exactly, not by sampling. An Omaha holding plays its best two cards,
@@ -95,6 +96,8 @@ _STRAIGHTS: Final[tuple[tuple[int, frozenset[int]], ...]] = tuple(
 _PAST_STRAIGHT: Final = frozenset({"flush", "full_house", "four_of_a_kind", "straight_flush"})
 _FLUSH_DRAWS: Final = frozenset({"flush_draw", "nut_flush_draw"})
 _STRAIGHT_DRAWS: Final = frozenset({"gutshot", "open_ended_straight_draw", "wrap"})
+#: A combo draw is a flush draw with an open-ended straight draw or better.
+_COMBO_STRAIGHT_DRAWS: Final = frozenset({"open_ended_straight_draw", "wrap"})
 
 
 # --------------------------------------------------------------------------- #
@@ -257,6 +260,19 @@ def _backdoor_straight(hole_ranks: Sequence[int], board_ranks: Sequence[int]) ->
 # --------------------------------------------------------------------------- #
 
 
+_RANK_LETTERS: Final = "23456789TJQKA"
+
+
+def nut_flush_card(suit: str, board: Sequence[str]) -> str:
+    """The highest card of a suit that is not on the board: the nut flush's card.
+
+    The ace, unless the ace is on the board -- then the king, and so on. This is
+    ``pe_hand_features.h``'s ``nut_flush_card``, not Hold'em's ace-only rule.
+    """
+    on_board = set(board)
+    return next(f"{letter}{suit}" for letter in reversed(_RANK_LETTERS) if f"{letter}{suit}" not in on_board)
+
+
 def _flush_draw_suits(hole: Sequence[str], board: Sequence[str]) -> list[str]:
     hole_suits = Counter(_suit(card) for card in hole)
     board_suits = Counter(_suit(card) for card in board)
@@ -267,15 +283,12 @@ def _flush_draw_suits(hole: Sequence[str], board: Sequence[str]) -> list[str]:
     )
 
 
-def _suit_draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
+def _suit_draws(hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
     """Flush draws: two hole and two board cards of a suit, one card to come."""
-    if made_hand in ("flush", "straight_flush"):
-        return set()
     draws: set[str] = set()
     suits = _flush_draw_suits(hole, board)
     for suit in suits:
-        holds_ace = any(_rank(card) == _ACE and _suit(card) == suit for card in hole)
-        draws.add("nut_flush_draw" if holds_ace else "flush_draw")
+        draws.add("nut_flush_draw" if nut_flush_card(suit, board) in set(hole) else "flush_draw")
     if len(suits) >= 2:  # noqa: PLR2004 - two suits
         draws.add("double_flush_draw")
     if street == "flop" and not suits:
@@ -290,31 +303,39 @@ def _suit_draws(made_hand: str, hole: Sequence[str], board: Sequence[str], stree
 
 
 def _straight_draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
-    """Straight draws by completing ranks: one a gutshot, two open-ended, three+ a wrap."""
-    if made_hand in _PAST_STRAIGHT:
-        return set()
+    """Straight draws by completing ranks: one a gutshot, two open-ended, three+ a wrap.
+
+    A made straight keeps the name of its draw to a *higher* straight, as the
+    native feature does; :func:`_draws` adds ``redraw`` beside it.
+    """
     outs = straight_outs(hole, board)
-    if made_hand == "straight":
-        return {"redraw"} if outs else set()
     if len(outs) >= _WRAP_RANKS:
         return {"wrap"}
     if len(outs) == _OPEN_ENDED_RANKS:
         return {"open_ended_straight_draw"}
     if outs:
         return {"gutshot"}
-    if street == "flop" and _backdoor_straight([_rank(card) for card in hole], [_rank(card) for card in board]):
+    if (
+        made_hand != "straight"
+        and street == "flop"
+        and _backdoor_straight([_rank(card) for card in hole], [_rank(card) for card in board])
+    ):
         return {"backdoor_straight_draw"}
     return set()
 
 
 def _draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
-    """Every draw the hand has on this street; nothing draws on the river."""
-    if street == "river":
+    """Every draw the hand has on this street.
+
+    Nothing draws on the river, and nothing draws once the hand is past a
+    straight: a flush, a full house or better is not improved by one.
+    """
+    if street == "river" or made_hand in _PAST_STRAIGHT:
         return frozenset()
-    draws = _suit_draws(made_hand, hole, board, street) | _straight_draws(made_hand, hole, board, street)
-    if made_hand == "straight" and draws & _FLUSH_DRAWS:
+    draws = _suit_draws(hole, board, street) | _straight_draws(made_hand, hole, board, street)
+    if made_hand == "straight" and draws & (_FLUSH_DRAWS | _STRAIGHT_DRAWS):
         draws.add("redraw")
-    if draws & _FLUSH_DRAWS and draws & _STRAIGHT_DRAWS:
+    if draws & _FLUSH_DRAWS and draws & _COMBO_STRAIGHT_DRAWS:
         draws.add("combo_draw")
     return frozenset(draws)
 
@@ -324,7 +345,14 @@ def _draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: st
 # --------------------------------------------------------------------------- #
 
 
-@lru_cache(maxsize=128)
+#: Boards whose pair values are kept. One board is ~135 KiB (1,176 tuple-keyed
+#: ints on a flop), and a board repeats within a hand -- the players and the
+#: streets' decisions on it -- far more than across hands, so a small cache
+#: keeps the cost of a hand without holding Hold'em's 128 boards (~17 MiB).
+PAIR_VALUE_CACHE_BOARDS: Final = 16
+
+
+@lru_cache(maxsize=PAIR_VALUE_CACHE_BOARDS)
 def _pair_values(board: tuple[str, ...]) -> tuple[tuple[str, ...], dict[tuple[str, str], int]]:
     """The cards the board leaves, and what each two of them make with three board cards.
 
@@ -423,16 +451,19 @@ def nut_straight_needs(board_ranks: Iterable[int]) -> frozenset[int]:
 
 
 def _blockers(hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
+    """Structural flags about the cards held; ``pe_hand_features.h``'s rules plus ``overcard_blocker``."""
     blockers: set[str] = set()
     hole_ranks = [_rank(card) for card in hole]
     board_ranks = [_rank(card) for card in board]
     board_suits = Counter(_suit(card) for card in board)
-    flush_live = _FLUSH_BOARD if street == "river" else _FLUSH_DRAW_BOARD
-    # The ace of a suit a flush can be made in: three of it on the board, or
-    # two with a card still to come. The board, not the hole, makes it live --
-    # an opponent's flush takes three board cards.
-    if any(_rank(card) == _ACE and board_suits[_suit(card)] >= flush_live for card in hole):
-        blockers.add("nut_flush_blocker")
+    # The nut card of a suit that can still flush: three of it on the board,
+    # two with a card to come, or one on the flop with two to come. The board,
+    # not the hole, makes it live -- an opponent's flush takes three board cards.
+    for suit, count in board_suits.items():
+        live = count >= _FLUSH_BOARD or (count == _FLUSH_DRAW_BOARD and street != "river")
+        live = live or (count == _BACKDOOR_FLUSH_BOARD and street == "flop")
+        if live and nut_flush_card(suit, board) in set(hole):
+            blockers.add("nut_flush_blocker")
     if set(nut_straight_needs(board_ranks)) & set(hole_ranks):
         blockers.add("nut_straight_blocker")
     paired = {rank for rank, count in Counter(board_ranks).items() if count >= 2}  # noqa: PLR2004 - a pair
@@ -482,6 +513,7 @@ __all__ = [
     "GAME",
     "HOLE_CARDS",
     "classify_omaha_high",
+    "nut_flush_card",
     "nut_straight_needs",
     "nutness",
     "straight_outs",

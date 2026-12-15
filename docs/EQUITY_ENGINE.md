@@ -67,8 +67,9 @@ The postflop hand state (`docs/hand-state.md`) relies on these facts, and
   binding does not expose them**, neither in v1.3.3 nor at the current
   upstream head. Exposing them, and making `eval_hand` raise on bad input,
   is jejellyroll-fr/poker-eval#618. Until then fpdb derives the features in
-  Python (`hand_state_omaha.py`) with the header's definitions, so switching
-  to the native call later changes no stored answer.
+  Python (`hand_state_omaha.py`) with the definitions of the v1.3.3
+  `hand_features.c`. `docs/hand-state.md` lists where fpdb's vocabulary
+  differs, which is what a switch to the native call would have to map.
 * `poker_eval(game=...)` takes `omaha` and `omaha8` with four- to six-card
   pockets. The names `omaha5`, `omaha6`, `omaha5_8`, `shortdeck` and
   `courchevel` are refused with a `RuntimeError` listing the valid games.

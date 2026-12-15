@@ -180,9 +180,9 @@ together, the same nine cards are read as Hold'em). That call does not report
 bad input: wrong hole or board counts, duplicates and placeholders all come
 back as an empty hand, so the module validates first and refuses an empty
 answer. poker-eval's typed Omaha features (`pe_hand_features.h`) are not
-exposed in Python yet (poker-eval #618). The draws, nut flag and blockers below
-follow that header's definitions, so a later switch to the native call changes
-no stored answer. Details and timings:
+exposed in Python yet (poker-eval #618). The draws and blockers below follow the
+definitions of its v1.3.3 `hand_features.c`; [the differences](#where-fpdb-differs-from-the-native-features)
+are listed. Details and timings:
 [EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
 
 ### Made hand and pair detail
@@ -201,18 +201,20 @@ Counted under the same rule, on the flop and turn only:
 | Draw | Omaha definition |
 | --- | --- |
 | `flush_draw` | two hole and two board cards of one suit |
-| `nut_flush_draw` | that draw with the suit's ace in the hole |
+| `nut_flush_draw` | that draw holding the suit's **nut card**: its highest card not on the board (the king when the ace is on the board) |
 | `double_flush_draw` | flush draws in two suits at once |
 | `backdoor_flush_draw` | on the flop, two hole cards and one board card of a suit, with no flush draw |
 | `gutshot` | one rank completes a straight with some two hole and three board cards |
 | `open_ended_straight_draw` | two ranks do |
 | `wrap` | three or more ranks do |
 | `backdoor_straight_draw` | on the flop, no straight draw, but two more board cards would make one |
-| `redraw` | a made straight with a flush draw, or with ranks that make a higher straight |
-| `combo_draw` | a flush draw and a straight draw at once |
+| `redraw` | a made straight with a flush draw, or with ranks that make a higher straight (the straight draw keeps its name beside it) |
+| `combo_draw` | a flush draw and an **open-ended or better** straight draw at once (a gutshot is not enough) |
 
-An out is a **rank**, and it counts only while a card of it is unseen. Holding
-or seeing all four cards of a rank leaves nothing to draw. Hold'em's
+Nothing draws once the hand is past a straight: a flush, a full house or
+better has no draw. An out is a **rank**, and it counts only while a card of
+it is unseen. Holding or seeing all four cards of a rank leaves nothing to
+draw. Hold'em's
 `double_gutshot` is not used for Omaha, where two completing ranks are
 open-ended whatever their shape. `wrap`, `double_flush_draw` and `redraw` are
 appended bits: no existing bit changed meaning.
@@ -230,14 +232,22 @@ four cards leave**:
 
 An Omaha holding plays its best two cards, so it beats a hand exactly when one
 of its six two-card pairs does. The value each two-card pair makes with three
-board cards is computed once per board and cached (1,176 pairs on a flop, about
-1–3 ms). A hand's `beats` is the number of four-card holdings whose six pairs
-are all below it: a four-clique count over those pairs, about 1 ms. The bands
+board cards is computed once per board (1,176 pairs on a flop, about 1–3 ms).
+It is cached for 16 boards: a board is about 135 KiB, and it repeats within a
+hand far more than across hands. A hand's `beats` is the number of four-card
+holdings whose six pairs are all below it: a four-clique count over those
+pairs. The bands
 mean what they mean in Hold'em. `nuts`: no holding is better. `near_nuts`:
 every better holding has the best value any holding still reaches.
 `strong`/`medium`/`weak` are the same percentiles. The counts match a
-brute-force evaluation of every holding (`tests/test_hand_state_omaha.py`). A
-decision costs about 3–6 ms; Hold'em's costs 0.2–1.1 ms.
+brute-force evaluation of every holding (`tests/test_hand_state_omaha.py`).
+
+**Cost.** A decision costs a median 3.4–3.9 ms on a board already seen and
+4.6–6.8 ms on a new one (flop to river). Hold'em's costs 0.2–1.1 ms. It is paid
+at import, like every Hold'em state. The hero's four cards are always known, so
+every hero postflop decision in an Omaha hand is classified: importing the
+15-hand PLO test corpus took about 180–190 ms with hand states and 80–125 ms
+without (19 rows).
 
 ### Blockers
 
@@ -246,13 +256,38 @@ opponent's range, which needs a range this project does not have:
 
 | Blocker | Omaha rule |
 | --- | --- |
-| `nut_flush_blocker` | the ace of a suit a flush can be made in: three of it on the board, or two with a card to come |
+| `nut_flush_blocker` | the **nut card** of a suit that can still flush: three of it on the board, two with a card to come, or one on the flop with two to come |
 | `nut_straight_blocker` | a hole rank that the best straight the board allows needs from the hole (the highest five-rank window with three or more board ranks; the ranks it lacks) |
 | `paired_board_blocker` | a hole card of a rank the board has paired |
 | `overcard_blocker` | a hole card above every board card |
 
 Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
 `nut_straight_blocker` is an appended bit.
+
+### Where fpdb differs from the native features
+
+The rules above match `hand_features.c` (poker-eval v1.3.3), with these
+deliberate differences, which a switch to the native call (#618) would have to
+map:
+
+* **Nutness.** The native `is_nuts` compares against the best value any two
+  unseen cards make, the player's own cards included. fpdb's `nuts` asks
+  whether any holding an opponent can hold is better, with the player's four
+  cards removed. When the player holds a card the absolute nuts needs, fpdb
+  says `nuts` and the native flag does not. fpdb also stores the band and the
+  exact counts, which the native features do not have.
+* **Pair detail** uses the Hold'em vocabulary (`top_pair`, `set`, `top_two`…).
+  The native detail splits sets by position (`top_set`, `middle_set`…) and
+  names board pairs and board trips, which fpdb leaves `NULL`.
+* **`backdoor_straight_draw`** and **`overcard_blocker`** are fpdb's own. The
+  native features have neither. Its top-card blocker is not stored.
+* **Stored as names, not counts.** The native straight-out card count and its
+  "draws to the nut straight" flag are not stored.
+
+The same names mean different things in the two games, and that is
+deliberate. Hold'em's `nut_flush_draw` and `nut_flush_blocker` still mean the
+ace, and Hold'em's `combo_draw` takes any straight draw. That is why a
+composition never mixes the two games ([below](#one-game-per-composition)).
 
 ### One game per composition
 
