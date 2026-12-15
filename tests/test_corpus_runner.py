@@ -59,6 +59,24 @@ def test_selection_names_a_corpus_a_path_and_a_hand():
     assert str(runner.Selection.parse("fpdb-phh-fixtures")) == "fpdb-phh-fixtures"
 
 
+def test_a_file_and_one_of_its_hands_can_be_selected_together(tmp_path, registry):
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    (tmp_path / "phh").mkdir()
+    (tmp_path / "phh" / "s.phhs").write_text(_phhs(GOOD_HAND, GOOD_HAND), encoding="utf-8")
+    selections = [
+        runner.Selection.parse("fpdb-phh-fixtures:phh/s.phhs#2"),
+        runner.Selection.parse("fpdb-phh-fixtures:phh/s.phhs"),
+    ]
+
+    report = runner.run(selections, registry=entries, repository=tmp_path)
+
+    assert report["selection"] == ["fpdb-phh-fixtures:phh/s.phhs", "fpdb-phh-fixtures:phh/s.phhs#2"]
+    assert [record["case"] for record in report["cases"]] == [
+        "fpdb-phh-fixtures:phh/s.phhs#1",
+        "fpdb-phh-fixtures:phh/s.phhs#2",
+    ]
+
+
 @pytest.mark.parametrize("text", ["Upper", "corpus#3", "corpus:a/../b", "corpus:a//b", "corpus:x.txt#0", ""])
 def test_selection_refuses_what_it_cannot_replay(text):
     with pytest.raises(fetch.CorpusError):
@@ -192,7 +210,9 @@ def test_report_does_not_depend_on_where_the_corpus_lies(tmp_path, registry, con
     for checkout in ("one", "elsewhere/two"):
         repository = tmp_path / checkout
         shutil.copytree(PHH_FIXTURES, repository / "phh")
-        (repository / "phh" / "broken.phhs").write_text(_phhs(GOOD_HAND, "variant = [", 'variant = "OFC"'))
+        (repository / "phh" / "broken.phhs").write_text(
+            _phhs(GOOD_HAND, "variant = [", 'variant = "OFC"'), encoding="utf-8"
+        )
         (repository / "hands" / "pokerstars").mkdir(parents=True)
         shutil.copy(ROOT / WALK, repository / "hands" / "pokerstars" / "walk.txt")
         entries = _local(_local(registry, "fpdb-phh-fixtures", "phh"), "fpdb-native-fixtures", "hands")
@@ -261,8 +281,11 @@ class _CrashingStars(PokerStars):
 def test_an_unexpected_exception_is_a_crash_not_a_bad_hand(tmp_path, registry, config, monkeypatch):
     two_hands = (ROOT / WALK).read_text(encoding="utf-8").strip()
     (tmp_path / "hands" / "pokerstars").mkdir(parents=True)
-    (tmp_path / "hands" / "pokerstars" / "two.txt").write_text(f"{two_hands}\n\n\n\n{two_hands}\n\n\n\n{two_hands}\n")
+    (tmp_path / "hands" / "pokerstars" / "two.txt").write_text(
+        f"{two_hands}\n\n\n\n{two_hands}\n\n\n\n{two_hands}\n", encoding="utf-8"
+    )
     monkeypatch.setattr("fpdb_3_legacy.parser_registry.get_parser_class", lambda room: _CrashingStars)
+    monkeypatch.setattr(_CrashingStars, "calls", 0)
     entries = _local(registry, "fpdb-native-fixtures", "hands")
 
     report = runner.run(

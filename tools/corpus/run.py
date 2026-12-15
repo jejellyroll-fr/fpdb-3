@@ -93,7 +93,7 @@ _CASE = re.compile(r"^(?P<corpus>[a-z0-9][a-z0-9-]*)(?::(?P<path>[^#]*?))?(?:#(?
 _ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 
 
-@dataclass(frozen=True, order=True)
+@dataclass(frozen=True)
 class Selection:
     """What one ``--corpus`` argument selects: a corpus, a file or directory in it, a hand."""
 
@@ -114,6 +114,10 @@ class Selection:
         if index is not None and not path:
             raise fetch.CorpusError(f"A hand index needs a file: {text!r}")
         return cls(match["corpus"], path, index)
+
+    @property
+    def sort_key(self) -> tuple[str, str, int]:
+        return (self.corpus, self.path, self.index or 0)
 
     def __str__(self) -> str:
         text = self.corpus
@@ -270,7 +274,8 @@ def _run_native(config: Any, corpus: str, name: str, path: Path, room: str, scru
     from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path  # noqa: PLC0415
     from fpdb_3_legacy.parser_registry import get_parser_class  # noqa: PLC0415
 
-    parser_class = get_parser_class_for_path(str(path)) if room == "iPoker" else get_parser_class(room)
+    # The iPoker skin is told by the file's path: its corpus name, never where the corpus lies.
+    parser_class = get_parser_class_for_path(name) if room == "iPoker" else get_parser_class(room)
     cases: list[Case] = []
 
     def case(index: int | None, status: str, category: str = "", reason: str = "", hand: Any = "") -> Case:
@@ -430,7 +435,7 @@ def run(
     """Run the selected corpora and return the report (see :func:`dumps`)."""
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
-    selections = sorted(set(selections))
+    selections = sorted(set(selections), key=lambda selection: selection.sort_key)
     if not selections:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
     plans = [_plan(selection, registry, repository, cache, limit) for selection in selections]
@@ -471,7 +476,7 @@ def build_report(
     categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
     return {
         "schema": SCHEMA_VERSION,
-        "selection": [str(selection) for selection in sorted(selections)],
+        "selection": [str(selection) for selection in sorted(selections, key=lambda selection: selection.sort_key)],
         "limit": limit,
         "corpora": {
             corpus_id: {
