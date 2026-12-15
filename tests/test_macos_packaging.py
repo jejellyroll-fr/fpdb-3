@@ -254,8 +254,14 @@ def test_release_and_rc_pyoxidizer_artifacts_require_stable_developer_id() -> No
     # so it is the shared distribution gate.
     assert "tags: [ 'v*' ]" in workflow
     assert "FPDB_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}" in workflow
-    assert "FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}" in pyoxidizer
-    assert "FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}" in pyoxidizer
+    # Both need the tag: the certificate is only imported for one, so a manual
+    # branch build that selected the identity would fail to sign.
+    on_tag = "startsWith(github.ref, 'refs/tags/v')"
+    assert f"FPDB_MACOS_SIGNING_IDENTITY: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY || '-' }}}}" in pyoxidizer
+    assert (
+        f"FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}}}"
+        in pyoxidizer
+    )
     assert 'if [[ -n "$FPDB_RELEASE_TAG" && "$FPDB_REQUIRE_STABLE_MACOS_SIGNING" == "1" ]]; then' in pyoxidizer
     assert '"Developer ID Application: "*' in pyoxidizer
     assert 'grep -Fqx "Authority=$FPDB_MACOS_SIGNING_IDENTITY"' in pyoxidizer
@@ -278,28 +284,33 @@ def _signing_gate() -> str:
     return pyoxidizer[start : pyoxidizer.index("- name: Import Developer ID certificate", start)]
 
 
-def test_a_release_without_signing_identity_fails_before_building_ad_hoc() -> None:
-    """Every version tag requires stable signing credentials."""
+def test_a_release_with_no_signing_identity_warns_and_ships_ad_hoc() -> None:
+    """With nothing configured, the release still produces a macOS bundle.
+
+    An ad-hoc identity changes with every build, so macOS treats each release
+    as a different application: the Accessibility and Automation grants the
+    HUD depends on stop applying after an update, and the bundle is subject to
+    App Translocation. Every fpdb release to date has paid that cost, and
+    turning it into a hard failure would withhold the only macOS artefact the
+    project ships rather than improve it. So this branch warns loudly and
+    carries on -- deliberately, not by omission.
+    """
     gate = _signing_gate()
 
     assert "if: runner.os == 'macOS' && env.FPDB_RELEASE_TAG != ''" in gate
-    assert "::error::MACOS_SIGNING_IDENTITY is required for a version-tag build" in gate
+    assert "::warning::MACOS_SIGNING_IDENTITY is not configured" in gate
     missing_branch = gate[gate.index('if [[ -z "${FPDB_MACOS_SIGNING_IDENTITY}"') :]
     unconfigured = missing_branch[: missing_branch.index("\n          fi\n")]
-    assert "exit 1" in unconfigured
-    assert "exit 0" not in unconfigured
-
-    workflow = CI_WORKFLOW.read_text()
-    pyoxidizer = _workflow_job(workflow, "build-pyoxidizer")
-    assert "FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}" in pyoxidizer
-    assert "FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}" in pyoxidizer
+    assert "exit 0" in unconfigured
+    assert "exit 1" not in unconfigured
 
 
 def test_a_half_configured_release_fails_instead_of_downgrading_to_ad_hoc() -> None:
     """Signing configured halfway is a mistake, and must not ship silently.
 
-    The same fail-closed rule applies when the identity exists but any
-    certificate or notary credential is missing.
+    Once an identity exists the maintainer means to publish a signed build, so
+    a missing certificate or notary credential has to stop the release rather
+    than quietly fall back to the ad-hoc path above.
     """
     gate = _signing_gate()
 
