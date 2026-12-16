@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 23:23+0100\n"
+"POT-Creation-Date: 2026-12-16 06:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4007,6 +4007,16 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved criteria could not be read"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py

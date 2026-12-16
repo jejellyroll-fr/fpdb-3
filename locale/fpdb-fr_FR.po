@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 23:23+0100\n"
+"POT-Creation-Date: 2026-12-16 06:52+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1984,8 +1984,8 @@ msgstr ""
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
 msgstr ""
-"Les annotations de cette main ont changé dans une autre fenêtre ; rien n'a été "
-"supprimé."
+"Les annotations de cette main ont changé dans une autre fenêtre ; rien n'a "
+"été supprimé."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "The change to this hand could not be saved."
@@ -4207,6 +4207,11 @@ msgid "Help on filters"
 msgstr "Aide sur les filtres"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
+msgstr "Conservé tel qu'enregistré, non affiché ici : {names}"
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Named sets of filters"
 msgstr "Ensembles de filtres nommés"
 
@@ -4217,7 +4222,7 @@ msgstr "Aucun préréglage"
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "Not available in this report: {names}"
-msgstr ""
+msgstr "Non disponible dans ce rapport : {names}"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Preset"
@@ -4252,6 +4257,11 @@ msgid "Save filters as"
 msgstr "Enregistrer les filtres sous"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr "« {name} » enregistré."
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"
 msgstr "Mettre à jour avec les filtres actuels"
 
@@ -4263,7 +4273,7 @@ msgstr "{n} critères enregistrés n'ont pas pu être lus"
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
-msgstr ""
+msgstr "{n} valeurs enregistrées ne sont plus proposées"
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
 msgid "Double-click to hide or show the filters"
@@ -4739,7 +4749,8 @@ msgstr "La modification n'a pas été enregistrée."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
-msgstr "La main elle-même, ses statistiques et les définitions des tags restent."
+msgstr ""
+"La main elle-même, ses statistiques et les définitions des tags restent."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "the note and status you typed and have not saved yet"

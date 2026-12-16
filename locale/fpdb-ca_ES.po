@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 23:23+0100\n"
+"POT-Creation-Date: 2026-12-16 06:52+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -4712,6 +4712,11 @@ msgid "Help on filters"
 msgstr "Filtres d'importació"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Restableix les alertes"
@@ -4764,6 +4769,11 @@ msgstr ""
 #, fuzzy
 msgid "Save filters as"
 msgstr "Restableix les alertes"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"
