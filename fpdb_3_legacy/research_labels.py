@@ -111,6 +111,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "hand_id_to": N_("Hands before"),
     "date_from": N_("Played since"),
     "date_to": N_("Played until"),
+    "hand_before": N_("Played strictly before"),
     # -- who ----------------------------------------------------------------
     "player": N_("Player"),
     "players": N_("Players"),
@@ -222,6 +223,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "hand_id_to": N_("Only hands imported before this hand id."),
     "date_from": N_("Only decisions played on or after this date."),
     "date_to": N_("Only decisions played on or before this date."),
+    "hand_before": N_("Only decisions played strictly before this instant, as a point-in-time read needs."),
     "player": N_("Restrict the population to one player."),
     "players": N_("Restrict the population to a set of players."),
     "identity": N_("Restrict to a linked (site, alias) identity."),
@@ -775,6 +777,7 @@ _CLAUSES: Final[dict[str, str]] = {
     "max_seats": "{v}-max tables",
     "date_from": "played since {v}",
     "date_to": "played until {v}",
+    "hand_before": "played strictly before {v}",
     "player": "for {v}",
     "players": "for {v}",
     "identity": "for the linked identity {v}",
@@ -857,6 +860,7 @@ _CLAUSE_ORDER: Final[tuple[str, ...]] = (
     # -- game ---------------------------------------------------------------
     "site", "game", "limit", "currency", "max_seats", "seats", "stake_bb",
     "stakes", "big_blind", "tournament", "knockout", "date_from", "date_to",
+    "hand_before",
     # -- who ----------------------------------------------------------------
     "player", "players", "identity",
     # -- seat and stack ------------------------------------------------------

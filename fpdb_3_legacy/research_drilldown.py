@@ -110,6 +110,9 @@ class DrillContext:
             filters={**self.row_filters(), "hero": side == SIDE_HERO},
             numerator=dict(self.query.numerator) if numerator_only else {},
             group_by=(),
+            # Each side compares the same population, so each side stops where
+            # the compared query stopped (#985).
+            cutoff=self.query.cutoff,
         )
 
     def sides_agree(self, *, numerator_only: bool = False) -> bool:

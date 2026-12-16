@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 06:52+0100\n"
+"POT-Creation-Date: 2026-12-16 07:44+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -9935,6 +9935,13 @@ msgstr "Doar deciziile jucate la această dată sau înainte."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
+msgstr "Doar deciziile jucate la această dată sau înainte."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Only decisions with none of the named blockers."
 msgstr "Doar deciziile fără niciunul dintre blocker-ele numite."
 
@@ -9966,6 +9973,11 @@ msgstr "Detaliul perechii"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Played since"
+msgstr "Nume jucator"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Played strictly before"
 msgstr "Nume jucator"
 
 #: fpdb_3_legacy/research_labels.py

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 06:52+0100\n"
+"POT-Creation-Date: 2026-12-16 07:44+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -9929,6 +9929,13 @@ msgstr "Nur Entscheidungen an oder vor diesem Datum."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
+msgstr "Nur Entscheidungen an oder vor diesem Datum."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Only decisions with none of the named blockers."
 msgstr "Nur Entscheidungen ohne einen der genannten Blocker."
 
@@ -9960,6 +9967,11 @@ msgstr "Paar-Detail"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Played since"
+msgstr "Spielername"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Played strictly before"
 msgstr "Spielername"
 
 #: fpdb_3_legacy/research_labels.py

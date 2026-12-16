@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 06:52+0100\n"
+"POT-Creation-Date: 2026-12-16 07:44+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -9894,6 +9894,13 @@ msgstr "この日付以前にプレイされた判断のみ。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
+msgstr "この日付以前にプレイされた判断のみ。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Only decisions with none of the named blockers."
 msgstr "指定したブロッカーをどれも持たない判断のみ。"
 
@@ -9925,6 +9932,11 @@ msgstr "ペアの詳細"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Played since"
+msgstr "プレイ開始日"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Played strictly before"
 msgstr "プレイ開始日"
 
 #: fpdb_3_legacy/research_labels.py

@@ -206,8 +206,15 @@ def subsystems_ahead_of_code(db: Any) -> tuple[str, ...]:
 
 
 def stale_subsystems(db: Any) -> tuple[str, ...]:
-    """The subsystems whose stored rows were derived by other rules."""
-    return tuple(name for name in SUBSYSTEMS if EXTRACTOR_VERSIONS[name] > 0 and subsystem_statuses(db)[name].is_stale)
+    """The subsystems whose stored rows were derived by other rules.
+
+    The statuses are read once, outside the comprehension: asking
+    ``subsystem_statuses`` per subsystem re-read ``AnalyticsMeta`` once per
+    subsystem, which is five round trips for one question -- on the HUD's read
+    path, five round trips per refresh.
+    """
+    statuses = subsystem_statuses(db)
+    return tuple(name for name in SUBSYSTEMS if EXTRACTOR_VERSIONS[name] > 0 and statuses[name].is_stale)
 
 
 def mark_current(db: Any, *subsystems: str) -> None:
