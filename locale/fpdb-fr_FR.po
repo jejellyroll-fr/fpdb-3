@@ -1984,6 +1984,8 @@ msgstr ""
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
 msgstr ""
+"Les annotations de cette main ont changé dans une autre fenêtre ; rien n'a été "
+"supprimé."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "The change to this hand could not be saved."
@@ -4713,7 +4715,7 @@ msgstr "Retirer le favori"
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, python-brace-format
 msgid "Removing {hand} from your favorites also deletes:"
-msgstr ""
+msgstr "Retirer {hand} de vos favoris supprime aussi :"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Rename tag"
@@ -4737,28 +4739,24 @@ msgstr "La modification n'a pas été enregistrée."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
-msgstr ""
+msgstr "La main elle-même, ses statistiques et les définitions des tags restent."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "the note and status you typed and have not saved yet"
-msgstr ""
+msgstr "la note et le statut que vous avez saisis et pas encore enregistrés"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
-#| msgid "Private note for this hand"
 msgid "the private note of this hand"
-msgstr "Note privée pour cette main"
+msgstr "la note privée de cette main"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#, fuzzy
-#| msgid "Show or hide the review pane of this hand"
 msgid "the reviewed status of this hand"
-msgstr "Afficher ou masquer le panneau de revue de cette main"
+msgstr "le statut de revue de cette main"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
-msgstr ""
+msgstr "les {count} tag(s) liés à cette main"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
