@@ -47,6 +47,7 @@ from .analytics_query import (
     Query,
     QueryResult,
     _alias_of,
+    _apply_cutoff,
     _backend_name,
     _expand_sources,
     _from_clause,
@@ -438,6 +439,9 @@ def compile_profit_query(
     # board table even when no filter mentions it.
     for name, _expression in expressions:
         aliases.update(DIMENSIONS[name][1])
+    # A point-in-time population reports the money of the hands before its
+    # cutoff, not of every hand the same filters match (#985).
+    _apply_cutoff(query, where, where_params, aliases, placeholder)
     needed = _expand_sources(aliases | {"A", "G"})
     from_clause = _from_clause(needed)
 
@@ -600,11 +604,15 @@ def profit_report(
     placeholder = _placeholder(db)
 
     money = compile_profit_query(query, placeholder, backend)
+    # The denominators of the same report, under the same bound: a count taken
+    # over every hand while the money covers only the ones before a cutoff would
+    # divide one population's money by another's sample.
     counts_query = Query(
         metric="opportunities",
         filters=dict(query.filters),
         numerator=dict(query.numerator),
         group_by=group_by,
+        cutoff=query.cutoff,
     )
     counts = run_query(db, counts_query)
 
@@ -695,6 +703,7 @@ def matching_hand_ids(db: Any, query: Query, limit: int | None = None) -> tuple[
         filters=dict(query.filters),
         numerator=dict(query.numerator),
         limit=limit,
+        cutoff=query.cutoff,
     )
     return tuple(run_hand_ids(db, counts_query))
 
@@ -733,6 +742,7 @@ def narrow_query(query: Query, group: Mapping[str, Any]) -> Query:
         numerator=dict(query.numerator),
         group_by=(),
         limit=query.limit,
+        cutoff=query.cutoff,
     )
 
 

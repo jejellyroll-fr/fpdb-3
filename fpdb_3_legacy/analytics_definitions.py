@@ -44,6 +44,7 @@ from .analytics_query import (
     FILTERS,
     KNOWN_METRICS,
     CompiledQuery,
+    Cutoff,
     Query,
     QueryResult,
     QueryRow,
@@ -846,8 +847,15 @@ def resolve_query(
     definition: StatDefinition,
     context: Mapping[str, Any] | None = None,
     fragments: Mapping[str, Mapping[str, Any]] | None = None,
+    cutoff: Cutoff | None = None,
 ) -> Query:
-    """The definition as the engine query actually executed: fragments merged in."""
+    """The definition as the engine query actually executed: fragments merged in.
+
+    ``cutoff`` anchors the population to an instant (#985): a definition is a
+    question, and "how often, before this hand was dealt" is the same question
+    asked of a smaller population -- so it is passed through here rather than
+    rebuilt by each caller that needs it.
+    """
     query = definition.to_query(context)
     return Query(
         metric=query.metric,
@@ -856,6 +864,7 @@ def resolve_query(
         group_by=query.group_by,
         limit=query.limit,
         offset=query.offset,
+        cutoff=cutoff,
     )
 
 

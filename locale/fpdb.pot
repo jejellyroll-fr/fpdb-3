@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 06:52+0100\n"
+"POT-Creation-Date: 2026-12-16 07:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8175,6 +8175,10 @@ msgid "Played until"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Played strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Linked player identity"
 msgstr ""
 
@@ -8534,6 +8538,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Only decisions played on or before this date."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

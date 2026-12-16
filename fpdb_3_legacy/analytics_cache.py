@@ -129,7 +129,18 @@ def _canonical(filters: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def is_cacheable(query: Query) -> bool:
-    """Whether this query's metric can be served from stored counters."""
+    """Whether this query's metric can be served from stored counters.
+
+    A query with a cutoff is never cached here. The stored counters are a running
+    total of everything the filters match, kept current by folding in the hands
+    imported since a watermark; a point-in-time population is anchored to an
+    instant instead, and a total that keeps growing beside it would slowly stop
+    describing the moment it was asked about (#985). The replayer's own reads
+    are bounded by hand and cached in memory by ``hud_point_in_time``, which is
+    the layer that knows what the instant means.
+    """
+    if query.cutoff is not None:
+        return False
     spec, _filters, _numerator = query.resolved()
     return spec.name not in NON_CACHEABLE_METRICS
 
@@ -352,6 +363,7 @@ def _refresh(db: Any, query: Query, key: str, watermark: int, current: int, full
                 filters=delta_filters,
                 numerator=dict(storage_query.numerator),
                 group_by=storage_query.group_by,
+                cutoff=storage_query.cutoff,
             )
             delta = run_query(db, delta_query)
             _merge_rows(db, key, delta.rows, commit=False)
@@ -375,6 +387,7 @@ def _storage_query(query: Query) -> Query:
             group_by=query.group_by,
             limit=None,
             offset=0,
+            cutoff=query.cutoff,
         )
     del spec
     return Query(
@@ -384,6 +397,7 @@ def _storage_query(query: Query) -> Query:
         group_by=query.group_by,
         limit=None,
         offset=0,
+        cutoff=query.cutoff,
     )
 
 

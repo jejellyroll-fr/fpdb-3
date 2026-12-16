@@ -17,6 +17,8 @@ Query cases:
   table_info_many / site_hand_no_many / positions_many / seat_players_many
   cards_many / common_cards_many / min_stack_many   the batched reads from #680
   hand_construction     Hand.hand_factory (the per-hand object build)
+  point_in_time_table   ReplayStatsProvider.stats_for_seats for a whole table (#985)
+  point_in_time_cached  the same read again, served from its in-memory cache
 
 Results (percentiles + round trips + plans) go to --out as JSON; a markdown
 table is printed.
@@ -186,7 +188,52 @@ def _run_all_cases(db, config, sample, primary, params_a, params_s, all_hands, r
     cases["common_cards_many_8"] = _run_case(lambda: db.get_common_cards_many(all_hands[-8:]), repeats)
     cases["min_stack_many_8"] = _run_case(lambda: db.get_table_min_stack_bb_many(all_hands[-8:]), repeats)
     cases["hand_construction"] = _run_case(lambda: Hand.hand_factory(primary, config, db), repeats)
+    targets = _point_in_time_targets(db, primary)
+    cases["point_in_time_table"] = _run_case(lambda: _point_in_time_read(db, targets), repeats)
+    cached = _point_in_time_provider()
+    _point_in_time_read(db, targets, cached)
+    cases["point_in_time_cached"] = _run_case(lambda: _point_in_time_read(db, targets, cached), repeats)
     return cases
+
+
+def _point_in_time_targets(db, hand_id) -> list:
+    """One population spec per seat of a hand, as the Replayer would ask for them."""
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.hud_point_in_time import spec_for_hand
+
+    gameinfo = db.get_gameinfo_from_hid(hand_id) or {}
+    cursor = db.get_cursor()
+    placeholder = db.sql.query.get("placeholder", "%s")
+    cursor.execute(f"SELECT startTime, importTime FROM Hands WHERE id = {placeholder}", (hand_id,))  # nosec B608  # nosemgrep
+    start_time, import_time = cursor.fetchone()
+    hand = SimpleNamespace(
+        sitename=gameinfo.get("sitename", ""),
+        handid=str(hand_id),
+        handid_selected=int(hand_id),
+        gametype=gameinfo,
+        startTime=start_time,
+        importTime=import_time,
+        maxseats=gameinfo.get("maxSeats") or 6,
+    )
+    seats = db.get_seat_players(hand_id)
+    return [
+        spec_for_hand(hand, player=str(seat["screen_name"]), player_id=int(seat["player_id"]))
+        for seat in seats.values()
+    ]
+
+
+def _point_in_time_provider():
+    """A provider with a cache, so the cached case measures the cache."""
+    from fpdb_3_legacy.hud_point_in_time import ReplayStatsProvider
+
+    return ReplayStatsProvider()
+
+
+def _point_in_time_read(db, specs, provider=None) -> dict:
+    """One point-in-time read of a whole table (#985)."""
+    reader = provider if provider is not None else _point_in_time_provider()
+    return reader.stats_for_seats(db, specs)
 
 
 def _collect_plans(db, primary, sample, params_a) -> dict:
