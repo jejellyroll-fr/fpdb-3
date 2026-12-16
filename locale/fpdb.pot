@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2602,6 +2602,31 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "{question} — {how}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Size faced"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Folds"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "{count} sizes faced"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "no decisions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -7800,10 +7825,6 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_hud_model.py
-msgid "Folded: this seat has no decision in this frame."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
 msgid "The next action is not a decision this hand can describe."
 msgstr ""
 
@@ -7832,6 +7853,10 @@ msgstr ""
 #: fpdb_3_legacy/replay_hud_model.py
 msgid ""
 "This profile names no contextual statistic for the query engine to count."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Folded: this seat has no decision in this frame."
 msgstr ""
 
 #: fpdb_3_legacy/replay_hud_model.py
@@ -8647,6 +8672,38 @@ msgid "Hand state known"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Action line"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "First action on the street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's hand state known"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's hand strength"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (any of)"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (all of)"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (none of)"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid ""
 "Yes for hands you marked as favorites, No for the others. A hand counts once "
 "however many tags it has."
@@ -9041,6 +9098,46 @@ msgid "Only decisions with none of the named blockers."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "How strong the holding of the player being answered was."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Blockers the player being answered held (any of them)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Blockers the player being answered must have all of."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "The street the hand state was classified on."
 msgstr ""
 
@@ -9121,6 +9218,14 @@ msgid "Bet size faced"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "how many decisions"
 msgstr ""
 
@@ -9198,6 +9303,18 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "EV-adjusted result per decision"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "how many sessions"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
 msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py

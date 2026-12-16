@@ -163,6 +163,7 @@ them:
 | [Reading differences responsibly](docs/reading-differences.md) | what a Hero-vs-Field gap is, and is not |
 | [Reading the visualizations](docs/study-visualizations.md) | sizing, matrices, heatmaps, range grid, strength, EV |
 | [Research for Omaha](docs/research-omaha.md) | the PLO study pack and what four cards change |
+| [PLO river population studies](docs/plo-river-studies.md) | river studies by exact action line, with the blockers of the bettor |
 | [Research for tournaments](docs/research-tournaments.md) | the MTT pack, stack-depth bands, what fpdb cannot know |
 | [Research Browser in five minutes](docs/research-quick-start.md) | the power-user path: building a query by hand |
 | [Analytics concepts](docs/analytics-concepts.md) | opportunity, sample, SPR, pot type, realized vs EV |

@@ -37,12 +37,15 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from .action_lines import BETTING_ACTIONS
+from .action_lines import action_line as resolve_action_line
 from .board_features import FLAG_BITS
 from .bubble_factor_buckets import bubble_factor_bucket_expression
 from .hand_state import BLOCKER_BITS, DRAW_BITS
 from .holdem_classes import class_ids as holdem_class_ids
 from .holdem_classes import holdem_class_expression
 from .hud_day import SQL_TIME_FORMAT, as_utc
+from .player_situations import BOARD_STREET_INDEX
 from .sizing_buckets import bucket_case_expression
 from .spr_buckets import spr_bucket_expression
 from .stack_depth_buckets import stack_bucket_expression
@@ -119,6 +122,26 @@ SOURCES: Final[dict[str, _Source]] = {
         "ActionBubbleFactors",
         "LEFT JOIN ActionBubbleFactors IB ON IB.handId = A.handId AND IB.actionNo = A.actionNo",
         ("A",),
+    ),
+    # The hand state of the player whose bet this decision faces (#1060), on the
+    # same hand and the same street. The asymmetry is the point: a responder's
+    # cards are unknown exactly when they would explain a fold, while the
+    # bettor's are known whenever the hand was classified. ``SI.facingPosition``
+    # names the bettor's seat, and the subquery pins that player's *first*
+    # classified action of the street, so the join yields at most one row per
+    # decision -- hand state is constant within a street (same hole cards, same
+    # board), so any row would carry the same features, and picking one keeps the
+    # decision count from fanning out. The ``<> A.playerId`` guard keeps a site
+    # that records no facing seat from joining a decision to itself.
+    "FHS": _Source(
+        "FHS",
+        "HandStates",
+        "LEFT JOIN HandStates FHS ON FHS.handId = A.handId AND FHS.street = A.street"
+        " AND FHS.actionNo = (SELECT MIN(F2.actionNo) FROM HandStates F2"
+        " JOIN HandsSituations FSI ON FSI.handId = F2.handId AND FSI.actionNo = F2.actionNo"
+        " WHERE F2.handId = A.handId AND F2.street = A.street"
+        " AND FSI.position = SI.facingPosition AND F2.playerId <> A.playerId)",
+        ("A", "SI"),
     ),
 }
 
@@ -550,6 +573,31 @@ FILTERS: Final[dict[str, _Filter]] = {
     # known, or there was no board yet" -- one fact, and the population an
     # honest range-composition has to report rather than hide.
     "hand_state_known": _Filter("HS.madeHand", ("HS",), "null_check"),
+    # -- the player this decision faces (#1060) ----------------------------
+    # The bettor's *own* hand state, in the same vocabulary: a river study reads
+    # a responder's fold rate against what the bettor is known to hold, never
+    # against the responder's unknown cards.
+    "facing_hand_state_known": _Filter("FHS.madeHand", ("FHS",), "null_check"),
+    "facing_made_hand": _Filter("FHS.madeHand", ("FHS",), "set"),
+    "facing_nutness": _Filter("FHS.nutness", ("FHS",), "set"),
+    "facing_blocker": _Filter("FHS.blockersMask", ("FHS",), "flagset", bits=BLOCKER_BITS, vocabulary="blocker"),
+    "facing_blocker_all": _Filter(
+        "FHS.blockersMask", ("FHS",), "flagset_all", bits=BLOCKER_BITS, vocabulary="blocker",
+    ),
+    "facing_blocker_none": _Filter(
+        "FHS.blockersMask", ("FHS",), "flagset_none", bits=BLOCKER_BITS, vocabulary="blocker",
+    ),
+    # -- the exact ordered action history (#1060) --------------------------
+    # A named line from ``action_lines``. Every step compiles to an action of the
+    # same hand with a lower action number than the decision, so the ordering
+    # constraint *is* the no-future-information rule: a cohort defined by a line
+    # can only name what the actor had already seen.
+    "action_line": _Filter("A.handId", ("A",), "action_line"),
+    # Whether this decision is the actor's *first* on its street: the opportunity
+    # a bet-or-check study is about. Without it, a line that runs through the
+    # actor's own bet also matches the same player's answer to a raise on that
+    # street, which is a different spot and a different denominator.
+    "first_action_on_street": _Filter("A.actionNo", ("A",), "first_on_street"),
 }
 
 # Filters whose value is a label present in the situation's JSON ``labels``
@@ -630,6 +678,130 @@ def _flag_fragment(
     joiner = " AND " if kind == "flagset_all" else " OR "
     fragments = [f"({column} & {bit}) <> 0" for bit in bits]
     return ["(" + joiner.join(fragments) + ")"], []
+
+
+def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[Any]]:
+    """One named line as a FROM list, the conditions its rows must meet, params.
+
+    All the steps sit in one subquery: each action row is pinned to the same
+    hand, to its own street, action and seat, and to a lower ``actionNo`` than
+    the decision, with each step after a higher one than the step before it.
+
+    Rising action numbers alone make a line a *subsequence*, and a subsequence is
+    the wrong reading of an action history: a flop of check-bet-raise-re-raise-call
+    would still contain the check, the bet and a call, so a "two barrels" study
+    would file a raised pot under its bet-call population. The conditions below
+    therefore also say that the line is *complete* on every street it names: no
+    other betting action sits before its first step, between two of its steps, or
+    after its last step -- and, on the street the decision is on, nothing sits
+    between the line and the decision itself. Only folds are allowed in those
+    gaps: another seat folding before the opener does not change the spot, while
+    a call or a raise does.
+
+    Sibling subqueries cannot see each other's aliases, and one subquery is also
+    what lets the planner use the hand's own index for every step.
+    """
+    aliases = [f"L{index}" for index in range(len(line.steps))]
+    conditions: list[str] = []
+    params: list[Any] = []
+    for index, (alias, step) in enumerate(zip(aliases, line.steps)):
+        conditions.extend(
+            [
+                f"{alias}.handId = A.handId",
+                f"{alias}.street = {placeholder}",
+                f"{alias}.actionType = {placeholder}",
+                f"{alias}.actionNo < A.actionNo",
+            ],
+        )
+        params.extend([BOARD_STREET_INDEX[step.street], step.action])
+        if step.position is not None:
+            conditions.append(f"{alias}.position = {placeholder}")
+            params.append(_positions([step.position])[0])
+        previous = line.steps[index - 1] if index else None
+        if previous is not None:
+            conditions.append(f"{alias}.actionNo > {aliases[index - 1]}.actionNo")
+            # Consecutive steps of one street are adjacent in it; a step that
+            # opens a new street means the previous street ended with the step
+            # before it. Both are the same gap test, with the decision as the
+            # upper bound -- an earlier street is always numbered below it.
+            gap, gap_params = _no_betting_action(
+                previous.street,
+                f"{aliases[index - 1]}.actionNo",
+                f"{alias}.actionNo" if previous.street == step.street else "A.actionNo",
+                placeholder,
+            )
+            conditions.append(gap)
+            params.extend(gap_params)
+        if previous is None or previous.street != step.street:
+            # The first step of a street is that street's first betting action.
+            gap, gap_params = _no_betting_action(step.street, "0", f"{alias}.actionNo", placeholder)
+            conditions.append(gap)
+            params.extend(gap_params)
+    # The history stops at the decision: nothing is bet on the last step's
+    # street between it and the decision, which for an earlier street means
+    # nothing at all after it.
+    gap, gap_params = _no_betting_action(
+        line.steps[-1].street,
+        f"{aliases[-1]}.actionNo",
+        "A.actionNo",
+        placeholder,
+    )
+    conditions.append(gap)
+    params.extend(gap_params)
+    from_list = ", ".join(f"HandsActions {alias}" for alias in aliases)  # nosec B608  # nosemgrep
+    return from_list, conditions, params
+
+
+def _no_betting_action(street: str, low: str, high: str, placeholder: str) -> tuple[str, list[Any]]:
+    """A condition that no betting action of *street* sits between two numbers.
+
+    Folds are deliberately outside the vocabulary: another seat folding before
+    the opener is how a six-max hand reaches a heads-up flop, and it says
+    nothing about the spot. A call, a bet, a raise or a check does.
+    """
+    marks = ", ".join(placeholder for _ in BETTING_ACTIONS)
+    # The street code and the action words are the engine's own constants, and
+    # the two bounds are aliases of rows of the same hand: no caller value is
+    # interpolated here, and the caller's values are bound in ``params``.
+    sql = (
+        "NOT EXISTS (SELECT 1 FROM HandsActions G WHERE G.handId = A.handId"  # nosec B608  # nosemgrep
+        f" AND G.street = {placeholder} AND G.actionNo > {low} AND G.actionNo < {high}"
+        f" AND G.actionType IN ({marks}))"
+    )
+    return sql, [BOARD_STREET_INDEX[street], *BETTING_ACTIONS]
+
+
+def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
+    """Named lines as an OR of ordered, correlated matches on prior actions.
+
+    The filter reads the hand's history rather than a summary of it, so a study
+    can ask about a line no stored column names. The order bounds are also what
+    keeps a line out of the future: an action numbered above the decision cannot
+    satisfy them.
+    """
+    fragments: list[str] = []
+    params: list[Any] = []
+    for name in (str(item) for item in _as_list(value)):
+        from_aliases, conditions, line_params = _line_conditions(resolve_action_line(name), placeholder)
+        # The aliases, the street codes and the action words all come from the
+        # line table and the engine's own maps; every value the caller supplied
+        # is bound in ``params``.
+        fragments.append(
+            "EXISTS (SELECT 1 FROM " + from_aliases + " WHERE " + " AND ".join(conditions) + ")",  # nosec B608  # nosemgrep
+        )
+        params.extend(line_params)
+    if not fragments:
+        return ["1=0"], []
+    return ["(" + " OR ".join(fragments) + ")"], params
+
+
+def _first_on_street_fragment(first: bool) -> tuple[list[str], list[Any]]:
+    """Whether an earlier action of the same player exists on the same street."""
+    prior = (
+        "SELECT 1 FROM HandsActions P WHERE P.handId = A.handId AND P.street = A.street"
+        " AND P.playerId = A.playerId AND P.actionNo < A.actionNo"
+    )
+    return ([f"NOT EXISTS ({prior})"], []) if first else ([f"EXISTS ({prior})"], [])  # nosec B608  # nosemgrep
 
 
 def _label_fragment(column: str, value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
@@ -752,6 +924,10 @@ def _compile_condition_filter(
         return _stake_fragment(value, placeholder)
     if spec.kind == "label":
         return _label_fragment(column, value, placeholder)
+    if spec.kind == "action_line":
+        return _action_line_fragment(value, placeholder)
+    if spec.kind == "first_on_street":
+        return _first_on_street_fragment(bool(value))
     if spec.kind == "review":
         from fpdb_3_legacy.analytics_review_filters import compile_review_filter
 
@@ -801,6 +977,33 @@ def filter_sources(filters: Mapping[str, Any]) -> set[str]:
 # ---------------------------------------------------------------------------
 # Dimensions.
 # ---------------------------------------------------------------------------
+
+#: The labels :func:`_blocker_profile_expression` can produce, in precedence
+#: order. ``not_classified`` is the absent hand-state row said out loud, never
+#: folded into "no blocker".
+BLOCKER_PROFILES: Final[tuple[str, ...]] = (
+    "nut_flush_blocker",
+    "other_blocker",
+    "no_blocker",
+    "not_classified",
+)
+
+
+def _blocker_profile_expression(alias: str) -> str:
+    """How one player's known blockers are grouped for a decision (#1060).
+
+    The stored mask can hold several categories at once, so the grouping states
+    one label per decision in a fixed precedence: the nut-flush blocker first --
+    the one a river decision is actually about -- then "some other blocker",
+    then none.
+    """
+    nut_flush = BLOCKER_BITS["nut_flush_blocker"]
+    return (
+        f"CASE WHEN {alias}.madeHand IS NULL THEN 'not_classified' "  # nosec B608  # nosemgrep
+        f"WHEN ({alias}.blockersMask & {nut_flush}) <> 0 THEN 'nut_flush_blocker' "
+        f"WHEN {alias}.blockersMask = 0 THEN 'no_blocker' "
+        "ELSE 'other_blocker' END"
+    )
 
 # A dimension is a grouped expression plus the sources it reads. The bucket
 # dimensions reuse #296's CASE expression, so a histogram from Python and one
@@ -867,6 +1070,13 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "pair_detail": ("HS.pairDetail", ("HS",)),
     "nutness": ("HS.nutness", ("HS",)),
     "hand_state_street": ("HS.streetName", ("HS",)),
+    # The hand-state blocker profile of the acting player and of the player the
+    # decision faces (#1060). Two dimensions rather than one reader: a responder's
+    # own cards and the bettor's are different features, and a study says which
+    # one it conditions on.
+    "blocker_profile": (_blocker_profile_expression("HS"), ("HS",)),
+    "facing_blocker_profile": (_blocker_profile_expression("FHS"), ("FHS",)),
+    "facing_made_hand": ("COALESCE(FHS.madeHand, 'not_classified')", ("FHS",)),
 }
 
 
@@ -921,6 +1131,11 @@ class _Metric:
     player_expression: str | None = None
     per_opportunity: bool = False
     ready: bool = True
+    #: The tables this metric's own expression reads. A metric that counts
+    #: something off ``Hands`` must say so: the join planner only adds the sources
+    #: its filters, numerator and dimensions name, and a condition on an alias
+    #: nobody joined is invalid SQL rather than a missing join to discover later.
+    aliases: tuple[str, ...] = ()
 
 
 METRICS: Final[dict[str, _Metric]] = {
@@ -931,6 +1146,17 @@ METRICS: Final[dict[str, _Metric]] = {
     # are distinct counts, so they must not be read as the row count.
     "hands": _Metric("hands", "count", value_sql="COUNT(DISTINCT A.handId)"),
     "players": _Metric("players", "count", value_sql="COUNT(DISTINCT A.playerId)"),
+    # A population is made of sessions as well as players (#1060): two decisions
+    # in one session are not two independent observations, and a study that
+    # reports an interval has to say how many clusters the sample really has.
+    # ``COUNT(DISTINCT ...)`` ignores a hand whose session is unknown, which is
+    # the honest reading -- such a hand is not a session we can count.
+    "sessions": _Metric("sessions", "count", value_sql="COUNT(DISTINCT H.sessionId)", aliases=("H",)),
+    # The window the population actually covers, as opposed to the one a study's
+    # date filters asked for. Both are reported: an answer drawn from three hands
+    # in a five-year window is a fact about those three hands.
+    "window_start": _Metric("window_start", "time", value_sql="MIN(H.startTime)", aliases=("H",)),
+    "window_end": _Metric("window_end", "time", value_sql="MAX(H.startTime)", aliases=("H",)),
     "action_count": _Metric("action_count", "count"),
     "frequency": _Metric("frequency", "bp", frequency=True),
     # The per-hand frequency: the same numerator as ``frequency``, but over the
@@ -1127,7 +1353,9 @@ def compile_query(
     # counts ``SI.response`` even when the caller's filters never mention the
     # situation table, and a condition on an unjoined alias is invalid SQL.
     numerator_conditions, numerator_params, numerator_aliases = compile_filters(numerator, placeholder, backend)
-    aliases.update(numerator_aliases)
+    # A metric measured off a table of its own (the session count, the sample
+    # window) declares it, so the join exists even when no filter names it.
+    aliases.update(numerator_aliases | set(spec.aliases))
     for dimension in query.group_by:
         _expression, dimension_aliases = _dimension(dimension)
         aliases.update(dimension_aliases)
@@ -1263,7 +1491,10 @@ def compile_hand_ids(
         where, where_params, aliases = compile_filters(combined, placeholder, backend)
     # The drill-down has to open exactly the hands the metric counted, so the
     # bound is applied here too: an id from behind the cutoff would open a hand
-    # the replayed frame could not have seen yet (#985).
+    # the replayed frame could not have seen yet (#985). The metric's own sources
+    # are joined for the same reason: a count measured off ``Hands`` cannot be
+    # drilled into through a query that never joins it.
+    aliases.update(_spec.aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
     needed = _expand_sources(aliases | {"A"})
     sql_parts = [
@@ -1416,6 +1647,7 @@ def run_hand_ids(db: Any, query: Query, include_numerator: bool = False) -> list
 
 __all__ = [
     "BASE_ALIAS",
+    "BLOCKER_PROFILES",
     "DIMENSIONS",
     "FILTERS",
     "IMPLIED_NUMERATORS",

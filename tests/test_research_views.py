@@ -74,6 +74,7 @@ def test_the_catalogue_covers_the_views_the_issue_names() -> None:
         "range",
         "hand_strength",
         "profit",
+        "sizing_reference",
         "hands",
     }
 

@@ -21,13 +21,19 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 
 from fpdb_3_legacy import research_browser as rb
 from fpdb_3_legacy.analytics_profit import compile_profit_query
-from fpdb_3_legacy.analytics_query import DIMENSIONS, Query, compile_query, escape_literal_percent
+from fpdb_3_legacy.analytics_query import (
+    DIMENSIONS,
+    Query,
+    compile_hand_ids,
+    compile_query,
+    escape_literal_percent,
+)
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
@@ -106,6 +112,55 @@ def test_sqlite_keeps_its_percent_operators_as_they_are() -> None:
 def test_escaping_protects_the_placeholders_it_finds() -> None:
     assert escape_literal_percent("a % 13 = %s", "%s") == "a %% 13 = %s"
     assert escape_literal_percent("a % 13 = ?", "?") == "a % 13 = ?"
+
+
+# ---------------------------------------------------------------------------
+# The river family's filters and metrics (#1060).
+# ---------------------------------------------------------------------------
+
+#: One representative value per filter the river studies add, so both backends
+#: are asked the same question.
+RIVER_FILTER_VALUES: Final[dict[str, object]] = {
+    "action_line": "srp_btn_two_barrels_bb_checked",
+    "first_action_on_street": True,
+    "facing_hand_state_known": True,
+    "facing_made_hand": ["one_pair"],
+    "facing_nutness": ["nuts"],
+    "facing_blocker": ["nut_flush_blocker"],
+    "facing_blocker_all": ["nut_flush_blocker"],
+    "facing_blocker_none": ["nut_flush_blocker"],
+}
+
+#: The metrics the river studies add, and the tables their own expressions read.
+RIVER_METRICS: Final[dict[str, str]] = {
+    "sessions": "JOIN Hands H",
+    "window_start": "JOIN Hands H",
+    "window_end": "JOIN Hands H",
+}
+
+
+@pytest.mark.parametrize("name", sorted(RIVER_FILTER_VALUES))
+def test_a_river_filter_binds_the_same_way_on_both_backends(name: str) -> None:
+    value = RIVER_FILTER_VALUES[name]
+
+    postgres = compile_query(Query(metric="opportunities", filters={name: value}), PG_PLACEHOLDER, "postgresql")
+    sqlite = compile_query(Query(metric="opportunities", filters={name: value}), SQLITE_PLACEHOLDER, "sqlite")
+
+    assert _bare_percents(postgres.sql, PG_PLACEHOLDER) == 0
+    assert postgres.sql.count(PG_PLACEHOLDER) == len(postgres.params)
+    assert sqlite.sql.count(SQLITE_PLACEHOLDER) == len(sqlite.params)
+    assert sqlite.params == postgres.params
+    assert postgres.sql.replace(PG_PLACEHOLDER, "?") == sqlite.sql
+
+
+@pytest.mark.parametrize("name", sorted(RIVER_METRICS))
+def test_a_river_metric_joins_the_table_it_reads(name: str) -> None:
+    """A metric measured off ``Hands`` must add that join, on the count and the drill."""
+    join = RIVER_METRICS[name]
+    query = Query(metric=name, filters={"street": "river"})
+
+    assert join in compile_query(query, PG_PLACEHOLDER, "postgresql").sql
+    assert join in compile_hand_ids(query, PG_PLACEHOLDER, "postgresql").sql
 
 
 # ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -2792,6 +2792,10 @@ msgid "Break down by"
 msgstr "Podziel według"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Wybierz wymiar, według którego podzielić wynik."
@@ -2878,6 +2882,11 @@ msgstr "Filtry"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Folder"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Częstość (%)"
 
@@ -2910,6 +2919,10 @@ msgstr "Nie"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Nie znaleziono pasujących rozdań dla żadnej z populacji."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3000,6 +3013,11 @@ msgstr "Pokaż techniczne kontrolki zapytania"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Pokaż nazwy filtrów silnika i wartości tekstowe."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Wielkość napotkanego zakładu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3111,6 +3129,11 @@ msgstr "od"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Decyzje"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "lub wpisz wartość"
 
@@ -3118,6 +3141,11 @@ msgstr "lub wpisz wartość"
 #, fuzzy
 msgid "to"
 msgstr "do"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Wielkość napotkanego zakładu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
@@ -9657,6 +9685,11 @@ msgstr "Napotkana akcja"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "Akcje"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "Wykonana akcja"
 
@@ -9726,6 +9759,39 @@ msgstr "Wielkości zakładów"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "Bloker (wszystkie)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "Bloker (jeden z)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "Bloker (żaden z)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "Znany stan ręki"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "Ścieżka do historii rozdań"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "Big blind (żetony)"
 
@@ -9746,12 +9812,27 @@ msgstr "Bloker (żaden z)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "Profil HUD"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "Blokery działającego (którykolwiek)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "Blokery, które działający musi mieć wszystkie."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "Blokery działającego (którykolwiek)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "Blokery, które działający musi mieć wszystkie."
 
 #: fpdb_3_legacy/research_labels.py
@@ -9917,6 +9998,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "% continuation bet 7th street"
+msgid "First action on the street"
+msgstr "% zakładów kontynuacyjnych na 7 ulicy"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Fixed limit, no limit i inne struktury zakładów."
 
@@ -10011,6 +10098,11 @@ msgstr "Ile działający musiał sprawdzić."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "Jak silna jest ręka: nuts, prawie nuts, silna, średnia lub słaba."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "Jak silna jest ręka: nuts, prawie nuts, silna, średnia lub słaba."
 
 #: fpdb_3_legacy/research_labels.py
@@ -10114,6 +10206,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "Tylko decyzje z tego dnia lub wcześniejsze."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "Tylko decyzje bez żadnego z wymienionych blokerów."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10366,6 +10465,12 @@ msgstr ""
 "Decyzja, znormalizowana: pas, czekanie, sprawdzenie, zakład lub przebicie."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "Rodzina gier: hold'em/omaha, stud lub draw."
@@ -10389,6 +10494,10 @@ msgstr "Litera zapisywana przez dawną kolumnę statystyki PT4."
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "Gotowy układ działającego: pary, trójki, strity i tak dalej."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10614,9 +10723,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Tak tylko dla decyzji, których karty pokazano."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "Tak tylko tam, gdzie karty były znane i sklasyfikowane."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10700,6 +10821,11 @@ msgstr "liczba graczy"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "liczba decyzji"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "jak często podejmowana jest decyzja"
 
@@ -10737,6 +10863,14 @@ msgstr "miejsca"
 #, fuzzy
 msgid "street"
 msgstr "ulica"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
@@ -12039,9 +12173,6 @@ msgstr ""
 
 #~ msgid "% cold 4 bet preflop/3rd street"
 #~ msgstr "% cold 4-betów przed flopem (na 3 ulicy)"
-
-#~ msgid "% continuation bet 7th street"
-#~ msgstr "% zakładów kontynuacyjnych na 7 ulicy"
 
 #~ msgid "% continuation bet flop/4th street"
 #~ msgstr "% zakładów kontynuacyjnych na flopie (4 ulicy)"

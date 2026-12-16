@@ -48,6 +48,15 @@ Each study opens in Hero-versus-Field by default, and any selection you make on
 a chart narrows **both** sides identically, so the hands behind your number and
 the hands behind the field's are one click apart.
 
+### The river family
+
+The pack also answers river questions about a single-raised pot between the
+button and the big blind, with the exact betting line before the decision as the
+population. Those studies are **four-card only** and are offered only under
+*Pot-Limit Omaha 4c*: they read the blockers of the player being answered, and a
+five-card hand has five. See [plo-river-studies.md](plo-river-studies.md) for the
+cohort definitions, the denominators and what the numbers do not claim.
+
 ### What the PLO pack deliberately does not ship
 
 No 13x13 range grid: it reads two hole cards, and a four- or five-card hand has

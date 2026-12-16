@@ -1,0 +1,42 @@
+PokerStars Hand #3400000006:  Omaha Pot Limit ($0.50/$1.00 USD) - 2026/09/19 12:20:00 ET
+Table 'PLO4 RIVER 06 BTN bets checked turn' 6-max Seat #3 is the button
+Seat 1: Anna ($100.00 in chips)
+Seat 2: Boris ($100.00 in chips)
+Seat 3: Cara ($100.00 in chips)
+Seat 4: Dave ($100.00 in chips)
+Seat 5: Erin ($100.00 in chips)
+Seat 6: Frank ($100.00 in chips)
+Dave: posts small blind $0.50
+Erin: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to Cara [Ac Qc 9d 5d]
+Frank: folds
+Anna: folds
+Boris: folds
+Cara: raises $2.50 to $3.50
+Dave: folds
+Erin: calls $2.50
+*** FLOP *** [Qs 8h 4d]
+Erin: checks
+Cara: bets $3.75
+Erin: calls $3.75
+*** TURN *** [Qs 8h 4d] [2c]
+Erin: checks
+Cara: checks
+*** RIVER *** [Qs 8h 4d 2c] [Qh]
+Erin: checks
+Cara: bets $6.00
+Erin: calls $6.00
+*** SHOW DOWN ***
+Erin: shows [Kh Jh 8s 7s] (two pair, Queens and Eights)
+Cara: shows [Ac Qc 9d 5d] (three of a kind, Queens)
+Cara collected $27.00 from pot
+*** SUMMARY ***
+Total pot $27.00 | Rake $0.00
+Board [Qs 8h 4d 2c Qh]
+Seat 1: Anna folded before Flop (didn't bet)
+Seat 2: Boris folded before Flop (didn't bet)
+Seat 3: Cara (button) showed [Ac Qc 9d 5d] and won ($27.00) with three of a kind, Queens
+Seat 4: Dave (small blind) folded before Flop
+Seat 5: Erin (big blind) showed [Kh Jh 8s 7s] and lost with two pair, Queens and Eights
+Seat 6: Frank folded before Flop (didn't bet)

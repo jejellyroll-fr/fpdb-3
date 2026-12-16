@@ -29,7 +29,9 @@ def test_landing_categories_are_generated_from_the_registry(model) -> None:
     holdem = model.categories("holdem", tournament=False)
     assert [category.study_count for category in holdem[:4]] == [5, 3, 2, 1]
     omaha = model.categories("omahahi", tournament=False)
-    assert [category.study_count for category in omaha[:4]] == [5, 5, 4, 0]
+    # Eleven single-raised studies: five shared four/five-card ones and the six
+    # four-card river ones (#1060).
+    assert [category.study_count for category in omaha[:4]] == [5, 11, 4, 0]
     mtt = model.categories("holdem", tournament=True)
     assert [category.study_count for category in mtt[:4]] == [6, 4, 0, 0]
     assert categories[0].study_count == sum(

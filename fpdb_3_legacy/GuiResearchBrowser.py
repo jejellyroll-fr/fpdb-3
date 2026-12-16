@@ -1343,6 +1343,11 @@ texture*. The label already existed; nothing called it. Technical names
             return lambda db: rviews.hand_composition(db, spec, extra_filters=filters, replace_filters=True)
         if spec.kind == rviews.MONEY:
             return lambda db: rviews.money_report(db, spec, extra_filters=filters, replace_filters=True)
+        if spec.kind == rviews.REFERENCE:
+            # The reference view pairs the measured rate with the arithmetic a
+            # pure bluff would need, and the pairing is the answer: running it as
+            # an ordinary preset would show the first half only (#1060 review).
+            return lambda db: rviews.sizing_reference(db, spec, extra_filters=filters, replace_filters=True)
         # The hands view is not a question of its own: it is every hand the
         # controls' query selects, which is the ungrouped form of it.
         return lambda db: rb.execute_preset(db, {**preset, "group_by": ()})
@@ -1488,6 +1493,8 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_composition(result)
         elif kind == rviews.MONEY and spec is not None:
             self._render_money(result)
+        elif kind == rviews.REFERENCE and spec is not None:
+            self._render_sizing_reference(result)
         else:
             self._render_result(result)
             if spec is not None:
@@ -1695,6 +1702,53 @@ texture*. The label already existed; nothing called it. Technical names
         self.elapsed_label.setText("")
         self.result_note.setText(self._note_when_empty(report.total.hands))
         self.view_note.setVisible(False)
+
+    def _render_sizing_reference(self, reading: Any) -> None:
+        """The measured fold rate beside the arithmetic a pure bluff needs (#1060).
+
+        The two columns are different kinds of statement -- one is what the
+        population did, the other is a division over the size -- so the note
+        under the table says which is which and what the second is not. Neither
+        is advice, and the reference column never becomes a target column.
+        """
+        self.result_stack.setCurrentIndex(0)
+        self._last_result = None
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.elapsed_label.setText("")
+        headers = [
+            _("Size faced"),
+            _("Decisions"),
+            _("Folds"),
+            _("Observed fold %"),
+            _("Breakeven fold %"),
+        ]
+        self.result_table.setRowCount(len(reading.rows))
+        self.result_table.setColumnCount(len(headers))
+        self.result_table.setHorizontalHeaderLabels(headers)
+        self.sample_label.setText(_("{count} sizes faced").format(count=len(reading.rows)))
+        for index, row in enumerate(reading.rows):
+            rate = row.fold_rate
+            breakeven = row.breakeven
+            span = ""
+            if breakeven is not None:
+                span = f"{breakeven.low.breakeven_fraction * 100:.1f}"
+                if breakeven.high is not None:
+                    span += f"-{breakeven.high.breakeven_fraction * 100:.1f}"
+            cells = [
+                row.bucket,
+                str(row.decisions),
+                str(row.folds),
+                _("no decisions") if rate is None else f"{rate * 100:.1f}%",
+                span,
+            ]
+            for column, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if column:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.result_table.setItem(index, column, item)
+        self.result_table.resizeColumnsToContents()
+        self.result_note.setText(reading.note)
 
     def _render_result(self, result: Any) -> None:
         self.result_stack.setCurrentIndex(0)

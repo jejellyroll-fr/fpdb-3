@@ -1,0 +1,41 @@
+PokerStars Hand #3400000010:  Omaha Pot Limit ($1.00/$2.00 USD) - 2026/09/19 12:36:00 ET
+Table 'PLO4 RIVER 10 other stake' 6-max Seat #3 is the button
+Seat 1: Anna ($200.00 in chips)
+Seat 2: Boris ($200.00 in chips)
+Seat 3: Cara ($200.00 in chips)
+Seat 4: Dave ($200.00 in chips)
+Seat 5: Erin ($200.00 in chips)
+Seat 6: Frank ($200.00 in chips)
+Dave: posts small blind $1.00
+Erin: posts big blind $2.00
+*** HOLE CARDS ***
+Dealt to Cara [Ad 9s 8h 6c]
+Frank: folds
+Anna: folds
+Boris: folds
+Cara: raises $5.00 to $7.00
+Dave: folds
+Erin: calls $5.00
+*** FLOP *** [9d 5s 2c]
+Erin: checks
+Cara: bets $7.50
+Erin: calls $7.50
+*** TURN *** [9d 5s 2c] [Kh]
+Erin: checks
+Cara: bets $15.00
+Erin: calls $15.00
+*** RIVER *** [9d 5s 2c Kh] [3h]
+Erin: checks
+Cara: bets $30.00
+Erin: folds
+Uncalled bet ($30.00) returned to Cara
+Cara collected $60.00 from pot
+*** SUMMARY ***
+Total pot $60.00 | Rake $0.00
+Board [9d 5s 2c Kh 3h]
+Seat 1: Anna folded before Flop (didn't bet)
+Seat 2: Boris folded before Flop (didn't bet)
+Seat 3: Cara (button) collected ($60.00)
+Seat 4: Dave (small blind) folded before Flop
+Seat 5: Erin (big blind) folded on the River
+Seat 6: Frank folded before Flop (didn't bet)

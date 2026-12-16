@@ -36,8 +36,20 @@ def plo_files() -> list[Path]:
     return sorted(PLO_DIR.glob("*.txt"))
 
 
-def _five_card_text(contents: str) -> str:
-    """One four-card hand history rewritten as its five-card twin."""
+def five_card_text(
+    contents: str,
+    *,
+    hand_prefix: str = "#320000",
+    new_hand_prefix: str = "#330000",
+    table_tag: str = "'PLO ",
+    new_table_tag: str = "'PLO5 ",
+) -> str:
+    """One four-card hand history rewritten as its five-card twin.
+
+    The prefixes are parameters because more than one four-card corpus exists:
+    each one keeps its own hand numbers, and two corpora that shared them could
+    not be imported into the same database.
+    """
     used = set(re.findall(r"\b[2-9TJQKA][cdhs]\b", contents))
     holdings: dict[str, str] = {}
 
@@ -59,8 +71,9 @@ def _five_card_text(contents: str) -> str:
             line = re.sub(r"\[([^]]+)\]", add_card, line)
         lines.append(line)
     contents = "\n".join(lines) + "\n"
-    contents = contents.replace("#320000", "#330000").replace("  Omaha Pot Limit", "  5 Card Omaha Pot Limit")
-    return contents.replace("'PLO ", "'PLO5 ")
+    contents = contents.replace(hand_prefix, new_hand_prefix)
+    contents = contents.replace("  Omaha Pot Limit", "  5 Card Omaha Pot Limit")
+    return contents.replace(table_tag, new_table_tag)
 
 
 def five_card_files(directory: Path) -> list[Path]:
@@ -75,9 +88,17 @@ def five_card_files(directory: Path) -> list[Path]:
     paths = []
     for original in plo_files():
         path = directory / original.name.replace("_plo_", "_plo5_")
-        path.write_text(_five_card_text(original.read_text(encoding="utf-8")), encoding="utf-8")
+        path.write_text(five_card_text(original.read_text(encoding="utf-8")), encoding="utf-8")
         paths.append(path)
     return paths
 
 
-__all__ = ["HERO_NAME", "PLO_DIR", "PLO_GAME", "build_config", "five_card_files", "plo_files"]
+__all__ = [
+    "HERO_NAME",
+    "PLO_DIR",
+    "PLO_GAME",
+    "build_config",
+    "five_card_files",
+    "five_card_text",
+    "plo_files",
+]

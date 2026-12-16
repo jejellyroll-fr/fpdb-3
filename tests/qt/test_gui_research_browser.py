@@ -878,3 +878,28 @@ def test_the_range_grid_selector_names_the_reading_it_draws(browser, qtbot) -> N
     get_qapp().processEvents()
     assert grid._view == "frequency"
     assert "Action frequency" in grid.legend.text()
+
+
+def test_the_sizing_reference_view_shows_the_measured_rate_and_the_arithmetic(browser, qtbot) -> None:
+    """The reference view is executed as itself, not as an ordinary table.
+
+    Its whole point is the pair of columns: what the population folded, and the
+    fold frequency a pure bluff would have needed at that size. A renderer that
+    fell through to the generic table would show the first half and drop the
+    second, which is exactly the reading the issue refuses (#1060).
+    """
+    _choose_view(browser, qtbot, "sizing_reference")
+    headers = [
+        browser.result_table.horizontalHeaderItem(column).text()
+        for column in range(browser.result_table.columnCount())
+    ]
+
+    assert "Observed fold %" in headers
+    assert "Breakeven fold %" in headers
+    assert "not a recommendation" in browser.result_note.text()
+    assert browser.result_table.rowCount() > 0
+    reference_cells = [
+        browser.result_table.item(row, headers.index("Breakeven fold %")).text()
+        for row in range(browser.result_table.rowCount())
+    ]
+    assert any(cell for cell in reference_cells)

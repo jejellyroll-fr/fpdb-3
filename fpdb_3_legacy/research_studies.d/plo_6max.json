@@ -2,7 +2,7 @@
   "schema_version": 1,
   "pack": "plo-6max",
   "label": "Pot-Limit Omaha \u00b7 6-max",
-  "description": "Spot-first studies for six-max Pot-Limit Omaha, built on the dimensions that matter in four- and five-card games: SPR, multiway state, board suit structure, pairing and connectivity, sizing and effective stack. No 13x13 range grid and no hand-state panels: neither has a correct Omaha meaning here.",
+  "description": "Spot-first studies for six-max Pot-Limit Omaha, built on the dimensions that matter in four- and five-card games: SPR, multiway state, board suit structure, pairing and connectivity, sizing and effective stack. The river family is four-card only: it reads exact ordered action lines and, where the cards are known, the blockers of the player being answered, so it pins the variant rather than pooling it with five-card hands. No 13x13 range grid: it has no Omaha meaning here.",
   "studies": [
     {
       "id": "plo_preflop_rfi",
@@ -2240,6 +2240,1373 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_btn_after_barrels",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN bet flop and turn, BB checked",
+      "description": "The button's river decision after betting the flop and the turn and being called twice, with the big blind having checked. The line is exact and ordered, so the population is this history and not a pool of river bets; the check is kept as the alternative answer to the same opportunity.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "btn-two-barrels"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BTN",
+        "in_position": true,
+        "action_line": "srp_btn_two_barrels_bb_checked",
+        "first_action_on_street": true
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "two barrels",
+        "single raised",
+        "plo4",
+        "blockers"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "overview",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "overview",
+          "title": "Bet the river",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "frequency",
+            "barrel"
+          ]
+        },
+        {
+          "id": "check_back",
+          "title": "Check back instead",
+          "kind": "frequency",
+          "metric": "check_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "check",
+            "alternative line"
+          ]
+        },
+        {
+          "id": "sizing",
+          "title": "Bet sizing",
+          "kind": "sizing_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "sizing_bucket"
+          ],
+          "filters": {
+            "response": "bet"
+          },
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "runout_flush",
+          "title": "River completed the flush",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "filters": {
+            "board_runout": [
+              "runout_flush_completed"
+            ]
+          },
+          "recommended_view": "summary",
+          "tags": [
+            "board",
+            "runout"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "By SPR band",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Heads-up versus multiway",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Board connectivity",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "By effective stack",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "blockers",
+          "title": "Button's blockers",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "blocker_profile"
+          ],
+          "requires": [
+            "hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state"
+          ]
+        },
+        {
+          "id": "made_hand",
+          "title": "Button's made hand",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "made_hand"
+          ],
+          "requires": [
+            "hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "hand",
+            "hand state"
+          ]
+        },
+        {
+          "id": "profit",
+          "title": "Realized result",
+          "kind": "profit",
+          "metric": "total_profit",
+          "recommended_view": "profit",
+          "tags": [
+            "profit"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_bb_facing_barrel",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BB faces the third barrel",
+      "description": "The big blind's answer to the button's river bet after calling two barrels. Every outcome is counted over the same opportunity, so fold, call and raise add up to the decisions the drill-down opens. The bettor's known blockers are available as a conditioned view: they are the hero's own cards when the hero is the button.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "bb-faces-barrel"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BB",
+        "in_position": false,
+        "action_line": "srp_btn_two_barrels_bb_checked_btn_bet"
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "facing a bet",
+        "single raised",
+        "plo4",
+        "blockers"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "responses",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "responses",
+          "title": "Fold, call or raise, with the opportunity count",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "response"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "responses"
+          ]
+        },
+        {
+          "id": "fold",
+          "title": "Fold to the bet",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "fold"
+          ]
+        },
+        {
+          "id": "call",
+          "title": "Call the bet",
+          "kind": "frequency",
+          "metric": "call_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "call"
+          ]
+        },
+        {
+          "id": "raise",
+          "title": "Raise the bet",
+          "kind": "frequency",
+          "metric": "raise_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "raise"
+          ]
+        },
+        {
+          "id": "sizing_faced",
+          "title": "Sizes faced",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "breakeven",
+          "title": "Size faced, with the bluff breakeven",
+          "kind": "sizing_distribution",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing_reference",
+          "tags": [
+            "sizing",
+            "reference"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "Fold rate by SPR band",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Fold rate by multiway",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Fold rate by board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Fold rate by board connectivity",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Fold rate by stack",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "bettor_blockers",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_blocker_profile"
+          ],
+          "requires": [
+            "facing_hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state",
+            "bettor"
+          ]
+        },
+        {
+          "id": "bettor_hand",
+          "title": "Fold rate by the bettor's made hand",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_made_hand"
+          ],
+          "requires": [
+            "facing_hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "hand state",
+            "bettor"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_bb_after_barrels",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BB first to act after two barrels",
+      "description": "The big blind's first river decision after calling the flop and the turn. Checking and leading are two answers to one opportunity, which is why they share this population: the check rate and the lead rate are the same denominator.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "bb-first-to-act"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BB",
+        "in_position": false,
+        "action_line": "srp_btn_two_barrels",
+        "first_action_on_street": true
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "check or lead",
+        "single raised",
+        "plo4"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "check",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "check",
+          "title": "Check",
+          "kind": "frequency",
+          "metric": "check_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "check"
+          ]
+        },
+        {
+          "id": "lead",
+          "title": "Lead the river",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "lead",
+            "donk"
+          ]
+        },
+        {
+          "id": "sizing",
+          "title": "Lead sizing",
+          "kind": "sizing_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "sizing_bucket"
+          ],
+          "filters": {
+            "response": "bet"
+          },
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "By SPR band",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Heads-up versus multiway",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Board connectivity",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "By effective stack",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "blockers",
+          "title": "Big blind's blockers",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "blocker_profile"
+          ],
+          "requires": [
+            "hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state"
+          ]
+        },
+        {
+          "id": "made_hand",
+          "title": "Big blind's made hand",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "made_hand"
+          ],
+          "requires": [
+            "hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "hand",
+            "hand state"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_btn_after_checkback",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN bet the flop, checked back the turn",
+      "description": "The button's river decision after one barrel and a checked-back turn, with the big blind having checked again. It is the alternative line to two barrels: a smaller pot and a range the big blind has already seen give up on once.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "btn-after-checkback"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BTN",
+        "in_position": true,
+        "action_line": "srp_btn_flop_barrel_turn_checkback_bb_checked",
+        "first_action_on_street": true
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "checked back turn",
+        "single raised",
+        "plo4"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "overview",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "overview",
+          "title": "Bet the river",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "frequency"
+          ]
+        },
+        {
+          "id": "check_back",
+          "title": "Check back",
+          "kind": "frequency",
+          "metric": "check_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "check",
+            "alternative line"
+          ]
+        },
+        {
+          "id": "sizing",
+          "title": "Bet sizing",
+          "kind": "sizing_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "sizing_bucket"
+          ],
+          "filters": {
+            "response": "bet"
+          },
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "By SPR band",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Heads-up versus multiway",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Board connectivity",
+          "kind": "board_matrix",
+          "metric": "bet_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "By effective stack",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "blockers",
+          "title": "Button's blockers",
+          "kind": "frequency",
+          "metric": "bet_frequency",
+          "group_by": [
+            "blocker_profile"
+          ],
+          "requires": [
+            "hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_btn_facing_probe",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN faces the probe after checking back",
+      "description": "The button's answer to the big blind's river lead after the button checked back the turn. A probe bet into a capped range is a different spot from a third barrel, so it is a separate population with its own sizes faced.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "btn-faces-probe"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BTN",
+        "in_position": true,
+        "action_line": "srp_btn_flop_barrel_turn_checkback_bb_bet"
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "probe",
+        "single raised",
+        "plo4"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "responses",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "responses",
+          "title": "Fold, call or raise, with the opportunity count",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "response"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "responses"
+          ]
+        },
+        {
+          "id": "fold",
+          "title": "Fold to the bet",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "fold"
+          ]
+        },
+        {
+          "id": "call",
+          "title": "Call the bet",
+          "kind": "frequency",
+          "metric": "call_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "call"
+          ]
+        },
+        {
+          "id": "raise",
+          "title": "Raise the bet",
+          "kind": "frequency",
+          "metric": "raise_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "raise"
+          ]
+        },
+        {
+          "id": "sizing_faced",
+          "title": "Sizes faced",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "breakeven",
+          "title": "Size faced, with the bluff breakeven",
+          "kind": "sizing_distribution",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing_reference",
+          "tags": [
+            "sizing",
+            "reference"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "Fold rate by SPR band",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Fold rate by multiway",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Fold rate by board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Fold rate by board connectivity",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Fold rate by stack",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "bettor_blockers",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_blocker_profile"
+          ],
+          "requires": [
+            "facing_hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state",
+            "bettor"
+          ]
+        },
+        {
+          "id": "hands",
+          "title": "Source hands",
+          "kind": "hands",
+          "metric": "opportunities",
+          "recommended_view": "hands",
+          "tags": [
+            "hands"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plo_river_srp_btn_facing_lead_after_barrels",
+      "title": "PLO \u00b7 River \u00b7 SRP BTN vs BB \u00b7 BTN faces the BB lead after two barrels",
+      "description": "The button's answer when the big blind leads the river instead of checking it, after calling two barrels. The big blind's lead is the bet being answered here, so the bettor whose features the conditioned views read is the big blind, not the button.",
+      "path": [
+        "postflop",
+        "single-raised",
+        "river",
+        "btn-faces-lead"
+      ],
+      "game": "omahahi",
+      "supported_games": ["omahahi"],
+      "table_size": 6,
+      "base_filters": {
+        "game": ["omahahi"],
+        "limit": [
+          "pl"
+        ],
+        "tournament": false,
+        "max_seats": [
+          6,
+          6
+        ],
+        "street": "river",
+        "pot_type": "single_raised",
+        "players_in_hand": [
+          2,
+          2
+        ],
+        "position": "BTN",
+        "in_position": true,
+        "action_line": "srp_btn_two_barrels_bb_bet"
+      },
+      "variables": [
+        "site",
+        "stakes",
+        "effective_stack_bb",
+        "date_from",
+        "date_to"
+      ],
+      "min_sample": 50,
+      "tags": [
+        "river",
+        "line",
+        "lead",
+        "single raised",
+        "plo4"
+      ],
+      "aliases": [
+        "PLO",
+        "Omaha",
+        "pot-limit Omaha",
+        "PLO4",
+        "4-card Omaha",
+        "river",
+        "single raised pot",
+        "BTN vs BB",
+        "button versus big blind"
+      ],
+      "default_panel": "responses",
+      "default_comparison": true,
+      "panels": [
+        {
+          "id": "responses",
+          "title": "Fold, call or raise, with the opportunity count",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "response"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "responses"
+          ]
+        },
+        {
+          "id": "fold",
+          "title": "Fold to the bet",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "fold"
+          ]
+        },
+        {
+          "id": "call",
+          "title": "Call the bet",
+          "kind": "frequency",
+          "metric": "call_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "call"
+          ]
+        },
+        {
+          "id": "raise",
+          "title": "Raise the bet",
+          "kind": "frequency",
+          "metric": "raise_frequency",
+          "recommended_view": "summary",
+          "tags": [
+            "raise"
+          ]
+        },
+        {
+          "id": "sizing_faced",
+          "title": "Sizes faced",
+          "kind": "response_distribution",
+          "metric": "opportunities",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing",
+          "tags": [
+            "sizing"
+          ]
+        },
+        {
+          "id": "breakeven",
+          "title": "Size faced, with the bluff breakeven",
+          "kind": "sizing_distribution",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_sizing_bucket"
+          ],
+          "recommended_view": "sizing_reference",
+          "tags": [
+            "sizing",
+            "reference"
+          ]
+        },
+        {
+          "id": "spr",
+          "title": "Fold rate by SPR band",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "spr_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "spr"
+          ]
+        },
+        {
+          "id": "multiway",
+          "title": "Fold rate by multiway",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "multiway"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "multiway"
+          ]
+        },
+        {
+          "id": "board",
+          "title": "Fold rate by board suit and pairing",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_suit",
+            "board_pairing"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "texture"
+          ]
+        },
+        {
+          "id": "connectivity",
+          "title": "Fold rate by board connectivity",
+          "kind": "board_matrix",
+          "metric": "fold_frequency",
+          "group_by": [
+            "board_connectivity"
+          ],
+          "recommended_view": "board",
+          "tags": [
+            "board",
+            "connectivity"
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Fold rate by stack",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "stack_bucket"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "stack",
+            "depth"
+          ]
+        },
+        {
+          "id": "bettor_blockers",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
+          "group_by": [
+            "facing_blocker_profile"
+          ],
+          "requires": [
+            "facing_hand_state"
+          ],
+          "recommended_view": "summary",
+          "tags": [
+            "blockers",
+            "hand state",
+            "bettor"
           ]
         },
         {

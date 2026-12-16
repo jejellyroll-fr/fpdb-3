@@ -146,6 +146,12 @@ _GROUP_OF: Final = {
     "draw": "strength", "draw_all": "strength", "draw_none": "strength",
     "blocker": "strength", "blocker_all": "strength", "blocker_none": "strength",
     "hand_state_street": "strength", "hand_state_known": "strength",
+    # The bettor's own known features (#1060): the vocabulary is the hand
+    # state's, read off the player being answered instead of the actor.
+    "facing_hand_state_known": "strength", "facing_made_hand": "strength",
+    "facing_nutness": "strength", "facing_blocker": "strength",
+    "facing_blocker_all": "strength", "facing_blocker_none": "strength",
+    "action_line": "action", "first_action_on_street": "street",
     # Hands the user picked by hand (#979): a sample they chose, not a population.
     "favorite": "review", "review_status": "review", "hand_tag_any": "review", "hand_tag_all": "review",
 }
@@ -173,6 +179,8 @@ _KIND_OF_ENGINE_KIND: Final = {
     "flagset_all": "flags",
     "flagset_none": "flags",
     "identity_set": "set",
+    "action_line": "set",  # a named line is a closed domain, offered as a selector
+    "first_on_street": "bool",
 }
 
 

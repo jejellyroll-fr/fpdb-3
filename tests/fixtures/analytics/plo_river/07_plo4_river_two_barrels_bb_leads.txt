@@ -1,0 +1,42 @@
+PokerStars Hand #3400000007:  Omaha Pot Limit ($0.50/$1.00 USD) - 2026/09/19 12:24:00 ET
+Table 'PLO4 RIVER 07 BB leads' 6-max Seat #3 is the button
+Seat 1: Anna ($100.00 in chips)
+Seat 2: Boris ($100.00 in chips)
+Seat 3: Cara ($100.00 in chips)
+Seat 4: Dave ($100.00 in chips)
+Seat 5: Erin ($100.00 in chips)
+Seat 6: Frank ($100.00 in chips)
+Dave: posts small blind $0.50
+Erin: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to Erin [Ah Ac Kd Qd]
+Frank: folds
+Anna: folds
+Boris: folds
+Cara: raises $2.50 to $3.50
+Dave: folds
+Erin: calls $2.50
+*** FLOP *** [Kh 9c 4s]
+Erin: checks
+Cara: bets $3.75
+Erin: calls $3.75
+*** TURN *** [Kh 9c 4s] [3d]
+Erin: checks
+Cara: bets $7.50
+Erin: calls $7.50
+*** RIVER *** [Kh 9c 4s 3d] [2h]
+Erin: bets $30.00
+Cara: calls $30.00
+*** SHOW DOWN ***
+Erin: shows [Ah Ac Kd Qd] (a pair of Aces)
+Cara: shows [Ks Qc Jd Td] (a pair of Kings)
+Erin collected $90.00 from pot
+*** SUMMARY ***
+Total pot $90.00 | Rake $0.00
+Board [Kh 9c 4s 3d 2h]
+Seat 1: Anna folded before Flop (didn't bet)
+Seat 2: Boris folded before Flop (didn't bet)
+Seat 3: Cara (button) showed [Ks Qc Jd Td] and lost with a pair of Kings
+Seat 4: Dave (small blind) folded before Flop
+Seat 5: Erin (big blind) showed [Ah Ac Kd Qd] and won ($90.00) with a pair of Aces
+Seat 6: Frank folded before Flop (didn't bet)
