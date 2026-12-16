@@ -148,6 +148,13 @@ def test_an_unoffered_size_is_refused(themed) -> None:
 
 @pytest.mark.parametrize("scale", [1.0, 1.25])
 def test_the_filter_sidebar_never_scrolls_sideways(themed, qtbot, scale) -> None:
+    """The sidebar's floor is what the panel needs, and at 1920 it shows every name whole.
+
+    The floor used to be the panel's *preferred* width, which at 125 % text claimed 402 of
+    a 1280px window's pixels for a sidebar the reader had asked to keep at 280. A row that
+    cannot hold its name beside its controls now stacks them instead (#1088), so the floor
+    is the controls' own minimum and what the reader saved is what they get.
+    """
     from fpdb_3_legacy.GuiGraphViewer import GuiGraphViewer
 
     themed.set_text_scale(scale, save=False)
@@ -161,10 +168,14 @@ def test_the_filter_sidebar_never_scrolls_sideways(themed, qtbot, scale) -> None
     window.resize(1920, 1080)
     window.show()
     sidebar = viewer.findChild(QScrollArea, "filterSidebar")
-    qtbot.waitUntil(lambda: sidebar.minimumWidth() > viewer.filters.sizeHint().width(), timeout=2000)
+    qtbot.waitUntil(lambda: sidebar.minimumWidth() > viewer.filters.minimumSizeHint().width(), timeout=2000)
 
     assert not sidebar.horizontalScrollBar().isVisible()
-    assert viewer.filters.width() >= viewer.filters.sizeHint().width()
+    assert viewer.filters.width() >= viewer.filters.minimumSizeHint().width()
+    shown = [row for row in viewer.filters._rows if row.label.isVisible()]  # the folded ones have no width yet
+    assert shown and all(row.label.text_fits() for row in shown), [
+        row.label.full_text() for row in shown if not row.label.text_fits()
+    ]
 
 
 def test_graph_axis_labels_follow_the_size(themed, qtbot, monkeypatch) -> None:
