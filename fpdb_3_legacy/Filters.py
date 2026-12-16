@@ -1961,9 +1961,12 @@ class Filters(QWidget):
         under the filters, next to the button that does load, it looked like a second way
         to run the report. It reads the current result, never the draft, and it is wrapped
         like every other button of this panel so it cannot leave a read open.
+
+        The bar keeps the button across its rebuilds, so nothing here has to remember the
+        callback: a rebuild that dropped it, or kept a second copy, is not something this
+        panel could fix up from a dictionary of its own (#1088).
         """
         run = self._releasing_read_locks(callback)  # no button: this click starts no load
-        self.callback.setdefault("toolbar", {})[title] = callback
         return bar.add_action(title, tooltip, run)
 
     def __set_tourney_type_select(self, *_args: object, checkbox: QCheckBox, tourney_type: str) -> None:

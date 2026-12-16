@@ -17,6 +17,7 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
+from PySide6.QtWidgets import QToolButton
 
 from fpdb_3_legacy.Filters import _accepted_positional_count
 from tools import report_screens as screens
@@ -164,3 +165,23 @@ def test_a_density_or_theme_change_runs_no_query(graph) -> None:
         finally:
             manager.set_filter_density(density, save=False)
             manager.set_qt_material_theme(theme, save=False)
+
+
+def test_the_export_button_survives_a_rebuild_without_duplicating(graph) -> None:
+    """A chip change rebuilds the bar's row: Export stays one button, still the report's.
+
+    The actions are held by the bar rather than rebuilt with the chips, so a rebuild that
+    forgot them would empty the toolbar, and one that re-added them from the filters would
+    leave two Export buttons -- either way the reader gets a different picture.
+    """
+    bar = graph.chips_bar
+
+    def actions():
+        return [child for child in bar.findChildren(QToolButton) if child.objectName() == "filterBarAction"]
+
+    assert actions() == [graph.page.export_button], "the bar does not hold exactly the report's action"
+
+    graph.page.filters.cbGames["omahahi"].setChecked(False)  # a chip change, so a rebuild
+    screens.settle()
+
+    assert actions() == [graph.page.export_button], "the rebuild duplicated or dropped the report's action"
