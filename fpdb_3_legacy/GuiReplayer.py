@@ -98,6 +98,7 @@ from fpdb_3_legacy.replay_hud_model import (
     place_blocks,
     placement_slots,
     resolve_profile,
+    street_context,
 )
 from fpdb_3_legacy.replay_hud_reader import ReplayHudService, live_session_reason
 from fpdb_3_legacy.replay_inspector import (
@@ -1158,7 +1159,15 @@ class GuiReplayer(QWidget):
         self.hud_profile_combo = QComboBox()
         self.hud_profile_combo.setObjectName("replayHudProfile")
         self.hud_profile_combo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.hud_profile_combo.setToolTip(_("HUD profile the dynamic panel reads"))
+        # The panels each street shows are the rules of this profile in
+        # Preferences > Dynamic Panels, read whatever the live switch there says:
+        # the box above is this panel's only switch (#986).
+        self.hud_profile_combo.setToolTip(
+            _(
+                "HUD profile the dynamic panel reads. Its panels are the rules this profile has in "
+                "HUD Preferences > Dynamic Panels, shown here even when they are off at the tables."
+            )
+        )
         self.hud_profile_combo.setMaximumWidth(170)
         self.hud_profile_combo.setEnabled(False)
         self.hud_profile_combo.currentTextChanged.connect(self.hud_profile_changed)
@@ -3974,31 +3983,39 @@ class GuiReplayer(QWidget):
         return name if name in available else ""
 
     def _hud_resolver(self) -> HudSituationResolver | None:
-        """The panel rules this profile enables, as the live HUD reads them (#298).
+        """The panel rules this profile names, as the live HUD reads them (#298).
 
-        The replay is a post-session screen, so the consent (#647) and the room
-        policy (#756) that gate *live* panels are deliberately not consulted
-        here: nothing of this panel reaches a table or changes the HUD's own
-        configuration. What is reused is the resolver, so the spot a frame shows
-        is named the way the HUD names it.
+        The replay is a post-session screen with a switch of its own -- the
+        "Show Dynamic HUD" box -- so the live switch ("Show the panels that fit
+        the hand"), the consent (#647) and the room policy (#756) that gate
+        *live* panels are deliberately not consulted here (#986): nothing of
+        this panel reaches a table or changes the HUD's own configuration. What
+        is shared is the rule list and the resolver, so the spot a frame shows
+        is named the way the HUD names it, and there is one rule set to edit.
         """
         name = self.hud_profile_name()
         cached = getattr(self, "_hud_resolver_cache", None)
         if cached is not None and cached[0] == name:
             return cached[1]
-        getter = getattr(self.conf, "get_hud_panel_rules", None)
         configured: list[Any] = []
-        if callable(getter):
-            try:
-                configured = list(getter() or [])
-            except Exception:  # noqa: BLE001 - a broken rule set leaves the plain street label
-                log.warning("Could not read the HUD panel rules for the replayer", exc_info=True)
+        fallback = ""
+        try:
+            replay_getter = getattr(self.conf, "get_replay_panel_rules", None)
+            if callable(replay_getter):
+                rules, fallback = replay_getter()
+                configured = list(rules or [])
+            else:
+                live_getter = getattr(self.conf, "get_hud_panel_rules", None)
+                configured = list(live_getter() or []) if callable(live_getter) else []
+                fallback = str(getattr(self.conf, "hud_panel_fallback", "") or "")
+        except Exception:  # noqa: BLE001 - a broken rule set leaves the plain street label
+            log.warning("Could not read the HUD panel rules for the replayer", exc_info=True)
+            configured = []
         resolver = None
         if configured:
-            resolver = HudSituationResolver(
-                configured,
-                fallback=str(getattr(self.conf, "hud_panel_fallback", "") or ""),
-            ).for_profile(name)
+            resolver = HudSituationResolver(configured, fallback=str(fallback or ""), enabled=True).for_profile(name)
+            if not resolver.rules:
+                resolver = None
         self._hud_resolver_cache = (name, resolver)
         return resolver
 
@@ -4013,6 +4030,28 @@ class GuiReplayer(QWidget):
             log.warning("The HUD panel rules could not be resolved for this frame", exc_info=True)
             return ""
         return selection.panels[0] if selection.panels else ""
+
+    def _hud_street_panel_for(self, context: ReplayContext) -> str:
+        """The panel the rules name for the street as the whole table sees it (#986).
+
+        Resolved from :func:`street_context` -- the street, the pot, how many are
+        in -- so every waiting seat shows the same panel and none borrows the
+        actor's spot. A rule that states nothing (the profile's "always" panel)
+        or the fallback is not a street panel: the seats then show the street's
+        name instead, which is what a reader needs to know.
+        """
+        resolver = self._hud_resolver()
+        table = street_context(context)
+        if resolver is None or table is None:
+            return ""
+        try:
+            rule = resolver.resolving_rule(table)
+        except Exception:  # noqa: BLE001 - one unusual spot must not blank the whole panel
+            log.warning("The HUD panel rules could not be resolved for this street", exc_info=True)
+            return ""
+        if rule is None or not rule.when:
+            return ""
+        return rule.panel_for(table)
 
     def _hud_specs(self, context: ReplayContext) -> tuple[list[ReplayPopulationSpec], list[ReplayPopulationSpec]]:
         """The populations this frame needs: every seat's core, and the actor's spot.
@@ -4163,6 +4202,7 @@ class GuiReplayer(QWidget):
                 hand_key=self.hud_hand_key,
                 currency=self.currency_code,
                 panel_id=self._hud_panel_for(context),
+                street_panel_id=self._hud_street_panel_for(context),
             )
         )
 
@@ -4213,19 +4253,28 @@ class GuiReplayer(QWidget):
         is decided now, from the layout the frame already computed (#872): blocks
         keep clear of the felt, the board, the pot, the amounts, the cards and the
         seats, fall back to their one-line form, then to the inspector.
+
+        The placement of the frame before is passed on, so a block keeps its
+        anchor while it still fits (#986); it is forgotten with the hand
+        (:meth:`_hud_reset_hand`) and whenever the canvas changes size, since the
+        seats themselves move then.
         """
         view = self.hud_view
         if view is None or not view.visible:
             self.hud_placement = None
             return
+        canvas_size = (self._canvas_width(), self._canvas_height())
+        previous = self.hud_placement if getattr(self, "_hud_placement_canvas", None) == canvas_size else None
+        self._hud_placement_canvas = canvas_size
         scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, self._canvas_height() / 520))
         sizes = {seat.player: self._hud_block_size(seat.block, scale) for seat in view.seats if seat.block.drawn}
         placement = place_blocks(
             placement_slots(layout),
             sizes,
-            canvas=HudRect(0.0, 0.0, float(self._canvas_width()), float(self._canvas_height())),
+            canvas=HudRect(0.0, 0.0, float(canvas_size[0]), float(canvas_size[1])),
             obstacles=layout_obstacles(layout, self._hud_extra_obstacles()),
             reserved_top=HEADER_HEIGHT,
+            previous=previous,
         )
         if placement != self.hud_placement:
             # Where the blocks went is also what the inspector has to list for the

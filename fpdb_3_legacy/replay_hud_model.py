@@ -26,8 +26,11 @@ What it refuses to do
   rather than a population anchored on "now".
 * **No borrowed context.** Only the acting seat is given the contextual block,
   through :meth:`ReplayContext.hud_for`, which answers for the actor alone. A
-  folded or waiting seat gets its core block; a seat whose situation the
-  contract could not derive says so.
+  waiting seat still in the hand shows the street's panel -- named from what
+  the whole table knows (:func:`street_context`: the street, the pot type, how
+  many are in), never from the actor's position or what the actor faces -- over
+  its own core numbers; a folded seat says it folded; a seat whose situation
+  the contract could not derive says so.
 * **No invented number.** A stat the inventory cannot state for this population
   is rendered with the HUD's own unavailable mark and the reason behind it
   (:data:`~fpdb_3_legacy.hud_presentation.UNAVAILABLE_TEXT`), which is what
@@ -48,7 +51,7 @@ covering the cards or the chips it is about.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from functools import cache
 from typing import Any, Final
@@ -595,6 +598,52 @@ def describe_population(spec: ReplayPopulationSpec, *, long: bool = False) -> st
     return " · ".join(part for part in parts if part)
 
 
+#: The fields of a decision context that the whole table knows: the table, the
+#: street, the pot. Everything else -- the seat's position, what it faces, who
+#: raised -- belongs to the actor and is never lent to another seat.
+_TABLE_FIELDS: Final = (
+    "site",
+    "game",
+    "limit",
+    "seats",
+    "players",
+    "tournament",
+    "street",
+    "street_index",
+    "pot_type",
+    "players_in_hand",
+    "multiway",
+)
+
+
+def street_context(context: ReplayContext | None) -> HudSituationContext | None:
+    """The street as the whole table sees it, for the seats that are not acting.
+
+    Built from the actor's context, keeping only :data:`_TABLE_FIELDS`, so a
+    rule keyed on the street and the pot (a 4-bet pot, an opening round) names
+    the same panel for every seat while a rule that needs a position, a facing
+    action or an aggressor matches nobody but the actor. ``None`` when the frame
+    has no decision context to take the table from.
+    """
+    spot = context.hud if context is not None else None
+    if spot is None:
+        return None
+    known = {field.name for field in fields(HudSituationContext)}
+    return HudSituationContext(**{name: getattr(spot, name) for name in _TABLE_FIELDS if name in known})
+
+
+def street_title(street: str | None) -> str:
+    """The street in words (``"Flop"``), or ``""`` for a frame between streets.
+
+    The blinds and antes are posted before the first card is seen: they read as
+    preflop, the street the table is about to play.
+    """
+    key = (street or "").lower()
+    if key.startswith("blinds"):
+        key = "preflop"
+    return _(_STREETS[key]) if key in _STREETS else ""
+
+
 def build_hud_view(  # pylint: disable=too-many-arguments,too-many-locals  # one frame's whole panel
     context: ReplayContext | None,
     *,
@@ -607,14 +656,18 @@ def build_hud_view(  # pylint: disable=too-many-arguments,too-many-locals  # one
     hand_key: str | None = None,
     currency: str = "",
     panel_id: str = "",
+    street_panel_id: str = "",
 ) -> ReplayHudView:
     """The panel of one frame: its header, one block per seat, and their states.
 
     ``state`` is the state of the read as a whole -- ``loading``, ``error``,
     ``refused``, ``no_cutoff`` -- and every seat inherits it unless its own
     readout says otherwise. The actor's block is the contextual one, taken from
-    the frame's immutable context (:meth:`ReplayContext.hud_for`); every other
-    seat shows its core block, and a folded seat never inherits the actor's spot.
+    the frame's immutable context (:meth:`ReplayContext.hud_for`) and titled by
+    ``panel_id``; every other seat in the hand shows its core numbers under the
+    street's panel -- ``street_panel_id``, resolved from :func:`street_context`,
+    or the street's name when no rule names one -- and a folded seat never
+    inherits anything.
     """
     seats_read = dict(readouts or {})
     population = spec or next((readout.core.spec for readout in seats_read.values() if readout.core is not None), None)
@@ -636,6 +689,7 @@ def build_hud_view(  # pylint: disable=too-many-arguments,too-many-locals  # one
             reason=reason,
             currency=currency,
             panel=panel_id,
+            street_panel=street_panel_id,
         )
         for seat in context.seats
     )
@@ -714,8 +768,9 @@ def _seat_view(  # pylint: disable=too-many-arguments,too-many-locals  # one sea
     reason: str,
     currency: str,
     panel: str,
+    street_panel: str = "",
 ) -> HudSeat:
-    """One seat's block: the actor's contextual panel, or the seat's core one."""
+    """One seat's block: the actor's contextual panel, or the street's over its core numbers."""
     seat = context.seat(player)
     status = seat.status if seat is not None else SEAT_IN_HAND
     number = seat.seat if seat is not None else None
@@ -730,7 +785,8 @@ def _seat_view(  # pylint: disable=too-many-arguments,too-many-locals  # one sea
             sample=_sample_of(readout.core if readout is not None else None),
         )
     spot = context.hud_for(player) if status == SEAT_ACTOR else None
-    core = _core_block(profile, readout, state=state, reason=reason, currency=currency)
+    title = panel_title(street_panel) if street_panel else street_title(context.street)
+    core = _core_block(profile, readout, state=state, reason=reason, currency=currency, title=title)
     if spot is not None:
         block = _contextual_block(
             profile, spot, readout, state=state, reason=reason, currency=currency, panel=panel
@@ -753,6 +809,7 @@ def _seat_view(  # pylint: disable=too-many-arguments,too-many-locals  # one sea
             state=state,
             reason=_("The next action is not a decision this hand can describe."),
             currency=currency,
+            title=title,
         )
     return HudSeat(
         player=player,
@@ -821,13 +878,14 @@ def _core_block(
     state: str,
     reason: str,
     currency: str,
+    title: str = "",
 ) -> HudBlock:
-    """The block every seat shows: who the player is, in numbers."""
+    """The block every seat shows: who the player is, in numbers, under ``title``."""
     stats = readout.core if readout is not None else None
     block_state = state if state != HUD_READY else _core_state(readout)
     return HudBlock(
         role=ROLE_CORE,
-        title=_("Core"),
+        title=title or _("Core"),
         cells=tuple(_cell(stat, _reading_of(stats, stat.name), currency=currency) for stat in profile.core),
         compact_cells=(_sample_cell(stats),),
         state=block_state,
@@ -845,24 +903,29 @@ def _contextual_block(  # pylint: disable=too-many-arguments  # one panel needs 
     currency: str,
     panel: str,
 ) -> HudBlock:
-    """The actor's block: the spot the panel rules named, and the numbers that go with it."""
+    """The actor's block: the spot the panel rules named, and the numbers that go with it.
+
+    A profile with no contextual statistic still names the spot: the block keeps
+    the panel's title over the seat's core numbers, rather than a lone
+    unavailable cell that says nothing about the player.
+    """
+    title = panel_title(panel) if panel else _spot_title(spot)
+    if not profile.contextual:
+        core = _core_block(profile, readout, state=state, reason=reason, currency=currency, title=title)
+        return HudBlock(
+            role=ROLE_CONTEXTUAL,
+            title=core.title,
+            cells=core.cells,
+            compact_cells=core.compact_cells,
+            state=core.state,
+            reason=core.reason,
+        )
     stats = readout.contextual if readout is not None else None
     block_state = state if state != HUD_READY else _contextual_state(profile, readout)
     cells = tuple(_cell(stat, _reading_of(stats, stat.name), currency=currency) for stat in profile.contextual)
-    if not cells:
-        cells = (
-            HudCell(
-                name="",
-                label=_("Context"),
-                text=UNAVAILABLE_TEXT,
-                role=ROLE_CONTEXTUAL,
-                availability=UNSUPPORTED,
-                tip=_("This profile names no contextual statistic for the query engine to count."),
-            ),
-        )
     return HudBlock(
         role=ROLE_CONTEXTUAL,
-        title=panel_title(panel) if panel else _spot_title(spot),
+        title=title,
         cells=cells,
         compact_cells=(_sample_cell(stats),),
         state=block_state,
@@ -973,4 +1036,6 @@ __all__ = [
     "placement_slots",
     "resolve_profile",
     "sample_tone",
+    "street_context",
+    "street_title",
 ]

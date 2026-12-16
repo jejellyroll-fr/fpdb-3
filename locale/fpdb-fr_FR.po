@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:17+0100\n"
+"POT-Creation-Date: 2026-12-17 09:08+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2287,8 +2287,14 @@ msgid "FPDB Hand Replayer"
 msgstr "Rejoueur de mains FPDB"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "HUD profile the dynamic panel reads"
-msgstr "Profil de HUD lu par le panneau dynamique"
+msgid ""
+"HUD profile the dynamic panel reads. Its panels are the rules this profile "
+"has in HUD Preferences > Dynamic Panels, shown here even when they are off "
+"at the tables."
+msgstr ""
+"Profil de HUD lu par le panneau dynamique. Ses panneaux sont les règles que "
+"ce profil porte dans Préférences du HUD > Panneaux dynamiques, affichées ici "
+"même lorsqu'elles sont désactivées aux tables."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -7306,7 +7312,6 @@ msgid "Basic — eight numbers, no setup"
 msgstr "Basique — huit nombres, sans réglage"
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
-#: fpdb_3_legacy/replay_hud_model.py
 msgid "Context"
 msgstr "Contexte"
 
@@ -8321,13 +8326,6 @@ msgid ""
 msgstr ""
 "La variante de cette main n'a pas de modèle de situation positionnelle : "
 "seules les statistiques du noyau s'affichent."
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid ""
-"This profile names no contextual statistic for the query engine to count."
-msgstr ""
-"Ce profil ne nomme aucune statistique contextuelle que le moteur de requêtes "
-"puisse compter."
 
 #: fpdb_3_legacy/replay_hud_model.py
 msgid "This spot"
@@ -10432,6 +10430,8 @@ msgstr "Évolution du profit"
 msgid ""
 "Results in several currencies are shown side by side, never added together."
 msgstr ""
+"Les résultats dans plusieurs devises sont affichés côte à côte, jamais "
+"additionnés."
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, python-brace-format
@@ -12120,6 +12120,9 @@ msgstr ""
 #~ msgid "HUD create: table name %s not found, skipping."
 #~ msgstr "creation HUD : nom de la table %s introuvable, ignoré."
 
+#~ msgid "HUD profile the dynamic panel reads"
+#~ msgstr "Profil de HUD lu par le panneau dynamique"
+
 #, fuzzy
 #~ msgid "HUD_main.exe Log"
 #~ msgstr "Journal du HUD"
@@ -13030,6 +13033,12 @@ msgstr ""
 
 #~ msgid "This profile has no panels. Use Add Block first."
 #~ msgstr "Ce profil n'a aucun panneau. Utilisez d'abord Ajouter un bloc."
+
+#~ msgid ""
+#~ "This profile names no contextual statistic for the query engine to count."
+#~ msgstr ""
+#~ "Ce profil ne nomme aucune statistique contextuelle que le moteur de "
+#~ "requêtes puisse compter."
 
 #~ msgid "Threads: "
 #~ msgstr "Threads: "

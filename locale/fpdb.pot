@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:17+0100\n"
+"POT-Creation-Date: 2026-12-17 09:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2281,7 +2281,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "HUD profile the dynamic panel reads"
+msgid ""
+"HUD profile the dynamic panel reads. Its panels are the rules this profile "
+"has in HUD Preferences > Dynamic Panels, shown here even when they are off "
+"at the tables."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -6872,7 +6875,6 @@ msgid "Reference HUD"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
-#: fpdb_3_legacy/replay_hud_model.py
 msgid "Context"
 msgstr ""
 
@@ -7896,11 +7898,6 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_hud_model.py
 msgid "Core"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid ""
-"This profile names no contextual statistic for the query engine to count."
 msgstr ""
 
 #: fpdb_3_legacy/replay_hud_model.py

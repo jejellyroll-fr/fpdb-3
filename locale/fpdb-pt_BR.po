@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:17+0100\n"
+"POT-Creation-Date: 2026-12-17 09:08+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -2596,7 +2596,10 @@ msgid "FPDB Hand Replayer"
 msgstr "Replayer de mãos FPDB"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "HUD profile the dynamic panel reads"
+msgid ""
+"HUD profile the dynamic panel reads. Its panels are the rules this profile "
+"has in HUD Preferences > Dynamic Panels, shown here even when they are off "
+"at the tables."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -8094,7 +8097,6 @@ msgid "Basic — eight numbers, no setup"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
-#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Context"
 msgstr "Contexto"
@@ -9151,11 +9153,6 @@ msgstr ""
 msgid ""
 "This hand's variant has no positional situation model: only core statistics "
 "show."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid ""
-"This profile names no contextual statistic for the query engine to count."
 msgstr ""
 
 #: fpdb_3_legacy/replay_hud_model.py
