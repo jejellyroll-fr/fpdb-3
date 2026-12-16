@@ -88,8 +88,17 @@ class ResponseTally:
 
 
 @dataclass(frozen=True)
-class StudyEvidence:
-    """The population of one study, and everything needed to read its rates."""
+class StudyEvidence:  # pylint: disable=too-many-instance-attributes  # one population, read as a record
+    """The population of one study, and everything needed to read its rates.
+
+    Nine fields rather than a nesting of small ones: this is what a study has to
+    say about its population before a rate is worth reading, and every reader --
+    the evidence block, the dashboard, a report -- reads most of them at once. The
+    two windows and the two coverage counts are not a ``Window`` or a
+    ``StateCoverage`` in disguise: they are answered by one query and consumed
+    side by side, and grouping them would only move the attributes one level
+    down.
+    """
 
     study_id: str
     sample: ClusterSample

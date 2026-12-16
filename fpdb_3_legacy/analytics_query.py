@@ -706,7 +706,8 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
             params.append(_positions([step.position])[0])
         if index:
             conditions.append(f"{alias}.actionNo > {aliases[index - 1]}.actionNo")
-    return ", ".join(f"HandsActions {alias}" for alias in aliases), conditions, params
+    from_list = ", ".join(f"HandsActions {alias}" for alias in aliases)  # nosec B608  # nosemgrep
+    return from_list, conditions, params
 
 
 def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
@@ -721,7 +722,12 @@ def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list
     params: list[Any] = []
     for name in (str(item) for item in _as_list(value)):
         from_aliases, conditions, line_params = _line_conditions(resolve_action_line(name), placeholder)
-        fragments.append("EXISTS (SELECT 1 FROM " + from_aliases + " WHERE " + " AND ".join(conditions) + ")")
+        # The aliases, the street codes and the action words all come from the
+        # line table and the engine's own maps; every value the caller supplied
+        # is bound in ``params``.
+        fragments.append(  # nosec B608  # nosemgrep
+            "EXISTS (SELECT 1 FROM " + from_aliases + " WHERE " + " AND ".join(conditions) + ")",
+        )
         params.extend(line_params)
     if not fragments:
         return ["1=0"], []
@@ -734,7 +740,7 @@ def _first_on_street_fragment(first: bool) -> tuple[list[str], list[Any]]:
         "SELECT 1 FROM HandsActions P WHERE P.handId = A.handId AND P.street = A.street"
         " AND P.playerId = A.playerId AND P.actionNo < A.actionNo"
     )
-    return ([f"NOT EXISTS ({prior})"], []) if first else ([f"EXISTS ({prior})"], [])
+    return ([f"NOT EXISTS ({prior})"], []) if first else ([f"EXISTS ({prior})"], [])  # nosec B608  # nosemgrep
 
 
 def _label_fragment(column: str, value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
@@ -931,7 +937,7 @@ def _blocker_profile_expression(alias: str) -> str:
     then none.
     """
     nut_flush = BLOCKER_BITS["nut_flush_blocker"]
-    return (
+    return (  # nosec B608  # nosemgrep
         f"CASE WHEN {alias}.madeHand IS NULL THEN 'not_classified' "
         f"WHEN ({alias}.blockersMask & {nut_flush}) <> 0 THEN 'nut_flush_blocker' "
         f"WHEN {alias}.blockersMask = 0 THEN 'no_blocker' "
