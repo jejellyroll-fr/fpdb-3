@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QCheckBox, QPushButton, QScrollArea, QVBoxLayout, 
 
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.ThemeManager import ThemeManager
+from tests.helpers.qt_application_state import application_state
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows, pytest.mark.usefixtures("collected_widgets")]
 
@@ -97,14 +98,20 @@ def test_reset_also_clears_all_players_and_its_minimum_hands(qtbot, fresh_db) ->
 
 
 def test_a_theme_change_restyles_the_detached_footer(qtbot, filters) -> None:
-    """The footer is a sibling of the panel, so the panel's own refresh does not reach it."""
+    """The footer is a sibling of the panel, so the panel's own refresh does not reach it.
+
+    The polish writes the application's stylesheet, and a stylesheet outlives the test
+    that installed it: left in place, its padding grew every later window's minimum
+    size and ``test_responsive_layout.py`` no longer fitted a 1024x640 laptop (#1086).
+    """
     sidebar = filters.build_sidebar()
     qtbot.addWidget(sidebar)
     assert filters._footer is not None
-    filters._footer.setStyleSheet("/* stale */")
-    ThemeManager().apply_legacy_polish()
-    assert filters._footer.styleSheet() != "/* stale */"
-    assert filters._footer.styleSheet() == filters.styleSheet()
+    with application_state():
+        filters._footer.setStyleSheet("/* stale */")
+        ThemeManager().apply_legacy_polish()
+        assert filters._footer.styleSheet() != "/* stale */"
+        assert filters._footer.styleSheet() == filters.styleSheet()
 
 
 def test_a_report_can_wrap_the_filters_in_its_own_panel(qtbot, filters) -> None:
