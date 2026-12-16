@@ -76,6 +76,14 @@ def db(tmp_path: Path) -> Iterator[Database]:
     yield from open_bookmark_db(tmp_path)
 
 
+@pytest.fixture
+def second_db(tmp_path: Path) -> Iterator[Database]:
+    """A second, freshly seeded database: the destination of a cross-database restore."""
+    fresh = tmp_path / "second"
+    fresh.mkdir()
+    yield from open_bookmark_db(fresh)
+
+
 def _run(db: Database, name: str, params: tuple = ()) -> list[tuple]:
     """Run one statement of :data:`STATEMENTS`, returning its rows."""
     cursor = db.get_cursor()
@@ -768,6 +776,89 @@ def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: D
     assert not restored.conflicts
     assert all(tag.origin == TAG_ORIGIN_USER and tag.preset_key is None for tag in repo.list_tags())
     assert sorted(tag.name for tag in repo.list_tags()) == sorted(preset.name for preset in DEFAULT_TAG_PRESETS)
+
+
+def test_a_legacy_tag_named_like_a_seeded_preset_keeps_its_annotation(db: Database) -> None:
+    """A database born with the catalogue must not swallow a layout 1 tag and its bookmark.
+
+    The archive knows nothing of presets: its ``Bluff`` is a tag its author wrote.
+    This database's ``Bluff`` is the one the catalogue offered, with its own colour
+    and icon, so the two are not the same tag -- but the name is taken, and the
+    annotation is what must survive. Refusing it would restore zero annotations into
+    a database that holds none.
+    """
+    hand = _run(db, "hand_identity")[0]
+    repo = HandBookmarkRepository(db)
+    preset = _preset(repo, "bluff")
+    archive = {
+        "format": BOOKMARK_ARCHIVE_FORMAT,
+        "version": 1,
+        "scope": "fpdb-database",
+        "exported_at": "2025-01-01T00:00:00Z",
+        "tags": [{"name": "Bluff"}],
+        "bookmarks": [
+            {
+                "hand": {
+                    "site_name": hand[0],
+                    "site_code": hand[1],
+                    "source_site_id": "1",
+                    "site_hand_no": str(hand[2]),
+                },
+                "note": "written before the catalogue",
+                "review_status": hb.REVIEW_REVIEWED,
+                "source": hb.SOURCE_MANUAL,
+                "tags": ["Bluff"],
+            }
+        ],
+    }
+
+    result = repo.restore_archive(archive)
+
+    assert (result.imported, result.unchanged) == (1, 0)
+    bookmark = repo.get(_hand_ids(db)[0])
+    assert bookmark is not None
+    assert bookmark.note == "written before the catalogue" and bookmark.tags == ("Bluff",)
+    kept = _preset(repo, "bluff")
+    assert (kept.color, kept.icon_key) == (preset.color, preset.icon_key), "the catalogue's look is not overwritten"
+    assert [conflict["kind"] for conflict in result.conflicts] == ["tag-metadata"], (
+        "the metadata that was not applied is still reported"
+    )
+
+
+def test_two_archived_tags_that_land_on_one_local_tag_are_reported_not_raised(
+    db: Database, second_db: Database
+) -> None:
+    """Two tags the archive holds apart must not become two links to one row.
+
+    The source renamed its ``Study`` preset to ``Studying`` and wrote a tag of its
+    own called ``Study`` beside it. A database that still calls its preset ``Study``
+    resolves both definitions to that one row: inserting a link for each would break
+    the link's uniqueness and roll the whole restore back, unrelated annotations
+    included.
+    """
+    repo = HandBookmarkRepository(db)
+    tagged_twice, tagged_once = _hand_ids(db)[:2]
+    study = _preset(repo, "study")
+    repo.rename_tag("Study", "Studying")
+    beside = repo.create_tag("Study", color=study.color, icon_key=study.icon_key)
+    repo.mark(tagged_twice)
+    repo.mark(tagged_once)
+    repo.set_tag_ids(tagged_twice, [study.id, beside.id])
+    repo.set_tag_ids(tagged_once, [study.id])
+    archive = repo.export_archive()
+
+    restored = HandBookmarkRepository(second_db).restore_archive(archive)
+
+    collisions = [conflict for conflict in restored.conflicts if conflict["kind"] == "tag-collision"]
+    assert len(collisions) == 1
+    assert sorted(collisions[0]["tags"]) == ["Study", "Studying"]
+    reported = [conflict for conflict in restored.conflicts if conflict["kind"] == "bookmark"]
+    assert len(reported) == 1, "the annotation carrying both is reported instead of linked twice"
+    assert restored.imported == 1, "the annotation naming one tag is restored"
+    destination = HandBookmarkRepository(second_db)
+    once = destination.get(tagged_once)
+    assert once is not None and once.tags == ("Study",)
+    assert _count(second_db, "HandBookmarkTags") == 1, "no link was written twice"
 
 
 def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db: Database) -> None:

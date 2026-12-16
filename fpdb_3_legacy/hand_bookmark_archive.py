@@ -13,6 +13,16 @@ position, exactly as layout 1 meant it. A tag is matched to a local one by its
 preset identity first and by its normalized name second, so a catalogue restored
 into another language lands on the same presets instead of duplicating them, and
 its displayed name is still never used to relink a saved filter.
+
+Matching on the name is a weaker claim than matching on identity, and the restore
+only trusts it as far as it goes: when the local row's metadata are not the
+archive's, the archive's colour and icon describe a tag this database does not
+have, so they are reported and never applied. That is what keeps a layout 1
+archive restorable into a database born with the default catalogue, whose presets
+already hold the names those tags use (#1082). Two definitions can therefore land
+on one row, and a record naming both is reported as a conflict instead of being
+linked twice: a duplicate link raises on the table's uniqueness and would take the
+whole restore down with it.
 """
 
 from __future__ import annotations
@@ -84,6 +94,28 @@ class _ArchivedTag:
         bookmark in :func:`_restore_record` (#1082).
         """
         return (self.color, self.description, self.icon_key, self.pinned)
+
+
+@dataclass(frozen=True)
+class _RestoredTags:
+    """How an archive's tag definitions landed in this database.
+
+    ``same_tag`` holds the keys whose local row *is* the archived tag rather than
+    one that merely holds its name: the difference decides whether the archive's
+    metadata describes this row (a genuine disagreement, reported per bookmark) or
+    describes a tag this database does not have (in which case applying it to a
+    namesake would be wrong, not disputed).
+
+    ``collapsed`` names the local tag ids that more than one archived definition
+    resolved to. A name-only match against a tag the archive knew by another
+    identity -- the preset a database is born with, a tag the person wrote beside
+    it -- can put two definitions on one row; linking both would insert the same
+    link twice and lose the whole restore to a constraint error (#1082).
+    """
+
+    by_key: dict[str, HandTag]
+    same_tag: frozenset[str]
+    collapsed: dict[int, tuple[str, ...]]
 
 
 def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
@@ -179,7 +211,7 @@ def restore_archive(
 
     def work() -> None:
         nonlocal imported, unchanged
-        tag_rows = _restore_tag_definitions(repository, tag_defs, conflicts)
+        tags = _restore_tag_definitions(repository, tag_defs, conflicts)
         for record in records:
             if record["duplicate_identity"]:
                 conflicts.append(
@@ -190,7 +222,7 @@ def restore_archive(
                     }
                 )
                 continue
-            outcome, details = _restore_record(repository, record, tag_rows)
+            outcome, details = _restore_record(repository, record, tags)
             if outcome == "imported":
                 imported += 1
             elif outcome == "unchanged":
@@ -208,14 +240,29 @@ def _restore_tag_definitions(
     repository: HandBookmarkRepository,
     definitions: list[_ArchivedTag],
     conflicts: list[dict[str, Any]],
-) -> dict[str, HandTag]:
-    """Make every archived tag available locally, by preset identity first, then by name."""
-    tag_rows: dict[str, HandTag] = {}
+) -> _RestoredTags:
+    """Make every archived tag available locally, by preset identity first, then by name.
+
+    A definition lands on a tag this database already has only when that tag is the
+    same tag: the same preset identity, or a tag its author wrote under the same
+    name. A name held by the catalogue the database was born with is a different
+    tag, and the archived definition is read as a namesake of it -- see
+    :meth:`_RestoredTags.same_tag` and :func:`_assigned_tag_metadata_conflicts`.
+    """
+    by_key: dict[str, HandTag] = {}
+    same_tag: set[str] = set()
+    landed: dict[int, list[str]] = {}
+    local_by_id: dict[int, HandTag] = {}
     for definition in definitions:
-        current = _local_tag_for(repository, definition)
+        current, by_identity = _local_tag_for(repository, definition)
         if current is None:
             current = _insert_archived_tag(repository, definition)
-        tag_rows[definition.identity.key] = current
+            by_identity = True
+        by_key[definition.identity.key] = current
+        local_by_id[current.id] = current
+        if by_identity or current.origin == definition.identity.origin == TAG_ORIGIN_USER:
+            same_tag.add(definition.identity.key)
+        landed.setdefault(current.id, []).append(definition.identity.display)
         if definition.metadata != _metadata_of(current):
             conflicts.append(
                 {
@@ -224,20 +271,36 @@ def _restore_tag_definitions(
                     "reason": "existing tag has different colour, description, icon or pin",
                 }
             )
-    return tag_rows
+    collapsed = {tag_id: tuple(names) for tag_id, names in landed.items() if len(names) > 1}
+    for tag_id, names in collapsed.items():
+        conflicts.append(
+            {
+                "kind": "tag-collision",
+                "tags": list(names),
+                "reason": (
+                    f"{' and '.join(names)} are two tags of this archive, but only one tag here answers to "
+                    f"both -- the one it calls {local_by_id[tag_id].name!r}. The annotations naming both are "
+                    "reported rather than linked twice, and stay in the archive."
+                ),
+            }
+        )
+    return _RestoredTags(by_key=by_key, same_tag=frozenset(same_tag), collapsed=collapsed)
 
 
-def _local_tag_for(repository: HandBookmarkRepository, definition: _ArchivedTag) -> HandTag | None:
-    """The local tag an archived definition is, or None when this database has none.
+def _local_tag_for(repository: HandBookmarkRepository, definition: _ArchivedTag) -> tuple[HandTag | None, bool]:
+    """The local tag an archived definition is, and whether it is that tag's own self.
 
     A preset is recognised by its stable key, so a catalogue restored into another
-    language finds the same preset instead of creating a second tag beside it.
+    language finds the same preset instead of creating a second tag beside it. The
+    second element says the match was made on identity; a match on the name alone
+    returns False, because the row found that way may belong to somebody else -- the
+    preset a database was born with, or a tag written beside it.
     """
     if definition.identity.preset_key is not None:
         by_preset = repository._tag_row_by_preset(definition.identity.preset_key)
         if by_preset is not None:
-            return by_preset
-    return repository._tag_row(definition.identity.key)
+            return by_preset, True
+    return repository._tag_row(definition.identity.key), False
 
 
 def _metadata_of(tag: HandTag) -> tuple[str | None, str | None, str | None, bool]:
@@ -286,25 +349,32 @@ def _insert_archived_tag(repository: HandBookmarkRepository, definition: _Archiv
 def _restore_record(
     repository: HandBookmarkRepository,
     record: dict[str, Any],
-    tag_rows: dict[str, HandTag],
+    tags: _RestoredTags,
 ) -> tuple[str, dict[str, Any]]:
+    tag_keys = record["tag_keys"]
+    twice = _collapsed_tag_names(record, tag_keys, tags)
+    if twice:
+        return "conflict", {
+            "kind": "bookmark",
+            "hand": record["hand_json"],
+            "reason": "two archived tags resolve to one tag here, so the record was kept: " + ", ".join(twice),
+        }
     resolved, reason = _resolve_hand(repository, record)
     if resolved is None:
         return "unresolved", {"hand": record["hand_json"], "reason": reason}
     hand_id, site_id, numeric_hand_no = resolved
 
-    existing = _existing_bookmark(repository, hand_id, record, tag_rows)
+    existing = _existing_bookmark(repository, hand_id, record, tags)
     if existing is not None:
         return existing
-    tag_keys = record["tag_keys"]
-    withdrawn = [name for name, key in zip(record["tags"], tag_keys) if tag_rows[key].hidden]
+    withdrawn = [name for name, key in zip(record["tags"], tag_keys) if tags.by_key[key].hidden]
     if withdrawn:
         return "conflict", {
             "kind": "bookmark",
             "hand": record["hand_json"],
             "reason": "tag removed in this database; the record was kept: " + ", ".join(withdrawn),
         }
-    mismatched = _assigned_tag_metadata_conflicts(record, tag_keys, tag_rows)
+    mismatched = _assigned_tag_metadata_conflicts(record, tag_keys, tags)
     if mismatched:
         return "conflict", {
             "kind": "bookmark",
@@ -321,11 +391,35 @@ def _restore_record(
         raise BookmarkError(f"Hand {record['hand_json']!r} could not be restored")
     bookmark_id = int(bookmark_row[0])
     for name, key in zip(record["tags"], tag_keys):
-        tag_row = tag_rows.get(key)
+        tag_row = tags.by_key.get(key)
         if tag_row is None:
             raise BookmarkError(f"Tag {name!r} was not available during restore")
         repository._run("tag_link_insert", (bookmark_id, tag_row.id))
     return "imported", {}
+
+
+def _collapsed_tag_names(record: dict[str, Any], tag_keys: list[str], tags: _RestoredTags) -> list[str]:
+    """The archived tag names this record would link twice, empty when it would not.
+
+    A record naming two definitions that resolved to one local row cannot be stored
+    as it stands: the second link is a duplicate. Naming both lets the report say
+    which two they were, instead of an integrity error that takes the restore down.
+    """
+    seen: dict[int, str] = {}
+    twice: list[str] = []
+    for name, key in zip(record["tags"], tag_keys):
+        tag_id = tags.by_key[key].id
+        if tag_id in seen:
+            twice.append(seen[tag_id])
+            twice.append(name)
+        else:
+            seen[tag_id] = name
+    return _unique(twice)
+
+
+def _unique(names: list[str]) -> list[str]:
+    """The names, in the order they were first named, without a repeat."""
+    return list(dict.fromkeys(names))
 
 
 def _resolve_hand(
@@ -354,7 +448,7 @@ def _existing_bookmark(
     repository: HandBookmarkRepository,
     hand_id: int,
     record: dict[str, Any],
-    tag_rows: dict[str, HandTag],
+    tags: _RestoredTags,
 ) -> tuple[str, dict[str, Any]] | None:
     """What to do with a bookmark this database already stores for ``hand_id``.
 
@@ -379,7 +473,7 @@ def _existing_bookmark(
     # The tags come from the id comparison below, so the name map is not read here.
     current = repository._build(row, {})
     current_ids = {int(link[0]) for link in repository._run("bookmark_tag_ids_of_one", (bookmark_id,)).fetchall()}
-    same_tags = current_ids == {tag_rows[key].id for key in record["tag_keys"]}
+    same_tags = current_ids == {tags.by_key[key].id for key in record["tag_keys"]}
     same_values = (
         current.note == record["note"]
         and current.review_status == record["status"]
@@ -398,12 +492,21 @@ def _existing_bookmark(
 def _assigned_tag_metadata_conflicts(
     record: dict[str, Any],
     tag_keys: list[str],
-    tag_rows: dict[str, HandTag],
+    tags: _RestoredTags,
 ) -> list[str]:
+    """The tags whose local row disagrees with what the archive recorded about them.
+
+    Only a tag this database holds as the same tag is compared. An archived tag that
+    merely shares a name with one here -- the presets a database is born with carry
+    the default names, and a layout 1 archive's tags are the author's own -- is not
+    in conflict with its namesake: the archive's colour and icon describe a tag this
+    database does not have, and rejecting the annotation would restore nothing into a
+    database that holds nothing (#1082).
+    """
     return [
         name
         for name, key in zip(record["tags"], tag_keys)
-        if key in tag_rows and _metadata_of(tag_rows[key]) != record["tag_meta"][key]
+        if key in tags.same_tag and _metadata_of(tags.by_key[key]) != record["tag_meta"][key]
     ]
 
 
