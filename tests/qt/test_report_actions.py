@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 import pytest
 
+from fpdb_3_legacy.Filters import _accepted_positional_count
 from tools import report_screens as screens
 from tools.report_corpus import build_corpus
 
@@ -88,10 +89,25 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
 
 
 def test_refresh_runs_the_query_once_per_click(graph) -> None:
-    """A clicked button is one load: one generation, so one query, per click."""
+    """A clicked button is one load: one generation and one run of the report's load, per click.
+
+    The generation alone would not notice a wrapper that ran the callback twice: the second
+    run reads the same generation, so only the report's own load tells the two apart.
+    """
     filters = graph.page.filters
     before = filters.last_request
     assert before is not None, "the fixture loaded nothing, so a generation would mean nothing"
+
+    loads: list[bool] = []
+    report_load = filters.callback["button1"]
+    wanted = _accepted_positional_count(report_load)
+
+    def counted(checked: bool = False):
+        loads.append(checked)
+        return report_load(*(checked,)[:wanted])
+
+    filters.Button1.clicked.disconnect()  # this test connects the loader exactly once
+    filters.registerButton1Callback(counted)
 
     _apply(filters).click()
     screens.settle()
@@ -100,6 +116,7 @@ def test_refresh_runs_the_query_once_per_click(graph) -> None:
     assert after is not None and after.generation == before.generation + 1, (
         f"one click moved the generation from {before.generation} to {after.generation}"
     )
+    assert len(loads) == 1, f"one click ran the report's load {len(loads)} times"
 
 
 def test_reset_stages_its_edits_instead_of_loading(graph) -> None:
