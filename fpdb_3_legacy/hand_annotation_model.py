@@ -63,7 +63,7 @@ class BookmarkError(ValueError):
 
 
 @dataclass(frozen=True)
-class HandTag:
+class HandTag:  # pylint: disable=too-many-instance-attributes  # a tag's identity, look and provenance
     """A tag of the catalogue, whoever owns its definition.
 
     The last six fields are the catalogue metadata of #1082. Their defaults are

@@ -254,8 +254,9 @@ def test_the_default_catalogue_is_offered_again_to_a_database_that_lost_it(
     ]
 
 
+@pytest.mark.usefixtures("named_collisions")
 def test_a_collision_is_named_once_in_the_life_of_the_process(
-    db: Database, caplog: pytest.LogCaptureFixture, named_collisions: None
+    db: Database, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The catalogue pass runs on every connection; the explanation is said once."""
     _pre_catalogue_table(db, name="Bluff")

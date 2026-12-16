@@ -30,8 +30,12 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-from fpdb_3_legacy.hand_annotation_model import (
+# REVIEW_REVIEWED is re-exported rather than used here: the panes and the tests
+# have always taken this status from this module, and the vocabulary itself now
+# lives in hand_annotation_model. Ruff still reports a name that nothing reads.
+from fpdb_3_legacy.hand_annotation_model import (  # noqa: F401  # pylint: disable=unused-import
     MAX_TAG_SORT_ORDER,
+    REVIEW_REVIEWED,
     REVIEW_STATUSES,
     REVIEW_UNREVIEWED,
     TAG_ORIGIN_PRESET,
@@ -42,13 +46,6 @@ from fpdb_3_legacy.hand_annotation_model import (
     normalize_tag_name,
     validate_tag_color,
     validate_tag_icon,
-)
-
-# Re-exported under its own name: the vocabulary of a tag now lives in
-# hand_annotation_model, but the panes and the tests have always taken this
-# status from here.
-from fpdb_3_legacy.hand_annotation_model import (
-    REVIEW_REVIEWED as REVIEW_REVIEWED,
 )
 from fpdb_3_legacy.i18n import N_, gettext
 from fpdb_3_legacy.loggingFpdb import get_logger
