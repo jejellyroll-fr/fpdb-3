@@ -75,3 +75,26 @@ def test_the_uncalled_part_of_a_bet_is_returned_not_potted() -> None:
     assert hand.pot.pots == [(Decimal("80"), {"Hero", "Villain"})]
     assert hand.pot.returned["Hero"] == Decimal("60.50")
     assert total == Decimal("80")
+
+
+def test_a_collected_leftover_becomes_a_solo_pot() -> None:
+    """A bet folded to with no "Uncalled bet returned" line is a pot, not a return.
+
+    Hero bets 20 over Villain's 40 and Villain folds: the history prints no
+    return line, so the 20 comes back as part of the collected total. It is a
+    solo pot Hero alone can win (60 committed by each is matched, the last 20 is
+    not), not an uncalled bet handed back: nothing is removed from committed and
+    totalpot lands exactly on what was collected, rake 0.
+    """
+    hand = _hand({"Villain": "40", "Hero": "60"}, collected="100")
+
+    total = Hand.totalPot(hand)
+
+    assert hand.pot.pots == [
+        (Decimal("80"), {"Hero", "Villain"}),
+        (Decimal("20"), {"Hero"}),
+    ]
+    assert hand.pot.returned == {}
+    assert hand.pot.committed["Hero"] == Decimal("60")
+    assert total == Decimal("100")
+    assert hand.rake == Decimal("0.00")

@@ -1684,7 +1684,13 @@ class Hand:
         log.debug(f"Initial committed values (sorted): {commitsall}")
 
         # Initializations
-        self.totalpot = Decimal("0.00")
+        # The pots below are summed into a local, not into the attribute: totalpot
+        # is Optional because the parser may never set it, and parser_contract
+        # warns on that rather than failing. Inside this method the total is a
+        # number we are building ourselves, and mypy keeps that out of the nested
+        # functions below anyway.
+        totalpot = Decimal("0.00")
+        self.totalpot = totalpot
         self.pot.pots = []
         if self.totalcollected is None:
             log.warning(
@@ -1700,8 +1706,11 @@ class Hand:
                 The updated list of commitments after forming this pot.
 
             """
-            pot_val = sum(min(v, value) for (v, k) in calls)
-            self.totalpot += pot_val
+            nonlocal totalpot
+            # Seeded with Decimal(0): a bare sum() of an empty generator is typed
+            # Literal[0], and no pot is ever cutting zero committers anyway.
+            pot_val = sum((min(v, value) for (v, k) in calls), Decimal(0))
+            totalpot += pot_val
             participants = {k for (v, k) in calls}
             self.pot.pots.append((pot_val, participants))
             log.debug(f"Created pot: Value={pot_val}, Participants={participants}")
@@ -1722,16 +1731,14 @@ class Hand:
             If totalcollected > totalpot, we can form a final solo pot from leftover.
             Otherwise, we must return the surplus to the player (uncalled bet).
             """
-            leftover_sum = sum(v for (v, k) in calls)
-            # self.totalpot does not yet include common money (antes / dead blinds)
+            nonlocal totalpot
+            leftover_sum = sum((v for (v, k) in calls), Decimal(0))
+            # totalpot does not yet include common money (antes / dead blinds)
             # or the STP — those are added after this loop. Account for them here so
             # an uncalled bet isn't mistaken for a collectable solo pot (e.g. small
             # stud hands where the last bet is folded to and the site prints no
             # "Uncalled bet returned" line). Otherwise the surplus inflates the pot
             # and the hand is rejected as "rake > 25%".
-            totalpot = self.totalpot
-            if totalpot is None:
-                raise FpdbParseError("Pot total was cleared during calculation")
             effective_pot = totalpot + sum(self.pot.common.values()) + self.pot.stp
             diff = self.totalcollected - effective_pot
             log.debug(
@@ -1741,7 +1748,7 @@ class Hand:
             if diff > 0:
                 # Create a final solo pot from this leftover
                 participant = {calls[0][1]}
-                self.totalpot += leftover_sum
+                totalpot += leftover_sum
                 self.pot.pots.append((leftover_sum, participant))
                 log.debug(
                     f"Formed final solo pot from leftover: {leftover_sum}, Participant={participant}",
@@ -1793,7 +1800,8 @@ class Hand:
                     break
 
             # Add common money and STP to the total pot
-            self.totalpot += sum(self.pot.common.values()) + self.pot.stp
+            totalpot += sum(self.pot.common.values()) + self.pot.stp
+            self.totalpot = totalpot
             log.debug(f"Total pot after adding common money: {self.totalpot}")
 
             log.debug(f"Total collected amount: {self.totalcollected}")

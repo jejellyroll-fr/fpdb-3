@@ -94,3 +94,23 @@ def test_preflop_facing_no_data():
     for fn in ("p_2bet_facing", "p_3bet_facing", "p_4bet_facing", "p_5bet_facing", "p_raise_facing"):
         assert getattr(Stats, fn)({0: {}}, 0)[1] in ("-", "NA")
         assert fn in Stats.STATLIST
+
+
+def test_short_all_in_call_is_priced_against_what_it_can_put_in():
+    """An all-in for less only faces its own stack, and the pot is capped at it.
+
+    P2 shoves 2 over a 3 open with nothing invested: to_call is 2, not 3, and the
+    pot it is measured against excludes the part of the raise P2 cannot match
+    (PT4 convention): 0.5 sb + 1 bb + 2 of P1's 3 = 3.5, so 2 / 3.5 = 5714 bp.
+    """
+    streets = {
+        "BLINDSANTES": [("SB", "small blind", D("0.5"), False), ("BB", "big blind", D(1), False)],
+        "PREFLOP": [
+            ("P1", "raises", D(2), D(3), D(1), False),  # open to 3
+            ("P2", "calls", D(2), True),  # all in for 2, short of the 3 to call
+        ],
+    }
+    hp = _run(streets)
+    assert hp["P2"]["cnt_p_2bet_facing"] == 1
+    assert hp["P2"]["val_p_2bet_facing_bp"] == 5714
+    assert hp["P2"]["val_p_raise_facing_bp"] == 5714
