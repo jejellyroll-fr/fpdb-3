@@ -114,7 +114,7 @@ on it.
 | File | What it covers |
 | --- | --- |
 | `tests/test_replay_hud_model.py` | the profile mapping, the actor's spot against every other seat, folded seats, the four states, the header line, the placement (compaction, the inspector, no overlap with any seat), and a whole hand across its streets |
-| `tests/test_replay_hud_worker.py` | the worker: superseded answers, a close during a read, a failed read, a fast seek, concurrent imports, and that no connection or transaction is left behind |
+| `tests/test_replay_hud_worker.py` | the worker: superseded answers, the two halves of one frame read in one round trip, a close during a read, a failed read, a fast seek, concurrent imports, and that no connection or transaction is left behind |
 | `tests/qt/test_replayer_dynamic_hud.py` | the window on real Qt: the control off by default, the cutoff line, the profile change, the hand change, the seek, the resize, the inspector, and every frame painted for the HUD-off replayer |
 | `tests/test_replay_hud_budget.py` | the two frame budgets, and a cached population |
 
