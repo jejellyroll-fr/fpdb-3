@@ -152,7 +152,7 @@ class TourHandViewer(QSplitter):
         }
         self.view = QTableView()
         self.view.setSelectionBehavior(QTableView.SelectRows)
-        self.handsVBox.addWidget(self.view)
+        self.handsVBox.addWidget(self.view, 1)  # the stretch goes to the hands, not the bar (#1084)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)

@@ -266,7 +266,8 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         if self.icmCheck.isChecked():
             self.plot_icm_line(playerids, display_currency, "#38bdf8" if is_dark else "#0369a1")
 
-        self.graphBox.addWidget(self.plot_widget)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.graphBox.addWidget(self.plot_widget, 1)
 
     def icm_toggled(self, _checked: bool) -> None:
         if self.plot_widget is not None:
