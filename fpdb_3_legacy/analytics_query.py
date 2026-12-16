@@ -725,8 +725,8 @@ def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list
         # The aliases, the street codes and the action words all come from the
         # line table and the engine's own maps; every value the caller supplied
         # is bound in ``params``.
-        fragments.append(  # nosec B608  # nosemgrep
-            "EXISTS (SELECT 1 FROM " + from_aliases + " WHERE " + " AND ".join(conditions) + ")",
+        fragments.append(
+            "EXISTS (SELECT 1 FROM " + from_aliases + " WHERE " + " AND ".join(conditions) + ")",  # nosec B608  # nosemgrep
         )
         params.extend(line_params)
     if not fragments:
@@ -937,8 +937,8 @@ def _blocker_profile_expression(alias: str) -> str:
     then none.
     """
     nut_flush = BLOCKER_BITS["nut_flush_blocker"]
-    return (  # nosec B608  # nosemgrep
-        f"CASE WHEN {alias}.madeHand IS NULL THEN 'not_classified' "
+    return (
+        f"CASE WHEN {alias}.madeHand IS NULL THEN 'not_classified' "  # nosec B608  # nosemgrep
         f"WHEN ({alias}.blockersMask & {nut_flush}) <> 0 THEN 'nut_flush_blocker' "
         f"WHEN {alias}.blockersMask = 0 THEN 'no_blocker' "
         "ELSE 'other_blocker' END"
