@@ -25,6 +25,7 @@ from typing import Any
 from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCalendarWidget,
     QCheckBox,
     QComboBox,
@@ -627,7 +628,7 @@ class Filters(QWidget):
         self.cbGroups: dict[str, QCheckBox] = {}
         self.phands: Any = None
         layout = self.layout()
-        assert layout is not None
+        assert isinstance(layout, QBoxLayout)  # __init__ gives the panel a vertical box
         self._rows = []
         self._more = None
 
@@ -699,7 +700,7 @@ class Filters(QWidget):
     def add_extra_row(self, widget: QWidget) -> None:
         """Add a report's own control as the last everyday row, above the folded group (#1088)."""
         layout = self.layout()
-        if layout is None:
+        if not isinstance(layout, QBoxLayout):
             return
         if self._more is None:
             layout.addWidget(widget)
@@ -1007,10 +1008,12 @@ class Filters(QWidget):
         button_layout = QHBoxLayout(button_frame)
         button_layout.setContentsMargins(0, 0, 0, 0)
         button_layout.setSpacing(6)
-        for index in (1, 2):
-            if self.display.get(f"Button{index}", False):
-                setattr(self, f"Button{index}", QPushButton("Unnamed 1" if index == 1 else "Unnamed 2"))
-                button_layout.addWidget(getattr(self, f"Button{index}"), 1)
+        if self.display.get("Button1", False):
+            self.Button1 = QPushButton("Unnamed 1")
+            button_layout.addWidget(self.Button1, 1)
+        if self.display.get("Button2", False):
+            self.Button2 = QPushButton("Unnamed 2")
+            button_layout.addWidget(self.Button2, 1)
         self.reset_button = QPushButton(_("Reset filters"))
         self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
         self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
