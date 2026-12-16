@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import logging
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy import database_migrations
 from fpdb_3_legacy import hand_bookmarks as hb
 from fpdb_3_legacy.analytics_review_filters import missing_tag_ids
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.database_migrations import HANDTAGS_CATALOG_COLUMNS
 from fpdb_3_legacy.db_backup import backup_database, restore_backup
 from fpdb_3_legacy.hand_annotation_model import (
     BOOKMARK_ARCHIVE_FORMAT,
     TAG_ICON_GENERIC,
     TAG_ICON_KEYS,
+    normalize_tag_name,
 )
 from fpdb_3_legacy.hand_bookmarks import (
     DEFAULT_TAG_PRESETS,
@@ -50,6 +54,20 @@ STATEMENTS = {
     "hands": "SELECT * FROM Hands ORDER BY 1",
     "hands_players": "SELECT * FROM HandsPlayers ORDER BY 1",
     "hud_cache": "SELECT * FROM HudCache ORDER BY 1",
+    "column_names": "PRAGMA table_info(HandTags)",
+    "table_presence": "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+}
+
+#: One ALTER per catalogue column, spelled out: a database can be put back in the
+#: state of one that already had the column, to show a migration pass adds only
+#: the ones a table still lacks.
+CATALOG_COLUMN_ADDS = {
+    "origin": "ALTER TABLE HandTags ADD COLUMN origin VARCHAR(8) NOT NULL DEFAULT 'user'",
+    "presetKey": "ALTER TABLE HandTags ADD COLUMN presetKey VARCHAR(48)",
+    "iconKey": "ALTER TABLE HandTags ADD COLUMN iconKey VARCHAR(32)",
+    "sortOrder": "ALTER TABLE HandTags ADD COLUMN sortOrder INT NOT NULL DEFAULT 0",
+    "pinned": "ALTER TABLE HandTags ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT FALSE",
+    "hidden": "ALTER TABLE HandTags ADD COLUMN hidden BOOLEAN NOT NULL DEFAULT FALSE",
 }
 
 
@@ -65,9 +83,40 @@ def _run(db: Database, name: str, params: tuple = ()) -> list[tuple]:
     return [tuple(row) for row in cursor.fetchall()]
 
 
+@pytest.fixture
+def named_collisions() -> Iterator[None]:
+    """Isolate the process-wide record of preset collisions, which outlives one database.
+
+    The real set is put back afterwards so a test that names a collision cannot
+    change what another database would have been told.
+    """
+    saved = set(database_migrations._reported_preset_collisions)  # noqa: SLF001
+    database_migrations._reported_preset_collisions.clear()  # noqa: SLF001
+    yield
+    database_migrations._reported_preset_collisions.clear()  # noqa: SLF001
+    database_migrations._reported_preset_collisions.update(saved)  # noqa: SLF001
+
+
 def _preset(repo: HandBookmarkRepository, key: str) -> HandTag:
     """The visible tag of default preset ``key``."""
     return next(tag for tag in repo.list_tags() if tag.preset_key == key)
+
+
+def _pre_catalogue_table(db: Database, *, name: str = "Mine", present: Sequence[str] = ()) -> None:
+    """Put ``HandTags`` back in its pre-#1082 shape, holding one tag the person wrote.
+
+    ``present`` names the catalogue columns the table is left with, so a test can
+    stand a database up in the state of one that had already gained some of them:
+    the migration pass then has to add only the rest.
+    """
+    display, key = normalize_tag_name(name)
+    cursor = db.get_cursor()
+    cursor.execute(STATEMENTS["drop_tags"])
+    cursor.execute(STATEMENTS["legacy_tags"])
+    for column in present:
+        cursor.execute(CATALOG_COLUMN_ADDS[column])
+    cursor.execute(STATEMENTS["legacy_insert"], (3, display, key, "#123456"))
+    db.commit()
 
 
 # -- a fresh database, and one that predates the catalogue ----------------
@@ -144,6 +193,116 @@ def test_the_catalogue_columns_are_added_without_touching_a_single_row(db: Datab
     mine = repo.tag_by_id(tag_id)
     assert mine is not None and (mine.name, mine.color, mine.description) == ("Mine", "#123456", "kept")
     assert _count(db, "HandTags") == len(DEFAULT_TAG_PRESETS) + 1
+
+
+@pytest.mark.parametrize("already_present", sorted(CATALOG_COLUMN_ADDS))
+def test_a_table_that_already_has_one_catalogue_column_gains_only_the_others(
+    db: Database, already_present: str
+) -> None:
+    """A database half migrated by an interrupted pass is finished, not rebuilt."""
+    _pre_catalogue_table(db, present=[already_present])
+
+    db._ensure_handtags_catalog_columns()  # noqa: SLF001
+
+    columns = {str(row[1]) for row in _run(db, "column_names")}
+    assert set(HANDTAGS_CATALOG_COLUMNS) <= columns
+    mine = HandBookmarkRepository(db).tag_by_id(3)
+    assert mine is not None and (mine.name, mine.color, mine.description) == ("Mine", "#123456", None)
+    assert _count(db, "HandTags") == 1, "the person's tag survived the ALTERs"
+
+
+def test_a_pre_catalogue_table_gains_every_catalogue_column_at_once(db: Database) -> None:
+    _pre_catalogue_table(db)
+
+    db._ensure_handtags_catalog_columns()  # noqa: SLF001
+
+    columns = {str(row[1]) for row in _run(db, "column_names")}
+    assert set(HANDTAGS_CATALOG_COLUMNS) <= columns
+    mine = HandBookmarkRepository(db).tag_by_id(3)
+    assert mine is not None and mine.origin == TAG_ORIGIN_USER
+    assert mine.preset_key is None and mine.sort_order == 0 and not mine.pinned and not mine.hidden
+
+
+def test_a_second_pass_over_a_migrated_catalogue_adds_no_column_and_no_preset(db: Database) -> None:
+    repo = HandBookmarkRepository(db)
+    db.ensure_feature_tables()
+    columns = {str(row[1]) for row in _run(db, "column_names")}
+    tags = repo.list_tags()
+
+    db.ensure_feature_tables()
+
+    assert {str(row[1]) for row in _run(db, "column_names")} == columns
+    assert repo.list_tags() == tags
+    assert _count(db, "HandTags") == len(DEFAULT_TAG_PRESETS), "a second pass offers nothing twice"
+
+
+def test_the_default_catalogue_is_offered_again_to_a_database_that_lost_it(
+    db: Database, caplog: pytest.LogCaptureFixture
+) -> None:
+    repo = HandBookmarkRepository(db)
+    for preset in DEFAULT_TAG_PRESETS:
+        _run(db, "delete_preset", (preset.key,))
+    db.commit()
+
+    with caplog.at_level(logging.INFO, logger=database_migrations.log.logger.name):
+        db.ensure_hand_tag_presets()
+
+    assert {tag.preset_key for tag in repo.list_tags()} == {preset.key for preset in DEFAULT_TAG_PRESETS}
+    offered = [record.getMessage() for record in caplog.records if "Offered" in record.getMessage()]
+    assert offered == [
+        f"Offered {len(DEFAULT_TAG_PRESETS)} default hand tags: " + ", ".join(p.key for p in DEFAULT_TAG_PRESETS)
+    ]
+
+
+def test_a_collision_is_named_once_in_the_life_of_the_process(
+    db: Database, caplog: pytest.LogCaptureFixture, named_collisions: None
+) -> None:
+    """The catalogue pass runs on every connection; the explanation is said once."""
+    _pre_catalogue_table(db, name="Bluff")
+
+    with caplog.at_level(logging.INFO, logger=database_migrations.log.logger.name):
+        db.ensure_feature_tables()
+        first = [record for record in caplog.records if "was not created" in record.getMessage()]
+        db.ensure_hand_tag_presets()
+        second = [record for record in caplog.records if "was not created" in record.getMessage()]
+
+    assert len(first) == 1
+    assert "Bluff" in first[0].getMessage(), "the person's own tag is named, not the preset's key"
+    assert second == first, "the same database does not repeat the collision on the next connection"
+    tags = HandBookmarkRepository(db).list_tags()
+    assert "bluff" not in {tag.preset_key for tag in tags}, "the name stayed with the person's tag"
+    assert [tag.name for tag in user_tags(HandBookmarkRepository(db))] == ["Bluff"]
+
+
+def test_a_catalogue_nobody_can_read_does_not_stop_the_connection(
+    db: Database, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    before = HandBookmarkRepository(db).list_tags()
+
+    def failing(_self: HandBookmarkRepository) -> None:
+        raise RuntimeError("catalogue unreadable")
+
+    monkeypatch.setattr(HandBookmarkRepository, "ensure_default_tag_presets", failing)
+    with caplog.at_level(logging.WARNING, logger=database_migrations.log.logger.name):
+        db.ensure_hand_tag_presets()
+    monkeypatch.undo()
+
+    assert any("Could not offer the default hand tags" in record.getMessage() for record in caplog.records)
+    assert HandBookmarkRepository(db).list_tags() == before, "the connection is rolled back, not poisoned"
+
+
+def test_a_tag_table_that_cannot_be_rebuilt_is_reported_and_left_as_it_was(
+    db: Database, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _pre_catalogue_table(db)
+    monkeypatch.setitem(db.sql.query, "createHandTagsTable", "CREATE TABLE oops (")
+    with caplog.at_level(logging.ERROR, logger=database_migrations.log.logger.name):
+        db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
+    monkeypatch.undo()
+
+    assert any("Could not make HandTags ids permanent" in record.getMessage() for record in caplog.records)
+    assert _count(db, "HandTags") == 1, "the rollback put the table back with its tag"
+    assert _run(db, "table_presence", ("HandTags_old",)) == [], "the half-renamed table is not left behind"
 
 
 # -- what happens to a preset the person edited or removed ----------------
