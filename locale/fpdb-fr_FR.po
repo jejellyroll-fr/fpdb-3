@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4359,7 +4359,8 @@ msgstr "{n} valeurs enregistrées ne sont plus proposées"
 
 #: fpdb_3_legacy/filter_row.py
 msgid "Show or hide the filters this report does not need on screen"
-msgstr "Afficher ou masquer les filtres dont ce rapport n’a pas besoin à l’écran"
+msgstr ""
+"Afficher ou masquer les filtres dont ce rapport n’a pas besoin à l’écran"
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
 msgid "Double-click to hide or show the filters"
@@ -4854,6 +4855,30 @@ msgstr "le statut de revue de cette main"
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
 msgstr "les {count} tag(s) liés à cette main"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr "Bluff"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
+msgstr "À discuter"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr "Erreur"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr "Discutable"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Study"
+msgstr "Étude"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Well played"
+msgstr "Bien joué"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -11536,9 +11561,6 @@ msgstr ""
 #~ msgid "Cat."
 #~ msgstr "Cat."
 
-#~ msgid "Cell already used"
-#~ msgstr "Case déjà occupée"
-
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
 
@@ -12892,9 +12914,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Strong Warning - Local configuration out of date"
 #~ msgstr "Erreur en parsant le fichier de configuration d'exemple : %s"
-
-#~ msgid "Stud"
-#~ msgstr "Stud"
 
 #, fuzzy
 #~ msgid "Summary file '%s' correctly parsed (took %.3f seconds)"

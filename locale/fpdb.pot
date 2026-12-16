@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4587,6 +4587,30 @@ msgstr ""
 msgid ""
 "Delete the tag '{name}'? It is removed from every hand that has it; the "
 "hands stay favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Well played"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Study"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py

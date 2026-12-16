@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -5395,6 +5395,34 @@ msgstr "Arată panourile potrivite mâinii"
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "Stud"
+msgid "Study"
+msgstr "Stud"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "lock already held by:"
+msgid "Well played"
+msgstr "siguranta e deja detinuta de:"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -12791,11 +12819,6 @@ msgstr ""
 #~ msgstr "Cat."
 
 #, fuzzy
-#~| msgid "lock already held by:"
-#~ msgid "Cell already used"
-#~ msgstr "siguranta e deja detinuta de:"
-
-#, fuzzy
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Calea către istoricele de mâini"
 
@@ -14392,9 +14415,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Strong Warning - Local configuration out of date"
 #~ msgstr "Eroare in timpul parcurgerii fisierului exemplu de configurare %s."
-
-#~ msgid "Stud"
-#~ msgstr "Stud"
 
 #, fuzzy
 #~ msgid "Summary file '%s' correctly parsed (took %.3f seconds)"

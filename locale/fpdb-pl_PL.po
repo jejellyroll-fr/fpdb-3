@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -5374,6 +5374,34 @@ msgstr "Pokaż panele pasujące do rozdania"
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "Stud"
+msgid "Study"
+msgstr "Stud"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "lock already held by:"
+msgid "Well played"
+msgstr "blokada jest trzymana przez"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -12573,11 +12601,6 @@ msgstr ""
 #~ msgstr "Nie udało się rozpocząć przechwytywania — zobacz dziennik powyżej."
 
 #, fuzzy
-#~| msgid "lock already held by:"
-#~ msgid "Cell already used"
-#~ msgstr "blokada jest trzymana przez"
-
-#, fuzzy
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Ścieżka do historii rozdań"
 
@@ -13800,9 +13823,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Strong Warning - Local configuration out of date"
 #~ msgstr "Błąd podczas parsowania przykładowego pliku konfiguracyjnego %s."
-
-#~ msgid "Stud"
-#~ msgstr "Stud"
 
 #~ msgid "Summary file '%s' correctly parsed (took %.3f seconds)"
 #~ msgstr ""
