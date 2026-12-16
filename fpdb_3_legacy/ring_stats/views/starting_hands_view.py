@@ -14,6 +14,7 @@ hors de la grille au lieu d'être réparties dans les classes.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 import pyqtgraph as pg
@@ -34,7 +35,8 @@ from fpdb_3_legacy.holdem_classes import grid_labels
 from fpdb_3_legacy.holdem_ranges import DEFAULT_VIEW, METRICS, RangeCell, RangeMatrix
 from fpdb_3_legacy.holdem_ranges import metric as range_metric
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.localized_formats import format_number
+from fpdb_3_legacy.ring_stats.money import format_by_currency, net_totals, tone
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
@@ -75,16 +77,34 @@ class HoldemGridCell(QFrame):
         """Modifie la couleur de fond de la cellule."""
         self.setStyleSheet(f"QFrame#handCell {{ background-color: {hex_color}; }}")
 
-    def update_stats(self, n: int, profit: float, vpip: float, color_by: str = "profit") -> None:
-        """Met à jour les statistiques de la cellule et son infobulle."""
+    def update_stats(
+        self,
+        n: int,
+        profit: float | None,
+        vpip: float,
+        color_by: str = "profit",
+        net_by_currency: Mapping[str, float] | None = None,
+    ) -> None:
+        """Met à jour les statistiques de la cellule et son infobulle.
+
+        ``net_by_currency`` holds the result per currency; the tooltip shows each one and
+        never their sum. Where the hand was played in several currencies the colour only
+        tells the sign, since no single amount can scale it.
+        """
+        totals = dict(net_by_currency) if net_by_currency is not None else net_totals({"net": profit})
         self.setToolTip(
             _("<b>Hand: {0}</b><br/>Hands: {1}<br/>VPIP: {2}%<br/>Profit: {3}").format(
                 self.hand_text,
                 format_number(n, 0),
                 format_number(vpip, 1),
-                format_currency(profit, 'EUR', show_plus=profit > 0)
+                format_by_currency(totals),
             )
         )
+        if len(totals) > 1:
+            profit_tone = tone(totals)
+            profit = 1.0 if profit_tone == "green" else -1.0 if profit_tone == "red" else 0.0
+        elif profit is None:
+            profit = next(iter(totals.values()), 0.0)
 
         c = get_theme_palette()
         color_up = c.get("graph_up", "#48bb78")
@@ -396,7 +416,9 @@ class StartingHandsTab(QWidget):
         for hand, cell in self.holdem_cells.items():
             stat = self.holdem_hand_stats.get(hand)
             if stat:
-                cell.update_stats(stat.get("n", 0), stat.get("net", 0.0), stat.get("vpip", 0.0), self.holdem_color_by)
+                cell.update_stats(
+                    stat.get("n", 0), stat.get("net"), stat.get("vpip", 0.0), self.holdem_color_by, net_totals(stat),
+                )
             else:
                 cell.update_stats(0, 0.0, 0.0, self.holdem_color_by)
         self.range_legend.setText(self.range_note)

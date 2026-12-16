@@ -10,10 +10,11 @@ import math
 
 import pyqtgraph as pg
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QSplitter, QVBoxLayout, QWidget
 
-from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.localized_formats import format_number
+from fpdb_3_legacy.ring_stats.money import format_by_currency, net_totals, tone
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
@@ -122,8 +123,13 @@ class PokerTableWidget(QWidget):
             # Récupérer les stats de ce siège
             stats = self.position_data.get(seat)
 
-            # Dessiner la boîte du siège
-            seat_w, seat_h = 75, 45
+            # Dessiner la boîte du siège, élargie si le gain s'écrit en plusieurs devises
+            totals = net_totals(stats) if stats else {}
+            profit_text = format_by_currency(totals) if stats else ""
+            font.setPointSize(7)
+            font.setBold(True)
+            seat_w = max(75, QFontMetrics(font).horizontalAdvance(profit_text) + 10)
+            seat_h = 45
             rect_seat = QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0, seat_w, seat_h)
 
             if stats:
@@ -153,10 +159,9 @@ class PokerTableWidget(QWidget):
                 stat_text = f"{format_number(vpip, 0)}/{format_number(pfr, 0)}"
                 painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 16, seat_w, 12), Qt.AlignmentFlag.AlignCenter, stat_text)
 
-                # Profit
-                profit = stats.get("net", 0.0)
-                profit_text = format_currency(profit, str(stats.get("currency", "EUR")), show_plus=profit > 0)
-                painter.setPen(color_up if profit > 0 else color_down if profit < 0 else text_color)
+                # Profit, par devise
+                profit_tone = tone(totals)
+                painter.setPen(color_up if profit_tone == "green" else color_down if profit_tone == "red" else text_color)
                 font.setBold(True)
                 painter.setFont(font)
                 painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 28, seat_w, 12), Qt.AlignmentFlag.AlignCenter, profit_text)

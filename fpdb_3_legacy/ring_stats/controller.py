@@ -20,6 +20,7 @@ from fpdb_3_legacy import Card, gui_empty_state
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.ring_stats.base import DbWorker
+from fpdb_3_legacy.ring_stats.money import add_by_currency, single_currency
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 log = get_logger("ring_stats_controller")
@@ -488,6 +489,7 @@ class RingStatsController(QObject):
                 "n": number(row, "n"),
                 "net": number(row, "net"),
                 "vpip": number(row, "vpip"),
+                "currency": str(row[columns["currency"]] or "") if "currency" in columns else "",
             }
             for row in result
         ]
@@ -498,40 +500,61 @@ class RingStatsController(QObject):
             debug_log("_on_positions_query_finished: result of a superseded refresh, discarded")
             return
 
-        position_stats = {}
-
-        vpip_idx = colnames.index("vpip") if "vpip" in colnames else -1
-        pfr_idx = colnames.index("pfr") if "pfr" in colnames else -1
-        net_idx = colnames.index("net") if "net" in colnames else -1
-        currency_idx = colnames.index("currency") if "currency" in colnames else -1
-        pos_idx = colnames.index("plposition") if "plposition" in colnames else -1
-
-        for row in result:
-            if pos_idx != -1:
-                db_pos = str(row[pos_idx])
-                # Laisser la vue mapper les chiffres de sièges de manière dynamique,
-                # mais uniformiser les blinds et le bouton.
-                pos_label = db_pos
-                if db_pos == "S":
-                    pos_label = "SB"
-                elif db_pos in ("B", "9", "8"):
-                    pos_label = "BB"
-                elif db_pos == "0":
-                    pos_label = "Btn"
-
-                vpip = float(row[vpip_idx]) if vpip_idx != -1 and row[vpip_idx] is not None and row[vpip_idx] != -999 else 0.0
-                pfr = float(row[pfr_idx]) if pfr_idx != -1 and row[pfr_idx] is not None and row[pfr_idx] != -999 else 0.0
-                net = float(row[net_idx]) if net_idx != -1 and row[net_idx] is not None else 0.0
-
-                position_stats[pos_label] = {
-                    "vpip": vpip,
-                    "pfr": pfr,
-                    "net": net,
-                    "currency": str(row[currency_idx]) if currency_idx != -1 and row[currency_idx] else "EUR",
-                }
+        position_stats = self._aggregate_positions(result, colnames)
 
         debug_log(f"_on_positions_query_finished: resolved {len(position_stats)} positions: {list(position_stats.keys())}")
         self.position_data_ready.emit(position_stats)
+
+    @staticmethod
+    def _aggregate_positions(result: list, colnames: list) -> dict[str, dict[str, Any]]:
+        """One entry per position, whatever the rows the query split it into.
+
+        The query groups by position *and* by game and stake, so a position played at two
+        tables comes back as two rows -- and the blinds and button come back under several
+        codes (``B``, ``9``, ``8`` are all the big blind). Each row used to replace the one
+        before it under the same label, which dropped every row but the last. VPIP and PFR
+        are weighted by hands; the net is kept per currency, never added across them.
+        """
+        def column(name: str) -> int:
+            return colnames.index(name) if name in colnames else -1
+
+        vpip_idx, pfr_idx, net_idx = column("vpip"), column("pfr"), column("net")
+        currency_idx, pos_idx, hands_idx = column("currency"), column("plposition"), column("n")
+        if pos_idx == -1:
+            return {}
+
+        def percent(row: Any, idx: int) -> float:
+            return float(row[idx]) if idx != -1 and row[idx] is not None and row[idx] != -999 else 0.0
+
+        totals: dict[str, dict[str, Any]] = {}
+        for row in result:
+            db_pos = str(row[pos_idx])
+            # Laisser la vue mapper les chiffres de sièges de manière dynamique,
+            # mais uniformiser les blinds et le bouton.
+            pos_label = {"S": "SB", "B": "BB", "9": "BB", "8": "BB", "0": "Btn"}.get(db_pos, db_pos)
+            hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
+            entry = totals.setdefault(pos_label, {"n": 0, "vpip_sum": 0.0, "pfr_sum": 0.0, "net_by_currency": {}})
+            entry["n"] += hands
+            entry["vpip_sum"] += percent(row, vpip_idx) * hands
+            entry["pfr_sum"] += percent(row, pfr_idx) * hands
+            if net_idx != -1:
+                add_by_currency(entry["net_by_currency"], row[currency_idx] if currency_idx != -1 else None, row[net_idx])
+
+        position_stats: dict[str, dict[str, Any]] = {}
+        for label, entry in totals.items():
+            hands = entry["n"]
+            by_currency = entry["net_by_currency"]
+            currency = single_currency(by_currency)
+            position_stats[label] = {
+                "n": hands,
+                "vpip": entry["vpip_sum"] / hands if hands else 0.0,
+                "pfr": entry["pfr_sum"] / hands if hands else 0.0,
+                # A single total only where it means something: one currency.
+                "net": by_currency[currency] if currency is not None else None,
+                "currency": currency or "",
+                "net_by_currency": by_currency,
+            }
+        return position_stats
 
     def _populate_model(self, model: QStandardItemModel, result: list, colnames: list, cols_to_show: list, holecards: bool) -> None:
         """Remplit le QStandardItemModel en conservant le formatage et les tooltips d'origine."""
@@ -648,21 +671,19 @@ class RingStatsController(QObject):
         currency_idx = colnames.index("currency") if "currency" in colnames else -1
 
         total_hands = 0
-        total_net = 0.0
+        net_by_currency: dict[str, float] = {}
         weighted_vpip = 0.0
         weighted_pfr = 0.0
         weighted_pf3 = 0.0
         weighted_agg = 0.0
-        currencies: set[str] = set()
 
         for row in result:
             h = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 0
             if h <= 0:
                 continue
             total_hands += h
-            total_net += float(row[net_idx]) if net_idx != -1 and row[net_idx] is not None else 0.0
-            if currency_idx != -1 and row[currency_idx]:
-                currencies.add(str(row[currency_idx]))
+            if net_idx != -1:
+                add_by_currency(net_by_currency, row[currency_idx] if currency_idx != -1 else None, row[net_idx])
 
             # Agrégation pondérée par le nombre de mains
             weighted_vpip += (float(row[vpip_idx]) if vpip_idx != -1 and row[vpip_idx] is not None and row[vpip_idx] != -999 else 0.0) * h
@@ -670,14 +691,19 @@ class RingStatsController(QObject):
             weighted_pf3 += (float(row[pf3_idx]) if pf3_idx != -1 and row[pf3_idx] is not None and row[pf3_idx] != -999 else 0.0) * h
             weighted_agg += (float(row[agg_idx]) if agg_idx != -1 and row[agg_idx] is not None and row[agg_idx] != -999 else 0.0) * h
 
+        # Dollars and euros are never added: a profile spanning rooms of both currencies
+        # used to show their sum labelled EUR. ``net`` is the total only where there is a
+        # single currency; ``net_by_currency`` always holds every one of them.
+        currency = single_currency(net_by_currency)
         return {
             "hands": total_hands,
-            "net": total_net,
+            "net": net_by_currency[currency] if currency is not None else None,
+            "net_by_currency": net_by_currency,
             "vpip": (weighted_vpip / total_hands) if total_hands > 0 else 0.0,
             "pfr": (weighted_pfr / total_hands) if total_hands > 0 else 0.0,
             "pf3": (weighted_pf3 / total_hands) if total_hands > 0 else 0.0,
             "aggfac": (weighted_agg / total_hands) if total_hands > 0 else 0.0,
-            "currency": next(iter(currencies)) if len(currencies) == 1 else "EUR",
+            "currency": currency or "",
         }
 
     def _get_refined_sql(self, query: str, holecards: bool, filter_widget, playerids, sitenos, limits, seats, groups, dates, games, currencies, num_hands, force_position: bool = False) -> str:
