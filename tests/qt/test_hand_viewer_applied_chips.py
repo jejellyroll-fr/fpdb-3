@@ -31,13 +31,19 @@ def viewer(monkeypatch):
 
 
 def test_the_chips_are_set_only_by_a_load_that_went_through(viewer, monkeypatch) -> None:
+    """The load freezes its request first; only a reload that went through is published."""
     monkeypatch.setattr(viewer, "reload_hands", lambda _ids: False)  # aborted: the old hands stay
     viewer.loadHands(False)
-    viewer.filters.mark_applied.assert_not_called()
+    request = viewer.filters.mark_applied.return_value
+    viewer.filters.mark_applied.assert_called_once()
+    viewer.filters.mark_displayed.assert_not_called()
+    viewer.filters.mark_cancelled.assert_called_once_with(request)
 
+    viewer.filters.reset_mock()
     monkeypatch.setattr(viewer, "reload_hands", lambda _ids: True)
     viewer.loadHands(False)
-    viewer.filters.mark_applied.assert_called_once()
+    viewer.filters.mark_displayed.assert_called_once_with(viewer.filters.mark_applied.return_value)
+    viewer.filters.mark_cancelled.assert_not_called()
 
 
 def test_a_selection_sent_by_another_tab_clears_the_chips(viewer, monkeypatch) -> None:

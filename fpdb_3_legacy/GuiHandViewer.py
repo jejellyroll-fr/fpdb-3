@@ -645,6 +645,7 @@ class GuiHandViewer(QSplitter):
         if selected_rows:
             selected = selected_rows[0].siblingAtColumn(self.colnum["HandId"]).data()
         uses_own_filters = not getattr(self, "_external_hand_selection", False)
+        request = self.filters.mark_applied() if uses_own_filters else None
         try:
             if uses_own_filters:
                 try:
@@ -675,9 +676,13 @@ class GuiHandViewer(QSplitter):
             loaded = self.reload_hands([]) if not hand_ids else self._show_page(hand_ids, page, HandCache())
             if not loaded:
                 self._set_search_status(_("Refresh cancelled; activate this tab to retry"))
+                if request is not None:
+                    self.filters.mark_cancelled(request)  # the page on screen stays what it is
                 return False
             self._stale = False
             self._set_search_status("")
+            if request is not None:
+                self.filters.mark_displayed(request)  # this reload is the sidebar's population
             if selected is not None:
                 self._select_hand_row(selected)
             return True
@@ -916,20 +921,25 @@ class GuiHandViewer(QSplitter):
         return card_images
 
     def loadHands(self, checkState) -> None:
+        request = self.filters.mark_applied()  # one request for this load, dates included (#1087)
         with interactive_work("hand-viewer-load"):
             hand_ids = self.get_hand_ids_from_date_range(
                 self.filters.getDates()[0],
                 self.filters.getDates()[1],
             )
             if not getattr(self, "_last_hand_query_ok", True):
+                # No query ran: the hands on screen, and the chips that describe them, stand.
+                self.filters.mark_failed(request)
                 return
             if self.reload_hands(hand_ids):
                 # Only a load that went through describes what is shown: an aborted one
                 # leaves the previous hands, and the chips that go with them.
-                self.filters.mark_applied()
+                self.filters.mark_displayed(request)
                 self._has_loaded_hand_query = True
                 self._stale = False
                 self._set_search_status("")
+            else:
+                self.filters.mark_cancelled(request)
 
     def get_hand_ids_from_date_range(self, start, end):
         self._last_hand_query_ok = False

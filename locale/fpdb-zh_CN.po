@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -701,6 +701,10 @@ msgstr "单次换牌 2-7 低牌"
 msgid "Sites"
 msgstr "站点"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
@@ -709,6 +713,16 @@ msgstr ""
 #, fuzzy
 msgid "Suited"
 msgstr "同花"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load failed."
+msgstr "档案网格"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load was cancelled."
+msgstr "牌局 '%s' 已被取消。"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy

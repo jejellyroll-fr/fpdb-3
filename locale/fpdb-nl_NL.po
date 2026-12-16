@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -688,6 +688,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Sites"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
@@ -696,6 +700,16 @@ msgstr ""
 #, fuzzy
 msgid "Suited"
 msgstr "Suited"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load failed."
+msgstr "het profielraster"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load was cancelled."
+msgstr "Hand '%s' is geannuleerd."
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy

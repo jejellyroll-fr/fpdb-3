@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import QApplication, QCheckBox, QToolButton
@@ -9,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QToolButton
 from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.active_filter_bar import ActiveFilterBar
 from fpdb_3_legacy.filter_chips import Chip
+from fpdb_3_legacy.filter_model import LoadStatus, Selection
 from fpdb_3_legacy.Filters import Filters
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
@@ -55,7 +58,13 @@ def filters(qtbot, fresh_db) -> Filters:
         box.setChecked(True)
     calls: list[int] = []
     widget.registerButton2Name("Refresh")
-    widget.registerButton2Callback(lambda: calls.append(1))
+
+    def load() -> None:
+        """What a report does: read the population, then publish what it shows (#1087)."""
+        calls.append(1)
+        widget.mark_displayed(widget.mark_applied())
+
+    widget.registerButton2Callback(load)
     widget.calls = calls  # type: ignore[attr-defined]
     return widget
 
@@ -160,7 +169,7 @@ def test_the_controller_owns_the_draft_and_the_applied_state(filters) -> None:
     filters.Button2.click()
     request = filters.last_request
     assert request is not None and request.state.get("games") == Selection.subset(["omahahi"])
-    assert filters.controller.applied == request.state
+    assert filters.controller.requested is request and filters.controller.displayed is request
     filters.cbGames["holdem"].setChecked(True)
     assert filters.has_pending_changes()
     assert filters.controller.is_dirty
@@ -170,16 +179,20 @@ def test_a_newer_apply_makes_an_older_request_stale(filters) -> None:
     filters.create_active_bar(apply_button=2)
     filters.Button2.click()
     first = filters.last_request
+    assert first is not None and first.generation == 1
     filters.Button2.click()
-    assert first is not None and not filters.is_current_request(first)
+    assert filters.last_request is not None and filters.last_request.generation == 2
     assert filters.last_request is not None and filters.is_current_request(filters.last_request)
 
 
-def test_changing_the_hero_is_a_pending_change(filters) -> None:
+def test_changing_the_hero_is_a_pending_change(filters, monkeypatch) -> None:
+    """The hero is not part of the state: the request carries it and it is compared by name."""
     filters.create_active_bar(apply_button=2)
+    monkeypatch.setattr(filters, "_current_hero", lambda: "alice")
     filters.Button2.click()
+    assert filters.last_request is not None and filters.last_request.hero == "alice"
     assert not filters.has_pending_changes()
-    filters._applied_hero = "someone else"  # the hero is not part of the state: it is compared by name
+    monkeypatch.setattr(filters, "_current_hero", lambda: "someone else")
     assert filters.has_pending_changes()
 
 
@@ -241,3 +254,168 @@ def test_the_pending_note_stays_inside_the_bar(qtbot) -> None:
     assert note.isVisible()
     assert chips_bar.height() >= chips_bar.heightForWidth(chips_bar.width())
     assert note.geometry().bottom() < chips_bar.height(), "the pending note is detached from the bar"
+
+
+# --- the draft, the request and the displayed population (#1087) ----------------------
+
+
+def _sidebar(qtbot, fresh_db, load) -> Filters:
+    """A sidebar wired to ``load`` as a report's button would be."""
+    widget = Filters(fresh_db, {"Heroes": True, "Sites": True, "Games": True, "Dates": True, "Button2": True})
+    qtbot.addWidget(widget)
+    widget.cbGames = {k: QCheckBox(k, widget) for k in ("holdem", "omahahi")}
+    for box in widget.cbGames.values():
+        box.setChecked(True)
+    widget.registerButton2Name("Refresh")
+    widget.registerButton2Callback(load)
+    return widget
+
+
+def test_one_click_is_one_request_generation(qtbot, fresh_db) -> None:
+    """A report calls mark_applied() at entry, and the wrapper already froze the population."""
+    seen: list[int] = []
+    widget = _sidebar(qtbot, fresh_db, lambda: seen.extend([widget.mark_applied().generation] * 2))
+    widget.create_active_bar(apply_button=2)
+    widget.Button2.click()
+    assert seen == [1, 1], "the click and the report entry must share one request"
+    widget.Button2.click()
+    assert seen == [1, 1, 2, 2]
+
+
+def test_an_unpublished_load_leaves_the_chips_of_the_displayed_population(qtbot, fresh_db) -> None:
+    """A load that never says what it shows describes nothing: the chips wait for it."""
+    calls: list[int] = []
+    widget = _sidebar(qtbot, fresh_db, lambda: calls.append(widget.mark_applied().generation))
+    chips_bar = widget.create_active_bar(apply_button=2)
+    widget.cbGames["holdem"].setChecked(False)
+    widget.Button2.click()
+    assert calls == [1]
+    assert not widget.applied_chips()
+    assert not chips_bar.chips
+    assert widget.controller.status is LoadStatus.LOADING
+
+
+def test_a_late_answer_for_a_superseded_load_is_refused(qtbot, fresh_db) -> None:
+    """A then B, with A answering last: A describes a population nobody is looking at."""
+    widget = _sidebar(qtbot, fresh_db, lambda: None)
+    chips_bar = widget.create_active_bar(apply_button=2)
+    widget.cbGames["holdem"].setChecked(False)
+    widget.Button2.click()
+    first = widget.last_request
+    widget.cbGames["omahahi"].setChecked(False)
+    widget.Button2.click()
+    second = widget.last_request
+    assert first is not None and second is not None and first.generation < second.generation
+
+    assert not widget.mark_displayed(first)
+    assert not chips_bar.chips and not widget.applied_chips()
+    assert widget.mark_displayed(second)
+    # Both games unchecked is "none", never "all".
+    assert [c.text for c in chips_bar.chips if c.criterion == "games"] == ["Games: none"]
+
+
+def test_a_failed_load_keeps_the_chips_and_says_so(qtbot, fresh_db) -> None:
+    """A failed query is not an empty population: the previous view, and its chips, stand."""
+    widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
+    chips_bar = widget.create_active_bar(apply_button=2)
+    widget.cbGames["holdem"].setChecked(False)
+    widget.Button2.click()
+    shown = widget.applied_chips()
+
+    widget.cbGames["omahahi"].setChecked(False)  # an edit the next load would query
+    request = widget.mark_applied()
+    assert widget.mark_failed(request)
+    assert widget.applied_chips() == shown
+    assert [c.criterion for c in chips_bar.chips] == [c.criterion for c in shown]
+    assert chips_bar.status == widget.status_text() and "failed" in chips_bar.status
+    assert widget.controller.status is LoadStatus.FAILED
+    # The edit was requested but not shown, so it is still pending against the results.
+    assert widget.has_pending_changes()
+    assert chips_bar.pending, "the bar says the results are not the pending edit's"
+
+
+
+def test_a_cancelled_load_keeps_the_chips_and_says_so(qtbot, fresh_db) -> None:
+    widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
+    chips_bar = widget.create_active_bar(apply_button=2)
+    widget.Button2.click()
+    assert widget.mark_cancelled(widget.mark_applied())
+    assert chips_bar.status == widget.status_text() and "cancelled" in chips_bar.status
+    assert widget.controller.status is LoadStatus.CANCELLED
+
+
+def test_an_empty_population_replaces_the_chips(qtbot, fresh_db) -> None:
+    """Nothing matched is an answer about these filters, so its chips describe it."""
+    widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
+    chips_bar = widget.create_active_bar(apply_button=2)
+    for box in widget.cbGames.values():
+        box.setChecked(False)
+    widget.Button2.click()
+    assert widget.controller.status is LoadStatus.LOADED
+    assert [c.text for c in chips_bar.chips if c.criterion == "games"] == ["Games: none"]
+    assert not widget.has_pending_changes()
+
+
+def test_clearing_a_chip_does_not_commit_unrelated_edits(qtbot, fresh_db) -> None:
+    """Removing a chip re-reads what is shown; an edit made elsewhere stays pending (#1087)."""
+    widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
+    chips_bar = widget.create_active_bar(apply_button=2)
+    widget.cbGames["holdem"].setChecked(False)
+    widget.Button2.click()
+    applied_period = widget.last_request.state.get("period") if widget.last_request else None
+
+    widget.date_preset.setCurrentIndex(widget.date_preset.findData(dp.THIS_YEAR))
+    chips_bar.chipRemoveRequested.emit("games")
+
+    request = widget.last_request
+    assert request is not None
+    assert request.state.get("games") == Selection.all()  # the cleared criterion, as a default
+    assert request.state.get("period") == applied_period, "the unrelated edit must not be queried"
+    assert not any(c.criterion == "games" for c in chips_bar.chips)
+    assert widget.date_preset.currentData() == dp.THIS_YEAR, "the edit stays in the widgets"
+    assert widget.has_pending_changes(), "and it stays pending"
+
+
+def test_a_relative_period_is_frozen_for_the_load_it_belongs_to(qtbot, fresh_db, monkeypatch) -> None:
+    """A query that starts before the poker day turns still reads the days the load froze."""
+    widget = _sidebar(qtbot, fresh_db, lambda: None)
+    widget.create_active_bar(apply_button=2)
+    widget.date_preset.setCurrentIndex(widget.date_preset.findData(dp.TODAY))
+    monkeypatch.setattr(widget, "_now", lambda: datetime(2026, 5, 1, 23, 0))
+    widget._refresh_relative_preset()
+
+    request = widget.mark_applied()
+    assert request.window is not None and request.window[0].startswith("2026-05-01")
+    monkeypatch.setattr(widget, "_now", lambda: datetime(2026, 5, 2, 12, 0))  # the day turned
+    assert widget.getDates() == request.window, "one load reads one window"
+
+    widget.mark_displayed(request)
+    assert widget.getDates()[0].startswith("2026-05-02"), "a later load resolves the new day"
+
+
+def test_editing_the_draft_runs_no_database_query(qtbot, fresh_db) -> None:
+    """A pending edit is the widgets' business: it must not query anything (#1087)."""
+    widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
+    widget.create_active_bar(apply_button=2)
+    widget.Button2.click()
+
+    cursor = widget.db_cursor
+    queries: list[str] = []
+
+    class _Counted:
+        def __init__(self, inner) -> None:
+            self._inner = inner
+
+        def execute(self, *args, **kwargs):
+            queries.append(args[0] if args else "")
+            return self._inner.execute(*args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    widget.db_cursor = _Counted(cursor)
+    widget.cbGames["holdem"].setChecked(False)
+    widget.date_preset.setCurrentIndex(widget.date_preset.findData(dp.THIS_YEAR))
+    QApplication.processEvents()
+    assert widget.has_pending_changes()
+    assert not queries

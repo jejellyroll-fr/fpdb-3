@@ -89,7 +89,7 @@ def test_session_viewer_passes_database_to_db_worker(monkeypatch) -> None:
     )
     viewer.build_session_query = MagicMock(return_value="SELECT 1")
 
-    viewer.createStatsPane(MagicMock(), [], [], [], [], [], [])
+    viewer.createStatsPane(MagicMock(), None, [], [], [], [], [], [])
 
     assert _WorkerStub.created_with == (db, "sessionStats", "SELECT 1")
     viewer.close()

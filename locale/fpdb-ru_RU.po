@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -684,6 +684,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Сайты"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
@@ -692,6 +696,16 @@ msgstr ""
 #, fuzzy
 msgid "Suited"
 msgstr "Одномастные"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load failed."
+msgstr "сетка профиля"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load was cancelled."
+msgstr "Раздача '%s' была отменена."
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy

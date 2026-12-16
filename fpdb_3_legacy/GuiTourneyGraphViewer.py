@@ -133,8 +133,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.chipev_curves: list[Any] = []
 
     def generateGraph(self, widget) -> None:
-        self.filters.mark_applied()
-        self.clearGraphData()
+        request = self.filters.mark_applied()
 
         sitenos = []
         playerids = []
@@ -171,6 +170,8 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
 
         missing = gui_empty_state.missing_filter_reason(sites=sites, playerids=playerids)
         if missing is not None:
+            # No query ran, so the plot and its chips stay the previous population's (#1087).
+            self.filters.mark_failed(request)
             gui_empty_state.show_no_data(
                 self,
                 missing,
@@ -185,7 +186,10 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         green = self.getData(playerids, sitenos, games)
         log.info(f"Graph generated in: {time() - starttime}")
 
+        self.clearGraphData()  # the previous canvas goes once a new answer is in
         if green is None or len(green) == 0:
+            # An empty population is an answer about these filters, not a failed load.
+            self.filters.mark_displayed(request)
             gui_empty_state.show_no_data(self, context="Tournament graph", db=self.db, tables=_TOURNEY_TABLES)
             self.db.rollback()
             return
@@ -269,6 +273,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
         self.report_layout.set_results(self.plot_widget)
+        self.filters.mark_displayed(request)  # the chips and the export describe this plot
 
     def icm_toggled(self, _checked: bool) -> None:
         if self.plot_widget is not None:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -570,14 +570,26 @@ msgstr ""
 msgid "Limit type"
 msgstr ""
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Players"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py
 #, python-brace-format
 msgid "Format: {value}"
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-msgid "Players"
+#: fpdb_3_legacy/Filters.py
+msgid "The last load failed."
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "The last load was cancelled."
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py

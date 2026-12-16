@@ -742,7 +742,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
     # ------------------------------------------------------------------ #
     def refreshStats(self) -> None:
         """Reload the tournaments for the current filters and redraw the page."""
-        self.filters.mark_applied()
+        request = self.filters.mark_applied()
         start = time()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
@@ -750,9 +750,13 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         finally:
             QApplication.restoreOverrideCursor()
         if loaded is None:
+            # The filters resolve nobody: no query ran, so the page and its chips stand (#1087).
+            self.filters.mark_failed(request)
             return
         results, descriptor_values = loaded
         if not results:
+            # An empty population is an answer about these filters: they are what it shows.
+            self.filters.mark_displayed(request)
             self.results = []
             self._show_placeholder(_("No tournament matches these filters."))
             gui_empty_state.show_no_data(self, context="Tournament stats", db=self.db, tables=_TOURNEY_TABLES)
@@ -775,6 +779,7 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
             if not kept:
                 self.group_mode = BY_DESCRIPTION
         self._render()
+        self.filters.mark_displayed(request)
         log.info(f"Tourney stats page displayed in {time() - start:4.2f} seconds ({len(results)} results)")
 
     def _selected_players(self) -> tuple[list[int], list[int]] | None:

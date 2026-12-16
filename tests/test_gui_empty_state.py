@@ -154,6 +154,7 @@ def test_ring_profit_graph_reports_an_unticked_site(empty_db, monkeypatch) -> No
         conf=None,
         filters=SimpleNamespace(
             mark_applied=lambda: None,
+            mark_failed=lambda _request: None,
             getSites=list,
             getHeroes=dict,
             get_selected_players=list,

@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import Card, Database, Filters, gui_empty_state
 from fpdb_3_legacy.analytics_query import Query
+from fpdb_3_legacy.filter_model import ApplyRequest
 from fpdb_3_legacy.holdem_ranges import NotHoldem, build_range, cell_hand_ids
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -184,7 +185,8 @@ class GuiRingPlayerStats(QSplitter):
 
         # 3. Contrôleur
         self.controller = RingStatsController(self.db, self.conf, self.sql)
-        self.controller.dashboard_data_ready.connect(self.dashboard_tab.update_data)
+        self._pending_request: ApplyRequest | None = None  # the load whose parts are arriving (#1087)
+        self.controller.dashboard_data_ready.connect(self._on_dashboard_ready)
         self.controller.summary_model_ready.connect(self.table_tab.set_summary_model)
         self.controller.hand_model_ready.connect(self.table_tab.set_hand_model)
         self.controller.hand_model_ready.connect(self.update_hands_tab_data)
@@ -199,8 +201,18 @@ class GuiRingPlayerStats(QSplitter):
         removed from a QTabWidget does not receive ``closeEvent``, so without
         this the QThreads would outlive the tab.
         """
+        pending, self._pending_request = self._pending_request, None
+        if pending is not None:
+            self.filters.mark_cancelled(pending)  # answers still in flight must not be shown
         self.controller.shutdown_workers()
         self.stats_tabs.shutdown_workers()
+
+    def _on_dashboard_ready(self, stats: dict[str, Any], profit: list[Any]) -> None:
+        """Show the dashboard part of a load, which is what the report's chips describe (#1087)."""
+        self.dashboard_tab.update_data(stats, profit)
+        pending, self._pending_request = self._pending_request, None
+        if pending is not None:
+            self.filters.mark_displayed(pending)
 
     def close_owned_database(self) -> None:
         """Release the connection created for this tab."""
@@ -211,6 +223,11 @@ class GuiRingPlayerStats(QSplitter):
         """Explique pourquoi l'onglet est vide (filtre incomplet, base vide, ...)."""
         # Before the popup: what is behind it must not be the previous selection's.
         self.clear_results()
+        pending, self._pending_request = self._pending_request, None
+        if pending is not None:
+            # No result came back: the chips must not describe the empty screen (#1087).
+            self.filters.mark_failed(pending)
+            self.filters.clear_applied()
         try:
             no_data_reason = gui_empty_state.NoDataReason(reason)
         except ValueError:
@@ -232,7 +249,7 @@ class GuiRingPlayerStats(QSplitter):
 
     def refreshStats(self, checkState=None) -> None:
         """Déclenché lors d'un rafraîchissement des filtres."""
-        self.filters.mark_applied()
+        self._pending_request = self.filters.mark_applied()
         # Forcer la mise à jour des feuilles de style pour s'adapter à un changement de thème
         self._apply_theme()
 

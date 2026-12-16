@@ -7,6 +7,7 @@ import pytest
 from fpdb_3_legacy.filter_model import (
     FilterController,
     FilterState,
+    LoadStatus,
     PeriodValue,
     RangeValue,
     Scope,
@@ -146,14 +147,14 @@ def test_scope_switch_only_where_supported_and_drops_inapplicable() -> None:
     assert "buyin" in [d.id for d in ctl.definitions()]
 
 
-def test_reconcile_options_reports_unavailable_and_keeps_applied() -> None:
+def test_reconcile_options_reports_unavailable_and_keeps_the_requested_state() -> None:
     ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
     ctl.set_value("currencies", Selection.subset(["EUR", "USD"]))
     ctl.apply()
     lost = ctl.reconcile_options({"currencies": ["EUR"]})
     assert lost == {"currencies": ("USD",)}
     assert ctl.value("currencies") == Selection.subset(["EUR"])
-    assert ctl.value("currencies", applied=True) == Selection.subset(["EUR", "USD"])
+    assert ctl.value("currencies", requested=True) == Selection.subset(["EUR", "USD"])
 
 
 def test_same_looking_values_in_different_currencies_stay_distinct() -> None:
@@ -220,15 +221,15 @@ def _both_scopes() -> FilterController:
     return FilterController(caps)
 
 
-def test_applied_scope_is_tracked_apart_from_the_draft_scope() -> None:
+def test_requested_scope_is_tracked_apart_from_the_draft_scope() -> None:
     ctl = _both_scopes()
     ctl.set_value("stakes", Selection.subset(["nl:200"]))
     request = ctl.apply()
     ctl.set_scope(Scope.TOURNAMENT)
     assert ctl.is_dirty  # the queried population is still the cash one
-    assert ctl.applied_scope is Scope.CASH and request.scope is Scope.CASH
+    assert ctl.requested_scope is Scope.CASH and request.scope is Scope.CASH
     assert [c.criterion for c in ctl.active_filters()] == ["stakes"]
-    assert ctl.value("stakes", applied=True) == Selection.subset(["nl:200"])
+    assert ctl.value("stakes", requested=True) == Selection.subset(["nl:200"])
     assert ctl.apply().scope is Scope.TOURNAMENT
     assert not ctl.is_dirty and ctl.active_filters() == ()
 
@@ -263,3 +264,98 @@ def test_replace_draft_keeps_valid_values_and_reports_the_rest() -> None:
     controller.subscribe(lambda: calls.append(1))
     controller.replace_draft(state)  # same again: nothing to announce
     assert not calls
+
+
+def test_the_requested_and_displayed_populations_are_tracked_apart() -> None:
+    """An apply is a request; only an answer makes a population the displayed one (#1087)."""
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    ctl.set_value("currencies", Selection.subset(["EUR"]))
+    request = ctl.apply()
+    assert ctl.requested is request and ctl.displayed is None
+    assert ctl.status is LoadStatus.LOADING
+
+    assert ctl.mark_displayed(request)
+    assert ctl.displayed is request and ctl.is_displayed(request)
+    assert ctl.status is LoadStatus.LOADED and ctl.failure == ""
+
+
+def test_a_request_carries_its_hero_and_the_window_it_resolved() -> None:
+    """The load is immutable: hero, scope and dates are frozen with the request (#1087)."""
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    request = ctl.apply(hero="alice on PokerStars", window=("2026-05-01 00:00:00", "2026-05-02 00:00:00"))
+    assert request.hero == "alice on PokerStars"
+    assert request.window == ("2026-05-01 00:00:00", "2026-05-02 00:00:00")
+    assert request.scope is Scope.CASH
+    # A later edit is not what the request asked for.
+    ctl.set_value("currencies", Selection.subset(["EUR"]))
+    assert "currencies" not in request.state.criteria()
+
+
+def test_an_answer_for_a_superseded_request_is_refused() -> None:
+    """A then B, with A late: A's answer describes a population nobody is looking at."""
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    first = ctl.apply()
+    ctl.set_value("currencies", Selection.subset(["EUR"]))
+    second = ctl.apply()
+
+    assert not ctl.mark_displayed(first)
+    assert ctl.displayed is None and ctl.status is LoadStatus.LOADING
+    assert ctl.mark_displayed(second)
+    assert ctl.displayed is second and not ctl.is_displayed(first)
+
+
+def test_a_failed_load_keeps_the_previously_displayed_population() -> None:
+    """A failure is not an empty result: the view, and the population it shows, stand."""
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    ctl.set_value("currencies", Selection.subset(["EUR"]))
+    first = ctl.apply()
+    ctl.mark_displayed(first)
+
+    ctl.set_value("currencies", Selection.subset(["USD"]))
+    second = ctl.apply()
+    assert ctl.mark_failed(second, "the connection dropped")
+    assert ctl.displayed is first and not ctl.is_displayed(second)
+    assert ctl.status is LoadStatus.FAILED and ctl.failure == "the connection dropped"
+    # The edit the failed load was for is still pending against what is on screen.
+    assert ctl.differs_from_displayed(ctl.draft, ctl.scope)
+    assert not ctl.is_dirty  # it was requested; it is only not shown
+
+
+def test_a_cancelled_load_leaves_the_displayed_population_alone() -> None:
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    first = ctl.apply()
+    ctl.mark_displayed(first)
+    second = ctl.apply()
+    assert ctl.mark_cancelled(second)
+    assert ctl.displayed is first
+    assert ctl.status is LoadStatus.CANCELLED
+
+
+def test_an_empty_result_is_an_answer_about_its_population() -> None:
+    """Nothing matched is a result: the requested population becomes the displayed one."""
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    ctl.set_value("currencies", Selection.none())
+    request = ctl.apply()
+    assert ctl.mark_displayed(request)
+    assert ctl.displayed is request and ctl.status is LoadStatus.LOADED
+    assert [(chip.criterion, chip.count) for chip in ctl.active_filters()] == [("currencies", 0)]
+
+
+def test_a_report_showing_another_tabs_selection_forgets_its_own() -> None:
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    request = ctl.apply()
+    ctl.mark_displayed(request)
+    ctl.clear_displayed()
+    assert ctl.displayed is None and not ctl.is_displayed(request)
+    assert ctl.requested is request  # what was asked for is still what an answer would be for
+
+
+def test_a_failure_of_an_older_request_cannot_change_the_status() -> None:
+    ctl = FilterController(capabilities_from_display("cash", CASH_DISPLAY))
+    first = ctl.apply()
+    second = ctl.apply()
+    ctl.mark_displayed(second)
+    assert not ctl.mark_failed(first, "late")
+    assert ctl.status is LoadStatus.LOADED
+    assert not ctl.mark_cancelled(first)
+    assert ctl.status is LoadStatus.LOADED
