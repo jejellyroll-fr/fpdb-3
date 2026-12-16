@@ -81,8 +81,13 @@ def compile_review_filter(name: str, value: Any, placeholder: str) -> tuple[list
 
 
 def missing_tag_ids(repo: HandBookmarkRepository, tag_ids: Iterable[int]) -> list[int]:
-    """The ids in ``tag_ids`` that name no tag any more (deleted since a definition was saved)."""
-    known = {tag.id for tag in repo.list_tags()}
+    """The ids in ``tag_ids`` that name no tag any more (deleted since a definition was saved).
+
+    A hidden tag counts as present: the row is still there and its assignments still
+    match, so a saved definition that names a removed preset is not reported stale
+    and nothing rewrites the id it holds (#1082).
+    """
+    known = {tag.id for tag in repo.list_tags(include_hidden=True)}
     return [int(i) for i in dict.fromkeys(tag_ids) if int(i) not in known]
 
 

@@ -6,6 +6,7 @@ import pytest
 
 from fpdb_3_legacy.hand_bookmark_batch import BatchAction, apply_batch, unique_ids
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, BookmarkError, HandBookmarkRepository
+from tests.bookmark_db import user_tags
 from tests.test_hand_bookmarks import _count, _hand_ids, db  # noqa: F401  # pylint: disable=unused-import
 
 
@@ -64,7 +65,7 @@ def test_unmarking_removes_note_and_links_but_not_the_tag(db) -> None:  # noqa: 
     report = apply_batch(repo, [a], BatchAction.UNMARK)
 
     assert report.committed == [a] and BatchAction.UNMARK.destructive
-    assert [t.name for t in repo.list_tags()] == ["keep"]
+    assert [tag.name for tag in user_tags(repo)] == ["keep"]
 
 
 def test_a_failing_hand_is_reported_and_the_rest_still_commit(db) -> None:  # noqa: F811

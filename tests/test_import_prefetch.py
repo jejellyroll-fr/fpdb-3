@@ -35,6 +35,9 @@ FILES = (
 CLEAR_TIMES = (
     "DELETE FROM Files",
     "UPDATE Hands SET importTime = '1970-01-01 00:00:00'",
+    # The default tag catalogue (#1082) is written when the schema is opened, so its
+    # creation time is when each run started, not what the import wrote.
+    "UPDATE HandTags SET createdTs = '1970-01-01 00:00:00'",
     "UPDATE PlayerAutoNotes SET createdTs = '1970-01-01 00:00:00', updatedTs = '1970-01-01 00:00:00'",
 )
 INSERT = re.compile(r'INSERT INTO "(\w+)"')

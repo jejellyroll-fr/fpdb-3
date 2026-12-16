@@ -16,6 +16,7 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.Importer import Importer
+from tests.bookmark_db import user_tags
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -287,18 +288,18 @@ def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) ->
     manager.tag_list.setCurrentRow(0)
     monkeypatch.setattr("fpdb_3_legacy.hand_bookmark_dialogs.QInputDialog.getText", lambda *_a, **_k: ("carol", True))
     manager.rename_tag()
-    assert [t.name for t in repo.list_tags()] == ["bob", "carol"]
+    assert [tag.name for tag in user_tags(repo)] == ["bob", "carol"]
     manager.tag_list.setCurrentRow(0)
     monkeypatch.setattr(
         "fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", lambda *_a, **_k: QMessageBox.StandardButton.No
     )
     manager.delete_tag()
-    assert len(repo.list_tags()) == 2, "declining the confirmation keeps the tag"
+    assert len(user_tags(repo)) == 2, "declining the confirmation keeps the tag"
     monkeypatch.setattr(
         "fpdb_3_legacy.hand_bookmark_dialogs.QMessageBox.question", lambda *_a, **_k: QMessageBox.StandardButton.Yes
     )
     manager.delete_tag()
-    assert [t.name for t in repo.list_tags()] == ["carol"]
+    assert [tag.name for tag in user_tags(repo)] == ["carol"]
     assert not repo.get(first).tags
     assert repo.is_marked(first)
 
@@ -465,7 +466,7 @@ def test_removing_an_annotated_favorite_names_what_it_deletes_and_keeps_it_on_no
     assert bookmark is not None
     assert (bookmark.note, bookmark.tags, bookmark.review_status) == (
         "relance au turn — « hero call », second pair",
-        ("bluff",),
+        ("Bluff",),
         "reviewed",
     )
     assert _flags(viewer) == ["★ AI SD", "AI SD"], "the row never lost its star"
@@ -492,7 +493,9 @@ def test_confirming_the_removal_deletes_the_bookmark_and_nothing_else(viewer, mo
     assert viewer.toggle_favorite(first) is False
 
     assert repo.get(first) is None
-    assert [tag.name for tag in repo.list_tags()] == ["bluff"], "the tag definition stays"
+    assert [tag.name for tag in repo.list_tags() if tag.name.casefold() == "bluff"] == ["Bluff"], (
+        "the tag definition stays"
+    )
     cursor.execute("SELECT COUNT(*) FROM Hands")
     assert int(cursor.fetchone()[0]) == hands_before, "the hand itself is untouched"
     assert _flags(viewer) == ["AI SD", "AI SD"]

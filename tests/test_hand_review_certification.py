@@ -33,6 +33,7 @@ from fpdb_3_legacy.hand_bookmarks import (
 from fpdb_3_legacy.hand_review_counts import session_reviews
 from fpdb_3_legacy.hud_hand_bookmark import BookmarkResult, HudBookmarkTarget
 from fpdb_3_legacy.Importer import Importer
+from tests.bookmark_db import user_tags
 
 REPO = Path(__file__).resolve().parent.parent
 FILES = {
@@ -192,12 +193,12 @@ def test_mark_tag_note_filter_review_and_restart(config: Config) -> None:
     repo.set_note(cash, "héros « call » ♠ — à revoir")
     repo.set_review_status(tour, REVIEW_REVIEWED)
 
-    assert len(repo.list_tags()) == 2
+    assert len(user_tags(repo)) == 2
     assert repo.marked_hand_ids() == sorted((cash, tour))
     assert _fingerprint(db) == before, "annotating changed a hand, a statistic or a HUD cache row"
 
     # The Hand Viewer's own filter clauses select exactly these hands.
-    tag_id = next(t.id for t in repo.list_tags() if t.name.casefold() == "bluff catch")
+    tag_id = next(t.id for t in user_tags(repo) if t.name.casefold() == "bluff catch")
     clauses, params = build_bookmark_clauses(
         {"marked": "marked", "review": REVIEW_UNREVIEWED, "tag_ids": [tag_id]}, "?"
     )

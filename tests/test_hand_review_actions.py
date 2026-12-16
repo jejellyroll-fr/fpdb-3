@@ -116,7 +116,9 @@ def test_removing_deletes_the_annotation_rows_and_nothing_else(service: HandRevi
 
     assert repo.get(hand) is None
     assert _count(db, "HandBookmarks") == 0 and _count(db, "HandBookmarkTags") == 0
-    assert [tag.name for tag in repo.list_tags()] == ["bluff"], "the tag definition stays"
+    assert [tag.name for tag in repo.list_tags() if tag.name.casefold() == "bluff"] == ["Bluff"], (
+        "the tag definition stays"
+    )
     assert (_count(db, "Hands"), _count(db, "HandsPlayers"), _count(db, "HandsActions")) == (
         hands,
         players,

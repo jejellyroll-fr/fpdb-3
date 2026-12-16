@@ -43,6 +43,11 @@ FEATURE_TABLES_RECHECK_S = 600.0
 _feature_tables_checked: dict[tuple[Any, ...], float] = {}
 _feature_tables_lock = threading.Lock()
 
+# The default-tag collisions already named in the log, by database and preset key.
+# The catalogue pass runs on every connection (#1082) and a database whose tag names
+# are all taken would repeat the same explanation for the life of the process.
+_reported_preset_collisions: set[tuple[Any, ...]] = set()
+
 # Width Gametypes.category must have for aof_holdem (10 chars) to fit. The
 # statements are spelled out rather than formatted from the constant: the
 # quality gate rejects SQL built by string interpolation, whatever the input.
@@ -525,6 +530,21 @@ HANDS_ACTIONS_EVENT_DEFINITIONS: dict[str, str] = {
     column: _HANDS_ACTIONS_EVENT_TYPES[column] for column in ACTION_EVENT_COLUMNS
 }
 
+# The catalogue columns of HandTags (#1082). Each is nullable or has a default that
+# means "what every tag meant before the column existed", so adding them rewrites no
+# row and no existing tag changes: ``origin`` stays 'user' (a tag written before the
+# catalogue existed is the person's own), ``presetKey`` and ``iconKey`` stay NULL
+# (no preset identity, generic icon), the order falls back to the name order the
+# repository used, and nothing is pinned or hidden.
+HANDTAGS_CATALOG_COLUMNS: dict[str, str] = {
+    "origin": "VARCHAR(8) NOT NULL DEFAULT 'user'",
+    "presetKey": "VARCHAR(48)",
+    "iconKey": "VARCHAR(32)",
+    "sortOrder": "INT NOT NULL DEFAULT 0",
+    "pinned": "BOOLEAN NOT NULL DEFAULT FALSE",
+    "hidden": "BOOLEAN NOT NULL DEFAULT FALSE",
+}
+
 
 class DatabaseMigrationsMixin:
     """Upgrades an existing database in place.
@@ -676,6 +696,8 @@ class DatabaseMigrationsMixin:
         self._ensure_gametype_category_width()
         self._ensure_players_name_collation()
         self._ensure_handtags_never_reuse_ids()
+        self._ensure_handtags_catalog_columns()
+        self.ensure_hand_tag_presets()
         self.ensure_sites_rows()
 
         # The analytics lifecycle bookkeeping (#305): the meta table itself,
@@ -891,6 +913,70 @@ class DatabaseMigrationsMixin:
         except Exception:  # noqa: BLE001 - best effort like the other migrations; retried on the next connection
             log.exception("Could not make HandTags ids permanent")
             self.rollback()
+
+    def _ensure_handtags_catalog_columns(self) -> None:
+        """Give ``HandTags`` the tag-catalogue columns of #1082 and its preset-key index.
+
+        Additive and repeatable, like the stat columns: each ALTER runs only for the
+        column the catalogue lacks, and every one of them defaults to what the tag
+        meant before the column existed. A database created before the catalogue
+        therefore keeps every tag, id, assignment and saved filter, and gains the
+        icon, preset identity, order, pin and hidden flags empty.
+
+        The index is its own statement because SQLite cannot add one in an ALTER and
+        because the column has to exist first. It is unique over a nullable column,
+        which every backend accepts any number of times empty, so user tags (no
+        preset identity) never collide. A database that already has it rolls back
+        and moves on; one that lost the race for the table retries next connection.
+        """
+        self._ensure_table_columns("HandTags", HANDTAGS_CATALOG_COLUMNS)
+        try:
+            c = self.get_cursor()
+            c.execute(self.sql.query["addHandTagsPresetKeyIndex"])
+            self.commit()
+        except Exception:  # noqa: BLE001 - already indexed, or the table is not there yet.
+            self.rollback()
+
+    def ensure_hand_tag_presets(self) -> None:
+        """Offer the default tag catalogue to every database, idempotently (#1082).
+
+        Called from the migration pass, so a new database is born with the catalogue
+        and an older one gains it on its next connection without losing a tag. The
+        rule it applies is the repository's: create only the preset keys that are
+        absent, never touch the metadata of a tag that already exists, and never
+        bring back a preset that was hidden or removed. A name already held by a
+        person's own tag stops the preset from being created at all -- adopting,
+        renaming or hiding their tag is their decision, so the log names the
+        collision and the catalogue editor offers the choice.
+
+        Each collision is reported once per process: this runs on every connection,
+        and a database that keeps answering "somebody took that name" would
+        otherwise repeat it for the life of the application.
+        """
+        from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+
+        try:
+            result = HandBookmarkRepository(self).ensure_default_tag_presets()
+        except Exception:  # noqa: BLE001 - a catalogue nobody can read must not stop the connection
+            log.warning("Could not offer the default hand tags", exc_info=True)
+            self.rollback()
+            return
+        if result.created:
+            log.info("Offered %d default hand tags: %s", len(result.created), ", ".join(result.created))
+        # A connection object that only carries what it needs may lack these; the
+        # identity is only used to name a collision once per process.
+        known = (self.backend, getattr(self, "host", None), getattr(self, "port", None), getattr(self, "database", None))
+        for collision in result.collisions:
+            with _feature_tables_lock:
+                if (known, collision.preset_key) in _reported_preset_collisions:
+                    continue
+                _reported_preset_collisions.add((known, collision.preset_key))
+            log.info(
+                "Kept the tag %r as it is: the default tag %r was not created, because adopting, "
+                "renaming or hiding an existing tag is the person's choice",
+                collision.tag.name,
+                collision.default_name,
+            )
 
     def _ensure_players_name_collation(self) -> None:
         """Give ``Players.name`` an explicit binary collation (#417).

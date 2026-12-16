@@ -1,9 +1,18 @@
-"""Portable, explicit backup and restore for hand-review annotations (#974).
+"""Portable, explicit backup and restore for hand-review annotations (#974, #1082).
 
 Archives contain only the user's tags and bookmark annotations. They do not
 contain hand histories or internal fpdb row ids. Restore matches an exact
 ``(site name, site code, room hand number)`` identity and reports unresolved
 records instead of guessing.
+
+Layout 2 (#1082) adds the catalogue metadata of a tag to its definition: the
+semantic icon, the preset it belongs to, its order and its pin. Layout 1 archives
+are still imported, explicitly: their tags carry no catalogue metadata, so every
+one of them is read as a tag their author wrote, with the generic icon and no
+position, exactly as layout 1 meant it. A tag is matched to a local one by its
+preset identity first and by its normalized name second, so a catalogue restored
+into another language lands on the same presets instead of duplicating them, and
+its displayed name is still never used to relink a saved filter.
 """
 
 from __future__ import annotations
@@ -11,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -18,18 +28,67 @@ from typing import Any, cast
 from fpdb_3_legacy.hand_bookmarks import (
     BOOKMARK_ARCHIVE_FORMAT,
     BOOKMARK_ARCHIVE_VERSION,
+    BOOKMARK_ARCHIVE_VERSIONS,
+    MAX_TAG_PRESET_KEY,
+    MAX_TAG_SORT_ORDER,
     REVIEW_STATUSES,
+    TAG_ORIGIN_PRESET,
+    TAG_ORIGIN_USER,
+    TAG_ORIGINS,
     BookmarkError,
     BookmarkRestoreResult,
     HandBookmarkRepository,
+    HandTag,
     normalize_tag_name,
+    validate_tag_color,
+    validate_tag_icon,
 )
 
 
+@dataclass(frozen=True)
+class _ArchivedTag:
+    """One tag definition read out of an archive, whatever layout it came from."""
+
+    display: str
+    key: str
+    color: str | None
+    description: str | None
+    icon_key: str | None
+    preset_key: str | None
+    origin: str
+    sort_order: int
+    pinned: bool
+
+    @property
+    def metadata(self) -> tuple[str | None, str | None, str | None, bool]:
+        """What a conflict compares: the tag's own visual metadata, not its name or id.
+
+        Order is left out on purpose. It is a local presentation choice, and a
+        database whose person reordered their catalogue is not in conflict with an
+        archive that was written before they did.
+        """
+        return (self.color, self.description, self.icon_key, self.pinned)
+
+
 def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
-    """Return all local tags and annotations, including unresolved orphans."""
+    """Return all local tags and annotations, including unresolved orphans.
+
+    Hidden tags are left out: they are the presets this database removed, and an
+    archive that carried them would bring them back into the database it is
+    restored into (#1082).
+    """
     tag_defs = [
-        {"name": tag.name, "color": tag.color, "description": tag.description} for tag in repository.list_tags()
+        {
+            "name": tag.name,
+            "color": tag.color,
+            "description": tag.description,
+            "icon_key": tag.icon_key,
+            "preset_key": tag.preset_key,
+            "origin": tag.origin,
+            "sort_order": tag.sort_order,
+            "pinned": tag.pinned,
+        }
+        for tag in repository.list_tags()
     ]
     tags_by_bookmark = repository._all_tags()
     rows = repository._run("bookmark_export_all").fetchall()
@@ -107,34 +166,81 @@ def restore_archive(
 
 def _restore_tag_definitions(
     repository: HandBookmarkRepository,
-    definitions: list[tuple[str, str, str | None, str | None]],
+    definitions: list[_ArchivedTag],
     conflicts: list[dict[str, Any]],
-) -> dict[str, tuple[int, str, str | None, str | None]]:
-    tag_rows: dict[str, tuple[int, str, str | None, str | None]] = {}
-    for display, key, color, description in definitions:
-        row = repository._run("tag_find_by_key", (key,)).fetchone()
-        if row is None:
-            repository._run("tag_insert", (display, key, color, description))
-            row = repository._run("tag_find_by_key", (key,)).fetchone()
-        if row is None:  # pragma: no cover - insert was just performed
-            raise BookmarkError(f"Tag {display!r} could not be restored")
-        current = (int(row[0]), str(row[1]), row[2], row[3])
-        tag_rows[key] = current
-        if current[2:] != (color, description):
+) -> dict[str, HandTag]:
+    """Make every archived tag available locally, by preset identity first, then by name."""
+    tag_rows: dict[str, HandTag] = {}
+    for definition in definitions:
+        current = _local_tag_for(repository, definition)
+        if current is None:
+            current = _insert_archived_tag(repository, definition)
+        tag_rows[definition.key] = current
+        if definition.metadata != _metadata_of(current):
             conflicts.append(
                 {
                     "kind": "tag-metadata",
-                    "tag": display,
-                    "reason": "existing tag has different color or description",
+                    "tag": definition.display,
+                    "reason": "existing tag has different colour, description, icon or pin",
                 }
             )
     return tag_rows
 
 
+def _local_tag_for(repository: HandBookmarkRepository, definition: _ArchivedTag) -> HandTag | None:
+    """The local tag an archived definition is, or None when this database has none.
+
+    A preset is recognised by its stable key, so a catalogue restored into another
+    language finds the same preset instead of creating a second tag beside it.
+    """
+    if definition.preset_key is not None:
+        by_preset = repository._tag_row_by_preset(definition.preset_key)
+        if by_preset is not None:
+            return by_preset
+    return repository._tag_row(definition.key)
+
+
+def _metadata_of(tag: HandTag) -> tuple[str | None, str | None, str | None, bool]:
+    return (tag.color, tag.description, tag.icon_key, tag.pinned)
+
+
+def _insert_archived_tag(repository: HandBookmarkRepository, definition: _ArchivedTag) -> HandTag:
+    """Store an archived tag this database lacks, keeping its preset identity when free."""
+    repository._run(
+        "tag_insert",
+        (
+            definition.display,
+            definition.key,
+            definition.color,
+            definition.description,
+            definition.origin,
+            definition.preset_key,
+            definition.icon_key,
+            definition.sort_order,
+            definition.pinned,
+        ),
+    )
+    row = repository._run("tag_find_by_key", (definition.key,)).fetchone()
+    if row is None:  # pragma: no cover - the insert above just stored it
+        raise BookmarkError(f"Tag {definition.display!r} could not be restored")
+    return HandTag(
+        id=int(row[0]),
+        name=str(row[1]),
+        color=row[2],
+        description=row[3],
+        icon_key=row[4],
+        preset_key=row[5],
+        origin=str(row[6]),
+        sort_order=int(row[7]),
+        pinned=bool(row[8]),
+        hidden=bool(row[9]),
+    )
+
+
 def _restore_record(
     repository: HandBookmarkRepository,
     record: dict[str, Any],
-    tag_rows: dict[str, tuple[int, str, str | None, str | None]],
+    tag_rows: dict[str, HandTag],
 ) -> tuple[str, dict[str, Any]]:
     resolved, reason = _resolve_hand(repository, record)
     if resolved is None:
@@ -165,7 +271,7 @@ def _restore_record(
         tag_row = tag_rows.get(key)
         if tag_row is None:
             raise BookmarkError(f"Tag {name!r} was not available during restore")
-        repository._run("tag_link_insert", (bookmark_id, tag_row[0]))
+        repository._run("tag_link_insert", (bookmark_id, tag_row.id))
     return "imported", {}
 
 
@@ -232,40 +338,48 @@ def _existing_bookmark(
 def _assigned_tag_metadata_conflicts(
     record: dict[str, Any],
     tag_keys: list[str],
-    tag_rows: dict[str, tuple[int, str, str | None, str | None]],
+    tag_rows: dict[str, HandTag],
 ) -> list[str]:
     return [
         name
         for name, key in zip(record["tags"], tag_keys)
-        if key in tag_rows and tag_rows[key][2:] != record["tag_meta"][key]
+        if key in tag_rows and _metadata_of(tag_rows[key]) != record["tag_meta"][key]
     ]
 
 
 def _validate_archive(
     archive: Any,
-) -> tuple[list[tuple[str, str, str | None, str | None]], list[dict[str, Any]]]:
+) -> tuple[list[_ArchivedTag], list[dict[str, Any]]]:
     if not isinstance(archive, dict):
         raise BookmarkError("Bookmark archive must be a JSON object")
     if archive.get("format") != BOOKMARK_ARCHIVE_FORMAT:
         raise BookmarkError("Not an fpdb hand-bookmark archive")
     version = archive.get("version")
-    if isinstance(version, bool) or version != BOOKMARK_ARCHIVE_VERSION:
+    if isinstance(version, bool) or version not in BOOKMARK_ARCHIVE_VERSIONS:
         raise BookmarkError(f"Unsupported hand-bookmark archive version: {version!r}")
     if archive.get("scope") != "fpdb-database":
         raise BookmarkError("Bookmark archive has an unsupported ownership scope")
     raw_tags, raw_bookmarks = archive.get("tags"), archive.get("bookmarks")
     if not isinstance(raw_tags, list) or not isinstance(raw_bookmarks, list):
         raise BookmarkError("Bookmark archive must contain tag and bookmark lists")
-    tag_defs, tag_metadata = _validate_tags(raw_tags)
+    tag_defs, tag_metadata = _validate_tags(raw_tags, int(version))
     records = _validate_bookmarks(raw_bookmarks, tag_metadata)
     return tag_defs, records
 
 
 def _validate_tags(
     raw_tags: list[Any],
-) -> tuple[list[tuple[str, str, str | None, str | None]], dict[str, tuple[str | None, str | None]]]:
+    version: int,
+) -> tuple[list[_ArchivedTag], dict[str, tuple[str | None, str | None, str | None, bool]]]:
+    """Read the archived tag definitions; layout 1 carries no catalogue metadata.
+
+    A layout 1 tag was written before the catalogue existed, so it is read as a tag
+    its author wrote -- no preset identity, the generic icon, no position, no pin --
+    rather than refusing the archive or inventing a preset for it.
+    """
     definitions = []
-    metadata: dict[str, tuple[str | None, str | None]] = {}
+    metadata: dict[str, tuple[str | None, str | None, str | None, bool]] = {}
+    preset_keys: dict[str, str] = {}
     for raw in raw_tags:
         if not isinstance(raw, dict):
             raise BookmarkError("Each archived tag must be an object")
@@ -273,21 +387,74 @@ def _validate_tags(
         if not isinstance(raw_name, str):
             raise BookmarkError("An archived tag name must be text")
         display, key = normalize_tag_name(raw_name)
-        color, description = raw.get("color"), raw.get("description")
-        if color is not None and (
-            not isinstance(color, str)
-            or len(color) != 7
-            or color[0] != "#"
-            or any(ch not in "0123456789abcdefABCDEF" for ch in color[1:])
-        ):
-            raise BookmarkError(f"Not a #rrggbb color: {color!r}")
+        try:
+            color = validate_tag_color(raw.get("color"))
+            icon_key = validate_tag_icon(raw.get("icon_key"))
+        except BookmarkError as exc:
+            raise BookmarkError(f"Archived tag {display!r}: {exc}") from exc
+        description = raw.get("description")
         if description is not None and not isinstance(description, str):
             raise BookmarkError("An archived tag description must be text or null")
         if key in metadata:
             raise BookmarkError(f"Duplicate normalized tag in archive: {display!r}")
-        metadata[key] = (color, description)
-        definitions.append((display, key, color, description))
+        definition = _ArchivedTag(
+            display=display,
+            key=key,
+            color=color,
+            description=description,
+            icon_key=icon_key,
+            preset_key=_archived_preset_key(raw, version, display),
+            origin=_archived_origin(raw, version),
+            sort_order=_archived_position(raw, version, display),
+            pinned=_archived_flag(raw, "pinned"),
+        )
+        if definition.preset_key is not None:
+            if definition.origin != TAG_ORIGIN_PRESET:
+                raise BookmarkError(f"Archived tag {display!r} has a preset key but is not a preset")
+            if definition.preset_key in preset_keys:
+                raise BookmarkError(f"Duplicate preset in archive: {definition.preset_key!r}")
+            preset_keys[definition.preset_key] = display
+        metadata[key] = definition.metadata
+        definitions.append(definition)
     return definitions, metadata
+
+
+def _archived_preset_key(raw: dict[str, Any], version: int, display: str) -> str | None:
+    """The preset identity of an archived tag; layout 1 has none."""
+    if version < 2:
+        return None
+    value = raw.get("preset_key")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value or len(value) > MAX_TAG_PRESET_KEY:
+        raise BookmarkError(f"Archived tag {display!r} has a malformed preset key")
+    return value
+
+
+def _archived_origin(raw: dict[str, Any], version: int) -> str:
+    """Who owns the archived definition; a layout 1 tag was always the person's own."""
+    if version < 2:
+        return TAG_ORIGIN_USER
+    value = raw.get("origin", TAG_ORIGIN_USER)
+    if value not in TAG_ORIGINS:
+        raise BookmarkError(f"Archived tag origin is unknown: {value!r}")
+    return str(value)
+
+
+def _archived_position(raw: dict[str, Any], version: int, display: str) -> int:
+    if version < 2:
+        return 0
+    value = raw.get("sort_order", 0)
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= MAX_TAG_SORT_ORDER:
+        raise BookmarkError(f"Archived tag {display!r} has a malformed position")
+    return value
+
+
+def _archived_flag(raw: dict[str, Any], field: str) -> bool:
+    value = raw.get(field, False)
+    if not isinstance(value, bool):
+        raise BookmarkError(f"Archived tag {field} must be a boolean")
+    return value
 
 
 def _non_empty_text(value: Any) -> bool:
@@ -305,7 +472,7 @@ def _identity_is_well_formed(name: Any, code: Any, source_site_id: Any, hand_no:
 
 def _validate_bookmarks(
     raw_bookmarks: list[Any],
-    tag_metadata: dict[str, tuple[str | None, str | None]],
+    tag_metadata: dict[str, tuple[str | None, str | None, str | None, bool]],
 ) -> list[dict[str, Any]]:
     records = []
     keys: list[tuple[str, str, str]] = []
@@ -346,7 +513,7 @@ def _validate_bookmark(
     name: str | None,
     code: str | None,
     hand_no: str,
-    tag_metadata: dict[str, tuple[str | None, str | None]],
+    tag_metadata: dict[str, tuple[str | None, str | None, str | None, bool]],
 ) -> dict[str, Any]:
     note, source = raw.get("note"), raw.get("source")
     status, raw_names = raw.get("review_status"), raw.get("tags")

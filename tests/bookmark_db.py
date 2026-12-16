@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository, HandTag
 from fpdb_3_legacy.Importer import Importer
 
 REPO = Path(__file__).resolve().parent.parent
@@ -42,3 +43,13 @@ def open_bookmark_db(tmp_path: Path) -> Iterator[Database]:
     database.test_config = config  # type: ignore[attr-defined]
     yield database
     database.close_connection()
+
+
+def user_tags(repo: HandBookmarkRepository) -> list[HandTag]:
+    """The tags the person wrote, leaving the catalogue the application offers out.
+
+    A database is born with the default presets (#1082), so a test that means "the
+    tag I created" has to say so; comparing the whole catalogue would make every
+    such test depend on the defaults.
+    """
+    return [tag for tag in repo.list_tags() if not tag.is_preset]
