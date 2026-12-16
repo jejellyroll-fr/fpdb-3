@@ -840,8 +840,8 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 color: {heading};
                 border: none;
                 border-radius: 0;
-                padding: 0;
-                padding-top: {m.margin // 2 + 7}px;
+                /* Top only: the name sits on the first line of the control beside it. */
+                padding: {m.margin // 2 + 7}px 0 0 0;
                 font-weight: 700;
                 font-size: 11px;
                 margin: 0;
