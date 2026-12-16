@@ -78,14 +78,11 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             "GraphOps": True,
             "Groups": False,
             "Button1": True,
-            "Button2": True,
         }
 
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton1Name(_("Refresh Graph"))
         self.filters.registerButton1Callback(self.generateGraph)
-        self.filters.registerButton2Name(_("Export to File"))
-        self.filters.registerButton2Callback(self.exportGraph)
         self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "ring-graph")
 
         scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
@@ -100,6 +97,14 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.graphFrame.setLayout(self.graphBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
         self.report_layout = ReportLayout(self.graphFrame, self.active_filters)
+        # Export works on the graph on screen, so it sits with the results it saves rather
+        # than under the filters, where it read as a second way to run the report (#1088).
+        self.export_button = self.filters.register_toolbar_action(
+            self.active_filters,
+            _("Export to File"),
+            self.exportGraph,
+            _("Save the graph on screen to a file"),
+        )
         self.addWidget(self.graphFrame)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)

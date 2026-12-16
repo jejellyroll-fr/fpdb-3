@@ -76,14 +76,11 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             "Dates": True,
             "Groups": False,
             "Button1": True,
-            "Button2": True,
         }
 
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton1Name(_("Refresh Graph"))
         self.filters.registerButton1Callback(self.generateGraph)
-        self.filters.registerButton2Name(_("Export to File"))
-        self.filters.registerButton2Callback(self.exportGraph)
         self._auto_load = TabAutoLoad(self, lambda: self.generateGraph(None), "tourney-graph")
 
         scroll = self.filters.build_sidebar()  # Apply stays in view (#951)
@@ -96,6 +93,13 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.graphFrame.setLayout(self.graphBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
         self.report_layout = ReportLayout(self.graphFrame, self.active_filters)
+        # Export saves the graph on screen; it belongs beside it, not under the filters (#1088).
+        self.export_button = self.filters.register_toolbar_action(
+            self.active_filters,
+            _("Export to File"),
+            self.exportGraph,
+            _("Save the graph on screen to a file"),
+        )
         # Off by default: the line rebuilds and prices every all-in hand of the graph's tournaments (#446).
         self.icmCheck = QCheckBox(_("ICM $EV-adjusted line"))
         self.icmCheck.setToolTip(
