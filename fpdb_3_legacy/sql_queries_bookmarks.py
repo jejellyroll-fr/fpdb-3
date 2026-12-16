@@ -8,13 +8,12 @@ the live test; a bookmark that fails it is an orphan, reported and never relinke
 A tag row is read whole, in one fixed column order that
 :func:`fpdb_3_legacy.hand_bookmarks._tag_from_row` unpacks: the catalogue columns
 of #1082 are part of every read, so no caller can see a tag without its icon,
-preset identity, order, pin or hidden flag.
+preset identity, order, pin or hidden flag. Each statement spells that list out
+in full rather than sharing a fragment: a query is never assembled from parts,
+which keeps every statement a literal a reviewer can read on its own.
 """
 
 from __future__ import annotations
-
-#: Every column of a tag, in the order ``_tag_from_row`` reads it.
-_TAG_COLUMNS = "id, name, color, description, iconKey, presetKey, origin, sortOrder, pinned, hidden"
 
 
 def bookmark_queries() -> dict[str, str]:
@@ -86,10 +85,14 @@ def bookmark_queries() -> dict[str, str]:
                    t.presetKey, t.origin, t.sortOrder, t.pinned, t.hidden
             FROM HandBookmarkTags bt INNER JOIN HandTags t ON (t.id = bt.tagId)
             WHERE bt.bookmarkId BETWEEN %s AND %s ORDER BY t.sortOrder, t.nameKey""",
-        "tag_find_by_key": f"SELECT {_TAG_COLUMNS} FROM HandTags WHERE nameKey = %s",
-        "tag_find_by_preset": f"SELECT {_TAG_COLUMNS} FROM HandTags WHERE presetKey = %s",
-        "tag_find_by_id": f"SELECT {_TAG_COLUMNS} FROM HandTags WHERE id = %s",
-        "tag_list": f"SELECT {_TAG_COLUMNS} FROM HandTags ORDER BY sortOrder, nameKey",
+        "tag_find_by_key": """SELECT id, name, color, description, iconKey, presetKey, origin, sortOrder, pinned, hidden
+            FROM HandTags WHERE nameKey = %s""",
+        "tag_find_by_preset": """SELECT id, name, color, description, iconKey, presetKey, origin, sortOrder, pinned,
+                   hidden FROM HandTags WHERE presetKey = %s""",
+        "tag_find_by_id": """SELECT id, name, color, description, iconKey, presetKey, origin, sortOrder, pinned, hidden
+            FROM HandTags WHERE id = %s""",
+        "tag_list": """SELECT id, name, color, description, iconKey, presetKey, origin, sortOrder, pinned, hidden
+            FROM HandTags ORDER BY sortOrder, nameKey""",
         "tag_preset_keys": "SELECT presetKey FROM HandTags WHERE presetKey IS NOT NULL",
         "tag_insert": """INSERT INTO HandTags (name, nameKey, color, description, origin, presetKey, iconKey,
                    sortOrder, pinned) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",

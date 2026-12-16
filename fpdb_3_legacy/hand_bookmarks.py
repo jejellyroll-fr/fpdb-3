@@ -535,7 +535,7 @@ class HandBookmarkRepository:
         icon_key = validate_tag_icon(icon_key)
         existing = self._tag_row(key)
         if existing is not None:
-            return self._usable_tag(existing, display)
+            return self._usable_tag(existing)
 
         def work() -> None:
             self._run("tag_insert", (display, key, color, description, TAG_ORIGIN_USER, None, icon_key, 0, False))
@@ -548,10 +548,10 @@ class HandBookmarkRepository:
         tag = self._tag_row(key)
         if tag is None:  # pragma: no cover - the transaction above just stored it
             raise BookmarkError(f"Tag {display!r} could not be created")
-        return self._usable_tag(tag, display)
+        return self._usable_tag(tag)
 
     @staticmethod
-    def _usable_tag(tag: HandTag, display: str) -> HandTag:
+    def _usable_tag(tag: HandTag) -> HandTag:
         """Return ``tag``, refusing one the catalogue hides (#1082)."""
         if tag.hidden:
             raise BookmarkError(
@@ -930,7 +930,7 @@ class HandBookmarkRepository:
                 row = self._run("tag_find_by_key", (key,)).fetchone()
             if row is None:  # pragma: no cover - the insert above just stored it
                 raise BookmarkError(f"Tag {display!r} could not be stored")
-            ids.add(self._usable_tag(_tag_from_row(row), display).id)
+            ids.add(self._usable_tag(_tag_from_row(row)).id)
         return ids
 
     def unassign_tag(self, hand_id: int, name: str) -> None:

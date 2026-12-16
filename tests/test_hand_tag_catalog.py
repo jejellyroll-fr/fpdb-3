@@ -91,7 +91,7 @@ def test_offering_the_catalogue_again_changes_nothing_at_all(db: Database) -> No
     db.ensure_feature_tables()
     db.ensure_feature_tables()
 
-    assert result.created == () and result.collisions == ()
+    assert not result.created and not result.collisions
     assert set(result.present) == {preset.key for preset in DEFAULT_TAG_PRESETS}
     assert repo.list_tags() == before
     assert _count(db, "HandTags") == len(DEFAULT_TAG_PRESETS)
@@ -152,7 +152,7 @@ def test_a_renamed_and_recoloured_preset_is_never_overwritten(db: Database) -> N
 
     result = repo.ensure_default_tag_presets()
 
-    assert result.created == () and result.collisions == ()
+    assert not result.created and not result.collisions
     mistake = _preset(repo, "mistake")
     assert (mistake.name, mistake.color, mistake.icon_key) == ("Erreur", "#000000", "book-open")
 
@@ -172,12 +172,12 @@ def test_a_removed_preset_is_hidden_and_never_resurrected(db: Database) -> None:
     assert repo.delete_tag("Study") is False, "an already removed preset is not removed twice"
     assert _run(db, "link_count") == [(0,)], "the assignments go with it"
     bookmark = repo.get(hand_id)
-    assert bookmark is not None and bookmark.tags == (), "the favorite and its note stay"
+    assert bookmark is not None and not bookmark.tags, "the favorite and its note stay"
     hidden = repo.tag_by_id(study.id)
     assert hidden is not None and hidden.hidden and hidden.preset_key == "study"
 
     # Every later connection offers the catalogue again, and must not bring it back.
-    assert repo.ensure_default_tag_presets().created == ()
+    assert not repo.ensure_default_tag_presets().created
     db.ensure_feature_tables()
     kept = repo.tag_by_id(study.id)
     assert kept is not None and kept.hidden
@@ -198,7 +198,7 @@ def test_resetting_the_catalogue_restores_only_what_is_missing(db: Database) -> 
 
     assert reset.restored == ("study",)
     assert reset.created == ("bluff",)
-    assert reset.collisions == ()
+    assert not reset.collisions
     assert _preset(repo, "study").hidden is False
     assert _preset(repo, "mistake").name == "Erreur", "a rename is the person's, not the reset's"
     assert len(repo.list_tags()) == len(DEFAULT_TAG_PRESETS)
@@ -492,7 +492,7 @@ def test_tags_of_a_page_are_read_in_bounded_batches_and_never_per_row(
     monkeypatch.undo()
 
     assert tuple(tag.name for tag in found[ids[0]]) == expected, "catalogue order, not assignment order"
-    assert found[ids[1]] == () and found[ids[2]] == ()
+    assert not found[ids[1]] and not found[ids[2]]
     assert ids[3] not in found and ids[4] not in found, "a hand that is not a favorite has no entry"
     assert set(seen) == {"bookmark_ids_for_hands", "tag_rows_of_bookmark_range"}
     assert len(seen) <= 2 * 3, "two statements per batch of two ids, whatever the page holds"
@@ -543,7 +543,7 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
     db.commit()
     restored = restore_archive(repo, archive)
 
-    assert (restored.imported, restored.unresolved, restored.conflicts) == (0, (), ())
+    assert restored.imported == 0 and not restored.unresolved and not restored.conflicts
     back = next(tag for tag in repo.list_tags() if tag.name == "Probe")
     assert (back.color, back.description, back.icon_key, back.pinned) == ("#abcdef", "archive me", "warning", True)
     assert {tag.preset_key for tag in repo.list_tags() if tag.is_preset} == {
@@ -578,7 +578,8 @@ def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) ->
 
     result = restore_archive(repo, archive)
 
-    assert (result.imported, result.unchanged, result.unresolved, result.conflicts) == (1, 0, (), ())
+    assert (result.imported, result.unchanged) == (1, 0)
+    assert not result.unresolved and not result.conflicts
     legacy = user_tags(repo)
     assert [tag.name for tag in legacy] == ["Legacy"]
     assert legacy[0].origin == TAG_ORIGIN_USER and legacy[0].preset_key is None
@@ -600,7 +601,7 @@ def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: D
 
     restored = restore_archive(repo, archive)
 
-    assert restored.conflicts == ()
+    assert not restored.conflicts
     assert all(tag.origin == TAG_ORIGIN_USER and tag.preset_key is None for tag in repo.list_tags())
     assert sorted(tag.name for tag in repo.list_tags()) == sorted(preset.name for preset in DEFAULT_TAG_PRESETS)
 
@@ -614,7 +615,7 @@ def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db
 
     result = restore_archive(repo, archive)
 
-    assert result.conflicts == (), "the same presets under other names are not a conflict"
+    assert not result.conflicts, "the same presets under other names are not a conflict"
     assert {tag.preset_key: tag.id for tag in repo.list_tags()} == before
     assert "Mistake" not in [tag.name for tag in repo.list_tags()]
     assert _preset(repo, "mistake").name == "Erreur"

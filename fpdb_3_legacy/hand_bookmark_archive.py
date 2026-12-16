@@ -46,17 +46,24 @@ from fpdb_3_legacy.hand_bookmarks import (
 
 
 @dataclass(frozen=True)
-class _ArchivedTag:
-    """One tag definition read out of an archive, whatever layout it came from."""
+class _ArchivedIdentity:
+    """What names an archived tag: its displayed name, its comparison key and its preset."""
 
     display: str
     key: str
-    color: str | None
-    description: str | None
-    icon_key: str | None
     preset_key: str | None
     origin: str
     sort_order: int
+
+
+@dataclass(frozen=True)
+class _ArchivedTag:
+    """One tag definition read out of an archive, whatever layout it came from."""
+
+    identity: _ArchivedIdentity
+    color: str | None
+    description: str | None
+    icon_key: str | None
     pinned: bool
 
     @property
@@ -175,12 +182,12 @@ def _restore_tag_definitions(
         current = _local_tag_for(repository, definition)
         if current is None:
             current = _insert_archived_tag(repository, definition)
-        tag_rows[definition.key] = current
+        tag_rows[definition.identity.key] = current
         if definition.metadata != _metadata_of(current):
             conflicts.append(
                 {
                     "kind": "tag-metadata",
-                    "tag": definition.display,
+                    "tag": definition.identity.display,
                     "reason": "existing tag has different colour, description, icon or pin",
                 }
             )
@@ -193,11 +200,11 @@ def _local_tag_for(repository: HandBookmarkRepository, definition: _ArchivedTag)
     A preset is recognised by its stable key, so a catalogue restored into another
     language finds the same preset instead of creating a second tag beside it.
     """
-    if definition.preset_key is not None:
-        by_preset = repository._tag_row_by_preset(definition.preset_key)
+    if definition.identity.preset_key is not None:
+        by_preset = repository._tag_row_by_preset(definition.identity.preset_key)
         if by_preset is not None:
             return by_preset
-    return repository._tag_row(definition.key)
+    return repository._tag_row(definition.identity.key)
 
 
 def _metadata_of(tag: HandTag) -> tuple[str | None, str | None, str | None, bool]:
@@ -209,20 +216,20 @@ def _insert_archived_tag(repository: HandBookmarkRepository, definition: _Archiv
     repository._run(
         "tag_insert",
         (
-            definition.display,
-            definition.key,
+            definition.identity.display,
+            definition.identity.key,
             definition.color,
             definition.description,
-            definition.origin,
-            definition.preset_key,
+            definition.identity.origin,
+            definition.identity.preset_key,
             definition.icon_key,
-            definition.sort_order,
+            definition.identity.sort_order,
             definition.pinned,
         ),
     )
-    row = repository._run("tag_find_by_key", (definition.key,)).fetchone()
+    row = repository._run("tag_find_by_key", (definition.identity.key,)).fetchone()
     if row is None:  # pragma: no cover - the insert above just stored it
-        raise BookmarkError(f"Tag {definition.display!r} could not be restored")
+        raise BookmarkError(f"Tag {definition.identity.display!r} could not be restored")
     return HandTag(
         id=int(row[0]),
         name=str(row[1]),
@@ -397,23 +404,26 @@ def _validate_tags(
             raise BookmarkError("An archived tag description must be text or null")
         if key in metadata:
             raise BookmarkError(f"Duplicate normalized tag in archive: {display!r}")
-        definition = _ArchivedTag(
+        identity = _ArchivedIdentity(
             display=display,
             key=key,
-            color=color,
-            description=description,
-            icon_key=icon_key,
             preset_key=_archived_preset_key(raw, version, display),
             origin=_archived_origin(raw, version),
             sort_order=_archived_position(raw, version, display),
+        )
+        if identity.preset_key is not None:
+            if identity.origin != TAG_ORIGIN_PRESET:
+                raise BookmarkError(f"Archived tag {display!r} has a preset key but is not a preset")
+            if identity.preset_key in preset_keys:
+                raise BookmarkError(f"Duplicate preset in archive: {identity.preset_key!r}")
+            preset_keys[identity.preset_key] = display
+        definition = _ArchivedTag(
+            identity=identity,
+            color=color,
+            description=description,
+            icon_key=icon_key,
             pinned=_archived_flag(raw, "pinned"),
         )
-        if definition.preset_key is not None:
-            if definition.origin != TAG_ORIGIN_PRESET:
-                raise BookmarkError(f"Archived tag {display!r} has a preset key but is not a preset")
-            if definition.preset_key in preset_keys:
-                raise BookmarkError(f"Duplicate preset in archive: {definition.preset_key!r}")
-            preset_keys[definition.preset_key] = display
         metadata[key] = definition.metadata
         definitions.append(definition)
     return definitions, metadata
