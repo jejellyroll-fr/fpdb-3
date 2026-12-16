@@ -174,6 +174,16 @@ def replayer_queries() -> dict[str, str]:
             """
 
     ####################################
+    # The table size of a stored hand (#984): Hand.select rebuilds a hand
+    # without it, and the replay context must not take the default for it.
+    ####################################
+    query["replayerTableSize"] = """
+            SELECT g.maxSeats
+            FROM Hands h
+            JOIN Gametypes g ON g.id = h.gametypeId
+            WHERE h.id = %s"""
+
+    ####################################
     # Queries to rebuild/modify hudcache
     ####################################
 

@@ -150,6 +150,12 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
+      # A fresh runner has no ~/.fpdb/HUD_config.xml. Several test modules build
+      # the configuration when they are imported, so the -n workers below would
+      # all create it at once, and one reads it half written ("Unable to load
+      # configuration file", macOS, #1073). Create it here, once.
+      - name: Create the default configuration once
+        run: python -c "from fpdb_3_legacy.Configuration import Config; Config()"
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen

@@ -67,6 +67,15 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_chip_series import ChipSeries
+from fpdb_3_legacy.replay_context import (
+    STEP_ACTION,
+    STEP_END,
+    STEP_PHASE,
+    ReplayContext,
+    ReplayContexts,
+    ReplayStep,
+    stored_table_size,
+)
 from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
@@ -479,6 +488,9 @@ class ReplayModel:
     info: str
     states: list[Any]
     seen_streets: set[str]
+    # One step per state: what it shows and how many actions it has applied,
+    # the frame mapping of the replay context contract (#984).
+    steps: list[ReplayStep] = field(default_factory=list)
 
 
 def replay_street_groups(hand: Any) -> list[tuple[str, ...]]:
@@ -1873,6 +1885,8 @@ class GuiReplayer(QWidget):
 
     def _build_replay_model(self, hand) -> ReplayModel:
         states = []
+        steps: list[ReplayStep] = []
+        applied = 0
         seen_streets: list[str] = []
         state = TableState(hand)
         # Index of the last street worth showing: one that carries actions OR has
@@ -1900,7 +1914,7 @@ class GuiReplayer(QWidget):
             is_run_it = any(item in self._RUN_IT_STREETS for item in group)
             # .get() guards a DB-reconstructed hand that lists a street in
             # allStreets without an actions entry.
-            street_actions = [action for item in group for action in hand.actions.get(item, [])]
+            street_actions = [(item, action) for item in group for action in hand.actions.get(item, [])]
             # Stop only once we are past the last street worth showing (and not
             # all-in / run-it), not at the first empty intermediate street.
             if not street_actions and not state.allin and not is_run_it and idx > last_shown_idx:
@@ -1914,15 +1928,35 @@ class GuiReplayer(QWidget):
                 state.street = street.rstrip("123")
                 seen_streets.append(state.street)
             states.append(state)
-            for action in street_actions:
+            steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
+            for action_street, action in street_actions:
                 state = copy.deepcopy(state)
                 state.updateForAction(action)
                 states.append(state)
+                applied += 1
+                steps.append(
+                    ReplayStep(
+                        STEP_ACTION,
+                        idx,
+                        state.street,
+                        applied,
+                        action_street=action_street,
+                        actor=str(action[0]),
+                        action=str(action[1]),
+                    ),
+                )
 
         state = copy.deepcopy(state)
         state.endHand(hand.collectees, hand.pot.returned)
         states.append(state)
-        return ReplayModel(hand=hand, info=self._format_hand_info(hand), states=states, seen_streets=set(seen_streets))
+        steps.append(ReplayStep(STEP_END, len(street_groups), state.street, applied))
+        return ReplayModel(
+            hand=hand,
+            info=self._format_hand_info(hand),
+            states=states,
+            seen_streets=set(seen_streets),
+            steps=steps,
+        )
 
     def _frame_from_state(self, state) -> ReplayFrame:
         hand = self.replay_model.hand
@@ -3396,6 +3430,9 @@ class GuiReplayer(QWidget):
         self.shared_hand = None
         self.shared_hero = None
         self.shared_hand_id = None
+        # The previous hand's frame contexts never outlive it, even when this
+        # hand fails to load (#984).
+        self.replay_contexts = None
         self.hand_icm = None
         self.hand_bounty = None
         self.cash_allin = None
@@ -3428,6 +3465,13 @@ class GuiReplayer(QWidget):
             self.replay_blind = big_blind(hand) if supports_bb_amounts(hand) else None
             self.Heroes = hand.hero or self._resolve_hero(hand.sitename)
             self.replay_model = self._build_replay_model(hand)
+            # Built lazily: a frame's context is derived the first time it is asked for.
+            self.replay_contexts = ReplayContexts(
+                hand,
+                self.replay_model.states,
+                self.replay_model.steps,
+                table_size=self._stored_table_size(entry),
+            )
             self.hand_icm = self._price_hand_icm(hand)
             self.hand_bounty = self._price_hand_bounty(hand)
             self.cash_allin, self.cash_allin_reason = self._price_cash_allin(hand)
@@ -3623,6 +3667,29 @@ class GuiReplayer(QWidget):
         super().closeEvent(event)
 
     _FOLD_DURATION = 0.45  # seconds
+
+    def _stored_table_size(self, entry) -> int | None:
+        """The table size stored for the hand, which ``Hand.select`` does not restore (#984)."""
+        if not str(entry).isdigit():
+            return None
+        try:
+            return stored_table_size(self.db, int(entry))
+        except Exception:  # noqa: BLE001 - a missing size leaves the context's table size unknown
+            log.warning("Could not read the table size of hand %s", entry, exc_info=True)
+            return None
+
+    def replay_context(self, frame_index: int | None = None) -> ReplayContext | None:
+        """What a frame knows before its next action (#984): the dynamic replay HUD's input.
+
+        ``frame_index`` defaults to the frame on screen. ``None`` for an Open
+        Face Chinese replay, a hand that failed to load, or no hand at all.
+        """
+        contexts = getattr(self, "replay_contexts", None)
+        if contexts is None:
+            return None
+        if frame_index is None:
+            frame_index = self.stateSlider.value()
+        return contexts.at(frame_index)
 
     def slider_changed(self, value) -> None:  # noqa: F811
         if getattr(self, "states", None):
