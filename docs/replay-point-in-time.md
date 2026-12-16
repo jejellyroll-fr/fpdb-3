@@ -62,7 +62,11 @@ aggregate uses:
 * **comparable game**: same room, `type` (cash or tournament), `category`,
   `limitType` and **currency**, then a big-blind band from the profile's
   `agg_bb_mult`. The band is what the live aggregate compares; the currency is
-  added because a total over two currencies is not a total.
+  added because a total over two currencies is not a total. A hand reports its
+  blind as money (`gametype['bb']`, `"1.00"`), while `Gametypes.bigBlind` -- the
+  column the band filters on -- is that value in cents, so the spec converts with
+  the same rule the hand persistence uses (`Hand.gametypeRow`). A fractional
+  blind like `"0.50"` is 50 cents, not a parse error.
 * **table size**: the profile's `seats_style` window (`A` every count, `C` a
   configured range, `E` this table's), from the HUD's own `_seat_bounds` rule.
 * **blind level**: `blind_level=(low, high)` narrows the band further. fpdb stores
@@ -98,13 +102,18 @@ to the previous day's boundary, i.e. to the same session as the evening before.
 
 The interval is returned with every result (`population.profile.start`,
 `.end`, `.window`), so a small sample can be checked against the window it came
-from.
+from. Its **start** is applied to both fact families -- as a `H.startTime >=`
+condition on the manual aggregate and the coverage counts, and as the engine's
+`date_from` filter on every contextual definition. A range only one family
+honoured would make a session window mean two different populations inside one
+result: the contextual value would keep counting the whole history while wearing
+the window's label.
 
 ## What can and cannot be stated
 
 | Family | Facts | Available when |
 | --- | --- | --- |
-| manual | `HandsPlayers` | hands were imported, even if the action stream was never saved |
+| manual | `HandsPlayers` | hands were imported, even if the action stream was never saved, and the profile states no contextual filter |
 | contextual | `HandsActions` + `HandsSituations` | the derived rows exist **and** are current (#305) |
 
 Manual statistics are the numerator/denominator column pairs `HudCache` is a daily
@@ -150,16 +159,19 @@ Measured with `tools/benchmark_hud_queries.py` (SQLite, 667 hands, 433 players,
 
 | Case | Statements | mean | p50 | p95 |
 | --- | --- | --- | --- | --- |
-| `point_in_time_table` | 6 | 2.10 ms | 1.53 ms | 4.25 ms |
-| `point_in_time_cached` | 1 | 0.03 ms | 0.03 ms | 0.04 ms |
-| `aggregated_per_hand` (live HUD, for comparison) | 1 | 2.29 ms | 1.83 ms | 3.74 ms |
+| `point_in_time_table` | 6 | 1.90 ms | 1.40 ms | 3.87 ms |
+| `point_in_time_cached` | 1 | 0.03 ms | 0.03 ms | 0.03 ms |
+| `aggregated_per_hand` (live HUD, for comparison) | 1 | 1.95 ms | 1.71 ms | 2.92 ms |
 
 A whole-table replay read costs about what one live per-hand read costs; the
 cached path (same revision, same cutoff, same profile) costs a single indexed
 aggregate. The results are cached in memory, keyed by the database's identity and
-revision, the cutoff, the whole spec and the version of these rules -- the
-revision is part of the key, so an import (and a late import above all)
-invalidates by construction, and nothing is ever persisted.
+revision, the cutoff, the whole spec, the stats that were asked for and the
+version of these rules -- the revision is part of the key, so an import (and a
+late import above all) invalidates by construction. The requested names are in
+the key too, because a result read for `('hands',)` holds no `vpip`: serving it
+for a read that asked for `vpip` would report a stat nobody computed as
+unsupported. Nothing is ever persisted.
 
 ## Tests
 

@@ -558,6 +558,21 @@ class TestTheWindows:
         assert 96 not in _ids(replayed_db, _spec(window=WINDOW_TODAY, day_start=6.0))
         assert 96 in _ids(replayed_db, _spec(window=WINDOW_TODAY, day_start=0.0))
 
+    def test_the_session_window_bounds_the_contextual_stats_too(self, replayed_db: Any) -> None:
+        """A range only the manual aggregate honoured would be two populations.
+
+        Hand 9 is 25 hours before the cutoff, so it is outside the session: its
+        call facing a 3-bet is not an opportunity of this population, and the rate
+        is 2/2 rather than 2/3.
+        """
+        stats = _provider().stats_for(
+            replayed_db, _spec(window=WINDOW_SESSION), names=("fold_to_3bet_preflop",)
+        )
+        reading = stats.values["fold_to_3bet_preflop"]
+
+        assert reading.sample == 2
+        assert reading.value == 10000
+
     def test_the_interval_is_spelled_out_in_the_metadata(self, replayed_db: Any) -> None:
         stats = _provider().stats_for(replayed_db, _spec(window=WINDOW_SESSION), names=("hands",))
         profile = stats.population.as_dict()["profile"]
@@ -675,6 +690,22 @@ class TestTheContextualFamily:
         assert stats.values["vpip"].availability == AVAILABLE
         assert stats.values["fold_to_3bet_preflop"].availability == MISSING
 
+    def test_a_manual_stat_under_a_contextual_filter_is_unsupported(self, replayed_db: Any) -> None:
+        """The aggregate cannot express a position, so it must not answer anyway.
+
+        ``HandsPlayers`` holds one row per hand and player: no position, no
+        street of a decision, no facing bet. Returning the unfiltered aggregate
+        here would print a whole population under a restricted label.
+        """
+        narrowed = _spec().with_context(position="BTN")
+
+        stats = _provider().stats_for(replayed_db, narrowed, names=("hands",))
+        reading = stats.values["hands"]
+
+        assert reading.availability == UNSUPPORTED
+        assert reading.value is None
+        assert "contextual filters" in reading.reason
+
     def test_a_grouped_definition_is_unsupported(self, replayed_db: Any) -> None:
         stats = _provider().stats_for(replayed_db, _spec(), names=("preflop_raise_frequency_by_position",))
         reading = stats.values["preflop_raise_frequency_by_position"]
@@ -777,7 +808,7 @@ class TestProvenance:
                 "category": "holdem",
                 "limitType": "nl",
                 "currency": "EUR",
-                "bb": 100,
+                "bb": "1.00",
                 "type": "ring",
                 "maxSeats": 6,
             },
@@ -789,6 +820,46 @@ class TestProvenance:
         assert spec.identity() == (WINAMAX, "Hero")
         assert (spec.game.category, spec.game.limit_type, spec.game.currency) == ("holdem", "nl", "EUR")
         assert spec.game.scope == "ring"
+
+    def test_the_replayed_hands_big_blind_is_read_in_cents(self, replayed_db: Any) -> None:
+        """``gametype['bb']`` is money; the column the band filters on is cents.
+
+        A hand reports "1.00" for a dollar, exactly as ``get_gameinfo_from_hid``
+        writes it back and as ``Hand.gametypeRow`` multiplies it; the band is
+        compared against ``Gametypes.bigBlind``, which is that value in cents. Read
+        as cents straight from the money amount, one dollar would filter on one
+        cent -- and a fractional blind like "0.50" would not even parse.
+        """
+        from types import SimpleNamespace
+
+        def hand_with(big_blind: str) -> Any:
+            return SimpleNamespace(
+                sitename=WINAMAX,
+                handid="2",
+                handid_selected=TARGET_HAND,
+                startTime=CUTOFF,
+                importTime=None,
+                maxseats=6,
+                gametype={
+                    "category": "holdem",
+                    "limitType": "nl",
+                    "currency": "EUR",
+                    "bb": big_blind,
+                    "type": "ring",
+                    "maxSeats": 6,
+                },
+            )
+
+        dollar = spec_for_hand(hand_with("1.00"), player="Hero", player_id=HERO, hud_params={"agg_bb_mult": 1})
+        fractional = spec_for_hand(hand_with("0.50"), player="Hero", player_id=HERO)
+
+        assert dollar.game.big_blind == 100
+        assert fractional.game.big_blind == 50
+        # One dollar is the stake of the NL100 hands, so a strict band still
+        # reaches them; before the conversion it looked for one cent and matched
+        # nothing at all.
+        assert 1 in _ids(replayed_db, dollar)
+        assert 6 not in _ids(replayed_db, dollar)
 
     def test_a_hand_without_a_start_time_is_refused(self) -> None:
         """Never anchored on "now": a hand with no time has no population."""
@@ -828,6 +899,7 @@ class TestProvenance:
         assert cache.key(_spec(cutoff=datetime(2026, 5, 1, 13, 0, 0)), "db", "1:2") != base
         assert cache.key(_spec(player="Villain", player_id=VILLAIN), "db", "1:2") != base
         assert cache.key(_spec(), "db", "3:4") != base
+        assert cache.key(_spec(), "db", "1:2", ("hands",)) != cache.key(_spec(), "db", "1:2", ("vpip",))
 
     def test_the_drill_down_statement_is_bounded_and_ordered_by_time(self, replayed_db: Any) -> None:
         stats = _provider().stats_for(replayed_db, _spec(), names=("hands",))
@@ -900,6 +972,22 @@ class TestRoundTrips:
         assert results["Hero"].values["hands"].value == 6
         assert results["Villain"].values["hands"].value == 1
         assert len([sql for sql in counted.statements if "numerator_hands" in sql]) == 1
+
+    def test_two_stat_sets_do_not_share_a_cache_entry(self, replayed_db: Any) -> None:
+        """The names asked for are part of what a result is.
+
+        A read of ``hands`` holds no ``vpip``; serving it for a read that asked
+        for ``vpip`` would report "unsupported" for a stat that was never read.
+        """
+        provider = _provider()
+
+        hands_only = provider.stats_for(replayed_db, _spec(), names=("hands",))
+        vpip = provider.stats_for(replayed_db, _spec(), names=("vpip",))
+
+        assert hands_only.values["hands"].availability == AVAILABLE
+        assert "vpip" not in hands_only.values
+        assert vpip.values["vpip"].availability == AVAILABLE
+        assert vpip.values["vpip"].value is not None
 
     def test_a_second_read_is_served_from_the_cache(self, replayed_db: Any) -> None:
         provider = _provider()

@@ -157,6 +157,15 @@ RECONSTRUCTED_LABEL: Final = (
     "not what a HUD showed at that instant."
 )
 
+#: Why a manual stat cannot answer under the profile's contextual filters: they
+#: narrow a *decision* population (a position, a street, a facing bet), and
+#: ``HandsPlayers`` -- one row per hand and player -- holds no such dimension.
+#: Returning the unfiltered aggregate instead would print a whole population
+#: under a restricted label, which is the one thing worse than no number.
+_CONTEXT_NARROWED_MANUAL: Final = (
+    "the profile's contextual filters narrow a decision population; the HandsPlayers aggregate cannot express them"
+)
+
 
 # ---------------------------------------------------------------------------
 # Results.
@@ -244,7 +253,8 @@ class PointInTimeStats:
             return found
         return unsupported_reading(
             StatEntry(name, name, FACTS_CONTEXT, UNIT_BP),
-            "no definition computes this stat over a point-in-time population",
+            "this result was not read for that stat, or no definition computes it "
+            "over a point-in-time population",
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -267,11 +277,14 @@ class PointInTimeCache:
     """In-memory results, keyed by what makes them true.
 
     The key is the database's identity and revision, the cutoff, the whole spec
-    (profile and context included), the player and the version of these rules.
-    The revision is what makes an import -- of a hand played yesterday, imported
-    today -- invalidate the entries that must not include it: the newest
-    ``Hands.id`` and the hand count both move, so the next read misses and
-    recomputes. Nothing is written anywhere, and nothing is keyed on "now".
+    (profile and context included), the player, the stats that were asked for and
+    the version of these rules. The revision is what makes an import -- of a hand
+    played yesterday, imported today -- invalidate the entries that must not
+    include it: the newest ``Hands.id`` and the hand count both move, so the next
+    read misses and recomputes. The requested names are in there for the same
+    reason: a result built for ``('hands',)`` holds no ``vpip``, and serving it
+    for a read that asked for ``vpip`` would answer "unsupported" for a stat
+    nobody computed. Nothing is written anywhere, and nothing is keyed on "now".
     """
 
     #: How many results to keep. A replayer walks one table at a time; the cache
@@ -291,9 +304,20 @@ class PointInTimeCache:
     def __len__(self) -> int:
         return len(self._entries)
 
-    def key(self, spec: ReplayPopulationSpec, identity: str, revision: str) -> str:
-        """The cache key of one seat's result."""
-        return repr((identity, revision, REPLAY_POPULATION_VERSION, spec.key()))
+    def key(
+        self,
+        spec: ReplayPopulationSpec,
+        identity: str,
+        revision: str,
+        names: Sequence[str] | None = None,
+    ) -> str:
+        """The cache key of one seat's result for one set of requested stats.
+
+        ``names`` is the stat set the result holds; ``None`` is the whole
+        inventory, so a caller that asks for everything shares one entry.
+        """
+        requested = "*" if names is None else tuple(sorted(set(names)))
+        return repr((identity, revision, REPLAY_POPULATION_VERSION, requested, spec.key()))
 
     def get(self, key: str) -> PointInTimeStats | None:
         found = self._entries.get(key)
@@ -380,18 +404,22 @@ class ReplayStatsProvider:
         if not specs:
             return {}
         requested = self._requested_entries(names)
+        # The requested names are part of what a result is: a read of ``hands``
+        # must never be served for a read of ``vpip``, whose values it does not
+        # hold. They travel with the profile through the cache key.
+        key_names = tuple(entry.name for entry in requested)
         identity = self._database_identity(db)
         revision = self._database_revision(db)
         results: dict[str, PointInTimeStats] = {}
         pending: list[ReplayPopulationSpec] = []
         for spec in specs:
-            cached = self._cache.get(self._cache.key(spec, identity, revision))
+            cached = self._cache.get(self._cache.key(spec, identity, revision, key_names))
             if cached is None:
                 pending.append(spec)
             else:
                 results[spec.player] = cached
         for group in self._profile_groups(pending):
-            results.update(self._read_group(db, group, requested, identity, revision))
+            results.update(self._read_group(db, group, requested, identity, revision, key_names))
         return {spec.player: results[spec.player] for spec in specs}
 
     def drilldown_hand_ids(
@@ -435,10 +463,16 @@ class ReplayStatsProvider:
         entries: tuple[StatEntry, ...],
         identity: str,
         revision: str,
+        key_names: tuple[str, ...],
     ) -> dict[str, PointInTimeStats]:
         """Read one population for all of its seats, then cache each result."""
         manual_names = [entry.name for entry in entries if entry.family == FACTS_MANUAL]
         context_entries = [entry for entry in entries if entry.family == FACTS_CONTEXT]
+        # Every seat of this population carries contextual filters: the manual
+        # aggregate cannot express them, so it is not read at all rather than
+        # read and discarded.
+        if all(spec.context for spec in specs):
+            manual_names = []
         manual_rows = self._manual_rows(db, specs, manual_names) if manual_names else {}
         stale = tuple(analytics_lifecycle.stale_subsystems(db))
         coverage_rows = self._coverage_rows(db, specs)
@@ -457,7 +491,7 @@ class ReplayStatsProvider:
                 population=populated,
                 drilldown=statement,
             )
-            self._cache.put(self._cache.key(spec, identity, revision), stats)
+            self._cache.put(self._cache.key(spec, identity, revision, key_names), stats)
             reads[spec.player] = stats
         return reads
 
@@ -470,6 +504,8 @@ class ReplayStatsProvider:
     ) -> StatReading:
         """One inventory line's value for one seat, whatever family it reads."""
         if entry.family == FACTS_MANUAL:
+            if spec.context:
+                return unsupported_reading(entry, _CONTEXT_NARROWED_MANUAL)
             return manual_value(MANUAL_STATS[entry.name], manual_rows.get(spec.player_id) or {})
         found = context_values.get((spec.player, entry.name))
         if found is not None:
@@ -600,6 +636,11 @@ class ReplayStatsProvider:
         definition in a report answer from one vocabulary. The cutoff is *not*
         among them: it travels on the query (``Query.cutoff``), where no
         composition step can drop it.
+
+        The window's start *is* among them (``date_from``), because a range that
+        only the manual aggregate honoured would make a session or day window
+        mean two different populations in one result: the contextual value would
+        keep counting the whole history while claiming the window.
         """
         game, seat = base.game, base.seat
         filters: dict[str, Any] = {
@@ -613,6 +654,9 @@ class ReplayStatsProvider:
         if band is not None:
             filters["big_blind"] = [band[0], band[1]]
         filters["seats"] = [seat.seats_low, seat.seats_high]
+        window = base.interval
+        if window.start is not None:
+            filters["date_from"] = window.start.strftime(SQL_TIME_FORMAT)
         filters.update(base.context_filters())
         return filters
 

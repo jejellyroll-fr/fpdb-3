@@ -28,6 +28,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
+from .action_events import chips_to_cents
 from .database_hud_stats import DatabaseHudStatsMixin
 from .hud_day import SQL_TIME_FORMAT, as_utc, local_offset, parse_time
 
@@ -162,8 +163,10 @@ class GameProfile:
 
     Cash and tournaments never mix (``scope``), and a total over two currencies
     is not a total, so both are part of what makes a hand comparable.
-    ``blind_level`` is the tournament level, which fpdb stores per game type and
-    not per hand.
+    ``big_blind`` is in **cents**, the unit ``Gametypes.bigBlind`` is stored in:
+    a band built from the money amount a parser reports would compare cents with
+    dollars. ``blind_level`` is the tournament level, which fpdb stores per game
+    type and not per hand.
     """
 
     category: str = ""
@@ -305,6 +308,12 @@ def spec_for_hand(
     population is comparable to *that* hand. ``cutoff`` defaults to the hand's
     own ``startTime``; a hand without one is refused rather than anchored on
     "now", which would be a future-leaking guess.
+
+    ``gametype["bb"]`` is money ("1.00", or 1.0 when it comes back from
+    ``get_gameinfo_from_hid``), while ``Gametypes.bigBlind`` -- the column the
+    comparable band filters on -- is cents, exactly as
+    :meth:`Hand.gametypeRow` writes it. It is converted with the repository's one
+    conversion rule, which also keeps a fractional blind like "0.50" a blind.
     """
     gametype = getattr(hand, "gametype", None) or {}
     raw_start = cutoff if cutoff is not None else getattr(hand, "startTime", None)
@@ -334,7 +343,7 @@ def spec_for_hand(
             category=str(gametype.get("category", "")),
             limit_type=str(gametype.get("limitType", "")),
             currency=str(gametype.get("currency", "")),
-            big_blind=int(gametype.get("bb", 0) or 0),
+            big_blind=chips_to_cents(gametype.get("bb")),
             bb_mult=int(params.get("agg_bb_mult", 1000)),
             scope=scope if scope is not None else str(gametype.get("type") or SCOPE_RING),
         ),

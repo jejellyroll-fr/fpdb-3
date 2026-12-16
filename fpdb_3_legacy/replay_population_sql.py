@@ -51,9 +51,11 @@ def comparable_blind_band(spec: ReplayPopulationSpec) -> tuple[float, float] | N
 
     The live aggregate compares game types whose big blind is within
     ``agg_bb_mult`` of the table's; with the shipped multiplier that means every
-    stake, and with a small one it means "this stake only". A tournament's blind
-    is the game type's -- fpdb does not store the level per hand -- so an MTT
-    population narrows by ``blind_level`` when the caller states one.
+    stake, and with a small one it means "this stake only". Both sides are cents
+    (``Gametypes.bigBlind``), so the band is a comparison of like with like. A
+    tournament's blind is the game type's -- fpdb does not store the level per
+    hand -- so an MTT population narrows by ``blind_level`` when the caller
+    states one.
     """
     game = spec.game
     low: float | None = None
