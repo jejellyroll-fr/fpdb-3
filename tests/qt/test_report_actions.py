@@ -174,10 +174,10 @@ def test_the_export_button_survives_a_rebuild_without_duplicating(graph) -> None
     forgot them would empty the toolbar, and one that re-added them from the filters would
     leave two Export buttons -- either way the reader gets a different picture.
     """
-    bar = graph.chips_bar
+    chips_bar = graph.chips_bar
 
     def actions():
-        return [child for child in bar.findChildren(QToolButton) if child.objectName() == "filterBarAction"]
+        return [child for child in chips_bar.findChildren(QToolButton) if child.objectName() == "filterBarAction"]
 
     assert actions() == [graph.page.export_button], "the bar does not hold exactly the report's action"
 

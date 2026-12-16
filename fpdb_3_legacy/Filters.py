@@ -1953,7 +1953,7 @@ class Filters(QWidget):
         self.callback["cards"] = callback
 
     def register_toolbar_action(
-        self, bar: ActiveFilterBar, title: str, callback: Any, tooltip: str = ""
+        self, chips_bar: ActiveFilterBar, title: str, callback: Any, tooltip: str = ""
     ) -> QToolButton:
         """Put an action of the report in its toolbar, beside the results (#1088).
 
@@ -1967,7 +1967,7 @@ class Filters(QWidget):
         panel could fix up from a dictionary of its own (#1088).
         """
         run = self._releasing_read_locks(callback)  # no button: this click starts no load
-        return bar.add_action(title, tooltip, run)
+        return chips_bar.add_action(title, tooltip, run)
 
     def __set_tourney_type_select(self, *_args: object, checkbox: QCheckBox, tourney_type: str) -> None:
         """Set tourney type selection."""
