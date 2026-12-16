@@ -455,10 +455,16 @@ def assemble(
     name: str,
     corpus: Corpus,
     *,
-    chips: tuple[tuple[str, str], ...] = CHIPS,
+    chips: tuple[tuple[str, str], ...] | None = CHIPS,
     load: bool = True,
 ) -> Assembly:
-    """Build one report screen on the corpus, select its hero, and load its results."""
+    """Build one report screen on the corpus, select its hero, and load its results.
+
+    ``chips`` replaces what the load put in the bar: the geometry checks need a bar of a
+    known width whatever the corpus resolves to. ``None`` keeps the chips the load
+    published, which is what a screenshot has to show -- a fixed "Currency: USD" above a
+    population holding euros too is a picture that contradicts its own numbers.
+    """
     application()  # every report builds widgets: the application has to exist first
     page, reload_page, results = SCREENS[name](corpus)
     assembly = Assembly(
@@ -477,8 +483,14 @@ def assemble(
         with _Recording(assembly):
             assembly.reload()
         wait_loaded(assembly)
-    assembly.set_chips(chips)
+    if chips is not None:
+        assembly.set_chips(chips)
     return assembly
+
+
+def shown_chips(assembly: Assembly) -> list[str]:
+    """The text of the chips the bar shows now, in their order."""
+    return [chip.text for chip in getattr(assembly.chips_bar, "chips", ())]
 
 
 def _select_hero(assembly: Assembly) -> None:
