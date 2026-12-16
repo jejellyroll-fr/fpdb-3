@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -370,6 +370,11 @@ msgstr "七张梭哈高低"
 msgid "A-5 Single Draw"
 msgstr "A-5 单次换牌"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "搜索站点..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "All"
@@ -523,6 +528,11 @@ msgstr "游戏"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
+msgid "Graphing Options"
+msgstr "行动"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
 msgid "Grouping:"
 msgstr "分组:"
 
@@ -583,6 +593,11 @@ msgstr "级别:"
 msgid "Min # Hands:"
 msgstr "最少手数:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "重置提醒"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -639,10 +654,10 @@ msgstr "位置:"
 msgid "Positions:"
 msgstr "位置:"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "低值范围:"
+msgid "Preset"
+msgstr "上一个行动"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1778,6 +1793,10 @@ msgstr "利润"
 #, fuzzy
 msgid "Refresh Graph"
 msgstr "刷新图表"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4756,11 +4775,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "重置提醒"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "保存预设"
 
@@ -4768,11 +4782,6 @@ msgstr "保存预设"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "上一个行动"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4827,6 +4836,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -12286,6 +12299,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Position and Statistic"
 #~ msgstr "位置与筹码"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "低值范围:"
 
 #, fuzzy
 #~ msgid "Read no hands from file: '%s'"

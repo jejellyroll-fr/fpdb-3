@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -368,6 +368,11 @@ msgstr "7 Card Stud Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "Termek keresése..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Mind"
@@ -509,6 +514,12 @@ msgid "Games"
 msgstr "Játékok"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Graphing Options:"
+msgid "Graphing Options"
+msgstr "Grafikon opciók:"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "Csoportosítás:"
 
@@ -566,6 +577,11 @@ msgstr "Limitek:"
 msgid "Min # Hands:"
 msgstr "Min. leosztásszám:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Figyelmeztetések visszaállítása"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -615,10 +631,10 @@ msgstr "Pozíció"
 msgid "Positions:"
 msgstr "Pozíció"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "Alsó tartomány:"
+msgid "Preset"
+msgstr "Előző lépés"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Razz"
@@ -1742,6 +1758,10 @@ msgstr "Profit"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "Frissítés"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4747,11 +4767,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "Figyelmeztetések visszaállítása"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "Előbeállítás mentése"
 
@@ -4759,11 +4774,6 @@ msgstr "Előbeállítás mentése"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "Előző lépés"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4819,6 +4829,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -13698,9 +13712,6 @@ msgstr ""
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Grafikon létrehozva %s mp alatt"
 
-#~ msgid "Graphing Options:"
-#~ msgstr "Grafikon opciók:"
-
 #, fuzzy
 #~ msgid "Grid Position:"
 #~ msgstr "Pozíció"
@@ -14680,6 +14691,10 @@ msgstr ""
 
 #~ msgid "Raising FpdbParseError"
 #~ msgstr "FpdbParseError"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "Alsó tartomány:"
 
 #~ msgid "Rank?"
 #~ msgstr "???"

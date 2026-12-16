@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -372,6 +372,11 @@ msgstr "7 kortų stud Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "Ieškoti svetainių..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Visi"
@@ -518,6 +523,11 @@ msgid "Games"
 msgstr "Žaidimai"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Graphing Options"
+msgstr "Veiksmai"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "Grupavimas:"
 
@@ -577,6 +587,11 @@ msgstr "Limitai:"
 msgid "Min # Hands:"
 msgstr "Min. rankų:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Atstatyti įspėjimus"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -630,10 +645,10 @@ msgstr "Pozicija"
 msgid "Positions:"
 msgstr "Pozicija"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "Žemas intervalas:"
+msgid "Preset"
+msgstr "Ankstesnis veiksmas"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1774,6 +1789,10 @@ msgstr "Pelnas"
 #, fuzzy
 msgid "Refresh Graph"
 msgstr "Atnaujinti grafiką"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4778,11 +4797,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "Atstatyti įspėjimus"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "Įrašyti šabloną"
 
@@ -4790,11 +4804,6 @@ msgstr "Įrašyti šabloną"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "Ankstesnis veiksmas"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4849,6 +4858,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -12703,6 +12716,10 @@ msgstr ""
 
 #~ msgid "REBUY COST"
 #~ msgstr "ATSIPIRKIMO KAINA"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "Žemas intervalas:"
 
 #~ msgid "Rebuild hudcache took %.1f seconds"
 #~ msgstr "HUD atkūrimas užtruko %.1f sekundžių"

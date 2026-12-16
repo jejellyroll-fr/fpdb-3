@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -372,6 +372,11 @@ msgstr "7-карточный стад Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "Поиск румов..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Все"
@@ -518,6 +523,12 @@ msgid "Games"
 msgstr "Игры"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Graphing Options:"
+msgid "Graphing Options"
+msgstr "Настройки  графика"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "Группировка:"
 
@@ -576,6 +587,11 @@ msgstr "Лимиты:"
 msgid "Min # Hands:"
 msgstr "Минимум раздач"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Сбросить оповещения"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -629,10 +645,10 @@ msgstr "Позиция"
 msgid "Positions:"
 msgstr "Позиция"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "Нижний диапазон:"
+msgid "Preset"
+msgstr "Предыдущее действие"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1765,6 +1781,10 @@ msgstr "Общий доход"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "Обновить График"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4767,11 +4787,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "Сбросить оповещения"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "Сохранить пресет"
 
@@ -4779,11 +4794,6 @@ msgstr "Сохранить пресет"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "Предыдущее действие"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4838,6 +4848,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -12614,9 +12628,6 @@ msgstr ""
 #~ msgid "Graph generated in: %s"
 #~ msgstr "График сгенерирован за %s"
 
-#~ msgid "Graphing Options:"
-#~ msgstr "Настройки  графика"
-
 #, fuzzy
 #~ msgid "Grid Position:"
 #~ msgstr "Позиция"
@@ -13019,6 +13030,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "REBUY CHIPS"
 #~ msgstr "ФИШКИ БАЙ-ИНА"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "Нижний диапазон:"
 
 #~ msgid "Read %d hands (%d failed) in %.3f seconds"
 #~ msgstr "Чтение %d раздач (%d не удачно) за %.3f секунды"
