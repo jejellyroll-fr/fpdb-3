@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from .action_lines import BETTING_ACTIONS
 from .action_lines import action_line as resolve_action_line
 from .board_features import FLAG_BITS
 from .bubble_factor_buckets import bubble_factor_bucket_expression
@@ -685,6 +686,18 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
     All the steps sit in one subquery: each action row is pinned to the same
     hand, to its own street, action and seat, and to a lower ``actionNo`` than
     the decision, with each step after a higher one than the step before it.
+
+    Rising action numbers alone make a line a *subsequence*, and a subsequence is
+    the wrong reading of an action history: a flop of check-bet-raise-re-raise-call
+    would still contain the check, the bet and a call, so a "two barrels" study
+    would file a raised pot under its bet-call population. The conditions below
+    therefore also say that the line is *complete* on every street it names: no
+    other betting action sits before its first step, between two of its steps, or
+    after its last step -- and, on the street the decision is on, nothing sits
+    between the line and the decision itself. Only folds are allowed in those
+    gaps: another seat folding before the opener does not change the spot, while
+    a call or a raise does.
+
     Sibling subqueries cannot see each other's aliases, and one subquery is also
     what lets the planner use the hand's own index for every step.
     """
@@ -704,10 +717,55 @@ def _line_conditions(line: Any, placeholder: str) -> tuple[str, list[str], list[
         if step.position is not None:
             conditions.append(f"{alias}.position = {placeholder}")
             params.append(_positions([step.position])[0])
-        if index:
+        previous = line.steps[index - 1] if index else None
+        if previous is not None:
             conditions.append(f"{alias}.actionNo > {aliases[index - 1]}.actionNo")
+            # Consecutive steps of one street are adjacent in it; a step that
+            # opens a new street means the previous street ended with the step
+            # before it. Both are the same gap test, with the decision as the
+            # upper bound -- an earlier street is always numbered below it.
+            gap, gap_params = _no_betting_action(
+                previous.street,
+                f"{aliases[index - 1]}.actionNo",
+                f"{alias}.actionNo" if previous.street == step.street else "A.actionNo",
+                placeholder,
+            )
+            conditions.append(gap)
+            params.extend(gap_params)
+        if previous is None or previous.street != step.street:
+            # The first step of a street is that street's first betting action.
+            gap, gap_params = _no_betting_action(step.street, "0", f"{alias}.actionNo", placeholder)
+            conditions.append(gap)
+            params.extend(gap_params)
+    # The history stops at the decision: nothing is bet on the last step's
+    # street between it and the decision, which for an earlier street means
+    # nothing at all after it.
+    gap, gap_params = _no_betting_action(
+        line.steps[-1].street,
+        f"{aliases[-1]}.actionNo",
+        "A.actionNo",
+        placeholder,
+    )
+    conditions.append(gap)
+    params.extend(gap_params)
     from_list = ", ".join(f"HandsActions {alias}" for alias in aliases)  # nosec B608  # nosemgrep
     return from_list, conditions, params
+
+
+def _no_betting_action(street: str, low: str, high: str, placeholder: str) -> tuple[str, list[Any]]:
+    """A condition that no betting action of *street* sits between two numbers.
+
+    Folds are deliberately outside the vocabulary: another seat folding before
+    the opener is how a six-max hand reaches a heads-up flop, and it says
+    nothing about the spot. A call, a bet, a raise or a check does.
+    """
+    marks = ", ".join(placeholder for _ in BETTING_ACTIONS)
+    sql = (
+        "NOT EXISTS (SELECT 1 FROM HandsActions G WHERE G.handId = A.handId"
+        f" AND G.street = {placeholder} AND G.actionNo > {low} AND G.actionNo < {high}"
+        f" AND G.actionType IN ({marks}))"
+    )
+    return sql, [BOARD_STREET_INDEX[street], *BETTING_ACTIONS]
 
 
 def _action_line_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:

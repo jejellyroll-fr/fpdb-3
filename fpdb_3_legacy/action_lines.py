@@ -36,6 +36,12 @@ STREETS: Final[tuple[str, ...]] = ("preflop", "flop", "turn", "river")
 #: what happened, and ``bets`` is what the row says.
 ACTIONS: Final[tuple[str, ...]] = ("checks", "bets", "raises", "calls", "folds")
 
+#: The actions that make up betting, and the only ones that can sit in the gaps
+#: inside a line. A fold is not one of them: another seat folding before the
+#: opener is how a six-max hand reaches a heads-up flop, while a check, a bet, a
+#: call or a raise changes what the spot is.
+BETTING_ACTIONS: Final[tuple[str, ...]] = tuple(action for action in ACTIONS if action != "folds")
+
 #: The seats the shipped lines name, with their stored spelling.
 POSITIONS: Final[tuple[str, ...]] = ("BTN", "BB", "SB", "CO", "HJ")
 

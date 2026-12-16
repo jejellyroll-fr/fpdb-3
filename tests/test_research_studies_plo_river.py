@@ -201,6 +201,65 @@ def test_a_line_names_the_hands_it_matches_and_nothing_else(river_db: Database) 
         assert set(run_hand_ids(river_db, query)) == hands, name
 
 
+def test_a_line_is_the_exact_history_not_a_subsequence_of_one(tmp_path_factory) -> None:
+    """A raise inside the betting a line names takes the hand out of its population.
+
+    Two hands, both a button raise called by the big blind and both reaching the
+    river. In the first the flop goes check-bet-raise-re-raise-call: the named
+    steps of the barrel line are all in there, in order, which is why a matcher
+    that only asks for rising action numbers admitted a raised pot into a
+    bet-call study. In the second the river bet is raised and re-raised before
+    the fold, so the fold is an answer to the re-raise, not a second answer to
+    the bet.
+
+    Both hands are kept out of the eleven-hand corpus on purpose: they are the
+    counter-example, not a population.
+    """
+    database = _import(tmp_path_factory.mktemp("plo-river-raised"), river.raised_line_files())
+
+    # Hand 1 is the raised flop and hand 2 the clean flop, in import order.
+    assert set(run_hand_ids(database, _population(BTN_AFTER_BARRELS))) == {2}
+    assert set(run_hand_ids(database, _population(BB_FIRST_TO_ACT))) == {2}
+
+    # The second hand still reaches the big blind's answer to the river bet --
+    # the raise -- and only that: one opportunity, one raise, no fold.
+    assert set(run_hand_ids(database, _population(BB_FACING_BARREL))) == {2}
+    assert _frequency(database, _population(BB_FACING_BARREL), "raise_frequency") == (1, 1)
+    assert _frequency(database, _population(BB_FACING_BARREL), "fold_frequency") == (0, 1)
+
+
+def test_a_response_study_measures_answers_and_never_a_bet(river_db: Database) -> None:
+    """The actor answers a bet, so a bet frequency there could only ever be zero.
+
+    Every context panel of the three response studies has to measure a response:
+    fold rate by SPR, by board, by depth. Only the opportunity studies ask what
+    the actor does when nobody has bet yet.
+    """
+    for study_id in (BB_FACING_BARREL, BTN_FACING_PROBE, BTN_FACING_LEAD):
+        study = RIVER_STUDIES[study_id]
+        metrics = {panel.id: study.panel(panel.id).query.metric for panel in study.panels}
+        betting = sorted(name for name, metric in metrics.items() if metric == "bet_frequency")
+        assert betting == [], (study_id, betting)
+        assert metrics["spr"] == "fold_frequency", study_id
+
+
+def test_the_bettor_feature_panels_report_a_rate_over_their_own_denominator(river_db: Database) -> None:
+    """A profile prevalence is not a conditional response rate, and the panel shows the rate.
+
+    The bettor's known blockers partition the same four opportunities the study
+    counts, so each row carries fold out of those decisions -- not the count of
+    decisions that merely share a profile.
+    """
+    study = RIVER_STUDIES[BB_FACING_BARREL]
+    for panel_id in ("bettor_blockers", "bettor_hand"):
+        compiled = study.panel(panel_id)
+        assert compiled.query.metric == "fold_frequency", panel_id
+        rows = run_query(river_db, compiled.query).rows
+        assert sum(row.opportunities for row in rows) == river.BIG_BLIND_FACING_RIVER_BET["opportunities"]
+        assert sum(row.actions for row in rows) == river.BIG_BLIND_FACING_RIVER_BET["fold"]
+        execute_panel(river_db, compiled, min_sample=0)
+
+
 def test_a_step_can_never_name_an_action_the_decision_had_not_seen(river_db: Database) -> None:
     """The ordering bound is the no-future-information rule, and this proves it.
 

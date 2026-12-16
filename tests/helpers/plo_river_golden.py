@@ -27,6 +27,13 @@ from tests.helpers.plo_golden import five_card_text
 
 PLO_RIVER_DIR: Final[Path] = Path(__file__).resolve().parents[1] / "fixtures" / "analytics" / "plo_river"
 
+#: Two hands in which a raise sits *inside* the betting the shipped lines name:
+#: a flop check-bet-raise-re-raise-call, and a river bet raised and re-raised
+#: before the fold. They are kept apart from the eleven-hand corpus because they
+#: are not a population -- they are the counter-example, and a line that matched
+#: them would be reading a subsequence rather than a history (#1060 review).
+PLO_RIVER_RAISED_DIR: Final[Path] = PLO_RIVER_DIR / "raised"
+
 #: The game category every four-card hand in this corpus is stored as.
 PLO_RIVER_GAME: Final[str] = "omahahi"
 
@@ -102,6 +109,11 @@ def river_files() -> list[Path]:
     return sorted(PLO_RIVER_DIR.glob("*.txt"))
 
 
+def raised_line_files() -> list[Path]:
+    """The two hands where a raise interrupts the line the studies name."""
+    return sorted(PLO_RIVER_RAISED_DIR.glob("*.txt"))
+
+
 def five_card_files(directory: Path) -> list[Path]:
     """The same lines as real five-card histories, for the isolation tests.
 
@@ -147,10 +159,12 @@ __all__ = [
     "MAIN_STAKE_BB",
     "PLO_RIVER_DIR",
     "PLO_RIVER_GAME",
+    "PLO_RIVER_RAISED_DIR",
     "TWO_BARRELS_BUTTON_RIVER",
     "TWO_BARRELS_BUTTON_SIZING",
     "TWO_BARRELS_BUTTON_SIZING_PCT",
     "build_config",
     "five_card_files",
+    "raised_line_files",
     "river_files",
 ]

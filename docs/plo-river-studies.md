@@ -41,10 +41,24 @@ The shipped lines, verbatim:
 | `srp_btn_flop_barrel_turn_checkback_bb_checked` | the same, then the river: BB checks |
 | `srp_btn_flop_barrel_turn_checkback_bb_bet` | the same, then the river: BB bets |
 
-A line constrains the *named* actions in order; it does not forbid a third
-player from acting between them. That is why every river study also pins
-`players_in_hand = 2`: the line says "this happened", the filter says "and
-nobody else was there".
+A line is not a subsequence of a history: it is the history of every street it
+names. Rising action numbers alone would let a flop of check-bet-raise-re-raise-call
+satisfy a check-bet-call line, because the named actions are all in there in
+order — which is how a raised pot once reached a study whose population is meant
+to be bet-and-called. So each step is also pinned to be *adjacent* to the one
+before it, the first step of a street has no betting action before it on that
+street, and the last one either closes its street or sits immediately before the
+decision. Only folds are allowed in those gaps: another seat folding before the
+opener is how a six-max hand reaches a heads-up flop, and it says nothing about
+the spot. The counter-examples live in
+`tests/fixtures/analytics/plo_river/raised/`, and
+`test_a_line_is_the_exact_history_not_a_subsequence_of_one` is what keeps the
+reading honest.
+
+A third player's folds are therefore tolerated by the line itself, which is why
+every river study also pins `players_in_hand = 2`: the line says "this happened,
+in this order, with nothing else bet", the filter says "and nobody else was
+there".
 
 ## The studies, and what each one counts
 
@@ -60,8 +74,13 @@ nobody else was there".
 "Fold, call and raise" are three readings of **one** population: the
 opportunities are the decisions that faced a bet, the numerators are the ones
 that folded, called or raised, and the three numerators add up to the
-denominator. Every panel shows the denominator beside the rate, and the source
-hands panel opens exactly the hands behind it.
+denominator. That holds for the studies that measure a response, and those
+studies read **fold frequency** in their context panels — by SPR, by board, by
+depth: a responder never bets, so a bet frequency there could only ever report
+zero. The studies that measure an *opportunity* (the button's bet-or-check after
+the barrels, the big blind's first action) read bet and check frequencies over
+their one denominator instead. Every panel shows the denominator beside the
+rate, and the source hands panel opens exactly the hands behind it.
 
 Reaching a river this way needs all of it: a raise that the big blind called,
 a bet and a call on the flop, and — depending on the study — a bet, a check or a
@@ -83,6 +102,15 @@ The panels are grouped by a blocker profile with a fixed precedence, because a
 four-card holding can block several things at once: **nut flush blocker** first
 (it is what a river decision is about), then **other blocker**, then **no
 blocker**, with **not_classified** kept apart.
+
+Those panels report the **fold rate within each profile**, over the same
+decisions the study counts: the denominator of every row is the number of
+decisions that faced a bettor holding that profile, not the number of decisions
+the profile appears in. A prevalence table would describe the population; what a
+reader needs is what the population did when it answered. The prevalence is
+still visible — the rows' denominators add up to the study's population, and the
+evidence block above the panels says how much of it carries a classified bettor
+at all.
 
 These panels are **gated twice**, and a gated panel reports why instead of
 drawing an empty chart:
@@ -110,6 +138,12 @@ said. The panel says so in its own words, and
 `fpdb_3_legacy/river_breakeven.py` attaches that sentence to every reference it
 produces.
 
+Two places show that pair, and both exist in the application rather than only in
+tests: the study panel (*Sizes faced, with the bluff breakeven*), and the
+**Sizes faced, with the bluff breakeven** view in the Research Browser, which is
+its own view kind (`reference`) so that selecting it runs the paired reading
+instead of the plain table.
+
 An **imported** reference — somebody's solved frequency — is a different object.
 It carries a `policy_context` (the spot, depth, rake and sizes the policy was
 solved under) and a `provenance` (where the numbers came from), and it refuses
@@ -134,6 +168,11 @@ sessions), with an intra-cluster correlation of **0.05** declared in
 `research_uncertainty.DEFAULT_ICC` — an assumption, not a measurement. When the
 database records no players and no sessions, the interval is reported as
 unavailable rather than quoted narrow.
+
+The block is rendered above the panels of the Study Explorer, in the study's own
+header, and it is recomputed when the population changes — a variable applied or
+a cross-filter added — rather than when the reader switches panels, because it
+describes the population and not the panel.
 
 ## Variant, limit, stake, room
 

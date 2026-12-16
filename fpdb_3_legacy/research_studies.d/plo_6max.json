@@ -2605,7 +2605,7 @@
         },
         {
           "id": "sizing_faced",
-          "title": "Bet size faced",
+          "title": "Sizes faced",
           "kind": "response_distribution",
           "metric": "opportunities",
           "group_by": [
@@ -2632,9 +2632,9 @@
         },
         {
           "id": "spr",
-          "title": "By SPR band",
+          "title": "Fold rate by SPR band",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "spr_bucket"
           ],
@@ -2645,9 +2645,9 @@
         },
         {
           "id": "multiway",
-          "title": "Heads-up versus multiway",
+          "title": "Fold rate by multiway",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "multiway"
           ],
@@ -2658,9 +2658,9 @@
         },
         {
           "id": "board",
-          "title": "Board suit and pairing",
+          "title": "Fold rate by board suit and pairing",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_suit",
             "board_pairing"
@@ -2673,9 +2673,9 @@
         },
         {
           "id": "connectivity",
-          "title": "Board connectivity",
+          "title": "Fold rate by board connectivity",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_connectivity"
           ],
@@ -2687,9 +2687,9 @@
         },
         {
           "id": "stack",
-          "title": "By effective stack",
+          "title": "Fold rate by stack",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "stack_bucket"
           ],
@@ -2701,9 +2701,9 @@
         },
         {
           "id": "bettor_blockers",
-          "title": "The bettor's blockers",
-          "kind": "response_distribution",
-          "metric": "opportunities",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "facing_blocker_profile"
           ],
@@ -2719,9 +2719,9 @@
         },
         {
           "id": "bettor_hand",
-          "title": "The bettor's made hand",
-          "kind": "response_distribution",
-          "metric": "opportunities",
+          "title": "Fold rate by the bettor's made hand",
+          "kind": "frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "facing_made_hand"
           ],
@@ -3266,7 +3266,7 @@
         },
         {
           "id": "sizing_faced",
-          "title": "Bet size faced",
+          "title": "Sizes faced",
           "kind": "response_distribution",
           "metric": "opportunities",
           "group_by": [
@@ -3293,9 +3293,9 @@
         },
         {
           "id": "spr",
-          "title": "By SPR band",
+          "title": "Fold rate by SPR band",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "spr_bucket"
           ],
@@ -3306,9 +3306,9 @@
         },
         {
           "id": "multiway",
-          "title": "Heads-up versus multiway",
+          "title": "Fold rate by multiway",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "multiway"
           ],
@@ -3319,9 +3319,9 @@
         },
         {
           "id": "board",
-          "title": "Board suit and pairing",
+          "title": "Fold rate by board suit and pairing",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_suit",
             "board_pairing"
@@ -3334,9 +3334,9 @@
         },
         {
           "id": "connectivity",
-          "title": "Board connectivity",
+          "title": "Fold rate by board connectivity",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_connectivity"
           ],
@@ -3348,9 +3348,9 @@
         },
         {
           "id": "stack",
-          "title": "By effective stack",
+          "title": "Fold rate by stack",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "stack_bucket"
           ],
@@ -3362,9 +3362,9 @@
         },
         {
           "id": "bettor_blockers",
-          "title": "The bettor's blockers",
-          "kind": "response_distribution",
-          "metric": "opportunities",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "facing_blocker_profile"
           ],
@@ -3497,7 +3497,7 @@
         },
         {
           "id": "sizing_faced",
-          "title": "Bet size faced",
+          "title": "Sizes faced",
           "kind": "response_distribution",
           "metric": "opportunities",
           "group_by": [
@@ -3524,9 +3524,9 @@
         },
         {
           "id": "spr",
-          "title": "By SPR band",
+          "title": "Fold rate by SPR band",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "spr_bucket"
           ],
@@ -3537,9 +3537,9 @@
         },
         {
           "id": "multiway",
-          "title": "Heads-up versus multiway",
+          "title": "Fold rate by multiway",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "multiway"
           ],
@@ -3550,9 +3550,9 @@
         },
         {
           "id": "board",
-          "title": "Board suit and pairing",
+          "title": "Fold rate by board suit and pairing",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_suit",
             "board_pairing"
@@ -3565,9 +3565,9 @@
         },
         {
           "id": "connectivity",
-          "title": "Board connectivity",
+          "title": "Fold rate by board connectivity",
           "kind": "board_matrix",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "board_connectivity"
           ],
@@ -3579,9 +3579,9 @@
         },
         {
           "id": "stack",
-          "title": "By effective stack",
+          "title": "Fold rate by stack",
           "kind": "frequency",
-          "metric": "bet_frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "stack_bucket"
           ],
@@ -3593,9 +3593,9 @@
         },
         {
           "id": "bettor_blockers",
-          "title": "The bettor's blockers",
-          "kind": "response_distribution",
-          "metric": "opportunities",
+          "title": "Fold rate by the bettor's blocker profile",
+          "kind": "frequency",
+          "metric": "fold_frequency",
           "group_by": [
             "facing_blocker_profile"
           ],
