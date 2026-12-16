@@ -38,6 +38,7 @@ from fpdb_3_legacy.hand_review_counts import SessionReview, session_reviews
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_datetime, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ring_stats.base import DbWorker
 from fpdb_3_legacy.session_analytics import (
     SessionMetrics,
@@ -160,7 +161,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.graphBox.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox.setLayout(QVBoxLayout())
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.graphBox.layout().addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.graphBox, self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.main_vbox)
@@ -473,7 +474,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
     def clearGraphData(self) -> None:
         with contextlib.suppress(Exception):
             if self.plot_widget is not None:
-                self.graphBox.layout().removeWidget(self.plot_widget)
+                self.report_layout.set_results(None)
                 self.plot_widget.setParent(None)
                 self.plot_widget = None
 
@@ -588,7 +589,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.plot_widget.getAxis("bottom").setTicks([ticks])
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
-        self.graphBox.layout().addWidget(self.plot_widget, 1)
+        self.report_layout.set_results(self.plot_widget)
 
     def addTable(self, frame, results) -> None:
         colxalign, colheading = list(range(2))

@@ -83,6 +83,7 @@ from fpdb_3_legacy.holdem_classes import RANKS, grid_labels
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
 from fpdb_3_legacy.work_priority import interactive_work
@@ -240,7 +241,7 @@ class GuiHandViewer(QSplitter):
         self.handsVBox = QVBoxLayout()
         self.handsFrame.setLayout(self.handsVBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.handsVBox.addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.handsFrame, self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.handsFrame)
@@ -275,7 +276,7 @@ class GuiHandViewer(QSplitter):
         self.column_keys = list(self.colnum)
         self.view = QTableView()
         self.view.setSelectionBehavior(QTableView.SelectRows)
-        self.handsVBox.addWidget(self.view, 1)  # the stretch goes to the hands, not the bar (#1084)
+        self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)
