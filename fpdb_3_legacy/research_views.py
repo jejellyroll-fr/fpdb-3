@@ -46,7 +46,12 @@ GRID: Final = "grid"
 COMPOSITION: Final = "composition"
 MONEY: Final = "money"
 HANDS: Final = "hands"
-KINDS: Final = (TABLE, GRID, COMPOSITION, MONEY, HANDS)
+#: A view whose table is a measurement beside an arithmetic reference (#1060).
+#: It is its own kind rather than a table with extra columns because the two
+#: columns come from different places -- one is what the population did, the
+#: other is a division -- and the renderer has to say so.
+REFERENCE: Final = "reference"
+KINDS: Final = (TABLE, GRID, COMPOSITION, MONEY, REFERENCE, HANDS)
 
 # The hand-state dimension a composition falls back to when a view does not name
 # one: what the acting player held. Named here so the UI and the model agree.
@@ -219,7 +224,7 @@ VIEWS: Final[tuple[ViewSpec, ...]] = (
         ),
         metric="fold_frequency",
         group_by=("facing_sizing_bucket",),
-        kind=TABLE,
+        kind=REFERENCE,
         how_to_read=(
             "One row per size faced. The observed column is measured over the decisions that "
             "faced a bet. The breakeven column is arithmetic -- a bet of B into P needs P/(P+B) "
@@ -443,7 +448,7 @@ def sizing_reference(
     side is a measurement like any other, and the reference is attached to each
     bucket afterwards rather than folded into the SQL.
     """
-    if spec.kind != TABLE or spec.group_by != ("facing_sizing_bucket",):
+    if spec.kind != REFERENCE or spec.group_by != ("facing_sizing_bucket",):
         raise Unavailable(f"{spec.label} is not a sizing-reference view")
     result = rb.run_query(db, query(spec, extra_filters, replace_filters=replace_filters))
     rows = []
@@ -513,6 +518,7 @@ __all__ = [
     "HANDS",
     "KINDS",
     "MONEY",
+    "REFERENCE",
     "SizingReferenceReading",
     "SizingReferenceRow",
     "TABLE",

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2514,6 +2514,10 @@ msgid "Break down by"
 msgstr "Ventiler par"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr "Couches de rentabilité (%)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Choose a dimension to split the result by."
 msgstr "Choisissez une dimension pour ventiler le résultat."
 
@@ -2589,6 +2593,10 @@ msgid "Filters"
 msgstr "Filtres"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Folds"
+msgstr "Couches"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Frequency (%)"
 msgstr "Fréquence (%)"
 
@@ -2617,6 +2625,10 @@ msgstr "Non"
 msgid "No matching hands were found for either population."
 msgstr ""
 "Aucune main correspondante n'a été trouvée pour l'une ou l'autre population."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr "Couches observées (%)"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Only the hands where the metric fired"
@@ -2694,6 +2706,10 @@ msgstr "Afficher les contrôles techniques de requête"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Afficher les noms de filtres du moteur et les valeurs en texte libre."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Size faced"
+msgstr "Taille affrontée"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Technical names"
@@ -2794,12 +2810,20 @@ msgid "from"
 msgstr "de"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "no decisions"
+msgstr "aucune décision"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "or type a value"
 msgstr "ou saisissez une valeur"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hud_options_panel.py
 msgid "to"
 msgstr "à"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "{count} sizes faced"
+msgstr "{count} tailles affrontées"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -9328,8 +9352,8 @@ msgid ""
 "Only decisions where the player being answered held none of the named "
 "blockers."
 msgstr ""
-"Seulement les décisions où le joueur auquel on répond ne détenait aucun"
-"des bloqueurs nommés."
+"Seulement les décisions où le joueur auquel on répond ne détenait aucundes "
+"bloqueurs nommés."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Only decisions with none of the named blockers."
@@ -9537,8 +9561,8 @@ msgid ""
 "The exact ordered action history before the decision, named line by line. A "
 "decision only matches the actions it had already seen."
 msgstr ""
-"L'historique d'actions exact et ordonné avant la décision, ligne par"
-"ligne. Une décision ne correspond qu'aux actions qu'elle avait déjà vues."
+"L'historique d'actions exact et ordonné avant la décision, ligne parligne. "
+"Une décision ne correspond qu'aux actions qu'elle avait déjà vues."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The game family: hold'em/omaha, stud or draw."
@@ -9751,8 +9775,8 @@ msgid ""
 "or check, not the answer to a raise later on the same street."
 msgstr ""
 "Oui uniquement pour la première décision de l'acteur dans la rue --"
-"l'occasion de miser ou de checker, pas la réponse à une relance plus tard"
-"dans la même rue."
+"l'occasion de miser ou de checker, pas la réponse à une relance plus "
+"tarddans la même rue."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Yes only where the cards were known and classified."
@@ -9763,8 +9787,8 @@ msgid ""
 "Yes only where the player being answered had known, classified cards on the "
 "same hand and street."
 msgstr ""
-"Oui uniquement lorsque le joueur auquel on répond avait des cartes connues"
-"et classifiées, dans la même main et la même rue."
+"Oui uniquement lorsque le joueur auquel on répond avait des cartes connueset "
+"classifiées, dans la même main et la même rue."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "all-in frequency"

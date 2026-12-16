@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -2790,6 +2790,10 @@ msgid "Break down by"
 msgstr "分割"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "結果を分割するディメンションを選択します。"
@@ -2875,6 +2879,11 @@ msgstr "フィルタ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "フォルダー"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "頻度 (%)"
 
@@ -2907,6 +2916,10 @@ msgstr "いいえ"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "どちらの母集団にも一致するハンドが見つかりませんでした。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -2997,6 +3010,11 @@ msgstr "技術的なクエリのコントロールを表示"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "エンジン独自のフィルター名と自由入力の値を表示します。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "直面したベットサイズ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3104,6 +3122,11 @@ msgstr "から"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "判断"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "または値を入力"
 
@@ -3111,6 +3134,11 @@ msgstr "または値を入力"
 #, fuzzy
 msgid "to"
 msgstr "まで"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "直面したベットサイズ"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

@@ -38,6 +38,7 @@ from fpdb_3_legacy.GuiResearchMatrices import MatrixHeatmapWidget
 from fpdb_3_legacy.GuiResearchViews import RangeGridWidget
 from fpdb_3_legacy.research_distributions import build_distribution
 from fpdb_3_legacy.research_drilldown import SIDE_FIELD, SIDE_HERO
+from fpdb_3_legacy.research_evidence import format_evidence
 from fpdb_3_legacy.research_labels import value_label
 from fpdb_3_legacy.research_matrices import POSITION_LABELS, build_matrix
 from fpdb_3_legacy.research_study_dashboard import (
@@ -142,6 +143,8 @@ class GuiStudyDashboard(QWidget):
         self._serial = 0
         self._workers: list[_DashboardWorker] = []
         self._results: dict[str, Any] = {}
+        self._evidence_key: str | None = None
+        self._evidence_text = ""
         self._pages: dict[str, tuple[QLabel, QTableWidget]] = {}
         self._result_splitters: dict[str, QSplitter] = {}
         self._distribution_widgets: dict[str, DistributionChartWidget] = {}
@@ -238,6 +241,16 @@ class GuiStudyDashboard(QWidget):
         self.stack_note_label.setVisible(False)
         self.stack_note_label.setStyleSheet("color: #e5c07b; font-weight: bold;")
         header_layout.addWidget(self.stack_note_label)
+
+        # What the population is, before any panel draws a rate from it: the
+        # counts, the window actually covered, the caveats. It rides with the
+        # first panel loaded rather than costing a query of its own, and it is
+        # hidden until there is something to say (#1060 review).
+        self.evidence_label = QLabel("")
+        self.evidence_label.setWordWrap(True)
+        self.evidence_label.setVisible(False)
+        self.evidence_label.setObjectName("study_evidence")
+        header_layout.addWidget(self.evidence_label)
 
         # Built before the panel rail, because selecting the first panel loads
         # it immediately and that load re-points the hands pane.
@@ -574,7 +587,7 @@ class GuiStudyDashboard(QWidget):
         fingerprint = self.model.fingerprint(panel_id)
         status, table = self._pages[panel_id]
         if fingerprint in self._results:
-            result, self._stack_note = self._results[fingerprint]
+            result, self._stack_note, _evidence, _key = self._results[fingerprint]
             self._render_result(panel_id, result)
             return
         status.setText("Loading panel…")
@@ -590,11 +603,14 @@ class GuiStudyDashboard(QWidget):
             self._range_widgets[panel_id].set_matrix_clear()
         self._serial += 1
         serial = self._serial
+        evidence_key = self.model.evidence_fingerprint()
+        wants_evidence = evidence_key != self._evidence_key
         worker = _DashboardWorker(
             self.db,
             # The stack-depth check rides with the panel rather than costing a
             # second round trip: it is one grouped count, and only a
-            # tournament study asks for it at all (#369).
+            # tournament study asks for it at all (#369). The evidence block
+            # rides along the same way, and only when the population changed.
             lambda db: (
                 self.model.execute_panel(db, panel_id),
                 self.model.stack_depth_note(
@@ -604,6 +620,8 @@ class GuiStudyDashboard(QWidget):
                         self.model.state.comparison,
                     ),
                 ),
+                format_evidence(self.model.evidence(db)) if wants_evidence else None,
+                evidence_key,
             ),
             serial,
             fingerprint,
@@ -626,8 +644,13 @@ class GuiStudyDashboard(QWidget):
         if serial != self._serial or fingerprint != self.model.fingerprint(self.model.state.active_panel):
             return
         panel_id = self.model.state.active_panel
-        result, self._stack_note = payload
+        result, self._stack_note, evidence_text, evidence_key = payload
         self._results[fingerprint] = payload
+        if evidence_text is not None:
+            self._evidence_key = evidence_key
+            self._evidence_text = evidence_text
+            self.evidence_label.setText(evidence_text)
+            self.evidence_label.setVisible(bool(evidence_text))
         self._render_result(panel_id, result)
 
     def _panel_failed(self, message: str, serial: int, fingerprint: str) -> None:
@@ -651,6 +674,9 @@ class GuiStudyDashboard(QWidget):
         self._serial += 1
         self.model.invalidate_cache()
         self._results.clear()
+        # A refresh rewrites the population, so the block that describes it is
+        # stale even when the next panel happens to be cached (#1060 review).
+        self._evidence_key = None
         self.context_label.setText(self._context_text())
         self._render_cross_filters()
         self._load_active_panel()

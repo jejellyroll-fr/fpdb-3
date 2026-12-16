@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -2793,6 +2793,10 @@ msgid "Break down by"
 msgstr "Bontás szerint"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Válasszon egy dimenziót, amely szerint az eredményt bontja."
@@ -2879,6 +2883,11 @@ msgstr "Szűrők"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Mappa"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Gyakoriság (%)"
 
@@ -2911,6 +2920,10 @@ msgstr "Nem"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Egyik populációra sem található egyező leosztás."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3005,6 +3018,11 @@ msgstr "Technikai lekérdezési vezérlők megjelenítése"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "A motor szűrőneveinek és szabad szöveges értékeinek megjelenítése."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Vele szembeni tétméret"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3115,6 +3133,11 @@ msgstr "ettől"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Döntések"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "vagy írjon be egy értéket"
 
@@ -3122,6 +3145,11 @@ msgstr "vagy írjon be egy értéket"
 #, fuzzy
 msgid "to"
 msgstr "eddig"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Vele szembeni tétméret"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

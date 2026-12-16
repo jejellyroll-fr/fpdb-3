@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -2791,6 +2791,10 @@ msgid "Break down by"
 msgstr "Aufteilen nach"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Wählen Sie eine Dimension, nach der das Ergebnis aufgeteilt wird."
@@ -2878,6 +2882,11 @@ msgstr "Filter"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Ordner"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Häufigkeit (%)"
 
@@ -2910,6 +2919,10 @@ msgstr "Nein"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Für keine der beiden Populationen wurden passende Hände gefunden."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3001,6 +3014,11 @@ msgstr "Technische Abfrage-Steuerelemente anzeigen"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Die Filternamen der Engine und Freitextwerte anzeigen."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Gegnerische Bet-Größe"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3112,6 +3130,11 @@ msgstr "von"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Entscheidungen"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "oder einen Wert eingeben"
 
@@ -3119,6 +3142,11 @@ msgstr "oder einen Wert eingeben"
 #, fuzzy
 msgid "to"
 msgstr "bis"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Gegnerische Bet-Größe"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

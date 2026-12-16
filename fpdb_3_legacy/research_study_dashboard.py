@@ -362,6 +362,21 @@ class StudyDashboardModel:
         }
         return json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
 
+    def evidence_fingerprint(self) -> str:
+        """Stable key for the evidence of the population on screen (#1060).
+
+        The evidence is about the population, not about one panel, so the panel
+        id and the comparison are deliberately absent: switching from the SPR
+        panel to the texture one does not change what the sample is.
+        """
+        payload = {
+            "study_id": self._state.study_id,
+            "base_filters": dict(self._state.base_filters),
+            "variables": dict(self._state.variable_values),
+            "cross_filters": [item.__dict__ for item in self._state.cross_filters],
+        }
+        return json.dumps(payload, sort_keys=True, default=str, separators=(",", ":"))
+
     def execute_panel(self, db: Any, panel_id: str | None = None) -> Any:
         """Execute one panel, or both sides when the study is in comparison mode."""
         chosen = panel_id or self._state.active_panel

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -2808,6 +2808,10 @@ msgid "Break down by"
 msgstr "Defalcă după"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Alegeți o dimensiune după care să împărțiți rezultatul."
@@ -2894,6 +2898,11 @@ msgstr "Filters"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Dosar"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Frecvență (%)"
 
@@ -2926,6 +2935,10 @@ msgstr "Nu"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Nu s-au găsit mâini potrivite pentru niciuna dintre populații."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3019,6 +3032,11 @@ msgstr "Arată comenzile tehnice de interogare"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Arată numele de filtre ale motorului și valorile text libere."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Mărimea pariului întâmpinat"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3130,6 +3148,11 @@ msgstr "de la"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Decizii"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "sau tastați o valoare"
 
@@ -3137,6 +3160,11 @@ msgstr "sau tastați o valoare"
 #, fuzzy
 msgid "to"
 msgstr "până la"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Mărimea pariului întâmpinat"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

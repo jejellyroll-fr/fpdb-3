@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -2842,6 +2842,10 @@ msgid "Break down by"
 msgstr "Skaidyti pagal"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Pasirinkite dimensiją, pagal kurią skaidyti rezultatą."
@@ -2929,6 +2933,11 @@ msgstr "Filtrai"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Aplankas"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Dažnis (%)"
 
@@ -2961,6 +2970,10 @@ msgstr "Ne"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Nė vienai populiacijai atitinkančių rankų nerasta."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3051,6 +3064,11 @@ msgstr "Rodyti techninius užklausos valdiklius"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Rodyti variklio filtrų pavadinimus ir laisvo teksto reikšmes."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Statymo, su kuriuo susidurta, dydis"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3161,6 +3179,11 @@ msgstr "nuo"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Sprendimai"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "arba įveskite reikšmę"
 
@@ -3168,6 +3191,11 @@ msgstr "arba įveskite reikšmę"
 #, fuzzy
 msgid "to"
 msgstr "iki"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Statymo, su kuriuo susidurta, dydis"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

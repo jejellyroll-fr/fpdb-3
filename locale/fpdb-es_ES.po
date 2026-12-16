@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -2796,6 +2796,10 @@ msgid "Break down by"
 msgstr "Desglosar por"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Elija una dimensión por la que desglosar el resultado."
@@ -2881,6 +2885,11 @@ msgstr "Filtros"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Carpeta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Frecuencia (%)"
 
@@ -2914,6 +2923,10 @@ msgstr "No"
 msgid "No matching hands were found for either population."
 msgstr ""
 "No se encontraron manos coincidentes para ninguna de las dos poblaciones."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3003,6 +3016,11 @@ msgstr "Mostrar controles técnicos de consulta"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Mostrar los nombres de filtro del motor y los valores de texto libre."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Tamaño de apuesta enfrentada"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3115,6 +3133,11 @@ msgstr "desde"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Decisiones"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "o escriba un valor"
 
@@ -3122,6 +3145,11 @@ msgstr "o escriba un valor"
 #, fuzzy
 msgid "to"
 msgstr "hasta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Tamaño de apuesta enfrentada"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

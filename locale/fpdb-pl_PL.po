@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:20+0100\n"
+"POT-Creation-Date: 2026-12-16 13:14+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -2792,6 +2792,10 @@ msgid "Break down by"
 msgstr "Podziel według"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Breakeven fold %"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Choose a dimension to split the result by."
 msgstr "Wybierz wymiar, według którego podzielić wynik."
@@ -2878,6 +2882,11 @@ msgstr "Filtry"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Folds"
+msgstr "Folder"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Frequency (%)"
 msgstr "Częstość (%)"
 
@@ -2910,6 +2919,10 @@ msgstr "Nie"
 #, fuzzy
 msgid "No matching hands were found for either population."
 msgstr "Nie znaleziono pasujących rozdań dla żadnej z populacji."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Observed fold %"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3000,6 +3013,11 @@ msgstr "Pokaż techniczne kontrolki zapytania"
 #, fuzzy
 msgid "Show the engine's own filter names and free-text values."
 msgstr "Pokaż nazwy filtrów silnika i wartości tekstowe."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Size faced"
+msgstr "Wielkość napotkanego zakładu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3111,6 +3129,11 @@ msgstr "od"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "no decisions"
+msgstr "Decyzje"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "or type a value"
 msgstr "lub wpisz wartość"
 
@@ -3118,6 +3141,11 @@ msgstr "lub wpisz wartość"
 #, fuzzy
 msgid "to"
 msgstr "do"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy, python-brace-format
+msgid "{count} sizes faced"
+msgstr "Wielkość napotkanego zakładu"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format

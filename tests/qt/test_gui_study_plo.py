@@ -76,3 +76,45 @@ def test_a_holdem_study_opened_on_omaha_explains_its_disabled_panels() -> None:
             assert wider and "classifier" in wider
         else:
             assert reason is None, panel.id
+
+
+def test_a_river_study_shows_what_its_population_is_before_its_rates(qtbot, tmp_path) -> None:
+    """The evidence block is rendered, not only computed (#1060 review).
+
+    Opening the study has to say how many decisions, hands, players and sessions
+    the answer rests on, which window it actually covers, and what conditions
+    it -- because the panels below are rates over that population and nothing
+    else. A dashboard that only ever called the panel would show the rates and
+    hide the sentence that makes them readable.
+    """
+    from tests.helpers import plo_river_golden as river
+
+    directory = tmp_path / "river-evidence"
+    directory.mkdir()
+    config = river.build_config(directory)
+    database = Database(config)
+    database.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    for path in river.river_files():
+        importer.addImportFile(str(path), "PokerStars")
+    importer.runImport()
+    _STATE.append(importer)
+
+    explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = explorer.open_study("plo_river_srp_bb_facing_barrel", remember=False)
+    dashboard = GuiStudyDashboard(db=database, selection=selection)
+    qtbot.addWidget(dashboard)
+    dashboard.model.set_min_sample(0)
+    dashboard.refresh()
+    qtbot.waitUntil(lambda: bool(dashboard.evidence_label.text()), timeout=15000)
+
+    # ``isVisible`` is false while the window itself is not shown, so the check
+    # is that the block is no longer hidden and has something to say.
+    assert not dashboard.evidence_label.isHidden()
+    text = dashboard.evidence_label.text()
+    assert "decisions" in text
+    assert "players" in text
+    assert "window:" in text
+    assert "fold:" in text
+    dashboard.close()
