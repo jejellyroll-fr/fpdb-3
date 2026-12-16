@@ -429,7 +429,6 @@ class GuiOpponentsReport(QSplitter):
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton2Name(_("Refresh"))
         self.filters.registerButton2Callback(self.refreshStats)
-        assert self.filters.layout() is not None
 
         # Minimum head-to-head hands selector.
         minhands_box = QWidget()

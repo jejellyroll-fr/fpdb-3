@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
@@ -627,8 +627,7 @@ class Filters(QWidget):
 
         self.cbGroups: dict[str, QCheckBox] = {}
         self.phands: Any = None
-        layout = self.layout()
-        assert isinstance(layout, QBoxLayout)  # __init__ gives the panel a vertical box
+        layout = cast("QBoxLayout", self.layout())  # __init__ gives the panel a vertical box
         self._rows = []
         self._more = None
 
