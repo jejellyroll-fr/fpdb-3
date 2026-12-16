@@ -538,7 +538,9 @@ class HandBookmarkRepository:
             return self._usable_tag(existing)
 
         def work() -> None:
-            self._run("tag_insert", (display, key, color, description, TAG_ORIGIN_USER, None, icon_key, 0, False))
+            self._run(
+                "tag_insert", (display, key, color, description, TAG_ORIGIN_USER, None, icon_key, 0, False, False)
+            )
 
         try:
             self._transaction(work)
@@ -649,6 +651,12 @@ class HandBookmarkRepository:
         icon. Re-colouring, re-iconing, re-pinning or re-ordering a tag leaves
         every assignment and every saved filter naming the same id (#1082).
 
+        Hiding is the exception, because it is a removal and not a look: the
+        assignments go with it, in the same transaction, so no bookmark is tagged
+        with a tag no picker shows. That is the invariant the annotation archive
+        relies on: a saved record never names a tag this database has removed
+        (#1082).
+
         The ownership scope and the preset identity are not editable here: those
         are :meth:`adopt_preset` and nothing else, because recognising somebody's
         tag as a preset is a decision, not a style change.
@@ -688,6 +696,8 @@ class HandBookmarkRepository:
                     current.id,
                 ),
             )
+            if merged["hidden"]:
+                self._run("tag_delete_links", (current.id,))
 
         self._transaction(work)
         updated = self._tag_row(key)
@@ -779,7 +789,18 @@ class HandBookmarkRepository:
             return False
         self._run(
             "tag_insert",
-            (display, name_key, preset.color, None, TAG_ORIGIN_PRESET, preset.key, preset.icon_key, preset.sort_order, False),
+            (
+                display,
+                name_key,
+                preset.color,
+                None,
+                TAG_ORIGIN_PRESET,
+                preset.key,
+                preset.icon_key,
+                preset.sort_order,
+                False,
+                False,
+            ),
         )
         return True
 
@@ -926,7 +947,7 @@ class HandBookmarkRepository:
         for key, display in by_key.items():
             row = self._run("tag_find_by_key", (key,)).fetchone()
             if row is None:
-                self._run("tag_insert", (display, key, None, None, TAG_ORIGIN_USER, None, None, 0, False))
+                self._run("tag_insert", (display, key, None, None, TAG_ORIGIN_USER, None, None, 0, False, False))
                 row = self._run("tag_find_by_key", (key,)).fetchone()
             if row is None:  # pragma: no cover - the insert above just stored it
                 raise BookmarkError(f"Tag {display!r} could not be stored")

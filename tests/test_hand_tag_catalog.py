@@ -38,6 +38,7 @@ STATEMENTS = {
     "delete_preset": "DELETE FROM HandTags WHERE presetKey = ?",
     "delete_all_tags": "DELETE FROM HandTags",
     "set_icon": "UPDATE HandTags SET iconKey = ? WHERE id = ?",
+    "hide_tag": "UPDATE HandTags SET hidden = TRUE WHERE id = ?",
     "hand_identity": (
         "SELECT s.name, s.code, h.siteHandNo FROM Hands h INNER JOIN Gametypes g ON g.id = h.gametypeId "
         "INNER JOIN Sites s ON s.id = g.siteId ORDER BY h.id"
@@ -618,6 +619,85 @@ def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db
     assert {tag.preset_key: tag.id for tag in repo.list_tags()} == before
     assert "Mistake" not in [tag.name for tag in repo.list_tags()]
     assert _preset(repo, "mistake").name == "Erreur"
+
+
+def test_a_renamed_preset_leaves_an_existing_annotation_unchanged(db: Database) -> None:
+    hand_id = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand_id)
+    repo.assign_tag(hand_id, "Study")
+    archive = repo.export_archive()
+    repo.rename_tag("Study", "Étudier")
+
+    result = repo.restore_archive(archive)
+
+    assert (result.imported, result.unchanged) == (0, 1)
+    assert not result.conflicts, "the same tag under another name is not a conflict"
+    bookmark = repo.get(hand_id)
+    assert bookmark is not None and bookmark.tags == ("Étudier",)
+
+
+def test_an_archive_carrying_an_assignment_of_a_hidden_tag_is_still_readable(db: Database) -> None:
+    hand_id = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand_id)
+    repo.assign_tag(hand_id, "Study")
+    study = _preset(repo, "study")
+    # The state the invariant forbids, written by a build that hid a preset without
+    # taking its assignments: the archive must still describe it rather than
+    # refusing to be read back later.
+    _run(db, "hide_tag", (study.id,))
+    db.commit()
+
+    archive = repo.export_archive()
+
+    definition = next(entry for entry in archive["tags"] if entry["name"] == "Study")
+    assert definition["hidden"] is True
+    assert definition["preset_key"] == "study"
+    repo.unmark(hand_id)
+    _run(db, "delete_all_tags")
+    db.commit()
+
+    restored = repo.restore_archive(archive)
+
+    assert restored.imported == 0 and not restored.unresolved
+    assert [conflict["kind"] for conflict in restored.conflicts] == ["bookmark"]
+    assert restored.conflicts[0]["reason"] == "tag removed in this database; the record was kept: Study"
+    assert "Study" not in [tag.name for tag in repo.list_tags()], "the removed preset is not offered again"
+    assert _preset(repo, "bluff").hidden is False, "the presets that were not hidden come back"
+
+
+def test_restoring_never_hands_an_annotation_back_to_a_removed_preset(db: Database) -> None:
+    hand_id = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand_id)
+    repo.assign_tag(hand_id, "Study")
+    archive = repo.export_archive()
+    repo.unmark(hand_id)
+
+    assert repo.delete_tag("Study") is True
+    result = repo.restore_archive(archive)
+
+    assert result.imported == 0
+    assert [conflict["reason"] for conflict in result.conflicts] == [
+        "tag removed in this database; the record was kept: Study"
+    ]
+    assert _run(db, "link_count") == [(0,)], "no assignment was given to the hidden preset"
+    assert "Study" not in [tag.name for tag in repo.list_tags()]
+
+
+def test_removing_a_tag_takes_its_assignments_with_it(db: Database) -> None:
+    hand_id = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand_id)
+    repo.create_tag("Mine")
+    repo.assign_tag(hand_id, "Mine")
+
+    repo.set_tag_metadata("Mine", hidden=True)
+
+    assert _run(db, "link_count") == [(0,)]
+    bookmark = repo.get(hand_id)
+    assert bookmark is not None and not bookmark.tags, "the favorite stays, its tag does not"
 
 
 def test_restoring_other_metadata_reports_a_conflict_and_never_overwrites(db: Database) -> None:

@@ -95,7 +95,7 @@ def bookmark_queries() -> dict[str, str]:
             FROM HandTags ORDER BY sortOrder, nameKey""",
         "tag_preset_keys": "SELECT presetKey FROM HandTags WHERE presetKey IS NOT NULL",
         "tag_insert": """INSERT INTO HandTags (name, nameKey, color, description, origin, presetKey, iconKey,
-                   sortOrder, pinned) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                   sortOrder, pinned, hidden) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         "tag_rename": "UPDATE HandTags SET name = %s, nameKey = %s WHERE id = %s",
         "tag_set_metadata": """UPDATE HandTags SET color = %s, description = %s, iconKey = %s, sortOrder = %s,
                    pinned = %s, hidden = %s WHERE id = %s""",

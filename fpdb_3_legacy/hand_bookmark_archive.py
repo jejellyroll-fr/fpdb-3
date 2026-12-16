@@ -65,6 +65,7 @@ class _ArchivedTag:
     description: str | None
     icon_key: str | None
     pinned: bool
+    hidden: bool
 
     @property
     def metadata(self) -> tuple[str | None, str | None, str | None, bool]:
@@ -72,7 +73,11 @@ class _ArchivedTag:
 
         Order is left out on purpose. It is a local presentation choice, and a
         database whose person reordered their catalogue is not in conflict with an
-        archive that was written before they did.
+        archive that was written before they did. ``hidden`` is left out for the
+        same reason: whether this database still offers a preset is a decision the
+        person made here, and restoring an archive must not argue with it -- what
+        it must not do is hand the tag back to an annotation, which is decided per
+        bookmark in :func:`_restore_record` (#1082).
         """
         return (self.color, self.description, self.icon_key, self.pinned)
 
@@ -80,10 +85,12 @@ class _ArchivedTag:
 def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
     """Return all local tags and annotations, including unresolved orphans.
 
-    Hidden tags are left out: they are the presets this database removed, and an
-    archive that carried them would bring them back into the database it is
-    restored into (#1082).
+    The definitions are the visible catalogue plus every tag an exported bookmark
+    still carries, a hidden one included: a bookmark that names a tag the archive
+    does not define is a record no restore accepts, and a backup nobody can read
+    back is worse than one that says a tag had been hidden (#1082).
     """
+    tags_by_bookmark = repository._all_tags()
     tag_defs = [
         {
             "name": tag.name,
@@ -94,10 +101,10 @@ def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
             "origin": tag.origin,
             "sort_order": tag.sort_order,
             "pinned": tag.pinned,
+            "hidden": tag.hidden,
         }
-        for tag in repository.list_tags()
+        for tag in _exported_tags(repository, tags_by_bookmark)
     ]
-    tags_by_bookmark = repository._all_tags()
     rows = repository._run("bookmark_export_all").fetchall()
     bookmarks: list[dict[str, Any]] = []
     for row in rows:
@@ -131,6 +138,28 @@ def export_archive(repository: HandBookmarkRepository) -> dict[str, Any]:
         "tags": tag_defs,
         "bookmarks": bookmarks,
     }
+
+
+def _exported_tags(
+    repository: HandBookmarkRepository,
+    tags_by_bookmark: dict[int, tuple[str, ...]],
+) -> list[HandTag]:
+    """The tag definitions an archive needs: the visible catalogue, plus what its bookmarks still name.
+
+    A hidden tag normally has no assignments -- hiding one through the repository
+    takes them with it -- but a database written by an older build can still carry
+    some. Its definition is exported as hidden rather than left out, so the archive
+    stays importable and the tag is not brought back as a visible one.
+    """
+    named = {normalize_tag_name(name)[1] for names in tags_by_bookmark.values() for name in names}
+    visible = repository.list_tags()
+    covered = {normalize_tag_name(tag.name)[1] for tag in visible}
+    referenced = [
+        tag
+        for tag in repository.list_tags(include_hidden=True)
+        if tag.hidden and normalize_tag_name(tag.name)[1] in named - covered
+    ]
+    return [*visible, *referenced]
 
 
 def restore_archive(
@@ -212,7 +241,12 @@ def _metadata_of(tag: HandTag) -> tuple[str | None, str | None, str | None, bool
 
 
 def _insert_archived_tag(repository: HandBookmarkRepository, definition: _ArchivedTag) -> HandTag:
-    """Store an archived tag this database lacks, keeping its preset identity when free."""
+    """Store an archived tag this database lacks, keeping its preset identity when free.
+
+    A definition archived as hidden stays hidden: it records a preset the person
+    had removed, and a restore that put it back into every picker would undo that
+    removal instead of recording it.
+    """
     repository._run(
         "tag_insert",
         (
@@ -225,6 +259,7 @@ def _insert_archived_tag(repository: HandBookmarkRepository, definition: _Archiv
             definition.icon_key,
             definition.identity.sort_order,
             definition.pinned,
+            definition.hidden,
         ),
     )
     row = repository._run("tag_find_by_key", (definition.identity.key,)).fetchone()
@@ -254,10 +289,17 @@ def _restore_record(
         return "unresolved", {"hand": record["hand_json"], "reason": reason}
     hand_id, site_id, numeric_hand_no = resolved
 
-    existing = _existing_bookmark(repository, hand_id, record)
+    existing = _existing_bookmark(repository, hand_id, record, tag_rows)
     if existing is not None:
         return existing
     tag_keys = record["tag_keys"]
+    withdrawn = [name for name, key in zip(record["tags"], tag_keys) if tag_rows[key].hidden]
+    if withdrawn:
+        return "conflict", {
+            "kind": "bookmark",
+            "hand": record["hand_json"],
+            "reason": "tag removed in this database; the record was kept: " + ", ".join(withdrawn),
+        }
     mismatched = _assigned_tag_metadata_conflicts(record, tag_keys, tag_rows)
     if mismatched:
         return "conflict", {
@@ -308,7 +350,15 @@ def _existing_bookmark(
     repository: HandBookmarkRepository,
     hand_id: int,
     record: dict[str, Any],
+    tag_rows: dict[str, HandTag],
 ) -> tuple[str, dict[str, Any]] | None:
+    """What to do with a bookmark this database already stores for ``hand_id``.
+
+    Its tags are compared as the local ids the archived definitions resolved to,
+    never as names: a preset renamed or translated here is the same tag, and
+    restoring an archive into that catalogue must find the record unchanged
+    instead of reporting a conflict about a name only the archive uses (#1082).
+    """
     existing = repository._run("bookmark_find_any_id", (hand_id,)).fetchone()
     if existing is None:
         return None
@@ -322,11 +372,10 @@ def _existing_bookmark(
     row = repository._run("bookmark_select_by_id", (bookmark_id,)).fetchone()
     if row is None:
         return None
-    tags = tuple(str(r[0]) for r in repository._run("bookmark_tags_of_one", (bookmark_id,)).fetchall())
-    current = repository._build(row, {bookmark_id: tags})
-    same_tags = {normalize_tag_name(tag)[1] for tag in current.tags} == {
-        normalize_tag_name(tag)[1] for tag in record["tags"]
-    }
+    # The tags come from the id comparison below, so the name map is not read here.
+    current = repository._build(row, {})
+    current_ids = {int(link[0]) for link in repository._run("bookmark_tag_ids_of_one", (bookmark_id,)).fetchall()}
+    same_tags = current_ids == {tag_rows[key].id for key in record["tag_keys"]}
     same_values = (
         current.note == record["note"]
         and current.review_status == record["status"]
@@ -423,6 +472,7 @@ def _validate_tags(
             description=description,
             icon_key=icon_key,
             pinned=_archived_flag(raw, "pinned"),
+            hidden=_archived_flag(raw, "hidden"),
         )
         metadata[key] = definition.metadata
         definitions.append(definition)
