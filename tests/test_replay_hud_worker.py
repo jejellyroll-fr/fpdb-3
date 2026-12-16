@@ -493,7 +493,7 @@ def test_an_answer_carries_the_frame_it_was_read_for() -> None:
 # -- the worker's own rules, measured where a thread cannot be ----------------------------------------
 
 
-def test_a_burst_keeps_one_request_per_hand_and_merges_one_frame(qtbot) -> None:
+def test_a_burst_keeps_one_request_per_hand_and_merges_one_frame(qapp: Any) -> None:  # pylint: disable=unused-argument  # the worker is a QThread
     """`_newest_of` outside the thread: a QThread's stack is not traced by coverage."""
     worker = ReplayHudWorker(None, db_factory=lambda _config: FakeDatabase())
     older = ReplayHudRequest(generation=1, hand_key="hand:1", profile="profile", specs=(spec_for("Hero"),), names=("hands",))
@@ -515,13 +515,13 @@ def test_a_burst_keeps_one_request_per_hand_and_merges_one_frame(qtbot) -> None:
     worker.stop()
 
 
-def test_a_session_in_progress_keeps_the_panel_shut_and_a_failed_check_too(qtbot, monkeypatch) -> None:
+def test_a_session_in_progress_keeps_the_panel_shut_and_a_failed_check_too(monkeypatch) -> None:
     """`live_session_reason` is the fail-closed rule the window asks before reading."""
     from fpdb_3_legacy import session_guard
 
     called: list[list[int]] = []
 
-    def fetch(db: Any, ids: Any) -> Any:
+    def fetch(_db: Any, ids: Any) -> Any:
         called.append(list(ids))
         return lambda _since: [("row",)]
 
@@ -546,7 +546,7 @@ def test_a_session_in_progress_keeps_the_panel_shut_and_a_failed_check_too(qtbot
     assert "could not be checked" in failing, "a check that cannot run keeps the panel shut"
 
 
-def test_a_read_ends_its_transaction_on_a_server_and_survives_a_failing_commit(qtbot) -> None:
+def test_a_read_ends_its_transaction_on_a_server_and_survives_a_failing_commit() -> None:
     """The read is over: a server connection commits, SQLite does not, and neither raises."""
     from fpdb_3_legacy.replay_hud_reader import _end_read
 
@@ -578,7 +578,7 @@ def test_a_read_ends_its_transaction_on_a_server_and_survives_a_failing_commit(q
     assert sqlite.commits == 0, "a SELECT opens no transaction on SQLite"
 
 
-def test_the_connection_reports_a_failed_open_and_closes_once(qtbot) -> None:
+def test_the_connection_reports_a_failed_open_and_closes_once() -> None:
     """The connection is a collaborator, so its two failure modes are stated on their own."""
     from fpdb_3_legacy.replay_hud_reader import _ReadConnection
 
