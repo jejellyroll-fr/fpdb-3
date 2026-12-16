@@ -4,6 +4,8 @@
 import unittest
 from unittest.mock import Mock, patch
 
+import pytest
+
 from fpdb_3_legacy.Database import HANDS_PLAYERS_KEYS
 from fpdb_3_legacy.SQL import Sql
 
@@ -195,8 +197,15 @@ class TestCashOutFeesPerformance(unittest.TestCase):
         self.assertLess(len(HANDS_PLAYERS_KEYS), 400, "HANDS_PLAYERS_KEYS shouldn't be excessively long")
         self.assertGreater(len(HANDS_PLAYERS_KEYS), 50, "HANDS_PLAYERS_KEYS should contain substantial data")
 
+    @pytest.mark.perf
     def test_key_lookup_performance(self):
-        """Test that cashOutFee can be looked up efficiently in HANDS_PLAYERS_KEYS."""
+        """Test that cashOutFee can be looked up efficiently in HANDS_PLAYERS_KEYS.
+
+        A wall-clock budget on a single membership test measures the machine's load
+        more than the code: on a shared runner it failed a pull request that never
+        touched this table (#1095, 3.8 ms against 1 ms). Every budget of this kind
+        belongs to the advisory ``perf`` job, as the CI workflow says.
+        """
         # Simple performance check - should be O(n) lookup
         import time
 
