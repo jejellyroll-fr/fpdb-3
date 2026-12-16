@@ -56,7 +56,10 @@ EXTRACTOR_VERSIONS: Final[dict[str, int]] = {
     # definition, which is what makes a rebuild (not a re-import) the fix.
     # Version 2 classifies four-card Omaha high under its own rules (#1059):
     # an Omaha database rebuilt at version 1 has no Omaha rows to show.
-    "hand_strength": 2,
+    # Version 3 gives Hold'em's nut_flush_draw and nut_flush_blocker to the
+    # suit's nut card, its highest card not on the board, instead of the ace
+    # alone (#1075): the king is the nut card when the ace is on the board.
+    "hand_strength": 3,
 }
 
 # The version of the analytics schema itself (the AnalyticsMeta table and

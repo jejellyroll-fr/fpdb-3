@@ -48,6 +48,9 @@ from .equity import load_poker_eval
 HAND_NAMES = Card.hands
 _RANK_LETTERS: Final = frozenset("23456789TJQKA")
 _SUIT_LETTERS: Final = frozenset("hdcs")
+#: The ranks from lowest to highest, in order: the nut flush card is found by
+#: walking down from the ace.
+_RANKS_LOW_TO_HIGH: Final = "23456789TJQKA"
 
 # --------------------------------------------------------------------------- #
 # The vocabulary. Every name below is contract: it is what a filter, a report
@@ -117,7 +120,7 @@ DRAW_CATEGORIES: Final[tuple[str, ...]] = (
 )
 _DRAW_DEFINITIONS: Final[dict[str, str]] = {
     "flush_draw": "exactly four cards of one suit are visible (the hole contributes at least one)",
-    "nut_flush_draw": "a flush draw whose highest card of the suit is the ace, held in the hole",
+    "nut_flush_draw": "a flush draw holding the suit's nut card: its highest card not on the board",
     "backdoor_flush_draw": "on the flop, exactly three cards of one suit are visible",
     "open_ended_straight_draw": "four visible ranks are consecutive, so either end completes a straight",
     "gutshot": "exactly one or two completing ranks, none of them the end of four consecutive ranks",
@@ -267,6 +270,21 @@ def _ranks(cards: Sequence[str]) -> tuple[int, ...]:
 
 def _suits(cards: Sequence[str]) -> tuple[str, ...]:
     return tuple(board_features.card_suit(card) for card in cards)
+
+
+def nut_flush_card(suit: str, board: Sequence[str]) -> str:
+    """The highest card of a suit that is not on the board: the nut flush's card.
+
+    The ace, unless the ace is on the board -- then the king, and so on. This is
+    ``pe_hand_features.h``'s ``nut_flush_card``, and both games use it (#1059,
+    #1075). Only the board is excluded, never the player's own hole cards: the
+    board fixes which card makes the best flush, and a player holding that card
+    is exactly what makes it a nut draw or a blocker. Excluding the hole as well
+    would push the "nut card" below a held king on an ace-high board, and the
+    king would stop counting.
+    """
+    on_board = set(board)
+    return next(f"{letter}{suit}" for letter in reversed(_RANKS_LOW_TO_HIGH) if f"{letter}{suit}" not in on_board)
 
 
 def street_of(board: Sequence[str]) -> str:
@@ -571,10 +589,9 @@ def _suit_draws(
     draws: set[str] = set()
     four = next((suit for suit, count in suits.items() if count == _FLUSH_DRAW_CARDS), None)
     if four is not None:
-        hole_ace = any(
-            board_features.card_rank(card) == 14 and board_features.card_suit(card) == four for card in hole
-        )
-        draws.add("nut_flush_draw" if hole_ace else "flush_draw")
+        # The nut card, not the ace: with the ace on the board, the king draws
+        # to the nut flush (#1075).
+        draws.add("nut_flush_draw" if nut_flush_card(four, board) in set(hole) else "flush_draw")
     if street == "flop" and four is None:
         three = next((suit for suit, count in suits.items() if count == _BACKDOOR_SUIT_CARDS), None)
         if three is not None and three in set(_suits(hole)):
@@ -673,13 +690,15 @@ def _blockers(hole: Sequence[str], board: Sequence[str]) -> frozenset[str]:
     blockers: set[str] = set()
     board_ranks = _ranks(board)
     hole_ranks = _ranks(hole)
-    # The visible cards of each suit, the hole's included: an ace blocks the nut
-    # flush of a suit when the flush is *drawable*, which takes three of them.
+    # The visible cards of each suit, the hole's included: the suit's nut card
+    # -- its highest card not on the board, the king when the ace is there --
+    # blocks the nut flush when the flush is *drawable*, which takes three of
+    # them (#1075). Only the board decides which card is the nut card; see
+    # ``nut_flush_card`` for why the player's other hole card does not.
     suits = Counter(_suits([*hole, *board]))
-    hole_cards = tuple(zip(hole_ranks, _suits(hole), strict=True))
-
-    for rank, suit in hole_cards:
-        if rank == 14 and suits[suit] >= 3:  # noqa: PLR2004 - three cards make a flush draw
+    for card in hole:
+        suit = board_features.card_suit(card)
+        if suits[suit] >= 3 and card == nut_flush_card(suit, board):  # noqa: PLR2004 - three cards make a flush draw
             blockers.add("nut_flush_blocker")
 
     # A paired board's rank in the hole blocks the quads and the full houses of
@@ -889,6 +908,7 @@ __all__ = [
     "draws_mask",
     "has_straight",
     "mask_names",
+    "nut_flush_card",
     "street_of",
     "unsupported_reason",
 ]

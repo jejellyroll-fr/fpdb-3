@@ -92,7 +92,7 @@ so it exists only on the flop.
 | Draw | Definition |
 | --- | --- |
 | `flush_draw` | four cards of one suit are visible, at least one in the hole |
-| `nut_flush_draw` | a flush draw whose ace — the highest card of that suit — is in the hole |
+| `nut_flush_draw` | a flush draw holding the suit's **nut card**: its highest card not on the board (the king when the ace is on the board) |
 | `backdoor_flush_draw` | on the flop, exactly three of one suit, at least one in the hole |
 | `open_ended_straight_draw` | four consecutive ranks with **both** ends drawable |
 | `gutshot` | exactly one rank completes a straight |
@@ -142,13 +142,24 @@ Each is a rule about the cards held, never about an opponent's range:
 
 | Blocker | Rule |
 | --- | --- |
-| `nut_flush_blocker` | the ace of a suit that has at least three cards visible |
+| `nut_flush_blocker` | the **nut card** of a suit that has at least three cards visible, the hole's included |
 | `straight_blocker` | a hole rank that would complete a straight for the board's own ranks (the board's outs) |
 | `paired_board_blocker` | a hole card matching a rank the board has paired — the card that blocks their quads and full houses |
 | `overcard_blocker` | a hole card above every board card |
 
 A straight blocker needs a board that is four cards into a straight; a three-card
 board is nobody's out, so nothing is blocked there.
+
+**The nut card** of a suit is its highest card that is not on the board: the
+ace, the king when the ace is on the board, the queen when both are, and so on
+(#1075). It is the same `nut_flush_card(suit, board)` the Omaha classifier uses.
+Only the **board** decides it, never the player's own hole cards: the board fixes
+which card makes the best flush, and holding that card is what the draw and the
+blocker are about. With `Kh Qh` on `Ah 7h 2c` the king is the nut card and
+blocks; leaving the hole out as well would make the jack the "nut card", and the
+held king would stop counting. A higher card of the suit in the player's own
+hand never needs excluding either: that card is then the nut card, and the flag
+fires on it.
 
 ## Four-card Omaha high (#1059)
 
@@ -284,10 +295,12 @@ map:
 * **Stored as names, not counts.** The native straight-out card count and its
   "draws to the nut straight" flag are not stored.
 
-The same names mean different things in the two games, and that is
-deliberate. Hold'em's `nut_flush_draw` and `nut_flush_blocker` still mean the
-ace, and Hold'em's `combo_draw` takes any straight draw. That is why a
-composition never mixes the two games ([below](#one-game-per-composition)).
+Both games find the nut card the same way, the suit's highest card not on the
+board (#1075). Some names still mean different things in the two games, and
+that is deliberate. Hold'em's `combo_draw` takes any straight draw. Hold'em's
+`nut_flush_blocker` counts the hole's cards toward the three a live suit needs,
+while Omaha's asks the board alone. That is why a composition never mixes the
+two games ([below](#one-game-per-composition)).
 
 ### One game per composition
 
@@ -300,10 +313,12 @@ and the Study Explorer show the refusal as the view's unavailable reason.
 
 ### Version
 
-`EXTRACTOR_VERSIONS["hand_strength"]` is **2**. A database derived at version
-1 has no Omaha rows and is stale: **Database → Rebuild Analytics Data** (or
-`tools/analytics_rebuild.py --subsystems hand_strength`) re-derives it. The
-Hold'em rows come back identical.
+`EXTRACTOR_VERSIONS["hand_strength"]` is **3**. A database derived at version
+1 has no Omaha rows, and one derived at version 2 still gives Hold'em's
+`nut_flush_draw` and `nut_flush_blocker` to the ace alone (#1075). Both are
+stale: **Database → Rebuild Analytics Data** (or
+`tools/analytics_rebuild.py --subsystems hand_strength`) re-derives them. A
+Hold'em row changes only where a suit's ace is on the board.
 
 ## The table
 
