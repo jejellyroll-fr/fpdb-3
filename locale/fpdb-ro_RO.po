@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -9683,6 +9683,11 @@ msgstr "Acțiune întâmpinată"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "Acțiuni"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "Acțiune făcută"
 
@@ -9752,6 +9757,39 @@ msgstr "Mărimi de pariu"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "Blocker (toate)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "Blocker (unul dintre)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "Blocker (niciunul dintre)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "Starea mâinii cunoscută"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "Cale Istoric"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "Big blind (jetoane)"
 
@@ -9772,12 +9810,27 @@ msgstr "Blocker (niciunul dintre)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "Profil HUD"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "Blocker-ele celui care acționa (oricare)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "Blocker-e pe care cel care acționa trebuie să le aibă pe toate."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "Blocker-ele celui care acționa (oricare)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "Blocker-e pe care cel care acționa trebuie să le aibă pe toate."
 
 #: fpdb_3_legacy/research_labels.py
@@ -9945,6 +9998,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "% continuation bet 7th street"
+msgid "First action on the street"
+msgstr "% pariu de continuare pe strada a 7a"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limită fixă, no limit și celelalte structuri de pariere."
 
@@ -10041,6 +10100,12 @@ msgstr "Cât trebuia să plătească cel care acționa."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr ""
+"Cât de puternică este mâna: nuts, aproape nuts, puternică, medie sau slabă."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr ""
 "Cât de puternică este mâna: nuts, aproape nuts, puternică, medie sau slabă."
 
@@ -10151,6 +10216,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "Doar deciziile jucate la această dată sau înainte."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "Doar deciziile fără niciunul dintre blocker-ele numite."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10402,6 +10474,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "Decizia, normalizată: fold, check, call, pariu sau raise."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "Familia de joc: hold'em/omaha, stud sau draw."
@@ -10427,6 +10505,10 @@ msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr ""
 "Mâna făcută a celui care acționa: perechi, trei de un fel, chinte și așa mai "
 "departe."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10653,9 +10735,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Da doar pentru deciziile ale căror cărți au fost arătate."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "Da doar unde cărțile erau cunoscute și clasificate."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10739,6 +10833,11 @@ msgstr "câți jucători"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "câte decizii"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "cât de des se ia decizia"
 
@@ -10776,6 +10875,14 @@ msgstr "locuri"
 #, fuzzy
 msgid "street"
 msgstr "stradă"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
@@ -12168,9 +12275,6 @@ msgstr ""
 
 #~ msgid "% cold 4 bet preflop/3rd street"
 #~ msgstr "% cold 4 bet inainte de flop/pe strada a 3a"
-
-#~ msgid "% continuation bet 7th street"
-#~ msgstr "% pariu de continuare pe strada a 7a"
 
 #~ msgid "% continuation bet flop/4th street"
 #~ msgstr "% pariul de continuare pe flop/strada a 4a"

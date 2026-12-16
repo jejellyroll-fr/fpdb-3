@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -9610,6 +9610,11 @@ msgstr "面对的行动"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "行动"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "采取的行动"
 
@@ -9680,6 +9685,39 @@ msgstr "下注尺度"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "阻断牌（全部）"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "阻断牌（任一）"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "阻断牌（均无）"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "已知手牌状态"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "牌力"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "大盲注（筹码）"
 
@@ -9700,12 +9738,27 @@ msgstr "阻断牌（均无）"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "HUD 档案"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "行动者持有的阻断牌（任一）。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "行动者必须全部具备的阻断牌。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "行动者持有的阻断牌（任一）。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "行动者必须全部具备的阻断牌。"
 
 #: fpdb_3_legacy/research_labels.py
@@ -9867,6 +9920,10 @@ msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "First action on the street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "固定限注、无限注以及其他下注结构。"
@@ -9960,6 +10017,11 @@ msgstr "行动者需要跟注的金额。"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "牌力强弱: 坚果、接近坚果、强、中或弱。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "牌力强弱: 坚果、接近坚果、强、中或弱。"
 
 #: fpdb_3_legacy/research_labels.py
@@ -10063,6 +10125,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "仅在此日期当天或之前的决策。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "仅不含任何指定阻断牌的决策。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10315,6 +10384,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "标准化后的决策: 弃牌、过牌、跟注、下注或加注。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "游戏类别: 德州扑克/奥马哈、梭哈或换牌。"
@@ -10338,6 +10413,10 @@ msgstr "旧版 PT4 统计列记录的字母。"
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "行动者的成牌: 对子、三条、顺子等。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10559,9 +10638,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "仅对亮出牌的决策为“是”。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "仅在牌已知并已分类时为“是”。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10645,6 +10736,11 @@ msgstr "玩家数"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "决策数"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "采取该决策的频率"
 
@@ -10682,6 +10778,14 @@ msgstr "座位"
 #, fuzzy
 msgid "street"
 msgstr "街"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"

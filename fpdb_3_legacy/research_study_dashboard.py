@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 from .analytics_query import FILTERS, Query, run_query
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
 from .research_drilldown import DrillContext
+from .research_evidence import DEFAULT_RESPONSES, StudyEvidence, evidence_for_query
 from .research_studies import CompiledStudyPanel, StudySpec, execute_panel
 from .research_study_explorer import StudySelection
 from .stack_depth_buckets import (
@@ -136,6 +137,23 @@ class StudyDashboardModel:
             sort_keys=True,
             default=str,
             separators=(",", ":"),
+        )
+
+    def evidence(self, db: Any, *, responses: Sequence[str] | None = None) -> StudyEvidence:
+        """The population's counts, sample, window and caveats (#1060).
+
+        The filters are the shared ones every panel starts from, plus the current
+        cross-filters, so the evidence describes the population the reader is
+        looking at rather than the study's default one.
+        """
+        filters = dict(self._state.base_filters)
+        for cross_filter in self._state.cross_filters:
+            filters[cross_filter.name] = cross_filter.value
+        return evidence_for_query(
+            db,
+            Query(metric="opportunities", filters=filters),
+            study_id=self._study.id,
+            responses=responses or DEFAULT_RESPONSES,
         )
 
     def side_query(self, panel_id: str, hero: bool) -> Query:

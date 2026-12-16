@@ -36,6 +36,7 @@ from .analytics_profit import ProfitReport, profit_report
 from .analytics_query import DIMENSIONS, Query
 from .hand_state_composition import Composition, MixedVariants, compose
 from .holdem_ranges import NotHoldem, RangeMatrix, build_range
+from .river_breakeven import REFERENCE_LABEL, BucketReference, bucket_reference
 
 # The shapes an answer can take. The workbench draws one widget per shape, and a
 # view that names a shape nobody implements is refused at import (see
@@ -210,6 +211,24 @@ VIEWS: Final[tuple[ViewSpec, ...]] = (
         filters={"primary_situation": "open_raise"},
     ),
     ViewSpec(
+        id="sizing_reference",
+        label="Sizes faced, with the bluff breakeven",
+        question=(
+            "How often does the pool fold to each river size, next to the fold frequency "
+            "a pure bluff would need at that size?"
+        ),
+        metric="fold_frequency",
+        group_by=("facing_sizing_bucket",),
+        kind=TABLE,
+        how_to_read=(
+            "One row per size faced. The observed column is measured over the decisions that "
+            "faced a bet. The breakeven column is arithmetic -- a bet of B into P needs P/(P+B) "
+            "folds to break even -- and it is a reference for a pure bluff only: not advice, not "
+            "a solver frequency, and no statement about what anybody's range should do."
+        ),
+        filters={"street": "river"},
+    ),
+    ViewSpec(
         id="hands",
         label="Hands",
         question="The hands behind one row of any view.",
@@ -369,6 +388,79 @@ def money_report(
 
 
 @dataclass(frozen=True)
+class SizingReferenceRow:
+    """One size faced: what the population did, and what a pure bluff would need.
+
+    The two columns come from different places on purpose. ``folds`` and
+    ``decisions`` are measured; ``breakeven`` is arithmetic over the bucket's own
+    bounds. A row never compares them as if one were the target for the other.
+    """
+
+    bucket: str
+    decisions: int
+    folds: int
+    breakeven: BucketReference | None
+
+    @property
+    def fold_rate(self) -> float | None:
+        """The observed fold rate, or ``None`` when nobody faced this size."""
+        return self.folds / self.decisions if self.decisions else None
+
+    def as_text(self) -> str:
+        """The row in one line, with the reference named as one."""
+        rate = self.fold_rate
+        if rate is None:
+            return f"{self.bucket}: no decisions faced this size"
+        text = f"{self.bucket}: folded {self.folds}/{self.decisions} ({rate * 100:.1f}%)"
+        if self.breakeven is not None:
+            text += f"; pure bluff needs {self.breakeven.as_text()}"
+        return text
+
+
+@dataclass(frozen=True)
+class SizingReferenceReading:
+    """A ``sizing_reference`` view's table, and the sentence that bounds it."""
+
+    rows: tuple[SizingReferenceRow, ...]
+    label: str = REFERENCE_LABEL
+    note: str = (
+        "The observed column is what the population did. The breakeven column is arithmetic for "
+        "a pure bluff at that size: it is not a recommendation, not a GTO frequency, and not a "
+        "statement that the difference between the two columns is a mistake."
+    )
+
+
+def sizing_reference(
+    db: Any,
+    spec: ViewSpec,
+    *,
+    extra_filters: Mapping[str, Any] | None = None,
+    replace_filters: bool = False,
+) -> SizingReferenceReading:
+    """A ``sizing_reference`` view executed, its rows paired with the maths.
+
+    The query is the view's own, run through :func:`rb.run_query`: the observed
+    side is a measurement like any other, and the reference is attached to each
+    bucket afterwards rather than folded into the SQL.
+    """
+    if spec.kind != TABLE or spec.group_by != ("facing_sizing_bucket",):
+        raise Unavailable(f"{spec.label} is not a sizing-reference view")
+    result = rb.run_query(db, query(spec, extra_filters, replace_filters=replace_filters))
+    rows = []
+    for row in result.rows:
+        bucket = str(row.group.get("facing_sizing_bucket"))
+        rows.append(
+            SizingReferenceRow(
+                bucket=bucket,
+                decisions=row.opportunities,
+                folds=row.actions,
+                breakeven=bucket_reference(bucket),
+            ),
+        )
+    return SizingReferenceReading(rows=tuple(rows))
+
+
+@dataclass(frozen=True)
 class ViewSummary:
     """The reading a view reports above its table or grid, and its caveats."""
 
@@ -421,6 +513,8 @@ __all__ = [
     "HANDS",
     "KINDS",
     "MONEY",
+    "SizingReferenceReading",
+    "SizingReferenceRow",
     "TABLE",
     "VIEWS",
     "VIEW_IDS",
@@ -432,6 +526,7 @@ __all__ = [
     "preset",
     "query",
     "range_matrix",
+    "sizing_reference",
     "summarize",
     "view",
 ]

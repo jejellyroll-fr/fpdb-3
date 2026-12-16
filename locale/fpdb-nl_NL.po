@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -9688,6 +9688,11 @@ msgstr "Tegenover staande actie"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "Acties"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "Uitgevoerde actie"
 
@@ -9758,6 +9763,39 @@ msgstr "Betgroottes"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "Blocker (alle)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "Blocker (een van)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "Blocker (geen van)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "Handtoestand bekend"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "Handsterkte"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "Big blind (fiches)"
 
@@ -9778,12 +9816,27 @@ msgstr "Blocker (geen van)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "HUD-profiel"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "Blockers van de handelende speler (een ervan)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "Blockers die de handelende speler allemaal moet hebben."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "Blockers van de handelende speler (een ervan)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "Blockers die de handelende speler allemaal moet hebben."
 
 #: fpdb_3_legacy/research_labels.py
@@ -9949,6 +10002,10 @@ msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "First action on the street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Fixed limit, no limit en de andere inzetstructuren."
@@ -10044,6 +10101,11 @@ msgstr "Hoeveel de handelende speler moest callen."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "Hoe sterk de hand is: nuts, bijna nuts, sterk, gemiddeld of zwak."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "Hoe sterk de hand is: nuts, bijna nuts, sterk, gemiddeld of zwak."
 
 #: fpdb_3_legacy/research_labels.py
@@ -10147,6 +10209,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "Alleen beslissingen gespeeld op of voor deze datum."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "Alleen beslissingen zonder een van de genoemde blockers."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10400,6 +10469,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "De beslissing, genormaliseerd: fold, check, call, bet of raise."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "De spelfamilie: hold'em/omaha, stud of draw."
@@ -10424,6 +10499,10 @@ msgstr "De letter die een oude PT4-statkolom vastlegt."
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr ""
 "De gemaakte hand van de handelende speler: paren, trips, straights enzovoort."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10652,9 +10731,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Ja alleen voor beslissingen waarvan de kaarten zijn getoond."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "Ja alleen waar de kaarten bekend en geclassificeerd waren."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10738,6 +10829,11 @@ msgstr "aantal spelers"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "aantal beslissingen"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "hoe vaak de beslissing wordt genomen"
 
@@ -10775,6 +10871,14 @@ msgstr "stoelen"
 #, fuzzy
 msgid "street"
 msgstr "street"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"

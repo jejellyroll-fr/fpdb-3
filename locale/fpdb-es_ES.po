@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -9684,6 +9684,11 @@ msgstr "Acción enfrentada"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "Acciones"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "Acción realizada"
 
@@ -9753,6 +9758,39 @@ msgstr "Tamaños de apuesta"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "Bloqueador (todos)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "Bloqueador (alguno de)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "Bloqueador (ninguno de)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "Estado de la mano conocido"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "Ruta del historial"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "Ciega grande (fichas)"
 
@@ -9773,12 +9811,27 @@ msgstr "Bloqueador (ninguno de)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "Perfil de HUD"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "Bloqueadores que tenía el actor (alguno de ellos)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "Bloqueadores que el actor debe tener todos."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "Bloqueadores que tenía el actor (alguno de ellos)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "Bloqueadores que el actor debe tener todos."
 
 #: fpdb_3_legacy/research_labels.py
@@ -9943,6 +9996,10 @@ msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "First action on the street"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Límite fijo, no limit y las demás estructuras de apuesta."
@@ -10040,6 +10097,11 @@ msgstr "Cuánto tenía que igualar el actor."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "Qué tan fuerte es la mano: nuts, casi nuts, fuerte, media o débil."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "Qué tan fuerte es la mano: nuts, casi nuts, fuerte, media o débil."
 
 #: fpdb_3_legacy/research_labels.py
@@ -10144,6 +10206,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "Solo decisiones jugadas en esta fecha o antes."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "Solo decisiones sin ninguno de los bloqueadores indicados."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10395,6 +10464,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "La decisión, normalizada: retirarse, pasar, igualar, apostar o subir."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "La familia de juego: hold'em/omaha, stud o draw."
@@ -10418,6 +10493,10 @@ msgstr "La letra que registra una columna de estadística PT4 heredada."
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "La mano hecha del actor: parejas, tríos, escaleras, etc."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10643,9 +10722,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Sí solo para las decisiones cuyas cartas se mostraron."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "Sí solo donde las cartas eran conocidas y clasificadas."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10729,6 +10820,11 @@ msgstr "cuántos jugadores"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "cuántas decisiones"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "con qué frecuencia se toma la decisión"
 
@@ -10766,6 +10862,14 @@ msgstr "asientos"
 #, fuzzy
 msgid "street"
 msgstr "calle"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"

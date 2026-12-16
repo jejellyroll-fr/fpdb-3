@@ -38,17 +38,31 @@ def mixed_db(tmp_path_factory) -> Database:
 
 
 def test_both_variants_offer_the_same_studies_without_duplicating_the_library(tmp_path) -> None:
+    """The shared studies are offered twice, the four-card river family once.
+
+    A study that pins the variant must not be offered under the other one: the
+    river family reads four-card blockers and ordering, so offering it to a
+    five-card population would pool two variants without saying so (#1060).
+    """
     explorer = StudyExplorerModel(state_path=tmp_path / "history.json")
     four = explorer.studies_for_game(GAMES[0])
     five = explorer.studies_for_game(GAMES[1])
-    assert four == five == PLO_STUDIES
-    assert explorer.categories(GAMES[0]) == explorer.categories(GAMES[1])
+    shared = tuple(study for study in PLO_STUDIES if len(study.games) > 1)
+    four_only = tuple(study for study in PLO_STUDIES if study.games == (GAMES[0],))
+
+    assert four_only, "the river family is four-card only"
+    assert four == PLO_STUDIES
+    assert five == shared
+    assert not {study.id for study in five} & {study.id for study in four_only}
     games = {game.id: game for game in explorer.games()}
     assert games[GAMES[0]].label == "Pot-Limit Omaha 4c"
     assert games[GAMES[1]].label == "Pot-Limit Omaha 5c"
-    assert games[GAMES[0]].study_count == games[GAMES[1]].study_count == len(PLO_STUDIES)
+    assert games[GAMES[0]].study_count == len(shared) + len(four_only)
+    assert games[GAMES[1]].study_count == len(shared)
     assert not {study.id for study in explorer.studies_for_game("holdem")} & {study.id for study in five}
-    assert explorer.search("PLO5", game=GAMES[1]) == PLO_STUDIES
+    assert {study.id for study in explorer.search("PLO5", game=GAMES[1])} == {
+        study.id for study in shared
+    }
 
 
 @pytest.mark.parametrize("game", [None, "any", *GAMES])
@@ -115,6 +129,14 @@ def test_mixed_corpus_imports_all_hands_under_their_actual_variants(mixed_db) ->
 def test_each_study_combines_both_variants_and_each_explicit_filter_isolates_one(mixed_db, tmp_path) -> None:
     explorer = StudyExplorerModel(state_path=tmp_path / "history.json")
     for study in PLO_STUDIES:
+        if len(study.games) == 1:
+            # A study that pins the variant combines nothing; the isolate check
+            # below is the one that applies to it.
+            narrowed = explorer.open_study(study.id, context_filters={"game": GAMES[0]}, remember=False)
+            assert narrowed.available
+            refused = explorer.open_study(study.id, context_filters={"game": GAMES[1]}, remember=False)
+            assert not refused.available
+            continue
         populations = []
         for game in [None, *GAMES]:
             selection = explorer.open_study(study.id, context_filters={"game": game}, remember=False)

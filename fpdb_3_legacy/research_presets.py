@@ -73,6 +73,7 @@ RESULT_VIEWS: Final[tuple[str, ...]] = (
     "range",
     "hand_strength",
     "profit",
+    "sizing_reference",
     "hands",
 )
 

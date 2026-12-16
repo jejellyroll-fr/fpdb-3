@@ -54,6 +54,18 @@ PANEL_KINDS: Final[tuple[str, ...]] = (
     "hands",
 )
 
+#: What a panel needs before its numbers mean anything (#1060). Both are the
+#: hand-state classifier's: ``hand_state`` reads the acting player's own known
+#: cards, ``facing_hand_state`` the bettor's on the same hand and street. A panel
+#: that needs one is gated twice -- by the game (the classifier says which games
+#: it reads) and by the population (no classified row is no answer, not 0%).
+PANEL_REQUIREMENTS: Final[tuple[str, ...]] = ("hand_state", "facing_hand_state")
+
+_REQUIREMENT_FILTERS: Final[dict[str, str]] = {
+    "hand_state": "hand_state_known",
+    "facing_hand_state": "facing_hand_state_known",
+}
+
 _QUERY_KINDS: Final[frozenset[str]] = frozenset(PANEL_KINDS[:6])
 _PROFIT_METRICS: Final[frozenset[str]] = frozenset(
     {"total_profit", "profit_per_opportunity", "all_in_ev", "ev_per_opportunity"},
@@ -170,6 +182,7 @@ class StudyPanelSpec:
     numerator: Mapping[str, Any] = field(default_factory=dict)
     dimension: str = "made_hand"
     holdem_only: bool = False
+    requires: tuple[str, ...] = ()
     min_sample: int | None = None
     recommended_view: str = "summary"
     tags: tuple[str, ...] = ()
@@ -196,6 +209,12 @@ class StudyPanelSpec:
             raise StudyValidationError(
                 f"{self.id}: unknown recommended view {self.recommended_view!r}; known: {list(RESULT_VIEWS)}",
             )
+        object.__setattr__(self, "requires", _as_tuple(self.requires, f"{self.id}.requires"))
+        unknown_requirements = sorted(set(self.requires) - set(PANEL_REQUIREMENTS))
+        if unknown_requirements:
+            raise StudyValidationError(
+                f"{self.id}: unknown panel requirement(s) {unknown_requirements}; known: {list(PANEL_REQUIREMENTS)}",
+            )
         object.__setattr__(self, "tags", _as_tuple(self.tags, f"{self.id}.tags"))
 
     @classmethod
@@ -216,6 +235,7 @@ class StudyPanelSpec:
             numerator=payload.get("numerator", {}),
             dimension=str(payload.get("dimension", "made_hand")),
             holdem_only=bool(payload.get("holdem_only", False)),
+            requires=payload.get("requires", ()),
             min_sample=payload.get("min_sample"),
             recommended_view=str(payload.get("recommended_view", "summary")),
             tags=payload.get("tags", ()),
@@ -233,6 +253,7 @@ class StudyPanelSpec:
             "numerator": dict(self.numerator),
             "dimension": self.dimension,
             "holdem_only": self.holdem_only,
+            "requires": list(self.requires),
             "min_sample": self.min_sample,
             "recommended_view": self.recommended_view,
             "tags": list(self.tags),
@@ -251,6 +272,7 @@ class CompiledStudyPanel:
     adapter: str
     dimension: str = "made_hand"
     min_sample: int = 0
+    requires: tuple[str, ...] = ()
     unavailable_reason: str | None = None
 
     @property
@@ -413,6 +435,7 @@ class StudySpec:
             base_filters=dict(self.base_filters),
             adapter=_adapter_for(spec.kind),
             dimension=spec.dimension,
+            requires=spec.requires,
             min_sample=spec.min_sample if spec.min_sample is not None else (self.min_sample or 0),
             unavailable_reason=next(
                 (reason for game in self.games if (reason := panel_unavailable_reason(spec, game))),
@@ -528,7 +551,7 @@ class StudySpec:
 def panel_unavailable_reason(spec: StudyPanelSpec, game: str | None) -> str | None:
     """Why a valid panel cannot answer for a given game, or ``None``.
 
-    Two rules, both about not showing a Hold'em answer for a four-card hand:
+    Three rules, all about not showing an answer the game cannot carry:
 
     * a 13x13 starting-hand grid describes two hole cards, so it has no
       meaning for Omaha -- there is no 13x13 representation of a four-card
@@ -536,7 +559,12 @@ def panel_unavailable_reason(spec: StudyPanelSpec, game: str | None) -> str | No
     * a hand-state panel asks the classifier, and the classifier is explicit
       about which games it reads. Rather than restate that rule here, the
       check is membership of :data:`hand_state.CLASSIFIED_GAMES`, so a variant
-      the classifier learns later becomes available without a second edit.
+      the classifier learns later becomes available without a second edit;
+    * a panel that declares a requirement (#1060) needs the same classifier,
+      whether it reads the actor's cards or the bettor's, so it is refused on
+      exactly the games the classifier does not read. A feature-conditioned
+      view therefore stays gated on a five-card or Hi/Lo population instead of
+      drawing an empty row.
 
     An undeclared game (``None``) means the study did not claim one, and a
     panel is not disabled on a guess.
@@ -550,7 +578,7 @@ def panel_unavailable_reason(spec: StudyPanelSpec, game: str | None) -> str | No
                 f"{spec.title} reads two hole cards, so it is a Hold'em-only panel "
                 f"and is unavailable for game {game!r}"
             )
-    if spec.kind == "hand_strength" and game not in CLASSIFIED_GAMES:
+    if (spec.kind == "hand_strength" or spec.requires) and game not in CLASSIFIED_GAMES:
         return (
             f"{spec.title} needs the postflop hand-state classifier, which reads "
             f"{sorted(CLASSIFIED_GAMES)} only: a {game!r} hand is never classified by "
@@ -570,6 +598,57 @@ def _adapter_for(kind: str) -> str:
     }[kind]
 
 
+_REQUIREMENT_REASONS: Final[dict[str, str]] = {
+    "hand_state": (
+        "no decision in this population has a known hand state: the acting player's cards "
+        "were never shown, so there is no held hand to condition on"
+    ),
+    "facing_hand_state": (
+        "no decision in this population has a known hand state for the player it faces: the "
+        "bettor's cards were never shown, so there is no bettor feature to condition on"
+    ),
+}
+
+
+@dataclass(frozen=True)
+class RequirementCoverage:
+    """How much of a panel's population carries the features it needs (#1060)."""
+
+    decisions: int
+    known: Mapping[str, int]
+
+    @property
+    def missing(self) -> str | None:
+        """The requirement no decision satisfies, or ``None``.
+
+        An empty population is not a missing feature: it is an empty answer, and
+        the panel says so with its own empty state. The gate is about a
+        population that *has* decisions and none of them classified.
+        """
+        if not self.decisions:
+            return None
+        return next((name for name, count in self.known.items() if not count), None)
+
+
+def requirement_coverage(db: Any, compiled: CompiledStudyPanel) -> RequirementCoverage:
+    """How many decisions of the panel's population carry each feature it needs.
+
+    One count per requirement, over the panel's own filters: a gated panel needs
+    to know whether the population it is about holds *any* classified row before
+    it prints a percentage over three of them.
+    """
+    filters = dict(compiled.query.filters)
+    decisions = sum(
+        row.opportunities for row in run_query(db, Query(metric="opportunities", filters=filters)).rows
+    )
+    known: dict[str, int] = {}
+    for requirement in compiled.requires:
+        narrowed = {**filters, _REQUIREMENT_FILTERS[requirement]: True}
+        result = run_query(db, Query(metric="opportunities", filters=narrowed))
+        known[requirement] = sum(row.opportunities for row in result.rows)
+    return RequirementCoverage(decisions=decisions, known=known)
+
+
 def execute_panel(
     db: Any,
     compiled: CompiledStudyPanel,
@@ -577,9 +656,19 @@ def execute_panel(
     min_sample: int | None = None,
     hand_limit: int = 200,
 ) -> Any:
-    """Execute a compiled panel through its existing analytics owner."""
+    """Execute a compiled panel through its existing analytics owner.
+
+    A panel that declares a requirement is gated on the population as well as on
+    the game: when no decision it covers carries the feature, the panel is
+    unavailable with the reason, because a rate over zero classified rows is not
+    a rate of 0% -- it is a question this population cannot answer.
+    """
     if not compiled.available:
         raise StudyUnavailable(compiled.unavailable_reason or "panel unavailable")
+    if compiled.requires:
+        missing = requirement_coverage(db, compiled).missing
+        if missing is not None:
+            raise StudyUnavailable(_REQUIREMENT_REASONS[missing])
     sample = compiled.min_sample if min_sample is None else min_sample
     if compiled.adapter == "query":
         return run_query(db, compiled.query)
@@ -710,6 +799,7 @@ def builtin_studies(directory: str | Path | None = None) -> StudyRegistry:
 
 __all__ = [
     "PANEL_KINDS",
+    "PANEL_REQUIREMENTS",
     "STUDY_PACK_SCHEMA_VERSION",
     "CompiledStudyPanel",
     "StudyPack",
@@ -722,6 +812,8 @@ __all__ = [
     "builtin_studies",
     "load_study_packs",
     "load_study_registry",
+    "RequirementCoverage",
     "panel_unavailable_reason",
+    "requirement_coverage",
     "study_library_dir",
 ]

@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -9652,6 +9652,11 @@ msgstr "直面したアクション"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "アクション"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "取ったアクション"
 
@@ -9721,6 +9726,39 @@ msgstr "ベットサイズ"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "ブロッカー (すべて)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "ブロッカー (いずれか)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "ブロッカー (いずれもなし)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "ハンド状態が判明"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "ハンドの強さ"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "ビッグブラインド (チップ)"
 
@@ -9741,12 +9779,27 @@ msgstr "ブロッカー (いずれもなし)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "HUD プロフィール"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "アクションしたプレイヤーが持つブロッカー (いずれか)。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "アクションしたプレイヤーがすべて持つ必要のあるブロッカー。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "アクションしたプレイヤーが持つブロッカー (いずれか)。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "アクションしたプレイヤーがすべて持つ必要のあるブロッカー。"
 
 #: fpdb_3_legacy/research_labels.py
@@ -9913,6 +9966,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "% continuation bet 7th street"
+msgid "First action on the street"
+msgstr "% 6thストリートでのCBet率"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "フィックスドリミット、ノーリミット、その他のベッティング構造。"
 
@@ -10006,6 +10065,11 @@ msgstr "アクションしたプレイヤーがコールに必要だった額。
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "ハンドの強さ: ナッツ、ナッツに近い、強い、中程度、弱い。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "ハンドの強さ: ナッツ、ナッツに近い、強い、中程度、弱い。"
 
 #: fpdb_3_legacy/research_labels.py
@@ -10110,6 +10174,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "この日付以前にプレイされた判断のみ。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "指定したブロッカーをどれも持たない判断のみ。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10362,6 +10433,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "正規化された判断: フォールド、チェック、コール、ベット、レイズ。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "ゲームファミリー: ホールデム/オマハ、スタッド、ドロー。"
@@ -10385,6 +10462,10 @@ msgstr "従来の PT4 統計列が記録する文字。"
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "アクションしたプレイヤーの完成役: ペア、セット、ストレートなど。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10611,9 +10692,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "カードが公開された判断のみ「はい」。"
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "カードが判明し分類された場合のみ「はい」。"
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10697,6 +10790,11 @@ msgstr "プレイヤー数"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "判断の数"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "その判断が取られる頻度"
 
@@ -10734,6 +10832,14 @@ msgstr "席"
 #, fuzzy
 msgid "street"
 msgstr "ストリート"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
@@ -12050,9 +12156,6 @@ msgstr ""
 
 #~ msgid "% cold 4 bet preflop/3rd street"
 #~ msgstr "% プリフロップ/3rdストリートでの4betコール率"
-
-#~ msgid "% continuation bet 7th street"
-#~ msgstr "% 6thストリートでのCBet率"
 
 #~ msgid "% continuation bet flop/4th street"
 #~ msgstr "% フロップ/4thストリートでのCBet率"

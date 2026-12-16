@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2431,11 +2431,14 @@ msgstr "Gagné %s"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "the seats that are yours could not be read, so the panel stays shut"
-msgstr "les sièges qui sont les vôtres n'ont pas pu être lus, le panneau reste fermé"
+msgstr ""
+"les sièges qui sont les vôtres n'ont pas pu être lus, le panneau reste fermé"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "this database cannot say which seats are yours, so the panel stays shut"
-msgstr "cette base ne peut pas dire quels sièges sont les vôtres, le panneau reste fermé"
+msgstr ""
+"cette base ne peut pas dire quels sièges sont les vôtres, le panneau reste "
+"fermé"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "this hand has no start time to anchor the cutoff on"
@@ -8882,6 +8885,10 @@ msgid "Action faced"
 msgstr "Action subie"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Action line"
+msgstr "Ligne d'action"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Action taken"
 msgstr "Action effectuée"
 
@@ -8938,6 +8945,34 @@ msgid "Bet sizing"
 msgstr "Taille de mise"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (all of)"
+msgstr "Bloqueur du parieur (tous)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (any of)"
+msgstr "Bloqueur du parieur (l'un de)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker (none of)"
+msgstr "Bloqueur du parieur (aucun de)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr "Profil de bloqueurs du parieur"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's hand state known"
+msgstr "État de main du parieur connu"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's hand strength"
+msgstr "Force de la main du parieur"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr "Main faite du parieur"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Big blind (chips)"
 msgstr "Grosse blinde (jetons)"
 
@@ -8954,12 +8989,24 @@ msgid "Blocker (none of)"
 msgstr "Bloqueur (aucun de)"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Blocker profile"
+msgstr "Profil de bloqueurs"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Blockers the actor held (any of them)."
 msgstr "Les bloqueurs de l'acteur (l'un d'eux)."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Blockers the actor must have all of."
 msgstr "Les bloqueurs que l'acteur doit tous avoir."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Blockers the player being answered held (any of them)."
+msgstr "Les bloqueurs détenus par le joueur auquel on répond (l'un d'eux)."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Blockers the player being answered must have all of."
+msgstr "Les bloqueurs que le joueur auquel on répond doit tous avoir."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Board"
@@ -9102,6 +9149,10 @@ msgstr ""
 "(unreviewed)."
 
 #: fpdb_3_legacy/research_labels.py
+msgid "First action on the street"
+msgstr "Première action de la rue"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Limite fixe, no limit et les autres structures d'enchères."
 
@@ -9182,6 +9233,10 @@ msgstr "Combien l'acteur devait payer."
 #: fpdb_3_legacy/research_labels.py
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
 msgstr "La force de la main : nuts, quasi nuts, forte, moyenne ou faible."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "How strong the holding of the player being answered was."
+msgstr "La force de la main du joueur auquel on répond."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "In position"
@@ -9267,6 +9322,14 @@ msgid ""
 msgstr ""
 "Seulement les décisions jouées strictement avant cet instant, comme l'exige "
 "une lecture à un instant donné."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr ""
+"Seulement les décisions où le joueur auquel on répond ne détenait aucun"
+"des bloqueurs nommés."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Only decisions with none of the named blockers."
@@ -9470,6 +9533,14 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "La décision, normalisée : passe, check, paye, mise ou relance."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+"L'historique d'actions exact et ordonné avant la décision, ligne par"
+"ligne. Une décision ne correspond qu'aux actions qu'elle avait déjà vues."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "La famille de jeu : hold'em/omaha, stud ou draw."
 
@@ -9488,6 +9559,10 @@ msgstr "La lettre qu'enregistre une colonne de stat PT4 historique."
 #: fpdb_3_legacy/research_labels.py
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "La main faite par l'acteur : paires, brelans, quintes, etc."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr "La main faite détenue par le joueur auquel on répond."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The most specific situation the decision matched."
@@ -9671,8 +9746,25 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Oui seulement pour les décisions dont les cartes ont été montrées."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+"Oui uniquement pour la première décision de l'acteur dans la rue --"
+"l'occasion de miser ou de checker, pas la réponse à une relance plus tard"
+"dans la même rue."
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Yes only where the cards were known and classified."
 msgstr "Oui seulement là où les cartes étaient connues et classées."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
+"Oui uniquement lorsque le joueur auquel on répond avait des cartes connues"
+"et classifiées, dans la même main et la même rue."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "all-in frequency"
@@ -9739,6 +9831,10 @@ msgid "how many players"
 msgstr "nombre de joueurs"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "how many sessions"
+msgstr "nombre de sessions"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "how often the decision is taken"
 msgstr "fréquence de la décision"
 
@@ -9769,6 +9865,14 @@ msgstr "sièges"
 #: fpdb_3_legacy/research_labels.py
 msgid "street"
 msgstr "street"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr "la première main de l'échantillon"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr "la dernière main de l'échantillon"
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"

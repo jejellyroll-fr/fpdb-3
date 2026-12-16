@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from . import player_situations as situations
+from .action_lines import ACTION_LINES
 from .analytics_query import POSITION_CODES
 from .board_features import (
     CONNECTIVITIES,
@@ -193,6 +194,15 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "blocker_none": N_("Blocker (none of)"),
     "hand_state_street": N_("Hand-classified street"),
     "hand_state_known": N_("Hand state known"),
+    # -- the exact line and the player being answered (#1060) ---------------
+    "action_line": N_("Action line"),
+    "first_action_on_street": N_("First action on the street"),
+    "facing_hand_state_known": N_("Bettor's hand state known"),
+    "facing_made_hand": N_("Bettor's made hand"),
+    "facing_nutness": N_("Bettor's hand strength"),
+    "facing_blocker": N_("Bettor's blocker (any of)"),
+    "facing_blocker_all": N_("Bettor's blocker (all of)"),
+    "facing_blocker_none": N_("Bettor's blocker (none of)"),
 }
 
 # The sentence a control's tooltip and the summary use. These describe the
@@ -301,6 +311,24 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "blocker": N_("Blockers the actor held (any of them)."),
     "blocker_all": N_("Blockers the actor must have all of."),
     "blocker_none": N_("Only decisions with none of the named blockers."),
+    "action_line": N_(
+        "The exact ordered action history before the decision, named line by line. "
+        "A decision only matches the actions it had already seen.",
+    ),
+    "first_action_on_street": N_(
+        "Yes only for the actor's first decision on its street -- the chance to bet or check, "
+        "not the answer to a raise later on the same street.",
+    ),
+    "facing_hand_state_known": N_(
+        "Yes only where the player being answered had known, classified cards on the same hand and street.",
+    ),
+    "facing_made_hand": N_("The made hand the player being answered held."),
+    "facing_nutness": N_("How strong the holding of the player being answered was."),
+    "facing_blocker": N_("Blockers the player being answered held (any of them)."),
+    "facing_blocker_all": N_("Blockers the player being answered must have all of."),
+    "facing_blocker_none": N_(
+        "Only decisions where the player being answered held none of the named blockers.",
+    ),
     "hand_state_street": N_("The street the hand state was classified on."),
     "hand_state_known": N_("Yes only where the cards were known and classified."),
 }
@@ -545,6 +573,14 @@ FILTER_CHOICES: Final[dict[str, tuple[Choice, ...]]] = {
     "blocker": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
     "blocker_all": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
     "blocker_none": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
+    "facing_blocker": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
+    "facing_blocker_all": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
+    "facing_blocker_none": tuple(Choice(name, N_(name.replace("_", " "))) for name in BLOCKER_CATEGORIES),
+    "facing_made_hand": tuple(Choice(name, N_(name.replace("_", " "))) for name in MADE_HANDS),
+    "facing_nutness": tuple(Choice(name, N_(name.replace("_", " "))) for name in NUTNESS_LEVELS),
+    # A line is a named history, so the domain is the registry rather than a
+    # free-text field: a typo has to be a refusal, not an empty answer.
+    "action_line": tuple(Choice(line.name, line.title) for line in ACTION_LINES.values()),
     "sizing_bucket": _bucket_choices(),
     "facing_sizing_bucket": _bucket_choices(),
     "spr_bucket": _spr_bucket_choices(),
@@ -645,6 +681,9 @@ DIMENSION_LABELS: Final[dict[str, str]] = {
     "pair_detail": N_("Pair detail"),
     "nutness": N_("Hand strength"),
     "hand_state_street": N_("Hand-classified street"),
+    "blocker_profile": N_("Blocker profile"),
+    "facing_blocker_profile": N_("Bettor's blocker profile"),
+    "facing_made_hand": N_("Bettor's made hand"),
 }
 
 # The dimensions a beginner breakdown picker offers, in a sensible order.
@@ -723,6 +762,9 @@ METRIC_LABELS: Final[dict[str, str]] = {
     "profit_per_opportunity": N_("realized profit per decision"),
     "all_in_ev": N_("EV-adjusted result (all-in EV)"),
     "ev_per_opportunity": N_("EV-adjusted result per decision"),
+    "sessions": N_("how many sessions"),
+    "window_start": N_("the first hand in the sample"),
+    "window_end": N_("the last hand in the sample"),
 }
 
 # Metrics whose value is a frequency: the result states a numerator over a

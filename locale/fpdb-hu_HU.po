@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0100\n"
+"POT-Creation-Date: 2026-12-16 12:20+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -9694,6 +9694,11 @@ msgstr "Vele szembeni lépés"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Action line"
+msgstr "Műveletek"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Action taken"
 msgstr "Megtett lépés"
 
@@ -9763,6 +9768,39 @@ msgstr "Tétméretek"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Bettor's blocker (all of)"
+msgstr "Blokkoló (mind)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (any of)"
+msgstr "Blokkoló (bármelyik)"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's blocker (none of)"
+msgstr "Blokkoló (egyik sem)"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's blocker profile"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand state known"
+msgstr "Ismert kézállapot"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Bettor's hand strength"
+msgstr "Leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Bettor's made hand"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Big blind (chips)"
 msgstr "Nagyvak (zseton)"
 
@@ -9783,12 +9821,27 @@ msgstr "Blokkoló (egyik sem)"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Blocker profile"
+msgstr "HUD-profil"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Blockers the actor held (any of them)."
 msgstr "A lépő blokkolói (bármelyik)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Blockers the actor must have all of."
+msgstr "Blokkolók, amelyekkel a lépőnek mind rendelkeznie kell."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered held (any of them)."
+msgstr "A lépő blokkolói (bármelyik)."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Blockers the player being answered must have all of."
 msgstr "Blokkolók, amelyekkel a lépőnek mind rendelkeznie kell."
 
 #: fpdb_3_legacy/research_labels.py
@@ -9955,6 +10008,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+#| msgid "% continuation bet 7th street"
+msgid "First action on the street"
+msgstr "folytató nyitás 7. utcán %"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Fix limit, no limit és a többi tétstruktúra."
 
@@ -10051,6 +10110,11 @@ msgstr "Mennyit kellett megadnia a lépőnek."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "How strong the holding is: nuts, near nuts, strong, medium or weak."
+msgstr "Mennyire erős a kéz: nuts, majdnem nuts, erős, közepes vagy gyenge."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "How strong the holding of the player being answered was."
 msgstr "Mennyire erős a kéz: nuts, majdnem nuts, erős, közepes vagy gyenge."
 
 #: fpdb_3_legacy/research_labels.py
@@ -10155,6 +10219,13 @@ msgid ""
 "Only decisions played strictly before this instant, as a point-in-time read "
 "needs."
 msgstr "Csak az ezen a napon vagy korábban hozott döntések."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
+msgstr "Csak a megnevezett blokkolók nélküli döntések."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10406,6 +10477,12 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "A döntés egységesítve: dobás, passz, megadás, tét vagy emelés."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The game family: hold'em/omaha, stud or draw."
 msgstr "A játékcsalád: hold'em/omaha, stud vagy draw."
@@ -10429,6 +10506,10 @@ msgstr "A betű, amelyet egy régi PT4 statisztikaoszlop rögzít."
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
 msgstr "A lépő kész keze: párok, drillek, sorok és így tovább."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The made hand the player being answered held."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10653,9 +10734,21 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Igen csak azoknál a döntéseknél, amelyek lapjait felfedték."
 
 #: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Yes only where the cards were known and classified."
 msgstr "Igen csak ott, ahol a lapok ismertek és besoroltak voltak."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10739,6 +10832,11 @@ msgstr "hány játékos"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "how many sessions"
+msgstr "hány döntés"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "how often the decision is taken"
 msgstr "milyen gyakran születik a döntés"
 
@@ -10776,6 +10874,14 @@ msgstr "helyek"
 #, fuzzy
 msgid "street"
 msgstr "utca"
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the first hand in the sample"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "the last hand in the sample"
+msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
 msgid "6-card PLO"
@@ -12231,9 +12337,6 @@ msgstr ""
 
 #~ msgid "% cold 4 bet preflop/3rd street"
 #~ msgstr "hideg 4-bet preflop/3. utcán %"
-
-#~ msgid "% continuation bet 7th street"
-#~ msgstr "folytató nyitás 7. utcán %"
 
 #~ msgid "% continuation bet flop/4th street"
 #~ msgstr "folytató nyitás flopon/4. utcán %"

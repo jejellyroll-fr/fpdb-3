@@ -194,16 +194,33 @@ def test_a_study_that_declares_no_game_is_not_disabled_on_a_guess() -> None:
 
 
 def test_every_shipped_plo_panel_executes_on_real_omaha_hands(plo_db: Database) -> None:
+    """Every panel answers, or is gated and says what it is missing (#1060).
+
+    The river studies' feature-conditioned panels ask for a hand state this
+    corpus does not always hold -- its showdowns are few and this corpus is not
+    the river one -- so the contract is "execute, or refuse with the reason".
+    """
     for study in PLO_STUDIES:
         for compiled in study.panels_compiled():
             assert compiled.available, f"{study.id}.{compiled.panel_id}"
-            execute_panel(plo_db, compiled, min_sample=0)
+            try:
+                execute_panel(plo_db, compiled, min_sample=0)
+            except StudyUnavailable as exc:
+                assert compiled.requires, f"{study.id}.{compiled.panel_id}: {exc}"
+                assert "hand state" in str(exc), f"{study.id}.{compiled.panel_id}: {exc}"
 
 
 def test_the_shipped_plo_studies_actually_find_their_spots(plo_db: Database) -> None:
-    """A study whose population is always empty is a study nobody can use."""
+    """A study whose population is always empty is a study nobody can use.
+
+    The river family is measured against its own corpus, which this fixture does
+    not import; ``tests/test_research_studies_plo_river.py`` holds the same
+    assertion for it on the lines it was built for.
+    """
     empty = []
     for study in PLO_STUDIES:
+        if study.id.startswith("plo_river_"):
+            continue
         result = run_query(plo_db, study.population_query())
         if not sum(row.opportunities for row in result.rows):
             empty.append(study.id)
