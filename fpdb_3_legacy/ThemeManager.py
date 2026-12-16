@@ -24,6 +24,26 @@ log = get_logger("theme_manager")
 FPDB_THEME_START = "/* FPDB_LEGACY_THEME_START */"
 FPDB_THEME_END = "/* FPDB_LEGACY_THEME_END */"
 
+#: The border width every control of the filter sidebar carries (#1088).
+#:
+#: It is what makes focus visible without leaning on a colour: the base border is the
+#: theme's 8 % hairline, a deliberately faint edge, and keyboard focus repaints the same
+#: two pixels solid. The ring appears where there was no readable edge, so the change
+#: survives a greyscale screenshot; a control whose indicator was only recoloured would
+#: not. Keeping one width also keeps every control the height the density promises.
+RING = 2
+
+
+def _padding(value: str) -> tuple[int, int]:
+    """``"2px 6px"`` to ``(2, 6)``: the density metrics spell their padding as CSS does."""
+    parts = [int(part.strip().removesuffix("px")) for part in value.split() if part.strip()]
+    if len(parts) == 1:
+        return parts[0], parts[0]
+    if len(parts) >= 2:
+        return parts[0], parts[1]
+    return 0, 0
+
+
 # Custom themes directory
 CUSTOM_THEMES_DIR = Path.home() / ".fpdb" / "themes"
 # Themes shipped with fpdb, beside qt_material's own (#950).
@@ -773,6 +793,12 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
 
         # Transparent border styles that scale naturally with dark/light themes
         border_rgba = "rgba(255, 255, 255, 0.08)" if dark else "rgba(0, 0, 0, 0.08)"
+        # Heights are content heights: the density's control height, minus the border and
+        # the padding Qt adds around it, is what a control of that height needs (#1088).
+        input_min = max(m.control_height - 2 * _padding(m.control_padding)[0] - 2 * RING, 12)
+        row_min = max(m.control_height - 2 * _padding(m.row_padding)[0] - 2 * RING, 12)
+        primary_min = m.control_height - 2 * RING
+        secondary_min = m.button_height
 
         return f"""
             QWidget {{
@@ -806,67 +832,125 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: transparent;
             }}
 
-            /* Short section headings */
+            /* A criterion's name, in the label column of its row (#1088). It sits at the
+               top of the row, so it lines up with the first control however tall the card
+               beside it is. */
             QLabel#filterTitle {{
                 background-color: transparent;
                 color: {heading};
                 border: none;
                 border-radius: 0;
                 padding: 0;
+                padding-top: {m.margin // 2 + 7}px;
                 font-weight: 700;
                 font-size: 11px;
-                margin-left: 0;
-                margin-top: 6px;
-                margin-bottom: 0;
+                margin: 0;
             }}
 
-            /* Boutons d'action principaux (au bas de la sidebar) */
+            /* One action runs the report: the one whose callback loads it (#1088). */
             #filterSidebar QPushButton {{
-                background-color: {accent};
-                color: {on_accent};
-                border: none;
-                border-radius: 5px;
-                padding: 8px 16px;
-                font-weight: bold;
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                min-height: 32px;
+                background-color: {input_bg};
+                color: {text};
+                border: {RING}px solid {border_rgba};
+                border-radius: 4px;
+                padding: 0 8px;
+                font-weight: 600;
+                font-size: 11px;
+                min-height: {secondary_min}px;
             }}
             #filterSidebar QPushButton:hover {{
+                background-color: {card_hover};
+                border-color: {accent};
+                color: {hover_text};
+            }}
+            #filterSidebar QPushButton:focus {{
+                border-color: {heading};
+            }}
+            #filterSidebar QPushButton#filterPrimary {{
+                background-color: {accent};
+                color: {on_accent};
+                border: {RING}px solid transparent;
+                border-radius: 5px;
+                padding: 0 12px;
+                font-weight: 700;
+                font-size: 12px;
+                min-height: {primary_min}px;
+            }}
+            #filterSidebar QPushButton#filterPrimary:hover {{
                 background-color: {accent_hover};
                 color: {on_accent_hover};
             }}
-            #filterSidebar QPushButton:pressed {{
+            #filterSidebar QPushButton#filterPrimary:pressed {{
                 background-color: {accent_panel};
+                color: {on_accent_panel};
+            }}
+            #filterSidebar QPushButton#filterPrimary:focus {{
+                border-color: {on_accent};
             }}
 
-            #filterSidebar QPushButton#filterReset {{
+            /* Reset, and any other action of the report: quiet, and shorter than Apply. */
+            #filterSidebar QPushButton#filterSecondary, #filterSidebar QPushButton#filterReset {{
                 background-color: transparent;
                 color: {text};
-                border: 1px solid {border_rgba};
+                border: {RING}px solid {border_rgba};
                 font-weight: 600;
-                text-transform: none;
-                letter-spacing: 0px;
-                min-height: {m.button_height}px;
             }}
-            #filterSidebar QPushButton#filterReset:hover {{
+            #filterSidebar QPushButton#filterSecondary:hover, #filterSidebar QPushButton#filterReset:hover {{
+                background-color: {card_hover};
+                border-color: {accent};
+                color: {hover_text};
+            }}
+            #filterSidebar QPushButton#filterSecondary:focus, #filterSidebar QPushButton#filterReset:focus {{
+                border-color: {heading};
+            }}
+
+            /* The folded group of criteria (#1088): a quiet toggle, not a heading. */
+            #filterSidebar QToolButton#filterGroupToggle {{
+                background-color: transparent;
+                color: {heading};
+                border: {RING}px solid transparent;
+                border-radius: 4px;
+                padding: 0 4px;
+                font-weight: 700;
+                font-size: 11px;
+                min-height: {primary_min}px;
+            }}
+            #filterSidebar QToolButton#filterGroupToggle:hover {{
                 background-color: {card_hover};
                 color: {hover_text};
+            }}
+            #filterSidebar QToolButton#filterGroupToggle:focus {{
+                border-color: {heading};
+            }}
+
+            /* The closed summary of a multi-select, and the preset bar's menu button. */
+            #filterSidebar QToolButton {{
+                background-color: {input_bg};
+                color: {text};
+                border: {RING}px solid {border_rgba};
+                border-radius: 5px;
+                padding: 0 6px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: {input_min + 2}px;
+            }}
+            #filterSidebar QToolButton:hover {{
+                border-color: {accent};
+            }}
+            #filterSidebar QToolButton:focus {{
+                border-color: {heading};
             }}
 
             /* Boutons secondaires / options (à l'intérieur des cadres) */
             #filterSidebar QGroupBox QPushButton {{
                 background-color: {input_bg};
                 color: {text};
-                border: 1px solid {border_rgba};
+                border: {RING}px solid {border_rgba};
                 border-radius: 4px;
-                padding: 1px 6px;
+                padding: 0 6px;
                 font-weight: 600;
                 font-size: 11px;
-                text-transform: none;
-                letter-spacing: 0px;
-                min-height: {m.button_height}px;
+                min-height: {secondary_min}px;
             }}
             #filterSidebar QGroupBox QPushButton:hover {{
                 background-color: {card_hover};
@@ -877,6 +961,9 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {accent_panel};
                 color: {on_accent_panel};
             }}
+            #filterSidebar QGroupBox QPushButton:focus {{
+                border-color: {heading};
+            }}
 
             /* Cases à cocher et boutons radio modernisés */
             QCheckBox, QRadioButton {{
@@ -884,12 +971,17 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 padding: {m.row_padding};
                 color: {text};
                 font-size: 12px;
+                border: {RING}px solid transparent;
                 border-radius: 4px;
                 background: transparent;
                 font-weight: 600;
+                min-height: {row_min}px;
             }}
             QCheckBox:hover, QRadioButton:hover {{
                 background-color: {card_hover};
+            }}
+            QCheckBox:focus, QRadioButton:focus {{
+                border-color: {heading};
             }}
             QCheckBox::indicator {{
                 width: 14px;
@@ -922,24 +1014,33 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='6' fill='white'/></svg>");
             }}
 
-            /* Champs de saisie */
+            /* Champs de saisie. The height is the density's control height, padding and
+               ring included, so a row of them lines up with the check boxes beside it (#1088). */
             QComboBox, QDateEdit, QSpinBox, QLineEdit {{
                 background-color: {input_bg};
-                border: 1px solid {border_rgba};
+                border: {RING}px solid {border_rgba};
                 border-radius: 5px;
                 padding: {m.control_padding};
                 color: {text};
                 font-size: 12px;
                 font-weight: 600;
                 min-width: 60px;
-                min-height: 22px;
+                min-height: {input_min}px;
+                /* A spin box asks for room for two stacked buttons, 33px at the compact
+                   font, which is taller than the row it belongs to (#1088). The maximum
+                   is what keeps it in the band the density promises; the buttons still
+                   draw, smaller, and the value stays editable. */
+                max-height: {input_min}px;
             }}
             QComboBox:hover, QDateEdit:hover, QSpinBox:hover, QLineEdit:hover {{
                 border-color: {accent};
             }}
+            QComboBox:focus, QDateEdit:focus, QSpinBox:focus, QLineEdit:focus {{
+                border-color: {heading};
+            }}
             QComboBox QAbstractItemView {{
                 background-color: {input_bg};
-                border: 1px solid {border_rgba};
+                border: {RING}px solid {border_rgba};
                 selection-background-color: {accent};
                 selection-color: {on_accent};
                 color: {text};

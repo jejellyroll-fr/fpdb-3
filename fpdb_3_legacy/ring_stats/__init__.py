@@ -142,10 +142,9 @@ class GuiRingPlayerStats(QSplitter):
 
         self.columns_button = QPushButton(_("Columns"))
         self.columns_button.clicked.connect(self.showColumnConfig)
-        filters_layout = self.filters.layout()
-        if filters_layout is None:
+        if self.filters.layout() is None:
             raise RuntimeError("ring-stat filters were created without a layout")
-        filters_layout.addWidget(self.columns_button)
+        self.filters.add_extra_row(self.columns_button)  # above the folded options (#1088)
 
         self.addWidget(self.filters.build_sidebar())  # Apply stays in view (#951)
 
