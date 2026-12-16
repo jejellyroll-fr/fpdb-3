@@ -15,8 +15,6 @@ which measures widgets rather than pixels, so they mean the same thing on every 
 
 from __future__ import annotations
 
-import contextlib
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -25,6 +23,7 @@ from PySide6.QtWidgets import QWidget
 from fpdb_3_legacy import text_scale
 from fpdb_3_legacy.filter_density import DENSITIES
 from fpdb_3_legacy.ThemeManager import ThemeManager
+from tests.helpers.qt_application_state import application_state
 from tools import report_screens as screens
 from tools.report_corpus import build_corpus
 
@@ -67,43 +66,6 @@ def reopen(corpus):
     yield open_
     for fresh in built:
         screens.close(fresh)
-
-
-#: The application properties a theme switch writes, and that a later report inherits.
-THEMED_PROPERTIES = ("fpdb_applied_stylesheet", "fpdb_unscaled_base_stylesheet", "fpdb_qt_material_theme")
-
-
-@contextlib.contextmanager
-def application_state() -> Iterator[None]:
-    """Put the application back as it was found: a theme switch outlives the test that made it.
-
-    ``qt_material`` writes the application stylesheet, its palette, its style and the two
-    properties fpdb keeps beside it, and nothing in a theme change restores the state a
-    previous theme replaced. The report screens tolerate that -- they are measured against
-    their own bar -- but the responsive-layout tests measure 1024x640 windows, whose
-    minimum width grows with the stylesheet's padding: left in place, a theme applied here
-    made ``ModernHudPreferences`` demand 1160px in the next file. Same restore pattern as
-    the ``themed`` fixture in ``tests/qt/test_text_scale_app.py``, with a ``finally`` so a
-    failure in the middle does not leave the application tinted either.
-    """
-    app = screens.application()
-    stylesheet = app.styleSheet()
-    palette = app.palette()
-    font = app.font()
-    style = app.style()
-    properties = {name: app.property(name) for name in THEMED_PROPERTIES}
-    try:
-        yield
-    finally:
-        # Stylesheet first: setStyle repolishes every live widget with what is installed.
-        app.setStyleSheet(stylesheet if isinstance(stylesheet, str) else "")
-        app.setPalette(palette)
-        app.setFont(font)
-        if style is not None:
-            app.setStyle(style)
-        for name, value in properties.items():
-            app.setProperty(name, value)
-        app.processEvents()
 
 
 def _assert_clean(assembly, *, where: str) -> Any:
