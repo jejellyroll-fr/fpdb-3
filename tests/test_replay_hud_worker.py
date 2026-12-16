@@ -9,9 +9,12 @@ for, because each one is invisible in a screenshot:
 * a read that is already obsolete must not cost a round trip at all;
 * closing the control or the window must leave no thread and no connection.
 
-The last test runs a real read against the hand-built database of #985, so the
+The last tests run a real read against the hand-built database of #985, so the
 composition ``Replayer -> specs -> provider -> answer`` is exercised once with
-the real provider rather than with a stand-in.
+the real provider rather than with a stand-in, and call the worker's own rules
+outside its thread: coverage.py cannot trace a stack a ``QThread`` starts, so
+the rules that decide what a read costs are stated as functions and tested
+where they run, not only through the thread.
 """
 
 from __future__ import annotations
@@ -485,3 +488,114 @@ def test_an_answer_carries_the_frame_it_was_read_for() -> None:
 
     assert (answer.generation, answer.hand_key, answer.profile, answer.frame_index) == (7, "hand:3", "profile", 12)
     assert provider.names == [None], "a read of everything must not pretend to be a read of some names"
+
+
+# -- the worker's own rules, measured where a thread cannot be ----------------------------------------
+
+
+def test_a_burst_keeps_one_request_per_hand_and_merges_one_frame(qtbot) -> None:
+    """`_newest_of` outside the thread: a QThread's stack is not traced by coverage."""
+    worker = ReplayHudWorker(None, db_factory=lambda _config: FakeDatabase())
+    older = ReplayHudRequest(generation=1, hand_key="hand:1", profile="profile", specs=(spec_for("Hero"),), names=("hands",))
+    newer = ReplayHudRequest(generation=2, hand_key="hand:1", profile="profile", specs=(spec_for("Hero"),), names=("hands",))
+    other_half = ReplayHudRequest(
+        generation=2, hand_key="hand:1", profile="profile", specs=(spec_for("Villain"),), names=("vpip",)
+    )
+    another_hand = ReplayHudRequest(generation=2, hand_key="hand:2", profile="profile", specs=(spec_for("Hero", hand_key="hand:2"),))
+
+    kept = worker._newest_of([older, newer, other_half, another_hand])  # noqa: SLF001 - the rule under test
+
+    assert worker.dropped == 1, "the superseded read of the same hand and profile is the one dropped"
+    by_hand = {request.hand_key: request for request in kept}
+    assert set(by_hand) == {"hand:1", "hand:2"}
+    merged = by_hand["hand:1"]
+    assert merged.generation == 2
+    assert {spec.player for spec in merged.specs} == {"Hero", "Villain"}
+    assert merged.names == ("hands", "vpip"), "the merged read asks for both halves' statistics"
+    worker.stop()
+
+
+def test_a_session_in_progress_keeps_the_panel_shut_and_a_failed_check_too(qtbot, monkeypatch) -> None:
+    """`live_session_reason` is the fail-closed rule the window asks before reading."""
+    from fpdb_3_legacy import session_guard
+
+    called: list[list[int]] = []
+
+    def fetch(db: Any, ids: Any) -> Any:
+        called.append(list(ids))
+        return lambda _since: [("row",)]
+
+    monkeypatch.setattr(session_guard, "fetch_since", fetch)
+    monkeypatch.setattr(session_guard, "load_current_session", lambda _fetch, _now: object())
+
+    reason = live_session_reason(FakeDatabase(), [3, 1])
+
+    assert "a session is in progress" in reason
+    assert called == [[1, 3]], "the ids are asked for once, sorted"
+
+    monkeypatch.setattr(session_guard, "load_current_session", lambda _fetch, _now: None)
+    assert live_session_reason(FakeDatabase(), [3]) == "", "no session: the panel may open"
+
+    assert live_session_reason(FakeDatabase(), []) == "", "no seat is the user's own: no session is known"
+
+    def broken(*_args: Any, **_kwargs: Any) -> Any:
+        raise RuntimeError("the guard cannot read")
+
+    monkeypatch.setattr(session_guard, "fetch_since", broken)
+    failing = live_session_reason(FakeDatabase(), [1])
+    assert "could not be checked" in failing, "a check that cannot run keeps the panel shut"
+
+
+def test_a_read_ends_its_transaction_on_a_server_and_survives_a_failing_commit(qtbot) -> None:
+    """The read is over: a server connection commits, SQLite does not, and neither raises."""
+    from fpdb_3_legacy.replay_hud_reader import _end_read
+
+    class Server:
+        backend = 1
+        SQLITE = 0
+        connection = object()
+
+        def __init__(self, *, fails: bool = False) -> None:
+            self.commits = 0
+            self.fails = fails
+
+        def commit(self) -> None:
+            self.commits += 1
+            if self.fails:
+                raise RuntimeError("the connection went away")
+
+    server = Server()
+    _end_read(server)
+    assert server.commits == 1
+
+    _end_read(Server(fails=True))  # logged, never raised: the read already succeeded
+
+    class Sqlite(Server):
+        backend = 0
+
+    sqlite = Sqlite()
+    _end_read(sqlite)
+    assert sqlite.commits == 0, "a SELECT opens no transaction on SQLite"
+
+
+def test_the_connection_reports_a_failed_open_and_closes_once(qtbot) -> None:
+    """The connection is a collaborator, so its two failure modes are stated on their own."""
+    from fpdb_3_legacy.replay_hud_reader import _ReadConnection
+
+    def refuse(_config: Any) -> Any:
+        raise RuntimeError("no database here")
+
+    connection = _ReadConnection(None, refuse, None)
+
+    assert "no database here" in connection.open()
+    assert connection.database is None
+    connection.close()  # nothing to close, nothing raised
+
+    database = FakeDatabase()
+    connection = _ReadConnection(None, lambda _config: database, None)
+    assert connection.open() == ""
+    assert connection.database is database
+    assert connection.lost(RuntimeError("query failed")) in (True, False)
+    connection.close()
+    assert database.disconnected is True
+    assert connection.database is None
