@@ -142,10 +142,14 @@ STATEMENTS: Mapping[str, str] = {
         " totalProfit)"
         " VALUES (%s, %s, 1, false, %s, %s, 0, 0, 0, %s, %s, 0, 0, 0, 0, %s)"
     ),
+    # MySQL's DDL gives ``amount``, ``raiseTo``, ``amountCalled`` and
+    # ``numDiscarded`` no DEFAULT, and a strict server refuses the row that
+    # leaves them out; PostgreSQL's DDL supplies the default. Naming them with
+    # their zero keeps the one statement valid on both.
     "hand_action": (
         "INSERT INTO HandsActions (handId, playerId, street, actionNo, streetActionNo, actionId,"
-        " actionType, allIn)"
-        " VALUES (%s, %s, 0, %s, %s, %s, %s, false)"
+        " amount, raiseTo, amountCalled, numDiscarded, actionType, allIn)"
+        " VALUES (%s, %s, 0, %s, %s, %s, 0, 0, 0, 0, %s, false)"
     ),
 }
 
