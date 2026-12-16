@@ -173,9 +173,11 @@ def test_a_frame_asked_for_twice_is_free_on_the_read_side() -> None:
 
     class Provider:
         calls = 0
+        asked_for: list[Any] = []
 
         def stats_for_seats(self, _db: Any, specs: list[Any], *, names: Any = None) -> dict[str, Any]:
             Provider.calls += 1
+            Provider.asked_for.append(names)
             return {spec.player: stats_for(spec.player, {"vpip": reading("vpip", 2400, 100)}) for spec in specs}
 
     service = ReplayHudService(None, db_factory=lambda _config: object(), provider_factory=Provider)
