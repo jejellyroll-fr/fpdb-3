@@ -127,7 +127,8 @@ def test_every_plo_study_keeps_its_source_hands() -> None:
 # -- what PLO must not claim ---------------------------------------------------
 
 
-def test_a_hand_strength_panel_is_refused_for_a_game_the_classifier_cannot_read() -> None:
+def test_a_hand_strength_panel_follows_the_games_the_classifier_reads() -> None:
+    """Four-card Omaha high is classified natively (#1059); wider games are still refused."""
     strength = next(
         panel
         for study in builtin_studies().studies
@@ -137,11 +138,14 @@ def test_a_hand_strength_panel_is_refused_for_a_game_the_classifier_cannot_read(
     )
 
     assert panel_unavailable_reason(strength, "holdem") is None
-    reason = panel_unavailable_reason(strength, plo.PLO_GAME)
-    assert reason is not None
-    assert "classifier" in reason
-    assert "best two cards" in reason
-    assert plo.PLO_GAME not in CLASSIFIED_GAMES
+    assert plo.PLO_GAME in CLASSIFIED_GAMES
+    assert panel_unavailable_reason(strength, plo.PLO_GAME) is None
+    for wider in ("5_omahahi", "6_omahahi", "omahahilo"):
+        assert wider not in CLASSIFIED_GAMES
+        reason = panel_unavailable_reason(strength, wider)
+        assert reason is not None
+        assert "classifier" in reason
+        assert "best two cards" in reason
 
 
 def test_a_range_grid_is_refused_for_omaha_and_says_why() -> None:

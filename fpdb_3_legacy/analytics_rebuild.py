@@ -353,7 +353,7 @@ def _rebuild_hand_states(db: Any, hand_id: int) -> int:
     ph = db.sql.query["placeholder"]
     c.execute(
         "SELECT HS.actionNo, HS.street, HS.streetName, HS.board, HS.playerId, P.name AS player,"  # nosec B608  # nosemgrep
-        " HP.card1, HP.card2, G.category AS game"
+        " HP.card1, HP.card2, HP.card3, HP.card4, HP.card5, HP.card6, G.category AS game"
         " FROM HandsSituations HS"
         " JOIN Players P ON P.id = HS.playerId"
         " JOIN Hands H ON H.id = HS.handId"
@@ -379,7 +379,10 @@ def _rebuild_hand_states(db: Any, hand_id: int) -> int:
                 game=str(row["game"] or ""),
             ),
         )
-        cards[player] = {"card1": row["card1"], "card2": row["card2"]}
+        # Every hole-card column a flop game uses: an Omaha hand is classified
+        # from all four of its cards, and a fifth known card says it is not a
+        # four-card hand at all (#1059).
+        cards[player] = {f"card{index}": row[f"card{index}"] for index in range(1, 7)}
         player_ids[player] = int(row["playerId"])
 
     decisions = enumerate_hand_states(situations, cards)

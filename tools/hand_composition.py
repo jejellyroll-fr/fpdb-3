@@ -113,7 +113,11 @@ def main() -> int:
             print(f"  {', '.join(str(hand) for hand in hand_ids)}")
             return 0
 
-        report = composition.compose(db, query, args.dimension, min_sample=args.min_sample)
+        try:
+            report = composition.compose(db, query, args.dimension, min_sample=args.min_sample)
+        except composition.MixedVariants as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
         if args.sql:
             for compiled in report.compiled:
                 print(f"-- {compiled.description}")

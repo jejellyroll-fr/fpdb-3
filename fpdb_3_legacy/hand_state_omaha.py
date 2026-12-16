@@ -1,0 +1,525 @@
+"""Four-card Omaha high postflop hand state (#1059).
+
+:mod:`fpdb_3_legacy.hand_state` classifies a Hold'em hand, where any five of
+the seven cards play. An Omaha hand plays by a different rule: **exactly two**
+of the hole cards and **exactly three** of the board. One suited hole card on a
+four-flush board is not a flush, and a board straight that would need fewer
+than two hole cards does not exist. Reading a four-card hand through the
+Hold'em classifier -- or through its "best two cards" -- answers a different
+game, which is why the Hold'em path refuses it.
+
+This module answers the Omaha question with the same vocabulary and the same
+:class:`~fpdb_3_legacy.hand_state.HandState`, so the store, the rebuild, the
+query engine and the compositions read one model:
+
+* **The made hand** is the evaluator's. ``pokereval``'s ``eval_hand`` applies
+  the two-plus-three rule when it is given the hole cards and the board apart
+  (``OmahaHiLow8_Best``), and that is the call made here. It does not report
+  bad input -- two, three or seven hole cards, a duplicated card or a ``__``
+  placeholder all come back as an empty hand (poker-eval #618) -- so every
+  input is validated first and an empty answer is refused, never stored.
+* **The pair detail** reads the two hole cards the best hand actually uses.
+* **The draws** count the ranks and suits that would improve the hand under the
+  same rule: a flush draw is two hole and two board cards of a suit, a straight
+  out is a rank with which some two hole cards and three board cards make a
+  straight. One completing rank is a gutshot, two are open-ended, three or more
+  are a wrap. Draws, the nut flush card and the blockers follow poker-eval's
+  ``pe_hand_features.h`` (``hand_features.c``, v1.3.3); where fpdb keeps a
+  name of its own, ``docs/hand-state.md`` lists the difference.
+* **Nutness** counts every four-card holding an opponent can hold -- C(45,4) =
+  148,995 on the flop, C(44,4) = 135,751 on the turn, C(43,4) = 123,410 on the
+  river -- exactly, not by sampling. An Omaha holding plays its best two cards,
+  so it beats a hand exactly when one of its six two-card pairs does; the
+  values of the two-card pairs are cached per board, and the four-card count is
+  a clique count over them.
+* **Blockers** are structural flags about the cards held, never a removal
+  effect on a range: nothing here models what an opponent holds.
+
+Only four-card Omaha **high** is classified. Five- and six-card Omaha and every
+Hi/Lo game are refused by :func:`fpdb_3_legacy.hand_state.classify` with the
+reason, rather than approximated.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from functools import lru_cache
+from itertools import combinations
+from math import comb
+from typing import Final
+
+from . import board_features
+from .hand_state import (
+    _MADE_HAND_BY_EVALUATOR_NAME,
+    _STRAIGHT_RANKS,
+    MEDIUM_PERCENTILE,
+    STRONG_PERCENTILE,
+    HandState,
+    HandStateError,
+    UnknownHoleCards,
+    _evaluator,
+    _hand_label,
+    street_of,
+)
+
+GAME: Final = "omahahi"
+
+#: Hole cards in a four-card Omaha hand, and how many of them play.
+HOLE_CARDS: Final = 4
+PLAYING_HOLE_CARDS: Final = 2
+PLAYING_BOARD_CARDS: Final = 3
+
+#: Cards of one rank in the deck: a rank whose four cards are all visible is
+#: not an out.
+_CARDS_PER_RANK: Final = 4
+
+#: Board cards of a suit that make a flush draw (two hole + two board) and a
+#: backdoor (two hole + one board, two cards to come).
+_FLUSH_DRAW_BOARD: Final = 2
+_BACKDOOR_FLUSH_BOARD: Final = 1
+_FLUSH_BOARD: Final = 3
+
+#: Completing ranks: one is a gutshot, two open-ended, three or more a wrap.
+_OPEN_ENDED_RANKS: Final = 2
+_WRAP_RANKS: Final = 3
+
+_ACE: Final = 14
+
+#: Every straight as (its top rank, its five ranks); the wheel tops at five.
+_STRAIGHTS: Final[tuple[tuple[int, frozenset[int]], ...]] = tuple(
+    (5 if _ACE in ranks and 2 in ranks else max(ranks), frozenset(ranks))  # noqa: PLR2004 - the wheel's two
+    for ranks in _STRAIGHT_RANKS
+)
+
+#: Made hands already past a straight draw.
+_PAST_STRAIGHT: Final = frozenset({"flush", "full_house", "four_of_a_kind", "straight_flush"})
+_FLUSH_DRAWS: Final = frozenset({"flush_draw", "nut_flush_draw"})
+_STRAIGHT_DRAWS: Final = frozenset({"gutshot", "open_ended_straight_draw", "wrap"})
+#: A combo draw is a flush draw with an open-ended straight draw or better.
+_COMBO_STRAIGHT_DRAWS: Final = frozenset({"open_ended_straight_draw", "wrap"})
+
+
+# --------------------------------------------------------------------------- #
+# Cards.
+# --------------------------------------------------------------------------- #
+
+
+def _rank(card: str) -> int:
+    return board_features.card_rank(card)
+
+
+def _suit(card: str) -> str:
+    return board_features.card_suit(card)
+
+
+def _validate(hole: Sequence[str], board: Sequence[str]) -> str:
+    """The street, after refusing what the evaluator would answer silently."""
+    if len(hole) != HOLE_CARDS:
+        raise UnknownHoleCards(
+            f"A four-card Omaha high hand state needs exactly {HOLE_CARDS} known hole cards, not {len(hole)}",
+        )
+    street = street_of(board)
+    cards = [*hole, *board]
+    if len(set(cards)) != len(cards):
+        raise HandStateError(f"Duplicate cards cannot be classified: {cards}")
+    return street
+
+
+# --------------------------------------------------------------------------- #
+# The made hand: the evaluator's, under the two-plus-three rule.
+# --------------------------------------------------------------------------- #
+
+
+def _made_hand(hole: Sequence[str], board: Sequence[str]) -> tuple[str, str, tuple[str, ...], int]:
+    """(canonical name, label, the five cards that make it, its value).
+
+    The hole cards and the board are passed *apart*: that is what makes
+    ``pokereval`` play exactly two and three of them. Passed together they would
+    be read as one seven-to-nine-card Hold'em hand.
+    """
+    evaluator = _evaluator()
+    value = int(evaluator.best_hand_value("hi", list(hole), list(board)))
+    handtype, *used = evaluator.best_hand("hi", list(hole), list(board))
+    if not value or handtype not in _MADE_HAND_BY_EVALUATOR_NAME:
+        raise HandStateError(
+            f"pokereval returned no Omaha high hand ({handtype!r}) for {list(hole)} on {list(board)}",
+        )
+    named = tuple(evaluator.card2string(card) for card in used)
+    if len(set(named) & set(hole)) != PLAYING_HOLE_CARDS:  # pragma: no cover - the evaluator's own rule
+        raise HandStateError(f"pokereval's best Omaha hand {named} does not play exactly two hole cards")
+    return _MADE_HAND_BY_EVALUATOR_NAME[handtype], _hand_label(handtype, named), named, value
+
+
+def _pair_detail(
+    made_hand: str,
+    used_hole: Sequence[str],
+    board: Sequence[str],
+    made_cards: Sequence[str],
+) -> str | None:
+    """The pair detail, read off the two hole cards the best hand plays.
+
+    The same names as Hold'em, with Omaha's one difference: the other two hole
+    cards do not play, so they do not make a set, a pair or two pair. A pair or
+    trips the board holds on its own is the board's hand, not this one's, and
+    has no detail -- as a board-forced pair has none in Hold'em.
+    """
+    if made_hand not in ("one_pair", "two_pair", "three_of_a_kind"):
+        return None
+    hole_ranks = [_rank(card) for card in used_hole]
+    board_ranks = [_rank(card) for card in board]
+    board_sorted = sorted(set(board_ranks), reverse=True)
+    made_counts = Counter(_rank(card) for card in made_cards)
+    if made_hand == "three_of_a_kind":
+        return _trips_detail(hole_ranks, made_counts)
+    if made_hand == "two_pair":
+        return _two_pair_detail(made_counts, board_sorted)
+    return _one_pair_detail(hole_ranks, board_ranks, board_sorted)
+
+
+def _one_pair_detail(hole_ranks: Sequence[int], board_ranks: Sequence[int], board_sorted: Sequence[int]) -> str | None:
+    """Which pair a hole card makes with the board, or a pocket pair against it."""
+    if hole_ranks[0] == hole_ranks[1]:
+        return "overpair" if hole_ranks[0] > board_sorted[0] else "pocket_pair_below_board"
+    pairing = [rank for rank in hole_ranks if rank in set(board_ranks)]
+    if not pairing:
+        return None
+    rank = pairing[0]
+    if rank == board_sorted[0]:
+        return "top_pair"
+    if len(board_sorted) > 1 and rank == board_sorted[-1]:
+        return "bottom_pair"
+    return "middle_pair"
+
+
+def _trips_detail(hole_ranks: Sequence[int], made_counts: Counter[int]) -> str | None:
+    """A set is the pocket pair's; trips take one hole card; the board's own trips are neither."""
+    trips_rank = next(rank for rank, count in made_counts.items() if count >= 3)  # noqa: PLR2004 - trips
+    if hole_ranks[0] == hole_ranks[1] == trips_rank:
+        return "set"
+    return "trips" if trips_rank in hole_ranks else None
+
+
+def _two_pair_detail(made_counts: Counter[int], board_sorted: Sequence[int]) -> str:
+    """Which two pair, by where the five cards' two pairs sit on the board (as in Hold'em)."""
+    pairs = sorted((rank for rank, count in made_counts.items() if count >= 2), reverse=True)  # noqa: PLR2004
+    if pairs[0] >= board_sorted[0]:
+        return "top_two"
+    if pairs[-1] <= board_sorted[-1]:
+        return "bottom_two"
+    return "middle_two"
+
+
+# --------------------------------------------------------------------------- #
+# Straights under the two-plus-three rule.
+# --------------------------------------------------------------------------- #
+
+
+def straight_tops(hole_ranks: Iterable[int], board_ranks: Iterable[int]) -> frozenset[int]:
+    """The tops of every straight two hole ranks and three board ranks make.
+
+    Two hole cards of the same rank never make a straight together, and the
+    three board ranks must be the rest of the five: a board that is four cards
+    into a straight gives nothing to a hand that holds only one card of it.
+    """
+    board_set = set(board_ranks)
+    pairs = {frozenset(pair) for pair in combinations(hole_ranks, 2) if pair[0] != pair[1]}
+    return frozenset(
+        top for top, ranks in _STRAIGHTS if any(pair <= ranks and ranks - pair <= board_set for pair in pairs)
+    )
+
+
+def straight_outs(hole: Sequence[str], board: Sequence[str]) -> tuple[int, ...]:
+    """The ranks one more board card of which makes a straight above any held now.
+
+    A rank counts only while a card of it is unseen: holding or seeing all four
+    of a rank leaves nothing to draw.
+    """
+    hole_ranks = [_rank(card) for card in hole]
+    board_ranks = [_rank(card) for card in board]
+    current = straight_tops(hole_ranks, board_ranks)
+    best_now = max(current) if current else 0
+    visible = Counter([*hole_ranks, *board_ranks])
+    out: list[int] = []
+    for rank in range(2, _ACE + 1):
+        if visible[rank] >= _CARDS_PER_RANK:
+            continue
+        tops = straight_tops(hole_ranks, [*board_ranks, rank])
+        if tops and max(tops) > best_now:
+            out.append(rank)
+    return tuple(out)
+
+
+def _backdoor_straight(hole_ranks: Sequence[int], board_ranks: Sequence[int]) -> bool:
+    """On the flop: two more board cards would make a straight."""
+    return any(
+        straight_tops(hole_ranks, [*board_ranks, first, second])
+        for first in range(2, _ACE + 1)
+        for second in range(first + 1, _ACE + 1)
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Draws.
+# --------------------------------------------------------------------------- #
+
+
+_RANK_LETTERS: Final = "23456789TJQKA"
+
+
+def nut_flush_card(suit: str, board: Sequence[str]) -> str:
+    """The highest card of a suit that is not on the board: the nut flush's card.
+
+    The ace, unless the ace is on the board -- then the king, and so on. This is
+    ``pe_hand_features.h``'s ``nut_flush_card``, not Hold'em's ace-only rule.
+    """
+    on_board = set(board)
+    return next(f"{letter}{suit}" for letter in reversed(_RANK_LETTERS) if f"{letter}{suit}" not in on_board)
+
+
+def _flush_draw_suits(hole: Sequence[str], board: Sequence[str]) -> list[str]:
+    hole_suits = Counter(_suit(card) for card in hole)
+    board_suits = Counter(_suit(card) for card in board)
+    return sorted(
+        suit
+        for suit, count in hole_suits.items()
+        if count >= PLAYING_HOLE_CARDS and board_suits[suit] == _FLUSH_DRAW_BOARD
+    )
+
+
+def _suit_draws(hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
+    """Flush draws: two hole and two board cards of a suit, one card to come."""
+    draws: set[str] = set()
+    suits = _flush_draw_suits(hole, board)
+    for suit in suits:
+        draws.add("nut_flush_draw" if nut_flush_card(suit, board) in set(hole) else "flush_draw")
+    if len(suits) >= 2:  # noqa: PLR2004 - two suits
+        draws.add("double_flush_draw")
+    if street == "flop" and not suits:
+        hole_suits = Counter(_suit(card) for card in hole)
+        board_suits = Counter(_suit(card) for card in board)
+        if any(
+            count >= PLAYING_HOLE_CARDS and board_suits[suit] == _BACKDOOR_FLUSH_BOARD
+            for suit, count in hole_suits.items()
+        ):
+            draws.add("backdoor_flush_draw")
+    return draws
+
+
+def _straight_draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
+    """Straight draws by completing ranks: one a gutshot, two open-ended, three+ a wrap.
+
+    A made straight keeps the name of its draw to a *higher* straight, as the
+    native feature does; :func:`_draws` adds ``redraw`` beside it.
+    """
+    outs = straight_outs(hole, board)
+    if len(outs) >= _WRAP_RANKS:
+        return {"wrap"}
+    if len(outs) == _OPEN_ENDED_RANKS:
+        return {"open_ended_straight_draw"}
+    if outs:
+        return {"gutshot"}
+    if (
+        made_hand != "straight"
+        and street == "flop"
+        and _backdoor_straight([_rank(card) for card in hole], [_rank(card) for card in board])
+    ):
+        return {"backdoor_straight_draw"}
+    return set()
+
+
+def _draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
+    """Every draw the hand has on this street.
+
+    Nothing draws on the river, and nothing draws once the hand is past a
+    straight: a flush, a full house or better is not improved by one.
+    """
+    if street == "river" or made_hand in _PAST_STRAIGHT:
+        return frozenset()
+    draws = _suit_draws(hole, board, street) | _straight_draws(made_hand, hole, board, street)
+    if made_hand == "straight" and draws & (_FLUSH_DRAWS | _STRAIGHT_DRAWS):
+        draws.add("redraw")
+    if draws & _FLUSH_DRAWS and draws & _COMBO_STRAIGHT_DRAWS:
+        draws.add("combo_draw")
+    return frozenset(draws)
+
+
+# --------------------------------------------------------------------------- #
+# Nutness: every four-card holding the deck allows, counted exactly.
+# --------------------------------------------------------------------------- #
+
+
+#: Boards whose pair values are kept. One board is ~135 KiB (1,176 tuple-keyed
+#: ints on a flop), and a board repeats within a hand -- the players and the
+#: streets' decisions on it -- far more than across hands, so a small cache
+#: keeps the cost of a hand without holding Hold'em's 128 boards (~17 MiB).
+PAIR_VALUE_CACHE_BOARDS: Final = 16
+
+
+@lru_cache(maxsize=PAIR_VALUE_CACHE_BOARDS)
+def _pair_values(board: tuple[str, ...]) -> tuple[tuple[str, ...], dict[tuple[str, str], int]]:
+    """The cards the board leaves, and what each two of them make with three board cards.
+
+    Cached per board, not per hand: an Omaha holding beats a hand exactly when
+    one of its six two-card pairs does, so these 1,176 (flop) to 1,081 (river)
+    values are everything the four-card count below needs, for every player on
+    the board. One to three milliseconds, once per board.
+    """
+    evaluator = _evaluator()
+    pool = tuple(evaluator.card2string(card) for card in evaluator.deck() if evaluator.card2string(card) not in board)
+    threes = tuple(combinations(board, PLAYING_BOARD_CARDS))
+    values = {
+        (first, second): max(int(evaluator.evaln([first, second, *three])) for three in threes)
+        for first, second in combinations(pool, 2)
+    }
+    return pool, values
+
+
+def _holdings_all_below(cards: Sequence[str], values: dict[tuple[str, str], int], ceiling: int, *, strict: bool) -> int:
+    """How many four-card holdings from ``cards`` have every pair below ``ceiling``.
+
+    A holding's value is its best pair's, so "every pair below" is "the holding
+    below". Counted as the four-cliques of the graph whose edges are those
+    pairs, with bit sets: about a millisecond for the 45 cards of a flop.
+    """
+    index = {card: position for position, card in enumerate(cards)}
+    low = [0] * len(cards)
+    for (first, second), value in values.items():
+        if first in index and second in index and (value < ceiling if strict else value <= ceiling):
+            a, b = index[first], index[second]
+            low[a] |= 1 << b
+            low[b] |= 1 << a
+    count = 0
+    for a, neighbours in enumerate(low):
+        after_a = neighbours >> (a + 1) << (a + 1)
+        while after_a:
+            bit_b = after_a & -after_a
+            after_a ^= bit_b
+            b = bit_b.bit_length() - 1
+            common = neighbours & low[b] >> (b + 1) << (b + 1)
+            rest = common
+            while rest:
+                bit_c = rest & -rest
+                rest ^= bit_c
+                c = bit_c.bit_length() - 1
+                count += ((common & low[c]) >> (c + 1)).bit_count()
+    return count
+
+
+def nutness(value: int, hole: Sequence[str], board: Sequence[str]) -> tuple[str, int, int]:
+    """(band, holdings this hand beats, holdings an opponent can hold).
+
+    The opponent's holdings are every four cards the board and this player's
+    own four leave. ``nuts``: none of them is better. ``near_nuts``: every one
+    that is better is the nuts -- the best value any holding still reaches.
+    The other bands are the same percentiles of the same count as Hold'em's.
+    """
+    pool, values = _pair_values(tuple(board))
+    available = [card for card in pool if card not in set(hole)]
+    total = comb(len(available), HOLE_CARDS)
+    beats = _holdings_all_below(available, values, value, strict=True)
+    better = total - _holdings_all_below(available, values, value, strict=False)
+    if not better:
+        return "nuts", beats, total
+    usable = set(available)
+    nut_value = max(value_ for (first, second), value_ in values.items() if first in usable and second in usable)
+    at_the_nuts = total - _holdings_all_below(available, values, nut_value, strict=True)
+    if better == at_the_nuts:
+        return "near_nuts", beats, total
+    fraction = beats / total if total else 0.0
+    if fraction >= STRONG_PERCENTILE:
+        return "strong", beats, total
+    if fraction >= MEDIUM_PERCENTILE:
+        return "medium", beats, total
+    return "weak", beats, total
+
+
+# --------------------------------------------------------------------------- #
+# Blockers: structural, about the cards held.
+# --------------------------------------------------------------------------- #
+
+
+def nut_straight_needs(board_ranks: Iterable[int]) -> frozenset[int]:
+    """The ranks the best straight the board allows has to take from the hole.
+
+    The best straight is the highest five-rank window holding at least three
+    board ranks; the window's ranks the board lacks are the ones a hand must
+    hold. A board that is the whole straight needs no particular rank, and a
+    board with no window of three needs nothing at all.
+    """
+    board_set = set(board_ranks)
+    for _top, ranks in sorted(_STRAIGHTS, key=lambda item: item[0], reverse=True):
+        if len(ranks & board_set) >= PLAYING_BOARD_CARDS:
+            return frozenset(ranks - board_set)
+    return frozenset()
+
+
+def _blockers(hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
+    """Structural flags about the cards held; ``pe_hand_features.h``'s rules plus ``overcard_blocker``."""
+    blockers: set[str] = set()
+    hole_ranks = [_rank(card) for card in hole]
+    board_ranks = [_rank(card) for card in board]
+    board_suits = Counter(_suit(card) for card in board)
+    # The nut card of a suit that can still flush: three of it on the board,
+    # two with a card to come, or one on the flop with two to come. The board,
+    # not the hole, makes it live -- an opponent's flush takes three board cards.
+    for suit, count in board_suits.items():
+        live = count >= _FLUSH_BOARD or (count == _FLUSH_DRAW_BOARD and street != "river")
+        live = live or (count == _BACKDOOR_FLUSH_BOARD and street == "flop")
+        if live and nut_flush_card(suit, board) in set(hole):
+            blockers.add("nut_flush_blocker")
+    if set(nut_straight_needs(board_ranks)) & set(hole_ranks):
+        blockers.add("nut_straight_blocker")
+    paired = {rank for rank, count in Counter(board_ranks).items() if count >= 2}  # noqa: PLR2004 - a pair
+    if paired & set(hole_ranks):
+        blockers.add("paired_board_blocker")
+    if max(hole_ranks) > max(board_ranks):
+        blockers.add("overcard_blocker")
+    return frozenset(blockers)
+
+
+# --------------------------------------------------------------------------- #
+# The classifier.
+# --------------------------------------------------------------------------- #
+
+
+def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
+    """Classify a known four-card Omaha high hand on a postflop board.
+
+    ``hole`` and ``board`` are already normalized card strings; callers go
+    through :func:`fpdb_3_legacy.hand_state.classify` with ``game="omahahi"``,
+    which is where the game is checked.
+    """
+    hole = tuple(hole)
+    board = tuple(board)
+    street = _validate(hole, board)
+    made_hand, label, made_cards, value = _made_hand(hole, board)
+    used_hole = tuple(card for card in made_cards if card in set(hole))
+    band, beats, holdings = nutness(value, hole, board)
+    return HandState(
+        street=street,
+        hole_cards=hole,
+        board=board,
+        made_hand=made_hand,
+        made_hand_label=label,
+        made_cards=made_cards,
+        pair_detail=_pair_detail(made_hand, used_hole, board, made_cards),
+        draws=_draws(made_hand, hole, board, street),
+        nutness=band,
+        beats=beats,
+        holdings=holdings,
+        blockers=_blockers(hole, board, street),
+        game=GAME,
+    )
+
+
+__all__ = [
+    "GAME",
+    "HOLE_CARDS",
+    "classify_omaha_high",
+    "nut_flush_card",
+    "nut_straight_needs",
+    "nutness",
+    "straight_outs",
+    "straight_tops",
+]

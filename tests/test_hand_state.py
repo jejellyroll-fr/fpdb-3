@@ -311,9 +311,15 @@ class TestRefusals:
         with pytest.raises(error):
             hs.classify(hole, board)
 
-    def test_a_non_holdem_hand_is_refused_by_name(self) -> None:
-        with pytest.raises(hs.HandStateError, match="holdem"):
+    def test_a_two_card_omaha_hand_is_refused_rather_than_read_as_holdem(self) -> None:
+        # An Omaha hand is classified from all four of its cards (#1059); two of
+        # them are an unknown hand, never a Hold'em holding.
+        with pytest.raises(hs.UnknownHoleCards, match="exactly 4 known hole cards"):
             hs.classify(("As", "Ah"), ("Ks", "Qh", "2c"), game="omahahi")
+
+    def test_an_unclassified_game_is_refused_by_name(self) -> None:
+        with pytest.raises(hs.UnsupportedGame, match="holdem"):
+            hs.classify(("As", "Ah"), ("Ks", "Qh", "2c"), game="razz")
 
     def test_unknown_cards_classify_to_nothing_rather_than_to_a_guess(self) -> None:
         assert hs.classify_known_cards(("0x", "0x"), ("Ks", "Qh", "2c")) is None
@@ -370,6 +376,7 @@ class TestVocabulary:
             "beats",
             "holdings",
             "blockers",
+            "game",
         }
 
     def test_the_categories_cover_every_published_name(self) -> None:
