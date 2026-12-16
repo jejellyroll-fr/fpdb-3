@@ -28,7 +28,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from queue import Empty, Queue
 from typing import Any
 
@@ -139,6 +139,73 @@ def live_session_reason(db: Any, player_ids: Sequence[int], now: float | None = 
     return _("a session is in progress: this panel is a post-session reconstruction")
 
 
+def _without_repeats(specs: Sequence[ReplayPopulationSpec]) -> tuple[ReplayPopulationSpec, ...]:
+    """The same populations, each one once, first mention keeping its place."""
+    return tuple({spec.key(): spec for spec in specs}.values())
+
+
+def _names_of_both(left: Sequence[str] | None, right: Sequence[str] | None) -> tuple[str, ...] | None:
+    """The statistics both halves of a frame asked for; ``None`` when either asked for all."""
+    if left is None or right is None:
+        return None
+    return tuple(dict.fromkeys((*left, *right)))
+
+
+class _ReadConnection:
+    """How the worker reaches the database: one connection, one provider, no Qt.
+
+    Kept apart from the thread's queue so that "how to reach the database" and
+    "which request to run" can be read on their own -- and so a test that runs
+    :meth:`ReplayHudWorker.read_once` uses exactly the connection a frame would.
+    """
+
+    def __init__(self, config: Any, db_factory: Callable[..., Any] | None, provider_factory: Callable[[], Any] | None) -> None:
+        self._config = config
+        self._db_factory = db_factory or Database.Database
+        self._provider_factory = provider_factory or ReplayStatsProvider
+        self._database: Any = None
+        self._provider: Any = None
+
+    @property
+    def database(self) -> Any:
+        """The open connection, or ``None`` before the first one."""
+        return self._database
+
+    def open(self) -> str:
+        """Open this thread's own read connection; the error text, or ``""``."""
+        try:
+            self._database = self._db_factory(self._config)
+        except Exception as exc:  # noqa: BLE001 - a worker thread must not raise
+            return str(exc)
+        return ""
+
+    def close(self) -> None:
+        """Close the connection, whatever state it is in, and forget it."""
+        _close(self._database)
+        self._database = None
+
+    def lost(self, exc: BaseException) -> bool:
+        """Whether a failed read means the connection is gone rather than the query."""
+        return _connection_lost(self._database, exc)
+
+    def read(self, database: Any, request: ReplayHudRequest) -> ReplayHudAnswer:
+        """Read every population of one request; the one database call."""
+        if self._provider is None:
+            self._provider = self._provider_factory()
+        started = time.monotonic()
+        specs = list(request.specs)
+        results = self._provider.stats_for_seats(database, specs, names=request.names or None)
+        readouts = {spec.key(): results[spec.player] for spec in specs if spec.player in results}
+        return ReplayHudAnswer(
+            generation=request.generation,
+            hand_key=request.hand_key,
+            profile=request.profile,
+            readouts=readouts,
+            frame_index=request.frame_index,
+            elapsed_ms=(time.monotonic() - started) * 1000.0,
+        )
+
+
 class ReplayHudWorker(QThread):
     """Own the replay HUD's read connection and answer one request at a time."""
 
@@ -154,10 +221,7 @@ class ReplayHudWorker(QThread):
         provider_factory: Callable[[], Any] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.config = config
-        self._db_factory = db_factory or Database.Database
-        self._provider_factory = provider_factory or ReplayStatsProvider
-        self._provider: Any = None
+        self._connection = _ReadConnection(config, db_factory, provider_factory)
         self._requests: Queue[ReplayHudRequest | None] = Queue()
         self._newest: dict[tuple[str, str], int] = {}
         # Set by stop(), waited on by run() between reads: a closed window must
@@ -185,20 +249,40 @@ class ReplayHudWorker(QThread):
         several reads of the same table. All but the last describe a frame that
         has already gone by, so they are dropped here rather than read and
         discarded on arrival (#986: no work for a generation nobody wants).
+
+        Two requests of the *same* generation are one frame, not a burst: the
+        seats' core populations and the acting seat's contextual one are submitted
+        separately, and dropping either would leave half the table unread. They
+        are merged into the one read that answers both.
         """
         newest: dict[tuple[str, str], ReplayHudRequest] = {}
+        dropped = 0
         for request in requests:
             if request is None:
                 continue
             current = newest.get(request.key)
-            if current is None or request.generation >= current.generation:
+            if current is None:
                 newest[request.key] = request
-        kept = list(newest.values())
-        dropped = sum(1 for request in requests if request is not None) - len(kept)
-        self.dropped += max(0, dropped)
-        if dropped > 0:
+                continue
+            if request.generation > current.generation:
+                # This one describes a later frame: the read it replaces was for a
+                # frame that has already gone by, so it is never run.
+                newest[request.key] = request
+                dropped += 1
+                continue
+            if request.generation == current.generation:
+                newest[request.key] = replace(
+                    current,
+                    specs=_without_repeats((*current.specs, *request.specs)),
+                    names=_names_of_both(current.names, request.names),
+                    frame_index=request.frame_index if request.frame_index is not None else current.frame_index,
+                )
+                continue
+            dropped += 1
+        self.dropped += dropped
+        if dropped:
             log.debug("replay HUD: %d superseded read(s) dropped before running", dropped)
-        return kept
+        return list(newest.values())
 
     def _drain(self) -> list[ReplayHudRequest | None]:
         """Everything already queued, without waiting for anything new."""
@@ -217,49 +301,32 @@ class ReplayHudWorker(QThread):
         Public so a test can run the read the worker would run without starting a
         thread, and so an integration test can point it at a real database.
         """
-        if self._provider is None:
-            self._provider = self._provider_factory()
-        started = time.monotonic()
-        specs = list(request.specs)
-        results = self._provider.stats_for_seats(db, specs, names=request.names or None)
-        readouts = {spec.key(): results[spec.player] for spec in specs if spec.player in results}
-        return ReplayHudAnswer(
-            generation=request.generation,
-            hand_key=request.hand_key,
-            profile=request.profile,
-            readouts=readouts,
-            frame_index=request.frame_index,
-            elapsed_ms=(time.monotonic() - started) * 1000.0,
-        )
+        return self._connection.read(db, request)
 
     # -- the thread --------------------------------------------------------
 
     def run(self) -> None:
         """Open the connection here, answer the newest request, close on the way out."""
-        database: Any = None
         while not self._stopping.is_set():
-            if database is None:
-                database = self._connect()
-                if database is None:
-                    continue
+            if self._connection.database is None and not self._connect():
+                continue
             request = self._next_request()
             if request is None:
                 break
-            database = self._serve(database, [request, *self._drain()])
-        _close(database)
+            self._serve([request, *self._drain()])
+        self._connection.close()
 
-    def _connect(self) -> Any:
+    def _connect(self) -> bool:
         """Open this thread's own read connection, or wait before trying again."""
-        try:
-            database = self._db_factory(self.config)
-        except Exception as exc:  # noqa: BLE001 - a worker thread must not raise
-            if not self._unavailable_announced:
-                self.unavailable.emit(str(exc))
-                self._unavailable_announced = True
-            self._stopping.wait(DB_RETRY_SECONDS)
-            return None
-        self._unavailable_announced = False
-        return database
+        error = self._connection.open()
+        if not error:
+            self._unavailable_announced = False
+            return True
+        if not self._unavailable_announced:
+            self.unavailable.emit(error)
+            self._unavailable_announced = True
+        self._stopping.wait(DB_RETRY_SECONDS)
+        return False
 
     def _next_request(self) -> ReplayHudRequest | None:
         """The next queued request, the stop sentinel, or ``None`` when stopping."""
@@ -270,27 +337,27 @@ class ReplayHudWorker(QThread):
                 continue
         return None
 
-    def _serve(self, database: Any, batch: Sequence[ReplayHudRequest | None]) -> Any:
-        """Answer the newest request of each hand and profile; ``None`` once the connection is gone."""
+    def _serve(self, batch: Sequence[ReplayHudRequest | None]) -> None:
+        """Answer the newest request of each hand and profile, one at a time."""
+        database = self._connection.database
         for request in self._newest_of(batch):
             if self._is_stale(request):
                 self.dropped += 1
                 continue
             try:
-                answer = self.read_once(database, request)
+                answer = self._connection.read(database, request)
             except Exception as exc:  # noqa: BLE001 - reported to the window, never raised
                 self.failed.emit(request, str(exc))
-                if _connection_lost(database, exc):
+                if self._connection.lost(exc):
                     if not self._unavailable_announced:
                         self.unavailable.emit(str(exc))
                         self._unavailable_announced = True
-                    _close(database)
-                    return None
+                    self._connection.close()
+                    return
             else:
                 self.answered.emit(answer)
             finally:
                 _end_read(database)
-        return database
 
     def _is_stale(self, request: ReplayHudRequest) -> bool:
         """Whether a newer request for this hand and profile has already arrived."""
@@ -327,6 +394,71 @@ def _close(db: Any) -> None:
         log.debug("The replay HUD worker could not close its connection", exc_info=True)
 
 
+class _SeatStore:
+    """What the panel has read for the hand and profile on screen.
+
+    A population is identified by the hand, the profile and the spec that asked
+    for it (#985), which is exactly what makes a step back over a frame free and
+    a change of hand a clean slate. Kept apart from the Qt object so the rule can
+    be read -- and tested -- without a worker or a window.
+    """
+
+    def __init__(self) -> None:
+        self._read: dict[tuple[str, str, str], PointInTimeStats] = {}
+        self._inflight: set[tuple[str, str, str]] = set()
+        self.hand_key: str | None = None
+        self.profile = ""
+
+    def __len__(self) -> int:
+        """How many populations are held, for the log line of an invalidation."""
+        return len(self._read)
+
+    def key_of(self, spec: ReplayPopulationSpec) -> tuple[str, str, str] | None:
+        """The key a population is stored under, or ``None`` before a hand is bound."""
+        if self.hand_key is None:
+            return None
+        return (self.hand_key, self.profile, spec.key())
+
+    def get(self, spec: ReplayPopulationSpec) -> PointInTimeStats | None:
+        """One population's result, or ``None`` when it has not been read yet."""
+        key = self.key_of(spec)
+        return None if key is None else self._read.get(key)
+
+    def keep(self, hand_key: str, profile: str, spec_key: str, stats: PointInTimeStats) -> None:
+        """Remember one read result and stop calling it in flight."""
+        self._read[(hand_key, profile, spec_key)] = stats
+        self._inflight.discard((hand_key, profile, spec_key))
+
+    def wanted(self, specs: Sequence[ReplayPopulationSpec]) -> list[ReplayPopulationSpec]:
+        """The populations of ``specs`` not held and not already asked for, now in flight."""
+        wanted: list[ReplayPopulationSpec] = []
+        for spec in specs:
+            key = self.key_of(spec)
+            if key is None or key in self._read or key in self._inflight:
+                continue
+            self._inflight.add(key)
+            wanted.append(spec)
+        return wanted
+
+    def release(self, hand_key: str, profile: str, specs: Sequence[ReplayPopulationSpec]) -> None:
+        """A read failed: those populations are not in flight any more."""
+        for spec in specs:
+            self._inflight.discard((hand_key, profile, spec.key()))
+
+    def bind(self, hand_key: str, profile: str) -> None:
+        """Bind a hand and profile, dropping what described another one."""
+        self.hand_key = hand_key
+        self.profile = profile
+        self._inflight.clear()
+        for key in [key for key in self._read if key[:2] != (hand_key, profile)]:
+            del self._read[key]
+
+    def clear(self) -> None:
+        """Forget every population and every request in flight."""
+        self._read.clear()
+        self._inflight.clear()
+
+
 class ReplayHudService(QObject):
     """The Qt side of the panel: which reads are current, and what they answered.
 
@@ -348,15 +480,10 @@ class ReplayHudService(QObject):
         provider_factory: Callable[[], Any] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.config = config
-        self._db_factory = db_factory
-        self._provider_factory = provider_factory
+        self._setup = (config, db_factory, provider_factory)
         self._worker: ReplayHudWorker | None = None
         self._generation = 0
-        self._cache: dict[tuple[str, str, str], PointInTimeStats] = {}
-        self._inflight: set[tuple[str, str, str]] = set()
-        self._hand_key: str | None = None
-        self._profile = ""
+        self._store = _SeatStore()
         self._error = ""
         self._answered = 0
 
@@ -388,7 +515,7 @@ class ReplayHudService(QObject):
 
     def readout(self, spec: ReplayPopulationSpec) -> PointInTimeStats | None:
         """One population's result, or ``None`` when it has not been read yet."""
-        return self._cache.get((self._hand_key or "", self._profile, spec.key()))
+        return self._store.get(spec)
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -399,25 +526,20 @@ class ReplayHudService(QObject):
         stepping back over a spot the user has already seen costs nothing; a
         change of hand or profile drops what no longer describes the panel.
         """
-        if (hand_key, profile) == (self._hand_key, self._profile):
+        if (hand_key, profile) == (self._store.hand_key, self._store.profile):
             return
         self._generation += 1
-        self._hand_key = hand_key
-        self._profile = profile
-        self._inflight.clear()
+        self._store.bind(hand_key, profile)
         self._error = ""
         self._answered = 0
-        for key in [key for key in self._cache if key[:2] != (hand_key, profile)]:
-            del self._cache[key]
         if self._worker is not None:
             self._worker.forget(hand_key)
 
     def invalidate(self, reason: str = "") -> None:
         """Drop everything read so far: a profile change, a rebuild or a new import."""
         self._generation += 1
-        dropped = len(self._cache)
-        self._cache.clear()
-        self._inflight.clear()
+        dropped = len(self._store)
+        self._store.clear()
         self._error = ""
         self._answered = 0
         if dropped:
@@ -429,8 +551,7 @@ class ReplayHudService(QObject):
         worker, self._worker = self._worker, None
         if worker is not None:
             worker.stop()
-        self._cache.clear()
-        self._inflight.clear()
+        self._store.clear()
         self._generation += 1
         self._answered = 0
         self._error = ""
@@ -444,22 +565,14 @@ class ReplayHudService(QObject):
         one already in flight is not queued twice. A request that names nothing
         new sends nothing at all, which is what makes a repeated frame free.
         """
-        if self._hand_key is None:
-            return
-        wanted: list[ReplayPopulationSpec] = []
-        for spec in specs:
-            key = (self._hand_key, self._profile, spec.key())
-            if key in self._cache or key in self._inflight:
-                continue
-            self._inflight.add(key)
-            wanted.append(spec)
+        wanted = self._store.wanted(specs)
         if not wanted:
             return
         self._ensure_worker().submit(
             ReplayHudRequest(
                 generation=self._generation,
-                hand_key=self._hand_key,
-                profile=self._profile,
+                hand_key=self._store.hand_key or "",
+                profile=self._store.profile,
                 specs=tuple(wanted),
                 names=tuple(names) if names is not None else None,
             )
@@ -468,11 +581,12 @@ class ReplayHudService(QObject):
     def _ensure_worker(self) -> ReplayHudWorker:
         """The worker, started on first use."""
         if self._worker is None:
+            config, db_factory, provider_factory = self._setup
             worker = ReplayHudWorker(
-                self.config,
+                config,
                 parent=self,
-                db_factory=self._db_factory,
-                provider_factory=self._provider_factory,
+                db_factory=db_factory,
+                provider_factory=provider_factory,
             )
             worker.answered.connect(self._on_answered)
             worker.failed.connect(self._on_failed)
@@ -483,14 +597,13 @@ class ReplayHudService(QObject):
 
     def _on_answered(self, answer: ReplayHudAnswer) -> None:
         """Keep a current answer, drop a superseded one."""
-        if answer.generation != self._generation or answer.hand_key != self._hand_key:
+        if answer.generation != self._generation or answer.hand_key != self._store.hand_key:
             log.debug(
                 "replay HUD: dropping answer generation %d (current %d)", answer.generation, self._generation
             )
             return
         for spec_key, stats in answer.readouts.items():
-            self._cache[(answer.hand_key, answer.profile, spec_key)] = stats
-            self._inflight.discard((answer.hand_key, answer.profile, spec_key))
+            self._store.keep(answer.hand_key, answer.profile, spec_key, stats)
         self._error = ""
         self._answered += 1
         self.changed.emit()
@@ -499,8 +612,7 @@ class ReplayHudService(QObject):
         """Report a failed read for the generation that asked for it."""
         if request.generation != self._generation:
             return
-        for spec in request.specs:
-            self._inflight.discard((request.hand_key, request.profile, spec.key()))
+        self._store.release(request.hand_key, request.profile, request.specs)
         self._error = message
         log.warning("replay HUD: the read for %s failed: %s", request.hand_key, message)
         self.changed.emit()

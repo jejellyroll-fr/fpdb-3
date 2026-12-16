@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 09:18+0100\n"
+"POT-Creation-Date: 2026-12-16 10:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2310,6 +2310,14 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This configuration has no HUD profile to read"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "this database cannot say which seats are yours, so the panel stays shut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "the seats that are yours could not be read, so the panel stays shut"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py

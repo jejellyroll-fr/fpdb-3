@@ -140,7 +140,7 @@ class TestTheProfile:
             "wtsd",
             "won_at_showdown",
         ]
-        assert resolved.unsupported == ()
+        assert not resolved.unsupported
         assert set(HUD_STAT_ALIASES.values()) <= set(MANUAL_STATS)
 
     def test_a_stat_no_population_answers_is_kept_with_its_reason(self) -> None:
@@ -660,4 +660,3 @@ class TestAcrossTheHand:
         assert {seat.player for seat in view.seats} == names
         assert view.frame_index == second.frame_index
         assert {seat.name for seat in first.seats} != names, "the two fixtures have the same table"
-

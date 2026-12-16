@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 09:18+0100\n"
+"POT-Creation-Date: 2026-12-16 10:14+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -2694,6 +2694,14 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "the seats that are yours could not be read, so the panel stays shut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "this database cannot say which seats are yours, so the panel stays shut"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py

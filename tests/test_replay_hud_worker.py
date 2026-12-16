@@ -108,7 +108,7 @@ class FakeProvider:
         self.failure = failure
         self.entered = threading.Event()
 
-    def stats_for_seats(self, db: Any, specs: list[ReplayPopulationSpec], *, names: Any = None) -> dict[str, PointInTimeStats]:
+    def stats_for_seats(self, _db: Any, specs: list[ReplayPopulationSpec], *, names: Any = None) -> dict[str, PointInTimeStats]:
         self.calls.append(list(specs))
         self.names.append(names)
         self.entered.set()
@@ -133,7 +133,7 @@ def service_with(provider: FakeProvider, *, db: Any = None) -> ReplayHudService:
 
 
 @pytest.fixture
-def service_of(qtbot: Any) -> Any:
+def service_of(qapp: Any) -> Any:  # pylint: disable=unused-argument  # the QThreads need an application
     """A service factory that stops every thread it started, whatever the test did."""
     created: list[ReplayHudService] = []
 
@@ -264,6 +264,38 @@ def test_the_worker_reads_only_the_newest_request_of_a_burst(qtbot) -> None:
     assert len(provider.calls) == 1, "a burst of seeks cost one round trip per step"
     assert answers[0].generation == 4
     assert worker.dropped >= 3
+    assert worker.isFinished()
+
+
+def test_one_frame_submitted_twice_is_read_once_between_the_two(qtbot) -> None:
+    """The seats' cores and the actor's spot are two submissions of one frame."""
+    provider = FakeProvider()
+    worker = ReplayHudWorker(None, db_factory=lambda _config: FakeDatabase(), provider_factory=provider_factory(provider))
+    answers: list[ReplayHudAnswer] = []
+    worker.answered.connect(answers.append)
+
+    halves = ((spec_for("Hero"), ("hands",)), (spec_for("Villain"), ("vpip",)))
+    for spec, names in halves:
+        worker.submit(
+            ReplayHudRequest(
+                generation=7,
+                hand_key="hand:1",
+                profile="profile",
+                specs=(spec,),
+                names=names,
+                frame_index=3,
+            )
+        )
+    worker.start()
+    qtbot.waitUntil(lambda: len(answers) == 1, timeout=READ_TIMEOUT_MS)
+    worker.stop()
+
+    assert len(provider.calls) == 1, "one frame cost one round trip per half of the table"
+    read = provider.calls[0]
+    assert {spec.player for spec in read} == {"Hero", "Villain"}
+    assert provider.names[0] == ("hands", "vpip"), "the merged read asked for both halves' statistics"
+    assert set(answers[0].readouts) >= {spec.key() for spec in read}
+    assert worker.dropped == 0, "merging one frame is not dropping a superseded read"
     assert worker.isFinished()
 
 

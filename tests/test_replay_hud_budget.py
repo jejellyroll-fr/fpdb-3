@@ -174,16 +174,17 @@ def test_a_frame_asked_for_twice_is_free_on_the_read_side() -> None:
     class Provider:
         calls = 0
 
-        def stats_for_seats(self, db: Any, specs: list[Any], *, names: Any = None) -> dict[str, Any]:
+        def stats_for_seats(self, _db: Any, specs: list[Any], *, names: Any = None) -> dict[str, Any]:
             Provider.calls += 1
             return {spec.player: stats_for(spec.player, {"vpip": reading("vpip", 2400, 100)}) for spec in specs}
 
-    service = ReplayHudService(None, db_factory=lambda _config: object(), provider_factory=lambda: Provider())
+    service = ReplayHudService(None, db_factory=lambda _config: object(), provider_factory=Provider)
     from tests.helpers.replay_hud import spec_for
 
     spec = spec_for("Hero")
     service.begin("hand:1", "profile")
-    service._cache[("hand:1", "profile", spec.key())] = stats_for("Hero", {"vpip": reading("vpip", 2400, 100)})
+    held = stats_for("Hero", {"vpip": reading("vpip", 2400, 100)})
+    service._store.keep("hand:1", "profile", spec.key(), held)  # the value a read already answered
 
     elapsed = measure(lambda: service.readout(spec), repeats=2000)
 

@@ -4060,13 +4060,17 @@ class GuiReplayer(QWidget):
         ids: list[int] = []
         getter = getattr(self.db, "get_hero_player_ids", None)
         sites = getattr(self.conf, "get_supported_sites", None)
-        if callable(getter) and callable(sites):
-            try:
-                for site in sites():
-                    ids.extend(int(player_id) for player_id in getter(site) or [])
-            except Exception:  # noqa: BLE001 - unknown hero ids are checked as "no known session"
-                log.warning("Could not read the hero ids for the replay HUD guard", exc_info=True)
-                ids = []
+        if not (callable(getter) and callable(sites)):
+            # No way to name the seats that are the user's own: the guard has
+            # nothing to look a session up by, and a panel that cannot be checked
+            # stays shut.
+            return _("this database cannot say which seats are yours, so the panel stays shut")
+        try:
+            for site in sites():
+                ids.extend(int(player_id) for player_id in getter(site) or [])
+        except Exception:  # noqa: BLE001 - a guard that cannot run keeps the panel shut
+            log.warning("Could not read the hero ids for the replay HUD guard", exc_info=True)
+            return _("the seats that are yours could not be read, so the panel stays shut")
         return live_session_reason(self.db, ids)
 
     def _hud_clear(self) -> None:
@@ -4191,9 +4195,16 @@ class GuiReplayer(QWidget):
         for cell in drawn:
             width = max(width, value_metrics.horizontalAdvance(f"{cell.label} {cell.text}") + 16)
         width = max(int(96 * scale), min(width, int(240 * scale)))
-        rows = max(1, len(drawn))
-        height = title_metrics.height() + 6 + (value_metrics.height() + 2) * rows
-        return BlockSize(width=width, height=height, compact_height=title_metrics.height() + 6)
+        row_height = value_metrics.height() + 2
+        # The compact form still draws the block's own compact cells -- the sample
+        # line -- below the title, so its height has to hold them: a title-only
+        # height painted the sample outside the block's background.
+        compact_rows = len(block.rows(compact=True))
+        return BlockSize(
+            width=width,
+            height=title_metrics.height() + 6 + row_height * max(1, len(drawn)),
+            compact_height=title_metrics.height() + 6 + row_height * compact_rows,
+        )
 
     def _draw_dynamic_hud(self, painter: QPainter, layout: ReplayLayout) -> None:
         """Paint the blocks where the placement put them; nothing is read here.

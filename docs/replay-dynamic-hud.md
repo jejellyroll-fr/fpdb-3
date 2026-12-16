@@ -8,11 +8,12 @@ themselves are
 frame they belong to is the [replay context](replay-point-in-time.md) (#984). This
 page is the third piece: the panel built from those two.
 
-The code is in four files:
+The code is in five files:
 
 | File | What it is |
 | --- | --- |
-| `fpdb_3_legacy/replay_hud_model.py` | the whole presentation: profiles, blocks, states, formatting, placement -- no Qt, no database |
+| `fpdb_3_legacy/replay_hud_model.py` | the whole presentation: profiles, blocks, states, formatting -- no Qt, no database |
+| `fpdb_3_legacy/replay_hud_layout.py` | where a block goes: rectangles, block sizes, seat slots, and the placement |
 | `fpdb_3_legacy/replay_hud_reader.py` | the worker that reads, on its own connection, and the service the window talks to |
 | `fpdb_3_legacy/GuiReplayer.py` | the control, the profile selector, the status line, and the paint of the blocks |
 | `fpdb_3_legacy/replay_inspector.py` | the section that writes the same panel out in words |
@@ -39,9 +40,10 @@ The code is in four files:
   It scrolls between `HUD_SECTION_MIN_HEIGHT` and `HUD_SECTION_MAX_HEIGHT` so a
   nine-seat table cannot squeeze the decision and the history out of the panel.
 
-Placement is `place_blocks`: each block is tried beside its own name plate on the
-side facing the table first, then around the seat, then in its one-line form, and
-finally in the inspector. It stays inside the canvas, below the header, and clear
+Placement is `place_blocks` (in `replay_hud_layout`): each block is tried beside
+its own name plate on the side facing the table first, then around the seat, then
+in its one-line form -- the title and the sample, which is the height that form
+reserves -- and finally in the inspector. It stays inside the canvas, below the header, and clear
 of the board, the pot, the amounts, and every other seat's plate and cards. A
 block that fits nowhere is reported, not drawn somewhere else; when more than half
 the seats fit nowhere, the whole panel moves to the inspector and the canvas is
@@ -79,8 +81,8 @@ reason), `no_cutoff` (the hand has no start time to anchor on) and `refused`.
 The Replayer is a post-session screen ([fair play](fair-play.md)). Before the
 first read of a hand the panel asks the Session Guard's own rule
 (`session_guard.load_current_session` over the hero's player ids): a session in
-progress, or a guard that cannot run, keeps the panel shut with `refused` and the
-reason. No room overlay, no window discovery, no global shortcut, no capture and
+progress, a database that cannot say which seats are the user's own, or a guard
+that cannot run keeps the panel shut with `refused` and the reason. No room overlay, no window discovery, no global shortcut, no capture and
 no IPC: nothing here touches the live HUD's configuration, its consent (#756,
 #450) or a running HUD instance.
 
@@ -94,9 +96,12 @@ Measured on macOS (offscreen Qt 6.11, Python 3.13), nine seats, 500 builds:
 
 | What | Median | p95 | Budget |
 | --- | --- | --- | --- |
-| view model from a finished read | 0.173 ms | 0.181 ms | 4.0 ms |
-| placement of nine blocks | 0.079 ms | 0.082 ms | 2.0 ms |
+| view model from a finished read | 0.19 ms | 0.45 ms | 4.0 ms |
+| placement of nine blocks | 0.088 ms | 0.19 ms | 2.0 ms |
 | a population answered from the cache | -- | -- | 0.5 ms |
+
+The p95 is a few times the median on both: a run that lands on a collection pays
+for it. Three runs of 500 builds each agreed on the medians to within 0.005 ms.
 
 The budgets are the ones `tests/test_replay_hud_budget.py` asserts (they run with
 `-m perf`, on demand). They are advisory: a CI runner sharing its cores measures
