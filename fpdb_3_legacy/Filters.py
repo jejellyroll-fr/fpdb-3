@@ -55,7 +55,7 @@ from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController
 from fpdb_3_legacy.filter_model.state import Mode
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
-from fpdb_3_legacy.filter_presets import PresetRepository
+from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
 from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -1102,6 +1102,44 @@ class Filters(QWidget):
                 values["period"] = PeriodValue(preset)
         return FilterState.of(values)
 
+    def capture_edit(self) -> PresetEdit:
+        """What a saved preset may take from this sidebar: the criteria it shows (#1085).
+
+        ``capture_state`` reads every control this sidebar built; this also says
+        which criteria that is. A report builds only the frames its ``display``
+        flags ask for (the graph viewer has no seats control) and the hero cascade
+        can leave a group with nothing to choose among, so a preset updated from
+        here must keep the rest of its definition instead of describing the
+        population from this screen alone.
+        """
+        state = self.capture_state()
+        offered = self._offered_values()
+        shown = set(offered) | self._single_criteria()
+        return PresetEdit(FilterState.of({k: v for k, v in state.as_dict().items() if k in shown}), offered)
+
+    def _offered_values(self) -> dict[str, tuple[str, ...]]:
+        """The values each multi-value criterion of this report offers now.
+
+        A group the hero cascade empties is left out: it is on screen but there is
+        nothing there to choose, so it describes no edit.
+        """
+        offered: dict[str, tuple[str, ...]] = {}
+        for criterion, _title, boxes, through_row in self._chip_groups():
+            keys = self._offered_boxes(boxes, through_row=through_row) if boxes else []
+            if keys:
+                offered[criterion] = tuple(keys)
+        return offered
+
+    def _single_criteria(self) -> frozenset[str]:
+        """The one-value criteria this report builds a control for."""
+        shown = {"tourney_format"} if self.tourneyFormat is not None else set()
+        seats = getattr(self, "sbSeats", {})
+        if "from" in seats and "to" in seats:
+            shown.add("seats")
+        if getattr(self, "date_preset", None) is not None:
+            shown.add("period")
+        return frozenset(shown)
+
     def apply_state(self, state: FilterState) -> PresetOutcome:
         """Set the sidebar to ``state`` as an unapplied edit; report what it could not set.
 
@@ -1133,7 +1171,7 @@ class Filters(QWidget):
             ):
                 self._apply_period(value)
             else:
-                outcome.unsupported.append(self._criterion_title(criterion))
+                outcome.unsupported.append(criterion_title(criterion))
         return outcome
 
     def _apply_period(self, value: PeriodValue) -> None:
@@ -1142,15 +1180,6 @@ class Filters(QWidget):
         if value.preset == dp.CUSTOM and value.start and value.end:
             self._set_date_range(date.fromisoformat(value.start), date.fromisoformat(value.end))
             self._sync_date_preset()
-
-    @staticmethod
-    def _criterion_title(criterion: str) -> str:
-        from fpdb_3_legacy.filter_model.definitions import definition
-
-        try:
-            return _(definition(criterion).label)
-        except KeyError:
-            return criterion
 
     def preset_repository(self) -> PresetRepository | None:
         """The saved presets of this database, through the configuration; None without one."""

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 23:23+0100\n"
+"POT-Creation-Date: 2026-12-16 06:52+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -4675,6 +4675,11 @@ msgid "Help on filters"
 msgstr "导入筛选"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "重置提醒"
@@ -4727,6 +4732,11 @@ msgstr ""
 #, fuzzy
 msgid "Save filters as"
 msgstr "重置提醒"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"

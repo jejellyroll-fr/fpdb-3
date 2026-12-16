@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 23:23+0100\n"
+"POT-Creation-Date: 2026-12-16 06:52+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -4666,6 +4666,11 @@ msgid "Help on filters"
 msgstr "Importálási szűrők"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Figyelmeztetések visszaállítása"
@@ -4719,6 +4724,11 @@ msgstr ""
 #, fuzzy
 msgid "Save filters as"
 msgstr "Figyelmeztetések visszaállítása"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"

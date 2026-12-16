@@ -84,6 +84,12 @@ Presets are for **cash or tournament screens** (the kind they were saved on), an
 saved in. A preset only appears on screens that read its kind. Filters a preset does not mention are left as they
 are.
 
+**Update with current filters**, and saving over a preset of the same name, write only the filters the screen shows.
+A preset saved on Ring Player Stats with *2 to 6 players*, updated from the graph viewer (which has no Seats
+control), keeps that range: the sidebar then says which criteria it kept as saved. Setting a filter on screen
+changes it, an All or None included; a value this database no longer offers keeps its place until a screen that
+shows it removes it.
+
 When a preset cannot be applied fully, the sidebar says so under the selector instead of dropping it silently:
 
 - *Not available in this report* — the screen has no such filter (for example buy-ins on a cash screen);
@@ -92,7 +98,7 @@ When a preset cannot be applied fully, the sidebar says so under the selector in
 
 Presets are stored with the rest of your settings in `HUD_config.xml` (attribute `filter_presets` of `<general>`).
 If the file holds presets written by a newer fpdb, or presets that cannot be read, fpdb leaves them untouched and
-refuses to save over them.
+refuses to save over them. A settings file it cannot write leaves the presets as they were, and it says so.
 
 ## Hiding the sidebar
 

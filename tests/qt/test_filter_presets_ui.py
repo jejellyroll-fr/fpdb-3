@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from PySide6.QtWidgets import QCheckBox
 
@@ -10,37 +12,38 @@ from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Sco
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetRepository
 from fpdb_3_legacy.Filters import Filters
+from fpdb_3_legacy.stake_keys import parse_stake_keys
+from tests.helpers import stake_hands
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class Store:
-    raw: str | None = None
+    """The saved document, and every write it took."""
+
+    def __init__(self) -> None:
+        self.raw: str | None = None
+        self.writes = 0
+        self.fail = False
 
     def read(self) -> str | None:
         return self.raw
 
     def write(self, value: str | None) -> None:
+        if self.fail:
+            raise OSError("the settings file is read-only")
         self.raw = value
+        self.writes += 1
 
 
 @pytest.fixture
-def filters(qtbot, fresh_db) -> Filters:
-    widget = Filters(fresh_db, {"Heroes": True, "Sites": True, "Dates": True, "Seats": True, "UseType": "ring"})
-    qtbot.addWidget(widget)
-    widget.cbGames = {k: QCheckBox(k, widget) for k in ("holdem", "omahahi", "razz")}
-    widget.cbCurrencies = {k: QCheckBox(k, widget) for k in ("EUR", "USD")}
-    for group in (widget.cbGames, widget.cbCurrencies):
-        for box in group.values():
-            box.setChecked(True)
-    return widget
+def store() -> Store:
+    return Store()
 
 
-@pytest.fixture
-def preset_bar(qtbot, filters):
-    store = Store()
-    repository = PresetRepository(store.read, store.write, database="main")
-    widget = PresetBar(filters, repository, Scope.CASH)
+def make_bar(qtbot, filters: Filters, store: Store) -> PresetBar:
+    """A preset selector whose dialogs answer from the test instead of a window."""
+    widget = PresetBar(filters, PresetRepository(store.read, store.write, database="main"), Scope.CASH)
     qtbot.addWidget(widget)
     widget.messages = []  # type: ignore[attr-defined]
     widget.warn = widget.messages.append  # type: ignore[method-assign]
@@ -48,6 +51,43 @@ def preset_bar(qtbot, filters):
     widget.ask_name = lambda title, default="": widget.answers.pop(0)  # type: ignore[method-assign]
     widget.confirm = lambda title, question: True  # type: ignore[method-assign]
     return widget
+
+
+@pytest.fixture
+def report(qtbot, fresh_db):
+    """A report's sidebar; ``seats`` is what the graph viewer leaves out.
+
+    The checkbox groups are replaced by a fixed set, so a test knows the option
+    ids it edits whatever the fixture database holds.
+    """
+
+    def build(*, seats: bool = True) -> Filters:
+        widget = Filters(fresh_db, {"Heroes": True, "Sites": True, "Dates": True, "Seats": seats, "UseType": "ring"})
+        qtbot.addWidget(widget)
+        widget.cbGames = {k: QCheckBox(k, widget) for k in ("holdem", "omahahi", "razz")}
+        widget.cbCurrencies = {k: QCheckBox(k, widget) for k in ("EUR", "USD")}
+        for group in (widget.cbGames, widget.cbCurrencies):
+            for box in group.values():
+                box.setChecked(True)
+        return widget
+
+    return build
+
+
+@pytest.fixture
+def bars(qtbot, store):
+    """Preset selectors for several reports, sharing the one saved document."""
+    return lambda filters: make_bar(qtbot, filters, store)
+
+
+@pytest.fixture
+def filters(report) -> Filters:
+    return report()
+
+
+@pytest.fixture
+def preset_bar(filters, bars) -> PresetBar:
+    return bars(filters)
 
 
 def checked(boxes) -> list[str]:
@@ -174,3 +214,180 @@ def test_the_menu_opens_the_filters_guide(preset_bar, monkeypatch) -> None:
     preset_bar.actions_by_name["help"].trigger()
     assert opened == ["filters"]
     assert help_links.help_topic("filters").exists()
+
+
+# Writing a preset from another report (#1085): the graph viewer shows no seats
+# control, so an update made there used to replace the whole definition with the
+# criteria that report could capture.
+
+
+def test_capture_edit_says_which_criteria_the_screen_shows(report) -> None:
+    source, graph = report(), report(seats=False)
+
+    assert "seats" in source.capture_edit().state.criteria()
+    assert "seats" not in graph.capture_edit().state.criteria()
+    assert graph.capture_edit().options["games"] == ("holdem", "omahahi", "razz")
+
+
+def test_an_update_from_a_report_without_seats_keeps_them(report, bars, store) -> None:
+    source = report()
+    source.cbGames["razz"].setChecked(False)
+    source.sbSeats["to"].setValue(6)  # seats 2-6
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    graph = report(seats=False)
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+    graph_bar._chosen(graph_bar.combo.currentIndex())
+    graph.cbGames["holdem"].setChecked(False)  # a field this report does show
+    graph_bar.update_selected()
+
+    saved = json.loads(store.raw)["presets"][0]["criteria"]
+    assert saved["seats"] == {"low": 2, "high": 6}
+    assert saved["games"] == {"mode": "subset", "values": ["omahahi"]}
+
+
+def test_the_notice_tells_a_preview_from_a_saved_update(report, bars) -> None:
+    source = report()
+    source.sbSeats["to"].setValue(6)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+    assert "Saved 'Grind'" in source_bar.notice.text()
+    assert "Number of players" not in source_bar.notice.text()
+
+    graph = report(seats=False)
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+    graph_bar._chosen(graph_bar.combo.currentIndex())
+    # Choosing only reads the preset into the sidebar: no wording of a save.
+    assert "Saved" not in graph_bar.notice.text()
+    assert "Not available in this report" in graph_bar.notice.text()
+
+    graph_bar.update_selected()
+    # Updating stores it, and says which criteria this screen could not show it.
+    assert "Saved 'Grind'" in graph_bar.notice.text()
+    assert "Kept as saved, not shown here: Number of players" in graph_bar.notice.text()
+
+
+def test_a_save_as_over_the_same_name_keeps_the_criteria_it_cannot_show(report, bars, store) -> None:
+    source = report()
+    source.sbSeats["to"].setValue(6)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    graph = report(seats=False)
+    graph.cbCurrencies["USD"].setChecked(False)
+    graph_bar = bars(graph)
+    graph_bar.answers.append("grind")
+    graph_bar.save_as()
+
+    saved = json.loads(store.raw)["presets"][0]["criteria"]
+    assert saved["seats"] == {"low": 2, "high": 6}
+    assert saved["currencies"] == {"mode": "subset", "values": ["EUR"]}
+
+
+def test_a_save_as_that_is_cancelled_writes_nothing(report, bars, store) -> None:
+    source = report()
+    source_bar = bars(source)
+
+    source_bar.answers.append(None)  # the name dialog was cancelled
+    source_bar.save_as()
+    assert store.writes == 0 and store.raw is None
+
+    source_bar.answers.extend(["Grind", "Grind"])
+    source_bar.save_as()
+    written, writes = store.raw, store.writes
+    source_bar.confirm = lambda title, question: False  # type: ignore[method-assign]
+    source_bar.save_as()
+    assert store.raw == written and store.writes == writes
+
+
+def test_a_write_that_fails_is_reported_and_changes_nothing(report, bars, store) -> None:
+    source = report()
+    source.sbSeats["to"].setValue(6)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+    written, writes = store.raw, store.writes
+
+    store.fail = True
+    source.sbSeats["to"].setValue(5)
+    source_bar.update_selected()
+
+    assert source_bar.messages and "could not be saved" in source_bar.messages[-1]
+    assert store.raw == written and store.writes == writes
+
+
+@pytest.fixture
+def database_report(qtbot, fresh_db):
+    """A report's sidebar with the controls the database itself fills in."""
+
+    def build(*, seats: bool = True) -> Filters:
+        widget = Filters(
+            fresh_db,
+            {"Heroes": True, "Games": True, "Limits": True, "Dates": True, "Seats": seats, "UseType": "ring"},
+        )
+        qtbot.addWidget(widget)
+        return widget
+
+    return build
+
+
+def hand_ids(fresh_db, *, seats: dict, stakes: list[tuple[str, int]]) -> set[int]:
+    """The hands a query for these seats and stakes selects: the reference to match."""
+    cursor = fresh_db.get_cursor()
+    any_stake = " OR ".join(["g.limitType = ? AND g.bigBlind = ?"] * len(stakes))
+    cursor.execute(
+        "SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId"
+        f" WHERE g.maxSeats BETWEEN ? AND ? AND ({any_stake})",
+        (seats["from"], seats["to"], *(value for stake in stakes for value in stake)),
+    )
+    return {row[0] for row in cursor.fetchall()}
+
+
+def hand_id_of(fresh_db, site_hand_no: int) -> int:
+    """The fpdb id of the imported hand the client numbered ``site_hand_no``."""
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands WHERE siteHandNo = ?", (site_hand_no,))
+    return int(cursor.fetchone()[0])
+
+
+def test_the_source_report_selects_the_same_hands_after_a_round_trip(
+    importer, fresh_db, tmp_path, database_report, bars
+) -> None:
+    """Two six-max hands and a nine-max one; seats 2-6 must still hold afterwards (#1085)."""
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.50", "1.00"),
+        stake_hands.cash_hand(2, "pl", "0.50", "1.00"),
+        stake_hands.cash_hand(3, "nl", "0.50", "1.00").replace("6-max", "9-max"),
+    )
+    source = database_report()
+    source.sbSeats["to"].setValue(6)  # seats 2-6; the stakes and the period stay at everything
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+    six_max = {"from": 2, "to": 6}
+
+    graph = database_report(seats=False)
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+    graph_bar._chosen(graph_bar.combo.currentIndex())
+    graph.cbLimits["100pl"].setChecked(False)  # a field this report does show
+    graph_bar.update_selected()
+
+    reopened = database_report()  # the source report, opened again
+    reopened_bar = bars(reopened)
+    reopened_bar.combo.setCurrentIndex(reopened_bar.combo.findData(source_bar.selected().id))
+    reopened_bar._chosen(reopened_bar.combo.currentIndex())
+
+    reference = hand_ids(fresh_db, seats=six_max, stakes=[("nl", 100)])
+    assert reference == {hand_id_of(fresh_db, 1)}  # the six-max no-limit hand, and nothing else
+    assert reopened.getSeats() == six_max
+    assert parse_stake_keys(reopened.getLimits()) == [("nl", 100)]
+    assert hand_ids(fresh_db, seats=reopened.getSeats(), stakes=parse_stake_keys(reopened.getLimits())) == reference
