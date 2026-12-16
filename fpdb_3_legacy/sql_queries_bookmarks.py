@@ -63,6 +63,8 @@ def bookmark_queries() -> dict[str, str]:
         "bookmark_set_note": "UPDATE HandBookmarks SET note = %s, updatedTs = CURRENT_TIMESTAMP WHERE id = %s",
         "bookmark_set_status": """UPDATE HandBookmarks SET reviewStatus = %s, updatedTs = CURRENT_TIMESTAMP
             WHERE id = %s""",
+        "bookmark_set_note_and_status": """UPDATE HandBookmarks SET note = %s, reviewStatus = %s,
+                   updatedTs = CURRENT_TIMESTAMP WHERE id = %s""",
         "bookmark_is_orphan": """SELECT b.id FROM HandBookmarks b WHERE b.id = %s AND NOT
             EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)""",

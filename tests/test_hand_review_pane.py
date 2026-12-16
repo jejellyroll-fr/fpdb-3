@@ -124,7 +124,7 @@ def test_a_failed_save_keeps_the_draft_and_asks_before_leaving(pane, db, monkeyp
     def broken(*_args, **_kwargs):
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(HandBookmarkRepository, "set_note", broken)
+    monkeypatch.setattr(HandBookmarkRepository, "set_note_and_status", broken)
     answers = iter([QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes])
     monkeypatch.setattr(QMessageBox, "question", lambda *_a, **_k: next(answers))
 
@@ -361,7 +361,7 @@ def test_the_tags_editor_holds_playback_across_the_settlement_and_stays_paused(p
     def broken(*_args, **_kwargs):
         raise RuntimeError("database gone")
 
-    monkeypatch.setattr(pane.repo, "set_note", broken)
+    monkeypatch.setattr(pane.repo, "set_note_and_status", broken)
     events: list[str] = []
     pane.busy_changed.connect(lambda busy: events.append(f"busy={busy}"))
     pane.stay_paused.connect(lambda: events.append("stay"))
