@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -373,6 +373,11 @@ msgstr "7カードスタッドH/L"
 msgid "A-5 Single Draw"
 msgstr "A-5 シングルドロー"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "サイトを検索..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "すべて選択"
@@ -512,6 +517,12 @@ msgid "Games"
 msgstr "ゲーム"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Graphing Options:"
+msgid "Graphing Options"
+msgstr "グラフのオプション:"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "分類:"
 
@@ -567,6 +578,11 @@ msgstr "リミット:"
 msgid "Min # Hands:"
 msgstr "最低ハンド数:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "アラートをリセット"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -616,10 +632,10 @@ msgstr "ポジション:"
 msgid "Positions:"
 msgstr "ポジション:"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "低い範囲:"
+msgid "Preset"
+msgstr "前のアクション"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Razz"
@@ -1742,6 +1758,10 @@ msgstr "収益"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "グラフの再表示"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4734,11 +4754,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "アラートをリセット"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "プリセットを保存"
 
@@ -4746,11 +4761,6 @@ msgstr "プリセットを保存"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "前のアクション"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4805,6 +4815,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -12899,9 +12913,6 @@ msgstr ""
 #~ msgid "Graph generated in: %s"
 #~ msgstr "グラフを描画しました: %s秒"
 
-#~ msgid "Graphing Options:"
-#~ msgstr "グラフのオプション:"
-
 #, fuzzy
 #~ msgid "Grid Position:"
 #~ msgstr "グリッド位置:"
@@ -13413,6 +13424,10 @@ msgstr ""
 
 #~ msgid "Raising FpdbParseError"
 #~ msgstr "FpdbParseError例外を投げています"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "低い範囲:"
 
 #~ msgid "Rank?"
 #~ msgstr "順位?"

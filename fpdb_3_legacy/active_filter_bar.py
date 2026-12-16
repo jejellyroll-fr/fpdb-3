@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtWidgets import QLabel, QLayout, QLayoutItem, QSizePolicy, QToolButton, QWidget
@@ -94,6 +94,10 @@ class ActiveFilterBar(QWidget):
 
     A load that produced no result leaves the previous chips in place and says why here,
     so an empty bar is never mistaken for an empty population (#1087).
+
+    Actions of the report live here too (#1088): an action that works on what the results
+    show -- exporting the graph to a file -- belongs beside them, not under the filters
+    where it competes with the one button that runs a query.
     """
 
     chipRemoveRequested = Signal(str)  # noqa: N815
@@ -107,6 +111,7 @@ class ActiveFilterBar(QWidget):
         self._chips: tuple[Chip, ...] = ()
         self._pending = False
         self._toggle: QToolButton | None = None
+        self._actions: list[QToolButton] = []  # the report's own actions, kept across rebuilds
         self._pending_label = QLabel(_("Changes not applied"))
         self._pending_label.setObjectName("mutedLabel")
         self._pending_label.setToolTip(_("The filters changed since the results were loaded."))
@@ -120,9 +125,32 @@ class ActiveFilterBar(QWidget):
             " border: 1px solid palette(mid); border-radius: 10px;"
             " padding: 1px 8px; background: palette(base); }"
             "QToolButton#filterChip:hover, QToolButton#filterChip:focus {"
+            " border-color: palette(highlight); }"
+            "QToolButton#filterBarAction {"
+            " border: 1px solid palette(mid); border-radius: 4px;"
+            " padding: 1px 8px; background: palette(base); }"
+            "QToolButton#filterBarAction:hover, QToolButton#filterBarAction:focus {"
             " border-color: palette(highlight); }",
         )
         self.hide()
+
+    def add_action(self, text: str, tooltip: str, callback: Callable[[], None]) -> QToolButton:
+        """Add an action of the report to the bar, and keep it across every rebuild (#1088).
+
+        The bar rebuilds its row whenever the chips change, so the buttons of the report
+        have to outlive that: they are held here and put back with the chips, instead of
+        being deleted with them.
+        """
+        button = QToolButton(self)
+        button.setObjectName("filterBarAction")
+        button.setText(text)
+        button.setToolTip(tooltip or text)
+        button.setAccessibleName(text)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(lambda _checked=False: callback())
+        self._actions.append(button)
+        self._rebuild()
+        return button
 
     def enable_sidebar_toggle(self, collapsed: bool = False) -> None:
         """Show a button that hides or shows the sidebar; the bar then stays visible."""
@@ -174,7 +202,12 @@ class ActiveFilterBar(QWidget):
     def _rebuild(self) -> None:
         while (item := self._flow.takeAt(0)) is not None:
             widget = item.widget()
-            if widget is not None and widget not in (self._pending_label, self._status_label, self._toggle):
+            if widget is not None and widget not in (
+                self._pending_label,
+                self._status_label,
+                self._toggle,
+                *self._actions,
+            ):
                 widget.setParent(None)
                 widget.deleteLater()
         self._pending_label.setParent(None)
@@ -192,8 +225,13 @@ class ActiveFilterBar(QWidget):
         if self._status:
             self._flow.addWidget(self._status_label)
             self._status_label.show()
+        for action in self._actions:
+            self._flow.addWidget(action)
+            action.show()
         self._flow.invalidate()
-        self.setVisible(bool(self._chips) or self._pending or bool(self._status) or self._toggle is not None)
+        self.setVisible(
+            bool(self._chips) or self._pending or bool(self._status) or self._toggle is not None or bool(self._actions)
+        )
 
     def _button(self, chip: Chip) -> QWidget:
         if not chip.removable:  # e.g. the hero: shown, not removable

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -525,6 +525,18 @@ msgstr ""
 msgid "Ring"
 msgstr ""
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Named sets of filters"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Advanced options"
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "All tournaments"
 msgstr ""
@@ -535,6 +547,10 @@ msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Freezeouts only"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Graphing Options"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -658,10 +674,6 @@ msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Hands played in this range, by poker day"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-msgid "Range:"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -1475,6 +1487,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Export to File"
+msgstr ""
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
 msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
@@ -4023,14 +4039,6 @@ msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Preset"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-msgid "Named sets of filters"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Preset actions"
 msgstr ""
 
@@ -4111,6 +4119,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "Delete the preset '{name}'?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py

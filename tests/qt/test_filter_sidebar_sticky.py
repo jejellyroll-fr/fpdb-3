@@ -79,15 +79,17 @@ def test_changing_density_restyles_open_sidebars(qtbot, filters) -> None:
         assert manager.set_filter_density("comfortable", save=False)
         assert filters.layout().spacing() == 10
         assert "padding: 6px 10px" in filters.styleSheet()
+        # The spacing is the gap between two rows of the sidebar, which the density keeps
+        # inside 6..8px at the compact and standard densities (#1088).
         assert manager.set_filter_density("compact", save=False)
-        assert filters.layout().spacing() == 2
+        assert filters.layout().spacing() == 6
         assert not manager.set_filter_density("roomy", save=False)
     finally:
         manager.set_filter_density(original, save=False)
 
 
 def test_reset_also_clears_all_players_and_its_minimum_hands(qtbot, fresh_db) -> None:
-    """"All players" makes the queries ignore the hero: a reset that kept it would still load everyone."""
+    """ "All players" makes the queries ignore the hero: a reset that kept it would still load everyone."""
     panel = Filters(fresh_db, {"Heroes": True, "Sites": True, "GroupsAll": True, "Button2": True})
     qtbot.addWidget(panel)
     panel.cbGroups["allplayers"].setChecked(True)

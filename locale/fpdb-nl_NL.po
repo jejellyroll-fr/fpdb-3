@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -370,6 +370,11 @@ msgstr "7 Card Stud Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Advanced options"
+msgstr "Sites zoeken..."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Alle"
@@ -517,6 +522,11 @@ msgid "Games"
 msgstr "Spellen"
 
 #: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "Graphing Options"
+msgstr "Acties"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "Groepering:"
 
@@ -576,6 +586,11 @@ msgstr "Limieten:"
 msgid "Min # Hands:"
 msgstr "Min. # handen:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Named sets of filters"
+msgstr "Waarschuwingen herstellen"
+
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
 msgid "Net profit excluding splash pots"
@@ -630,10 +645,10 @@ msgstr "Toon Positie Stats"
 msgid "Positions:"
 msgstr "Toon Positie Stats"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Range:"
-msgstr "Laag bereik:"
+msgid "Preset"
+msgstr "Vorige actie"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1781,6 +1796,10 @@ msgstr "Winst"
 #, fuzzy
 msgid "Refresh Graph"
 msgstr "Grafiek vernieuwen"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4794,11 +4813,6 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
-msgid "Named sets of filters"
-msgstr "Waarschuwingen herstellen"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
 msgid "No preset"
 msgstr "Voorinstelling opslaan"
 
@@ -4806,11 +4820,6 @@ msgstr "Voorinstelling opslaan"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
-#, fuzzy
-msgid "Preset"
-msgstr "Vorige actie"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4865,6 +4874,10 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
+msgstr ""
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
 msgstr ""
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
@@ -12357,6 +12370,10 @@ msgstr ""
 
 #~ msgid "Print some useful one liners"
 #~ msgstr "Druk een paar bruikbare zinnen af"
+
+#, fuzzy
+#~ msgid "Range:"
+#~ msgstr "Laag bereik:"
 
 #~ msgid "Rebuild hudcache took %.1f seconds"
 #~ msgstr "Heropbouwen hudcache duurde %.1f seconden"

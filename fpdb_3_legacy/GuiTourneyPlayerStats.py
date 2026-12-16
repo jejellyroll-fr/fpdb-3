@@ -282,10 +282,16 @@ class _KpiStrip(QWidget):
         if not cards:
             return
         width = max(self.width(), _CARD_MIN_WIDTH)
-        widest = max(1, min(len(cards), width // _CARD_MIN_WIDTH))
+        # A card is as wide as its own text needs, not as wide as the floor the design
+        # picked: a note such as "1 without a result" is longer than that floor at 125 %
+        # text, and a row that ignored it squeezed the note into an ellipsis while the
+        # remaining width went to the neighbours (#1088).
+        floor = max([_CARD_MIN_WIDTH, *(card.minimumSizeHint().width() + 8 for card in cards)])
+        widest = max(1, min(len(cards), width // floor))
         # Balanced rows: seven cards on six columns would leave one alone on a row.
         rows = -(-len(cards) // widest)
         columns = -(-len(cards) // rows)
+
         if columns == self._columns:
             return
         self._columns = columns

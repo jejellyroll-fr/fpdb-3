@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:29+0100\n"
+"POT-Creation-Date: 2026-12-16 17:01+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -359,6 +359,10 @@ msgstr "Stud 7 cartes Hi/Lo"
 msgid "A-5 Single Draw"
 msgstr "A-5 Single Draw"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Advanced options"
+msgstr "Options avancées"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
 msgid "All"
 msgstr "Tout"
@@ -486,6 +490,10 @@ msgid "Games"
 msgstr "Types de jeu"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Graphing Options"
+msgstr "Options de graphique"
+
+#: fpdb_3_legacy/Filters.py
 msgid "Grouping:"
 msgstr "Regroupement:"
 
@@ -537,6 +545,10 @@ msgstr "Limites"
 msgid "Min # Hands:"
 msgstr "Min # Mains:"
 
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Named sets of filters"
+msgstr "Ensembles de filtres nommés"
+
 #: fpdb_3_legacy/Filters.py
 msgid "Net profit excluding splash pots"
 msgstr "Profit net hors splash pots"
@@ -582,9 +594,9 @@ msgstr "Positions"
 msgid "Positions:"
 msgstr "Positions :"
 
-#: fpdb_3_legacy/Filters.py
-msgid "Range:"
-msgstr "Période :"
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset"
+msgstr "Préréglage"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Razz"
@@ -1593,6 +1605,10 @@ msgstr "Profit"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "Rafraîchir Graphique"
+
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "Save the graph on screen to a file"
+msgstr "Enregistrer le graphique affiché dans un fichier"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
@@ -4286,10 +4302,6 @@ msgid "Kept as saved, not shown here: {names}"
 msgstr "Conservé tel qu'enregistré, non affiché ici : {names}"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Named sets of filters"
-msgstr "Ensembles de filtres nommés"
-
-#: fpdb_3_legacy/filter_preset_bar.py
 msgid "No preset"
 msgstr "Aucun préréglage"
 
@@ -4297,10 +4309,6 @@ msgstr "Aucun préréglage"
 #, python-brace-format
 msgid "Not available in this report: {names}"
 msgstr "Non disponible dans ce rapport : {names}"
-
-#: fpdb_3_legacy/filter_preset_bar.py
-msgid "Preset"
-msgstr "Préréglage"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Preset actions"
@@ -4348,6 +4356,10 @@ msgstr "{n} critères enregistrés n'ont pas pu être lus"
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr "{n} valeurs enregistrées ne sont plus proposées"
+
+#: fpdb_3_legacy/filter_row.py
+msgid "Show or hide the filters this report does not need on screen"
+msgstr "Afficher ou masquer les filtres dont ce rapport n’a pas besoin à l’écran"
 
 #: fpdb_3_legacy/filter_sidebar_collapse.py
 msgid "Double-click to hide or show the filters"
@@ -12036,9 +12048,6 @@ msgstr ""
 #~ msgid "Graph generated in: %s"
 #~ msgstr "Graphique généré en: %s"
 
-#~ msgid "Graphing Options:"
-#~ msgstr "Options de graphique :"
-
 #~ msgid "Grid Position:"
 #~ msgstr "Position dans la grille :"
 
@@ -12685,6 +12694,9 @@ msgstr ""
 
 #~ msgid "Raising FpdbParseError"
 #~ msgstr "Déclenchement d'une erreur de parsing FpdbParseError"
+
+#~ msgid "Range:"
+#~ msgstr "Période :"
 
 #~ msgid "Rank?"
 #~ msgstr "Rang?"

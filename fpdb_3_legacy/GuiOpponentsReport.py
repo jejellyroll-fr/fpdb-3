@@ -429,8 +429,6 @@ class GuiOpponentsReport(QSplitter):
         self.filters = Filters.Filters(self.db, display=filters_display)
         self.filters.registerButton2Name(_("Refresh"))
         self.filters.registerButton2Callback(self.refreshStats)
-        filters_layout = self.filters.layout()
-        assert filters_layout is not None
 
         # Minimum head-to-head hands selector.
         minhands_box = QWidget()
@@ -441,7 +439,7 @@ class GuiOpponentsReport(QSplitter):
         self.minhands_spin.setRange(1, 100000)
         self.minhands_spin.setValue(20)
         minhands_layout.addWidget(self.minhands_spin)
-        filters_layout.addWidget(minhands_box)
+        self.filters.add_extra_row(minhands_box)  # an everyday control, above the folded ones (#1088)
 
         # Top-N opponents selector (caps the result set, like DriveHUD's top 50).
         topn_box = QWidget()
@@ -452,7 +450,7 @@ class GuiOpponentsReport(QSplitter):
         self.maxopponents_spin.setRange(1, 100000)
         self.maxopponents_spin.setValue(50)
         topn_layout.addWidget(self.maxopponents_spin)
-        filters_layout.addWidget(topn_box)
+        self.filters.add_extra_row(topn_box)  # an everyday control, above the folded ones (#1088)
 
         # Sort mode selector.
         sort_box = QWidget()
@@ -464,7 +462,7 @@ class GuiOpponentsReport(QSplitter):
             self.sort_combo.addItem(label)
         self.sort_combo.currentIndexChanged.connect(self._on_sort_changed)
         sort_layout.addWidget(self.sort_combo)
-        filters_layout.addWidget(sort_box)
+        self.filters.add_extra_row(sort_box)  # an everyday control, above the folded ones (#1088)
 
         scroll = self.filters.build_sidebar()  # Refresh stays in view (#951)
 

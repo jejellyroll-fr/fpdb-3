@@ -20,11 +20,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QDate, QDateTime, QEvent, Qt, QTime, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCalendarWidget,
     QCheckBox,
     QComboBox,
@@ -40,6 +41,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSpinBox,
     QTableView,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -57,6 +59,7 @@ from fpdb_3_legacy.filter_model.state import Mode, default_value
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
+from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow
 from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -353,8 +356,14 @@ class Filters(QWidget):
         The scroll area took the panel's width without the vertical scroll bar's,
         so a long panel always scrolled sideways by that bar's width, more so at a
         larger text size, and a panel that grew with the text kept overflowing.
-        The panel now follows the sidebar's width, never narrower than it needs:
-        the sidebar scrolls up and down only.
+
+        The floor is now what the panel *needs*, not what it prefers (#1088): a row
+        shortens the name in its column rather than widening the whole sidebar, so the
+        sidebar keeps the width the reader saved instead of being pushed out by the
+        longest label of the longest translation. The sideways scroll bar is allowed to
+        appear rather than switched off: a panel that still does not fit says so by
+        scrolling, where hiding the bar shows the reader a cut-off criterion and no clue
+        that anything was missing.
         """
         self._sidebar_fit_pending = False
         viewport = QWidget.parentWidget(self)
@@ -362,10 +371,11 @@ class Filters(QWidget):
         if not isinstance(scroll, QScrollArea) or scroll.widget() is not self:
             return
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        width = self.sizeHint().width() + scroll.verticalScrollBar().sizeHint().width() + 2 * scroll.frameWidth()
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._fit_rows()
         # Ours to move down again at a smaller size; a minimum a page set itself is kept.
         ours = scroll.property("fpdb_fitted_min_width")
+        width = self.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width() + 2 * scroll.frameWidth()
         if scroll.minimumWidth() in (0, ours) or scroll.minimumWidth() < width:
             scroll.setMinimumWidth(width)
             scroll.setProperty("fpdb_fitted_min_width", width)
@@ -489,6 +499,9 @@ class Filters(QWidget):
         self._footer_layout: QVBoxLayout | None = None  # set by build_sidebar: Apply stays outside the scroll
         self._footer: QWidget | None = None
         self._button_frame: QWidget | None = None
+        self._rows: list[LabeledRow] = []  # one criterion per row, in reading order (#1088)
+        self._more: CollapsibleGroup | None = None  # the criteria kept behind one toggle (#1088)
+        self._more_open = False  # a rebuild keeps the reader's choice
         self._apply_density_metrics()
 
         self.callback: dict[str, Any] = {}
@@ -504,10 +517,29 @@ class Filters(QWidget):
         from fpdb_3_legacy.ThemeManager import ThemeManager
 
         metrics = metrics_for(ThemeManager().get_filter_density())
+        self._metrics = metrics
         layout = self.layout()
         if layout is not None:
             layout.setContentsMargins(metrics.margin, metrics.margin // 2, metrics.margin, metrics.margin // 2)
             layout.setSpacing(metrics.spacing)
+        if self._more is not None:
+            self._more.set_spacing(metrics.spacing)
+        self._fit_rows()
+
+    def _fit_rows(self) -> None:
+        """Give every labeled row the same label column (#1088).
+
+        One column for all of them is what makes a stack of rows read as a table instead of
+        a ragged list. It is as wide as the longest name drawn at the size the reader chose,
+        and no wider than twice the density's column, so a language with much longer words
+        shortens a name (with its full text in the tooltip) rather than squeezing the
+        controls of the whole sidebar into nothing.
+        """
+        metrics = getattr(self, "_metrics", metrics_for(None))
+        needed = max((row.label_hint_width() for row in self._rows), default=0)
+        column = max(metrics.label_width, min(needed, 2 * metrics.label_width))
+        for row in self._rows:
+            row.set_label_width(column)
 
     def apply_density(self) -> None:
         """Re-style the sidebar for the density just chosen (View > Filter density)."""
@@ -516,6 +548,7 @@ class Filters(QWidget):
         if self._footer is not None:
             self._footer.setStyleSheet(stylesheet)
         self._apply_density_metrics()
+        self._name_actions()
         self._fit_sidebar()
 
     def build_sidebar(self, content: QWidget | None = None) -> QWidget:
@@ -594,50 +627,84 @@ class Filters(QWidget):
 
         self.cbGroups: dict[str, QCheckBox] = {}
         self.phands: Any = None
-        layout = self.layout()
-        assert layout is not None
+        layout = cast("QBoxLayout", self.layout())  # __init__ gives the panel a vertical box
+        self._rows = []
+        self._more = None
 
         if self.display.get("Presets", False) and (presets := self.create_presets_frame()) is not None:
-            layout.addWidget(presets)
+            layout.addWidget(self._labeled_row(_("Preset") + ":", presets, _("Named sets of filters")))
         if self.display.get("Heroes", False):
             layout.addWidget(self.create_player_frame())
         if self.display.get("Sites", False):
             layout.addWidget(self.create_sites_frame())
         if self.display.get("Games", False):
             layout.addWidget(self.create_games_frame())
-        if self.display.get("Tourney", False):
-            layout.addWidget(self.create_tourney_frame())
-        if self.display.get("TourneyCat", False):
-            layout.addWidget(self.create_tourney_cat_frame())
-        if self.display.get("TourneyLim", False):
-            layout.addWidget(self.create_tourney_lim_frame())
         if self.display.get("TourneyBuyin", False):
             layout.addWidget(self.create_tourney_buyin_frame())
-        if self.display.get("TourneyFormat", False):
-            layout.addWidget(self.create_tourney_format_frame())
-        if self.display.get("Currencies", False):
-            layout.addWidget(self.create_currencies_frame())
         if self.display.get("Limits", False):
             layout.addWidget(self.create_limits_frame())
-        if self.display.get("Positions", False):
-            layout.addWidget(self.create_positions_frame())
-        if self.display.get("GraphOps", False):
-            layout.addWidget(self.create_graph_ops_frame())
-        if self.display.get("Seats", False):
-            layout.addWidget(self.create_seats_frame())
-        if self.display.get("Groups", False):
-            layout.addWidget(self.create_groups_frame())
+        if self.display.get("Currencies", False):
+            layout.addWidget(self.create_currencies_frame())
         if self.display.get("Dates", False):
             layout.addWidget(self.create_date_frame())
-        if self.display.get("Cards", False):
-            layout.addWidget(self.create_cards_frame())
+        # Everything below shapes the next load but is not needed to read a report, so it
+        # waits behind one toggle (#1088): a criterion kept there still shows as a chip
+        # above the results once it is applied.
+        for shown, make in (
+            ("Tourney", self.create_tourney_frame),
+            ("TourneyCat", self.create_tourney_cat_frame),
+            ("TourneyLim", self.create_tourney_lim_frame),
+            ("TourneyFormat", self.create_tourney_format_frame),
+            ("Positions", self.create_positions_frame),
+            ("Seats", self.create_seats_frame),
+            ("Groups", self.create_groups_frame),
+            ("Cards", self.create_cards_frame),
+            ("GraphOps", self.create_graph_ops_frame),
+        ):
+            if self.display.get(shown, False):
+                self._fold(make())
+        if self._more is not None:
+            layout.addWidget(self._more)
+        layout.addStretch(1)  # the rows keep their height; the spare room stays at the bottom
         if self.display.get("Button1", False) or self.display.get("Button2", False):
             self._button_frame = self.create_buttons()
             (self._footer_layout or layout).addWidget(self._button_frame)
 
+        self._fit_rows()
         self.set_default_hero()
         self.end_read_transaction()
         log.info("[PERF-TIMING] Filters.make_filter built in %.3f s", time.perf_counter() - t0)
+
+    def _labeled_row(self, title: str, content: QWidget, tooltip: str = "") -> LabeledRow:
+        """Put a criterion's name beside its controls, on one row of the sidebar (#1088)."""
+        metrics = getattr(self, "_metrics", metrics_for(None))
+        row = LabeledRow(title, content, label_width=metrics.label_width, spacing=metrics.spacing)
+        if tooltip:
+            row.setToolTip(tooltip)
+        self._rows.append(row)
+        return row
+
+    def _fold(self, content: QWidget) -> None:
+        """Move a criterion into the folded group, creating it on the first one (#1088)."""
+        if self._more is None:
+            metrics = getattr(self, "_metrics", metrics_for(None))
+            self._more = CollapsibleGroup(_("Advanced options"), spacing=metrics.spacing)
+            self._more.set_open(self._more_open)
+            self._more.openChanged.connect(self._remember_more)
+        self._more.add(content)
+
+    def _remember_more(self, open_: bool) -> None:
+        self._more_open = open_
+
+    def add_extra_row(self, widget: QWidget) -> None:
+        """Add a report's own control as the last everyday row, above the folded group (#1088)."""
+        layout = self.layout()
+        if not isinstance(layout, QBoxLayout):
+            return
+        if self._more is None:
+            layout.addWidget(widget)
+            return
+        layout.insertWidget(layout.indexOf(self._more), widget)
 
     def _clear_layout(self, layout: Any) -> None:
         """Recursively remove and delete every item from a layout."""
@@ -770,28 +837,27 @@ class Filters(QWidget):
             self.update_filters_for_hero()
 
     def _create_card_container(self, title: str, fill_func: Any, tooltip: str = "", *args, **kwargs) -> QWidget:
-        """Helper to create a container widget with a QLabel title badge and a titleless QGroupBox card."""
-        container = QWidget()
-        layout = QVBoxLayout(container)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
+        """One criterion as a labeled row: its name, then the card that holds its controls (#1088).
 
-        # Title Label styled as badge
-        title_label = QLabel(title)
-        title_label.setObjectName("filterTitle")
-        layout.addWidget(title_label, alignment=Qt.AlignmentFlag.AlignLeft)
-
-        # Card QGroupBox
+        The card is still a titleless ``QGroupBox`` -- flat, with the divider the theme gives
+        it -- and the name moved out of a heading band of its own into the row's label
+        column, which is what turns two bands per criterion into one.
+        """
         card_box = QGroupBox()
         if tooltip:
             card_box.setToolTip(tooltip)
-            title_label.setToolTip(tooltip)
 
         # Call the fill function to add contents to the card
         fill_func(card_box, *args, **kwargs)
 
-        layout.addWidget(card_box)
-        return container
+        card_layout = card_box.layout()
+        if card_layout is not None:
+            # The card no longer stands under a heading of its own, so its inner margins have
+            # nothing to separate it from: they only put the first control below the name
+            # beside it, which is what made a labeled row read as two stacked bands (#1088).
+            card_layout.setContentsMargins(0, 0, 0, 0)
+
+        return self._labeled_row(title, card_box, tooltip)
 
     def create_player_frame(self) -> QWidget:
         """Create the player selection frame."""
@@ -845,6 +911,8 @@ class Filters(QWidget):
         vbox = QVBoxLayout()
         frame.setLayout(vbox)
         self.tourneyFormat = QComboBox()
+        self.tourneyFormat.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.tourneyFormat.setMinimumContentsLength(8)
         self.tourneyFormat.addItem(_("All tournaments"), FORMAT_ALL)
         self.tourneyFormat.addItem(_("Knockouts only"), FORMAT_KNOCKOUT)
         self.tourneyFormat.addItem(_("Freezeouts only"), FORMAT_FREEZEOUT)
@@ -875,7 +943,7 @@ class Filters(QWidget):
     def create_currencies_frame(self) -> QWidget:
         """Create the currencies selection frame."""
         return self._create_card_container(
-            "💱 " + self.filterText["currenciestitle"],
+            self.filterText["currenciestitle"],
             self.fillCurrenciesFrame,
             "Filter by currency (USD, EUR, Play Money, etc.)",
         )
@@ -892,7 +960,7 @@ class Filters(QWidget):
     def create_positions_frame(self) -> QWidget:
         """Create the positions selection frame."""
         return self._create_card_container(
-            "📍 " + self.filterText["positionstitle"],
+            self.filterText["positionstitle"],
             self.fillPositionsFrame,
             "Filter by table positions (Button, Small Blind, Big Blind, etc.)",
             self.display,
@@ -901,7 +969,7 @@ class Filters(QWidget):
     def create_graph_ops_frame(self) -> QWidget:
         """Create the graph options frame."""
         self.cbGraphops = {}
-        return self._create_card_container("Graphing Options:", self.fillGraphOpsFrame)
+        return self._create_card_container(_("Graphing Options") + ":", self.fillGraphOpsFrame)
 
     def create_seats_frame(self) -> QWidget:
         """Create the seats selection frame."""
@@ -921,27 +989,55 @@ class Filters(QWidget):
     def create_cards_frame(self) -> QWidget:
         """Create the hole cards selection frame."""
         return self._create_card_container(
-            "🎴 " + self.filterText["cardstitle"],
+            self.filterText["cardstitle"],
             self.fillHoleCardsFrame,
             "Filter by starting hole cards (AA, AK, etc.)",
         )
 
     def create_buttons(self) -> QWidget:
-        """Create action buttons widget."""
+        """Create action buttons widget: the report's action, and a compact Reset beside it.
+
+        The report's buttons used to be stacked, one under the other, each painted as the
+        primary action, which pushed a 178px wall of blue under the filters and left the
+        reader unsure which of them loaded anything (#1088). They share one row now, and
+        :meth:`_name_actions` keeps exactly one of them primary: the one whose callback
+        runs the query. Reset never loads anything, so it is the secondary one.
+        """
         button_frame = QWidget()
-        button_layout = QVBoxLayout(button_frame)
+        button_layout = QHBoxLayout(button_frame)
+        button_layout.setContentsMargins(0, 0, 0, 0)
+        button_layout.setSpacing(6)
         if self.display.get("Button1", False):
             self.Button1 = QPushButton("Unnamed 1")
-            button_layout.addWidget(self.Button1)
+            button_layout.addWidget(self.Button1, 1)
         if self.display.get("Button2", False):
             self.Button2 = QPushButton("Unnamed 2")
-            button_layout.addWidget(self.Button2)
+            button_layout.addWidget(self.Button2, 1)
         self.reset_button = QPushButton(_("Reset filters"))
         self.reset_button.setObjectName("filterReset")  # secondary: Apply is the primary action
         self.reset_button.setToolTip(_("Back to every value; nothing is loaded until you apply."))
         self.reset_button.clicked.connect(self.reset_filters)
-        button_layout.addWidget(self.reset_button)
+        button_layout.addWidget(self.reset_button, 0)
+        self._name_actions()
         return button_frame
+
+    def _name_actions(self) -> None:
+        """Give the button that loads the report the primary look, the others the secondary (#1088).
+
+        The report's name and callback are registered after the sidebar is built, so the
+        decision cannot be made in :meth:`create_buttons` alone: :meth:`create_active_bar`
+        calls this again once the report has said which button runs its query.
+        """
+        for index in (1, 2):
+            button = getattr(self, f"Button{index}", None)
+            if button is None:
+                continue
+            primary = self.apply_button == index
+            name = "filterPrimary" if primary else "filterSecondary"
+            if button.objectName() != name:
+                button.setObjectName(name)
+                button.style().unpolish(button)  # the stylesheet keys off the object name
+                button.style().polish(button)
 
     # -- applied-population summary: chips above the results (#951) --------
 
@@ -1020,7 +1116,9 @@ class Filters(QWidget):
         period = state.get("period")
         if isinstance(period, PeriodValue) and getattr(self, "date_preset", None) is not None:
             custom = f"{period.start} → {period.end}" if period.preset == dp.CUSTOM else None
-            chip = period_chip(self._period_label(period.preset), is_default=period.preset == dp.ALL_HISTORY, custom_range=custom)
+            chip = period_chip(
+                self._period_label(period.preset), is_default=period.preset == dp.ALL_HISTORY, custom_range=custom
+            )
             if chip is not None:
                 chips.append(chip)
         return chips
@@ -1315,6 +1413,7 @@ class Filters(QWidget):
     def create_active_bar(self, apply_button: int) -> ActiveFilterBar:
         """The chips bar for a report whose ``apply_button`` (1 or 2) loads it."""
         self.apply_button = apply_button
+        self._name_actions()  # the report has said which button runs its query (#1088)
         chips_bar = ActiveFilterBar()
         refresh = QTimer(chips_bar)
         refresh.setSingleShot(True)
@@ -1761,7 +1860,11 @@ class Filters(QWidget):
         # (and the duck-typed host of the preset tests) simply resolves them.
         request = getattr(self, "last_request", None)
         controller = getattr(self, "controller", None)
-        if request is not None and request.window is not None and getattr(controller, "status", None) is LoadStatus.LOADING:
+        if (
+            request is not None
+            and request.window is not None
+            and getattr(controller, "status", None) is LoadStatus.LOADING
+        ):
             return request.window
         return _query_window(self)
 
@@ -1848,6 +1951,23 @@ class Filters(QWidget):
     def registerCardsCallback(self, callback: Any) -> None:
         """Register cards callback."""
         self.callback["cards"] = callback
+
+    def register_toolbar_action(
+        self, chips_bar: ActiveFilterBar, title: str, callback: Any, tooltip: str = ""
+    ) -> QToolButton:
+        """Put an action of the report in its toolbar, beside the results (#1088).
+
+        Export does not load anything: it saves what the graph on screen shows. Sitting
+        under the filters, next to the button that does load, it looked like a second way
+        to run the report. It reads the current result, never the draft, and it is wrapped
+        like every other button of this panel so it cannot leave a read open.
+
+        The bar keeps the button across its rebuilds, so nothing here has to remember the
+        callback: a rebuild that dropped it, or kept a second copy, is not something this
+        panel could fix up from a dictionary of its own (#1088).
+        """
+        run = self._releasing_read_locks(callback)  # no button: this click starts no load
+        return chips_bar.add_action(title, tooltip, run)
 
     def __set_tourney_type_select(self, *_args: object, checkbox: QCheckBox, tourney_type: str) -> None:
         """Set tourney type selection."""
@@ -2445,8 +2565,13 @@ class Filters(QWidget):
         for preset in dp.PRESETS:
             self.date_preset.addItem(labels[preset], preset)
         self.date_preset.setToolTip(_("Hands played in this range, by poker day"))
-        table.addWidget(QLabel(_("Range:")), 0, 0)
-        table.addWidget(self.date_preset, 0, 1)
+        # Sized by its longest item it would widen the whole sidebar in a language whose
+        # words are longer than these (#1088): it takes the room its row gives it and elides,
+        # the popup still listing every range in full.
+        self.date_preset.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.date_preset.setMinimumContentsLength(8)
+        # No "Range:" label: the row's own name is the name of this criterion (#1088).
+        table.addWidget(self.date_preset, 0, 0, 1, 2)
 
         self._custom_date_widgets: list[QWidget] = []
         for row, (text, edit) in enumerate(((_("From:"), self.start_date), (_("To:"), self.end_date)), start=1):
