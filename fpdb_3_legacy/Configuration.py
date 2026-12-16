@@ -354,6 +354,24 @@ def _parse_example_config(path: str) -> Any | None:
     return doc
 
 
+def _copy_example_atomically(example_path, config_path) -> None:
+    """Copy the example config so that no reader ever sees a half-written file.
+
+    Several processes (pytest-xdist workers, a HUD next to the main window) can
+    bootstrap the same missing config at once. A plain copy lets one of them
+    parse the file while another is still writing it, which fails with an XML
+    error. The copy goes to a private temporary name in the same folder and is
+    renamed into place, which is atomic on every platform fpdb supports.
+    """
+    tmp_path = f"{config_path}.{os.getpid()}.tmp"
+    try:
+        shutil.copyfile(example_path, tmp_path)
+        os.replace(tmp_path, config_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 def get_config(file_name, fallback=True):
     """Resolve a user config and optionally bootstrap it from an example file."""
     config_path = os.path.join(CONFIG_PATH, file_name).replace("\\", "/")
@@ -364,7 +382,7 @@ def get_config(file_name, fallback=True):
     if not config_found and fallback:
         if os.path.exists(example_path):
             try:
-                shutil.copyfile(example_path, config_path)
+                _copy_example_atomically(example_path, config_path)
                 example_copy = True
                 log.info(f"Config file has been created at {config_path} from {example_path}.")
             except OSError:

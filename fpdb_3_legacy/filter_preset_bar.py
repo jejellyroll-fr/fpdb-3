@@ -17,7 +17,15 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.filter_model import Scope, capabilities_from_display
-from fpdb_3_legacy.filter_presets import Preset, PresetError, PresetRepository, applicable, decode_state
+from fpdb_3_legacy.filter_presets import (
+    Preset,
+    PresetEdit,
+    PresetError,
+    PresetRepository,
+    applicable,
+    criterion_title,
+    decode_state,
+)
 from fpdb_3_legacy.i18n import gettext as _
 
 if TYPE_CHECKING:
@@ -32,6 +40,10 @@ class PresetBar(QWidget):
     Choosing a preset sets the filters as an unapplied edit: nothing is queried
     until the report's own button runs. Whatever a preset cannot set here is
     said, never dropped silently.
+
+    Saving or updating from here writes only the criteria this report shows:
+    a preset that another screen saved keeps the parts of its definition this
+    one has no control for (#1085).
     """
 
     def __init__(self, filters: Filters, repository: PresetRepository, scope: Scope) -> None:
@@ -44,6 +56,9 @@ class PresetBar(QWidget):
         self.combo = QComboBox()
         self.combo.setAccessibleName(_("Preset"))
         self.combo.setToolTip(_("Named sets of filters"))
+        # Sized by its longest preset name it would widen the whole sidebar: it takes the room it is given and elides.
+        self.combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo.setMinimumContentsLength(8)
         self.combo.activated.connect(self._chosen)
 
         self.menu_button = QToolButton()
@@ -155,10 +170,23 @@ class PresetBar(QWidget):
         except PresetError as exc:
             self.warn(str(exc))
 
+    def _saved_notice(self, preset: Preset, edit: PresetEdit) -> None:
+        """Say that the preset was written, and which of its criteria this screen left alone.
+
+        The wording matters: the same label reports what a preset could not set
+        when it was chosen (a preview, nothing stored) and what a save did store,
+        so a user must be able to tell the two apart.
+        """
+        parts = [_("Saved '{name}'.").format(name=preset.name)]
+        kept = [criterion_title(c) for c in preset.criteria if c not in edit.state.criteria()]
+        if kept:
+            parts.append(_("Kept as saved, not shown here: {names}").format(names=", ".join(kept)))
+        self.say(" · ".join(parts))
+
     def save_as(self) -> None:
         current = self.selected()
         name = self.ask_name(_("Save filters as"), current.name if current else "")
-        if name is None:
+        if name is None:  # cancelled: nothing is read, nothing is written
             return
 
         def save() -> None:
@@ -170,18 +198,23 @@ class PresetBar(QWidget):
                 _("A preset named '{name}' exists. Replace it?").format(name=existing.name),
             ):
                 return
-            preset = self.repository.save(
-                name, self.scope, self.filters.capture_state(), overwrite=existing is not None
-            )
+            edit = self.filters.capture_edit()
+            preset = self.repository.save(name, self.scope, edit, overwrite=existing is not None)
             self.reload(preset.id)
-            self.say("")
+            self._saved_notice(preset, edit)
 
         self._run(save)
 
     def update_selected(self) -> None:
         preset = self.selected()
-        if preset is not None:
-            self._run(lambda: self.repository.update(preset.id, self.filters.capture_state()))
+        if preset is None:
+            return
+
+        def update() -> None:
+            edit = self.filters.capture_edit()
+            self._saved_notice(self.repository.update(preset.id, edit), edit)
+
+        self._run(update)
 
     def rename_selected(self) -> None:
         preset = self.selected()

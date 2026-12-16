@@ -33,9 +33,12 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Database, Filters, GuiHandViewer, gui_empty_state, text_scale
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_review_counts import SessionReview, session_reviews
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_datetime, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ring_stats.base import DbWorker
 from fpdb_3_legacy.session_analytics import (
     SessionMetrics,
@@ -71,6 +74,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self._db_worker: DbWorker | None = None
         self._db_worker_generation = 0
         self.session_metrics: list[SessionMetrics] = []
+        # Per session: its favorite hands and those still to review (#977).
+        self.session_reviews: list[SessionReview] = []
 
         # create new db connection to avoid conflicts with other threads
         self.db = Database.Database(self.conf, sql=self.sql)
@@ -130,6 +135,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
             (1.0, "Max drawdown"),
             (1.0, "BB/hour"),
             (1.0, "Currency/hour"),
+            (1.0, "Favorites"),
+            (1.0, "To review"),
         ]
 
         self.detailFilters: list[Any] = []
@@ -154,7 +161,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.graphBox.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox.setLayout(QVBoxLayout())
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.graphBox.layout().addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.graphBox, self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.main_vbox)
@@ -384,6 +391,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
     def process_session_hands(self, hands: list):
         self.session_metrics = build_sessions(list(hands))
         self.times = [session.hand_ids for session in self.session_metrics]
+        self.session_reviews = self._read_session_reviews()
         if not self.session_metrics:
             self.summary_label.setText("")
             return ([], [])
@@ -411,7 +419,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.summary_label.setText(summary_text)
 
         results = []
-        for session in self.session_metrics:
+        for session, review in zip(self.session_metrics, self.session_reviews, strict=True):
             start = format_datetime(datetime.fromtimestamp(session.start_timestamp))
             end = format_datetime(datetime.fromtimestamp(session.end_timestamp))
             currency = session.currency
@@ -436,10 +444,20 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
                     format_currency(session.max_drawdown_minor / 100, currency),
                     self._format_optional_number(session.bb_per_hour),
                     format_currency(session.currency_per_hour or 0, currency, show_plus=True),
+                    format_number(len(review.favorites), 0),
+                    format_number(len(review.to_review), 0),
                 ]
             )
         quotes = build_session_graph_quotes(self.session_metrics)
         return (results, quotes)
+
+    def _read_session_reviews(self) -> list[SessionReview]:
+        """The favorites of each session; a failed read leaves zeros rather than hiding the sessions."""
+        try:
+            return session_reviews(HandBookmarkRepository(self.db), self.times)
+        except Exception:  # intentional broad catch: the review columns are secondary to the session table
+            log.exception("Could not read the favorite hands of the sessions")
+            return [SessionReview() for _session in self.times]
 
     @staticmethod
     def _format_duration(seconds: int) -> str:
@@ -456,7 +474,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
     def clearGraphData(self) -> None:
         with contextlib.suppress(Exception):
             if self.plot_widget is not None:
-                self.graphBox.layout().removeWidget(self.plot_widget)
+                self.report_layout.set_results(None)
                 self.plot_widget.setParent(None)
                 self.plot_widget = None
 
@@ -570,7 +588,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         ticks = [(sid, str(int(sid))) for sid in session_ids]
         self.plot_widget.getAxis("bottom").setTicks([ticks])
 
-        self.graphBox.layout().addWidget(self.plot_widget)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.report_layout.set_results(self.plot_widget)
 
     def addTable(self, frame, results) -> None:
         colxalign, colheading = list(range(2))
@@ -580,7 +599,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
             [column[colheading] for column in self.columns],
         )
         numeric_values = []
-        for session in self.session_metrics:
+        for session, review in zip(self.session_metrics, self.session_reviews, strict=True):
             numeric_values.append(
                 [
                     session.number,
@@ -602,6 +621,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
                     session.max_drawdown_minor,
                     session.bb_per_hour if session.bb_per_hour is not None else float("-inf"),
                     session.currency_per_hour if session.currency_per_hour is not None else float("-inf"),
+                    len(review.favorites),
+                    len(review.to_review),
                 ]
             )
         for row_index, row in enumerate(results):
@@ -625,6 +646,16 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         frame.layout().addWidget(self.view)
         self.view.doubleClicked.connect(self.row_activated)
 
+    def _drill_down_ids(self, row: int, column: int) -> list[int]:
+        """The hands a double-click opens: the favorites or the to-review ones of that session, else all of it."""
+        names = [name for _width, name in self.columns]
+        review = self.session_reviews[row] if row < len(self.session_reviews) else SessionReview()
+        if column == names.index("Favorites"):
+            return list(review.favorites)
+        if column == names.index("To review"):
+            return list(review.to_review)
+        return list(self.times[row])
+
     def row_activated(self, index) -> None:
         model = self.view.model() if self.view is not None else None
         source_index = model.mapToSource(index) if isinstance(model, QSortFilterProxyModel) else index
@@ -644,7 +675,9 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
                         break
             if replayer is None:
                 return
-            handids = list(self.times[row])
+            handids = self._drill_down_ids(row, source_index.column())
+            if not handids:
+                return
             log.debug(f"handids: {handids}")
 
             replayer.reload_hands(handids, external_hand_selection=True)

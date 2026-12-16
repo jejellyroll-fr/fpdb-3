@@ -51,10 +51,12 @@ from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.filter_density import metrics_for
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
+from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController
 from fpdb_3_legacy.filter_model.state import Mode
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
-from fpdb_3_legacy.filter_presets import PresetRepository
+from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
+from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
@@ -294,6 +296,9 @@ class Filters(QWidget):
     apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
     _applied_chips: tuple[Chip, ...] | None = None
     _pending_refresh: QTimer | None = None  # looks once at the pending state, after a burst of edits
+    _applied_hero: str = ""
+    _controller: FilterController | None = None
+    last_request: ApplyRequest | None = None
 
     def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
         super().showEvent(event)
@@ -508,6 +513,13 @@ class Filters(QWidget):
             self._footer_layout.addWidget(frame)
         outer.addWidget(scroll, 1)
         outer.addWidget(footer)
+        getter = getattr(self.conf, "get_table_layout", None)
+        setter = getattr(self.conf, "set_table_layout", None)
+        self.sidebar_collapse = SidebarCollapse(
+            container,
+            (lambda: getter("filter_sidebar")) if getter else None,  # one layout, shared by every report
+            (lambda value: setter("filter_sidebar", value)) if setter else None,
+        )
         return container
 
     def get_filter_specific_styles(self) -> str:
@@ -903,13 +915,39 @@ class Filters(QWidget):
                 chips.append(chip)
         return chips
 
+    @property
+    def controller(self) -> FilterController:
+        """The draft/applied state of this sidebar (#951); the widgets stay the source of the edits."""
+        if self._controller is None:
+            self._controller = FilterController(capabilities_from_display("filters", self.display))
+        return self._controller
+
+    def _sync_draft(self) -> None:
+        self.controller.replace_draft(self.capture_state())
+
+    def _current_hero(self) -> str:
+        hero = self.heroList
+        return hero.currentText() if hero is not None and hero.count() > 0 else ""
+
+    def _freeze_applied(self) -> ApplyRequest:
+        """The population the report is about to read: draft frozen as applied, chips kept for the bar."""
+        self._sync_draft()
+        self._applied_chips = tuple(self.describe_population())
+        self._applied_hero = self._current_hero()
+        self.last_request = self.controller.apply()
+        return self.last_request
+
+    def is_current_request(self, request: ApplyRequest) -> bool:
+        """False once a newer apply has happened: a slow response must not overwrite newer results."""
+        return self.controller.is_current(request)
+
     def mark_applied(self) -> None:
         """Record the filters as the population the report is loading now.
 
         The apply button does this itself; a report loaded some other way (an
         automatic first load, a drill-down) calls it so the chips follow.
         """
-        self._applied_chips = tuple(self.describe_population())
+        self._freeze_applied()
         self.appliedChanged.emit()
 
     def clear_applied(self) -> None:
@@ -927,7 +965,10 @@ class Filters(QWidget):
 
     def has_pending_changes(self) -> bool:
         """True when the filters differ from what the report last loaded."""
-        return self._applied_chips is not None and tuple(self.describe_population()) != self._applied_chips
+        if self._applied_chips is None:
+            return False
+        self._sync_draft()
+        return self.controller.is_dirty or self._current_hero() != self._applied_hero
 
     def _reset_criterion(self, criterion: str) -> None:
         """Put one criterion back to its default, as an unapplied edit."""
@@ -1020,6 +1061,11 @@ class Filters(QWidget):
 
         self.appliedChanged.connect(show_applied)
         chips_bar.chipRemoveRequested.connect(self.clear_criterion)
+        collapse = getattr(self, "sidebar_collapse", None)
+        if collapse is not None:
+            chips_bar.enable_sidebar_toggle(collapse.collapsed)
+            chips_bar.sidebarToggleRequested.connect(collapse.toggle)
+            collapse.collapsedChanged.connect(chips_bar.set_sidebar_collapsed)
         return chips_bar
 
     # -- presets: the filters as a FilterState (#951) -----------------------
@@ -1056,6 +1102,44 @@ class Filters(QWidget):
                 values["period"] = PeriodValue(preset)
         return FilterState.of(values)
 
+    def capture_edit(self) -> PresetEdit:
+        """What a saved preset may take from this sidebar: the criteria it shows (#1085).
+
+        ``capture_state`` reads every control this sidebar built; this also says
+        which criteria that is. A report builds only the frames its ``display``
+        flags ask for (the graph viewer has no seats control) and the hero cascade
+        can leave a group with nothing to choose among, so a preset updated from
+        here must keep the rest of its definition instead of describing the
+        population from this screen alone.
+        """
+        state = self.capture_state()
+        offered = self._offered_values()
+        shown = set(offered) | self._single_criteria()
+        return PresetEdit(FilterState.of({k: v for k, v in state.as_dict().items() if k in shown}), offered)
+
+    def _offered_values(self) -> dict[str, tuple[str, ...]]:
+        """The values each multi-value criterion of this report offers now.
+
+        A group the hero cascade empties is left out: it is on screen but there is
+        nothing there to choose, so it describes no edit.
+        """
+        offered: dict[str, tuple[str, ...]] = {}
+        for criterion, _title, boxes, through_row in self._chip_groups():
+            keys = self._offered_boxes(boxes, through_row=through_row) if boxes else []
+            if keys:
+                offered[criterion] = tuple(keys)
+        return offered
+
+    def _single_criteria(self) -> frozenset[str]:
+        """The one-value criteria this report builds a control for."""
+        shown = {"tourney_format"} if self.tourneyFormat is not None else set()
+        seats = getattr(self, "sbSeats", {})
+        if "from" in seats and "to" in seats:
+            shown.add("seats")
+        if getattr(self, "date_preset", None) is not None:
+            shown.add("period")
+        return frozenset(shown)
+
     def apply_state(self, state: FilterState) -> PresetOutcome:
         """Set the sidebar to ``state`` as an unapplied edit; report what it could not set.
 
@@ -1087,7 +1171,7 @@ class Filters(QWidget):
             ):
                 self._apply_period(value)
             else:
-                outcome.unsupported.append(self._criterion_title(criterion))
+                outcome.unsupported.append(criterion_title(criterion))
         return outcome
 
     def _apply_period(self, value: PeriodValue) -> None:
@@ -1096,15 +1180,6 @@ class Filters(QWidget):
         if value.preset == dp.CUSTOM and value.start and value.end:
             self._set_date_range(date.fromisoformat(value.start), date.fromisoformat(value.end))
             self._sync_date_preset()
-
-    @staticmethod
-    def _criterion_title(criterion: str) -> str:
-        from fpdb_3_legacy.filter_model.definitions import definition
-
-        try:
-            return _(definition(criterion).label)
-        except KeyError:
-            return criterion
 
     def preset_repository(self) -> PresetRepository | None:
         """The saved presets of this database, through the configuration; None without one."""
@@ -1430,8 +1505,7 @@ class Filters(QWidget):
         def run(checked: bool = False) -> Any:
             applies = button is not None and button == self.apply_button
             if applies:
-                # The population the report is about to read, kept for the chips (#951).
-                self._applied_chips = tuple(self.describe_population())
+                self._freeze_applied()  # the population the report is about to read (#951)
             try:
                 return callback(*(checked,)[:wanted])
             finally:
@@ -1563,6 +1637,9 @@ class Filters(QWidget):
         vbox = QVBoxLayout()
         frame.setLayout(vbox)
         self.heroList = QComboBox()
+        # "name on Site" is long: sized by its longest entry it would widen the whole sidebar (#951).
+        self.heroList.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.heroList.setMinimumContentsLength(12)
 
         for _count, site in enumerate(self.conf.get_supported_sites(), start=1):
             aliases = self.conf.get_hero_aliases(site)

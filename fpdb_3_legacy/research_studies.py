@@ -32,7 +32,7 @@ from .analytics_query import (
 )
 from .hand_state import CLASSIFIED_GAMES
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
-from .hand_state_composition import compose
+from .hand_state_composition import MixedVariants, compose
 from .holdem_ranges import build_range
 from .player_situations import RESPONSES, SITUATION_RULES
 from .research_presets import RESULT_VIEWS
@@ -586,7 +586,10 @@ def execute_panel(
     if compiled.adapter == "range":
         return build_range(db, compiled.query, min_sample=sample, require_holdem=True)
     if compiled.adapter == "composition":
-        return compose(db, compiled.query, dimension=compiled.dimension, min_sample=sample)
+        try:
+            return compose(db, compiled.query, dimension=compiled.dimension, min_sample=sample)
+        except MixedVariants as exc:
+            raise StudyUnavailable(str(exc)) from exc
     if compiled.adapter == "profit":
         return profit_report(db, compiled.query, min_sample=sample, with_hand_ids=False)
     if compiled.adapter == "hands":

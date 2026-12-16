@@ -51,6 +51,7 @@ from fpdb_3_legacy import Filters, GuiTourHandViewer, gui_empty_state
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_date, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.tourney_results import (
@@ -538,11 +539,17 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         frame_layout.setContentsMargins(12, 10, 12, 10)
         frame_layout.setSpacing(8)
 
+        # Outside the stacked pages: the placeholder hides the results page, and with the sidebar collapsed the
+        # bar's "Show filters" button is then the only way back to the filters (#951).
+        self.active_filters = self.filters.create_active_bar(apply_button=2)
+        self.report_layout = ReportLayout(self.stats_frame, self.active_filters)
+
         self._pages = QStackedWidget()
         table_panel = self._build_table_panel()
         self._pages.addWidget(self._build_placeholder())
         self._pages.addWidget(self._build_results_page(table_panel))
-        frame_layout.addWidget(self._pages)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.report_layout.set_results(self._pages)
 
         self.addWidget(scroll)
         self.addWidget(self.stats_frame)
@@ -595,9 +602,6 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         header.addSpacing(12)
         header.addWidget(self.subtitle_label, 1)
         layout.addLayout(header)
-
-        self.active_filters = self.filters.create_active_bar(apply_button=2)
-        layout.addWidget(self.active_filters)
 
         self.breadcrumb_bar = QFrame()
         self.breadcrumb_bar.setObjectName("breadcrumbBar")

@@ -4,7 +4,7 @@ import pytest
 
 from fpdb_3_legacy.GuiHandViewer import StartingHandPickerDialog
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def test_starting_hand_picker_exposes_all_169_classes_and_shortcuts(qtbot):

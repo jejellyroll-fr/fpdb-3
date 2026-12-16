@@ -9,7 +9,9 @@ description = "Free Poker Database (FPDB-3) - Legacy Python Implementation"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
-requires-python = ">=3.11,<4.0"
+# 3.11.5 is the oldest Python that soupsieve (through beautifulsoup4) still fixes
+# security issues for; a lower floor keeps its vulnerable 2.x release in uv.lock.
+requires-python = ">=3.11.5,<4.0"
 dependencies = [
     "beautifulsoup4==4.12.3",
     "pandas>=2.2.2",
@@ -46,7 +48,7 @@ build = [
     # executable, and needs Pillow to do it. Pillow used to arrive transitively
     # through matplotlib; dropping that dependency broke the Windows build, so
     # the build-time requirement is now declared where it belongs.
-    "pillow>=10.0.0",
+    "pillow>=13.0.0",
 ]
 test = [
     "pytest>=8.3.2",
@@ -54,6 +56,8 @@ test = [
     "pytest-cov>=5.0.0",
     # CI bounds each offscreen Qt test with --timeout, so a hang names its test.
     "pytest-timeout>=2.3.1",
+    # CI spreads the no-GUI suite over the runner's cores, one file per worker (#1068).
+    "pytest-xdist>=3.6.0",
     "httpx>=0.28.0",
     "hypothesis>=6.100.0",
     "psycopg[binary]>=3.1.0",
@@ -301,6 +305,7 @@ module = [
     "fpdb_3_legacy.analytics_profit",
     "fpdb_3_legacy.analytics_query",
     "fpdb_3_legacy.analytics_rebuild",
+    "fpdb_3_legacy.analytics_review_filters",
     "fpdb_3_legacy.database_aof",
     "fpdb_3_legacy.database_auto_notes",
     "fpdb_3_legacy.database_connection",

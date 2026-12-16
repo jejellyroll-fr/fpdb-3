@@ -117,7 +117,7 @@ _GROUP_OF: Final = {
     "tournament": "game", "knockout": "game", "big_blind": "game", "stake_bb": "game", "stakes": "game",
     "seats": "game", "max_seats": "game", "session": "game",
     "hand_id": "game", "hand_id_from": "game", "hand_id_to": "game", "tournament_id": "game",
-    "date_from": "game", "date_to": "game",
+    "date_from": "game", "date_to": "game", "hand_before": "game",
     "player": "who", "players": "who", "identity": "who", "hero": "who",
     "position": "seat", "opponent_position": "seat", "relative_position": "seat",
     "in_position": "seat", "effective_stack_bb": "seat", "effective_stack": "seat",
@@ -146,6 +146,8 @@ _GROUP_OF: Final = {
     "draw": "strength", "draw_all": "strength", "draw_none": "strength",
     "blocker": "strength", "blocker_all": "strength", "blocker_none": "strength",
     "hand_state_street": "strength", "hand_state_known": "strength",
+    # Hands the user picked by hand (#979): a sample they chose, not a population.
+    "favorite": "review", "review_status": "review", "hand_tag_any": "review", "hand_tag_all": "review",
 }
 
 # What a range filter row can hold: two spin boxes over this span, to this many
@@ -174,7 +176,9 @@ _KIND_OF_ENGINE_KIND: Final = {
 }
 
 
-def _value_kind(filter_spec: Any) -> str:
+def _value_kind(filter_spec: Any, name: str = "") -> str:
+    if name == "favorite":
+        return "bool"  # a review filter by kind, but a yes/no choice to the user
     return _KIND_OF_ENGINE_KIND.get(filter_spec.kind, "scalar")
 
 
@@ -184,7 +188,7 @@ def _make_filter_spec(name: str, spec: Any) -> FilterSpec:
     return FilterSpec(
         name=name,
         group=_GROUP_OF.get(name, "other"),
-        value_kind=_value_kind(spec),
+        value_kind=_value_kind(spec, name),
         description=spec.column,
         label=filter_label(name),
         user_description=filter_description(name),

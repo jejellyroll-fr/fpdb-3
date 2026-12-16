@@ -25,7 +25,7 @@ from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
 from fpdb_3_legacy.hud_options_panel import OPTION_FIELDS, HudOptionsDialog
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 SHIPPED = Path(__file__).resolve().parents[1] / "HUD_config.xml"
 STAT_SETS = ["set_a", "set_b"]
@@ -121,7 +121,9 @@ def test_the_table_menu_is_compact(params) -> None:
 def test_the_actions_share_one_row(params) -> None:
     menu = _menu(params)
 
-    assert len({button.y() for button in menu.findChildren(QPushButton)}) == 1
+    # The table actions; the bookmark buttons sit on a row of their own (#975).
+    actions = {"Restart", "Save layout", "Stop", "Close"}
+    assert len({b.y() for b in menu.findChildren(QPushButton) if b.text() in actions}) == 1
     menu.close()
 
 

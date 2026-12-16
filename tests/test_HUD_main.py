@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, call, patch
 
 import pytest
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication
 
@@ -2021,6 +2021,20 @@ def test_one_failing_hand_does_not_stop_the_batch(hud_main) -> None:
     # The table that failed is *not* excluded: it never got its new hand, so
     # it still needs the statistics refresh.
     refresh_other.assert_called_once_with({"table-b"})
+
+
+def test_shutting_down_waits_for_a_bookmark_being_written(hud_main) -> None:
+    with (
+        patch.object(hud_main.zmq_receiver, "close"),
+        patch.object(hud_main.zmq_worker, "stop"),
+        patch("HUD_main.QCoreApplication.quit") as mock_quit,
+        patch("fpdb_3_legacy.hud_bookmark_worker.wait_for_bookmarks") as wait,
+    ):
+        wait.side_effect = lambda *_a, **_k: mock_quit.assert_not_called() or True
+        hud_main.destroy()
+
+    wait.assert_called_once_with()  # before the event loop is asked to stop
+    mock_quit.assert_called_once()
 
 
 def test_shutting_down_drops_a_waiting_batch(hud_main) -> None:

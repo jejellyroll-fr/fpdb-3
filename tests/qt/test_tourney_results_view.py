@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QWidget
 from fpdb_3_legacy import GuiTourneyPlayerStats as module
 from fpdb_3_legacy.tourney_results import BY_BUYIN, BY_DATE, BY_DESCRIPTION, BY_TOURNAMENT, TourneyResult
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 class _Filters(QWidget):
@@ -97,6 +97,14 @@ def test_the_page_opens_on_the_descriptions_with_the_overview(tab) -> None:
     assert not tab.breadcrumb_bar.isVisibleTo(tab)
     # The type whose only tournament has no result shows no money, not a lost buy-in.
     assert "–" in _texts(tab, "net")
+
+
+def test_the_applied_filter_bar_stays_visible_on_the_placeholder(tab) -> None:
+    """With the sidebar collapsed, the bar's "Show filters" button is the way back to the filters (#951)."""
+    tab._show_placeholder("No tournament matches these filters.")
+    assert tab._pages.currentIndex() == 0
+    assert not tab._pages.isAncestorOf(tab.active_filters), "the bar must not live in a page the placeholder hides"
+    assert tab.active_filters.isVisibleTo(tab)
 
 
 def test_double_clicking_a_description_lists_its_tournaments_in_place(tab) -> None:

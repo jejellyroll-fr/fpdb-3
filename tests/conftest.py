@@ -155,9 +155,22 @@ def pytest_runtest_teardown():
 # stats tabs are owned elsewhere, and some tests keep a window across tests.
 LEAKY_WINDOWS = frozenset({"ModernHudPreferences", "HudDesignCanvas", "_CanvasChip"})
 
-# What a healthy run leaves alive at the end is about 7,000 widgets; before the
-# fix it was 110,000. The ceiling sits between, with room for new tests.
-MAX_WIDGETS_ALIVE = 20_000
+# A module marked ``disposes_windows`` goes further (#1068): after each of its
+# tests, every window without a parent that the test opened is disposed,
+# whatever its class -- the stats, viewer and replayer screens build menus,
+# filter panels and pop-ups without one, and about 15,000 widgets were alive
+# by the time the text-size and theme tests ran. Left alone:
+# - windows already open when the test started: a module fixture's, or one an
+#   earlier test keeps;
+# - windows C++ created (Qt's own, pyqtgraph's): their owner keeps a plain
+#   pointer to them, and deleting one under it segfaults. A window Python
+#   created is safe: deleting it invalidates its wrapper.
+# The mark is set file by file, on the files that measurably left widgets
+# behind; a file whose tests keep windows across tests must not take it.
+
+# What a healthy run leaves alive at the end is about 200 widgets: 110,000
+# before #765, 9,000 before #1068. The ceiling leaves room for new tests.
+MAX_WIDGETS_ALIVE = 3_000
 
 
 def _qt_widgets():
@@ -176,8 +189,11 @@ def _top_levels(app, shiboken):
 
 
 @pytest.fixture(autouse=True)
-def _dispose_leaked_windows():
-    """Close the HUD editor windows a test opened and did not close."""
+def _dispose_leaked_windows(request):
+    """Close the HUD editor windows a test opened and did not close.
+
+    In a module marked ``disposes_windows``, every window the test opened.
+    """
     qt = _qt_widgets()
     before = _top_levels(*qt).keys() if qt else frozenset()
     yield
@@ -188,9 +204,15 @@ def _dispose_leaked_windows():
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtWidgets import QWidget
 
+    every_window = request.node.get_closest_marker("disposes_windows") is not None
     disposed = False
     for pointer, window in _top_levels(app, shiboken).items():
-        if pointer in before or not any(cls.__name__ in LEAKY_WINDOWS for cls in type(window).__mro__):
+        if pointer in before:
+            continue
+        if every_window:
+            if not shiboken.createdByPython(window):
+                continue
+        elif not any(cls.__name__ in LEAKY_WINDOWS for cls in type(window).__mro__):
             continue
         # Qt's own parent(): some windows keep their owner in a ``parent`` attribute.
         if QWidget.parent(window) is None:
@@ -198,6 +220,26 @@ def _dispose_leaked_windows():
             window.deleteLater()
             disposed = True
     if disposed:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(scope="module")
+def collected_widgets():
+    """Free the widgets only a reference cycle still holds, before a module restyles the application.
+
+    The suite collects garbage on the main thread when the collector's
+    thresholds say so (#707), and a widget caught in a cycle that has reached
+    the oldest generation waits for a full collection. Until then every
+    ``QApplication.setStyleSheet`` re-polishes it: before the text-size and
+    theme tests, about half of the widgets alive were such garbage (#1068).
+    """
+    import gc
+
+    gc.collect()
+    qt = _qt_widgets()
+    if qt is not None:
+        from PySide6.QtCore import QCoreApplication, QEvent
+
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
@@ -214,7 +256,8 @@ def pytest_sessionfinish(session):
             reporter.write_line(
                 f"{alive} widgets are still alive after the tests (the limit is {MAX_WIDGETS_ALIVE}): "
                 "a test leaves windows open. Every theme change re-polishes them all and the Qt "
-                "suite slows down; close or delete them at the end of the test (#765).",
+                "suite slows down; close or delete them at the end of the test, or mark the file "
+                "disposes_windows (#765, #1068).",
                 red=True,
             )
         session.exitstatus = pytest.ExitCode.TESTS_FAILED

@@ -15,14 +15,17 @@ on:
   workflow_dispatch:
 
 # A new push to a pull request supersedes the run still going for it: without
-# this, every push queues another full matrix behind the old one. Only pull
-# request runs are cancelled; a push to a long-lived branch or a version tag
-# (which cuts a release) always runs to the end. Those get a group of their
-# own (the run id): a shared group would cancel the run still *pending* behind
-# the one running, even with cancel-in-progress off.
+# this, every push queues another full matrix behind the old one. Pushes to
+# development are treated the same way: merging a stack of pull requests
+# pushes it once per merge, each push used to run the full matrix to the end,
+# and only the newest says anything about the branch as it now stands. A push
+# to main or bigbang, a version tag (which cuts a release) and a run started by
+# hand always run to the end. Those get a group of their own (the run id): a
+# shared group would cancel the run still *pending* behind the one running,
+# even with cancel-in-progress off.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref == 'refs/heads/development' && 'development-push') || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/development') }}
 
 env:
   # The one place every job's uv version is pinned; keep it in sync with
@@ -102,47 +105,27 @@ jobs:
           tests/test_stats_known_hands.py
           tests/helpers/parser_regression.py
 
-  # The interposer carries a distinct #ifdef branch per platform -- dlsym on
-  # POSIX, and on Windows an inline hook of ssleay32.dll installed by an injected
-  # DLL. Compiling it only where CI happens to run would leave branches unbuilt,
-  # so each one is compiled on its own runner. On Windows this builds two 32-bit
-  # artifacts (the tap DLL and its injector) to match the 32-bit SwC client;
-  # clang cross-targets the MSVC ABI using the runner's Windows SDK.
+  # One job per operating system, and every check of that system inside it.
   #
-  # swc_tap_build imports nothing but the standard library, so this needs no
-  # project install: it is a compiler check, not an import check.
-  interposer:
-    name: Compile SwC interposer (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Ensure clang is available (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) {
-            choco install llvm -y --no-progress
-            echo "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          }
-          clang --version
-      - name: Compile the tap
-        run: python -m fpdb_3_legacy.capture.swc_tap_build --build
-
+  # The account runs at most 20 jobs at once, 5 of them on macOS (GitHub Free).
+  # A run used to take 11 jobs, 3 of them on macOS: the SwC interposer and the
+  # native equity backend each had jobs of their own, of 10 seconds to 2
+  # minutes, and those waited up to six hours for a runner. On a day of stacked
+  # pull requests the queue, not the tests, made a run last four to six hours.
+  # The coverage job ran the whole Linux suite a second time. Those checks now
+  # ride along here: same work, one slot per system.
   test:
     runs-on: ${{ matrix.os }}
-    # A green run takes 18 to 40 minutes (Windows is the slowest). The bound is
-    # a backstop for a hang outside the Qt steps, which carry their own limits:
-    # without it a stuck runner sits until GitHub's 6-hour default.
-    timeout-minutes: 75
+    # A green run takes 30 to 50 minutes on macOS and Windows; Linux, which
+    # also measures coverage, has taken up to 75. The bound is a backstop for
+    # a hang outside the Qt steps, which carry their own limits: without it a
+    # stuck runner sits until GitHub's 6-hour default.
+    timeout-minutes: 100
     strategy:
+      # Each leg carries checks that used to be jobs of their own (coverage
+      # ratchet, native backend, interposer): a failure on one system must not
+      # cancel what the other two would have reported.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.11"]
@@ -167,6 +150,12 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           uv pip install --system pywin32==306
+      # A fresh runner has no ~/.fpdb/HUD_config.xml. Several test modules build
+      # the configuration when they are imported, so the -n workers below would
+      # all create it at once, and one reads it half written ("Unable to load
+      # configuration file", macOS, #1073). Create it here, once.
+      - name: Create the default configuration once
+        run: python -c "from fpdb_3_legacy.Configuration import Config; Config()"
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen
@@ -177,6 +166,7 @@ jobs:
           python -m pytest -q -m "not qt" tests/test_fast_fold_replay.py tests/test_fast_fold_clockwise_mapping_and_cleanup.py tests/test_fast_fold_display_optimization.py tests/test_fast_fold_engine.py tests/test_winamax_ax_seats.py tests/test_windows_fast_fold_resolver.py
 
       - name: Run tests (no GUI) and check FastHUD coverage has not dropped
+        if: runner.os != 'Linux'
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
@@ -190,10 +180,38 @@ jobs:
           # Windows or Linux implementation must not be able to leave the
           # macOS paths untested. Lowering this number is the regression.
           #
+          # The suite is spread over the runner's cores, a file to a worker:
+          # the tests of one file share module fixtures and the order they
+          # were written for (#1068). The Qt steps stay on one process: they
+          # share one QApplication.
+          #
           # One line, no backslash continuations: this job also runs on
           # windows-latest, where the default shell is PowerShell and a
           # trailing "\" makes it read the next line as a unary operator.
-          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
+          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short -n logical --dist loadfile --durations=25 --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
+
+      # On Linux the same suite also measures the whole application, for the
+      # coverage ratchet and the README badge: a separate coverage job used to
+      # run all of it a second time, about 45 minutes of runner per run. The
+      # FastHUD figure is then read from that one data file, before the Qt
+      # tests are appended, so it holds on Linux exactly as on the other two.
+      # tools/find_hud_windows.py is measured for that check only, and left
+      # out of the reports below: the ratchet's floors cover the application.
+      # pytest-cov merges the workers' data into the one file the Qt step
+      # appends to.
+      - name: Run tests (no GUI), measuring coverage (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short
+          -n logical --dist loadfile --durations=25
+          --cov=fpdb_3_legacy --cov=fpdb --cov=tools.find_hud_windows --cov-report=
+      - name: Check FastHUD coverage has not dropped (Linux)
+        if: runner.os == 'Linux'
+        run: >-
+          python -m coverage report --show-missing --fail-under=100
+          --include=fpdb_3_legacy/fast_fold_engine.py,fpdb_3_legacy/winamax_ax_seats.py,fpdb_3_legacy/winamax_live_log_reader.py,fpdb_3_legacy/winamax_pool_games.py,fpdb_3_legacy/hud_window_registry.py,fpdb_3_legacy/hud_diagnostics.py,fpdb_3_legacy/OSXTables.py,fpdb_3_legacy/interlocks.py,tools/find_hud_windows.py
 
       # Offscreen Qt can block forever (a modal .exec(), a wait on a thread that
       # never finishes): on 2026-11-21 the FastHUD step sat on macos-latest for
@@ -210,14 +228,37 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           python -m pytest -q -m qt --timeout=120 --timeout-method=thread tests/test_HUD_main.py
-      - name: Run Qt regression tests (offscreen)
+      - name: Run Qt regression tests (offscreen), appending coverage
         if: runner.os == 'Linux'
-        # 4 to 8 minutes on a green run.
-        timeout-minutes: 25
+        # 16 to 28 minutes on a green run.
+        timeout-minutes: 40
         env:
           QT_QPA_PLATFORM: offscreen
-        run: |
+        run: >-
           python -m pytest -m "qt and not perf" --tb=short --durations=25 --timeout=120 --timeout-method=thread
+          --cov=fpdb_3_legacy --cov=fpdb --cov=tools.find_hud_windows --cov-append --cov-report=
+
+      # Both selections feed one combined report: the Qt suite covers the
+      # views, and the floors of coverage-baseline.json are seeded from the
+      # union.
+      - name: Render coverage reports
+        if: runner.os == 'Linux'
+        run: |
+          python -m coverage json -o coverage.json --omit="tools/*"
+          python -m coverage html -d htmlcov --omit="tools/*"
+          python -m coverage report --skip-covered --omit="tools/*"
+      - name: Enforce coverage ratchet
+        if: runner.os == 'Linux'
+        run: python tools/coverage_ratchet.py --check coverage.json
+      # The coverage-badge job below publishes from this artifact.
+      - name: Upload coverage report
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.json
+            htmlcov
       # The perf tests assert wall-clock budgets, some as tight as 5 ms for a
       # loop of pure-Python work. Hosted runners are shared and noisy -- the
       # Windows ones especially -- so as a required check on all three they
@@ -233,37 +274,25 @@ jobs:
         run: |
           python -m pytest -m perf --tb=short
 
-  native:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-        python-version: ["3.13"]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - uses: astral-sh/setup-uv@v3
-        with:
-          version: ${{ env.UV_VERSION }}
-      - name: Install system dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
-      - name: Install fpdb dependencies
-        run: |
-          uv pip install --system -e ".[test]"
-      - name: Install released pypoker-eval wheel
+      # The native equity backend, on Python 3.13: the interpreter the macOS
+      # install script sets up, next to the 3.11 the bundles ship. It gets a
+      # virtual environment of its own so the 3.11 steps above keep testing
+      # the pure-Python fallback, and it runs last: it used to be a job of its
+      # own, and its macOS half waited hours for a runner to do 2 minutes.
+      # Like that job, it reports whether or not the steps above passed.
+      - name: Install the native equity backend (Python 3.13)
+        id: native
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
         shell: bash
         run: |
-          python_tag="cp${{ matrix.python-version }}"
-          python_tag="${python_tag//./}"
+          venv="$RUNNER_TEMP/native-venv"
+          uv venv --python 3.13 "$venv"
+          echo "NATIVE_PYTHON=$venv/bin/python" >> "$GITHUB_ENV"
+          uv pip install --python "$venv/bin/python" -e ".[test]"
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            wheel="pypoker_eval-1.3.3-${python_tag}-${python_tag}-macosx_11_0_arm64.whl"
+            wheel="pypoker_eval-1.3.3-cp313-cp313-macosx_11_0_arm64.whl"
           else
-            wheel="pypoker_eval-1.3.3-${python_tag}-${python_tag}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+            wheel="pypoker_eval-1.3.3-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
           fi
           url="https://github.com/jejellyroll-fr/poker-eval/releases/download/v1.3.3/${wheel}"
           # GitHub's release CDN answers 503 often enough to redden a build on
@@ -272,7 +301,7 @@ jobs:
           # into a delay instead of a failed run that has to be restarted by
           # hand. A wheel that is genuinely missing still fails, just later.
           for attempt in 1 2 3; do
-            if uv pip install --system "$url"; then
+            if uv pip install --python "$venv/bin/python" "$url"; then
               exit 0
             fi
             echo "::warning::pypoker-eval wheel download failed (attempt ${attempt}/3); retrying"
@@ -280,10 +309,14 @@ jobs:
           done
           echo "::error::Could not download the pypoker-eval wheel after 3 attempts: ${url}"
           exit 1
-      - name: Smoke-test native backend
+      - name: Smoke-test the native equity backend (Python 3.13)
+        if: ${{ !cancelled() && runner.os != 'Windows' && steps.native.outcome == 'success' }}
+        shell: bash
         run: |
-          python -c "from fpdb_3_legacy.equity import load_poker_eval; pe = load_poker_eval(); assert pe is not None, 'load_poker_eval() returned None'; print('backend loaded:', type(pe))"
-      - name: Run native equity tests
+          "$NATIVE_PYTHON" -c "from fpdb_3_legacy.equity import load_poker_eval; pe = load_poker_eval(); assert pe is not None, 'load_poker_eval() returned None'; print('backend loaded:', type(pe))"
+      - name: Run native equity tests (Python 3.13)
+        if: ${{ !cancelled() && runner.os != 'Windows' && steps.native.outcome == 'success' }}
+        shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
@@ -293,11 +326,38 @@ jobs:
               native_tests+=("$f")
             fi
           done
-          python -m pytest "${native_tests[@]}" -x -v --tb=short
+          "$NATIVE_PYTHON" -m pytest "${native_tests[@]}" -x -v --tb=short
 
-  coverage:
+      # The interposer carries a distinct #ifdef branch per platform -- dlsym
+      # on POSIX, and on Windows an inline hook of ssleay32.dll installed by an
+      # injected DLL. Compiling it only where CI happens to run would leave
+      # branches unbuilt, so each runner compiles its own. On Windows this
+      # builds two 32-bit artifacts (the tap DLL and its injector) to match the
+      # 32-bit SwC client; clang cross-targets the MSVC ABI using the runner's
+      # Windows SDK. swc_tap_build imports nothing but the standard library: a
+      # compiler check, not an import check, reported whatever the tests did.
+      - name: Ensure clang is available (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          if (-not (Get-Command clang -ErrorAction SilentlyContinue)) {
+            choco install llvm -y --no-progress
+            echo "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          clang --version
+      - name: Compile the SwC interposer
+        if: ${{ !cancelled() }}
+        run: python -m fpdb_3_legacy.capture.swc_tap_build --build
+
+  # The README's coverage badge reads coverage.json on the orphan `badges`
+  # branch through shields.io. One commit, replaced on each push to
+  # development, so the branch only ever holds the latest figure. A job of its
+  # own, of a few seconds on development pushes only, so that the write token
+  # never reaches the test suite.
+  coverage-badge:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
-    # Write access for the badge step only, which runs on development pushes.
     permissions:
       contents: write
     steps:
@@ -306,39 +366,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - uses: astral-sh/setup-uv@v3
+      - name: Download the coverage report
+        uses: actions/download-artifact@v4
         with:
-          version: ${{ env.UV_VERSION }}
-      - name: Install system dependencies
-        run: |
-          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
-      - name: Install dependencies
-        run: |
-          uv pip install --system -e ".[test]"
-      # Both selections feed one combined report: the Qt suite covers the views,
-      # and the floors of coverage-baseline.json are seeded from the union.
-      - name: Measure coverage (no GUI)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          python -m pytest -p no:pytest-qt -m "not qt and not perf" --cov --cov-report= --tb=short
-      - name: Measure coverage (Qt offscreen)
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          python -m pytest -m "qt and not perf" --cov --cov-append --cov-report= --tb=short --durations=25
-      - name: Render coverage reports
-        run: |
-          python -m coverage json -o coverage.json
-          python -m coverage html -d htmlcov
-          python -m coverage report --skip-covered
-      - name: Enforce coverage ratchet
-        run: python tools/coverage_ratchet.py --check coverage.json
-      # The README's coverage badge reads coverage.json on the orphan `badges`
-      # branch through shields.io. One commit, replaced on each push to
-      # development, so the branch only ever holds the latest figure.
+          name: coverage-report
       - name: Publish the coverage badge
-        if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -353,14 +385,6 @@ jobs:
           git add coverage.json
           git commit -q -m "Coverage badge for ${GITHUB_SHA::8}"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: |
-            coverage.json
-            htmlcov
 
   database-integration:
     runs-on: ubuntu-latest
@@ -552,10 +576,11 @@ jobs:
     # emitted by `cargo init` since Rust 1.85.
     env:
       RUSTUP_TOOLCHAIN: "1.83.0"
-      # Keep ordinary CI artifacts ad-hoc. Every version-tag build, including
-      # RCs and manual rebuilds of a tag, must use the stable identity.
+      # A version tag covers both final releases and prereleases (including
+      # RCs), so neither may fall back to an ad-hoc identity once one is set.
+      # Any other run stays ad-hoc: the certificate is only imported for a tag.
       FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}
-      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+      FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -597,12 +622,15 @@ jobs:
           # the bundle is subject to App Translocation. That is a real cost,
           # and it is the cost every fpdb release has paid so far.
           #
-          # A version-tag build is a release candidate, even before its GitHub
-          # Release draft is published. Do not attach an ad-hoc macOS artifact
-          # to a release: it has no stable TCC identity and is not notarized.
+          # With no identity configured at all, warn and carry on rather than
+          # withhold the only macOS artefact the project ships. Once
+          # MACOS_SIGNING_IDENTITY exists this becomes a hard gate again --
+          # see the branch below, which fails when signing is configured only
+          # halfway. A half-configured release must never quietly downgrade
+          # itself to ad-hoc; that would be a mistake rather than a choice.
           if [[ -z "${FPDB_MACOS_SIGNING_IDENTITY}" || "${FPDB_MACOS_SIGNING_IDENTITY}" == "-" ]]; then
-            echo "::error::MACOS_SIGNING_IDENTITY is required for a version-tag build; configure the six macOS release secrets in docs/macos-gatekeeper.md"
-            exit 1
+            echo "::warning::MACOS_SIGNING_IDENTITY is not configured: this release ships an ad-hoc macOS bundle. Users must re-grant Automation access after every update, and Gatekeeper will quarantine the app (see docs/macos-gatekeeper.md). Configure a Developer ID Application identity to publish a stable, notarised build."
+            exit 0
           fi
           missing=0
           for name in MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_NOTARY_API_KEY_P8_BASE64 MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do

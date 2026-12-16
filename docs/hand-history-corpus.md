@@ -32,10 +32,13 @@ before redistributing or using the records outside local validation.
 
 No external raw-room archive is registered yet because no redistributable source
 with clear terms has been vetted. Existing native parser fixtures stay in the
-repository as a local, non-downloadable `raw-room-hh` entry; source terms remain
-attached to each fixture and its test.
-For this local entry, empty SHA-256 and zero archive sizes mean no archive exists;
-its hand count is not inventoried and must not be read as an empty corpus.
+repository as a local, non-downloadable `raw-room-hh` entry,
+`fpdb-native-fixtures` (`tests/fixtures` and `regression-test-files`); source
+terms remain attached to each fixture and its test. The PHH fixtures in
+`tests/fixtures/phh` are the local `normalized` entry `fpdb-phh-fixtures`.
+For local entries, empty SHA-256 and zero archive sizes mean no archive exists,
+and their `source_urls` are `repository:<path>` directories; a hand count of
+zero means it is not inventoried and must not be read as an empty corpus.
 
 ## Commands
 
@@ -90,6 +93,63 @@ and are not downloadable.
 
 Keep tiers explicit in `tags`: `tiny` and `ci` are suitable for default test
 selection, while `extended`, `large`, and `manual` require deliberate opt-in.
-Do not add multi-gigabyte corpora to default CI. The regression runner in #384
-will consume IDs and tags from this registry; the registry itself remains
-available for normal test runs.
+Do not add multi-gigabyte corpora to default CI. The corpus runner below
+consumes IDs from this registry; the registry itself remains available for
+normal test runs.
+
+## Running a corpus through the parsers
+
+`tools.corpus.run` (#384) passes every hand of a registered corpus through the
+parser its kind calls for — a native history through its room's converter, a
+PHH record through the PHH adapter — without opening a database. It reads the
+repository's `HUD_config.xml` from a temporary copy, never your own fpdb
+configuration. Each hand becomes one *case* of the report:
+
+| Status | Meaning | Categories |
+| --- | --- | --- |
+| `read` | the parser built the hand; its semantic `digest` is recorded | |
+| `skipped` | the parser deliberately leaves it out | `skipped`, `unsupported`, `summary-file`, `no-hands`, `unknown-room` |
+| `rejected` | the parser refused it, or crashed | `partial`, `parse-error`, `malformed`, `crash` |
+
+`crash` is an exception the converter did not expect: an fpdb bug rather than a
+bad source hand. A native converter stops at a crash, so the hands after it in
+that file are not reached.
+
+A case id names one hand: `CORPUS:FILE#INDEX`, where `FILE` is relative to the
+repository (local entries) or to the corpus cache (downloaded ones), and
+`INDEX` counts the file's hands from 1 in the order its parser splits them.
+The report also records the room's hand number, or a PHH hand's table name.
+The same id is a selection, so it replays exactly that case:
+
+```bash
+uv run python -m tools.corpus.run --corpus fpdb-phh-fixtures
+uv run python -m tools.corpus.run --corpus fpdb-native-fixtures:regression-test-files/cash/Stars --limit 20
+uv run python -m tools.corpus.run --corpus 'fpdb-native-fixtures:tests/fixtures/hands/ipoker/cash_modern.txt#2'
+uv run python -m tools.corpus.run --corpus phh-dataset-v4 --output reports/corpus/phh.json
+```
+
+`--corpus` takes `ID`, `ID:PATH` (a file or directory of it) or `ID:FILE#INDEX`,
+and repeats. `--limit N` keeps the first N files of each selection, in name
+order. A downloaded corpus must be fetched first; it is verified against its
+checksums before it runs. `--verbose` keeps the converters' logging, with the
+traceback of a crash.
+
+`--output` writes the JSON report: one case per line, sorted, with no timestamp
+or absolute path, so the same input gives the same bytes. A stored report is a
+baseline. `--baseline FILE` compares the run with it and exits 1 on a
+regression — a case whose status got worse or that disappeared — or a change —
+same status, but another digest, category, hand number or parser. Improvements
+and new cases are listed and pass. Without `--corpus`, the run takes its
+selection from the baseline:
+
+```bash
+uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json
+uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --output tools/corpus/baselines/tiny.json
+```
+
+The second command refreshes the baseline after an intended change; review its
+diff like any other. `tools/corpus/baselines/tiny.json` covers
+`tests/fixtures/hands` and the PHH fixtures. The runner is not part of the
+pytest suite, which only tests the runner itself on a few fixtures. The
+*Corpus regression* workflow runs it on demand (Actions ▸ Corpus regression ▸
+Run workflow) against a baseline and keeps the fresh report as an artifact.

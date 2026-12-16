@@ -17,7 +17,7 @@ from fpdb_3_legacy import period_results as pr
 from fpdb_3_legacy import results_calendar as results_module
 from fpdb_3_legacy.sql_queries_cash_profit import period_results_queries
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 NEW_YORK = pytz.timezone("America/New_York")
 COLORS = {

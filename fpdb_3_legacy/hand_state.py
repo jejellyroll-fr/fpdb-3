@@ -48,6 +48,9 @@ from .equity import load_poker_eval
 HAND_NAMES = Card.hands
 _RANK_LETTERS: Final = frozenset("23456789TJQKA")
 _SUIT_LETTERS: Final = frozenset("hdcs")
+#: The ranks from lowest to highest, in order: the nut flush card is found by
+#: walking down from the ace.
+_RANKS_LOW_TO_HIGH: Final = "23456789TJQKA"
 
 # --------------------------------------------------------------------------- #
 # The vocabulary. Every name below is contract: it is what a filter, a report
@@ -109,16 +112,24 @@ DRAW_CATEGORIES: Final[tuple[str, ...]] = (
     "double_gutshot",
     "backdoor_straight_draw",
     "combo_draw",
+    # Appended for four-card Omaha (#1059). The bits above keep their meaning;
+    # these name what only a hand of more than two hole cards can hold.
+    "wrap",
+    "double_flush_draw",
+    "redraw",
 )
 _DRAW_DEFINITIONS: Final[dict[str, str]] = {
     "flush_draw": "exactly four cards of one suit are visible (the hole contributes at least one)",
-    "nut_flush_draw": "a flush draw whose highest card of the suit is the ace, held in the hole",
+    "nut_flush_draw": "a flush draw holding the suit's nut card: its highest card not on the board",
     "backdoor_flush_draw": "on the flop, exactly three cards of one suit are visible",
     "open_ended_straight_draw": "four visible ranks are consecutive, so either end completes a straight",
     "gutshot": "exactly one or two completing ranks, none of them the end of four consecutive ranks",
     "double_gutshot": "two different interior ranks each complete a straight",
     "backdoor_straight_draw": "on the flop, no straight draw yet but two ranks would complete one",
     "combo_draw": "a straight draw and a flush draw at once",
+    "wrap": "Omaha: three or more ranks complete a straight with exactly two hole and three board cards",
+    "double_flush_draw": "Omaha: flush draws in two suits at once, two hole and two board cards each",
+    "redraw": "Omaha: a made straight still drawing to a flush or to a higher straight",
 }
 
 #: Nutness bands. ``nuts`` and ``near_nuts`` are exact; the other three are
@@ -146,6 +157,10 @@ BLOCKER_CATEGORIES: Final[tuple[str, ...]] = (
     "paired_board_blocker",
     "straight_blocker",
     "overcard_blocker",
+    # Appended for four-card Omaha (#1059): a hole rank the best straight the
+    # board allows has to take from the hole. Not Hold'em's straight_blocker,
+    # which is a rank the board itself is one card away from.
+    "nut_straight_blocker",
 )
 
 # The draws and blockers are stored as bitmasks, exactly like the board
@@ -158,13 +173,39 @@ BLOCKER_BITS: Final[dict[str, int]] = {name: 1 << index for index, name in enume
 
 
 #: The games whose postflop hand state this module classifies, and the only
-#: honest answer to "can a study show hand strength for this variant". Hold'em
-#: only: an Omaha hand's best two cards are not a Hold'em hand, a short-deck
-#: board does not rank hands the same way, and a four-card holding read as two
-#: would produce a confident answer to a question nothing here can answer
-#: (#368). Anything that gates a hand-state panel asks this set rather than
-#: spelling the rule out a second time.
-CLASSIFIED_GAMES: Final[frozenset[str]] = frozenset({"holdem"})
+#: honest answer to "can a study show hand strength for this variant". Hold'em,
+#: and four-card Omaha high (``omahahi``) under its own rules -- exactly two
+#: hole cards and exactly three board cards, never a four-card holding read as
+#: its best two (#368, #1059). Anything that gates a hand-state panel asks this
+#: set rather than spelling the rule out a second time.
+CLASSIFIED_GAMES: Final[frozenset[str]] = frozenset({"holdem", "omahahi"})
+
+#: How many hole cards a classified game deals. A stored hand with fewer known
+#: cards is unknown, and one with more is not a hand of that game.
+HOLE_CARDS_BY_GAME: Final[dict[str, int]] = {"holdem": 2, "omahahi": 4}
+
+#: Games this module refuses by name, with the reason a caller is shown. Any
+#: other unclassified game is refused too, with the generic reason.
+_REFUSED_GAMES: Final[dict[str, str]] = {
+    "omahahilo": (
+        "Omaha Hi/Lo splits the pot with a qualifying low, which this classifier does not evaluate: "
+        "describing only the high half would misstate the hand"
+    ),
+    "5_omahahi": (
+        "five-card Omaha is not classified yet: it needs its own rule fixtures and a performance gate "
+        "for its larger holding counts (#1059)"
+    ),
+    "6_omahahi": (
+        "six-card Omaha is not classified yet: it needs its own rule fixtures and a performance gate "
+        "for its larger holding counts (#1059)"
+    ),
+    "5_omaha8": "five-card Omaha Hi/Lo is not classified: neither the low half nor five hole cards are supported",
+    "6_omaha8": "six-card Omaha Hi/Lo is not classified: neither the low half nor six hole cards are supported",
+    "cour_hi": "Courchevel deals a board card preflop and five hole cards; it is not classified",
+    "cour_hilo": "Courchevel Hi/Lo is not classified: five hole cards and a low half",
+    "fusion": "Fusion changes the number of hole cards street by street; it is not classified",
+    "aof_omaha": "all-in-or-fold Omaha has no postflop decision to classify",
+}
 
 
 class HandStateError(ValueError):
@@ -181,6 +222,20 @@ class NotPostflop(HandStateError):
 
 class EvaluatorUnavailable(HandStateError):
     """``pokereval`` could not be loaded, and this project has one evaluator."""
+
+
+class UnsupportedGame(HandStateError):
+    """A game this module does not classify, with the reason in the message."""
+
+
+def unsupported_reason(game: str) -> str | None:
+    """Why a game's hands are not classified, or ``None`` for a classified game."""
+    if game in CLASSIFIED_GAMES:
+        return None
+    reason = _REFUSED_GAMES.get(game)
+    if reason is None:
+        reason = f"{game!r} is not a classified game"
+    return f"{reason}; classified games: {sorted(CLASSIFIED_GAMES)}"
 
 
 # --------------------------------------------------------------------------- #
@@ -215,6 +270,21 @@ def _ranks(cards: Sequence[str]) -> tuple[int, ...]:
 
 def _suits(cards: Sequence[str]) -> tuple[str, ...]:
     return tuple(board_features.card_suit(card) for card in cards)
+
+
+def nut_flush_card(suit: str, board: Sequence[str]) -> str:
+    """The highest card of a suit that is not on the board: the nut flush's card.
+
+    The ace, unless the ace is on the board -- then the king, and so on. This is
+    ``pe_hand_features.h``'s ``nut_flush_card``, and both games use it (#1059,
+    #1075). Only the board is excluded, never the player's own hole cards: the
+    board fixes which card makes the best flush, and a player holding that card
+    is exactly what makes it a nut draw or a blocker. Excluding the hole as well
+    would push the "nut card" below a held king on an ace-high board, and the
+    king would stop counting.
+    """
+    on_board = set(board)
+    return next(f"{letter}{suit}" for letter in reversed(_RANKS_LOW_TO_HIGH) if f"{letter}{suit}" not in on_board)
 
 
 def street_of(board: Sequence[str]) -> str:
@@ -519,10 +589,9 @@ def _suit_draws(
     draws: set[str] = set()
     four = next((suit for suit, count in suits.items() if count == _FLUSH_DRAW_CARDS), None)
     if four is not None:
-        hole_ace = any(
-            board_features.card_rank(card) == 14 and board_features.card_suit(card) == four for card in hole
-        )
-        draws.add("nut_flush_draw" if hole_ace else "flush_draw")
+        # The nut card, not the ace: with the ace on the board, the king draws
+        # to the nut flush (#1075).
+        draws.add("nut_flush_draw" if nut_flush_card(four, board) in set(hole) else "flush_draw")
     if street == "flop" and four is None:
         three = next((suit for suit, count in suits.items() if count == _BACKDOOR_SUIT_CARDS), None)
         if three is not None and three in set(_suits(hole)):
@@ -621,13 +690,15 @@ def _blockers(hole: Sequence[str], board: Sequence[str]) -> frozenset[str]:
     blockers: set[str] = set()
     board_ranks = _ranks(board)
     hole_ranks = _ranks(hole)
-    # The visible cards of each suit, the hole's included: an ace blocks the nut
-    # flush of a suit when the flush is *drawable*, which takes three of them.
+    # The visible cards of each suit, the hole's included: the suit's nut card
+    # -- its highest card not on the board, the king when the ace is there --
+    # blocks the nut flush when the flush is *drawable*, which takes three of
+    # them (#1075). Only the board decides which card is the nut card; see
+    # ``nut_flush_card`` for why the player's other hole card does not.
     suits = Counter(_suits([*hole, *board]))
-    hole_cards = tuple(zip(hole_ranks, _suits(hole), strict=True))
-
-    for rank, suit in hole_cards:
-        if rank == 14 and suits[suit] >= 3:  # noqa: PLR2004 - three cards make a flush draw
+    for card in hole:
+        suit = board_features.card_suit(card)
+        if suits[suit] >= 3 and card == nut_flush_card(suit, board):  # noqa: PLR2004 - three cards make a flush draw
             blockers.add("nut_flush_blocker")
 
     # A paired board's rank in the hole blocks the quads and the full houses of
@@ -659,7 +730,7 @@ class HandState:
     """One player's known hand on one street: what it is, and what it could do."""
 
     street: str
-    hole_cards: tuple[str, str]
+    hole_cards: tuple[str, ...]
     board: tuple[str, ...]
     made_hand: str
     made_hand_label: str
@@ -670,6 +741,9 @@ class HandState:
     beats: int
     holdings: int
     blockers: frozenset[str]
+    #: The game whose rules classified it. ``holdem`` reads any five of seven
+    #: cards; ``omahahi`` exactly two hole and three board cards.
+    game: str = "holdem"
 
     @property
     def made_hand_rank(self) -> int:
@@ -694,6 +768,7 @@ class HandState:
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
+            "game": self.game,
             "street": self.street,
             "hole_cards": list(self.hole_cards),
             "board": list(self.board),
@@ -731,17 +806,22 @@ def classify(hole_cards: Any, board: Any, *, game: str = "holdem") -> HandState:
 
     Refuses anything it cannot honestly classify: fewer than three board cards
     (there is no state before the flop), more than five, duplicate cards, a card
-    it cannot read, or a game whose hand this is not -- an Omaha hand's two best
-    cards are not a Hold'em hand.
+    it cannot read, a hole-card count that is not the game's, or a game whose
+    rules are not implemented -- an Omaha hand's two best cards are not a
+    Hold'em hand, and a four-card Omaha hand is classified under Omaha's own
+    two-plus-three rule (:mod:`fpdb_3_legacy.hand_state_omaha`).
     """
+    reason = unsupported_reason(game)
+    if reason is not None:
+        raise UnsupportedGame(f"{game!r} hands are not classified: {reason}")
     hole = _normalize(hole_cards)
     visible = _normalize(board)
+    if game == "omahahi":
+        from .hand_state_omaha import classify_omaha_high  # noqa: PLC0415 - it imports this module
+
+        return classify_omaha_high(hole, visible)
     if len(hole) != 2:
         raise UnknownHoleCards(f"A Hold'em hand state needs exactly two hole cards, not {len(hole)}")
-    if game not in CLASSIFIED_GAMES:
-        raise HandStateError(
-            f"Only {sorted(CLASSIFIED_GAMES)} hands are classified, not {game!r}",
-        )
     street = street_of(visible)
     cards = [*hole, *visible]
     if len(set(cards)) != len(cards):
@@ -811,11 +891,13 @@ __all__ = [
     "PAIR_DETAILS",
     "STREETS_BY_BOARD_SIZE",
     "STRONG_PERCENTILE",
+    "HOLE_CARDS_BY_GAME",
     "EvaluatorUnavailable",
     "HandState",
     "HandStateError",
     "NotPostflop",
     "UnknownHoleCards",
+    "UnsupportedGame",
     "blockers_mask",
     "board_through_street",
     "categories",
@@ -826,5 +908,7 @@ __all__ = [
     "draws_mask",
     "has_straight",
     "mask_names",
+    "nut_flush_card",
     "street_of",
+    "unsupported_reason",
 ]

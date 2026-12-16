@@ -8,6 +8,11 @@ go stale; only a Custom period keeps its two dates.
 Stored as one JSON document in ``<general filter_presets>``. A document written
 by a newer version, or one that cannot be read, is never overwritten: the
 repository refuses to save rather than destroy it.
+
+Writing a preset from a screen merges that screen's edits into the saved
+definition instead of replacing it (#1085): a report shows a subset of the
+criteria (the graph viewer has no seats control), so replacing the whole
+definition silently dropped everything the screen could not show.
 """
 
 from __future__ import annotations
@@ -15,22 +20,26 @@ from __future__ import annotations
 import builtins
 import json
 import uuid
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, ReportCapabilities, Scope, Selection
-from fpdb_3_legacy.filter_model.definitions import REGISTRY, Kind
+from fpdb_3_legacy.filter_model.definitions import REGISTRY, Kind, definition
 from fpdb_3_legacy.filter_model.state import Mode, validate
+from fpdb_3_legacy.i18n import gettext as _
 
 __all__ = [
     "SCHEMA_VERSION",
     "Preset",
+    "PresetEdit",
     "PresetError",
     "PresetRepository",
     "applicable",
+    "criterion_title",
     "decode_state",
     "encode_state",
+    "merge_criteria",
 ]
 
 SCHEMA_VERSION: Final = 1
@@ -54,6 +63,20 @@ class Preset:
     scope: Scope
     criteria: Mapping[str, Any]  # JSON-ready, see encode_state
     database: str | None = None
+
+
+@dataclass(frozen=True)
+class PresetEdit:
+    """What one report's sidebar offers to a saved preset (#1085).
+
+    ``state`` holds the criteria that screen shows, so those are the ones the
+    user can have edited: an update replaces exactly them. ``options`` gives the
+    values each multi-value criterion offers there, which a subset needs to tell
+    a value the user unchecked from one this report never shows.
+    """
+
+    state: FilterState
+    options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def encode_state(state: FilterState) -> dict[str, Any]:
@@ -120,6 +143,65 @@ def applicable(preset: Preset, caps: ReportCapabilities) -> bool:
     return preset.scope in caps.scopes
 
 
+def criterion_title(criterion: str) -> str:
+    """The name a criterion is shown under, for a message that has to name it."""
+    try:
+        return _(definition(criterion).label)
+    except KeyError:
+        return criterion
+
+
+def merge_criteria(saved: Mapping[str, Any], edit: PresetEdit | FilterState) -> dict[str, Any]:
+    """The saved criteria with one report's edits merged in (#1085).
+
+    A criterion the screen does not show keeps its saved value, whatever it
+    holds: this report has no control for it, so the user cannot have edited or
+    removed it, and writing the definition from this screen alone would drop
+    part of the preset. One the screen does show takes the value the user sees
+    there, an intentional All or None included -- that is how a preset is
+    widened or cleared -- except for a subset's values this report does not
+    offer: they are not on screen to be unchecked, so they stay selected.
+
+    A bare :class:`FilterState` is an edit whose report shows every criterion it
+    names but whose offered values are unknown: hidden subset values are then
+    not preserved, which is what a caller that has no widgets to ask gets.
+    """
+    if not isinstance(edit, PresetEdit):
+        edit = PresetEdit(edit)
+    merged: dict[str, Any] = dict(saved)
+    for criterion, value in encode_state(edit.state).items():
+        offered = edit.options.get(criterion)
+        if offered is None:
+            merged[criterion] = value
+        else:
+            merged[criterion] = _merge_selection(saved.get(criterion), value, offered)
+    return merged
+
+
+def _merge_selection(saved: Any, captured: Any, offered: Iterable[str]) -> Any:
+    """A captured multi-value criterion, keeping the saved values this report does not offer."""
+    if not isinstance(captured, Mapping) or captured.get("mode") != Mode.SUBSET.value:
+        # ALL and NONE are whole values the user chose on a screen that shows this
+        # criterion: ALL already covers values this report does not offer.
+        return captured
+    shown = set(offered)
+    hidden = [value for value in _saved_subset(saved) if value not in shown]
+    if not hidden:
+        return captured
+    values = list(dict.fromkeys([*captured.get("values", []), *hidden]))
+    return {"mode": Mode.SUBSET.value, "values": values}
+
+
+def _saved_subset(saved: Any) -> list[str]:
+    """The values of a saved selection, or nothing when it is not a readable subset."""
+    if not isinstance(saved, Mapping) or saved.get("mode") != Mode.SUBSET.value:
+        return []
+    values = saved.get("values")
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        return []
+    return list(values)
+
+
 class PresetRepository:
     """Presets stored through ``read`` / ``write`` (one JSON string), for one database."""
 
@@ -143,7 +225,12 @@ class PresetRepository:
         return next((p for p in self.list() if p.id == preset_id), None)
 
     # -- writing -------------------------------------------------------
-    def save(self, name: str, scope: Scope, state: FilterState, *, overwrite: bool = False) -> Preset:
+    def save(self, name: str, scope: Scope, edit: PresetEdit | FilterState, *, overwrite: bool = False) -> Preset:
+        """Store the screen's filters under ``name``, merging into a preset it replaces.
+
+        Replacing a preset of the same name keeps its id, its database and every
+        criterion this screen does not show (#1085).
+        """
         name = self._clean(name)
         presets, _ = self._writable()
         existing = self._same_name(presets, name, scope)
@@ -153,16 +240,21 @@ class PresetRepository:
             existing.id if existing else uuid.uuid4().hex[:12],
             name,
             scope,
-            encode_state(state),
-            self.database,
+            merge_criteria(existing.criteria if existing else {}, edit),
+            existing.database if existing else self.database,
         )
         self._store([p for p in presets if existing is None or p.id != existing.id] + [preset])
         return preset
 
-    def update(self, preset_id: str, state: FilterState) -> Preset:
+    def update(self, preset_id: str, edit: PresetEdit | FilterState) -> Preset:
+        """Write the screen's edits into a preset, keeping what that screen cannot show.
+
+        The id, the name, the scope, the database and the saved criteria this
+        report has no control for are left as they are (#1085).
+        """
         presets, _ = self._writable()
         current = self._find(presets, preset_id)
-        updated = replace(current, criteria=encode_state(state))
+        updated = replace(current, criteria=merge_criteria(current.criteria, edit))
         self._store([updated if p.id == preset_id else p for p in presets])
         return updated
 
@@ -241,7 +333,13 @@ class PresetRepository:
                 for p in presets
             ],
         }
-        self._write(json.dumps(document, separators=(",", ":"), sort_keys=True))
+        payload = json.dumps(document, separators=(",", ":"), sort_keys=True)
+        try:
+            self._write(payload)
+        except Exception as exc:  # noqa: BLE001 - the store is the settings file: any failure is the user's to see
+            # Nothing was written: the document a failed write leaves behind is the one
+            # that was there, so the preset the caller asked for simply did not happen.
+            raise PresetError("The presets could not be saved; they are left as they were.") from exc
 
     def _load(self) -> tuple[builtins.list[Preset], str | None]:
         """The stored presets, and why saving is refused (None when it is safe)."""

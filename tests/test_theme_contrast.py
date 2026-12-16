@@ -22,6 +22,9 @@ import pytest
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
+# The Qt test below restyles the whole application, once per theme.
+pytestmark = pytest.mark.usefixtures("collected_widgets")
+
 # WCAG AA for normal-size text: the filter headings are 11px bold.
 MIN_TEXT_RATIO = 4.5
 

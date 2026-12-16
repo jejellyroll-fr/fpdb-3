@@ -60,11 +60,11 @@ die() {
 }
 
 # The oldest supported Python comes from pyproject.toml, so the two cannot drift.
-MIN_PYTHON="$(sed -n 's/^requires-python *= *"[^0-9]*\([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' "$REPO_DIR/pyproject.toml" 2>/dev/null || true)"
-[[ "$MIN_PYTHON" =~ ^3\.[0-9]+$ ]] || die "Cannot read requires-python from $REPO_DIR/pyproject.toml; run the script from an fpdb-3 checkout."
-MIN_MINOR="${MIN_PYTHON#3.}"
+MIN_PYTHON="$(sed -n 's/^requires-python *= *"[^0-9]*\([0-9][0-9]*\(\.[0-9][0-9]*\)\{1,2\}\).*/\1/p' "$REPO_DIR/pyproject.toml" 2>/dev/null || true)"
+[[ "$MIN_PYTHON" =~ ^3(\.[0-9]+){1,2}$ ]] || die "Cannot read requires-python from $REPO_DIR/pyproject.toml; run the script from an fpdb-3 checkout."
+MIN_VERSION_TUPLE="${MIN_PYTHON//./, }"
 # Exit status 0 when the interpreter given as $1 runs and is recent enough.
-python_ok() { "$1" -c "import sys; sys.exit(0 if sys.version_info >= (3, $MIN_MINOR) else 1)" >/dev/null 2>&1; }
+python_ok() { "$1" -c "import sys; sys.exit(0 if sys.version_info >= ($MIN_VERSION_TUPLE) else 1)" >/dev/null 2>&1; }
 
 [[ "$(uname -s)" == "Darwin" ]] || die "This script is for macOS. On Linux follow the Install section of README.md."
 

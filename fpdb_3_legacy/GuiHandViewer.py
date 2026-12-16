@@ -63,7 +63,8 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
-from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
+from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
+from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog, confirm_favorite_removal
 from fpdb_3_legacy.hand_bookmark_filters import (
     MARKED_ONLY,
     REVIEW_ALL,
@@ -72,6 +73,7 @@ from fpdb_3_legacy.hand_bookmark_filters import (
     build_bookmark_clauses,
 )
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, HandBookmarkRepository
+from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
@@ -81,6 +83,7 @@ from fpdb_3_legacy.holdem_classes import RANKS, grid_labels
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
 from fpdb_3_legacy.work_priority import interactive_work
@@ -238,7 +241,7 @@ class GuiHandViewer(QSplitter):
         self.handsVBox = QVBoxLayout()
         self.handsFrame.setLayout(self.handsVBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.handsVBox.addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.handsFrame, self.active_filters)
 
         self.addWidget(scroll)
         self.addWidget(self.handsFrame)
@@ -273,7 +276,7 @@ class GuiHandViewer(QSplitter):
         self.column_keys = list(self.colnum)
         self.view = QTableView()
         self.view.setSelectionBehavior(QTableView.SelectRows)
-        self.handsVBox.addWidget(self.view)
+        self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)
@@ -1684,22 +1687,63 @@ class GuiHandViewer(QSplitter):
     def toggle_favorite(self, hand_id: int) -> bool | None:
         """Add or remove ``hand_id`` from the favorites and refresh its row.
 
-        Returns whether it is now a favorite, or None when the change failed.
+        Removing a favorite that holds a note, tags, a review status or an unsaved
+        draft asks first and names what would go (#1081): the single-hand route
+        used to delete them on the same click that removed the star, while the
+        Replayer's pane asked. The question carries this hand's identity, so a
+        confirmation left open across a reload or the next hand cannot land on
+        another one.
+
+        Returns whether it is now a favorite, or None when the change failed or was
+        abandoned because the annotations changed while the user was asked.
         """
+        hand_id = int(hand_id)
+        service = HandReviewService(HandBookmarkRepository(self.db))
         try:
-            marked = HandBookmarkRepository(self.db).toggle(int(hand_id))
+            if service.is_favorite(hand_id):
+                removal = service.removal(hand_id)
+                if removal is not None and removal.destructive and not confirm_favorite_removal(self, removal):
+                    return True  # still a favorite: the row and its star never moved
+                if removal is not None:
+                    service.remove(removal)
+                marked = False
+            else:
+                marked = service.mark(hand_id)
+        except StaleAnnotationState:
+            # Another window saved an annotation while the question was open.
+            log.warning("The annotations of hand %s changed during the removal", hand_id)
+            QMessageBox.warning(
+                self,
+                _("Favorite hands"),
+                _("The annotations of this hand changed in another window; nothing was deleted."),
+            )
+            return None
         except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
             log.exception("Could not change the favorite state of hand %s", hand_id)
             self.db.rollback()
             QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
             return None
-        if marked:
-            self._bookmarked = self._bookmarked | {int(hand_id)}
-        else:
-            self._bookmarked = self._bookmarked - {int(hand_id)}
-        self._refresh_flags_cell(int(hand_id))
-        self._refresh_filtered_population()
+        self._apply_favorite_state(hand_id, marked)
         return marked
+
+    def _apply_favorite_state(self, hand_id: int, marked: bool) -> None:
+        """Bring the cache, the Flags cell and the favorite filter in line with ``marked``."""
+        if marked:
+            self._bookmarked = self._bookmarked | {hand_id}
+        else:
+            self._bookmarked = self._bookmarked - {hand_id}
+        self._refresh_flags_cell(hand_id)
+        self._refresh_filtered_population()
+
+    def _on_annotations_changed(self, hand_id: int) -> None:
+        """The replayer's review pane changed ``hand_id``: re-read whether it is a favorite."""
+        try:
+            marked = int(hand_id) in HandBookmarkRepository(self.db).marked_among([int(hand_id)])
+        except Exception:  # noqa: BLE001 - the cache stays as it was; the viewer stays usable.
+            log.exception("Could not read the favorite state of hand %s", hand_id)
+            self.db.rollback()
+            return
+        self._apply_favorite_state(int(hand_id), marked)
 
     def _refresh_flags_cell(self, hand_id: int) -> None:
         id_col, flags_col = self.colnum["HandId"], self.colnum["Flags"]
@@ -1804,6 +1848,8 @@ class GuiHandViewer(QSplitter):
             add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
             add_batch_review_action(m, self.hands_in_view, self)
             m.addSeparator()
+        add_batch_actions(m, self)
+        m.addSeparator()
         # The rows as a table: copy and CSV/TSV, like the other stats tables (#944).
         add_export_actions(m, self.view)
         # A QContextMenuEvent has globalPos(), not the pointer events' globalPosition():
@@ -1902,6 +1948,7 @@ class GuiHandViewer(QSplitter):
                 handlist,
                 db=self.db,
             )
+            self.replayer.annotations_changed.connect(self._on_annotations_changed)
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
             self.replayer.activateWindow()

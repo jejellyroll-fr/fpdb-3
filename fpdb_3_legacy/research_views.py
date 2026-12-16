@@ -34,7 +34,7 @@ from typing import Any, Final
 from . import research_browser as rb
 from .analytics_profit import ProfitReport, profit_report
 from .analytics_query import DIMENSIONS, Query
-from .hand_state_composition import Composition, compose
+from .hand_state_composition import Composition, MixedVariants, compose
 from .holdem_ranges import NotHoldem, RangeMatrix, build_range
 
 # The shapes an answer can take. The workbench draws one widget per shape, and a
@@ -346,7 +346,10 @@ def hand_composition(
         numerator={},
         group_by=(),
     )
-    return compose(db, ungrouped, chosen, min_sample=min_sample)
+    try:
+        return compose(db, ungrouped, chosen, min_sample=min_sample)
+    except MixedVariants as exc:
+        raise Unavailable(str(exc)) from exc
 
 
 def money_report(

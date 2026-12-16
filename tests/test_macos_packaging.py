@@ -231,19 +231,39 @@ def test_ci_distributes_macos_only_with_pyoxidizer() -> None:
 
 def test_native_ci_installs_the_released_poker_eval_wheel() -> None:
     workflow = CI_WORKFLOW.read_text()
-    native = _workflow_job(workflow, "native", "coverage")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    start = test_job.index("- name: Install the native equity backend (Python 3.13)")
+    native = test_job[start : test_job.index("\n      - name:", start + 1)]
 
     # The wheel the CI tests against is the version the project pins.
     pinned = re.search(r"poker-eval\.git@v(\d+\.\d+\.\d+)", (REPO_ROOT / "pyproject.toml").read_text())
     assert pinned is not None
     version = pinned.group(1)
 
-    assert "Install released pypoker-eval wheel" in native
+    assert "runner.os != 'Windows'" in native
     assert f"releases/download/v{version}/" in native
-    assert f"pypoker_eval-{version}-" in native
+    assert f"pypoker_eval-{version}-cp313-" in native
     assert "git clone --depth 1 https://github.com/jejellyroll-fr/poker-eval.git" not in native
     assert "manylinux_2_17_x86_64.manylinux2014_x86_64.whl" in native
     assert "macosx_11_0_arm64.whl" in native
+    # Its own environment: the 3.11 suite keeps testing the pure-Python fallback.
+    assert 'uv venv --python 3.13 "$venv"' in native
+
+
+def test_ci_gives_each_operating_system_one_job() -> None:
+    """The account runs 5 macOS jobs at once: a check of its own costs a slot.
+
+    The interposer compile, the native backend and the coverage measurement
+    each had jobs of their own, and the small ones waited hours for a runner.
+    """
+    workflow = CI_WORKFLOW.read_text()
+
+    for gone in ("interposer", "native", "coverage"):
+        assert f"\n  {gone}:\n" not in workflow, f"{gone} is a job of its own again"
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    assert "- name: Compile the SwC interposer" in test_job
+    assert "- name: Run native equity tests (Python 3.13)" in test_job
+    assert "- name: Enforce coverage ratchet" in test_job
 
 
 def test_release_and_rc_pyoxidizer_artifacts_require_stable_developer_id() -> None:
@@ -254,8 +274,14 @@ def test_release_and_rc_pyoxidizer_artifacts_require_stable_developer_id() -> No
     # so it is the shared distribution gate.
     assert "tags: [ 'v*' ]" in workflow
     assert "FPDB_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}" in workflow
-    assert "FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}" in pyoxidizer
-    assert "FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}" in pyoxidizer
+    # Both need the tag: the certificate is only imported for one, so a manual
+    # branch build that selected the identity would fail to sign.
+    on_tag = "startsWith(github.ref, 'refs/tags/v')"
+    assert f"FPDB_MACOS_SIGNING_IDENTITY: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY || '-' }}}}" in pyoxidizer
+    assert (
+        f"FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{{{ {on_tag} && secrets.MACOS_SIGNING_IDENTITY != '' && '1' || '0' }}}}"
+        in pyoxidizer
+    )
     assert 'if [[ -n "$FPDB_RELEASE_TAG" && "$FPDB_REQUIRE_STABLE_MACOS_SIGNING" == "1" ]]; then' in pyoxidizer
     assert '"Developer ID Application: "*' in pyoxidizer
     assert 'grep -Fqx "Authority=$FPDB_MACOS_SIGNING_IDENTITY"' in pyoxidizer
@@ -278,28 +304,33 @@ def _signing_gate() -> str:
     return pyoxidizer[start : pyoxidizer.index("- name: Import Developer ID certificate", start)]
 
 
-def test_a_release_without_signing_identity_fails_before_building_ad_hoc() -> None:
-    """Every version tag requires stable signing credentials."""
+def test_a_release_with_no_signing_identity_warns_and_ships_ad_hoc() -> None:
+    """With nothing configured, the release still produces a macOS bundle.
+
+    An ad-hoc identity changes with every build, so macOS treats each release
+    as a different application: the Accessibility and Automation grants the
+    HUD depends on stop applying after an update, and the bundle is subject to
+    App Translocation. Every fpdb release to date has paid that cost, and
+    turning it into a hard failure would withhold the only macOS artefact the
+    project ships rather than improve it. So this branch warns loudly and
+    carries on -- deliberately, not by omission.
+    """
     gate = _signing_gate()
 
     assert "if: runner.os == 'macOS' && env.FPDB_RELEASE_TAG != ''" in gate
-    assert "::error::MACOS_SIGNING_IDENTITY is required for a version-tag build" in gate
+    assert "::warning::MACOS_SIGNING_IDENTITY is not configured" in gate
     missing_branch = gate[gate.index('if [[ -z "${FPDB_MACOS_SIGNING_IDENTITY}"') :]
     unconfigured = missing_branch[: missing_branch.index("\n          fi\n")]
-    assert "exit 1" in unconfigured
-    assert "exit 0" not in unconfigured
-
-    workflow = CI_WORKFLOW.read_text()
-    pyoxidizer = _workflow_job(workflow, "build-pyoxidizer")
-    assert "FPDB_REQUIRE_STABLE_MACOS_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}" in pyoxidizer
-    assert "FPDB_MACOS_SIGNING_IDENTITY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_SIGNING_IDENTITY || '-' }}" in pyoxidizer
+    assert "exit 0" in unconfigured
+    assert "exit 1" not in unconfigured
 
 
 def test_a_half_configured_release_fails_instead_of_downgrading_to_ad_hoc() -> None:
     """Signing configured halfway is a mistake, and must not ship silently.
 
-    The same fail-closed rule applies when the identity exists but any
-    certificate or notary credential is missing.
+    Once an identity exists the maintainer means to publish a signed build, so
+    a missing certificate or notary credential has to stop the release rather
+    than quietly fall back to the ad-hoc path above.
     """
     gate = _signing_gate()
 
@@ -377,7 +408,7 @@ def test_version_comes_from_pyproject() -> None:
 
 def test_fast_hud_qt_contracts_do_not_hang_windows_ci() -> None:
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
 
     start = test_job.index("- name: Run FastHUD Qt regression tests (offscreen)")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
@@ -388,7 +419,7 @@ def test_fast_hud_qt_contracts_do_not_hang_windows_ci() -> None:
 
 def test_fast_hud_platform_contract_command_is_powershell_safe() -> None:
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
     start = test_job.index("- name: Run FastHUD platform contracts")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
 
@@ -408,7 +439,7 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
     Write the command on one line, or add `shell: bash` to the step.
     """
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
 
     offenders = [
         line.strip()
@@ -425,7 +456,7 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
 def test_the_fast_hud_coverage_gate_is_wired_up() -> None:
     """The gate is what stops the Fast-Fold modules slipping below 100%."""
     workflow = CI_WORKFLOW.read_text()
-    test_job = _workflow_job(workflow, "test", "native")
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
     start = test_job.index("- name: Run tests (no GUI) and check FastHUD coverage has not dropped")
     step = test_job[start : test_job.index("\n      - name:", start + 1)]
 
@@ -441,3 +472,26 @@ def test_the_fast_hud_coverage_gate_is_wired_up() -> None:
         "OSXTables",
     ):
         assert f"--cov=fpdb_3_legacy.{module}" in step, f"{module} is no longer held at 100%"
+
+
+def test_the_fast_hud_coverage_gate_holds_on_linux_too() -> None:
+    """On Linux the gate reads the whole-application measurement, before Qt is appended."""
+    workflow = CI_WORKFLOW.read_text()
+    test_job = _workflow_job(workflow, "test", "coverage-badge")
+    start = test_job.index("- name: Check FastHUD coverage has not dropped (Linux)")
+    step = test_job[start : test_job.index("\n      - name:", start + 1)]
+
+    assert "--fail-under=100" in step
+    for module in (
+        "fast_fold_engine",
+        "winamax_ax_seats",
+        "winamax_live_log_reader",
+        "winamax_pool_games",
+        "hud_window_registry",
+        "hud_diagnostics",
+        "OSXTables",
+        "interlocks",
+    ):
+        assert f"fpdb_3_legacy/{module}.py" in step, f"{module} is no longer held at 100% on Linux"
+    assert "tools/find_hud_windows.py" in step
+    assert test_job.index("Check FastHUD coverage has not dropped (Linux)") < test_job.index("appending coverage")

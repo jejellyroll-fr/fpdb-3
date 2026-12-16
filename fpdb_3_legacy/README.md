@@ -22,7 +22,7 @@ shared platform/window infrastructure used by the legacy HUD.
 
 ## 🔧 Requirements
 
-- Source installation: Python 3.11+ (3.13 supported).
+- Source installation: Python 3.11.5+ (3.13 supported).
 - PyOxidizer binaries embed CPython 3.11.10 and do not require a system Python.
 - OS: Linux, Windows, macOS
 - HUD: X11 (Linux), native window support (Windows/macOS)

@@ -39,6 +39,16 @@ from .hand_state import BLOCKER_BITS, DRAW_BITS, MADE_HANDS
 BP: Final = 10000
 
 
+class MixedVariants(ValueError):
+    """A population whose classified decisions come from more than one game.
+
+    A Hold'em top pair and an Omaha top pair are not the same hand, a nutness
+    band is counted over two-card holdings in one game and four-card holdings
+    in the other, and a share of their sum describes neither (#1059). The
+    composition refuses rather than adding them up; a game filter answers.
+    """
+
+
 class DimensionSpec(NamedTuple):
     """One composition dimension: what it means, and how its rows add up."""
 
@@ -329,6 +339,7 @@ def compose(
             f"A composition groups by its dimension, not by {query.group_by}; "
             "pass filters only, or call it once per group",
         )
+    _refuse_mixed_variants(db, query)
     total = _opportunities(db, query)
     classified = _count(db, query)
     unclassified = max(total - classified, 0)
@@ -349,6 +360,28 @@ def compose(
         notes=notes,
         compiled=tuple(compiled),
     )
+
+
+def classified_games(db: Any, query: Query | None = None) -> tuple[str, ...]:
+    """The games the population's classified decisions were played in, sorted."""
+    query = query or Query(metric="opportunities")
+    grouped = Query(
+        metric="opportunities",
+        filters=dict(_with_filters(query, {"hand_state_known": True}).filters),
+        group_by=("game",),
+        limit=None,
+    )
+    result = run_query(db, grouped)
+    return tuple(sorted(str(row.group.get("game")) for row in result.rows if int(row.opportunities)))
+
+
+def _refuse_mixed_variants(db: Any, query: Query) -> None:
+    games = classified_games(db, query)
+    if len(games) > 1:
+        raise MixedVariants(
+            f"This population holds classified hands from {len(games)} games ({', '.join(games)}); "
+            "a hand-state composition describes one game's hands, so filter on one game",
+        )
 
 
 def _notes(spec: DimensionSpec, classified: int, unclassified: int) -> list[str]:
@@ -385,6 +418,7 @@ def compose_hands(
     """
     spec = _dimension(dimension)
     query = query or Query(metric="opportunities")
+    _refuse_mixed_variants(db, query)
     narrowed = Query(
         metric="opportunities",
         filters=dict(_with_filters(query, {"hand_state_known": True}).filters),
@@ -421,7 +455,9 @@ __all__ = [
     "CategoryCount",
     "Composition",
     "DimensionSpec",
+    "MixedVariants",
     "categories",
+    "classified_games",
     "compose",
     "compose_hands",
 ]

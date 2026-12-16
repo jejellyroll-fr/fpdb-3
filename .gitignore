@@ -50,6 +50,8 @@ coverage.xml
 # in coverage-baseline.json, which must stay versioned.
 coverage.json
 .cache/fpdb-corpus/
+# Corpus runner reports (#384); baselines live in tools/corpus/baselines/.
+reports/corpus/
 *.cover
 *.py.cover
 .hypothesis/

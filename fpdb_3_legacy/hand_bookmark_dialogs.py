@@ -26,6 +26,13 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
+from fpdb_3_legacy.hand_review_actions import (
+    REMOVAL_DRAFT,
+    REMOVAL_NOTE,
+    REMOVAL_REVIEWED,
+    REMOVAL_TAGS,
+    FavoriteRemoval,
+)
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -34,6 +41,39 @@ log = get_logger("db")
 
 def _warn(parent: QWidget | None, title: str, exc: Exception) -> None:
     QMessageBox.warning(parent, title, str(exc) if isinstance(exc, BookmarkError) else _("The change was not saved."))
+
+
+def _removal_lines(removal: FavoriteRemoval) -> list[str]:
+    """One line per loss, in the order :mod:`fpdb_3_legacy.hand_review_actions` reports them."""
+    known = {
+        REMOVAL_NOTE: _("the private note of this hand"),
+        REMOVAL_TAGS: _("the {count} tag(s) linked to this hand").format(count=len(removal.tags)),
+        REMOVAL_REVIEWED: _("the reviewed status of this hand"),
+        REMOVAL_DRAFT: _("the note and status you typed and have not saved yet"),
+    }
+    return [f"- {known[reason]}" for reason in removal.reasons if reason in known]
+
+
+def confirm_favorite_removal(parent: QWidget | None, removal: FavoriteRemoval) -> bool:
+    """Ask before a removal that would take annotations with it (#1081); True when accepted.
+
+    The question names the hand and every loss, and No is the default answer, so a
+    stray Return or a closed dialog keeps the annotations. Only the favorites of a
+    bookmark holding a note, tags, a review status or an unsaved draft get here:
+    an unannotated favorite is removed at once, which keeps ordinary marking one
+    click. Nothing is deleted here; the caller removes and handles its failure.
+    """
+    message = [_("Removing {hand} from your favorites also deletes:").format(hand=removal.site_hand_no)]
+    message.extend(_removal_lines(removal))
+    message.append(_("The hand itself, its statistics and the tag definitions stay."))
+    answer = QMessageBox.question(
+        parent,
+        _("Remove favorite"),
+        "\n".join(message),
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        QMessageBox.StandardButton.No,
+    )
+    return answer == QMessageBox.StandardButton.Yes
 
 
 class HandTagsDialog(QDialog):

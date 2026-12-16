@@ -35,7 +35,9 @@ from typing import Any, Final
 from .hand_state import (
     BLOCKER_BITS,
     BOARD_CARDS_BY_STREET,
+    CLASSIFIED_GAMES,
     DRAW_BITS,
+    HOLE_CARDS_BY_GAME,
     EvaluatorUnavailable,
     HandState,
     HandStateError,
@@ -94,24 +96,41 @@ class DecisionState:
         }
 
 
-def _two_cards(cards: Any) -> tuple[Any, Any] | None:
-    """A player's two cards, from a stats row or from a bare sequence.
+#: The stored hole-card columns a hand can use: ``HandsPlayers.card1..card6``
+#: covers every flop game, and a card beyond the game's count must be unknown.
+_STORED_HOLE_CARDS: Final = 6
 
-    The importer holds the ``HandsPlayers`` stats dict (``card1``/``card2`` are
-    the encoded ints the database stores); the rebuild holds the same ints read
+
+def _is_known(card: Any) -> bool:
+    """Whether a stored or parsed card names a card, rather than "no card"."""
+    if card is None or isinstance(card, bool):
+        return False
+    if isinstance(card, int):
+        return card > 0
+    text = str(card).strip().lower()
+    return bool(text) and text not in {"0", "0x", "xx", "__"}
+
+
+def _hole_cards(cards: Any, count: int) -> tuple[Any, ...] | None:
+    """A player's ``count`` hole cards, from a stats row or from a bare sequence.
+
+    The importer holds the ``HandsPlayers`` stats dict (``card1``.. are the
+    encoded ints the database stores); the rebuild holds the same ints read
     straight back out. Both are accepted, as are card strings and the ``"0x"``
     placeholders an unknown card is spelled with -- the classifier's own
     normalization rejects the placeholders, which is what makes an unknown hand
-    unknown instead of a made-up card.
+    unknown instead of a made-up card. A row that carries a known card beyond
+    the game's count is not a hand of that game, and is not read as one.
     """
     if isinstance(cards, Mapping):
-        return cards.get("card1"), cards.get("card2")
-    if isinstance(cards, (str, bytes)) or not isinstance(cards, Sequence):
+        values = [cards.get(f"card{index}") for index in range(1, _STORED_HOLE_CARDS + 1)]
+    elif isinstance(cards, (str, bytes)) or not isinstance(cards, Sequence):
         return None
-    values = list(cards)[:2]
-    if len(values) != 2:
+    else:
+        values = list(cards)
+    if len(values) < count or any(_is_known(card) for card in values[count:]):
         return None
-    return values[0], values[1]
+    return tuple(values[:count])
 
 
 def enumerate_hand_states(
@@ -120,24 +139,27 @@ def enumerate_hand_states(
 ) -> list[DecisionState]:
     """The classified decisions of a hand, in situation order.
 
-    A situation is classified when its game is Hold'em, its board holds cards
-    for the street it names, and its actor's two cards are known. Everything
-    else is left out -- there is no state to store, and storing a placeholder
-    would make a distribution over states count hands that were never seen.
+    A situation is classified when its game is one the classifier reads
+    (Hold'em, four-card Omaha high), its board holds cards for the street it
+    names, and every one of its actor's hole cards is known -- all four of an
+    Omaha hand, never the two that were shown. Everything else is left out --
+    there is no state to store, and storing a placeholder would make a
+    distribution over states count hands that were never seen.
     """
     out: list[DecisionState] = []
     for situation in situations:
-        if getattr(situation, "game", "holdem") != "holdem":
+        game = getattr(situation, "game", "holdem")
+        if game not in CLASSIFIED_GAMES:
             continue
         board = tuple(getattr(situation, "board", ()) or ())
         street = str(getattr(situation, "street_name", "") or "").lower()
         if street not in BOARD_CARDS_BY_STREET or len(board) < BOARD_CARDS_BY_STREET[street]:
             continue
-        two = _two_cards(hole_cards.get(getattr(situation, "player", "")))
-        if two is None:
+        hole = _hole_cards(hole_cards.get(getattr(situation, "player", "")), HOLE_CARDS_BY_GAME[game])
+        if hole is None:
             continue
         try:
-            state = classify_known_cards(two, board[: BOARD_CARDS_BY_STREET[street]])
+            state = classify_known_cards(hole, board[: BOARD_CARDS_BY_STREET[street]], game=game)
         except EvaluatorUnavailable:
             # A missing evaluator is an environment fault, not a hand that
             # cannot be classified: re-derived rows for a whole database are

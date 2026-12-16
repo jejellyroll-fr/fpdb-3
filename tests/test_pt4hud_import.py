@@ -15,7 +15,7 @@ import pytest
 
 from fpdb_3_legacy.modern_hud_preferences import layout_model
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

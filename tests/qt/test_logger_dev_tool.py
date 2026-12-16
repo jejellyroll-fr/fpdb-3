@@ -20,7 +20,7 @@ from PySide6.QtCore import Qt
 
 import fpdb_3_legacy.loggingFpdb as logging_fpdb
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 @pytest.fixture(autouse=True)

@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

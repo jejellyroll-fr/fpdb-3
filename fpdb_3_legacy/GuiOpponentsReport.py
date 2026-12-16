@@ -69,6 +69,7 @@ from fpdb_3_legacy import Database, Filters, LeakDetector, gui_empty_state
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.table_export import install_table_export
 
 log = get_logger("gui_opponents_report")
@@ -469,9 +470,10 @@ class GuiOpponentsReport(QSplitter):
 
         self.stats_frame = QFrame()
         self.stats_frame.setObjectName("statsSurface")
-        self.stats_frame.setLayout(QVBoxLayout())
+        results_layout = QVBoxLayout()
+        self.stats_frame.setLayout(results_layout)
         self.active_filters = self.filters.create_active_bar(apply_button=2)
-        self.stats_frame.layout().addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.stats_frame, self.active_filters)
 
         self.view = QTableView()
         self.view.verticalHeader().hide()
@@ -479,7 +481,8 @@ class GuiOpponentsReport(QSplitter):
         self.model.setSortRole(Qt.ItemDataRole.UserRole)
         self.view.setModel(self.model)
         install_table_export(self.view)
-        self.stats_frame.layout().addWidget(self.view)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.report_layout.set_results(self.view)
 
         self.addWidget(scroll)
         self.addWidget(self.stats_frame)

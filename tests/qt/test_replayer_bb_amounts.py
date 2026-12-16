@@ -16,7 +16,7 @@ from fpdb_3_legacy.GuiReplayer import GuiReplayer, format_replay_amount
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.replayer_panel import CallFigures, actor_section
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars"
 

@@ -54,7 +54,12 @@ EXTRACTOR_VERSIONS: Final[dict[str, int]] = {
     # The postflop hand states (#302). Version 1 is the first extractor: a
     # database imported before it has no HandStates rows and is stale by
     # definition, which is what makes a rebuild (not a re-import) the fix.
-    "hand_strength": 1,
+    # Version 2 classifies four-card Omaha high under its own rules (#1059):
+    # an Omaha database rebuilt at version 1 has no Omaha rows to show.
+    # Version 3 gives Hold'em's nut_flush_draw and nut_flush_blocker to the
+    # suit's nut card, its highest card not on the board, instead of the ace
+    # alone (#1075): the king is the nut card when the ace is on the board.
+    "hand_strength": 3,
 }
 
 # The version of the analytics schema itself (the AnalyticsMeta table and
@@ -201,8 +206,15 @@ def subsystems_ahead_of_code(db: Any) -> tuple[str, ...]:
 
 
 def stale_subsystems(db: Any) -> tuple[str, ...]:
-    """The subsystems whose stored rows were derived by other rules."""
-    return tuple(name for name in SUBSYSTEMS if EXTRACTOR_VERSIONS[name] > 0 and subsystem_statuses(db)[name].is_stale)
+    """The subsystems whose stored rows were derived by other rules.
+
+    The statuses are read once, outside the comprehension: asking
+    ``subsystem_statuses`` per subsystem re-read ``AnalyticsMeta`` once per
+    subsystem, which is five round trips for one question -- on the HUD's read
+    path, five round trips per refresh.
+    """
+    statuses = subsystem_statuses(db)
+    return tuple(name for name in SUBSYSTEMS if EXTRACTOR_VERSIONS[name] > 0 and statuses[name].is_stale)
 
 
 def mark_current(db: Any, *subsystems: str) -> None:

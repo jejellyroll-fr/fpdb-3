@@ -3,53 +3,25 @@
 from __future__ import annotations
 
 import json
-import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy import hand_bookmarks as hb
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmark_archive import export_archive_file, restore_archive_file
 from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
-from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_schema_bookmark import bookmark_schema_queries
+from tests.bookmark_db import open_bookmark_db
 
-REPO = Path(__file__).resolve().parent.parent
-CASH_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt"
 TABLES = ("HandBookmarks", "HandTags", "HandBookmarkTags")
 
 
 @pytest.fixture
-def db(tmp_path: Path):
-    shutil.copyfile(REPO / "HUD_config.xml", tmp_path / "HUD_config.xml")
-    config = Config(file=str(tmp_path / "HUD_config.xml"))
-    params = config.get_db_parameters()
-    params.update(
-        {
-            "db-server": "sqlite",
-            "db-backend": 4,
-            "db-databaseName": str(tmp_path / "bookmarks.sqlite3"),
-            "db-path": "",
-        }
-    )
-    config.get_db_parameters = lambda: params
-    schema = Database(config)
-    schema.recreate_tables()
-    schema.close_connection()
-
-    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-    importer.setCallHud(False)
-    importer.addImportFile(str(CASH_FILE), "auto")
-    importer.runImport()
-    importer.close()
-
-    database = Database(config)
-    database.test_config = config  # type: ignore[attr-defined]
-    yield database
-    database.close_connection()
+def db(tmp_path: Path) -> Iterator[Database]:
+    yield from open_bookmark_db(tmp_path)
 
 
 def _tables(db: Database) -> set[str]:
@@ -133,12 +105,12 @@ def test_the_room_identity_is_recorded(db: Database) -> None:
     assert (bookmark.site_id, bookmark.site_hand_no) == (site_id, str(site_hand_no))
 
 
-def test_unmark_and_toggle(db: Database) -> None:
+def test_unmark_and_mark(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     first, second = _hand_ids(db)[:2]
-    assert repo.toggle(first) is True
-    assert repo.toggle(second) is True
-    assert repo.toggle(first) is False
+    repo.mark(first)
+    repo.mark(second)
+    assert repo.unmark(first) is True
     assert not repo.is_marked(first)
     assert repo.is_marked(second)
     assert repo.unmark(first) is False
@@ -592,3 +564,62 @@ def test_an_unknown_tag_matches_nothing_and_bad_values_are_refused(db: Database)
             build_bookmark_clauses(bad, "?")
     with pytest.raises(ValueError):
         build_bookmark_clauses({}, "$1")
+
+
+def test_a_deleted_tag_id_is_never_handed_out_again(db) -> None:  # noqa: F811
+    repo = HandBookmarkRepository(db)
+    gone = repo.create_tag("old")
+    assert repo.delete_tag("old")
+
+    fresh = repo.create_tag("new")
+
+    assert fresh.id != gone.id
+
+
+def test_the_migration_makes_an_existing_tag_table_keep_its_ids_and_stop_recycling(db) -> None:  # noqa: F811
+    repo = HandBookmarkRepository(db)
+    cursor = db.get_cursor()
+    # An older database: the bare INTEGER PRIMARY KEY table, with two tags.
+    cursor.execute("DROP TABLE HandTags")
+    cursor.execute(
+        "CREATE TABLE HandTags (id INTEGER PRIMARY KEY, name VARCHAR(64) NOT NULL, "
+        "nameKey VARCHAR(64) NOT NULL UNIQUE, color VARCHAR(7), description TEXT, createdTs timestamp)"
+    )
+    cursor.execute("INSERT INTO HandTags (id, name, nameKey) VALUES (3, 'Bluff', 'bluff'), (7, 'Hero', 'hero')")
+    db.commit()
+
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
+
+    assert sorted((t.id, t.name) for t in repo.list_tags()) == [(3, "Bluff"), (7, "Hero")]
+    repo.delete_tag("Hero")
+    assert repo.create_tag("Other").id > 7
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # a second pass changes nothing
+    assert sorted(t.name for t in repo.list_tags()) == ["Bluff", "Other"]
+
+
+def test_the_tag_id_migration_leaves_other_backends_and_a_missing_table_alone(db, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setattr(db, "backend", db.MYSQL_INNODB)
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # not SQLite: nothing is touched
+    monkeypatch.undo()
+
+    db.get_cursor().execute("DROP TABLE HandTags")
+    db.commit()
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001  # no table yet: nothing to rebuild
+
+
+def test_a_failed_tag_id_migration_rolls_back_and_keeps_the_tags(db, monkeypatch) -> None:  # noqa: F811
+    cursor = db.get_cursor()
+    cursor.execute("DROP TABLE HandTags")
+    cursor.execute(
+        "CREATE TABLE HandTags (id INTEGER PRIMARY KEY, name VARCHAR(64) NOT NULL, "
+        "nameKey VARCHAR(64) NOT NULL UNIQUE, color VARCHAR(7), description TEXT, createdTs timestamp)"
+    )
+    cursor.execute("INSERT INTO HandTags (id, name, nameKey) VALUES (5, 'Bluff', 'bluff')")
+    db.commit()
+    queries = db.sql.query
+    monkeypatch.setitem(queries, "createHandTagsTable", "CREATE TABLE broken (")  # the rebuild fails half-way
+
+    db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
+
+    monkeypatch.undo()
+    assert [(t.id, t.name) for t in HandBookmarkRepository(db).list_tags()] == [(5, "Bluff")]

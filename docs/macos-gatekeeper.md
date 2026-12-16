@@ -1,15 +1,12 @@
 # Running the prebuilt macOS build
 
-PyOxidizer is the only macOS release build. Every version-tag run, including a
-release candidate or a manual rebuild of a tag, requires all six macOS release
-secrets. The workflow fails before building if any credential is missing; it
-cannot attach an ad-hoc artifact to a release. With the credentials configured,
-the bundle is signed with one stable Developer ID Application identity,
-hardened, notarized, and stapled.
-
-Pull-request and ordinary branch artifacts remain ad hoc. They are suitable
-for testing one exact build but do not provide stable privacy permissions or
-notarization.
+PyOxidizer is the only published macOS build. When the macOS release secrets
+are configured, GitHub Release builds are signed with one stable Developer ID
+Application identity, hardened, notarized, and stapled. Those secrets are
+optional. When `MACOS_SIGNING_IDENTITY` is absent, the workflow warns and
+publishes an ad-hoc build, as every release up to 3.11.1 was: it runs, but it
+is not notarized, the quarantine attribute has to be cleared by hand, and macOS
+asks for the privacy permissions again after each update.
 
 Move `fpdb.app` to `/Applications` before the first launch. macOS can then keep
 the app at a stable location and attribute Screen Recording, Accessibility, and
@@ -53,7 +50,7 @@ therefore do **not** persist between those artifacts.
 
 Use a Developer ID-signed and notarized pre-release or release build for
 acceptance testing of Screen Recording and Accessibility across upgrades. A
-pull-request or branch ad-hoc artifact can exercise the feature within one
+pull-request or fallback ad-hoc artifact can exercise the feature within one
 run, but it cannot validate that permissions survive an upgrade.
 
 A browser also attaches the `com.apple.quarantine` attribute to a downloaded

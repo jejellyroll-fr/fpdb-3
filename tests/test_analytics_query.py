@@ -652,9 +652,10 @@ class TestHandStateVocabulary:
         fragments, params, aliases = compile_filters({"draw": ["flush_draw"]})
         assert fragments == ["((HS.drawsMask & 1) <> 0)"]
         assert params == [] and aliases == {"HS"}
-        # "None of them" is one mask test, not one per named flag.
+        # "None of them" is one mask test, not one per named flag: the whole
+        # vocabulary, the three Omaha draws appended in #1059 included.
         none_fragments, _, _ = compile_filters({"draw_none": True})
-        assert none_fragments == ["(HS.drawsMask & 255) = 0"]
+        assert none_fragments == ["(HS.drawsMask & 2047) = 0"]
 
     def test_only_the_hand_state_source_is_joined_when_it_is_read(self) -> None:
         assert filter_sources({"draw": ["flush_draw"]}) == {"HS"}

@@ -366,6 +366,10 @@ class HudReadService:
         for configured_site in configured_sites:
             screen_name = self.config.supported_sites[configured_site].screen_name
             for db_site in self._site_aliases(configured_site):
+                if db_site != configured_site and db_site in configured_sites:
+                    # A regional room enabled on its own keeps its own screen
+                    # name, wherever it sits in the configuration (#990).
+                    continue
                 rows = self.database.get_site_id(db_site)
                 site_rows[db_site] = rows
                 if not rows:

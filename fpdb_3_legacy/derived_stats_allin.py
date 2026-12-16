@@ -49,6 +49,9 @@ ALL_IN_EV_SEED = 818
 
 log = get_logger("derived_stats")
 
+# How a hole card nobody saw reaches _all_in_pockets ("0x" from getAllInEV).
+UNKNOWN_CARD_TOKENS = frozenset({"0x", "0", ""})
+
 # An action tuple is (player, action, amount, ..., all-in flag).
 MIN_ALL_IN_ACTION_SIZE = 3
 
@@ -496,18 +499,33 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
         return expected
 
     def _all_in_pockets(self, players: Any, holecards: Any) -> dict[str, list]:
-        """The hole cards of each player at showdown or all-in whose hand is known."""
+        """The hole cards of each player at showdown or all-in whose whole hand is known.
+
+        A hand with any unknown card is left out, not only a fully unknown one
+        (#1076). An unknown card is "0x", which the equity engine reads as a
+        known card: Omaha's unrevealed hand ["0x","0x","0x","0x"], or a player
+        who shows two of four (["Ah","As","0x","0x"]), fed it duplicate "0x"
+        cards. Dealing the unknown cards at random instead would give the
+        equity of a random hand, not of the cards the player held.
+        """
         pockets: dict[str, list] = {}
         for player in players:
             stats = self.handsplayers.get(player) or {}
             if not (stats.get("sawShowdown", False) or stats.get("wentAllIn", False)):
                 continue
             hole = holecards.get(player, {}).get("hole", [])
-            # Skip fully-unknown hands regardless of card count: Omaha's
-            # unrevealed hand is ["0x","0x","0x","0x"], which a two-card check
-            # let through, feeding duplicate "0x" cards to the equity engine.
-            if hole and not all(str(c) in ("0x", "0", "") for c in hole):
-                pockets[player] = hole
+            if not hole:
+                continue
+            unknown = sum(str(card) in UNKNOWN_CARD_TOKENS for card in hole)
+            if unknown:
+                log.debug(
+                    "All-in EV: %s's hand is not fully known (%d of %d cards unknown), left out",
+                    player,
+                    unknown,
+                    len(hole),
+                )
+                continue
+            pockets[player] = hole
         return pockets
 
     @staticmethod

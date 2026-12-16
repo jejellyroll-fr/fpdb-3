@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 21:52+0100\n"
+"POT-Creation-Date: 2026-12-16 10:14+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -66,6 +66,16 @@ msgid "reading antes"
 msgstr "Lese Antes"
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Choose one of this table's recent hands to bookmark"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -74,6 +84,13 @@ msgstr "Schließen"
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Close this menu"
 msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Could not bookmark the hand; nothing was saved"
+msgstr ""
+"Das Hand-Review konnte nicht gespeichert werden:\n"
+"%s"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Drag to move this menu"
@@ -85,6 +102,34 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "HUD - stats"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "Hand {hand_id} was already bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "Mark last hand"
+msgstr "Gemachte Hand"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "No completed hand to bookmark yet"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
+msgid "No recent hand for this table"
+msgstr "Starthände an diesem Tisch"
+
+#: fpdb_3_legacy/Aux_Hud.py
+msgid "Recent..."
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -108,6 +153,11 @@ msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy
+msgid "Saving..."
+msgstr "Wird neu geladen..."
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, fuzzy
 msgid "Stat set"
 msgstr "Statistiken"
 
@@ -123,9 +173,18 @@ msgid "Stop the HUD on this table"
 msgstr "Ganze Tabelle kopieren"
 
 #: fpdb_3_legacy/Aux_Hud.py
+msgid "That hand is not in the database (yet); nothing was bookmarked"
+msgstr ""
+
+#: fpdb_3_legacy/Aux_Hud.py
 #, fuzzy, python-brace-format
 msgid "{label} - HUD configuration"
 msgstr "Konfiguration neu laden"
+
+#: fpdb_3_legacy/Aux_Hud.py
+#, python-brace-format
+msgid "{time} - hand {hand_id}"
+msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, fuzzy, python-format
@@ -1709,7 +1768,7 @@ msgstr "75–100 % Pot"
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Diesen Filter hinzufügen"
@@ -1864,7 +1923,7 @@ msgstr "Gegen C-Bet"
 msgid "Faced open"
 msgstr "Gegen Open"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Favorite hands"
 msgstr "Hand speichern"
@@ -1908,7 +1967,7 @@ msgstr "Endpot (BB)"
 msgid "Find hand #"
 msgstr "Gemachte Hand"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Folded"
 msgstr "Gefoldet"
@@ -1973,12 +2032,12 @@ msgstr "Hände werden geladen…"
 msgid "Manage tags…"
 msgstr "HUD-Seiten verwalten"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Hand-Review speichern"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Hand-Review speichern"
@@ -2035,11 +2094,12 @@ msgstr "Postflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
+#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Spieler in der Hand"
@@ -2071,12 +2131,12 @@ msgstr ""
 msgid "Refreshing hands…"
 msgstr "Hände aktualisieren"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Diesen Filter entfernen"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Review:"
@@ -2147,6 +2207,11 @@ msgstr ""
 "Der von diesen Filtern benötigte Analysestatus konnte nicht geprüft werden. "
 "Es wurden keine Ergebnisse abgefragt; prüfen Sie die Datenbank und bauen Sie "
 "die Analysedaten neu auf, bevor Sie es erneut versuchen."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2449,6 +2514,10 @@ msgid "FPDB Hand Replayer"
 msgstr "FPDB Hand-Replayer"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "HUD profile the dynamic panel reads"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Hand %(position)d/%(total)d"
 msgstr ""
@@ -2554,6 +2623,11 @@ msgid "Share..."
 msgstr "Teilen..."
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Show Dynamic HUD"
+msgstr "🧩 Dynamische Panels"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not "
 "only the hero"
@@ -2561,6 +2635,12 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Show stacks, bets and pots in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Show, next to every seat, the statistics that player had before this hand "
+"was dealt, with the cutoff and the sample they were counted over"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2589,9 +2669,18 @@ msgid "Start of the hand"
 msgstr "Spieler in der Hand"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "This configuration has no HUD profile to read"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "This hand has no big blind to count amounts in"
 msgstr "Dieses Spiel hat keinen Big Blind zum Umrechnen."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "This replay is not a stored hand, so it cannot be annotated."
+msgstr "%s ist kein startbares Programm."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2606,6 +2695,19 @@ msgstr ""
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "the seats that are yours could not be read, so the panel stays shut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "this database cannot say which seats are yours, so the panel stays shut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "this hand has no start time to anchor the cutoff on"
+msgstr "Dieses Spiel hat keinen Big Blind zum Umrechnen."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2873,7 +2975,8 @@ msgstr ""
 msgid "Running…"
 msgstr "Läuft…"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Speichern"
 
@@ -3964,6 +4067,7 @@ msgstr "Änderungen automatisch speichern"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -4260,9 +4364,29 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Hide filters"
+msgstr "Review-Filter anwenden"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+msgid "Hide the filter sidebar"
+msgstr "Hero-Profile"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy, python-brace-format
 msgid "Remove filter: {name}"
 msgstr "Diesen Filter entfernen"
+
+#: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy
+#| msgid "Show Limits"
+msgid "Show filters"
+msgstr "Limits anzeigen"
+
+#: fpdb_3_legacy/active_filter_bar.py
+msgid "Show the filter sidebar"
+msgstr ""
 
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
@@ -4571,6 +4695,11 @@ msgid "Help on filters"
 msgstr "Importfilter"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Kept as saved, not shown here: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Warnungen zurücksetzen"
@@ -4626,6 +4755,11 @@ msgid "Save filters as"
 msgstr "Warnungen zurücksetzen"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}'."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"
 msgstr ""
 
@@ -4640,6 +4774,11 @@ msgstr ""
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""
+
+#: fpdb_3_legacy/filter_sidebar_collapse.py
+#, fuzzy
+msgid "Double-click to hide or show the filters"
+msgstr "Doppelklicken Sie auf die Zeile, um ihre Hände zu laden."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
@@ -4979,6 +5118,123 @@ msgstr ""
 msgid "Your database contains no hands yet."
 msgstr "Ihre Datenbank enthält noch keine Hände."
 
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, python-format
+msgid "%(count)d hands exported to %(path)s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Add a tag…"
+msgstr "Datenbank bearbeiten"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "All matching results ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Cancelled: {count} hands were not changed."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+msgid "Export hands for solver review"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Export the favorites for solver review…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Hand review (*.json)"
+msgstr "Hand-Review (*.json)"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Hands that are not favorites yet become favorites."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "No hand was exported."
+msgstr "Auto-Import wird gestoppt..."
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Remove a tag…"
+msgstr "Regelname"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "Selected hands ({count})"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy
+msgid "Solver review"
+msgstr "Solver-Review"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Tag"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The change could not be applied; nothing was saved."
+msgstr ""
+"Das Hand-Review konnte nicht gespeichert werden:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "The hands could not be exported."
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
+#, fuzzy, python-format
+msgid "The hands could not be saved: %s"
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "Their notes and tag links are deleted. This cannot be undone."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+msgid "There are no tags yet."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Updating favorites…"
+msgstr "Diesen Filter hinzufügen"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{action} for {count} hands?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} could not be saved."
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy, python-brace-format
+msgid "{count} hands updated."
+msgstr "{count} Limit(s) erreicht"
+
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, python-brace-format
+msgid "{count} needed no change."
+msgstr ""
+
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add"
@@ -5016,6 +5272,16 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
+msgid "Remove favorite"
+msgstr "Diesen Filter entfernen"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "Removing {hand} from your favorites also deletes:"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
 msgid "Rename tag"
 msgstr "Regelname"
 
@@ -5033,16 +5299,34 @@ msgstr ""
 msgid "Tags of this hand"
 msgstr "Spieler in der Hand"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The change was not saved."
 msgstr ""
 "Der Paketstatus wurde nicht geändert:\n"
 "%s"
 
-#: fpdb_3_legacy/hand_review_dialog.py
-#, python-format
-msgid "%(count)d hands exported to %(path)s."
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "the note and status you typed and have not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the private note of this hand"
+msgstr "Spieler in der Hand"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "the reviewed status of this hand"
+msgstr "Die zur Hand passenden Panels anzeigen"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, python-brace-format
+msgid "the {count} tag(s) linked to this hand"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_dialog.py
@@ -5075,17 +5359,8 @@ msgid "Every hero decision of the hand"
 msgstr "Jede Hero-Entscheidung der Hand"
 
 #: fpdb_3_legacy/hand_review_dialog.py
-msgid "Export hands for solver review"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
 msgid "Export the hands in view for solver review..."
 msgstr ""
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
-msgid "Hand review (*.json)"
-msgstr "Hand-Review (*.json)"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5140,20 +5415,8 @@ msgstr "Hand-Review speichern"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid "Solver review"
-msgstr "Solver-Review"
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy
 msgid "Solver review (PreflopAdvisor)..."
 msgstr "Solver-Review (PreflopAdvisor)..."
-
-#: fpdb_3_legacy/hand_review_dialog.py
-#, fuzzy, python-format
-msgid "The hands could not be saved: %s"
-msgstr ""
-"Diese Hand konnte nicht dargestellt werden:\n"
-"%s"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
@@ -5164,6 +5427,70 @@ msgstr "Diese Entscheidung"
 #, fuzzy
 msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Diese Hand kann nicht an PreflopAdvisor gesendet werden."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "Hand speichern"
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Favorite hand"
+msgstr "Hand speichern"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Independent of the tags: a reviewed hand stays a favorite"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Open a stored hand to review it."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note"
+msgstr "Spieler in der Hand"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review"
+msgstr "Review:"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Review not saved"
+msgstr "Problem melden"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Show or hide the review pane of this hand"
+msgstr "Die zur Hand passenden Panels anzeigen"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Tags..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note could not be saved. Discard it and leave this hand?"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review data could not be read."
+msgstr ""
+"Diese Hand konnte nicht dargestellt werden:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The review was not saved."
+msgstr ""
+"Der Paketstatus wurde nicht geändert:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "This hand is not stored, so it cannot be annotated."
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -7677,6 +8004,7 @@ msgid "Basic — eight numbers, no setup"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
+#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Context"
 msgstr "Kontext"
@@ -8697,6 +9025,165 @@ msgstr ""
 msgid "Click an action, or select it and press Enter, to jump to it."
 msgstr ""
 
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Core"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Flop"
+msgstr "Flop"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Folded: this seat has no decision in this frame."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Hands played before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "No hand of this population before the cutoff."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "Not read yet for this seat."
+msgstr "Hände für diesen Sitz"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Nothing computes this statistic over a point-in-time population."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "Reading the hands played before this one..."
+msgstr "Nur Hände, die vor dieser Hand-ID importiert wurden."
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "River"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "The next action is not a decision this hand can describe."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "This frame waits for no decision, so no seat has a spot to show."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid ""
+"This hand's variant has no positional situation model: only core statistics "
+"show."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid ""
+"This profile names no contextual statistic for the query engine to count."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "This spot"
+msgstr "Vorherige Aktion"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Turn"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "any game"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "any limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "dynamic HUD off"
+msgstr "🧩 Dynamische Panels"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "every stored hand before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "kept shut while a session is in progress"
+msgstr "Session Guard: keine laufende Session"
+
+#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
+#, fuzzy, python-brace-format
+msgid "n={sample}"
+msgstr "Min. Stichprobe"
+
+#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
+msgid "no cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "no hand of this population before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "no point-in-time statistic answers {name}"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "not computable before the cutoff"
+msgstr "Pot vor der Aktion"
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "reading..."
+msgstr "Wird neu geladen..."
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "the read failed"
+msgstr "das Profilraster"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "this hand has no start time, so there is no cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{blind} BB band"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{hands} hands, {decisions} decisions before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{label}: {sample} behind it"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{low} to {high} seats"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy, python-brace-format
+msgid "{street} · no panel rule"
+msgstr "Panel-Regeln exportieren"
+
+#: fpdb_3_legacy/replay_hud_reader.py
+msgid "a session is in progress: this panel is a post-session reconstruction"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_reader.py
+#, python-brace-format
+msgid "the session in progress could not be checked ({error})"
+msgstr ""
+
 #: fpdb_3_legacy/replay_inspector.py
 #, fuzzy
 msgid "Action inspector"
@@ -8705,6 +9192,16 @@ msgstr "Aktionen"
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Click an action to go back to it"
 msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy
+msgid "Dynamic HUD"
+msgstr "🧩 Dynamische Panels"
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy, python-brace-format
+msgid "Dynamic HUD · {profile}"
+msgstr "🧩 Dynamische Panels"
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
@@ -8718,6 +9215,15 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "Anzahl Aktionen"
+
+#: fpdb_3_legacy/replay_inspector.py
+msgid "in this panel"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy
+msgid "no profile"
+msgstr "HUD-Profil"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
@@ -9427,6 +9933,18 @@ msgid "Facing an all-in"
 msgstr "Gegen ein All-in"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying at least one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands carrying every one of these tag ids."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Favorite hands you marked reviewed or still to review (unreviewed)."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Fixed limit, no limit and the other betting structures."
 msgstr "Fixed Limit, No Limit und die anderen Setzstrukturen."
@@ -9440,6 +9958,18 @@ msgstr "Spiel und Limit"
 #, fuzzy
 msgid "Game family"
 msgstr "Spielfamilie"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has all of these tags"
+msgstr "Ende der Datei erreicht"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Hand has any of these tags"
+msgstr "Ende der Datei erreicht"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -9571,6 +10101,11 @@ msgstr "Rang der gemachten Hand"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Manual review"
+msgstr "Hand-Review speichern"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Multiway"
 msgstr "Multiway"
 
@@ -9606,6 +10141,13 @@ msgstr "Nur Entscheidungen an oder vor diesem Datum."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
+msgstr "Nur Entscheidungen an oder vor diesem Datum."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Only decisions with none of the named blockers."
 msgstr "Nur Entscheidungen ohne einen der genannten Blocker."
 
@@ -9637,6 +10179,11 @@ msgstr "Paar-Detail"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Played since"
+msgstr "Spielername"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Played strictly before"
 msgstr "Spielername"
 
 #: fpdb_3_legacy/research_labels.py
@@ -9717,6 +10264,11 @@ msgstr "Die Population auf einen Spieler beschränken."
 #, fuzzy
 msgid "Restrict to a linked (site, alias) identity."
 msgstr "Auf eine verknüpfte Identität (Seite, Alias) beschränken."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Review status"
+msgstr "Hand speichern"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -10066,6 +10618,12 @@ msgstr ""
 #, fuzzy
 msgid "Which poker room the hands were played on."
 msgstr "In welchem Pokerraum die Hände gespielt wurden."
+
+#: fpdb_3_legacy/research_labels.py
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12558,9 +13116,6 @@ msgstr ""
 #~ msgid "First 100 characters: %s"
 #~ msgstr "Die ersten 100 Zeichen sind: %s"
 
-#~ msgid "Flop"
-#~ msgstr "Flop"
-
 #~ msgid "For Multiple Blind Levels:"
 #~ msgstr "Mehrere Blind-Level"
 
@@ -12758,10 +13313,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player: '%s'"
 #~ msgstr "Versuchte Hole-Karten für unbekannten Spieler '%s' hinzuzufügen"
-
-#, fuzzy
-#~ msgid "Hands seen at this table"
-#~ msgstr "Starthände an diesem Tisch"
 
 #, fuzzy
 #~ msgid "Hands seen at this table\n"

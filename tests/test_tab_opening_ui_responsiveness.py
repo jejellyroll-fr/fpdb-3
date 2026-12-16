@@ -30,7 +30,7 @@ from fpdb_3_legacy.ui_instrumentation import UI_STALL_BUDGET_MS, TabOpenProfiler
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CONFIG_TEMPLATE = os.path.join(REPO_ROOT, "HUD_config.xml")
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 #: Ceiling the known budget overrun is carried under until Filters is fixed.
 #:

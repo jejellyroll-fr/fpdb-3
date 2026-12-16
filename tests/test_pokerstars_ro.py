@@ -29,6 +29,8 @@ from fpdb_3_legacy.PokerStarsToFpdb import (
     POKERSTARS_CONFIGURED_PATH_SKINS,
     POKERSTARS_SKIN_IDS,
     SITE_POKERSTARS_COM,
+    SITE_POKERSTARS_ES,
+    SITE_POKERSTARS_FR,
     SITE_POKERSTARS_RO,
     PokerStars,
 )
@@ -273,3 +275,224 @@ def test_the_hud_and_its_read_worker_resolve_the_same_pokerstars_sites() -> None
 
     assert RO in gui
     assert set(gui) == set(worker)
+
+
+# ---------------------------------------------------------------------------
+# The reporter's setup: the client's PokerStars.RO folder set as the HH path of
+# an enabled PokerStars.COM site, the Romanian room left off (#990)
+# ---------------------------------------------------------------------------
+
+SNG_TITLE = "$0.50 NL Hold'em [Turbo] - 200/400 ante 25 - Tournament 4053509860 Table 1"
+SITE_IDS = {"PokerStars": None, "PokerStars.COM": 32, RO: 153}
+
+
+def _room(*, enabled: bool, hh_path: str = "", screen_name: str = "Hero") -> SimpleNamespace:
+    return SimpleNamespace(
+        enabled=enabled,
+        screen_name=screen_name if enabled else "",
+        HH_path=hh_path,
+        TS_path="",
+        network="PokerStars",
+    )
+
+
+class _HudConfig:
+    def __init__(self, sites: dict[str, SimpleNamespace]) -> None:
+        self.supported_sites = sites
+
+    def get_supported_sites(self) -> list[str]:
+        return [name for name, site in self.supported_sites.items() if site.enabled]
+
+
+class _Database:
+    """Sites and players as the HUD reads them: one hero, named Hero."""
+
+    def __init__(self, players: dict[str, int] | None = None) -> None:
+        self.players = players or {"Hero": 7}
+
+    def get_site_id(self, site: str) -> list[list[int]]:
+        site_id = SITE_IDS.get(site)
+        return [[site_id]] if site_id else []
+
+    def get_player_id(self, _config: object, _site: str, name: str) -> int | None:
+        return self.players.get(name)
+
+
+def _client_folder(tmp_path: Path) -> Path:
+    return tmp_path / "AppData" / "Local" / "PokerStars.RO" / "HandHistory" / "Hero"
+
+
+def _reporter_config(tmp_path: Path, *, com_enabled: bool = True, ro_enabled: bool = False) -> _HudConfig:
+    return _HudConfig(
+        {
+            "PokerStars": _room(enabled=False),
+            "PokerStars.COM": _room(enabled=com_enabled, hh_path=str(_client_folder(tmp_path))),
+            RO: _room(enabled=ro_enabled),
+        },
+    )
+
+
+def _hud_view(config: _HudConfig, db_site: str, database: _Database | None = None) -> tuple[str, dict, dict]:
+    """What the HUD process makes of a hand stored under ``db_site``: its site and the hero it looks for."""
+    from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
+    from fpdb_3_legacy.hud_read_service import HudReadService
+
+    gui = HudMainHudsMixin.__new__(HudMainHudsMixin)
+    gui.config = config
+    gui.db_connection = database or _Database()
+    gui._initialize_hero_data()
+
+    worker = HudReadService.__new__(HudReadService)
+    worker.config = config
+    worker.database = database or _Database()
+    worker._hero_cache = None
+    _rows, _players, worker_hero, _ids = worker._hero_data()
+
+    return gui._resolve_hud_config_site(db_site, config.get_supported_sites()), gui.hero, worker_hero
+
+
+def test_the_client_folder_configured_for_an_enabled_com_site_files_under_com(tmp_path: Path) -> None:
+    config = _reporter_config(tmp_path)
+
+    filed = _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt"))
+
+    assert filed == COM
+
+
+def test_the_hud_of_the_reporters_setup_finds_its_site_and_hero(tmp_path: Path) -> None:
+    # Filed under PokerStars.RO, the hand reached a HUD with no enabled site
+    # and no hero for site 153: "HUD creation skipped ... site_enabled=False".
+    config = _reporter_config(tmp_path)
+    db_site, _site_id = _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt"))
+
+    hud_site, gui_hero, worker_hero = _hud_view(config, db_site)
+
+    assert hud_site == "PokerStars.COM"
+    assert hud_site in config.get_supported_sites()
+    assert gui_hero[SITE_POKERSTARS_COM] == worker_hero[SITE_POKERSTARS_COM] == "Hero"
+
+
+def test_the_client_folder_stays_romanian_once_the_room_is_enabled(tmp_path: Path) -> None:
+    config = _reporter_config(tmp_path, ro_enabled=True)
+
+    assert _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt")) == (RO, 153)
+
+
+def test_a_disabled_site_does_not_claim_the_client_folder(tmp_path: Path) -> None:
+    config = _reporter_config(tmp_path, com_enabled=False)
+
+    assert _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt")) == (RO, 153)
+
+
+def test_the_client_folder_configured_for_no_enabled_site_stays_romanian(tmp_path: Path) -> None:
+    config = _HudConfig({"PokerStars.COM": _room(enabled=True, hh_path=str(tmp_path / "elsewhere"))})
+
+    assert _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt")) == (RO, 153)
+
+
+@pytest.mark.parametrize(
+    ("folder", "room"),
+    [
+        ("PokerStars.FR", ("PokerStars.FR", SITE_POKERSTARS_FR)),
+        ("PokerStars.ES", ("PokerStars.ES", SITE_POKERSTARS_ES)),
+    ],
+)
+def test_another_regional_folder_keeps_its_room_under_an_enabled_com_site(
+    tmp_path: Path,
+    folder: str,
+    room: tuple[str, int],
+) -> None:
+    # Only the Romanian folder gives way: the other regional rooms have filed
+    # their folder's hands all along, and moving the new ones would split a
+    # player's history between two sites.
+    client = tmp_path / "AppData" / "Local" / folder / "HandHistory" / "Hero"
+    config = _HudConfig({"PokerStars.COM": _room(enabled=True, hh_path=str(client))})
+
+    assert _parser(config).detectPokerStarsSkin(HAND, str(client / "HH.txt")) == room
+
+
+def test_the_room_configured_for_its_own_folder_keeps_it(tmp_path: Path) -> None:
+    # Both rooms point at the client's folder: the one configured as the room
+    # of that folder is asked first, as for every room filed by its folder.
+    folder = str(_client_folder(tmp_path))
+    config = _HudConfig(
+        {"PokerStars.COM": _room(enabled=True, hh_path=folder), RO: _room(enabled=True, hh_path=folder)},
+    )
+
+    assert _parser(config).detectPokerStarsSkin(HAND, str(_client_folder(tmp_path) / "HH.txt")) == (RO, 153)
+
+
+def test_an_enabled_regional_site_keeps_its_own_screen_name_before_the_generic_one() -> None:
+    # PokerStars.COM written before a generic PokerStars site still holding a
+    # placeholder: the generic site's list of regional rooms used to overwrite
+    # COM's hero, and every HUD bailed out with "hero not among players".
+    config = _HudConfig(
+        {
+            "PokerStars.COM": _room(enabled=True, screen_name="Hero"),
+            "PokerStars": _room(enabled=True, screen_name="YOUR SCREEN NAME HERE"),
+        },
+    )
+
+    _hud_site, gui_hero, worker_hero = _hud_view(config, "PokerStars.COM")
+
+    assert gui_hero[SITE_POKERSTARS_COM] == worker_hero[SITE_POKERSTARS_COM] == "Hero"
+    assert gui_hero[SITE_POKERSTARS_RO] == worker_hero[SITE_POKERSTARS_RO] == "YOUR SCREEN NAME HERE"
+
+
+def _title_config(sites: dict[str, SimpleNamespace], hhcs: dict[str, SimpleNamespace]) -> SimpleNamespace:
+    config = SimpleNamespace(hhcs=hhcs, supported_sites=sites)
+    config.get_site_hhc = lambda site: ConfigSitesMixin.get_site_hhc(config, site)
+    return config
+
+
+@pytest.mark.parametrize("site", ["PokerStars.COM", RO, "PokerStars"])
+def test_the_reporters_sng_window_is_found_through_the_pokerstars_converter(site: str) -> None:
+    # The title is the one in the report's screenshot. The window search is a
+    # regular expression, matched with re.search as the Windows detector does.
+    import re
+
+    from fpdb_3_legacy.HandHistoryConverter import getTableNoRe, getTableTitleRe
+
+    config = _title_config(
+        {"PokerStars": SimpleNamespace(network="PokerStars"), site: _room(enabled=True)},
+        {"PokerStars": SimpleNamespace(converter="PokerStarsToFpdb")},
+    )
+
+    search = getTableTitleRe(config, site, "tour", tournament=4053509860, table_number=1, tourney_name=None)
+
+    assert search == "4053509860 (Table|Tisch|Tavolo) 1"
+    assert re.search(search, SNG_TITLE, re.IGNORECASE)
+    assert re.search(getTableNoRe(config, site, tournament=4053509860), SNG_TITLE).group(1) == "1"
+
+
+def test_a_tournament_window_without_a_converter_is_searched_by_its_ids() -> None:
+    # With no converter the search used to be the game type itself, "tour":
+    # it matched any tournament window, another table's or another room's.
+    import re
+
+    from fpdb_3_legacy.HandHistoryConverter import getTableTitleRe
+
+    config = _title_config({"Other.COM": SimpleNamespace(network="Unknown")}, {})
+
+    search = getTableTitleRe(config, "Other.COM", "tour", tournament=4053509860, table_number=1, tourney_name=None)
+
+    assert re.search(search, SNG_TITLE, re.IGNORECASE)
+    for other in (
+        SNG_TITLE.replace("Table 1", "Table 2"),
+        SNG_TITLE.replace("Table 1", "Table 10"),
+        SNG_TITLE.replace("4053509860", "4053509861"),
+    ):
+        assert not re.search(search, other, re.IGNORECASE), other
+
+
+def test_the_generic_tournament_expression_compiles() -> None:
+    # It read ".+\\Table", an invalid escape: every room that has no expression
+    # of its own (Bovada, Boss, Microgaming, ...) never found a tournament window.
+    import re
+
+    from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
+
+    search = HandHistoryConverter.getTableTitleRe("tour", tournament=4053509860, table_number=1)
+
+    assert re.compile(search).search(SNG_TITLE)
+    assert not re.search(search, SNG_TITLE.replace("Table 1", "Table 12"))

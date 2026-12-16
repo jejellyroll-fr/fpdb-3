@@ -34,6 +34,7 @@ from fpdb_3_legacy.analytics_query import Query
 from fpdb_3_legacy.holdem_ranges import NotHoldem, build_range, cell_hand_ids
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ring_stats.base import ModernStatsWidget
 from fpdb_3_legacy.ring_stats.controller import RingStatsController
 from fpdb_3_legacy.ring_stats.views.dashboard_view import DashboardTab
@@ -173,8 +174,8 @@ class GuiRingPlayerStats(QSplitter):
         results_layout = QVBoxLayout(results)
         results_layout.setContentsMargins(0, 0, 0, 0)
         results_layout.setSpacing(4)
-        results_layout.addWidget(self.active_filters)
-        results_layout.addWidget(self.stats_tabs, 1)
+        self.report_layout = ReportLayout(results, self.active_filters)
+        self.report_layout.set_results(self.stats_tabs)
         self.addWidget(results)
 
         # Configuration des étirements

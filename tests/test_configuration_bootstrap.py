@@ -198,3 +198,24 @@ def test_nowhere_having_one_answers_beside_the_configuration(places) -> None:
 
     assert answer == str(places["CONFIG_PATH"] / f"{NAME}.example").replace("\\", "/")
     assert not Path(answer).exists()
+
+
+def test_the_copy_is_never_visible_half_written(where, example, monkeypatch) -> None:
+    # Several processes can bootstrap the same missing configuration at once
+    # (pytest-xdist workers on Windows CI). The file other readers see under
+    # its final name must always be complete, so it has to be renamed into place.
+    example("<shipped/>")
+    seen: list[str] = []
+    real_replace = config_module.os.replace
+
+    def spy(source, destination):
+        seen.append(Path(destination).name)
+        assert not Path(destination).exists()
+        real_replace(source, destination)
+
+    monkeypatch.setattr(config_module.os, "replace", spy)
+
+    path, _, _ = get_config(NAME)
+
+    assert seen == [NAME]
+    assert list(where.iterdir()) == [Path(path)]

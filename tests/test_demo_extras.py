@@ -18,6 +18,7 @@ import random
 import re
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +38,31 @@ SMALL = {
     "horse_sessions": 1,
     "horse_tournaments": 3,
 }
+
+
+# Dealing this corpus takes half a second; importing it takes about 45, most of
+# it the all-in equity of the Omaha Hi/Lo hands. The tests below only read what
+# was dealt or imported, so each is done once for the module, not once a test.
+@pytest.fixture(scope="module")
+def small_extras(tmp_path_factory) -> extras.ExtrasReport:
+    """The SMALL corpus, dealt once and only read by the tests that take it."""
+    return extras.generate_extras(tmp_path_factory.mktemp("small-extras"), SEED, **SMALL)
+
+
+@pytest.fixture(scope="module")
+def imported_extras(tmp_path_factory) -> tuple[extras.ExtrasReport, Path]:
+    """The SMALL corpus imported into a fresh database: the report, and the database file."""
+    pytest.importorskip("defusedxml")
+    root = tmp_path_factory.mktemp("imported-extras")
+    report = extras.generate_extras(root, SEED, **SMALL)
+    config = make_demo_db.write_config(root)
+
+    from fpdb_3_legacy.Configuration import Config
+    from fpdb_3_legacy.Database import Database
+
+    Database(Config(file=str(config))).recreate_tables()
+    extras.import_extras(config, report)
+    return report, root / "demo.db3"
 
 
 # ---------------------------------------------------------------------------
@@ -153,9 +179,8 @@ def test_the_extras_are_deterministic_and_leave_the_cash_corpus_alone(tmp_path) 
         assert path.read_bytes() == (with_extras / path.name).read_bytes()
 
 
-def test_every_game_of_the_mixed_rotations_is_dealt(tmp_path) -> None:
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
-    text = "\n".join(path.read_text(encoding="utf-8") for path in report.omaha_files)
+def test_every_game_of_the_mixed_rotations_is_dealt(small_extras) -> None:
+    text = "\n".join(path.read_text(encoding="utf-8") for path in small_extras.omaha_files)
     assert "Mixed NLH/PLO (Hold'em No Limit," in text
     assert "Mixed NLH/PLO (Omaha Pot Limit," in text
     assert "Mixed Omaha H/L (Omaha Pot Limit," in text
@@ -176,17 +201,8 @@ def _scalar_rows(db_path, query: str) -> list[tuple]:
         connection.close()
 
 
-def test_the_extras_import_as_tournaments_a_lottery_and_omaha(tmp_path) -> None:
-    pytest.importorskip("defusedxml")
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
-    config = make_demo_db.write_config(tmp_path)
-
-    from fpdb_3_legacy.Configuration import Config
-    from fpdb_3_legacy.Database import Database
-
-    Database(Config(file=str(config))).recreate_tables()
-    extras.import_extras(config, report)
-    database = tmp_path / "demo.db3"
+def test_the_extras_import_as_tournaments_a_lottery_and_omaha(imported_extras) -> None:
+    report, database = imported_extras
 
     games = _scalar_rows(
         database,
@@ -209,14 +225,14 @@ def test_the_extras_import_as_tournaments_a_lottery_and_omaha(tmp_path) -> None:
     assert len(hero) == len(report.summaries), "a tournament summary was not matched to its hands"
 
 
-def test_mixed_game_tournaments_rotate_their_games(tmp_path) -> None:
-    report = extras.generate_extras(tmp_path, SEED, **{**SMALL, "mixed_mtt": 2})
-    mixed = [path for path in report.stars_files if "Mixed" in path.name]
+def test_mixed_game_tournaments_rotate_their_games(small_extras) -> None:
+    assert SMALL["mixed_mtt"] == 2
+    mixed = [path for path in small_extras.stars_files if "Mixed" in path.name]
     assert len(mixed) == 2
     text = "\n".join(path.read_text(encoding="utf-8") for path in mixed)
     assert "Mixed NLH/PLO (Hold'em No Limit) - Level" in text
     assert "Mixed Omaha H/L (Omaha Pot Limit) - Level" in text
-    summaries = [path for path in report.summaries if "Mixed" in path.name]
+    summaries = [path for path in small_extras.summaries if "Mixed" in path.name]
     assert all(path.read_text(encoding="utf-8").startswith("PokerStars Tournament #") for path in summaries)
 
 
@@ -280,10 +296,9 @@ def test_a_heads_up_draw_hand_has_the_button_post_the_small_blind_and_open(butto
     assert first_act[1] is seats[button], "heads-up the button acts first before the draw"
 
 
-def test_the_mixed_rotations_deal_the_games_their_name_promises(tmp_path) -> None:
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
+def test_the_mixed_rotations_deal_the_games_their_name_promises(small_extras) -> None:
     games: dict[str, set[str]] = {"HORSE": set(), "HOSE": set(), "8-Game": set()}
-    for path in report.mixed_files:
+    for path in small_extras.mixed_files:
         for mix, found in games.items():
             if path.stem.endswith(mix):
                 found.update(re.findall(rf"{mix} \((.+?), ", path.read_text(encoding="utf-8")))
@@ -302,29 +317,20 @@ def test_the_mixed_rotations_deal_the_games_their_name_promises(tmp_path) -> Non
     }
 
 
-def test_the_mixed_games_import_as_stud_razz_and_draw(tmp_path) -> None:
-    pytest.importorskip("defusedxml")
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
-    config = make_demo_db.write_config(tmp_path)
-
-    from fpdb_3_legacy.Configuration import Config
-    from fpdb_3_legacy.Database import Database
-
-    Database(Config(file=str(config))).recreate_tables()
-    extras.import_extras(config, report)
+def test_the_mixed_games_import_as_stud_razz_and_draw(imported_extras) -> None:
+    _report, database = imported_extras
     games = {
         category
         for (category,) in _scalar_rows(
-            tmp_path / "demo.db3",
+            database,
             "SELECT DISTINCT g.category FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId",
         )
     }
     assert {"studhi", "studhilo", "razz", "27_3draw", "omahahilo", "holdem"} <= games
 
 
-def test_the_mixed_tournaments_are_dealt_with_a_summary_each(tmp_path) -> None:
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
-    horse = [path for path in report.stars_files if path.parent.name == "hands_mixed"]
+def test_the_mixed_tournaments_are_dealt_with_a_summary_each(small_extras) -> None:
+    horse = [path for path in small_extras.stars_files if path.parent.name == "hands_mixed"]
     assert len(horse) == 3
     for path in horse:
         text = path.read_text(encoding="utf-8")
@@ -351,20 +357,12 @@ def test_a_mixed_tournament_hand_never_needs_a_side_pot(seed: int) -> None:
         assert total == pot, "the pot is paid out in full"
 
 
-def test_the_mixed_tournaments_import_with_their_rankings(tmp_path) -> None:
-    pytest.importorskip("defusedxml")
-    report = extras.generate_extras(tmp_path, SEED, **SMALL)
-    config = make_demo_db.write_config(tmp_path)
-
-    from fpdb_3_legacy.Configuration import Config
-    from fpdb_3_legacy.Database import Database
-
-    Database(Config(file=str(config))).recreate_tables()
-    extras.import_extras(config, report)
+def test_the_mixed_tournaments_import_with_their_rankings(imported_extras) -> None:
+    _report, database = imported_extras
     tournament_games = {
         category
         for (category,) in _scalar_rows(
-            tmp_path / "demo.db3",
+            database,
             "SELECT DISTINCT g.category FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId WHERE g.type = 'tour'",
         )
     }

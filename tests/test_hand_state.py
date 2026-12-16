@@ -253,6 +253,47 @@ class TestNutness:
             hs.classify(("0x", "0x"), ("Ks", "Qh", "2c"))
 
 
+class TestNutFlushCard:
+    """The nut flush's card: the suit's highest card not on the board (#1075)."""
+
+    @pytest.mark.parametrize(
+        ("suit", "board", "expected"),
+        [
+            ("h", ("7h", "2c", "9d"), "Ah"),
+            ("h", ("Ah", "7h", "2c"), "Kh"),
+            ("h", ("Ah", "Kh", "7h"), "Qh"),
+            ("s", ("Ah", "Kh", "7h"), "As"),
+        ],
+    )
+    def test_nut_flush_card(self, suit: str, board: tuple, expected: str) -> None:
+        assert hs.nut_flush_card(suit, board) == expected
+
+    def test_omaha_uses_the_same_definition(self) -> None:
+        from fpdb_3_legacy import hand_state_omaha  # noqa: PLC0415 - only this test needs it
+
+        assert hand_state_omaha.nut_flush_card is hs.nut_flush_card
+
+    @pytest.mark.parametrize(
+        ("hole", "board", "expected"),
+        [
+            # The ace on the board: the king is the nut card.
+            (("Kh", "5h"), ("Ah", "7h", "2c"), "nut_flush_draw"),
+            (("Qh", "5h"), ("Ah", "7h", "2c"), "flush_draw"),
+            # The ace and the king on the board: the queen is.
+            (("Qh", "5c"), ("Ah", "Kh", "7h"), "nut_flush_draw"),
+            (("Jh", "5c"), ("Ah", "Kh", "7h"), "flush_draw"),
+            # Holding both the king and the queen, the king makes it the nut draw.
+            (("Kh", "Qh"), ("Ah", "7h", "2c"), "nut_flush_draw"),
+            # The ace live and not held: the king is an ordinary flush draw.
+            (("Kh", "5h"), ("9h", "7h", "2c"), "flush_draw"),
+        ],
+    )
+    def test_the_flush_draw_follows_the_nut_card(self, hole: tuple, board: tuple, expected: str) -> None:
+        draws = hs.classify(hole, board).draws
+        assert expected in draws
+        assert ({"flush_draw", "nut_flush_draw"} - {expected}).isdisjoint(draws)
+
+
 # --------------------------------------------------------------------------- #
 # Blockers.
 # --------------------------------------------------------------------------- #
@@ -274,9 +315,23 @@ class TestBlockers:
         assert expected in hs.classify(hole, board).blockers
 
     def test_a_blocker_is_not_claimed_without_the_card(self) -> None:
-        """No ace of the drawn suit, no nut-flush blocker."""
+        """Not the suit's nut card -- the ace is still live -- no nut-flush blocker."""
         assert "nut_flush_blocker" not in hs.classify(("Ks", "5d"), ("9s", "4s", "2h")).blockers
         assert "overcard_blocker" not in hs.classify(("5d", "4c"), ("Kh", "8s", "2c")).blockers
+
+    def test_the_king_blocks_the_nut_flush_when_the_ace_is_on_the_board(self) -> None:
+        """The nut card is the suit's highest card not on the board (#1075)."""
+        assert "nut_flush_blocker" in hs.classify(("Kd", "5c"), ("Ad", "9d", "4s")).blockers
+        assert "nut_flush_blocker" in hs.classify(("Kh", "5h"), ("Ah", "7h", "2c")).blockers
+        assert "nut_flush_blocker" not in hs.classify(("Qh", "5h"), ("Ah", "7h", "2c")).blockers
+
+    def test_the_nut_card_is_fixed_by_the_board_not_by_the_other_hole_card(self) -> None:
+        """Holding the king and the queen, the king is still the nut card on an ace-high board."""
+        assert "nut_flush_blocker" in hs.classify(("Kh", "Qh"), ("Ah", "7h", "2c")).blockers
+
+    def test_the_nut_flush_blocker_still_needs_three_cards_of_the_suit(self) -> None:
+        """The liveness rule is unchanged: two visible cards of a suit block nothing."""
+        assert "nut_flush_blocker" not in hs.classify(("Kd", "5c"), ("Ad", "9s", "4h")).blockers
 
     def test_a_straight_blocker_needs_a_board_that_is_four_into_a_straight(self) -> None:
         """A three-card board is nobody's out: there is nothing to block yet."""
@@ -311,9 +366,15 @@ class TestRefusals:
         with pytest.raises(error):
             hs.classify(hole, board)
 
-    def test_a_non_holdem_hand_is_refused_by_name(self) -> None:
-        with pytest.raises(hs.HandStateError, match="holdem"):
+    def test_a_two_card_omaha_hand_is_refused_rather_than_read_as_holdem(self) -> None:
+        # An Omaha hand is classified from all four of its cards (#1059); two of
+        # them are an unknown hand, never a Hold'em holding.
+        with pytest.raises(hs.UnknownHoleCards, match="exactly 4 known hole cards"):
             hs.classify(("As", "Ah"), ("Ks", "Qh", "2c"), game="omahahi")
+
+    def test_an_unclassified_game_is_refused_by_name(self) -> None:
+        with pytest.raises(hs.UnsupportedGame, match="holdem"):
+            hs.classify(("As", "Ah"), ("Ks", "Qh", "2c"), game="razz")
 
     def test_unknown_cards_classify_to_nothing_rather_than_to_a_guess(self) -> None:
         assert hs.classify_known_cards(("0x", "0x"), ("Ks", "Qh", "2c")) is None
@@ -370,6 +431,7 @@ class TestVocabulary:
             "beats",
             "holdings",
             "blockers",
+            "game",
         }
 
     def test_the_categories_cover_every_published_name(self) -> None:

@@ -39,6 +39,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 
 # import L10n
@@ -98,7 +99,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
 
         self.graphFrame.setLayout(self.graphBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.graphBox.addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.graphFrame, self.active_filters)
         self.addWidget(self.graphFrame)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
@@ -116,7 +117,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
     def clearGraphData(self) -> None:
         with contextlib.suppress(Exception):
             if self.plot_widget:
-                self.graphBox.removeWidget(self.plot_widget)
+                self.report_layout.set_results(None)
                 self.plot_widget.setParent(None)
                 self.plot_widget = None
 
@@ -291,7 +292,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             + f": ({display_in}): {format_number(green[-1])}",
         )
 
-        self.graphBox.addWidget(self.plot_widget)
+        # The stretch, not the bar, takes whatever height is left over (#1084).
+        self.report_layout.set_results(self.plot_widget)
 
     def getRingProfitGraph(self, names, sites, limits, games, currencies, units):
         log.warning(

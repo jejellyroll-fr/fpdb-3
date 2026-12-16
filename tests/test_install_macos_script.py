@@ -127,6 +127,17 @@ def test_minimum_python_comes_from_pyproject(tmp_path: Path) -> None:
     assert "Python 3.99 or newer is required" in result.stderr
 
 
+@pytest.mark.parametrize(("patches_ahead", "refused"), [(0, False), (1, True)])
+def test_minimum_python_compares_the_patch_version(tmp_path: Path, patches_ahead: int, refused: bool) -> None:
+    major, minor, micro = sys.version_info[:3]
+    minimum = f"{major}.{minor}.{micro + patches_ahead}"
+    script = _copy_script(tmp_path, f'[project]\nrequires-python = ">={minimum},<4.0"\n')
+    result = _run(tmp_path, "--no-brew", "--python", sys.executable, script=script)
+    assert result.returncode == 1  # an accepted interpreter stops at the absent CMake
+    assert (f"Python {minimum} or newer is required" in result.stderr) is refused
+    assert ("CMake" in result.stderr) is not refused
+
+
 def test_running_interpreter_satisfies_the_real_pyproject(tmp_path: Path) -> None:
     # The interpreter running the suite meets requires-python, so the script must
     # get past the version check and stop at the (absent) CMake instead.

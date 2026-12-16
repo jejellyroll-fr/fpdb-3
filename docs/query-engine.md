@@ -51,7 +51,8 @@ parameters.
 | `session` | `Hands.sessionId` | set |
 | `hand_id` | `HandsActions.handId` | set |
 | `hand_id_from`, `hand_id_to` | `HandsActions.handId` | bound |
-| `date_from`, `date_to` | `Hands.startTime` | bound |
+| `date_from`, `date_to` | `Hands.startTime` | bound, **inclusive** |
+| `hand_before` | `Hands.startTime` | bound, **strict** (`startTime < x`; see the cutoff below) |
 | `player`, `players` | `Players.name` | set |
 | `identity` | `(Sites.name, Players.name)` pairs | set of pairs |
 | `hero` | `HandsSituations.isHero` | bool (see below) |
@@ -95,6 +96,36 @@ parameters.
 
 Position names are the hand viewer's: `BTN`/`BU`/`D` → 0, `CO` → 1, `HJ` → 2,
 then `LJ`, `MP`, `UTG`; the blinds are `SB` → −1 and `BB` → −2.
+
+### The cutoff: what "before" means
+
+A population can be anchored to an instant instead of to "everything": a
+`Query(cutoff=Cutoff(start_time))` keeps only the hands that started **strictly
+before** it. It is a field of the query rather than a filter, because it has to
+survive composition: `dataclasses.replace` carries a field, a filter dict can be
+rebuilt away by the next caller that "just narrows a bit".
+
+Three properties, and why each matters:
+
+* **Strict.** The hand that starts exactly at the bound, and every hand sharing
+  that timestamp, is outside the population. A tie cannot be ordered without a
+  second chronology nobody stores, and guessing would let a point-in-time read
+  see a hand it could not have seen. `NULL` start times are excluded for the same
+  reason (`NULL < x` is not true). `date_to` and `hand_before` are the filter
+  forms of the same column; only `hand_before` is strict.
+* **Applied by every compiled path.** The count query, the player-money query,
+  the profit report and `compile_hand_ids` all emit the bound first in their
+  `WHERE` clause, so a numerator, its denominator and the hands a drill-down
+  opens describe one population. `CompiledQuery.description` names the instant.
+* **Never an id.** `Hands.id` follows the order of import, not of play: a hand
+  played yesterday but imported today has a higher id than this morning's. A
+  cutoff query therefore refuses `hand_id_to` outright, and the incremental
+  aggregate cache (#304) never serves one: its counters are a running total of a
+  moving bound, and an instant-anchored population is not a running total.
+
+[Point-in-time HUD statistics](replay-point-in-time.md) is the consumer, with
+the intervals it derives from a cutoff, what it can and cannot state, and what a
+whole-table read costs.
 
 A range is `[low, high]`, inclusive, either end optional as `None`, or a dict
 `{"min": …, "max": …}`. A percentage filter is converted to basis points on

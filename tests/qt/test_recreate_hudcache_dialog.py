@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-pytestmark = pytest.mark.qt
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 SOURCE = Path(__file__).resolve().parents[2] / "fpdb_3_legacy" / "fpdb.pyw"
 METHODS = {"dia_recreate_hudcache", "__calendar_dialog", "__get_date"}

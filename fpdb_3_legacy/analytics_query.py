@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Final
 
 from .board_features import FLAG_BITS
@@ -41,6 +42,7 @@ from .bubble_factor_buckets import bubble_factor_bucket_expression
 from .hand_state import BLOCKER_BITS, DRAW_BITS
 from .holdem_classes import class_ids as holdem_class_ids
 from .holdem_classes import holdem_class_expression
+from .hud_day import SQL_TIME_FORMAT, as_utc
 from .sizing_buckets import bucket_case_expression
 from .spr_buckets import spr_bucket_expression
 from .stack_depth_buckets import stack_bucket_expression
@@ -121,6 +123,97 @@ SOURCES: Final[dict[str, _Source]] = {
 }
 
 BASE_ALIAS: Final = "A"
+
+
+# ---------------------------------------------------------------------------
+# The cutoff: what "before" means (#985).
+# ---------------------------------------------------------------------------
+
+#: The one chronology the fact rows carry, and the only one a cutoff may name.
+PROVENANCE_START_TIME: Final = "start_time"
+
+
+@dataclass(frozen=True)
+class Cutoff:
+    """An instant a population stops at: only hands that started *before* it.
+
+    ``H.startTime`` is the only chronology the rows carry. ``Hands.id`` follows
+    the order of import -- a hand played yesterday but imported today has a
+    higher id than a hand played this morning -- so an id range is never a time
+    bound, and a query that carries a cutoff refuses one (see
+    :func:`_cutoff_condition`).
+
+    The bound is **strict**. The hand that starts exactly at the cutoff, and
+    every hand sharing that timestamp, is outside the population: a tie cannot
+    be ordered without a second chronology nobody stores, and guessing it would
+    let a point-in-time read see a hand it cannot have seen. Hands with no
+    start time are excluded for the same reason -- ``NULL < x`` is not true.
+
+    ``provenance`` names where the instant came from, so a caller can tell a
+    hand's own start time from a derived anchor. Only ``start_time`` is
+    implemented: a provenance this module cannot compile is refused rather than
+    silently read as the hand's start.
+    """
+
+    start_time: datetime
+    provenance: str = PROVENANCE_START_TIME
+
+
+def bound_value(value: datetime | str) -> str:
+    """A timestamp as the rows store it: naive UTC, seconds resolution.
+
+    A string is passed through unchanged so a caller that already holds the
+    stored form (a replayed hand's own ``startTime`` column) does not lose
+    precision to a round trip through :class:`datetime`.
+    """
+    if isinstance(value, datetime):
+        return as_utc(value).strftime(SQL_TIME_FORMAT)
+    return str(value)
+
+
+def cutoff_condition(cutoff: Cutoff, placeholder: str) -> tuple[str, list[Any]]:
+    """The strict-before predicate, as (SQL fragment, bound parameters).
+
+    Written against the ``H`` source so every path that compiles it joins
+    ``Hands``, and bound through the caller's placeholder so it is one statement
+    on SQLite, PostgreSQL and MySQL alike.
+    """
+    if cutoff.provenance != PROVENANCE_START_TIME:
+        raise ValueError(
+            f"Unknown cutoff provenance {cutoff.provenance!r}; the rows only carry {PROVENANCE_START_TIME!r}",
+        )
+    return f"H.startTime < {placeholder}", [bound_value(cutoff.start_time)]
+
+
+#: Filters that bound a population by ``Hands.id``: import order, never time.
+_IMPORT_ORDER_FILTERS: Final[frozenset[str]] = frozenset({"hand_id_to"})
+
+
+def _cutoff_condition(
+    query: Query,
+    placeholder: str,
+) -> tuple[str, list[Any]] | None:
+    """The mandatory strict-before condition of a query, or ``None``.
+
+    It is compiled here, from the query's own ``cutoff`` field, rather than
+    merged into ``filters``: a filter dict is something a caller composes and can
+    replace, so a bound expressed as a filter could be dropped by the next
+    composition step and silently widen the population. A field on a frozen
+    query survives every ``dataclasses.replace`` that carries it, and every
+    compiled path below ANDs it in whether or not the caller's filters mention a
+    date at all.
+    """
+    cutoff = query.cutoff
+    if cutoff is None:
+        return None
+    offenders = sorted(_IMPORT_ORDER_FILTERS & (set(query.filters) | set(query.numerator)))
+    if offenders:
+        raise ValueError(
+            f"A cutoff population cannot be bounded by {offenders[0]!r}: it follows the order of import, "
+            "not chronology. Bound it with Cutoff.start_time.",
+        )
+    condition, params = cutoff_condition(cutoff, placeholder)
+    return f"({condition})", params
 
 
 def _expand_sources(aliases: Iterable[str]) -> list[str]:
@@ -319,6 +412,12 @@ FILTERS: Final[dict[str, _Filter]] = {
     "hand_id_to": _Filter("A.handId", ("A",), "range_high"),
     "date_from": _Filter("H.startTime", ("H",), "range_low"),
     "date_to": _Filter("H.startTime", ("H",), "range_high"),
+    # The strict upper bound on a hand's start time, for a population anchored
+    # to an instant: the hand that starts at the bound, and every tie with it, is
+    # out. ``date_to`` above stays inclusive -- it answers "on that day", which
+    # is a different question, and renaming it would silently change every report
+    # that already asks it (#985).
+    "hand_before": _Filter("H.startTime", ("H",), "before"),
     # -- who ---------------------------------------------------------------
     "player": _Filter("P.name", ("P",), "set"),
     "players": _Filter("P.name", ("P",), "set"),
@@ -327,6 +426,12 @@ FILTERS: Final[dict[str, _Filter]] = {
     # pairs, which is why it needs its own kind rather than the ``set`` shape.
     "identity": _Filter("P.name", ("P", "S"), "identity_set"),
     "hero": _Filter("SI.isHero", ("SI",), "hero"),
+    # -- manual review (#979): the hands the user bookmarked, reviewed or tagged.
+    # Correlated EXISTS on the hand, never a join: a hand with two tags counts once.
+    "favorite": _Filter("H.id", ("H", "G"), "review"),
+    "review_status": _Filter("H.id", ("H", "G"), "review"),
+    "hand_tag_any": _Filter("H.id", ("H", "G"), "review"),
+    "hand_tag_all": _Filter("H.id", ("H", "G"), "review"),
     # -- seat / stack ------------------------------------------------------
     "position": _Filter("A.position", ("A",), "set", _positions),
     "opponent_position": _Filter("SI.facingPosition", ("SI",), "set", _positions),
@@ -615,6 +720,8 @@ def _compile_filter(
         return _set_fragment(spec.column, values, placeholder)
     if spec.kind in ("range", "range_pct", "range_low", "range_high"):
         return _range_for(spec.kind, column, value, placeholder)
+    if spec.kind == "before":
+        return [f"{column} < {placeholder}"], [bound_value(value)]
     return _compile_condition_filter(name, spec, value, placeholder, backend)
 
 
@@ -645,6 +752,10 @@ def _compile_condition_filter(
         return _stake_fragment(value, placeholder)
     if spec.kind == "label":
         return _label_fragment(column, value, placeholder)
+    if spec.kind == "review":
+        from fpdb_3_legacy.analytics_review_filters import compile_review_filter
+
+        return compile_review_filter(name, value, placeholder)
     raise ValueError(f"Unknown filter kind for {name!r}: {spec.kind!r}")
 
 
@@ -877,7 +988,16 @@ KNOWN_METRICS: Final[tuple[str, ...]] = tuple(
 
 @dataclass(frozen=True)
 class Query:
-    """A metric, its filters, the dimensions to group by and a page window."""
+    """A metric, its filters, the dimensions to group by and a page window.
+
+    ``cutoff`` narrows the population to the hands that started strictly before
+    an instant (#985). It is a field rather than a filter because every compiled
+    path has to apply it -- the count, the player money, the drill-down ids and
+    any contextual split -- and a filter dict can be composed away while a field
+    of a frozen query cannot. It is also what makes such a query un-cacheable by
+    the incremental aggregate cache, whose deltas are running totals of a
+    *moving* bound (see :func:`analytics_cache.is_cacheable`).
+    """
 
     metric: str
     filters: Mapping[str, Any] = field(default_factory=dict)
@@ -885,6 +1005,7 @@ class Query:
     group_by: tuple[str, ...] = ()
     limit: int | None = None
     offset: int = 0
+    cutoff: Cutoff | None = None
 
     def resolved(self) -> tuple[_Metric, dict[str, Any], dict[str, Any]]:
         """The metric spec, the filters and the numerator, with implied parts added."""
@@ -945,6 +1066,52 @@ def _describe(
     return "\n".join(lines)
 
 
+def _describe_cutoff(cutoff: Cutoff) -> str:
+    """The population's strict upper bound, spelled out for a reader."""
+    return f"cutoff: strictly before {bound_value(cutoff.start_time)} ({cutoff.provenance})"
+
+
+def _describe_request(
+    query: Query,
+    filters: Mapping[str, Any],
+    numerator: Mapping[str, Any],
+) -> str:
+    """:func:`_describe` for a whole query, cutoff included.
+
+    A reader of a compiled statement has to see the bound the numbers were taken
+    under: "these are the hands before 14:32" and "these are all the hands" read
+    the same otherwise, and only one of them is a point-in-time statistic.
+    """
+    description = _describe(query.metric, filters, numerator, tuple(query.group_by), query.limit, query.offset)
+    if query.cutoff is not None:
+        description = description + "\n" + _describe_cutoff(query.cutoff)
+    return description
+
+
+def _apply_cutoff(
+    query: Query,
+    where: list[str],
+    where_params: list[Any],
+    aliases: set[str],
+    placeholder: str,
+) -> None:
+    """AND the query's strict-before bound onto a compiled WHERE clause.
+
+    Detached from :func:`compile_query` so the count, the drill-down ids and the
+    money report apply the identical condition in the identical position: first
+    in the WHERE clause, so the parameter order of every compiled statement is
+    the same, and added to the alias set so ``H`` is joined even for a query
+    whose filters never mention a hand column.
+    """
+    condition = _cutoff_condition(query, placeholder)
+    if condition is None:
+        return
+    sql, params = condition
+    where.insert(0, sql)
+    where_params.insert(0, *params)
+    aliases.add("H")
+
+
 def compile_query(
     query: Query,
     placeholder: str = "%s",
@@ -964,6 +1131,7 @@ def compile_query(
     for dimension in query.group_by:
         _expression, dimension_aliases = _dimension(dimension)
         aliases.update(dimension_aliases)
+    _apply_cutoff(query, where, where_params, aliases, placeholder)
 
     needed = _expand_sources(aliases | {"A"})
     from_clause = _from_clause(needed)
@@ -1005,8 +1173,7 @@ def compile_query(
     sql = "\n".join(sql_parts)
     player_sql: str | None = None
     player_params: list[Any] = []
-    if spec.player_expression is not None:
-        # Sum the money over the distinct (handId, playerId) pairs the filters
+    if spec.player_expression is not None:        # Sum the money over the distinct (handId, playerId) pairs the filters
         # select: a player's hand profit is a property of the hand, not of each
         # decision they made in it.
         inner_group = [f"{_dimension(name)[0]} AS {name}" for name in query.group_by]
@@ -1036,7 +1203,7 @@ def compile_query(
         metric=query.metric,
         player_sql=escape_literal_percent(player_sql, placeholder) if player_sql is not None else None,
         player_params=tuple(player_params),
-        description=_describe(query.metric, filters, numerator, tuple(query.group_by), query.limit, query.offset),
+        description=_describe_request(query, filters, numerator),
     )
 
 
@@ -1094,6 +1261,10 @@ def compile_hand_ids(
     else:
         combined = dict(filters)
         where, where_params, aliases = compile_filters(combined, placeholder, backend)
+    # The drill-down has to open exactly the hands the metric counted, so the
+    # bound is applied here too: an id from behind the cutoff would open a hand
+    # the replayed frame could not have seen yet (#985).
+    _apply_cutoff(query, where, where_params, aliases, placeholder)
     needed = _expand_sources(aliases | {"A"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId",
@@ -1113,7 +1284,15 @@ def compile_hand_ids(
         params=tuple(params),
         group_by=(),
         metric=f"{query.metric} (hand ids)",
-        description=_describe(f"{query.metric} (hand ids)", combined, {}, (), query.limit, query.offset),
+        description=_describe(
+            f"{query.metric} (hand ids)",
+            combined,
+            {},
+            (),
+            query.limit,
+            query.offset,
+        )
+        + ("\n" + _describe_cutoff(query.cutoff) if query.cutoff is not None else ""),
     )
 
 
@@ -1243,13 +1422,17 @@ __all__ = [
     "KNOWN_METRICS",
     "METRICS",
     "POSITION_CODES",
+    "PROVENANCE_START_TIME",
     "SOURCES",
     "CompiledQuery",
+    "Cutoff",
     "Query",
     "QueryResult",
     "QueryRow",
+    "bound_value",
     "compile_filters",
     "compile_hand_ids",
+    "cutoff_condition",
     "escape_literal_percent",
     "compile_query",
     "filter_sources",

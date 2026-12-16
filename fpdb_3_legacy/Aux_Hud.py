@@ -23,6 +23,7 @@ import contextlib
 import json
 import logging
 import os
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -35,13 +36,14 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 #    FreePokerTools modules
-from fpdb_3_legacy import Aux_Base, Configuration, Hud, Popup, Stats
+from fpdb_3_legacy import Aux_Base, Configuration, Hud, Popup, Stats, hud_hand_bookmark
 from fpdb_3_legacy.config_hud_layouts import grid_spacing
 from fpdb_3_legacy.hud_options_panel import COMPACT_STYLE, HudOptionsPanel, bound_combo, fit_to_content
 from fpdb_3_legacy.hud_profiles import HudPositionScope
@@ -2114,6 +2116,11 @@ class SimpleTablePopupMenu(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.parentwin = parentwin
         self._drag_offset: QPoint | None = None
+        # The "Mark last hand" button and its status line, set up by _create_bookmark_row.
+        self.bookmark_button = QPushButton()
+        self.bookmark_feedback = QLabel("")
+        self.recent_button = QPushButton()
+        self.recent_menu = QMenu(self.recent_button)
         table_x = max(0, self.parentwin.hud.table.x) if self.parentwin.hud.table.x is not None else 50
         table_y = max(0, self.parentwin.hud.table.y) if self.parentwin.hud.table.y is not None else 50
         self.move(table_x + self.parentwin.aw.xshift, table_y + self.parentwin.aw.yshift)
@@ -2130,6 +2137,7 @@ class SimpleTablePopupMenu(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(4)
         layout.addLayout(self._create_actions_row())
+        layout.addLayout(self._create_bookmark_row())
         layout.addLayout(self._create_stat_set_row())
         self.options_panel = HudOptionsPanel(self.parentwin.hud.hud_params, self)
         self.options_panel.layout_changed.connect(self._fit_on_screen)
@@ -2148,6 +2156,100 @@ class SimpleTablePopupMenu(QWidget):
         row.addWidget(self.build_button(_("Stop"), "blacklist", _("Stop the HUD on this table")))
         row.addWidget(self.build_button(_("Close"), "close", _("Close this menu")))
         return row
+
+    def _create_bookmark_row(self) -> QHBoxLayout:
+        """The "Mark last hand" action and the line that says what became of it (#975)."""
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        self.bookmark_button.setText(_("Mark last hand"))
+        self.bookmark_button.setObjectName("hud_mark_last_hand")
+        reason = hud_hand_bookmark.unavailable_reason(self._site_name())
+        if reason is None:
+            self.bookmark_button.setToolTip(
+                _("Bookmark the last completed hand of this table, to find it again in the Hand Viewer"),
+            )
+            self.bookmark_button.clicked.connect(self.mark_last_hand)
+        else:
+            self.bookmark_button.setEnabled(False)
+            self.bookmark_button.setToolTip(reason)
+        self.recent_button.setText(_("Recent..."))
+        self.recent_button.setObjectName("hud_mark_recent")
+        self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
+        self.recent_button.setMenu(self.recent_menu)
+        if reason is None:
+            self.recent_button.setToolTip(_("Choose one of this table's recent hands to bookmark"))
+        else:
+            self.recent_button.setEnabled(False)
+            self.recent_button.setToolTip(reason)
+        self.bookmark_feedback.setObjectName("hud_mark_feedback")
+        self.bookmark_feedback.setWordWrap(True)
+        row.addWidget(self.bookmark_button)
+        row.addWidget(self.recent_button)
+        row.addWidget(self.bookmark_feedback, 1)
+        return row
+
+    def _site_name(self) -> str:
+        table = self.parentwin.hud.table
+        return str(getattr(table, "site", "") or "")
+
+    def mark_last_hand(self, *_args: object) -> None:
+        """Freeze the table's last applied hand now, then write it off the Qt thread."""
+        hud = self.parentwin.hud
+        captured = hud_hand_bookmark.capture_target(
+            getattr(hud.parent, "_last_processed_hands", {}),
+            hud.table.key,
+            self._site_name(),
+        )
+        if isinstance(captured, hud_hand_bookmark.HudBookmarkOutcome):
+            self._show_bookmark_outcome(captured)
+            return
+        self._start_bookmark(captured)
+
+    def _start_bookmark(self, target: hud_hand_bookmark.HudBookmarkTarget) -> None:
+        from fpdb_3_legacy.hud_bookmark_worker import start_bookmark
+
+        self.bookmark_button.setEnabled(False)  # one write at a time; a second click cannot double-submit
+        self.recent_button.setEnabled(False)
+        self.bookmark_feedback.setText(_("Saving..."))
+        start_bookmark(self.parentwin.hud.config, target, self._on_bookmark_outcome)
+
+    def _fill_recent_menu(self) -> None:
+        """List this table's own recent hands; each entry is bound to its own hand."""
+        self.recent_menu.clear()
+        hud = self.parentwin.hud
+        recent = getattr(hud.parent, "_recent_hands", None)
+        entries = recent.entries(hud.table.key) if recent is not None else ()
+        if not entries:
+            self.recent_menu.addAction(_("No recent hand for this table")).setEnabled(False)
+            return
+        for entry in entries:
+            when = datetime.fromtimestamp(entry.applied_at).strftime("%H:%M:%S")
+            action = self.recent_menu.addAction(_("{time} - hand {hand_id}").format(time=when, hand_id=entry.hand_id))
+            action.triggered.connect(partial(self._start_bookmark, entry.target(self._site_name())))
+
+    def _on_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:
+        # The menu may have been closed (and deleted) while the write ran.
+        with contextlib.suppress(RuntimeError):
+            self.bookmark_button.setEnabled(True)
+            self.recent_button.setEnabled(hud_hand_bookmark.unavailable_reason(self._site_name()) is None)
+            self._show_bookmark_outcome(outcome)
+
+    def _show_bookmark_outcome(self, outcome: hud_hand_bookmark.HudBookmarkOutcome) -> None:
+        """Say what happened; success is shown only for a committed bookmark."""
+        result = hud_hand_bookmark.BookmarkResult
+        if outcome.result is result.MARKED:
+            text = _("Hand {hand_id} bookmarked").format(hand_id=outcome.hand_id)
+        elif outcome.result is result.ALREADY_MARKED:
+            text = _("Hand {hand_id} was already bookmarked").format(hand_id=outcome.hand_id)
+        elif outcome.result is result.NO_HAND:
+            text = _("No completed hand to bookmark yet")
+        elif outcome.result is result.NOT_AVAILABLE:
+            text = outcome.detail
+        elif outcome.result is result.NOT_STORED:
+            text = _("That hand is not in the database (yet); nothing was bookmarked")
+        else:
+            text = _("Could not bookmark the hand; nothing was saved")
+        self.bookmark_feedback.setText(text)
 
     def _create_stat_set_row(self) -> QHBoxLayout:
         """Create the row choosing this table's stat set and forced layout."""
