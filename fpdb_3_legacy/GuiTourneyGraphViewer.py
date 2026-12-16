@@ -31,6 +31,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_currency, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 
 # import Charset
@@ -94,7 +95,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.graphBox = QVBoxLayout()
         self.graphFrame.setLayout(self.graphBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
-        self.graphBox.addWidget(self.active_filters)
+        self.report_layout = ReportLayout(self.graphFrame, self.active_filters)
         # Off by default: the line rebuilds and prices every all-in hand of the graph's tournaments (#446).
         self.icmCheck = QCheckBox(_("ICM $EV-adjusted line"))
         self.icmCheck.setToolTip(
@@ -104,7 +105,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             )
         )
         self.icmCheck.toggled.connect(self.icm_toggled)
-        self.graphBox.addWidget(self.icmCheck)
+        self.report_layout.add_control(self.icmCheck)
         self.icm_cache: dict[Any, float | None] = {}
         self.graph_rows: list[Any] = []
         self.addWidget(self.graphFrame)
@@ -124,7 +125,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
     def clearGraphData(self) -> None:
         with contextlib.suppress(Exception):
             if self.plot_widget:
-                self.graphBox.removeWidget(self.plot_widget)
+                self.report_layout.set_results(None)
                 self.plot_widget.setParent(None)
                 self.plot_widget = None
 
@@ -267,7 +268,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             self.plot_icm_line(playerids, display_currency, "#38bdf8" if is_dark else "#0369a1")
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
-        self.graphBox.addWidget(self.plot_widget, 1)
+        self.report_layout.set_results(self.plot_widget)
 
     def icm_toggled(self, _checked: bool) -> None:
         if self.plot_widget is not None:
