@@ -123,7 +123,9 @@ class DerivedStatsFacingMixin(DerivedStatsBase):
                 ):
                     to_call = chips(a)
                     eff = inv + to_call  # the all-in player's effective total
-                    pot = sum(min(iv, eff) for iv in invested.values())
+                    # Seeded with Decimal(0): a bare sum() of a generator is typed
+                    # Literal[0] when it may be empty, which is not a pot.
+                    pot = sum((min(iv, eff) for iv in invested.values()), Decimal(0))
                 val_bp = int(to_call * 10000 / pot) if pot > 0 else 0
                 if level in levels:
                     cnt_key, bp_key = levels[level]
