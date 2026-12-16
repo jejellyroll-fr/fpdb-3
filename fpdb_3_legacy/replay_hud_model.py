@@ -632,6 +632,20 @@ def street_context(context: ReplayContext | None) -> HudSituationContext | None:
     return HudSituationContext(**{name: getattr(spot, name) for name in _TABLE_FIELDS if name in known})
 
 
+def is_table_rule(rule: Any) -> bool:
+    """Whether a panel rule states only what the whole table knows.
+
+    :func:`street_context` leaves every seat-specific field at its default --
+    ``False`` for an aggressor flag, ``0`` for the amount to call -- and those
+    defaults are not facts about a waiting seat. A rule that tests one of them
+    (``is_preflop_aggressor: false``, ``to_call: [null, 0]``) would match every
+    waiting seat on a default, so only rules whose every condition is a table
+    field may name the street's panel; the others stay the actor's.
+    """
+    when = getattr(rule, "when", None) or {}
+    return all(name in _TABLE_FIELDS for name in when)
+
+
 def street_title(street: str | None) -> str:
     """The street in words (``"Flop"``), or ``""`` for a frame between streets.
 
@@ -1036,6 +1050,7 @@ __all__ = [
     "placement_slots",
     "resolve_profile",
     "sample_tone",
+    "is_table_rule",
     "street_context",
     "street_title",
 ]

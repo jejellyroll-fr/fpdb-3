@@ -834,3 +834,23 @@ class TestAcrossTheHand:
         assert {seat.player for seat in view.seats} == names
         assert view.frame_index == second.frame_index
         assert {seat.name for seat in first.seats} != names, "the two fixtures have the same table"
+
+
+class TestTheStreetRules:
+    """Only a rule on table facts can name the street's panel (#986)."""
+
+    def test_a_rule_on_table_fields_names_the_street(self) -> None:
+        from fpdb_3_legacy.hud_situation import PanelRule
+        from fpdb_3_legacy.replay_hud_model import is_table_rule
+
+        assert is_table_rule(PanelRule(panel="fourbet_pot", when={"pot_type": "four_bet_plus"}))
+        assert is_table_rule(PanelRule(panel="core"))
+
+    def test_a_rule_on_the_seats_own_situation_does_not(self) -> None:
+        from fpdb_3_legacy.hud_situation import PanelRule
+        from fpdb_3_legacy.replay_hud_model import is_table_rule
+
+        assert not is_table_rule(
+            PanelRule(panel="srp_face_cbet_oop", when={"street": "flop", "is_preflop_aggressor": False})
+        )
+        assert not is_table_rule(PanelRule(panel="probe", when={"street": "turn", "to_call": [None, 0]}))

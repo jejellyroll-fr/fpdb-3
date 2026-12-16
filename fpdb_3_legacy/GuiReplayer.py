@@ -94,6 +94,7 @@ from fpdb_3_legacy.replay_hud_model import (
     ReplayHudView,
     SeatReadout,
     build_hud_view,
+    is_table_rule,
     layout_obstacles,
     place_blocks,
     placement_slots,
@@ -4036,16 +4037,22 @@ class GuiReplayer(QWidget):
 
         Resolved from :func:`street_context` -- the street, the pot, how many are
         in -- so every waiting seat shows the same panel and none borrows the
-        actor's spot. A rule that states nothing (the profile's "always" panel)
-        or the fallback is not a street panel: the seats then show the street's
-        name instead, which is what a reader needs to know.
+        actor's spot. Only rules that test table fields alone are asked
+        (:func:`is_table_rule`): a rule on a seat's own position, facing action
+        or aggressor flag would otherwise match on that field's default. A rule
+        that states nothing (the profile's "always" panel) or the fallback is not
+        a street panel: the seats then show the street's name instead, which is
+        what a reader needs to know.
         """
         resolver = self._hud_resolver()
         table = street_context(context)
         if resolver is None or table is None:
             return ""
         try:
-            rule = resolver.resolving_rule(table)
+            table_rules = HudSituationResolver(
+                [rule for rule in resolver.rules if is_table_rule(rule)], fallback=resolver.fallback, enabled=True
+            )
+            rule = table_rules.resolving_rule(table)
         except Exception:  # noqa: BLE001 - one unusual spot must not blank the whole panel
             log.warning("The HUD panel rules could not be resolved for this street", exc_info=True)
             return ""

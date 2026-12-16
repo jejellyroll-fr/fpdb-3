@@ -611,3 +611,40 @@ def test_an_unchanged_block_does_not_move_while_stepping_through_the_hand(
 
     assert placed_any, f"no block was placed at {width}x{height}: nothing was measured"
     assert not moves, f"blocks with unchanged content moved: {moves}"
+
+
+def test_a_rule_on_the_actors_own_situation_never_names_the_street_panel(
+    qtbot, config, fresh_db, tmp_path
+) -> None:
+    """A seat-specific condition tested against its default must not match a waiting seat."""
+    from fpdb_3_legacy.hud_situation import PanelRule
+
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    profile = replayer.hud_profile_combo.itemText(0)
+    replayer.hud_profile_combo.setCurrentText(profile)
+    context = next(
+        ctx
+        for index in range(replayer.stateSlider.maximum() + 1)
+        if (ctx := replayer.replay_context(index)) is not None and ctx.hud is not None
+    )
+    street = context.hud.street
+    rules = [
+        PanelRule(panel="core", rule_id="always", profile=profile),
+        PanelRule(
+            panel="srp_face_cbet_oop",
+            rule_id="checked-to",
+            profile=profile,
+            when={"street": street, "is_preflop_aggressor": False, "to_call": [None, 0]},
+            priority=40,
+        ),
+    ]
+    config.set_hud_panel_rules(rules, fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+
+    assert replayer._hud_street_panel_for(context) == ""
+
+    rules.append(PanelRule(panel="preflop_open", rule_id="street", profile=profile, when={"street": street}))
+    config.set_hud_panel_rules(rules, fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+
+    assert replayer._hud_street_panel_for(context) == "preflop_open"
