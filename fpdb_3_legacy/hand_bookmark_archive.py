@@ -23,9 +23,9 @@ import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from fpdb_3_legacy.hand_bookmarks import (
+from fpdb_3_legacy.hand_annotation_model import (
     BOOKMARK_ARCHIVE_FORMAT,
     BOOKMARK_ARCHIVE_VERSION,
     BOOKMARK_ARCHIVE_VERSIONS,
@@ -37,12 +37,16 @@ from fpdb_3_legacy.hand_bookmarks import (
     TAG_ORIGINS,
     BookmarkError,
     BookmarkRestoreResult,
-    HandBookmarkRepository,
     HandTag,
     normalize_tag_name,
     validate_tag_color,
     validate_tag_icon,
 )
+
+if TYPE_CHECKING:
+    # Only ever a parameter annotation: the repository and this archive call each
+    # other, so importing it at runtime would make the pair a cycle (#1082).
+    from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 
 
 @dataclass(frozen=True)

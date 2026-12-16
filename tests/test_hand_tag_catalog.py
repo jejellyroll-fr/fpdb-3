@@ -11,9 +11,13 @@ from fpdb_3_legacy import hand_bookmarks as hb
 from fpdb_3_legacy.analytics_review_filters import missing_tag_ids
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.db_backup import backup_database, restore_backup
+from fpdb_3_legacy.hand_annotation_model import (
+    BOOKMARK_ARCHIVE_FORMAT,
+    TAG_ICON_GENERIC,
+    TAG_ICON_KEYS,
+)
 from fpdb_3_legacy.hand_bookmarks import (
     DEFAULT_TAG_PRESETS,
-    TAG_ICON_GENERIC,
     TAG_ORIGIN_PRESET,
     TAG_ORIGIN_USER,
     BookmarkError,
@@ -79,7 +83,7 @@ def test_a_new_database_is_born_with_the_default_catalogue(db: Database) -> None
     assert [tag.sort_order for tag in tags] == [preset.sort_order for preset in DEFAULT_TAG_PRESETS]
     assert all(tag.origin == TAG_ORIGIN_PRESET and tag.is_preset for tag in tags)
     assert not any(tag.pinned or tag.hidden for tag in tags)
-    assert all(tag.icon in hb.TAG_ICON_KEYS for tag in tags)
+    assert all(tag.icon in TAG_ICON_KEYS for tag in tags)
     assert user_tags(HandBookmarkRepository(db)) == []
 
 
@@ -554,7 +558,7 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
 def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) -> None:
     hand = _run(db, "hand_identity")[0]
     archive = {
-        "format": hb.BOOKMARK_ARCHIVE_FORMAT,
+        "format": BOOKMARK_ARCHIVE_FORMAT,
         "version": 1,
         "scope": "fpdb-database",
         "exported_at": "2025-01-01T00:00:00Z",
