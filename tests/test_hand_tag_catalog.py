@@ -11,7 +11,6 @@ from fpdb_3_legacy import hand_bookmarks as hb
 from fpdb_3_legacy.analytics_review_filters import missing_tag_ids
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.db_backup import backup_database, restore_backup
-from fpdb_3_legacy.hand_bookmark_archive import export_archive, restore_archive
 from fpdb_3_legacy.hand_bookmarks import (
     DEFAULT_TAG_PRESETS,
     TAG_ICON_GENERIC,
@@ -530,7 +529,7 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
     probe = repo.create_tag("Probe", color="#abcdef", description="archive me", icon_key="warning")
     repo.set_tag_metadata("Probe", pinned=True)
     repo.reorder_tags([probe.id])
-    archive = export_archive(repo)
+    archive = repo.export_archive()
 
     assert archive["version"] == 2
     definition = next(entry for entry in archive["tags"] if entry["name"] == "Probe")
@@ -541,7 +540,7 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
 
     _run(db, "delete_all_tags")
     db.commit()
-    restored = restore_archive(repo, archive)
+    restored = repo.restore_archive(archive)
 
     assert restored.imported == 0 and not restored.unresolved and not restored.conflicts
     back = next(tag for tag in repo.list_tags() if tag.name == "Probe")
@@ -576,7 +575,7 @@ def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) ->
     }
     repo = HandBookmarkRepository(db)
 
-    result = restore_archive(repo, archive)
+    result = repo.restore_archive(archive)
 
     assert (result.imported, result.unchanged) == (1, 0)
     assert not result.unresolved and not result.conflicts
@@ -591,7 +590,7 @@ def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) ->
 
 def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: Database) -> None:
     repo = HandBookmarkRepository(db)
-    archive = export_archive(repo)
+    archive = repo.export_archive()
     archive["version"] = 1
     for definition in archive["tags"]:
         for field in ("preset_key", "icon_key", "origin", "sort_order", "pinned"):
@@ -599,7 +598,7 @@ def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: D
     _run(db, "delete_all_tags")
     db.commit()
 
-    restored = restore_archive(repo, archive)
+    restored = repo.restore_archive(archive)
 
     assert not restored.conflicts
     assert all(tag.origin == TAG_ORIGIN_USER and tag.preset_key is None for tag in repo.list_tags())
@@ -608,12 +607,12 @@ def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: D
 
 def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db: Database) -> None:
     repo = HandBookmarkRepository(db)
-    archive = export_archive(repo)
+    archive = repo.export_archive()
     before = {tag.preset_key: tag.id for tag in repo.list_tags()}
     repo.rename_tag("Mistake", "Erreur")
     repo.rename_tag("Well played", "Bien joué")
 
-    result = restore_archive(repo, archive)
+    result = repo.restore_archive(archive)
 
     assert not result.conflicts, "the same presets under other names are not a conflict"
     assert {tag.preset_key: tag.id for tag in repo.list_tags()} == before
@@ -623,10 +622,10 @@ def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db
 
 def test_restoring_other_metadata_reports_a_conflict_and_never_overwrites(db: Database) -> None:
     repo = HandBookmarkRepository(db)
-    archive = export_archive(repo)
+    archive = repo.export_archive()
     repo.set_tag_metadata("Study", color="#000000", icon_key="warning")
 
-    result = restore_archive(repo, archive)
+    result = repo.restore_archive(archive)
 
     assert [conflict["kind"] for conflict in result.conflicts] == ["tag-metadata"]
     assert result.conflicts[0]["tag"] == "Study"
@@ -639,7 +638,7 @@ def test_a_failed_archive_restore_leaves_the_catalogue_as_it_was(db: Database, m
     hand_id = _hand_ids(db)[0]
     repo.mark(hand_id)
     repo.assign_tag(hand_id, "Study")
-    archive = export_archive(repo)
+    archive = repo.export_archive()
     repo.unmark(hand_id)
     _run(db, "delete_all_tags")
     db.commit()
