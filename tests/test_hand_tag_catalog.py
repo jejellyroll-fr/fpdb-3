@@ -3,22 +3,19 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy import database_migrations
-from fpdb_3_legacy import hand_bookmarks as hb
 from fpdb_3_legacy.analytics_review_filters import missing_tag_ids
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_migrations import HANDTAGS_CATALOG_COLUMNS
 from fpdb_3_legacy.db_backup import backup_database, restore_backup
 from fpdb_3_legacy.hand_annotation_model import (
-    BOOKMARK_ARCHIVE_FORMAT,
     TAG_ICON_GENERIC,
     TAG_ICON_KEYS,
-    normalize_tag_name,
 )
 from fpdb_3_legacy.hand_bookmarks import (
     DEFAULT_TAG_PRESETS,
@@ -26,49 +23,20 @@ from fpdb_3_legacy.hand_bookmarks import (
     TAG_ORIGIN_USER,
     BookmarkError,
     HandBookmarkRepository,
-    HandTag,
 )
 from tests.bookmark_db import open_bookmark_db, user_tags
+from tests.helpers.hand_tag_catalog_corpus import (
+    CATALOG_COLUMN_ADDS,
+    archived_hand,
+    catalogue_with_a_tag_beside,
+    downgrade_to_layout_1,
+    layout_1_archive,
+    layout_1_bookmark,
+    pre_catalogue_table,
+    preset_tag,
+    run,
+)
 from tests.test_hand_bookmarks import _count, _filtered_ids, _hand_ids
-
-#: The statements these tests run themselves: a table of fixed text, so no query is
-#: ever assembled from parts.
-STATEMENTS = {
-    "drop_tags": "DROP TABLE HandTags",
-    "legacy_tags": (
-        "CREATE TABLE HandTags (id INTEGER PRIMARY KEY, name VARCHAR(64) NOT NULL, "
-        "nameKey VARCHAR(64) NOT NULL UNIQUE, color VARCHAR(7), description TEXT, createdTs timestamp)"
-    ),
-    "legacy_insert": "INSERT INTO HandTags (id, name, nameKey, color) VALUES (?, ?, ?, ?)",
-    "bookmark_id": "SELECT id FROM HandBookmarks ORDER BY id",
-    "link_tag": "INSERT INTO HandBookmarkTags (bookmarkId, tagId) VALUES (?, ?)",
-    "link_count": "SELECT COUNT(*) FROM HandBookmarkTags",
-    "delete_preset": "DELETE FROM HandTags WHERE presetKey = ?",
-    "delete_all_tags": "DELETE FROM HandTags",
-    "set_icon": "UPDATE HandTags SET iconKey = ? WHERE id = ?",
-    "hide_tag": "UPDATE HandTags SET hidden = TRUE WHERE id = ?",
-    "hand_identity": (
-        "SELECT s.name, s.code, h.siteHandNo FROM Hands h INNER JOIN Gametypes g ON g.id = h.gametypeId "
-        "INNER JOIN Sites s ON s.id = g.siteId ORDER BY h.id"
-    ),
-    "hands": "SELECT * FROM Hands ORDER BY 1",
-    "hands_players": "SELECT * FROM HandsPlayers ORDER BY 1",
-    "hud_cache": "SELECT * FROM HudCache ORDER BY 1",
-    "column_names": "PRAGMA table_info(HandTags)",
-    "table_presence": "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-}
-
-#: One ALTER per catalogue column, spelled out: a database can be put back in the
-#: state of one that already had the column, to show a migration pass adds only
-#: the ones a table still lacks.
-CATALOG_COLUMN_ADDS = {
-    "origin": "ALTER TABLE HandTags ADD COLUMN origin VARCHAR(8) NOT NULL DEFAULT 'user'",
-    "presetKey": "ALTER TABLE HandTags ADD COLUMN presetKey VARCHAR(48)",
-    "iconKey": "ALTER TABLE HandTags ADD COLUMN iconKey VARCHAR(32)",
-    "sortOrder": "ALTER TABLE HandTags ADD COLUMN sortOrder INT NOT NULL DEFAULT 0",
-    "pinned": "ALTER TABLE HandTags ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT FALSE",
-    "hidden": "ALTER TABLE HandTags ADD COLUMN hidden BOOLEAN NOT NULL DEFAULT FALSE",
-}
 
 
 @pytest.fixture
@@ -84,13 +52,6 @@ def second_db(tmp_path: Path) -> Iterator[Database]:
     yield from open_bookmark_db(fresh)
 
 
-def _run(db: Database, name: str, params: tuple = ()) -> list[tuple]:
-    """Run one statement of :data:`STATEMENTS`, returning its rows."""
-    cursor = db.get_cursor()
-    cursor.execute(STATEMENTS[name], params)
-    return [tuple(row) for row in cursor.fetchall()]
-
-
 @pytest.fixture
 def named_collisions() -> Iterator[None]:
     """Isolate the process-wide record of preset collisions, which outlives one database.
@@ -103,28 +64,6 @@ def named_collisions() -> Iterator[None]:
     yield
     database_migrations._reported_preset_collisions.clear()  # noqa: SLF001
     database_migrations._reported_preset_collisions.update(saved)  # noqa: SLF001
-
-
-def _preset(repo: HandBookmarkRepository, key: str) -> HandTag:
-    """The visible tag of default preset ``key``."""
-    return next(tag for tag in repo.list_tags() if tag.preset_key == key)
-
-
-def _pre_catalogue_table(db: Database, *, name: str = "Mine", present: Sequence[str] = ()) -> None:
-    """Put ``HandTags`` back in its pre-#1082 shape, holding one tag the person wrote.
-
-    ``present`` names the catalogue columns the table is left with, so a test can
-    stand a database up in the state of one that had already gained some of them:
-    the migration pass then has to add only the rest.
-    """
-    display, key = normalize_tag_name(name)
-    cursor = db.get_cursor()
-    cursor.execute(STATEMENTS["drop_tags"])
-    cursor.execute(STATEMENTS["legacy_tags"])
-    for column in present:
-        cursor.execute(CATALOG_COLUMN_ADDS[column])
-    cursor.execute(STATEMENTS["legacy_insert"], (3, display, key, "#123456"))
-    db.commit()
 
 
 # -- a fresh database, and one that predates the catalogue ----------------
@@ -162,14 +101,9 @@ def test_an_older_database_keeps_its_tags_and_gains_only_the_free_presets(db: Da
     hand_id = _hand_ids(db)[0]
     repo = HandBookmarkRepository(db)
     repo.mark(hand_id)
-    bookmark_id = int(_run(db, "bookmark_id")[0][0])
+    bookmark_id = int(run(db, "bookmark_id")[0][0])
     # An older database: the pre-catalogue table, one tag the person wrote, one link.
-    cursor = db.get_cursor()
-    cursor.execute(STATEMENTS["drop_tags"])
-    cursor.execute(STATEMENTS["legacy_tags"])
-    cursor.execute(STATEMENTS["legacy_insert"], (3, "Bluff", "bluff", "#123456"))
-    cursor.execute(STATEMENTS["link_tag"], (bookmark_id, 3))
-    db.commit()
+    pre_catalogue_table(db, name="Bluff", link_to=bookmark_id)
 
     db.ensure_feature_tables()
 
@@ -208,11 +142,11 @@ def test_a_table_that_already_has_one_catalogue_column_gains_only_the_others(
     db: Database, already_present: str
 ) -> None:
     """A database half migrated by an interrupted pass is finished, not rebuilt."""
-    _pre_catalogue_table(db, present=[already_present])
+    pre_catalogue_table(db, present=[already_present])
 
     db._ensure_handtags_catalog_columns()  # noqa: SLF001
 
-    columns = {str(row[1]) for row in _run(db, "column_names")}
+    columns = {str(row[1]) for row in run(db, "column_names")}
     assert set(HANDTAGS_CATALOG_COLUMNS) <= columns
     mine = HandBookmarkRepository(db).tag_by_id(3)
     assert mine is not None and (mine.name, mine.color, mine.description) == ("Mine", "#123456", None)
@@ -220,11 +154,11 @@ def test_a_table_that_already_has_one_catalogue_column_gains_only_the_others(
 
 
 def test_a_pre_catalogue_table_gains_every_catalogue_column_at_once(db: Database) -> None:
-    _pre_catalogue_table(db)
+    pre_catalogue_table(db)
 
     db._ensure_handtags_catalog_columns()  # noqa: SLF001
 
-    columns = {str(row[1]) for row in _run(db, "column_names")}
+    columns = {str(row[1]) for row in run(db, "column_names")}
     assert set(HANDTAGS_CATALOG_COLUMNS) <= columns
     mine = HandBookmarkRepository(db).tag_by_id(3)
     assert mine is not None and mine.origin == TAG_ORIGIN_USER
@@ -234,12 +168,12 @@ def test_a_pre_catalogue_table_gains_every_catalogue_column_at_once(db: Database
 def test_a_second_pass_over_a_migrated_catalogue_adds_no_column_and_no_preset(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     db.ensure_feature_tables()
-    columns = {str(row[1]) for row in _run(db, "column_names")}
+    columns = {str(row[1]) for row in run(db, "column_names")}
     tags = repo.list_tags()
 
     db.ensure_feature_tables()
 
-    assert {str(row[1]) for row in _run(db, "column_names")} == columns
+    assert {str(row[1]) for row in run(db, "column_names")} == columns
     assert repo.list_tags() == tags
     assert _count(db, "HandTags") == len(DEFAULT_TAG_PRESETS), "a second pass offers nothing twice"
 
@@ -249,7 +183,7 @@ def test_the_default_catalogue_is_offered_again_to_a_database_that_lost_it(
 ) -> None:
     repo = HandBookmarkRepository(db)
     for preset in DEFAULT_TAG_PRESETS:
-        _run(db, "delete_preset", (preset.key,))
+        run(db, "delete_preset", (preset.key,))
     db.commit()
 
     with caplog.at_level(logging.INFO, logger=database_migrations.log.logger.name):
@@ -267,7 +201,7 @@ def test_a_collision_is_named_once_in_the_life_of_the_process(
     db: Database, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The catalogue pass runs on every connection; the explanation is said once."""
-    _pre_catalogue_table(db, name="Bluff")
+    pre_catalogue_table(db, name="Bluff")
 
     with caplog.at_level(logging.INFO, logger=database_migrations.log.logger.name):
         db.ensure_feature_tables()
@@ -303,7 +237,7 @@ def test_a_catalogue_nobody_can_read_does_not_stop_the_connection(
 def test_a_tag_table_that_cannot_be_rebuilt_is_reported_and_left_as_it_was(
     db: Database, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    _pre_catalogue_table(db)
+    pre_catalogue_table(db)
     monkeypatch.setitem(db.sql.query, "createHandTagsTable", "CREATE TABLE oops (")
     with caplog.at_level(logging.ERROR, logger=database_migrations.log.logger.name):
         db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
@@ -311,7 +245,7 @@ def test_a_tag_table_that_cannot_be_rebuilt_is_reported_and_left_as_it_was(
 
     assert any("Could not make HandTags ids permanent" in record.getMessage() for record in caplog.records)
     assert _count(db, "HandTags") == 1, "the rollback put the table back with its tag"
-    assert _run(db, "table_presence", ("HandTags_old",)) == [], "the half-renamed table is not left behind"
+    assert run(db, "table_presence", ("HandTags_old",)) == [], "the half-renamed table is not left behind"
 
 
 # -- what happens to a preset the person edited or removed ----------------
@@ -325,7 +259,7 @@ def test_a_renamed_and_recoloured_preset_is_never_overwritten(db: Database) -> N
     result = repo.ensure_default_tag_presets()
 
     assert not result.created and not result.collisions
-    mistake = _preset(repo, "mistake")
+    mistake = preset_tag(repo, "mistake")
     assert (mistake.name, mistake.color, mistake.icon_key) == ("Erreur", "#000000", "book-open")
 
 
@@ -334,7 +268,7 @@ def test_a_removed_preset_is_hidden_and_never_resurrected(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     repo.mark(hand_id)
     repo.assign_tag(hand_id, "Study")
-    study = _preset(repo, "study")
+    study = preset_tag(repo, "study")
 
     assert repo.delete_tag("Study") is True
 
@@ -342,7 +276,7 @@ def test_a_removed_preset_is_hidden_and_never_resurrected(db: Database) -> None:
         preset.key for preset in DEFAULT_TAG_PRESETS if preset.key != "study"
     ]
     assert repo.delete_tag("Study") is False, "an already removed preset is not removed twice"
-    assert _run(db, "link_count") == [(0,)], "the assignments go with it"
+    assert run(db, "link_count") == [(0,)], "the assignments go with it"
     bookmark = repo.get(hand_id)
     assert bookmark is not None and not bookmark.tags, "the favorite and its note stay"
     hidden = repo.tag_by_id(study.id)
@@ -363,7 +297,7 @@ def test_resetting_the_catalogue_restores_only_what_is_missing(db: Database) -> 
     repo = HandBookmarkRepository(db)
     repo.delete_tag("Study")
     repo.rename_tag("Mistake", "Erreur")
-    _run(db, "delete_preset", ("bluff",))
+    run(db, "delete_preset", ("bluff",))
     db.commit()
 
     reset = repo.reset_tag_presets()
@@ -371,15 +305,15 @@ def test_resetting_the_catalogue_restores_only_what_is_missing(db: Database) -> 
     assert reset.restored == ("study",)
     assert reset.created == ("bluff",)
     assert not reset.collisions
-    assert _preset(repo, "study").hidden is False
-    assert _preset(repo, "mistake").name == "Erreur", "a rename is the person's, not the reset's"
+    assert preset_tag(repo, "study").hidden is False
+    assert preset_tag(repo, "mistake").name == "Erreur", "a rename is the person's, not the reset's"
     assert len(repo.list_tags()) == len(DEFAULT_TAG_PRESETS)
 
 
 def test_a_user_tag_holding_a_default_name_is_reported_and_kept(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     for preset in DEFAULT_TAG_PRESETS:
-        _run(db, "delete_preset", (preset.key,))
+        run(db, "delete_preset", (preset.key,))
     db.commit()
     mine = repo.create_tag("Study", color="#123456", description="mine, not the catalogue's")
 
@@ -397,7 +331,7 @@ def test_adopting_a_collision_keeps_the_name_and_colour_of_the_persons_tag(db: D
     hand_id = _hand_ids(db)[0]
     repo.mark(hand_id)
     for preset in DEFAULT_TAG_PRESETS:
-        _run(db, "delete_preset", (preset.key,))
+        run(db, "delete_preset", (preset.key,))
     db.commit()
     mine = repo.create_tag("Study", color="#123456", description="mine")
     repo.assign_tag(hand_id, "Study")
@@ -422,7 +356,7 @@ def test_adopting_a_collision_keeps_the_name_and_colour_of_the_persons_tag(db: D
 def test_renaming_the_persons_tag_lets_the_default_one_be_created(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     for preset in DEFAULT_TAG_PRESETS:
-        _run(db, "delete_preset", (preset.key,))
+        run(db, "delete_preset", (preset.key,))
     db.commit()
     mine = repo.create_tag("Study", color="#123456")
 
@@ -430,7 +364,7 @@ def test_renaming_the_persons_tag_lets_the_default_one_be_created(db: Database) 
 
     result = repo.ensure_default_tag_presets()
     assert "study" in result.created
-    assert _preset(repo, "study").name == "Study"
+    assert preset_tag(repo, "study").name == "Study"
     kept = repo.tag_by_id(mine.id)
     assert kept is not None and (kept.name, kept.color) == ("My study", "#123456")
 
@@ -443,7 +377,7 @@ def test_editing_visual_metadata_keeps_the_id_the_assignments_and_the_saved_filt
     repo = HandBookmarkRepository(db)
     repo.mark(hand_id)
     repo.assign_tag(hand_id, "Study")
-    study = _preset(repo, "study")
+    study = preset_tag(repo, "study")
     assert _filtered_ids(db, marked="marked", tag_ids=[study.id]) == [hand_id]
 
     edited = repo.set_tag_metadata(
@@ -522,7 +456,7 @@ def test_icon_keys_are_bounded_and_an_unknown_one_falls_back(db: Database) -> No
     assert repo.set_tag_metadata("plain", icon_key="  ").icon_key is None, "blank means the generic icon"
 
     # A row written by another tool may hold a key this build does not know.
-    _run(db, "set_icon", ("rocket", plain.id))
+    run(db, "set_icon", ("rocket", plain.id))
     db.commit()
     unknown = repo.tag_by_id(plain.id)
     assert unknown is not None and unknown.icon_key == "rocket"
@@ -568,7 +502,7 @@ def test_a_failed_catalogue_write_changes_nothing(db: Database, monkeypatch: pyt
 def test_a_failed_seed_leaves_the_catalogue_as_it_was(db: Database, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = HandBookmarkRepository(db)
     for preset in DEFAULT_TAG_PRESETS:
-        _run(db, "delete_preset", (preset.key,))
+        run(db, "delete_preset", (preset.key,))
     db.commit()
     real_run = repo._run
 
@@ -590,7 +524,7 @@ def test_assigning_several_tags_by_id_or_by_name_keeps_both_in_step(db: Database
     repo = HandBookmarkRepository(db)
     for hand_id in ids[:2]:
         repo.mark(hand_id)
-    study, bluff = _preset(repo, "study"), _preset(repo, "bluff")
+    study, bluff = preset_tag(repo, "study"), preset_tag(repo, "bluff")
     assert _count(db, "HandBookmarkTags") == 0
 
     repo.set_tag_ids(ids[0], [study.id, bluff.id])
@@ -616,7 +550,7 @@ def test_any_and_all_select_exactly_the_tagged_hands(db: Database) -> None:
     repo = HandBookmarkRepository(db)
     for hand_id in ids[:3]:
         repo.mark(hand_id)
-    study, bluff = _preset(repo, "study"), _preset(repo, "bluff")
+    study, bluff = preset_tag(repo, "study"), preset_tag(repo, "bluff")
     repo.set_tag_ids(ids[0], [study.id, bluff.id])
     repo.set_tag_ids(ids[1], [study.id])
 
@@ -631,7 +565,7 @@ def test_a_removed_preset_id_is_kept_for_the_saved_filters_that_name_it(db: Data
     repo = HandBookmarkRepository(db)
     repo.mark(hand_id)
     repo.assign_tag(hand_id, "Bluff")
-    bluff = _preset(repo, "bluff")
+    bluff = preset_tag(repo, "bluff")
 
     repo.delete_tag("Bluff")
 
@@ -682,11 +616,11 @@ def test_tag_metadata_reads_leave_the_hands_statistics_and_hud_cache_alone(db: D
     repo.assign_tag(hand_id, "Study")
 
     def snapshot() -> dict[str, list[tuple]]:
-        return {name: _run(db, name) for name in ("hands", "hands_players", "hud_cache")}
+        return {name: run(db, name) for name in ("hands", "hands_players", "hud_cache")}
 
     before = snapshot()
     repo.set_tag_metadata("Study", color="#010203", icon_key="warning", pinned=True)
-    repo.reorder_tags([_preset(repo, "study").id])
+    repo.reorder_tags([preset_tag(repo, "study").id])
     repo.ensure_default_tag_presets()
     repo.tags_for_hand_ids([hand_id])
     repo.export_archive()
@@ -711,7 +645,7 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
     preset_definition = next(entry for entry in archive["tags"] if entry["name"] == "Study")
     assert (preset_definition["preset_key"], preset_definition["origin"]) == ("study", TAG_ORIGIN_PRESET)
 
-    _run(db, "delete_all_tags")
+    run(db, "delete_all_tags")
     db.commit()
     restored = repo.restore_archive(archive)
 
@@ -724,28 +658,10 @@ def test_an_archive_carries_the_catalogue_metadata_and_restores_it(db: Database)
 
 
 def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) -> None:
-    hand = _run(db, "hand_identity")[0]
-    archive = {
-        "format": BOOKMARK_ARCHIVE_FORMAT,
-        "version": 1,
-        "scope": "fpdb-database",
-        "exported_at": "2025-01-01T00:00:00Z",
-        "tags": [{"name": "Legacy", "color": "#112233", "description": "written before the catalogue"}],
-        "bookmarks": [
-            {
-                "hand": {
-                    "site_name": hand[0],
-                    "site_code": hand[1],
-                    "source_site_id": "1",
-                    "site_hand_no": str(hand[2]),
-                },
-                "note": "from layout 1",
-                "review_status": hb.REVIEW_REVIEWED,
-                "source": hb.SOURCE_MANUAL,
-                "tags": ["Legacy"],
-            }
-        ],
-    }
+    archive = layout_1_archive(
+        [{"name": "Legacy", "color": "#112233", "description": "written before the catalogue"}],
+        [layout_1_bookmark(archived_hand(db), tags=["Legacy"], note="from layout 1")],
+    )
     repo = HandBookmarkRepository(db)
 
     result = repo.restore_archive(archive)
@@ -763,12 +679,8 @@ def test_a_layout_1_archive_is_imported_as_the_persons_own_tags(db: Database) ->
 
 def test_a_layout_1_archive_never_takes_a_preset_identity_it_does_not_have(db: Database) -> None:
     repo = HandBookmarkRepository(db)
-    archive = repo.export_archive()
-    archive["version"] = 1
-    for definition in archive["tags"]:
-        for field in ("preset_key", "icon_key", "origin", "sort_order", "pinned"):
-            definition.pop(field, None)
-    _run(db, "delete_all_tags")
+    archive = downgrade_to_layout_1(repo.export_archive())
+    run(db, "delete_all_tags")
     db.commit()
 
     restored = repo.restore_archive(archive)
@@ -787,30 +699,12 @@ def test_a_legacy_tag_named_like_a_seeded_preset_keeps_its_annotation(db: Databa
     annotation is what must survive. Refusing it would restore zero annotations into
     a database that holds none.
     """
-    hand = _run(db, "hand_identity")[0]
     repo = HandBookmarkRepository(db)
-    preset = _preset(repo, "bluff")
-    archive = {
-        "format": BOOKMARK_ARCHIVE_FORMAT,
-        "version": 1,
-        "scope": "fpdb-database",
-        "exported_at": "2025-01-01T00:00:00Z",
-        "tags": [{"name": "Bluff"}],
-        "bookmarks": [
-            {
-                "hand": {
-                    "site_name": hand[0],
-                    "site_code": hand[1],
-                    "source_site_id": "1",
-                    "site_hand_no": str(hand[2]),
-                },
-                "note": "written before the catalogue",
-                "review_status": hb.REVIEW_REVIEWED,
-                "source": hb.SOURCE_MANUAL,
-                "tags": ["Bluff"],
-            }
-        ],
-    }
+    preset = preset_tag(repo, "bluff")
+    archive = layout_1_archive(
+        [{"name": "Bluff"}],
+        [layout_1_bookmark(archived_hand(db), tags=["Bluff"], note="written before the catalogue")],
+    )
 
     result = repo.restore_archive(archive)
 
@@ -818,7 +712,7 @@ def test_a_legacy_tag_named_like_a_seeded_preset_keeps_its_annotation(db: Databa
     bookmark = repo.get(_hand_ids(db)[0])
     assert bookmark is not None
     assert bookmark.note == "written before the catalogue" and bookmark.tags == ("Bluff",)
-    kept = _preset(repo, "bluff")
+    kept = preset_tag(repo, "bluff")
     assert (kept.color, kept.icon_key) == (preset.color, preset.icon_key), "the catalogue's look is not overwritten"
     assert [conflict["kind"] for conflict in result.conflicts] == ["tag-metadata"], (
         "the metadata that was not applied is still reported"
@@ -838,9 +732,7 @@ def test_two_archived_tags_that_land_on_one_local_tag_are_reported_not_raised(
     """
     repo = HandBookmarkRepository(db)
     tagged_twice, tagged_once = _hand_ids(db)[:2]
-    study = _preset(repo, "study")
-    repo.rename_tag("Study", "Studying")
-    beside = repo.create_tag("Study", color=study.color, icon_key=study.icon_key)
+    study, beside = catalogue_with_a_tag_beside(repo)
     repo.mark(tagged_twice)
     repo.mark(tagged_once)
     repo.set_tag_ids(tagged_twice, [study.id, beside.id])
@@ -873,7 +765,7 @@ def test_restoring_a_catalogue_into_another_language_finds_the_presets_by_key(db
     assert not result.conflicts, "the same presets under other names are not a conflict"
     assert {tag.preset_key: tag.id for tag in repo.list_tags()} == before
     assert "Mistake" not in [tag.name for tag in repo.list_tags()]
-    assert _preset(repo, "mistake").name == "Erreur"
+    assert preset_tag(repo, "mistake").name == "Erreur"
 
 
 def test_a_renamed_preset_leaves_an_existing_annotation_unchanged(db: Database) -> None:
@@ -897,11 +789,11 @@ def test_an_archive_carrying_an_assignment_of_a_hidden_tag_is_still_readable(db:
     repo = HandBookmarkRepository(db)
     repo.mark(hand_id)
     repo.assign_tag(hand_id, "Study")
-    study = _preset(repo, "study")
+    study = preset_tag(repo, "study")
     # The state the invariant forbids, written by a build that hid a preset without
     # taking its assignments: the archive must still describe it rather than
     # refusing to be read back later.
-    _run(db, "hide_tag", (study.id,))
+    run(db, "hide_tag", (study.id,))
     db.commit()
 
     archive = repo.export_archive()
@@ -910,7 +802,7 @@ def test_an_archive_carrying_an_assignment_of_a_hidden_tag_is_still_readable(db:
     assert definition["hidden"] is True
     assert definition["preset_key"] == "study"
     repo.unmark(hand_id)
-    _run(db, "delete_all_tags")
+    run(db, "delete_all_tags")
     db.commit()
 
     restored = repo.restore_archive(archive)
@@ -919,7 +811,7 @@ def test_an_archive_carrying_an_assignment_of_a_hidden_tag_is_still_readable(db:
     assert [conflict["kind"] for conflict in restored.conflicts] == ["bookmark"]
     assert restored.conflicts[0]["reason"] == "tag removed in this database; the record was kept: Study"
     assert "Study" not in [tag.name for tag in repo.list_tags()], "the removed preset is not offered again"
-    assert _preset(repo, "bluff").hidden is False, "the presets that were not hidden come back"
+    assert preset_tag(repo, "bluff").hidden is False, "the presets that were not hidden come back"
 
 
 def test_restoring_never_hands_an_annotation_back_to_a_removed_preset(db: Database) -> None:
@@ -937,7 +829,7 @@ def test_restoring_never_hands_an_annotation_back_to_a_removed_preset(db: Databa
     assert [conflict["reason"] for conflict in result.conflicts] == [
         "tag removed in this database; the record was kept: Study"
     ]
-    assert _run(db, "link_count") == [(0,)], "no assignment was given to the hidden preset"
+    assert run(db, "link_count") == [(0,)], "no assignment was given to the hidden preset"
     assert "Study" not in [tag.name for tag in repo.list_tags()]
 
 
@@ -950,7 +842,7 @@ def test_removing_a_tag_takes_its_assignments_with_it(db: Database) -> None:
 
     repo.set_tag_metadata("Mine", hidden=True)
 
-    assert _run(db, "link_count") == [(0,)]
+    assert run(db, "link_count") == [(0,)]
     bookmark = repo.get(hand_id)
     assert bookmark is not None and not bookmark.tags, "the favorite stays, its tag does not"
 
@@ -964,7 +856,7 @@ def test_restoring_other_metadata_reports_a_conflict_and_never_overwrites(db: Da
 
     assert [conflict["kind"] for conflict in result.conflicts] == ["tag-metadata"]
     assert result.conflicts[0]["tag"] == "Study"
-    study = _preset(repo, "study")
+    study = preset_tag(repo, "study")
     assert (study.color, study.icon_key) == ("#000000", "warning"), "the local choice is kept"
 
 
@@ -975,7 +867,7 @@ def test_a_failed_archive_restore_leaves_the_catalogue_as_it_was(db: Database, m
     repo.assign_tag(hand_id, "Study")
     archive = repo.export_archive()
     repo.unmark(hand_id)
-    _run(db, "delete_all_tags")
+    run(db, "delete_all_tags")
     db.commit()
     real_run = repo._run
 
@@ -1009,7 +901,7 @@ def test_a_database_backup_carries_the_catalogue_metadata(db: Database, tmp_path
     restored_db = Database(config)
     try:
         again = HandBookmarkRepository(restored_db)
-        study = _preset(again, "study")
+        study = preset_tag(again, "study")
         assert (study.color, study.icon_key, study.pinned) == ("#010203", "warning", True)
         bookmark = again.get(hand_id)
         assert bookmark is not None and bookmark.tags == ("Study",)
