@@ -55,7 +55,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand
+from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, hud_presentation
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
@@ -63,6 +63,8 @@ from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
 from fpdb_3_legacy.hand_share import big_blind, game_name, supports_bb_amounts
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog
 from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_hand
+from fpdb_3_legacy.hud_point_in_time import spec_for_hand
+from fpdb_3_legacy.hud_situation import HudSituationResolver
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -79,12 +81,33 @@ from fpdb_3_legacy.replay_context import (
 from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
+from fpdb_3_legacy.replay_hud_model import (
+    HUD_NO_CUTOFF,
+    HUD_OFF,
+    HUD_REFUSED,
+    BlockSize,
+    HudProfile,
+    HudRect,
+    HudSeat,
+    PlacedBlock,
+    Placement,
+    ReplayHudView,
+    SeatReadout,
+    build_hud_view,
+    layout_obstacles,
+    place_blocks,
+    placement_slots,
+    resolve_profile,
+)
+from fpdb_3_legacy.replay_hud_reader import ReplayHudService, live_session_reason
 from fpdb_3_legacy.replay_inspector import (
     INSPECTOR_COLLAPSED_WIDTH,
     INSPECTOR_MIN_WIDTH,
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_population import WINDOW_ALL, ReplayPopulationSpec
+from fpdb_3_legacy.replay_stat_inventory import AVAILABLE
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
@@ -622,6 +645,22 @@ def action_colors(action: str | None, highlighted: bool = False) -> tuple[QColor
     return QColor("#1c252b"), QColor("#5c6870"), QColor("#9aa5ad")
 
 
+#: What a value's text is coloured: a thin sample warns, a solid one is plain, and
+#: a value that is not available is muted rather than hidden.
+_HUD_TONE_COLORS = {
+    "low": hud_presentation.SAMPLE_LOW_COLOR,
+    "mid": hud_presentation.SAMPLE_MID_COLOR,
+    "high": hud_presentation.SAMPLE_HIGH_COLOR,
+}
+
+
+def _hud_cell_color(cell: Any) -> str:
+    """One cell's text colour: its sample band when it has one, else readable or muted."""
+    if cell.tone in _HUD_TONE_COLORS:
+        return _HUD_TONE_COLORS[cell.tone]
+    return "#e6edf3" if cell.availability == AVAILABLE else "#9aa5ad"
+
+
 def seat_anchors(player_count: int) -> list[SeatAnchor]:
     """Return clockwise anchors with seat zero at the hero/bottom position."""
     if player_count <= 0:
@@ -896,6 +935,19 @@ class GuiReplayer(QWidget):
         self.Heroes = ""
         self.info = ""  # header line of the hand being replayed
         self.chips: ChipFrame | None = None  # the chip stacks of the frame on screen (#948)
+        # The dynamic replay HUD (#986): what it reads, what it shows, and where
+        # its blocks went. All of it is built off the paint path.
+        self.hud_service: ReplayHudService | None = None
+        self.hud_view: ReplayHudView | None = None
+        self.hud_placement: Placement | None = None
+        self.hud_profile: HudProfile | None = None
+        self._hud_profile_cache: HudProfile | None = None
+        self._hud_resolver_cache: tuple[str, HudSituationResolver | None] | None = None
+        self.hud_params: dict[str, Any] = {}
+        self.hud_players: dict[Any, Any] = {}
+        self.hud_refusal = ""
+        self.hud_guard_checked = False
+        self.hud_hand_key = ""
         self.setWindowTitle(_("FPDB Hand Replayer"))
 
         self.replayBox = QVBoxLayout()
@@ -1086,6 +1138,41 @@ class GuiReplayer(QWidget):
         self.payoutsButton.clicked.connect(self.payouts_clicked)
         self.buttonBox2.addWidget(self.payoutsButton)
 
+        # The dynamic replay HUD (#986): each seat's tendencies *before* this hand
+        # was dealt. Off by default, and it has nothing to do with the live HUD:
+        # it reads the profiles this HUD already has and the stored history, and
+        # it never starts a HUD window or touches HUD_config.xml.
+        self.dynamic_hud_box = QCheckBox(_("Show Dynamic HUD"))
+        self.dynamic_hud_box.setToolTip(
+            _(
+                "Show, next to every seat, the statistics that player had before this hand was dealt, "
+                "with the cutoff and the sample they were counted over"
+            )
+        )
+        self.dynamic_hud_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.dynamic_hud_box.setChecked(False)
+        self.dynamic_hud_box.toggled.connect(self.dynamic_hud_toggled)
+
+        # The profiles are the HUD's own stat sets, so the selector offers what
+        # Preferences and the HUD editor already offer, in the same names (#758).
+        self.hud_profile_combo = QComboBox()
+        self.hud_profile_combo.setObjectName("replayHudProfile")
+        self.hud_profile_combo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hud_profile_combo.setToolTip(_("HUD profile the dynamic panel reads"))
+        self.hud_profile_combo.setMaximumWidth(170)
+        self.hud_profile_combo.setEnabled(False)
+        self.hud_profile_combo.currentTextChanged.connect(self.hud_profile_changed)
+        self._populate_hud_profiles()
+
+        # The two HUD controls join the transport row: the options row below the
+        # table is already as wide as the window at its default size, so a control
+        # added there clipped the deck selector and the last buttons, and a row of
+        # their own would take height away from the table.
+        self.playbackBox.addSpacing(14)
+        self.playbackBox.addWidget(self.dynamic_hud_box)
+        self.playbackBox.addSpacing(4)
+        self.playbackBox.addWidget(self.hud_profile_combo)
+
         self.stateSlider = QSlider(Qt.Orientation.Horizontal)
         self.stateSlider.valueChanged.connect(self.slider_changed)
         self.stateSlider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -1113,6 +1200,15 @@ class GuiReplayer(QWidget):
         self.main_splitter.splitterMoved.connect(self._inspector_resized)
         self.replayBox.addWidget(self.main_splitter, 1)
         self.replayBox.addWidget(self.stateSlider, False)
+        # What the dynamic panel is (#986): its cutoff, its population, its profile
+        # and the sample, in one place a reader and a screen reader both get. The
+        # canvas only draws the blocks; this line is the contract they rest on.
+        self.hud_status_label = QLabel("")
+        self.hud_status_label.setObjectName("replayHudStatus")
+        self.hud_status_label.setWordWrap(True)
+        self.hud_status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hud_status_label.setVisible(False)
+        self.replayBox.addWidget(self.hud_status_label, False)
         # Favorite, tags, note and review status of the stored hand (#977); folded by default.
         self.review_pane = HandReviewPane(repository_for(self.db))
         self.review_pane.annotations_changed.connect(self.annotations_changed)
@@ -1351,6 +1447,14 @@ class GuiReplayer(QWidget):
                 color: {text};
                 background: {input_bg};
                 font-weight: 600;
+            }}
+            /* The profile selector sits in the transport row, so it stays inside
+               the height the buttons give that row instead of the taller height
+               of a form field: a taller one would shrink the table below it. */
+            QComboBox#replayHudProfile {{
+                min-height: 18px;
+                padding: 1px 6px;
+                font-size: 12px;
             }}
             QSlider::groove:horizontal {{
                 height: 5px;
@@ -3403,6 +3507,7 @@ class GuiReplayer(QWidget):
             if seat is not None:
                 self._draw_player(painter, player, seat, layout, frame.street, is_final_frame)
         self._draw_money(painter, layout)
+        self._draw_dynamic_hud(painter, layout)
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
@@ -3431,8 +3536,9 @@ class GuiReplayer(QWidget):
         self.shared_hero = None
         self.shared_hand_id = None
         # The previous hand's frame contexts never outlive it, even when this
-        # hand fails to load (#984).
+        # hand fails to load (#984); neither may its dynamic HUD panel (#986).
         self.replay_contexts = None
+        self._hud_reset_hand(entry, None)
         self.hand_icm = None
         self.hand_bounty = None
         self.cash_allin = None
@@ -3536,6 +3642,11 @@ class GuiReplayer(QWidget):
             if self.shared_hand_id is not None
             else _("This replay is not a stored hand, so it cannot be annotated."),
         )
+        if not is_ofc:
+            # The dynamic panel is bound to the hand now on screen, with the seats
+            # and the profile its own game is configured with.
+            self._hud_reset_hand(entry, self.shared_hand)
+            self._hud_sync()
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
 
@@ -3658,9 +3769,14 @@ class GuiReplayer(QWidget):
         self.nextHandButton.setEnabled(self.handidx < len(self.handlist) - 1)
 
     def closeEvent(self, event) -> None:  # noqa: N802
-        # A closed replayer must not keep loading hands in the background.
+        # A closed replayer must not keep loading hands in the background, nor a
+        # dynamic HUD read in flight on a connection of its own (#986).
         if self.playing:
             self.play_clicked(False)
+        service, self.hud_service = self.hud_service, None
+        if service is not None:
+            service.stop()
+        self._hud_clear()
         if not self.review_pane.settle():
             event.ignore()
             return
@@ -3691,11 +3807,469 @@ class GuiReplayer(QWidget):
             frame_index = self.stateSlider.value()
         return contexts.at(frame_index)
 
+    # ------------------------------------------------------------------ #
+    # The dynamic replay HUD (#986)                                       #
+    # ------------------------------------------------------------------ #
+
+    def _populate_hud_profiles(self) -> None:
+        """Offer the HUD's own profiles under the names the HUD already uses.
+
+        The list is ``Config.get_stat_sets`` -- the stat sets the HUD, its editor
+        and Preferences all edit -- so a profile the user made there appears here
+        with the same name, and there is no second profile list to drift from it
+        (#758). A selection survives a repopulation.
+        """
+        getter = getattr(self.conf, "get_stat_sets", None)
+        names: list[str] = []
+        if callable(getter):
+            try:
+                names = [str(name) for name in getter()]
+            except Exception:  # noqa: BLE001 - a broken configuration must not stop the replayer
+                log.warning("Could not list the HUD profiles for the replayer", exc_info=True)
+        current = self.hud_profile_combo.currentText()
+        self.hud_profile_combo.blockSignals(True)
+        self.hud_profile_combo.clear()
+        self.hud_profile_combo.addItems(names)
+        if current in names:
+            self.hud_profile_combo.setCurrentText(current)
+        self.hud_profile_combo.blockSignals(False)
+        self.hud_profile_combo.setEnabled(bool(names) and self.dynamic_hud_box.isChecked())
+        if not names:
+            self.hud_profile_combo.setToolTip(_("This configuration has no HUD profile to read"))
+
+    def hud_profile_name(self) -> str:
+        """The selected profile's name, or ``""`` when the configuration has none."""
+        return self.hud_profile_combo.currentText().strip()
+
+    def hud_profile_model(self) -> HudProfile:
+        """The selected profile as the panel reads it, rebuilt when the selection moves."""
+        name = self.hud_profile_name()
+        cached = getattr(self, "_hud_profile_cache", None)
+        if cached is not None and cached.name == name:
+            return cached
+        profile = resolve_profile(name, self._hud_stat_names(name))
+        self._hud_profile_cache = profile
+        return profile
+
+    def _hud_stat_names(self, name: str) -> list[str]:
+        """The ``_stat_name`` of one stat set's cells, in the profile's own grid order."""
+        sets = getattr(self.conf, "stat_sets", None)
+        stat_set = sets.get(name) if isinstance(sets, dict) else None
+        stats = getattr(stat_set, "stats", None)
+        if not isinstance(stats, dict):
+            return []
+        return [str(stat.stat_name) for _position, stat in sorted(stats.items()) if getattr(stat, "stat_name", "")]
+
+    def _hud_parameters(self, hand: Any) -> dict[str, Any]:
+        """The HUD parameters a population is taken on, from the configuration (#985).
+
+        The table-size band and the blind band belong to ``hud_ui``, as they do
+        for the live aggregate; the game's own stat set is kept as well, so the
+        selector can default to the profile the HUD would have picked for this
+        hand. A hand with no game information still gets the shipped defaults.
+        """
+        params: dict[str, Any] = {}
+        get_ui = getattr(self.conf, "get_hud_ui_parameters", None)
+        if callable(get_ui):
+            try:
+                params.update(get_ui() or {})
+            except Exception:  # noqa: BLE001 - the shipped defaults still make a population
+                log.warning("Could not read the HUD parameters for the replayer", exc_info=True)
+        get_game = getattr(self.conf, "get_supported_games_parameters", None)
+        gametype = getattr(hand, "gametype", None) or {}
+        if callable(get_game) and gametype:
+            try:
+                params.update(get_game(str(gametype.get("category", "")), str(gametype.get("type", "ring"))) or {})
+            except Exception:  # noqa: BLE001 - likewise
+                log.warning("Could not read this game's HUD parameters", exc_info=True)
+        return params
+
+    def dynamic_hud_toggled(self, checked: bool) -> None:
+        """Switching the panel on reads; switching it off releases everything it held."""
+        self.hud_profile_combo.setEnabled(checked and self.hud_profile_combo.count() > 0)
+        if not checked:
+            service, self.hud_service = self.hud_service, None
+            if service is not None:
+                service.stop()
+            self._hud_clear()
+            return
+        # The load path binds the hand only while the panel is on, so that a panel
+        # left off costs no read at all: switching it on is where that read
+        # happens, and where the guard is asked -- once per hand, not once per
+        # step, because whether a session is in progress is a database read too.
+        entry = self.handlist[self.handidx] if 0 <= self.handidx < len(self.handlist) else ""
+        self._hud_reset_hand(entry, self.shared_hand)
+        self._hud_sync()
+
+    def hud_profile_changed(self, _name: str) -> None:
+        """A different profile is a different population: nothing read stays current."""
+        self._hud_profile_cache = None
+        self._hud_resolver_cache = None
+        service = self.hud_service
+        if service is not None:
+            service.invalidate("the replay HUD profile changed")
+        self._hud_sync()
+
+    def _hud_service_of(self) -> ReplayHudService:
+        """The read service, created on first use and kept for the window's life."""
+        service = self.hud_service
+        if service is None:
+            service = ReplayHudService(self.conf, parent=self)
+            service.changed.connect(self._hud_readouts_changed)
+            self.hud_service = service
+        return service
+
+    def _hud_seat_players(self, entry: Any) -> dict[Any, Any]:
+        """The stored player id of every seat of this hand, read once per hand.
+
+        A population is one person's hands (#985), and one person is a
+        ``Players`` row: the seat number alone would mix two players who sat in
+        the same chair on different days.
+        """
+        getter = getattr(self.db, "get_seat_players", None)
+        if not callable(getter) or not str(entry).isdigit():
+            return {}
+        try:
+            return getter(int(entry)) or {}
+        except Exception:  # noqa: BLE001 - a population without identities is reported, not guessed
+            log.warning("Could not read the players of hand %s", entry, exc_info=True)
+            return {}
+
+    def _hud_reset_hand(self, entry: Any, hand: Any) -> None:
+        """Forget the previous hand's panel, its seats and its profile binding.
+
+        Called on every load, before the new hand can fail: nothing a previous
+        hand showed may be read as this one's -- neither its contexts (#984) nor
+        its panel.
+        """
+        self.hud_view = None
+        self.hud_placement = None
+        self.hud_refusal = ""
+        self.hud_guard_checked = False
+        self.hud_players = {}
+        self.hud_params = {}
+        self._hud_profile_cache = None
+        self._hud_resolver_cache = None
+        self.hud_hand_key = f"hand:{entry}"
+        service = self.hud_service
+        if service is not None:
+            service.invalidate("another hand was loaded")
+        if not self.dynamic_hud_box.isChecked() or hand is None:
+            self._hud_clear()
+            return
+        self.hud_players = self._hud_seat_players(entry)
+        self.hud_params = self._hud_parameters(hand)
+        default = self._hud_default_profile()
+        if default:
+            self.hud_profile_combo.blockSignals(True)
+            self.hud_profile_combo.setCurrentText(default)
+            self.hud_profile_combo.blockSignals(False)
+            self._hud_profile_cache = None
+
+    def _hud_default_profile(self) -> str:
+        """The profile the game is configured with, when the selector knows it."""
+        stat_set = self.hud_params.get("game_stat_set")
+        name = str(getattr(stat_set, "name", "") or "")
+        available = {self.hud_profile_combo.itemText(index) for index in range(self.hud_profile_combo.count())}
+        return name if name in available else ""
+
+    def _hud_resolver(self) -> HudSituationResolver | None:
+        """The panel rules this profile enables, as the live HUD reads them (#298).
+
+        The replay is a post-session screen, so the consent (#647) and the room
+        policy (#756) that gate *live* panels are deliberately not consulted
+        here: nothing of this panel reaches a table or changes the HUD's own
+        configuration. What is reused is the resolver, so the spot a frame shows
+        is named the way the HUD names it.
+        """
+        name = self.hud_profile_name()
+        cached = getattr(self, "_hud_resolver_cache", None)
+        if cached is not None and cached[0] == name:
+            return cached[1]
+        getter = getattr(self.conf, "get_hud_panel_rules", None)
+        configured: list[Any] = []
+        if callable(getter):
+            try:
+                configured = list(getter() or [])
+            except Exception:  # noqa: BLE001 - a broken rule set leaves the plain street label
+                log.warning("Could not read the HUD panel rules for the replayer", exc_info=True)
+        resolver = None
+        if configured:
+            resolver = HudSituationResolver(
+                configured,
+                fallback=str(getattr(self.conf, "hud_panel_fallback", "") or ""),
+            ).for_profile(name)
+        self._hud_resolver_cache = (name, resolver)
+        return resolver
+
+    def _hud_panel_for(self, context: ReplayContext) -> str:
+        """Which panel the profile's rules name for this frame, from its immutable context."""
+        resolver = self._hud_resolver()
+        if resolver is None or context.hud is None:
+            return ""
+        try:
+            selection = resolver.resolve(context.hud)
+        except Exception:  # noqa: BLE001 - one unusual spot must not blank the whole panel
+            log.warning("The HUD panel rules could not be resolved for this frame", exc_info=True)
+            return ""
+        return selection.panels[0] if selection.panels else ""
+
+    def _hud_specs(self, context: ReplayContext) -> tuple[list[ReplayPopulationSpec], list[ReplayPopulationSpec]]:
+        """The populations this frame needs: every seat's core, and the actor's spot.
+
+        One spec per seat, anchored on the replayed hand's own start time (#985);
+        the acting seat gets a second one, narrowed to the decision in front of it
+        by the frame's immutable context (#984). Nothing else is asked for, so a
+        frame costs the reads it shows and no more.
+        """
+        hand = self.shared_hand
+        profile = self.hud_profile_model()
+        core: list[ReplayPopulationSpec] = []
+        contextual: list[ReplayPopulationSpec] = []
+        if hand is None:
+            return core, contextual
+        for seat in context.seats:
+            row = self.hud_players.get(seat.seat) or {}
+            player_id = row.get("player_id") if isinstance(row, dict) else None
+            try:
+                spec = spec_for_hand(
+                    hand,
+                    player=seat.name,
+                    player_id=int(player_id) if player_id is not None else None,
+                    hud_params=self.hud_params,
+                    window=WINDOW_ALL,
+                )
+            except ValueError:
+                log.info("The replay HUD cannot anchor hand %s: it has no start time", self.hud_hand_key)
+                return core, contextual
+            core.append(spec)
+            spot = context.hud_for(seat.name)
+            if spot is not None and profile.contextual:
+                contextual.append(spec.with_context(**spot.filters()))
+        return core, contextual
+
+    def _hud_guard_reason(self) -> str:
+        """Why the panel stays shut, or ``""`` when nothing is in play.
+
+        The replayer is a post-session screen (``docs/fair-play.md``); a panel
+        that reconstructs history beside a session still running would sit next
+        to play. What "a session in progress" is has already been decided (#395),
+        so the Session Guard's own rule is asked here rather than a second one
+        written -- and a check that cannot run keeps the panel shut.
+        """
+        ids: list[int] = []
+        getter = getattr(self.db, "get_hero_player_ids", None)
+        sites = getattr(self.conf, "get_supported_sites", None)
+        if callable(getter) and callable(sites):
+            try:
+                for site in sites():
+                    ids.extend(int(player_id) for player_id in getter(site) or [])
+            except Exception:  # noqa: BLE001 - unknown hero ids are checked as "no known session"
+                log.warning("Could not read the hero ids for the replay HUD guard", exc_info=True)
+                ids = []
+        return live_session_reason(self.db, ids)
+
+    def _hud_clear(self) -> None:
+        """Forget the panel, on screen and in the inspector: off, or no frame to show."""
+        self.hud_view = None
+        self.hud_placement = None
+        self._hud_status("")
+        inspector = getattr(self, "inspector", None)
+        if inspector is not None:
+            inspector.set_hud_panel(None)
+        self.update()
+
+    def _hud_status(self, text: str) -> None:
+        """Show, or clear, the line that says what the panel is."""
+        label = getattr(self, "hud_status_label", None)
+        if label is None:
+            return
+        label.setText(text)
+        label.setToolTip(text)
+        label.setVisible(bool(text))
+
+    def _hud_sync(self, *, request: bool = True) -> None:
+        """Rebuild the panel of the frame on screen; the only place a read is asked for.
+
+        This runs on a step change, a hand load, a profile change and the control,
+        never from ``paintEvent``: the canvas paints what this left in
+        :attr:`hud_view`, and asks the database nothing (#986).
+        """
+        if not self.dynamic_hud_box.isChecked() or getattr(self, "replay_mode", "hand") != "hand":
+            self._hud_clear()
+            return
+        context = self.replay_context()
+        profile = self.hud_profile_model()
+        if context is None or self.shared_hand is None:
+            self._hud_clear()
+            return
+        if not self.hud_guard_checked:
+            self.hud_refusal = self._hud_guard_reason()
+            self.hud_guard_checked = True
+        if self.hud_refusal:
+            self._hud_show(
+                build_hud_view(
+                    context,
+                    profile=profile,
+                    readouts={},
+                    state=HUD_REFUSED,
+                    reason=self.hud_refusal,
+                    hand_key=self.hud_hand_key,
+                    currency=self.currency_code,
+                )
+            )
+            return
+        service = self._hud_service_of()
+        service.begin(self.hud_hand_key, profile.name)
+        core_specs, contextual_specs = self._hud_specs(context)
+        if not core_specs:
+            # No start time means no cutoff, and a population anchored on "now"
+            # would be a different question (#985): the panel says so instead.
+            self._hud_show(
+                build_hud_view(
+                    context,
+                    profile=profile,
+                    readouts={},
+                    state=HUD_NO_CUTOFF,
+                    reason=_("this hand has no start time to anchor the cutoff on"),
+                    hand_key=self.hud_hand_key,
+                    currency=self.currency_code,
+                )
+            )
+            return
+        if request:
+            service.ensure(core_specs, tuple(stat.name for stat in profile.core))
+            if contextual_specs:
+                service.ensure(contextual_specs, tuple(stat.name for stat in profile.contextual))
+        readouts: dict[str, SeatReadout] = {}
+        for spec in core_specs:
+            readouts[spec.player] = SeatReadout(core=service.readout(spec))
+        for spec in contextual_specs:
+            current = readouts.get(spec.player) or SeatReadout()
+            readouts[spec.player] = SeatReadout(core=current.core, contextual=service.readout(spec))
+        self._hud_show(
+            build_hud_view(
+                context,
+                profile=profile,
+                spec=core_specs[0] if core_specs else None,
+                readouts=readouts,
+                state=service.state,
+                reason=service.error,
+                generation=service.generation,
+                hand_key=self.hud_hand_key,
+                currency=self.currency_code,
+                panel_id=self._hud_panel_for(context),
+            )
+        )
+
+    def _hud_show(self, view: ReplayHudView) -> None:
+        """Keep one frame's panel, and say on screen what its numbers are."""
+        self.hud_view = view
+        inspector = getattr(self, "inspector", None)
+        if inspector is not None:
+            inspector.set_hud_panel(view, placement=getattr(self, "hud_placement", None))
+        self._hud_status(view.status_line() if view.state != HUD_OFF else "")
+        self.update()
+
+    def _hud_readouts_changed(self) -> None:
+        """A read landed or failed: rebuild the panel of the frame still on screen."""
+        self._hud_sync(request=False)
+
+    def _hud_extra_obstacles(self) -> list[Any]:
+        """What the frame already drew that a block must not cover: the amounts."""
+        chips = self.chips
+        if chips is None:
+            return []
+        return [pill.rect for pill in chips.pills]
+
+    def _hud_block_size(self, block: Any, scale: float) -> BlockSize:
+        """How much room one block's text needs, measured once per frame."""
+        title_metrics = QFontMetrics(QFont("Helvetica", max(7, int(8 * scale)), QFont.Weight.Bold))
+        value_metrics = QFontMetrics(QFont("Helvetica", max(7, int(8 * scale)), QFont.Weight.DemiBold))
+        drawn = block.rows(compact=False)
+        width = title_metrics.horizontalAdvance(block.title) + 16
+        for cell in drawn:
+            width = max(width, value_metrics.horizontalAdvance(f"{cell.label} {cell.text}") + 16)
+        width = max(int(96 * scale), min(width, int(240 * scale)))
+        rows = max(1, len(drawn))
+        height = title_metrics.height() + 6 + (value_metrics.height() + 2) * rows
+        return BlockSize(width=width, height=height, compact_height=title_metrics.height() + 6)
+
+    def _draw_dynamic_hud(self, painter: QPainter, layout: ReplayLayout) -> None:
+        """Paint the blocks where the placement put them; nothing is read here.
+
+        The view was built off this path (:meth:`_hud_sync`) and only its geometry
+        is decided now, from the layout the frame already computed (#872): blocks
+        keep clear of the felt, the board, the pot, the amounts, the cards and the
+        seats, fall back to their one-line form, then to the inspector.
+        """
+        view = self.hud_view
+        if view is None or not view.visible:
+            self.hud_placement = None
+            return
+        scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, self._canvas_height() / 520))
+        sizes = {seat.player: self._hud_block_size(seat.block, scale) for seat in view.seats if seat.block.drawn}
+        placement = place_blocks(
+            placement_slots(layout),
+            sizes,
+            canvas=HudRect(0.0, 0.0, float(self._canvas_width()), float(self._canvas_height())),
+            obstacles=layout_obstacles(layout, self._hud_extra_obstacles()),
+            reserved_top=HEADER_HEIGHT,
+        )
+        if placement != self.hud_placement:
+            # Where the blocks went is also what the inspector has to list for the
+            # seats that fit nowhere, so it is told once per change, not per paint.
+            self.hud_placement = placement
+            inspector = getattr(self, "inspector", None)
+            if inspector is not None:
+                inspector.set_hud_panel(view, placement=placement)
+        for placed in placement.blocks:
+            seat = view.seat(placed.player)
+            if seat is not None and seat.block.drawn:
+                self._paint_hud_block(painter, placed, seat, scale)
+
+    def _paint_hud_block(self, painter: QPainter, placed: PlacedBlock, seat: HudSeat, scale: float) -> None:
+        """One block: its title bar in the panel's colour, then one line per value."""
+        block = seat.block
+        rect = QRectF(placed.rect.x, placed.rect.y, placed.rect.width, placed.rect.height)
+        title_font = QFont("Helvetica", max(7, int(8 * scale)), QFont.Weight.Bold)
+        value_font = QFont("Helvetica", max(7, int(8 * scale)), QFont.Weight.DemiBold)
+        title_height = QFontMetrics(title_font).height() + 6
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(QPen(QColor(block.title_background).lighter(160), 1.0))
+        painter.setBrush(QColor(hud_presentation.ROLE_BACKGROUNDS[block.role]))
+        painter.drawRoundedRect(rect, 6, 6)
+        title_rect = QRectF(rect.x(), rect.y(), rect.width(), title_height)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(block.title_background))
+        painter.drawRoundedRect(title_rect, 6, 6)
+        painter.setPen(QColor(hud_presentation.PANEL_TITLE_FG))
+        painter.setFont(title_font)
+        painter.drawText(
+            title_rect.adjusted(6, 0, -6, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            block.title,
+        )
+        painter.setFont(value_font)
+        row_height = QFontMetrics(value_font).height() + 2
+        top = title_rect.bottom() + 1
+        for cell in block.rows(compact=placed.compact):
+            row_rect = QRectF(rect.x() + 6, top, rect.width() - 12, row_height)
+            painter.setPen(QColor(_hud_cell_color(cell)))
+            painter.drawText(row_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, cell.label)
+            painter.drawText(row_rect, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, cell.text)
+            top += row_height
+        painter.restore()
+
     def slider_changed(self, value) -> None:  # noqa: F811
         if getattr(self, "states", None):
             self._sync_replayer_controls()
             self._maybe_start_fold_animation(value)
             self._refresh_history()
+            # The frame's own context is immutable (#984): the panel is resolved
+            # from it here, never from the painter.
+            self._hud_sync()
         self.update()
 
     def _history_blind(self) -> Decimal | None:

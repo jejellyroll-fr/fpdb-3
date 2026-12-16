@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygon
@@ -47,15 +48,22 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.replay_chip_graph import MiniChipGraph
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_history import action_icon, action_style, history_row_for_index
+from fpdb_3_legacy.replay_hud_model import HUD_OFF, HUD_READY, STATE_LABELS
 from fpdb_3_legacy.replayer_panel import DecisionPanel, PanelRow, PanelSection
 
 __all__ = ["INSPECTOR_COLLAPSED_WIDTH", "INSPECTOR_MIN_WIDTH", "ReplayInspector", "TimelineDelegate", "TimelineRow"]
 
 INSPECTOR_MIN_WIDTH = 300
 INSPECTOR_COLLAPSED_WIDTH = 40
+# The dynamic HUD's section scrolls between these two heights (#986): tall enough
+# to read two seats without touching it, short enough to leave the decision and
+# the history their share of the panel.
+HUD_SECTION_MIN_HEIGHT = 96
+HUD_SECTION_MAX_HEIGHT = 220
 _TILES_PER_ROW = 3
 
 # Qt's largest widget size: what lifts a maximum width set while collapsed.
@@ -223,6 +231,10 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
         outer.addWidget(self._build_header())
+        # The dynamic replay HUD (#986), above the body so a decision rebuild never
+        # takes it with it: it holds what the canvas cannot, and every block the
+        # canvas had no room for.
+        outer.addWidget(self._build_hud())
         # Body: the decision over the history, the split between them adjustable.
         self.body = QSplitter(Qt.Orientation.Vertical)
         self.body.setObjectName("inspectorBody")
@@ -264,6 +276,90 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         self.collapse_button.clicked.connect(lambda: self.set_collapsed(not self._collapsed))
         header_layout.addWidget(self.collapse_button, 0, Qt.AlignmentFlag.AlignTop)
         return header
+
+    def _build_hud(self) -> QWidget:
+        """The dynamic replay HUD's own section: its cutoff, its population and its blocks."""
+        self.hud_panel = QFrame()
+        self.hud_panel.setObjectName("inspectorHud")
+        layout = QVBoxLayout(self.hud_panel)
+        layout.setContentsMargins(14, 8, 14, 8)
+        layout.setSpacing(3)
+        self.hud_title = QLabel(_("Dynamic HUD"))
+        self.hud_title.setObjectName("inspectorSection")
+        layout.addWidget(self.hud_title)
+        # A full table is a long list of seats, and a label cannot scroll: the
+        # section gets a scroll area of its own, bounded, so the decision and the
+        # history below keep their room instead of being squeezed out of the panel.
+        self.hud_scroll = QScrollArea()
+        self.hud_scroll.setObjectName("inspectorHudScroll")
+        self.hud_scroll.setWidgetResizable(True)
+        self.hud_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.hud_scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hud_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.hud_scroll.setMinimumHeight(HUD_SECTION_MIN_HEIGHT)
+        self.hud_scroll.setMaximumHeight(HUD_SECTION_MAX_HEIGHT)
+        body = QWidget()
+        body.setObjectName("inspectorHudBody")
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 6)
+        body_layout.setSpacing(3)
+        self.hud_header = QLabel("")
+        self.hud_header.setObjectName("inspectorMuted")
+        self.hud_header.setWordWrap(True)
+        body_layout.addWidget(self.hud_header)
+        self.hud_seats = QLabel("")
+        self.hud_seats.setObjectName("inspectorHudSeats")
+        self.hud_seats.setWordWrap(True)
+        body_layout.addWidget(self.hud_seats)
+        body_layout.addStretch()
+        self.hud_scroll.setWidget(body)
+        layout.addWidget(self.hud_scroll)
+        self.hud_panel.setVisible(False)
+        return self.hud_panel
+
+    def set_hud_panel(self, view: Any | None, placement: Any = None) -> None:
+        """Show the dynamic replay HUD in words, or hide the section when it is off.
+
+        The canvas has one line per block and, on a crowded table, no room for
+        them all; here the cutoff, the population, the profile, the note that the
+        numbers are a reconstruction, every seat's block and the reason a value
+        is missing are written out -- including the blocks the placement had to
+        move off the table, so nothing a seat knows is lost to a lack of space.
+        """
+        if view is None or view.state == HUD_OFF or not view.seats:
+            self.hud_panel.setVisible(False)
+            return
+        self.hud_panel.setVisible(True)
+        self.hud_title.setText(
+            _("Dynamic HUD · {profile}").format(profile=view.profile or _("no profile"))
+        )
+        header_parts = [view.header.cutoff_text or _("no cutoff"), view.header.population]
+        sample = view.sample
+        if sample is not None:
+            header_parts.append(_("n={sample}").format(sample=format_number(sample, 0)))
+        header_parts.append(view.header.label)
+        if view.state != HUD_READY:
+            header_parts.append(_(STATE_LABELS[view.state]))
+            header_parts.append(view.header.reason)
+        self.hud_header.setText(" · ".join(part for part in header_parts if part))
+        self.hud_seats.setText("\n".join(self._hud_seat_lines(view, placement)))
+
+    @staticmethod
+    def _hud_seat_lines(view: Any, placement: Any) -> list[str]:
+        """One line per seat: its block, its values, and why a value is missing."""
+        in_panel = set(getattr(placement, "in_inspector", ()) or ())
+        lines: list[str] = []
+        for seat in view.seats:
+            block = seat.block
+            values = "  ".join(f"{cell.label} {cell.text}" for cell in block.cells) or block.reason
+            marks = [_("in this panel")] if seat.player in in_panel else []
+            if not seat.acting and block.state != HUD_READY and block.reason:
+                marks.append(block.reason)
+            suffix = f" ({', '.join(marks)})" if marks else ""
+            lines.append(f"{seat.player} · {block.title}: {values}{suffix}")
+        for note in view.notes:
+            lines.append(note)
+        return lines
 
     def _build_decision(self) -> QScrollArea:
         """The decision at the step, scrolling when it is taller than its part of the panel."""
@@ -587,6 +683,9 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
             #inspectorLabel {{ color: {muted}; font-size: 12px; }}
             #inspectorValue {{ font-weight: 600; font-size: 12px; }}
             #inspectorNote {{ color: {muted}; font-size: 11px; font-style: italic; }}
+            #inspectorHud {{ border-bottom: 1px solid {border}; }}
+            #inspectorHudScroll, #inspectorHudBody {{ background: transparent; border: none; }}
+            #inspectorHudSeats {{ font-size: 11px; }}
             #inspectorAdvanced {{ color: {accent}; background: {tile}; border: 1px solid {border}; border-radius: 6px; padding: 6px 10px; font-weight: 700; font-size: 11px; }}
             #inspectorAdvanced:hover {{ border-color: {accent}; }}
             #inspectorAdvanced:checked {{ background: {accent_soft}; border-color: {accent}; }}

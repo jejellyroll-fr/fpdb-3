@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:44+0100\n"
+"POT-Creation-Date: 2026-12-16 09:18+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -1975,7 +1975,7 @@ msgstr "Piatto finale (BB)"
 msgid "Find hand #"
 msgstr "Punto fatto"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Folded"
 msgstr "Fold"
@@ -2102,6 +2102,7 @@ msgstr "Postflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
+#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
@@ -2520,6 +2521,10 @@ msgid "FPDB Hand Replayer"
 msgstr "Riproduttore di mani FPDB"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "HUD profile the dynamic panel reads"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Hand %(position)d/%(total)d"
 msgstr ""
@@ -2625,6 +2630,11 @@ msgid "Share..."
 msgstr "Condividi..."
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Show Dynamic HUD"
+msgstr "🧩 Pannelli dinamici"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not "
 "only the hero"
@@ -2632,6 +2642,12 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Show stacks, bets and pots in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Show, next to every seat, the statistics that player had before this hand "
+"was dealt, with the cutoff and the sample they were counted over"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2660,6 +2676,10 @@ msgid "Start of the hand"
 msgstr "Giocatori nella mano"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "This configuration has no HUD profile to read"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "This hand has no big blind to count amounts in"
 msgstr "Questo gioco non ha un grande buio con cui contare."
@@ -2682,6 +2702,11 @@ msgstr ""
 #, python-format
 msgid "Won %s"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "this hand has no start time to anchor the cutoff on"
+msgstr "Questo gioco non ha un grande buio con cui contare."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -7983,6 +8008,7 @@ msgid "Basic — eight numbers, no setup"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
+#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Context"
 msgstr "Contesto"
@@ -9003,6 +9029,165 @@ msgstr ""
 msgid "Click an action, or select it and press Enter, to jump to it."
 msgstr ""
 
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Core"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Flop"
+msgstr "Flop"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Folded: this seat has no decision in this frame."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Hands played before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "No hand of this population before the cutoff."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "Not read yet for this seat."
+msgstr "Mani per questo posto"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Nothing computes this statistic over a point-in-time population."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "Reading the hands played before this one..."
+msgstr "Solo mani importate prima di questo id di mano."
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "River"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "The next action is not a decision this hand can describe."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "This frame waits for no decision, so no seat has a spot to show."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid ""
+"This hand's variant has no positional situation model: only core statistics "
+"show."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid ""
+"This profile names no contextual statistic for the query engine to count."
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "This spot"
+msgstr "Azione precedente"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "Turn"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "any game"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "any limit"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "dynamic HUD off"
+msgstr "🧩 Pannelli dinamici"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "every stored hand before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "kept shut while a session is in progress"
+msgstr "Session Guard: nessuna sessione in corso"
+
+#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
+#, fuzzy, python-brace-format
+msgid "n={sample}"
+msgstr "Campione min."
+
+#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
+msgid "no cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "no hand of this population before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "no point-in-time statistic answers {name}"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "not computable before the cutoff"
+msgstr "Piatto prima dell'azione"
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "reading..."
+msgstr "Ricaricamento..."
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy
+msgid "the read failed"
+msgstr "la griglia del profilo"
+
+#: fpdb_3_legacy/replay_hud_model.py
+msgid "this hand has no start time, so there is no cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{blind} BB band"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{hands} hands, {decisions} decisions before the cutoff"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{label}: {sample} behind it"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, python-brace-format
+msgid "{low} to {high} seats"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_model.py
+#, fuzzy, python-brace-format
+msgid "{street} · no panel rule"
+msgstr "Esporta regole dei pannelli"
+
+#: fpdb_3_legacy/replay_hud_reader.py
+msgid "a session is in progress: this panel is a post-session reconstruction"
+msgstr ""
+
+#: fpdb_3_legacy/replay_hud_reader.py
+#, python-brace-format
+msgid "the session in progress could not be checked ({error})"
+msgstr ""
+
 #: fpdb_3_legacy/replay_inspector.py
 #, fuzzy
 msgid "Action inspector"
@@ -9011,6 +9196,16 @@ msgstr "Azioni"
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Click an action to go back to it"
 msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy
+msgid "Dynamic HUD"
+msgstr "🧩 Pannelli dinamici"
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy, python-brace-format
+msgid "Dynamic HUD · {profile}"
+msgstr "🧩 Pannelli dinamici"
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
@@ -9024,6 +9219,15 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "quante azioni"
+
+#: fpdb_3_legacy/replay_inspector.py
+msgid "in this panel"
+msgstr ""
+
+#: fpdb_3_legacy/replay_inspector.py
+#, fuzzy
+msgid "no profile"
+msgstr "Profilo HUD"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
@@ -12696,9 +12900,6 @@ msgstr ""
 
 #~ msgid "First 100 characters: %s"
 #~ msgstr "Primi 100 caratteri: %s"
-
-#~ msgid "Flop"
-#~ msgstr "Flop"
 
 #~ msgid "For Multiple Blind Levels:"
 #~ msgstr "Per Multipli Livelli Di Buio"
