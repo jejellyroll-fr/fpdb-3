@@ -800,7 +800,14 @@ class ResultsCalendar(QSplitter):  # pylint: disable=too-many-instance-attribute
             return
         viewer = self._hand_viewer()
         if viewer is not None:
-            viewer.reload_hands([hand.hand_id for hand in hands], heroes=self.hand_heroes(hands))
+            # The calendar's period is not the sidebar's population: the Hand Viewer must
+            # drop the chips of an earlier load instead of describing these hands with
+            # them (#917, #943, #1087).
+            viewer.reload_hands(
+                [hand.hand_id for hand in hands],
+                heroes=self.hand_heroes(hands),
+                external_hand_selection=True,
+            )
 
     def hand_heroes(self, hands: list[pr.HandResult]) -> dict[int, str]:
         """Each hand's hero by hand id: the player the hand was loaded for, on that hand's site."""

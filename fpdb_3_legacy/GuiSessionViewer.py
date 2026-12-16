@@ -175,15 +175,26 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         with contextlib.suppress(Exception):
             self.db.disconnect()
 
+    def shutdown_workers(self) -> None:
+        """Drop the answer of a query this tab started: it is being closed (#1087).
+
+        ``close_tab`` calls this before the widget is deleted, so a worker that finishes
+        afterwards finds no request to complete and cannot reach a half-destroyed page.
+        """
+        request = self.filters.last_request
+        self._invalidate_session_worker()
+        if request is not None:
+            self.filters.mark_cancelled(request)
+
     def refreshStats(self, checkState) -> None:
-        self.filters.mark_applied()
+        request = self.filters.mark_applied()
         log.debug("GuiSessionViewer.refreshStats called with checkState: %s", checkState)
         if self.view:
             self.stats_frame.layout().removeWidget(self.view)
             self.view.setParent(None)
-        self.fillStatsFrame(self.stats_frame)
+        self.fillStatsFrame(self.stats_frame, request)
 
-    def fillStatsFrame(self, frame) -> None:
+    def fillStatsFrame(self, frame, request) -> None:  # pylint: disable=invalid-name  # the reports' own load entry point
         sites = self.filters.getSites()
         heroes = self.filters.getHeroes()
         siteids = self.filters.getSiteIds()
@@ -230,17 +241,21 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
             currencies=currencies,
         )
         if missing is not None:
+            # No query ran: the sidebar describes no population of this report any more (#1087).
             self._invalidate_session_worker()
             self.session_metrics = []
             self.times = []
             self.summary_label.clear()
             self.clearGraphData()
+            self.filters.mark_failed(request)
+            self.filters.clear_applied()
             gui_empty_state.show_no_data(self, missing, context="Session viewer", db=self.db)
             self.db.rollback()
             return
 
         self.createStatsPane(
             frame,
+            request,
             playerids,
             sitenos,
             games,
@@ -252,6 +267,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
     def createStatsPane(
         self,
         frame,
+        request,
         playerids,
         sitenos,
         games,
@@ -273,6 +289,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         def _on_query_finished(name, results_rows, colnames):
             if self._db_worker is not worker or self._db_worker_generation != worker_generation:
                 return
+            if not self.filters.is_current_request(request):
+                return  # a newer apply replaced this one: its answer must not be shown (#1087)
             hands = list(results_rows) if results_rows else []
             log.debug("GuiSessionViewer DbWorker finished: returned %d hands.", len(hands))
             if not hands:
@@ -283,6 +301,8 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
                 if self.canvas:
                     self.canvas.setParent(None)
                     self.canvas = None
+                # An empty population is an answer about these filters, not a failed load.
+                self.filters.mark_displayed(request)
                 gui_empty_state.show_no_data(self, context="Session viewer", db=self.db, quiet=quiet)
                 with contextlib.suppress(Exception):
                     self.db.rollback()
@@ -290,6 +310,7 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
 
             (results, quotes) = self.process_session_hands(hands)
             if not results or not quotes:
+                self.filters.mark_displayed(request)  # the hands read into no session at all
                 self.clearGraphData()
                 if self.canvas:
                     self.canvas.setParent(None)
@@ -305,12 +326,15 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
 
             self.generateGraph(quotes, currencies)
             self.addTable(frame, results)
+            self.filters.mark_displayed(request)
             with contextlib.suppress(Exception):
                 self.db.rollback()
             log.info("[PERF] GuiSessionViewer Stats page displayed in %4.2f seconds", time() - starttime)
 
         def _on_query_error(err_msg):
             if self._db_worker is not worker or self._db_worker_generation != worker_generation:
+                return
+            if not self.filters.is_current_request(request):
                 return
             log.error("GuiSessionViewer DbWorker error: %s", err_msg)
             # The query failed after refreshStats returned: load again on the next show (#943).
@@ -319,6 +343,10 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
             self.times = []
             self.summary_label.clear()
             self.clearGraphData()
+            # A failed query is not an empty population: the chips go too, since the
+            # view they described was cleared (#1087).
+            self.filters.mark_failed(request)
+            self.filters.clear_applied()
             gui_empty_state.show_no_data(self, context="Session viewer", db=self.db, quiet=quiet)
 
         worker.finished.connect(_on_query_finished)

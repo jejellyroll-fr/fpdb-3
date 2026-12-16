@@ -282,7 +282,7 @@ def test_an_empty_session_answer_after_an_automatic_load_stays_quiet(mock_exec, 
     try:
         with patch("fpdb_3_legacy.GuiSessionViewer.DbWorker") as worker_class:
             with gui_empty_state.automatic_load(viewer):
-                viewer.createStatsPane(MagicMock(), [8], [2], ["holdem"], ["USD"], ["All"], None)
+                viewer.createStatsPane(MagicMock(), viewer.filters.mark_applied(), [8], [2], ["holdem"], ["USD"], ["All"], None)
             on_finished = worker_class.return_value.finished.connect.call_args.args[0]
             on_finished("sessionStats", [], [])
         mock_exec.assert_not_called()

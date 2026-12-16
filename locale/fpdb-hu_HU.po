@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -668,6 +668,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Termek"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
@@ -675,6 +679,16 @@ msgstr ""
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "Egyszínű"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load failed."
+msgstr "a profilrács"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load was cancelled."
+msgstr "A(z) '%s' leosztás megszakadt."
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy

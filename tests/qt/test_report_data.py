@@ -19,8 +19,9 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QDate, Qt
 
+from fpdb_3_legacy import date_presets as dp
 from tools import report_screens as screens
 from tools.report_corpus import build_corpus
 
@@ -279,9 +280,18 @@ def test_the_graph_viewer_exports_the_plot_it_drew(open_screen, tmp_path: Path) 
 
 
 def test_a_load_with_no_matching_population_keeps_the_layout(open_screen) -> None:
-    """Valid filters, an empty population: the report says so and keeps its bar honest."""
+    """Valid filters, an empty population: the report says so and keeps its bar honest.
+
+    The population has to be empty because a query matched nothing, not because the filters
+    resolve nobody: the second case runs no query at all, so it keeps the previous canvas
+    and its chips (#1087, ``test_report_consistency.py``).
+    """
     assembly = open_screen("graph viewer")
-    assembly.page.filters.get_selected_players = lambda: []  # a hero the filters resolve to nobody
+    filters = assembly.page.filters
+    filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.CUSTOM))
+    filters.start_date.setDate(QDate(2020, 1, 1))
+    filters.end_date.setDate(QDate(2020, 1, 31))
+    filters._sync_date_preset()  # pylint: disable=protected-access
     screens.reload(assembly)
 
     assert assembly.popups, "the report loaded no data and said nothing"

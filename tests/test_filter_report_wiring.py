@@ -27,7 +27,8 @@ def test_report_wires_the_shared_filter_features(name: str, button: int) -> None
     source = (ROOT / name).read_text(encoding="utf-8")
     assert "self.filters.build_sidebar(" in source, "Apply must stay outside the scrolling filters"
     assert f"create_active_bar(apply_button={button})" in source
-    assert "self.filters.mark_applied()" in source, "an automatic load must still set the applied chips"
+    assert "self.filters.mark_applied()" in source, "a load must freeze one request, chips and dates with it"
+    assert "self.filters.mark_displayed(" in source, "the chips follow the results, not the click (#1087)"
     assert re.search(r'"Presets":\s*True', source)
     assert "QScrollArea()" not in source or "filterSidebar" not in source, "the sidebar scroll area is Filters' own"
 

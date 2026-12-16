@@ -90,7 +90,11 @@ class _FlowLayout(QLayout):
 
 
 class ActiveFilterBar(QWidget):
-    """Chips for the applied population; a removable one asks for its criterion to be cleared."""
+    """Chips for the population on screen; a removable one asks for its criterion to be cleared.
+
+    A load that produced no result leaves the previous chips in place and says why here,
+    so an empty bar is never mistaken for an empty population (#1087).
+    """
 
     chipRemoveRequested = Signal(str)  # noqa: N815
     sidebarToggleRequested = Signal()  # noqa: N815
@@ -106,6 +110,9 @@ class ActiveFilterBar(QWidget):
         self._pending_label = QLabel(_("Changes not applied"))
         self._pending_label.setObjectName("mutedLabel")
         self._pending_label.setToolTip(_("The filters changed since the results were loaded."))
+        self._status_label = QLabel("")
+        self._status_label.setObjectName("mutedLabel")
+        self._status = ""
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         # Theme-aware through the palette; nothing here is a fixed colour.
         self.setStyleSheet(
@@ -143,6 +150,11 @@ class ActiveFilterBar(QWidget):
     def pending(self) -> bool:
         return self._pending
 
+    @property
+    def status(self) -> str:
+        """What the bar says about a load that produced no result (#1087)."""
+        return self._status
+
     def set_chips(self, chips: Sequence[Chip]) -> None:
         self._chips = tuple(chips)
         self._rebuild()
@@ -152,13 +164,21 @@ class ActiveFilterBar(QWidget):
             self._pending = pending
             self._rebuild()
 
+    def set_status(self, text: str) -> None:
+        """Say why a load left the previous results on screen; empty clears it (#1087)."""
+        if text != self._status:
+            self._status = text
+            self._status_label.setText(text)
+            self._rebuild()
+
     def _rebuild(self) -> None:
         while (item := self._flow.takeAt(0)) is not None:
             widget = item.widget()
-            if widget is not None and widget is not self._pending_label and widget is not self._toggle:
+            if widget is not None and widget not in (self._pending_label, self._status_label, self._toggle):
                 widget.setParent(None)
                 widget.deleteLater()
         self._pending_label.setParent(None)
+        self._status_label.setParent(None)
         if self._toggle is not None:
             self._flow.addWidget(self._toggle)
             self._toggle.show()
@@ -169,8 +189,11 @@ class ActiveFilterBar(QWidget):
         if self._pending:
             self._flow.addWidget(self._pending_label)
             self._pending_label.show()  # re-parenting hid it
+        if self._status:
+            self._flow.addWidget(self._status_label)
+            self._status_label.show()
         self._flow.invalidate()
-        self.setVisible(bool(self._chips) or self._pending or self._toggle is not None)
+        self.setVisible(bool(self._chips) or self._pending or bool(self._status) or self._toggle is not None)
 
     def _button(self, chip: Chip) -> QWidget:
         if not chip.removable:  # e.g. the hero: shown, not removable

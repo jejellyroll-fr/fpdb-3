@@ -103,6 +103,11 @@ class ReportLayout:
             return
         self._release_the_growth()
         self._layout.addWidget(widget, RESULTS_STRETCH)
+        # Being the results is being visible. Qt shows a child when the layout reparents it,
+        # and not when the pane was already its parent: a results widget left with the hidden
+        # flag it was built with leaves the bar alone in the stack, taking the growth the
+        # results should have (#1084). A report that wants the pane empty passes None.
+        widget.show()
 
     def _hold_the_growth(self) -> None:
         """Keep a filler at the bottom of the stack, so the bar cannot grow into it.

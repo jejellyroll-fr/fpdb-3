@@ -136,6 +136,18 @@ class _Model:  # pylint: disable=invalid-name  # stands in for QStandardItemMode
         self.rows = []
 
 
+def _sidebar(**overrides) -> SimpleNamespace:
+    """A stand-in filter sidebar: the viewer asks it for dates and tells it what it shows (#1087)."""
+    values = {
+        "mark_applied": MagicMock(),
+        "mark_displayed": MagicMock(),
+        "mark_cancelled": MagicMock(),
+        "end_read_transaction": MagicMock(),
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
 def _viewer(monkeypatch, hand_ids, page_size=2):
     monkeypatch.setattr(viewer_module, "QProgressDialog", _Progress)
     monkeypatch.setattr(viewer_module, "QCoreApplication", SimpleNamespace(processEvents=lambda: None))
@@ -232,7 +244,7 @@ def test_aborting_new_hands_leaves_the_hands_shown_before(monkeypatch) -> None:
 
 def test_external_hand_subset_without_heroes_survives_stale_refresh(monkeypatch) -> None:
     viewer = _viewer(monkeypatch, [1, 2, 3])
-    viewer.filters = SimpleNamespace(end_read_transaction=MagicMock(), clear_applied=MagicMock())
+    viewer.filters = _sidebar(clear_applied=MagicMock())
     viewer.get_hand_ids_from_date_range = MagicMock(side_effect=AssertionError("must keep the supplied subset"))
 
     assert viewer.reload_hands([7, 8, 9], external_hand_selection=True) is True
@@ -252,7 +264,7 @@ def test_a_stale_view_refreshes_its_hand_list(monkeypatch) -> None:
     viewer = _viewer(monkeypatch, [1, 2, 3])
     viewer.render_page(0)
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
     viewer.get_hand_ids_from_date_range = lambda *_dates: [7, 8, 9]
 
     assert viewer.refresh_if_stale() is True
@@ -278,7 +290,7 @@ def test_a_loaded_empty_result_set_refreshes_after_an_import(monkeypatch) -> Non
     viewer = _viewer(monkeypatch, [])
     viewer._has_loaded_hand_query = True
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
     viewer.get_hand_ids_from_date_range = lambda *_dates: []
     viewer.db = None
     monkeypatch.setattr(viewer_module.gui_empty_state, "show_no_data", lambda *_args, **_kwargs: None)
@@ -294,7 +306,7 @@ def test_an_external_selection_ends_its_refresh_transaction(monkeypatch) -> None
     viewer = _viewer(monkeypatch, [1, 2, 3])
     viewer._external_hand_selection = True
     viewer._stale = True
-    viewer.filters = SimpleNamespace(end_read_transaction=MagicMock())
+    viewer.filters = _sidebar()
 
     assert viewer.refresh_if_stale() is True
 
@@ -316,7 +328,7 @@ def test_stale_refresh_follows_selected_hand_after_its_id_is_returned_as_text(mo
     viewer = _viewer(monkeypatch, [1, 2, 3, 4])
     viewer.render_page(0)
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
     viewer.get_hand_ids_from_date_range = lambda *_dates: [7, 8, 9, 10]
     selected = MagicMock()
     selected.siblingAtColumn.return_value.data.return_value = "9"
@@ -333,7 +345,7 @@ def test_cancelling_a_stale_refresh_keeps_the_current_page_and_stale_flag(monkey
     viewer = _viewer(monkeypatch, [1, 2, 3])
     viewer.render_page(0)
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
     viewer.get_hand_ids_from_date_range = lambda *_dates: [7, 8, 9]
     _Progress.cancel_at = 1
 
@@ -349,7 +361,7 @@ def test_a_refused_stale_query_keeps_the_current_page_and_stale_flag(monkeypatch
     viewer = _viewer(monkeypatch, [1, 2, 3])
     viewer.render_page(0)
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
 
     def refused_query(*_dates):
         viewer._last_hand_query_ok = False
@@ -369,7 +381,7 @@ def test_a_failed_stale_query_ends_its_read_transaction(monkeypatch) -> None:
     viewer = _viewer(monkeypatch, [1, 2, 3])
     viewer.render_page(0)
     viewer._stale = True
-    viewer.filters = SimpleNamespace(getDates=lambda: ("start", "end"), end_read_transaction=MagicMock())
+    viewer.filters = _sidebar(getDates=lambda: ("start", "end"))
 
     def failed_query(*_dates):
         raise RuntimeError("query failed")

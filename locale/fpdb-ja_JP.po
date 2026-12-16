@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -669,6 +669,10 @@ msgstr "2-7シングルドロー"
 msgid "Sites"
 msgstr "ポーカーサイト"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr ""
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
@@ -676,6 +680,17 @@ msgstr ""
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "スーテッド"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "The last load failed."
+msgstr "プロフィールのグリッド"
+
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+#| msgid "Hand '%s' was cancelled."
+msgid "The last load was cancelled."
+msgstr "ハンド '%s' は取り消されました."
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy

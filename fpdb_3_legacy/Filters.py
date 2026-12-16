@@ -51,8 +51,9 @@ from fpdb_3_legacy.filter_checkbox_mirror import CheckboxMirror
 from fpdb_3_legacy.filter_chips import Chip, period_chip, range_chip, selection_chip
 from fpdb_3_legacy.filter_density import metrics_for
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
-from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController
-from fpdb_3_legacy.filter_model.state import Mode
+from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController, LoadStatus
+from fpdb_3_legacy.filter_model.definitions import definition as criterion_definition
+from fpdb_3_legacy.filter_model.state import Mode, default_value
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
@@ -272,6 +273,34 @@ def _accepted_positional_count(callback: Any) -> int:
     return count
 
 
+def _window_bounds(day_start: float, start: date, end: date) -> tuple[str, str]:
+    """The UTC bounds a query binds for an inclusive local date range (#942).
+
+    ``day_start`` is the hour the poker day starts at: a hand played at 02:00 belongs to
+    the previous day, so both bounds move by that many hours before they become UTC.
+    """
+    offset = int(day_start * 3600)
+    adj_t1 = QDateTime(QDate(start.year, start.month, start.day), QTime(0, 0, 0)).addSecs(offset)
+    adj_t2 = QDateTime(QDate(end.year, end.month, end.day), QTime(0, 0, 0)).addSecs(offset + 24 * 3600 - 1)
+    return (
+        adj_t1.toUTC().toString("yyyy-MM-dd HH:mm:ss"),
+        adj_t2.toUTC().toString("yyyy-MM-dd HH:mm:ss"),
+    )
+
+
+def _query_window(host: Any) -> tuple[str, str]:
+    """The date window a filter host covers now, as the UTC bounds a query binds.
+
+    The relative presets are refreshed first, so "Today" is the poker day as of this
+    load. The host is read through ``getattr``: the preset tests drive a duck-typed
+    object that carries the dates and the day start but none of the widget's methods.
+    """
+    refresh = getattr(host, "_refresh_relative_preset", None)
+    if callable(refresh):
+        refresh()
+    return _window_bounds(host.day_start, host.start_date.date().toPython(), host.end_date.date().toPython())
+
+
 @dataclass
 class PresetOutcome:
     """What applying a saved state could not do: said to the user, never dropped silently."""
@@ -292,13 +321,16 @@ class Filters(QWidget):
 
     _sidebar_fit_pending = False  # a _fit_sidebar_now is queued (#946)
 
-    appliedChanged = Signal()  # noqa: N815 - the apply button ran: the applied population is new (#951)
+    appliedChanged = Signal()  # noqa: N815 - the population shown above the results is new (#951)
     apply_button: int | None = None  # 1 or 2: the button that loads the report; None until a report says
-    _applied_chips: tuple[Chip, ...] | None = None
+    _applied_chips: tuple[Chip, ...] | None = None  # chips of the population on screen, None when it is not ours
     _pending_refresh: QTimer | None = None  # looks once at the pending state, after a burst of edits
-    _applied_hero: str = ""
     _controller: FilterController | None = None
     last_request: ApplyRequest | None = None
+    _in_callback: ApplyRequest | None = None  # the request of the button callback running now
+    _load_chips: tuple[int, tuple[Chip, ...]] | None = None  # chips of that request, by generation
+    _prepared: tuple[FilterState, str, Any] | None = None  # a population to load instead of the draft
+    missing_values: dict[str, tuple[str, ...]]  # values the database no longer offers, by criterion
 
     def showEvent(self, event) -> None:  # noqa: N802 # pylint: disable=invalid-name  # Qt override
         super().showEvent(event)
@@ -460,6 +492,7 @@ class Filters(QWidget):
         self._apply_density_metrics()
 
         self.callback: dict[str, Any] = {}
+        self.missing_values = {}
 
         # Style is managed by qt_material applied at application level
         # We only add specific adjustments if necessary
@@ -620,15 +653,22 @@ class Filters(QWidget):
                 self._clear_layout(item.layout())
 
     def rebuild(self) -> None:
-        """Rebuild every filter widget from the current database state.
+        """Rebuild every filter widget from the current database state, keeping the selection.
 
         Called after an import so newly imported games, limits, currencies and
         tournament types appear without reopening the stats tab. Each tab builds
         its Filters panel only once (at creation), so without this the panel keeps
         showing the pre-import database state. Button names/callbacks installed by
-        the parent tab are preserved; transient selections (dates, checkboxes,
-        hero) reset to defaults, which is the intended behaviour for a refresh.
+        the parent tab are preserved.
+
+        Recreating the controls used to reset the hero, the period and every selection
+        with them, which silently widened an open report to everybody's hands (#1087).
+        The selection is captured before the rebuild and fitted to the new options
+        afterwards, by stable id: All follows the values that now exist, None stays
+        empty, a subset that lost a value shrinks to the values that remain and never
+        widens to All, and the hero and the period are put back as they were.
         """
+        saved = self._capture_selection()
         saved_callbacks = dict(self.callback)
         button1_text = self.Button1.text() if getattr(self, "Button1", None) else None
         button2_text = self.Button2.text() if getattr(self, "Button2", None) else None
@@ -671,9 +711,57 @@ class Filters(QWidget):
             self.registerButton2Callback(saved_callbacks["button2"])
         if "cards" in saved_callbacks:
             self.callback["cards"] = saved_callbacks["cards"]
+        self._restore_selection(saved)
+        if self.missing_values:
+            self.appliedChanged.emit()  # the bar says what the database no longer offers
         self._connect_pending()
         if self._pending_refresh is not None:
-            self._pending_refresh.start()  # the controls are back at their defaults: look again
+            self._pending_refresh.start()  # the controls are back: look at them again
+
+    def _capture_selection(self) -> tuple[Any, FilterState]:
+        """What survives a rebuild: the hero, identified by its item data, and the criteria."""
+        hero = self.heroList.currentData() if self.heroList is not None else None
+        return hero, self.capture_state()
+
+    def _restore_selection(self, saved: tuple[Any, FilterState]) -> None:
+        """Put the captured hero and criteria back on the rebuilt controls (#1087).
+
+        The hero goes first: its cascade offers only what that hero played, and the saved
+        criteria are then fitted to what it leaves. A value the database no longer offers
+        is reported in :attr:`missing_values` rather than dropped in silence.
+        """
+        hero, state = saved
+        self.missing_values = self._restore_hero(hero)
+        for criterion, _title, boxes, through_row in self._chip_groups():
+            value = state.get(criterion)
+            if not boxes or not isinstance(value, Selection) or value.mode is Mode.ALL:
+                continue  # the default: whatever the rebuilt controls offer stands
+            lost = tuple(offered for offered in value.values if offered not in boxes)
+            if lost:
+                self.missing_values[criterion] = lost
+            for key in self._offered_boxes(boxes, through_row=through_row):
+                boxes[key].setChecked(value.contains(key))
+        if isinstance(seats := state.get("seats"), RangeValue):
+            spins = getattr(self, "sbSeats", {})
+            if "from" in spins and "to" in spins:
+                spins["from"].setValue(spins["from"].minimum() if seats.low is None else seats.low)
+                spins["to"].setValue(spins["to"].maximum() if seats.high is None else seats.high)
+        if isinstance(period := state.get("period"), PeriodValue) and getattr(self, "date_preset", None) is not None:
+            self._apply_period(period)
+        fmt = state.get("tourney_format")
+        if fmt is not None and self.tourneyFormat is not None:
+            self.tourneyFormat.setCurrentIndex(max(self.tourneyFormat.findData(fmt), 0))
+
+    def _restore_hero(self, hero: Any) -> dict[str, tuple[str, ...]]:
+        """Select the hero the sidebar had before the rebuild; say so when it is gone."""
+        if hero is None or self.heroList is None:
+            return {}
+        for index in range(self.heroList.count()):
+            if self.heroList.itemData(index) == hero:
+                self.heroList.setCurrentIndex(index)  # its cascade offers what this hero played
+                return {}
+        log.info("The hero selected before the rebuild is no longer offered: %s", hero)
+        return {"hero": (str(hero),)}
 
     def set_default_hero(self) -> None:
         """Set the default hero selection to the first available hero."""
@@ -764,6 +852,12 @@ class Filters(QWidget):
 
     def getTourneyFormat(self) -> str:
         """The selected tournament format: ``all``, ``knockout`` or ``freezeout``."""
+        # Read through ``getattr``: the Format card's tests drive a host reduced to the two
+        # methods they exercise, with none of the sidebar's request bookkeeping.
+        query = getattr(self, "_query_request", None)
+        request = query() if callable(query) else None
+        if request is not None:
+            return str(request.state.get("tourney_format") or "all")
         if self.tourneyFormat is None:
             return "all"
         return str(self.tourneyFormat.currentData() or "all")
@@ -877,47 +971,86 @@ class Filters(QWidget):
                 offered.append(key)
         return offered
 
-    def describe_population(self) -> list[Chip]:
-        """Chips for what the filters select now; nothing for a criterion left at its default."""
+    def describe_population(self, state: FilterState | None = None, hero: str | None = None) -> list[Chip]:
+        """Chips for the population ``state`` describes, or for the control values now.
+
+        A criterion left at its default has no chip. Reading a state is what lets a load
+        freeze its chips when it starts and publish them when its results land: the boxes
+        may describe another edit by then (#1087). ``hero`` overrides the selected hero,
+        for the same reason -- the population on screen belongs to the hero it was read
+        with, not to the one the combo shows now.
+        """
+        state = self.capture_state() if state is None else state
         chips: list[Chip] = []
-        if self.heroList is not None and self.heroList.count() > 0 and self.heroList.currentText():
-            chips.append(Chip("hero", self.heroList.currentText(), removable=False))
+        selected_hero = self._current_hero() if hero is None else hero
+        if selected_hero:
+            chips.append(Chip("hero", selected_hero, removable=False))
         for criterion, title, boxes, through_row in self._chip_groups():
             keys = self._offered_boxes(boxes, through_row=through_row)
+            selection = state.get(criterion, Selection.all())
             chip = selection_chip(
                 criterion,
                 title,
                 [(key, boxes[key].text()) for key in keys],
-                {key for key in keys if boxes[key].isChecked()},
+                {key for key in keys if selection.contains(key)},
             )
             if chip is not None:
                 chips.append(chip)
-        if self.tourneyFormat is not None and self.tourneyFormat.currentIndex() > 0:
-            chips.append(Chip("tourney_format", _("Format: {value}").format(value=self.tourneyFormat.currentText())))
-        seats = getattr(self, "sbSeats", {})
-        if "from" in seats and "to" in seats:
-            chip = range_chip(
-                "seats",
-                _("Players"),
-                seats["from"].value(),
-                seats["to"].value(),
-                (seats["from"].minimum(), seats["to"].maximum()),
-            )
-            if chip is not None:
-                chips.append(chip)
-        selector = getattr(self, "date_preset", None)
-        if selector is not None:
-            preset = selector.currentData()
-            start, end = self._date_range()
-            custom = f"{start.isoformat()} → {end.isoformat()}" if preset == dp.CUSTOM else None
-            chip = period_chip(selector.currentText(), is_default=preset == dp.ALL_HISTORY, custom_range=custom)
+        chips.extend(chip for chip in self._single_criteria_chips(state) if chip is not None)
+        return chips
+
+    def _single_criteria_chips(self, state: FilterState) -> list[Chip]:
+        """The one-value chips of ``state``: tournament format, seat range and period."""
+        chips: list[Chip] = []
+        if (format_chip := self._format_chip(state)) is not None:
+            chips.append(format_chip)
+        seats = state.get("seats")
+        spins = getattr(self, "sbSeats", {})
+        if isinstance(seats, RangeValue) and seats.low is not None and seats.high is not None:
+            if "from" in spins and "to" in spins:
+                chip = range_chip(
+                    "seats",
+                    _("Players"),
+                    seats.low,
+                    seats.high,
+                    (spins["from"].minimum(), spins["to"].maximum()),
+                )
+                if chip is not None:
+                    chips.append(chip)
+        period = state.get("period")
+        if isinstance(period, PeriodValue) and getattr(self, "date_preset", None) is not None:
+            custom = f"{period.start} → {period.end}" if period.preset == dp.CUSTOM else None
+            chip = period_chip(self._period_label(period.preset), is_default=period.preset == dp.ALL_HISTORY, custom_range=custom)
             if chip is not None:
                 chips.append(chip)
         return chips
 
+    def _format_chip(self, state: FilterState) -> Chip | None:
+        """The tournament-format chip of ``state``; none for "all tournaments"."""
+        fmt = state.get("tourney_format")
+        selector = self.tourneyFormat
+        if fmt is None or selector is None:
+            return None
+        index = selector.findData(fmt)
+        label = selector.itemText(index) if index >= 0 else str(fmt)
+        return Chip("tourney_format", _("Format: {value}").format(value=label))
+
+    def _period_label(self, preset: str) -> str:
+        """The label of a date preset in this sidebar, or the preset id when it offers none."""
+        selector = getattr(self, "date_preset", None)
+        if selector is None:
+            return preset
+        index = selector.findData(preset)
+        return selector.itemText(index) if index >= 0 else preset
+
     @property
     def controller(self) -> FilterController:
-        """The draft/applied state of this sidebar (#951); the widgets stay the source of the edits."""
+        """The draft, requested and displayed state of this sidebar (#951, #1087).
+
+        The widgets stay the source of the edits: this only records what they asked for
+        and what came back, so a load that failed or is still running cannot pass for the
+        population on screen.
+        """
         if self._controller is None:
             self._controller = FilterController(capabilities_from_display("filters", self.display))
         return self._controller
@@ -929,26 +1062,125 @@ class Filters(QWidget):
         hero = self.heroList
         return hero.currentText() if hero is not None and hero.count() > 0 else ""
 
-    def _freeze_applied(self) -> ApplyRequest:
-        """The population the report is about to read: draft frozen as applied, chips kept for the bar."""
-        self._sync_draft()
-        self._applied_chips = tuple(self.describe_population())
-        self._applied_hero = self._current_hero()
-        self.last_request = self.controller.apply()
-        return self.last_request
+    def _current_hero_data(self) -> Any:
+        """The hero item's data: which profile, room alias or player the combo stands for."""
+        hero = self.heroList
+        return hero.currentData() if hero is not None and hero.count() > 0 else None
+
+    def _begin_load(self) -> ApplyRequest:
+        """Freeze the one request this load queries (#1087).
+
+        The draft becomes the request together with the hero it resolved and the date
+        window it reads, so the query a report runs a moment later cannot pick up an edit
+        made in between, nor a poker day that turned meanwhile. The chips that describe
+        this population are frozen with it, because by the time the results land the
+        widgets may describe something else.
+
+        A prepared population -- one a chip removal read off the screen -- brings its own
+        hero and window: the load queries that population, and the widgets keep whatever
+        unrelated edits they hold.
+        """
+        prepared = self._prepared
+        self._prepared = None
+        window: tuple[str, str] | None
+        if prepared is None:
+            self._sync_draft()
+            state, hero, hero_data = self.controller.draft, self._current_hero(), self._current_hero_data()
+            window = _query_window(self)
+        else:
+            state, hero, hero_data = prepared
+            window = self._state_window(state)
+        request = self.controller.apply(state=state, hero=hero, window=window, hero_data=hero_data)
+        self.last_request = request
+        self._load_chips = (request.generation, tuple(self.describe_population(state, hero)))
+        return request
+
+    def _state_window(self, state: FilterState) -> tuple[str, str] | None:
+        """The date window the population ``state`` covers, its relative preset read now.
+
+        ``None`` when the state carries no period. A chip removed from the population on
+        screen reloads that population (#1087), so an unapplied edit to the dates must not
+        move the window the load reads -- the dates on screen are the ones it queries.
+        """
+        period = state.get("period")
+        if not isinstance(period, PeriodValue):
+            return None
+        if period.preset == dp.CUSTOM and period.start and period.end:
+            return _window_bounds(self.day_start, date.fromisoformat(period.start), date.fromisoformat(period.end))
+        bounds = dp.preset_range(period.preset, self._now(), self.day_start)
+        return None if bounds is None else _window_bounds(self.day_start, *bounds)
+
+    def _query_request(self) -> ApplyRequest | None:
+        """The request a load in flight queries, when the widgets may describe another edit.
+
+        A report builds its query from the sidebar while its load runs. The population that
+        load queries is the request's, not the draft's: removing a chip from the results on
+        screen reloads those results, and an edit the user has not applied must not slip
+        into the query on the way (#1087).
+        """
+        request = getattr(self, "last_request", None)
+        if request is None:
+            return None
+        return request if self.controller.status is LoadStatus.LOADING else None
+
+    def _population_values(
+        self, criterion: str, boxes: dict[str, QCheckBox], *, through_row: bool = False
+    ) -> list[str] | None:
+        """What ``criterion`` selects in the population a load queries, or ``None`` for the widgets."""
+        request = self._query_request()
+        selection = request.state.get(criterion) if request is not None else None
+        if not isinstance(selection, Selection):
+            return None
+        return list(selection.resolve(self._offered_boxes(boxes, through_row=through_row)))
 
     def is_current_request(self, request: ApplyRequest) -> bool:
         """False once a newer apply has happened: a slow response must not overwrite newer results."""
         return self.controller.is_current(request)
 
-    def mark_applied(self) -> None:
-        """Record the filters as the population the report is loading now.
+    def mark_applied(self) -> ApplyRequest:
+        """The request of the load starting now; one generation per logical load.
 
-        The apply button does this itself; a report loaded some other way (an
-        automatic first load, a drill-down) calls it so the chips follow.
+        A report loading from its own button calls this at entry: the button wrapper has
+        already frozen the population, so freezing it again would give one click two
+        generations and leave the report holding the wrong one. An automatic load (#943),
+        a drill-down or a rebuild starts a request here instead.
         """
-        self._freeze_applied()
+        if self._in_callback is not None:
+            return self._in_callback
+        return self._begin_load()
+
+    def mark_displayed(self, request: ApplyRequest) -> bool:
+        """``request``'s results -- rows, a plot, or an empty result -- are what the report shows.
+
+        The chips follow this, not the last click: a load that failed or is still running
+        must not describe a population nobody is looking at. An empty result is a result,
+        so it takes over the chips too; a failure is not, and goes to :meth:`mark_failed`.
+        """
+        if not self.controller.mark_displayed(request):
+            return False
+        frozen = self._load_chips
+        self._applied_chips = frozen[1] if frozen is not None and frozen[0] == request.generation else ()
         self.appliedChanged.emit()
+        return True
+
+    def mark_failed(self, request: ApplyRequest, reason: str = "") -> bool:
+        """``request`` produced no result: the previous view and its chips stand, and say why.
+
+        A report that tore its results down for the failed load clears the chips with
+        :meth:`clear_applied` instead: they must never describe an empty screen nobody
+        asked for.
+        """
+        if not self.controller.mark_failed(request, reason):
+            return False
+        self.appliedChanged.emit()
+        return True
+
+    def mark_cancelled(self, request: ApplyRequest, reason: str = "") -> bool:
+        """``request`` was abandoned before answering: nothing was shown, nothing changes."""
+        if not self.controller.mark_cancelled(request, reason):
+            return False
+        self.appliedChanged.emit()
+        return True
 
     def clear_applied(self) -> None:
         """Forget the applied population: what is shown no longer comes from these filters.
@@ -957,18 +1189,40 @@ class Filters(QWidget):
         the result of the sidebar, so it must not keep the chips of an earlier load.
         """
         self._applied_chips = None
+        self.controller.clear_displayed()
         self.appliedChanged.emit()
 
     def applied_chips(self) -> tuple[Chip, ...]:
-        """Chips of the population the report last loaded; empty before the first load."""
+        """Chips of the population the report shows; empty before a load succeeds."""
         return self._applied_chips or ()
 
+    def status_text(self) -> str:
+        """What the bar says about a load that produced no result; empty otherwise (#1087)."""
+        status = self.controller.status
+        if status is LoadStatus.FAILED:
+            return _("The last load failed.")
+        if status is LoadStatus.CANCELLED:
+            return _("The last load was cancelled.")
+        if self.missing_values:
+            return _("Some filter values are no longer available.")
+        return ""
+
     def has_pending_changes(self) -> bool:
-        """True when the filters differ from what the report last loaded."""
-        if self._applied_chips is None:
+        """True when the filters ask for something the results on screen do not show.
+
+        Compared with the displayed population, not with the last click: a load that is
+        still running, or one that failed, leaves the reader looking at the previous
+        results, and an edit they have made is not in them (#1087).
+        """
+        if self._applied_chips is None:  # nothing from this sidebar is on screen
             return False
         self._sync_draft()
-        return self.controller.is_dirty or self._current_hero() != self._applied_hero
+        displayed = self.controller.displayed
+        if displayed is None:
+            return False
+        if self._current_hero() != displayed.hero:
+            return True
+        return self.controller.differs_from_displayed(self.controller.draft, self.controller.scope)
 
     def _reset_criterion(self, criterion: str) -> None:
         """Put one criterion back to its default, as an unapplied edit."""
@@ -999,15 +1253,33 @@ class Filters(QWidget):
             self.phands.setValue(self.phands.minimum())
 
     def clear_criterion(self, criterion: str) -> None:
-        """Reset one criterion, then load the report the way its button does.
+        """Remove one applied chip: re-read the population on screen without that criterion.
 
-        Reached from a chip: the same apply path as the button, so the chips, the
-        pending state and the results never disagree.
+        The chip describes what the report shows, so removing it reloads that same
+        population with ``criterion`` back at its default -- not the draft, which may hold
+        edits the user made elsewhere and has not applied. Those stay in the widgets,
+        pending, so one click can neither commit nor discard them (#1087).
+
+        The population it re-reads is the *displayed* one, never the last request: a load
+        that failed, was cancelled or is still running left the previous results on screen,
+        and its criteria are nobody's edit. Basing the removal on it would commit them
+        silently.
         """
+        displayed = self.controller.displayed
         self._reset_criterion(criterion)
         button = {1: getattr(self, "Button1", None), 2: getattr(self, "Button2", None)}.get(self.apply_button or 0)
-        if button is not None and button.isEnabled():
-            button.click()
+        if displayed is None or self._applied_chips is None or button is None or not button.isEnabled():
+            return  # nothing applied, or no button to load it: the reset is just another edit
+        try:
+            default = default_value(criterion_definition(criterion))
+        except KeyError:
+            return
+        self._prepared = (
+            displayed.state.with_value(criterion, default),
+            displayed.hero,
+            displayed.hero_data,
+        )
+        button.click()
 
     def _connect_pending(self) -> None:
         """Watch every control that shapes the population, for the bar's "not applied" state.
@@ -1057,7 +1329,8 @@ class Filters(QWidget):
 
         def show_applied() -> None:
             chips_bar.set_chips(self.applied_chips())
-            chips_bar.set_pending(False)
+            chips_bar.set_status(self.status_text())
+            chips_bar.set_pending(self.has_pending_changes())
 
         self.appliedChanged.connect(show_applied)
         chips_bar.chipRemoveRequested.connect(self.clear_criterion)
@@ -1235,30 +1508,44 @@ class Filters(QWidget):
 
     def getSites(self) -> list[str]:
         """Get selected sites."""
+        if (values := self._population_values("sites", self.cbSites, through_row=True)) is not None:
+            return values
         return [s for s in self.cbSites if self.cbSites[s].isChecked() and self.cbSites[s].isEnabled()]
 
     def getPositions(self) -> list[str]:
         """Get selected positions."""
+        if (values := self._population_values("positions", self.cbPositions)) is not None:
+            return values
         return [p for p in self.cbPositions if self.cbPositions[p].isChecked() and self.cbPositions[p].isEnabled()]
 
     def getTourneyCat(self) -> list[str]:
         """Get selected tournament categories."""
+        if (values := self._population_values("tourney_category", self.cbTourneyCat)) is not None:
+            return values
         return [g for g in self.cbTourneyCat if self.cbTourneyCat[g].isChecked()]
 
     def getTourneyLim(self) -> list[str]:
         """Get selected tournament limits."""
+        if (values := self._population_values("tourney_limit", self.cbTourneyLim)) is not None:
+            return values
         return [g for g in self.cbTourneyLim if self.cbTourneyLim[g].isChecked()]
 
     def getTourneyBuyin(self) -> list[str]:
         """Get selected tournament buyins."""
+        if (values := self._population_values("buyin", self.cbTourneyBuyin)) is not None:
+            return values
         return [g for g in self.cbTourneyBuyin if self.cbTourneyBuyin[g].isChecked()]
 
     def getTourneyTypes(self) -> list[str]:
         """Get selected tournament types."""
+        if (values := self._population_values("tourney_type", self.cbTourney)) is not None:
+            return values
         return [g for g in self.cbTourney if self.cbTourney[g].isChecked()]
 
     def getGames(self) -> list[str]:
         """Get selected games."""
+        if (values := self._population_values("games", self.cbGames)) is not None:
+            return values
         return [g for g in self.cbGames if self.cbGames[g].isChecked() and self.cbGames[g].isEnabled()]
 
     def getCards(self) -> dict[str, Any]:
@@ -1267,11 +1554,27 @@ class Filters(QWidget):
 
     def getCurrencies(self) -> list[str]:
         """Get selected currencies."""
+        if (values := self._population_values("currencies", self.cbCurrencies)) is not None:
+            return values
         return [c for c in self.cbCurrencies if self.cbCurrencies[c].isChecked() and self.cbCurrencies[c].isEnabled()]
 
     def getSiteIds(self) -> dict[str, int]:
         """Get site IDs mapping."""
         return self.siteid
+
+    def _hero_selection(self) -> tuple[Any, str]:
+        """The hero a load queries as ``(item data, item text)``: its own, else the widget's.
+
+        A load in flight carries the hero it was started with (#1087): an automatic reload,
+        a drill-down or a chip removal must read the hero of the population it loads, not
+        whichever hero the combo shows by the time the query is built.
+        """
+        request = self._query_request()
+        if request is not None:
+            return request.hero_data, request.hero
+        if self.heroList is None:
+            return None, ""
+        return self.heroList.currentData(), self.heroList.currentText()
 
     def getHeroes(self) -> dict[str, str]:
         """Get selected hero as ``{site: hero}``.
@@ -1279,7 +1582,7 @@ class Filters(QWidget):
         Returns ``{}`` when a multiroom profile is selected (handled separately
         via :meth:`get_selected_hero_profile`).
         """
-        data = self.heroList.currentData() if self.heroList else None
+        data, _text = self._hero_selection()
         if isinstance(data, tuple) and data and data[0] == "profile":
             return {}
         if isinstance(data, tuple) and data and data[0] == "site":
@@ -1293,14 +1596,15 @@ class Filters(QWidget):
             hero = data[2]
             return {site: hero}
         # Legacy fallback: parse the display text "name on site".
-        if (selected_text := self.heroList.currentText()) and " on " in selected_text:
+        selected_text = _text
+        if selected_text and " on " in selected_text:
             hero, _, site = selected_text.partition(" on ")
             return {site: hero}
         return {}
 
     def get_selected_hero_profile(self):
         """Return the selected multiroom :class:`HeroProfile`, or ``None``."""
-        data = self.heroList.currentData() if self.heroList else None
+        data, _text = self._hero_selection()
         if isinstance(data, tuple) and data and data[0] == "profile":
             getter = getattr(self.conf, "get_hero_profiles", None)
             if callable(getter):
@@ -1424,6 +1728,15 @@ class Filters(QWidget):
 
     def getSeats(self) -> dict[str, Any]:
         """Get seats filter configuration."""
+        request = self._query_request()
+        seats = request.state.get("seats") if request is not None else None
+        if isinstance(seats, RangeValue):
+            spins = getattr(self, "sbSeats", {})
+            return {
+                key: (spins[key].minimum() if bound is None else bound)
+                for key, bound in (("from", seats.low), ("to", seats.high))
+                if key in spins
+            }
         result = {}
         if "from" in self.sbSeats:
             result["from"] = self.sbSeats["from"].value()
@@ -1436,21 +1749,21 @@ class Filters(QWidget):
         return [g for g in self.cbGroups if self.cbGroups[g].isChecked()]
 
     def getDates(self) -> tuple[str, str]:
-        """Get date range filter."""
-        # Today, Last 7 days... are relative: a tab left open past the start of the
-        # next poker day must not query the day before (#942, Codex review).
-        refresh = getattr(self, "_refresh_relative_preset", None)
-        if callable(refresh):
-            refresh()
-        offset = int(self.day_start * 3600)
-        t1 = self.start_date.date()
-        t2 = self.end_date.date()
-        adj_t1 = QDateTime(t1, QTime(0, 0, 0)).addSecs(offset)
-        adj_t2 = QDateTime(t2, QTime(0, 0, 0)).addSecs(offset + 24 * 3600 - 1)
-        return (
-            adj_t1.toUTC().toString("yyyy-MM-dd HH:mm:ss"),
-            adj_t2.toUTC().toString("yyyy-MM-dd HH:mm:ss"),
-        )
+        """The date window to query, resolved once per load (#942, #1087).
+
+        Today, Last 7 days... are relative, and a tab left open past the start of the next
+        poker day must not query the day before. Recomputing them on every call had the
+        opposite defect: a load that read the dates twice -- the Hand Viewer's hand ids,
+        then its page -- could straddle midnight and query two windows. The window is
+        frozen with the request, so one load reads one window.
+        """
+        # The widget is only asked for its dates once it is built; a partially built one
+        # (and the duck-typed host of the preset tests) simply resolves them.
+        request = getattr(self, "last_request", None)
+        controller = getattr(self, "controller", None)
+        if request is not None and request.window is not None and getattr(controller, "status", None) is LoadStatus.LOADING:
+            return request.window
+        return _query_window(self)
 
     def fillCardsFrame(self, frame: QGroupBox) -> None:
         """Fill the cards frame with controls."""
@@ -1505,12 +1818,13 @@ class Filters(QWidget):
         def run(checked: bool = False) -> Any:
             applies = button is not None and button == self.apply_button
             if applies:
-                self._freeze_applied()  # the population the report is about to read (#951)
+                self._in_callback = self._begin_load()  # the one request this click queries (#1087)
             try:
                 return callback(*(checked,)[:wanted])
             finally:
                 self.end_read_transaction()
                 if applies:
+                    self._in_callback = None
                     self.appliedChanged.emit()
 
         return run

@@ -234,13 +234,18 @@ class TourHandViewer(QSplitter):
         return card_images
 
     def loadHands(self, checkState) -> None:
-        self.filters.mark_applied()
+        request = self.filters.mark_applied()
         hand_ids = self.get_hand_ids_from_date_range(
             self.filters.getDates()[0],
             self.filters.getDates()[1],
         )
         # ! print(hand_ids)
-        self.reload_hands(hand_ids)
+        if self.reload_hands(hand_ids):
+            # Only a load that went through describes what is shown: an aborted one
+            # leaves a partly read table, which is nobody's population (#1087).
+            self.filters.mark_displayed(request)
+        else:
+            self.filters.mark_cancelled(request)
 
     def get_hand_ids_from_date_range(self, start, end):
         q = self.db.sql.query["tourneyHandsInRangeSessionFilter"]
@@ -290,7 +295,8 @@ class TourHandViewer(QSplitter):
             return card1 * 14 * 14 + card2 * 14 + suit1
         return 0
 
-    def reload_hands(self, handids) -> None:
+    def reload_hands(self, handids) -> bool:
+        """Show ``handids``; False when the user aborted, leaving them partially read (#1087)."""
         self.hands = {}
         self._close_chip_graph()  # it plots hands that are no longer loaded
         self.model.removeRows(0, self.model.rowCount())
@@ -301,13 +307,15 @@ class TourHandViewer(QSplitter):
                 db=self.db,
                 tables=("Hands", "Tourneys"),
             )
-            return
+            return True  # an empty population is an answer about these filters
+        aborted = False
         progress = QProgressDialog("Loading hands", "Abort", 0, len(handids), self)
         progress.setValue(0)
         progress.show()
         try:
             for idx, handid in enumerate(handids):
                 if progress.wasCanceled():
+                    aborted = True
                     break
                 self.hands[handid] = self.importhand(handid)
                 self.addHandRow(handid, self.hands[handid])
@@ -319,6 +327,7 @@ class TourHandViewer(QSplitter):
         finally:
             progress.close()
         self._fit_columns()
+        return not aborted
 
     def _fit_columns(self) -> None:
         """Fit the columns to the hands, keeping the widths the user set (#944)."""

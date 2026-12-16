@@ -160,7 +160,7 @@ class TestEmptyDataPopups(unittest.TestCase):
             patch("fpdb_3_legacy.GuiSessionViewer.DbWorker") as worker_class,
             patch("fpdb_3_legacy.GuiSessionViewer.gui_empty_state.show_no_data") as show_no_data,
         ):
-            viewer.createStatsPane(MagicMock(), [8], [2], ["holdem"], ["USD"], ["All"], None)
+            viewer.createStatsPane(MagicMock(), viewer.filters.mark_applied(), [8], [2], ["holdem"], ["USD"], ["All"], None)
             on_finished = worker_class.return_value.finished.connect.call_args.args[0]
             on_finished("sessionStats", [], [])
 

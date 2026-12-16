@@ -161,10 +161,12 @@ def test_selecting_a_day_draws_its_curves_and_reviews_its_hands(viewer) -> None:
         def __init__(self) -> None:
             self.loaded: list[int] = []
             self.heroes: dict[int, str] = {}
+            self.external = False
 
-        def reload_hands(self, hand_ids, heroes=None) -> None:
+        def reload_hands(self, hand_ids, heroes=None, external_hand_selection=False) -> None:
             self.loaded = list(hand_ids)
             self.heroes = dict(heroes or {})
+            self.external = external_hand_selection
 
     hand_viewer = FakeHandViewer()
     viewer.owner.threads = [hand_viewer]
@@ -173,6 +175,7 @@ def test_selecting_a_day_draws_its_curves_and_reviews_its_hands(viewer) -> None:
     assert hand_viewer.loaded == [1, 2]
     # Each hand's own hero, as loaded: never a name from another site.
     assert hand_viewer.heroes == {1: "Alice", 2: "Bob"}
+    assert hand_viewer.external, "the calendar's period is not the sidebar's population"
 
 
 def test_selecting_a_table_row_selects_its_period(viewer) -> None:

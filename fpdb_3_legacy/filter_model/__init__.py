@@ -7,7 +7,7 @@ from fpdb_3_legacy.filter_model.context import (
     TableStructure,
     capabilities_from_display,
 )
-from fpdb_3_legacy.filter_model.controller import ActiveFilter, ApplyRequest, FilterController
+from fpdb_3_legacy.filter_model.controller import ActiveFilter, ApplyRequest, FilterController, LoadStatus
 from fpdb_3_legacy.filter_model.definitions import REGISTRY, FilterDefinition, Kind, definitions_for
 from fpdb_3_legacy.filter_model.legacy import from_legacy, to_legacy
 from fpdb_3_legacy.filter_model.state import FilterState, Mode, PeriodValue, RangeValue, Selection
@@ -20,6 +20,7 @@ __all__ = [
     "FilterDefinition",
     "FilterState",
     "Kind",
+    "LoadStatus",
     "Mode",
     "PeriodValue",
     "RangeValue",

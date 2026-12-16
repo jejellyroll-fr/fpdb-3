@@ -498,16 +498,25 @@ class GuiOpponentsReport(QSplitter):
             self.db.disconnect()
 
     def refreshStats(self, checkState=None) -> None:
-        self.filters.mark_applied()
+        request = self.filters.mark_applied()
         try:
-            self.fillStatsFrame()
+            filled = self.fillStatsFrame()
         except ValueError as e:
             if str(e) == "No data found":
+                # The query ran and matched no opponent: that answer is this population's.
+                self.filters.mark_displayed(request)
                 self.db.rollback()
                 return
+            # The load produced no result, so the table on screen stays the previous one.
+            self.filters.mark_failed(request)
             raise
+        if not filled:
+            self.filters.mark_failed(request)  # no query ran: the table and its chips stand
+            return
+        self.filters.mark_displayed(request)
 
-    def fillStatsFrame(self) -> None:
+    def fillStatsFrame(self) -> bool:  # pylint: disable=invalid-name  # the reports' own load entry point
+        """Fill the table; False when the filters resolve nobody, so no query ran (#1087)."""
         startTime = time()
         sites = self.filters.getSites()
         siteids = self.filters.getSiteIds()
@@ -533,7 +542,7 @@ class GuiOpponentsReport(QSplitter):
         if missing is not None:
             gui_empty_state.show_no_data(self, missing, context="Opponents report", db=self.db)
             self.db.rollback()
-            return
+            return False
 
         query = self.refineQuery(
             self.sql.query["opponentsReport"],
@@ -565,6 +574,7 @@ class GuiOpponentsReport(QSplitter):
         self.populate_table()
         self.db.rollback()
         log.debug(f"Opponents report displayed in {time() - startTime:.2f} seconds")
+        return True
 
     # ------------------------------------------------------------------
     # Table population / sorting

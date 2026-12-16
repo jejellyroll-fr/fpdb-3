@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 13:14+0100\n"
+"POT-Creation-Date: 2026-12-16 15:29+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -632,6 +632,10 @@ msgstr "Single Draw 2-7 Lowball"
 msgid "Sites"
 msgstr "Sites"
 
+#: fpdb_3_legacy/Filters.py
+msgid "Some filter values are no longer available."
+msgstr "Certaines valeurs de filtre ne sont plus disponibles."
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr "Mises"
@@ -639,6 +643,14 @@ msgstr "Mises"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
 msgid "Suited"
 msgstr "Suité"
+
+#: fpdb_3_legacy/Filters.py
+msgid "The last load failed."
+msgstr "Le dernier chargement a échoué."
+
+#: fpdb_3_legacy/Filters.py
+msgid "The last load was cancelled."
+msgstr "Le dernier chargement a été annulé."
 
 #: fpdb_3_legacy/Filters.py
 msgid "This month"
@@ -2822,6 +2834,7 @@ msgid "to"
 msgstr "à"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
 msgid "{count} sizes faced"
 msgstr "{count} tailles affrontées"
 
