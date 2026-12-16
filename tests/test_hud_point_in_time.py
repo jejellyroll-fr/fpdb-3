@@ -16,6 +16,7 @@ written with a fixed statement from :data:`STATEMENTS` and its values.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -35,9 +36,12 @@ from fpdb_3_legacy.hud_point_in_time import (
     WINDOW_ALL,
     WINDOW_SESSION,
     WINDOW_TODAY,
+    GameProfile,
     PointInTimeCache,
+    ReplayHand,
     ReplayPopulationSpec,
     ReplayStatsProvider,
+    SeatProfile,
     comparable_blind_band,
     drilldown_query,
     inventory,
@@ -317,48 +321,61 @@ def replayed_db(fresh_db: Any) -> Any:
     return fresh_db
 
 
+#: Which part of a spec a flat test keyword belongs to, so that one keyword still
+#: changes one thing.
+_OWNER: dict[str, str] = {
+    "hand": "hand",
+    "game": "game",
+    "seat": "seat",
+    "site": "hand",
+    "hand_no": "hand",
+    "db_hand_id": "hand",
+    "cutoff": "hand",
+    "imported_at": "hand",
+    "category": "game",
+    "limit_type": "game",
+    "currency": "game",
+    "big_blind": "game",
+    "bb_mult": "game",
+    "scope": "game",
+    "blind_level": "game",
+    "window": "seat",
+    "day_start": "seat",
+    "seats_low": "seat",
+    "seats_high": "seat",
+    "table_size": "seat",
+}
+
+
 def _spec(**overrides: Any) -> ReplayPopulationSpec:
-    """The hero's population at the replayed hand, with one field changed."""
-    base = ReplayPopulationSpec(
-        site=WINAMAX,
-        hand_no="2",
-        db_hand_id=TARGET_HAND,
-        cutoff=CUTOFF,
-        player="Hero",
-        player_id=HERO,
-        category="holdem",
-        limit_type="nl",
-        currency="EUR",
-        big_blind=100,
-        bb_mult=1000,
-        table_size=6,
-    )
-    return ReplayPopulationSpec(**{**_fields(base), **overrides})
-
-
-def _fields(spec: ReplayPopulationSpec) -> dict[str, Any]:
-    """Every field of a spec, as the keywords that build it."""
-    return {
-        "site": spec.site,
-        "hand_no": spec.hand_no,
-        "db_hand_id": spec.db_hand_id,
-        "cutoff": spec.cutoff,
-        "player": spec.player,
-        "player_id": spec.player_id,
-        "category": spec.category,
-        "limit_type": spec.limit_type,
-        "currency": spec.currency,
-        "big_blind": spec.big_blind,
-        "bb_mult": spec.bb_mult,
-        "scope": spec.scope,
-        "window": spec.window,
-        "day_start": spec.day_start,
-        "seats_low": spec.seats_low,
-        "seats_high": spec.seats_high,
-        "table_size": spec.table_size,
-        "blind_level": spec.blind_level,
-        "context": spec.context,
+    """The hero's population at the replayed hand, with some fields changed."""
+    parts: dict[str, Any] = {
+        "hand": ReplayHand(
+            site=WINAMAX,
+            hand_no="2",
+            db_hand_id=TARGET_HAND,
+            cutoff=CUTOFF,
+        ),
+        "game": GameProfile(
+            category="holdem",
+            limit_type="nl",
+            currency="EUR",
+            big_blind=100,
+            bb_mult=1000,
+        ),
+        "seat": SeatProfile(table_size=6),
+        "player": "Hero",
+        "player_id": HERO,
     }
+    for name, value in overrides.items():
+        owner = _OWNER.get(name)
+        if owner is None:
+            parts[name] = value
+        elif owner == name:
+            parts[owner] = value
+        else:
+            parts[owner] = replace(parts[owner], **{name: value})
+    return ReplayPopulationSpec(**parts)
 
 
 def _provider() -> ReplayStatsProvider:
@@ -768,10 +785,10 @@ class TestProvenance:
 
         spec = spec_for_hand(hand, player="Hero", player_id=HERO)
 
-        assert spec.cutoff == CUTOFF
+        assert spec.hand.cutoff == CUTOFF
         assert spec.identity() == (WINAMAX, "Hero")
-        assert (spec.category, spec.limit_type, spec.currency) == ("holdem", "nl", "EUR")
-        assert spec.scope == "ring"
+        assert (spec.game.category, spec.game.limit_type, spec.game.currency) == ("holdem", "nl", "EUR")
+        assert spec.game.scope == "ring"
 
     def test_a_hand_without_a_start_time_is_refused(self) -> None:
         """Never anchored on "now": a hand with no time has no population."""
@@ -784,7 +801,7 @@ class TestProvenance:
 
     def test_the_late_imports_of_the_population_are_counted(self, replayed_db: Any) -> None:
         """Hand 4 was played first and imported after the replayed hand."""
-        spec = _spec(target_imported_at=datetime(2026, 5, 1, 12, 5, 0))
+        spec = _spec(imported_at=datetime(2026, 5, 1, 12, 5, 0))
 
         stats = _provider().stats_for(replayed_db, spec, names=("hands",))
 
@@ -798,9 +815,9 @@ class TestProvenance:
 
         assert narrowed.context == (("street", "flop"),)
         assert narrowed.context_filters() == {"street": "flop"}
-        assert narrowed.cutoff == spec.cutoff
+        assert narrowed.hand.cutoff == spec.hand.cutoff
         assert narrowed.profile_key() != spec.profile_key()
-        assert spec.context == ()
+        assert not spec.context
 
     def test_the_cache_key_separates_the_cutoff_and_the_player(self) -> None:
         """Two instants, and two people, are two results."""

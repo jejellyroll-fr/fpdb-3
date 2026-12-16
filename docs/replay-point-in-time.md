@@ -2,7 +2,10 @@
 
 What the dynamic replayer HUD (#983) shows, how it is bounded, and what it cannot
 say ([#985](https://github.com/jejellyroll-fr/fpdb-3/issues/985), implemented in
-`fpdb_3_legacy/hud_point_in_time.py`).
+`fpdb_3_legacy/hud_point_in_time.py` -- the provider and its contract --
+`fpdb_3_legacy/replay_population.py` for what a population is,
+`fpdb_3_legacy/replay_population_sql.py` for how it is read, and
+`fpdb_3_legacy/replay_stat_inventory.py` for which stats can be stated).
 
 ## The question
 
@@ -125,7 +128,7 @@ Every value carries its state and a reason a caller can show:
 | `stale` | the derived rows were written by other rules; rebuild before reading |
 | `unsupported` | nothing computes this stat over this population |
 
-`StatValue.value` is `None` whenever the state is not `available`; printing
+`StatReading.value` is `None` whenever the state is not `available`; printing
 `value or 0` reintroduces exactly the bug the field prevents.
 
 ## Cost

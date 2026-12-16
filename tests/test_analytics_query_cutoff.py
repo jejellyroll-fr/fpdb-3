@@ -174,7 +174,7 @@ def test_an_unbounded_query_gains_no_condition() -> None:
     compiled = compile_query(Query(metric="opportunities"), "?", "sqlite")
 
     assert "H.startTime" not in compiled.sql
-    assert compiled.params == ()
+    assert not compiled.params
 
 
 def test_an_instant_anchored_query_is_not_served_from_the_aggregate_cache() -> None:
