@@ -181,3 +181,10 @@ population: earlier/target/later hands on one day, out-of-order imports, ties,
 target outcome changes, two rooms and one alias, currencies, cash and MTT, stake
 and blind-level bands, table sizes, session and poker-day windows, reference
 values, availability states, cache invalidation, round trips).
+
+## Where it is shown
+
+The Replayer's panel -- the blocks beside the seats, the profile selector, the
+cutoff line and the worker that reads this -- is
+[the dynamic HUD in the Replayer](replay-dynamic-hud.md#the-dynamic-hud-in-the-replayer)
+([#986](https://github.com/jejellyroll-fr/fpdb-3/issues/986)).
