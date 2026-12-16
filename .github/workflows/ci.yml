@@ -438,6 +438,7 @@ jobs:
           tests/test_database_backend_integration.py
           tests/test_hud_postgresql_integration.py
           tests/test_import_round_trips_postgres.py
+          tests/test_analytics_cutoff_database_integration.py
 
   release:
     name: Draft the GitHub release
