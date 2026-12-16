@@ -760,8 +760,11 @@ def _no_betting_action(street: str, low: str, high: str, placeholder: str) -> tu
     nothing about the spot. A call, a bet, a raise or a check does.
     """
     marks = ", ".join(placeholder for _ in BETTING_ACTIONS)
+    # The street code and the action words are the engine's own constants, and
+    # the two bounds are aliases of rows of the same hand: no caller value is
+    # interpolated here, and the caller's values are bound in ``params``.
     sql = (
-        "NOT EXISTS (SELECT 1 FROM HandsActions G WHERE G.handId = A.handId"
+        "NOT EXISTS (SELECT 1 FROM HandsActions G WHERE G.handId = A.handId"  # nosec B608  # nosemgrep
         f" AND G.street = {placeholder} AND G.actionNo > {low} AND G.actionNo < {high}"
         f" AND G.actionType IN ({marks}))"
     )

@@ -228,7 +228,7 @@ def test_a_line_is_the_exact_history_not_a_subsequence_of_one(tmp_path_factory) 
     assert _frequency(database, _population(BB_FACING_BARREL), "fold_frequency") == (0, 1)
 
 
-def test_a_response_study_measures_answers_and_never_a_bet(river_db: Database) -> None:
+def test_a_response_study_measures_answers_and_never_a_bet() -> None:
     """The actor answers a bet, so a bet frequency there could only ever be zero.
 
     Every context panel of the three response studies has to measure a response:
