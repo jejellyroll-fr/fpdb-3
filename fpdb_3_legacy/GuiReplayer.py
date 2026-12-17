@@ -3234,11 +3234,13 @@ class GuiReplayer(QWidget):
             self.stateSlider.setValue(index)
 
     def _step_label(self) -> str:
-        state = self.states[self.stateSlider.value()] if self.states else None
+        """The step the inspector names: the frame on screen, not the slider's."""
+        index = self._frame_on_screen()
+        state = self.states[index] if self.states else None
         street = self._button_street_name(getattr(state, "street", None)) or "START"
         return _("%(street)s · action %(step)s/%(total)s") % {
             "street": street.capitalize(),
-            "step": self.stateSlider.value() + 1,
+            "step": index + 1,
             "total": max(1, len(self.states)),
         }
 
@@ -3259,7 +3261,12 @@ class GuiReplayer(QWidget):
             return None
 
     def _refresh_inspector(self) -> None:
-        """Show the step's decision and the actions so far in the inspector (#872)."""
+        """Show the step's decision and the actions so far in the inspector (#872).
+
+        It describes the frame on screen, so it reads the selection and not the
+        playback slider: a frame chosen by index (#1109) is the one the panel
+        beside the table must explain.
+        """
         inspector = getattr(self, "inspector", None)
         if inspector is None:
             return
@@ -3268,7 +3275,7 @@ class GuiReplayer(QWidget):
         inspector.setVisible(hand_replay)
         if not hand_replay:
             return
-        index = self.stateSlider.value()
+        index = self._frame_on_screen()
         frame = self._frame_from_state(self.states[index])
         inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
         inspector.set_timeline(self._inspector_timeline(), index)
@@ -3280,7 +3287,7 @@ class GuiReplayer(QWidget):
         The entries carry the action verb, so each line is coloured and given its
         glyph from the action itself, never parsed back out of its text.
         """
-        current = self.stateSlider.value()
+        current = self._frame_on_screen()
         rows: list[TimelineRow] = []
         for entry in self._history_entries():
             if entry.index > current:
@@ -3548,10 +3555,11 @@ class GuiReplayer(QWidget):
 
         This is the indexed way into :attr:`ReplayModel.states`: it reads the
         step mapping of the frame it selects, so the frame painted is the one the
-        slider reaches at that value, the last one included. It moves nothing
-        else -- the slider keeps its value and a thumb being dragged stays where
-        it is, autoplay keeps running or paused as it was, the hand on screen and
-        any note being written in the annotation pane are left alone.
+        slider reaches at that value, the last one included, and the inspector
+        beside the table explains that frame. It moves nothing else -- the slider
+        keeps its value and a thumb being dragged stays where it is, autoplay
+        keeps running or paused as it was, the hand on screen and any note being
+        written in the annotation pane are left alone.
 
         An invalid index is refused rather than clamped: a ``TypeError`` for a
         value that is not an integer (``bool`` included, since ``True`` is not a
@@ -3568,8 +3576,10 @@ class GuiReplayer(QWidget):
         if getattr(self, "replay_mode", "hand") != "hand":
             return
         self.frame_index = index
-        # The panel of the frame selected, built off the paint path as a step
-        # change would (#986), then the canvas that shows it.
+        # The panel and the canvas of the frame selected, built off the paint
+        # path as a step change would (#986), so the inspector beside the table
+        # explains the frame on screen and not the one the slider still holds.
+        self._refresh_inspector()
         self._hud_sync()
         self.canvas.update()
         self.update()
@@ -3808,7 +3818,7 @@ class GuiReplayer(QWidget):
         total = len((hand.actions.get("PREFLOP") if hand is not None else None) or [])
         if not self.states:
             return 0
-        current = self.stateSlider.value()
+        current = self._frame_on_screen()
         start = next((index for index, state in enumerate(self.states) if state.street == "PREFLOP"), None)
         if start is None or current < start:
             return 0

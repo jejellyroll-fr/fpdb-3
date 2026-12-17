@@ -320,3 +320,31 @@ def test_an_ofc_replay_keeps_selecting_its_round_through_the_slider(make_replaye
     assert _canvas_png(replayer) == painted, "the OFC canvas must not follow a frame index"
     with pytest.raises(IndexError):
         replayer.select_frame(len(replayer.states))
+
+
+def test_a_seek_moves_the_inspector_to_the_frame_on_screen(make_replayer) -> None:
+    """The panel beside the table explains the selected frame, not the slider's.
+
+    Without this, a direct seek left the inspector describing the frame the
+    slider still held: a later-street frame was explained with preflop odds.
+    """
+    replayer = make_replayer(CASES["cash"])
+    index = _frame_indices(replayer.replay_model)["action"]
+
+    # What the playback path puts in the inspector at that step.
+    replayer.stateSlider.setValue(index)
+    played_label = replayer.inspector.step_label.text()
+    played_timeline = len(replayer._inspector_timeline())
+    played_preflop_actions = replayer.preflop_actions_shown()
+
+    # Off that step, so a panel that did nothing cannot pass.
+    replayer.stateSlider.setValue(0)
+    start_label = replayer.inspector.step_label.text()
+    assert start_label != played_label
+
+    replayer.select_frame(index)
+
+    assert replayer.stateSlider.value() == 0
+    assert replayer.inspector.step_label.text() == played_label
+    assert len(replayer._inspector_timeline()) == played_timeline
+    assert replayer.preflop_actions_shown() == played_preflop_actions
