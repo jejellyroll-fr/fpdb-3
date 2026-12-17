@@ -111,4 +111,3 @@ def test_a_holding_that_can_be_read_still_gets_its_value():
     assert {_HAND_NAMES[row[_RANK_ID]] for row in rows} == {"OnePair"}
     assert all(row[_VALUE] > 0 for row in rows)
     assert rows[0][_HL] == "h"
-
