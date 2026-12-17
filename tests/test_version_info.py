@@ -254,3 +254,77 @@ def test_the_report_records_the_configured_file_and_the_live_database() -> None:
     assert "SQLite" in report.database
     assert report.packaging
     assert report.runtime
+
+
+# --------------------------------------------------------------------------- #
+# The window title (#1146): what the version string proves, and nothing more.
+# --------------------------------------------------------------------------- #
+
+#: What ``git describe --tags --always --dirty`` returns, and the build each
+#: shape names. The channel is decided from provenance the string already
+#: carries, so the title costs no second git call at startup.
+DESCRIBED_BUILDS = [
+    ("v3.11.1", version_info.CHANNEL_RELEASE, "3.11.1"),
+    ("3.11.1", version_info.CHANNEL_RELEASE, "3.11.1"),
+    ("v3.12.0-rc1", version_info.CHANNEL_PRERELEASE, "3.12.0-rc1"),
+    ("v3.11.1-4-g574e7de", version_info.CHANNEL_DEVELOPMENT, "3.11.1"),
+    ("v3.11.1-4-g574e7de-dirty", version_info.CHANNEL_DEVELOPMENT, "3.11.1"),
+    ("3.12.0-rc1-2-gabc1234", version_info.CHANNEL_DEVELOPMENT, "3.12.0-rc1"),
+]
+
+
+@pytest.mark.parametrize(("described", "channel", "version"), DESCRIBED_BUILDS)
+def test_the_describe_shape_names_the_build(described, channel, version) -> None:
+    identity = version_info.identify_build(described)
+
+    assert identity.channel == channel
+    assert identity.version == version
+
+
+def test_a_checkout_ahead_of_its_tag_names_the_commit_and_reads_dev() -> None:
+    label = version_info.identify_build("v3.11.1-4-g574e7de").label
+
+    assert label == "3.11.1 DEV (574e7de)"
+
+
+def test_a_modified_checkout_says_so() -> None:
+    identity = version_info.identify_build("v3.11.1-4-g574e7de-dirty")
+
+    assert identity.dirty is True
+    assert identity.label == "3.11.1 DEV (574e7de) (modified)"
+
+
+def test_a_repository_with_no_tag_reports_the_commit_it_has() -> None:
+    identity = version_info.identify_build("574e7de")
+
+    assert identity.channel == version_info.CHANNEL_DEVELOPMENT
+    assert identity.label == "DEV (574e7de)"
+
+
+def test_a_frozen_build_is_named_packaged_rather_than_as_a_release() -> None:
+    """A packaged build has no repository to ask, so it must not claim stability."""
+    identity = version_info.identify_build("3.11.1", frozen=True)
+
+    assert identity.channel == version_info.CHANNEL_PACKAGED
+    assert identity.label == "3.11.1 PACKAGED"
+
+
+def test_a_string_it_cannot_read_is_reported_as_a_source_tree() -> None:
+    identity = version_info.identify_build("unknown-build")
+
+    assert identity.channel == version_info.CHANNEL_SOURCE
+    assert identity.label == "unknown-build SOURCE"
+
+
+def test_the_title_carries_the_application_name_and_the_build() -> None:
+    identity = version_info.identify_build("v3.11.1-4-g574e7de")
+
+    assert version_info.window_title("Free Poker DB 3", identity) == "Free Poker DB 3 \u2014 3.11.1 DEV (574e7de)"
+
+
+def test_the_tooltip_says_what_the_label_rests_on() -> None:
+    detail = version_info.identify_build("v3.11.1-4-g574e7de-dirty").detail
+
+    assert "development build" in detail
+    assert "574e7de" in detail
+    assert "modified" in detail

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import subprocess  # nosec B404 - subprocess is used with fixed arguments and no shell
 import sys
@@ -26,17 +27,25 @@ from importlib import import_module
 from pathlib import Path
 
 __all__ = [
+    "CHANNEL_DEVELOPMENT",
+    "CHANNEL_PACKAGED",
+    "CHANNEL_PRERELEASE",
+    "CHANNEL_RELEASE",
+    "CHANNEL_SOURCE",
     "DOCUMENTATION_URL",
     "ISSUES_URL",
     "REPOSITORY_URL",
     "UNKNOWN",
+    "BuildIdentity",
     "GitCheckout",
     "VersionReport",
     "collect_report",
     "database_status",
     "detect_packaging",
     "git_checkout",
+    "identify_build",
     "runtime_environment",
+    "window_title",
 ]
 
 # Placeholder for any fact this build cannot determine. A single spelling keeps
@@ -94,6 +103,129 @@ def detect_packaging() -> str:
     if "APPDIR" in os.environ:
         return "AppImage"
     return "Frozen"
+
+
+#: What a build is, as far as its own provenance can prove. The title names it so
+#: a reader -- and a screenshot in a bug report -- says which build they are on,
+#: without opening Help > Version.
+CHANNEL_RELEASE = "release"
+CHANNEL_PRERELEASE = "pre-release"
+CHANNEL_DEVELOPMENT = "development"
+CHANNEL_PACKAGED = "packaged"
+CHANNEL_SOURCE = "source"
+
+#: ``git describe --tags --dirty`` when the checkout is ahead of its tag:
+#: ``3.11.1-4-g574e7de``, with or without a pre-release suffix before the count.
+_AHEAD_OF_TAG = re.compile(
+    r"^(?P<version>\d+(?:\.\d+)*)(?P<prerelease>-[0-9A-Za-z][0-9A-Za-z.\-]*?)?"
+    r"-(?P<ahead>\d+)-g(?P<commit>[0-9a-f]{7,40})$",
+)
+
+#: A version and nothing else: ``3.11.1`` or a candidate, ``3.12.0-rc1``.
+_VERSIONED = re.compile(r"^(?P<version>\d+(?:\.\d+)*)(?P<prerelease>-[0-9A-Za-z][0-9A-Za-z.\-]*)?$")
+
+#: ``git describe --always`` in a repository with no reachable tag.
+_COMMIT_ONLY = re.compile(r"^(?P<commit>[0-9a-f]{7,40})$")
+
+#: Suffixes that make a version a candidate rather than a release.
+_PRERELEASE_MARKERS = ("rc", "alpha", "beta", "pre", "dev")
+
+#: What separates the application's name from the build in a window title.
+TITLE_SEPARATOR = "\u2014"
+
+
+@dataclass(frozen=True)
+class BuildIdentity:
+    """Which build this is, in the words a window title can show.
+
+    Honest about what it cannot prove: a frozen build has no repository to ask,
+    so it is named as packaged rather than as the release it may well be, until
+    the packaging embeds its provenance (#1146's last slice).
+    """
+
+    version: str
+    channel: str = CHANNEL_SOURCE
+    commit: str = ""
+    dirty: bool = False
+
+    @property
+    def label(self) -> str:
+        """The compact form the title bar shows."""
+        named = {CHANNEL_DEVELOPMENT: "DEV", CHANNEL_PACKAGED: "PACKAGED", CHANNEL_SOURCE: "SOURCE"}
+        parts = [] if self.version == UNKNOWN else [self.version]
+        channel = named.get(self.channel)
+        if channel:
+            parts.append(channel)
+        if self.commit:
+            parts.append(f"({self.commit})")
+        label = " ".join(parts) or UNKNOWN
+        return f"{label} (modified)" if self.dirty else label
+
+    @property
+    def detail(self) -> str:
+        """The longer form a tooltip carries: what the label rests on."""
+        described = {
+            CHANNEL_DEVELOPMENT: "development build, ahead of its tag",
+            CHANNEL_PRERELEASE: "pre-release",
+            CHANNEL_PACKAGED: "packaged build, provenance not embedded",
+            CHANNEL_SOURCE: "source tree without a resolved tag",
+        }
+        facts = [f"version {self.version}", described.get(self.channel, self.channel)]
+        if self.commit:
+            facts.append(f"commit {self.commit}")
+        if self.dirty:
+            facts.append("working tree modified")
+        return ", ".join(facts)
+
+
+def identify_build(displayed_version: str, *, frozen: bool = False) -> BuildIdentity:
+    """Read the provenance a version string already carries, and name the build.
+
+    ``fpdb.pyw`` resolves that string with ``git describe --tags --always
+    --dirty``, which is where the commits-since-tag count, the commit and the
+    ``-dirty`` marker come from: reading them here avoids a second git process
+    on the startup path, and gives a frozen build the one answer it can have --
+    packaged, and nothing more.
+    """
+    if frozen:
+        return BuildIdentity(version=displayed_version, channel=CHANNEL_PACKAGED)
+    described = displayed_version[1:] if displayed_version.startswith("v") else displayed_version
+    dirty = described.endswith("-dirty")
+    if dirty:
+        described = described[: -len("-dirty")]
+    ahead = _AHEAD_OF_TAG.match(described)
+    if ahead:
+        return BuildIdentity(
+            version=f"{ahead.group('version')}{ahead.group('prerelease') or ''}",
+            channel=CHANNEL_DEVELOPMENT,
+            commit=ahead.group("commit"),
+            dirty=dirty,
+        )
+    versioned = _VERSIONED.match(described)
+    if versioned:
+        prerelease = versioned.group("prerelease") or ""
+        candidate = any(marker in prerelease.lower() for marker in _PRERELEASE_MARKERS)
+        return BuildIdentity(
+            version=f"{versioned.group('version')}{prerelease}",
+            channel=CHANNEL_PRERELEASE if candidate else CHANNEL_RELEASE,
+            dirty=dirty,
+        )
+    commit_only = _COMMIT_ONLY.match(described)
+    if commit_only:
+        return BuildIdentity(
+            version=UNKNOWN, channel=CHANNEL_DEVELOPMENT, commit=commit_only.group("commit"), dirty=dirty
+        )
+    return BuildIdentity(version=displayed_version, channel=CHANNEL_SOURCE)
+
+
+def window_title(app_name: str, identity: BuildIdentity, separator: str = TITLE_SEPARATOR) -> str:
+    """The title both the window and the drawn title bar show (#1146).
+
+    One formatting point, so the two cannot disagree: they disagreeing is how a
+    screenshot ends up matching neither the Help > Version report nor the
+    running build.
+    """
+    return f"{app_name} {separator} {identity.label}"
 
 
 def _run_git(args: list[str], cwd: Path) -> str | None:
