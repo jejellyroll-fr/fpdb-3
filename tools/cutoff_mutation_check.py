@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import subprocess
+import subprocess  # nosec B404  # nosemgrep
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -166,7 +166,7 @@ def run_selection(python: str) -> subprocess.CompletedProcess[str]:
     """Run the cutoff selection once, keeping its output rather than streaming it."""
     # The interpreter and the test ids are this tool's own; nothing here comes
     # from a caller, which is why the call is not filtered through a shell.
-    return subprocess.run(  # noqa: S603
+    return subprocess.run(  # nosec B603  # nosemgrep
         [python, "-m", "pytest", *SELECTION, "-q", "-p", "no:cacheprovider"],
         cwd=ROOT,
         capture_output=True,
@@ -186,7 +186,7 @@ def git_executable() -> str:
 
 def is_dirty() -> bool:
     """Whether the working tree holds changes this tool would overwrite."""
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(  # nosec B603  # nosemgrep
         [git_executable(), "status", "--porcelain"],
         cwd=ROOT,
         capture_output=True,
