@@ -10,11 +10,17 @@ the same corpus and fails on a regression.
 
 Every capture writes two things: a PNG, and a line in ``manifest.json`` recording what it
 was taken with -- window size in logical pixels, theme, text scale, sidebar density,
-whether the labels were lengthened, the dataset (hand count, tournaments, hero profile)
-and the filters applied -- plus the measurement of the bar/results stack and any problem
+whether the labels were lengthened, the dataset (hand count, tournaments, hero profile),
+the filter state the load read and the chips the bar shows, with where they came from --
+plus the measurement of the bar/results stack and any problem
 :func:`tools.report_screens.stack_problems` found. A picture without its state is not
 evidence, and a run that finds a problem says so in the manifest rather than only drawing
 it.
+
+The bar shows the chips the load published, so a picture describes the population its
+numbers come from. ``--synthetic-chips`` puts back the fixed chips of the geometry checks
+(:data:`tools.report_screens.CHIPS`) for a bar of known width; the manifest then says
+``"chips_source": "synthetic"``, because those chips describe no population at all.
 
 Nothing has to be redacted: the corpus is built from the repository's hand fixtures, whose
 players are invented (``Player1``, ``betsenvrac``, ``alice``), and neither the user's
@@ -33,6 +39,8 @@ per channel -- so its pictures are for triage and its numbers come from
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import enum
 import itertools
 import json
 import sys
@@ -73,6 +81,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--text-scale", type=float, action="append", default=[], help="1.0, 1.25, ...")
     parser.add_argument("--sidebar", type=int, action="append", default=[], help="sidebar width in logical pixels")
     parser.add_argument("--long-labels", action="store_true", help="lengthen every translated string")
+    parser.add_argument(
+        "--synthetic-chips",
+        action="store_true",
+        help="show the fixed chips of the geometry checks instead of the ones the load published",
+    )
     return parser
 
 
@@ -95,11 +108,13 @@ def _file_stem(screen: str, state: dict[str, Any], width: int, height: int) -> s
     return "-".join(parts)
 
 
-def _capture(screen: str, corpus: Any, out: Path, state: dict[str, Any]) -> dict[str, Any]:
+def _capture(
+    screen: str, corpus: Any, out: Path, state: dict[str, Any], *, synthetic_chips: bool = False
+) -> dict[str, Any]:
     """Assemble one screen, show it in ``state``, capture it and measure it."""
     from tools import report_screens as screens
 
-    assembly = screens.assemble(screen, corpus)
+    assembly = screens.assemble(screen, corpus, chips=screens.CHIPS if synthetic_chips else None)
     try:
         width, height = state["size"]
         assembly.show(int(width), int(height))
@@ -114,6 +129,9 @@ def _capture(screen: str, corpus: Any, out: Path, state: dict[str, Any]) -> dict
             "image": target.name,
             "state": state,
             "loaded": assembly.loaded,
+            "chips": screens.shown_chips(assembly),
+            "chips_source": "synthetic" if synthetic_chips else "filters",
+            "filters": _filter_state(assembly.page.filters),
             "measurement": asdict(measurement),
             "problems": screens.stack_problems(assembly, measurement),
             # Truncated labels are recorded rather than failed on: their width is a
@@ -167,7 +185,7 @@ def main() -> int:
                 "dataset": _dataset(corpus),
             }
             with screens.long_translations() if label == "long" else _nothing():
-                entry = _capture(screen, corpus, out, state)
+                entry = _capture(screen, corpus, out, state, synthetic_chips=args.synthetic_chips)
             manifest.append(entry)
             print(f"{entry['image']}  {_note(entry)}")
     finally:
@@ -210,6 +228,26 @@ class _nothing:
 
     def __exit__(self, *_exc: object) -> None:
         return None
+
+
+def _filter_state(filters: Any) -> dict[str, Any]:
+    """The population the sidebar describes, as JSON: criterion id -> value."""
+    return {criterion: _plain(value) for criterion, value in filters.capture_state().as_dict().items()}
+
+
+def _plain(value: Any) -> Any:
+    """``value`` with its dataclasses, enums and tuples turned into JSON types."""
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {field.name: _plain(getattr(value, field.name)) for field in dataclasses.fields(value)}
+    if isinstance(value, enum.Enum):
+        return value.value
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_plain(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
 
 
 def _dataset(corpus: Any) -> dict[str, Any]:

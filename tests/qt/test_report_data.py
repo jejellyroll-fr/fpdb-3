@@ -129,6 +129,40 @@ def test_every_capture_of_the_matrix_writes_its_own_file() -> None:
     assert "-1.25-" in _file_stem("graph viewer", {**states[0], "text_scale": 1.25}, 1024, 768)
 
 
+@pytest.mark.parametrize("name", ["ring player stats", "hand viewer"])
+def test_a_screenshot_shows_the_chips_of_the_population_it_loaded(name: str, corpus) -> None:
+    """The geometry checks' fixed chips once sat above every screenshot.
+
+    "Currency: USD" over a Net Profit in euros: the bar described a population the corpus
+    does not hold. Without fixed chips the bar keeps what the load published -- the hero
+    and nothing else, since every room, game and currency is selected -- and the manifest
+    records that state as JSON next to the picture.
+    """
+    import json
+
+    from tools.render_report_screens import _filter_state
+
+    assembly = screens.assemble(name, corpus, chips=None)
+    try:
+        assembly.show(*SIZE)
+        assert screens.shown_chips(assembly) == [chip.text for chip in assembly.page.filters.applied_chips()]
+        assert not any(text in screens.shown_chips(assembly) for text, _criterion in screens.CHIPS[1:])
+        state = _filter_state(assembly.page.filters)
+        assert json.loads(json.dumps(state)) == state
+        assert state["games"] == {"mode": "all", "values": []}
+    finally:
+        screens.close(assembly)
+
+
+def test_the_geometry_checks_keep_their_fixed_chips(corpus) -> None:
+    """Without an argument the bar still shows the chips the width budget is measured with."""
+    assembly = screens.assemble("graph viewer", corpus)
+    try:
+        assert screens.shown_chips(assembly) == [text for text, _criterion in screens.CHIPS]
+    finally:
+        screens.close(assembly)
+
+
 def test_the_hand_viewer_shows_one_row_per_fixture_hand(open_screen, corpus) -> None:
     """Three cash hands of the PokerStars account, with the pot and the net the files state."""
     assembly = open_screen("hand viewer")
