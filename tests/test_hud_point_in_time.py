@@ -165,6 +165,22 @@ class TestThePopulation:
         """A tie cannot be ordered, so the conservative side is the only one."""
         assert 5 not in _ids(replayed_db, _spec())
 
+    def test_the_replayed_hand_is_excluded_by_identity_when_the_bound_would_admit_it(self, replayed_db: Any) -> None:
+        """A cutoff taken inside the hand leaves the strict bound no help (#988).
+
+        Anchored on the hand's own start time, "strictly before the cutoff" already
+        excludes the replayed hand, so the identity exclusion is idle. Anchor the
+        population a few seconds later -- a frame taken during the hand -- and the
+        bound admits it: only ``h.id <> ?`` keeps the hand out of its own population,
+        while the hand that ties with its start time becomes legitimately visible.
+        """
+        anchored = CUTOFF + timedelta(seconds=5)
+
+        counted = _ids(replayed_db, _spec(cutoff=anchored))
+
+        assert TARGET_HAND not in counted
+        assert counted == {1, 4, 5, 6, 9, 10, 12}
+
     def test_import_order_is_not_chronology(self, replayed_db: Any) -> None:
         """Hand 4 was played first and imported last; it is in the population."""
         counted = _ids(replayed_db, _spec())

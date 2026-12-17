@@ -182,6 +182,11 @@ target outcome changes, two rooms and one alias, currencies, cash and MTT, stake
 and blind-level bands, table sizes, session and poker-day windows, reference
 values, availability states, cache invalidation, round trips).
 
+Which seeded faults those tests notice -- and the one rule that was carried for a
+reason no test could state until the exercise asked for it -- is
+[the certification of the cutoff](replay-cutoff-certification.md), with the matrix
+in `tools/cutoff_mutation_check.py`.
+
 ## Where it is shown
 
 The Replayer's panel -- the blocks beside the seats, the profile selector, the
