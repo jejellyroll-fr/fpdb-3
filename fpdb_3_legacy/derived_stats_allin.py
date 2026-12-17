@@ -110,9 +110,15 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                             holecards[pname]["hole"] = cards[hrange[street_idx][0] : hrange[street_idx][1]]
                             holecards[pname]["cards"] += [cards]
                             notnull = ("0x" not in cards) and ("0x" not in bcards)
+                            # poker-eval 1.3.6 refuses a holding that repeats a card
+                            # (poker-eval #618, the validation #619 exposed); a history
+                            # that deals one exists in the wild, and losing the whole
+                            # file over it would be the worse answer, so the hand is
+                            # stored without an evaluation.
+                            distinct = len(set(cards) | set(bcards)) == len(cards) + len(bcards)
                             postflop = base == "hold" and len(board["board"][n]) >= MIN_POSTFLOP_BOARD_SIZE
                             maxcards = base != "hold" and len(cards) >= MIN_MAXCARDS_SIZE
-                            if notnull and (postflop or maxcards):
+                            if notnull and distinct and (postflop or maxcards):
                                 for hl, side in hi_lo_key[hilo]:
                                     try:
                                         value, rank = engine.best(side, cards, bcards)
