@@ -95,6 +95,7 @@ from fpdb_3_legacy import (
     GuiTourneyPlayerStats,
     ModernHudPreferences,
     Options,
+    version_info,
 )
 from fpdb_3_legacy import __version__ as PACKAGE_VERSION
 from fpdb_3_legacy.ConfigInitializer import ensure_config_initialized
@@ -202,6 +203,15 @@ def _resolve_version() -> str:
 
 
 VERSION = _resolve_version()
+
+#: Which build this is, from what the version string already proves (#1146).
+#: ``identify_build`` reads the ``git describe`` output rather than asking git
+#: again: the title is drawn while the window is being built.
+BUILD = version_info.identify_build(VERSION, frozen=bool(getattr(sys, "frozen", False)))
+
+#: The one title both the window and the drawn title bar show. Computed here so
+#: they cannot drift apart, and so a screenshot names its build.
+WINDOW_TITLE = version_info.window_title(_("Free Poker DB 3"), BUILD)
 
 
 class fpdb(QMainWindow):
@@ -346,8 +356,6 @@ class fpdb(QMainWindow):
         (issue #226) rather than being squeezed into a modal that cannot be
         copied from.
         """
-        from fpdb_3_legacy import version_info
-
         QMessageBox.about(
             self,
             f"FPDB {VERSION!s}",
@@ -1535,6 +1543,21 @@ class fpdb(QMainWindow):
         entry.setDate(calendar.selectedDate())
         win.accept()
 
+    def _apply_window_title(self) -> None:
+        """Name the running build, in the window and in the drawn title bar (#1146).
+
+        One method for both, because they disagreeing is how a screenshot stops
+        matching the Help > Version tab: the window title is what the task bar and
+        a window manager show, and the label is what the frameless bar shows on
+        Linux and Windows. The tooltip carries what the compact title rests on.
+        """
+        self.setWindowTitle(WINDOW_TITLE)
+        self.setToolTip(BUILD.detail)
+        title_bar = getattr(self, "custom_title_bar", None)
+        if title_bar is not None:
+            title_bar.title.setText(WINDOW_TITLE)
+            title_bar.title.setToolTip(BUILD.detail)
+
     def _add_title_and_menu_bars(self) -> None:
         """Stack the replacement title bar and the menu bar on the central layout.
 
@@ -2362,8 +2385,6 @@ class fpdb(QMainWindow):
         return checker
 
     def _start_update_check(self, *, manual: bool) -> None:
-        from fpdb_3_legacy import version_info
-
         # The declared version, not git describe: a checkout's "3.9.1-12-gabc" is no release number.
         self._update_checker().start(
             PACKAGE_VERSION,
@@ -2728,7 +2749,7 @@ class fpdb(QMainWindow):
                 options.yloc = 0
             self.move(options.xloc, options.yloc)
 
-        self.setWindowTitle(_("Free Poker DB 3"))
+        self._apply_window_title()
         defx, defy = 1920, 1080
         sg = QApplication.primaryScreen().availableGeometry()
         defx = min(sg.width(), defx)
@@ -2839,7 +2860,8 @@ class CustomTitleBar(QWidget):
         self.setAutoFillBackground(True)
         self.main_window = parent
 
-        self.title = QLabel(_("Free Poker DB 3"))
+        self.title = QLabel(WINDOW_TITLE)
+        self.title.setToolTip(BUILD.detail)
         self.title.setObjectName("customTitleBarLabel")
         self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 

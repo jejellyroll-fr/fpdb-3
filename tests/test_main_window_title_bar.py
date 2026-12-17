@@ -39,14 +39,29 @@ def _qapp():
     return app
 
 
+#: The title ``fpdb.pyw`` computes once at import (#1146) and hands to both the
+#: window and the drawn title bar; the extracted code only reads it.
+WINDOW_TITLE = "Free Poker DB 3 \u2014 3.11.1 DEV (574e7de)"
+
+#: The tooltip that carries what the title rests on.
+BUILD_DETAIL = "version 3.11.1, development build, ahead of its tag, commit 574e7de"
+
+
 def _namespace(platform: str) -> dict:
     """Globals for the extracted code: the Qt names it uses and a fake ``sys``."""
     namespace = {name: getattr(QtWidgets, name) for name in dir(QtWidgets) if name.startswith("Q")}
-    namespace.update(Qt=QtCore.Qt, QPoint=QtCore.QPoint, sys=SimpleNamespace(platform=platform), _=lambda text: text)
+    namespace.update(
+        Qt=QtCore.Qt,
+        QPoint=QtCore.QPoint,
+        sys=SimpleNamespace(platform=platform),
+        _=lambda text: text,
+        WINDOW_TITLE=WINDOW_TITLE,
+        BUILD=SimpleNamespace(detail=BUILD_DETAIL),
+    )
     return namespace
 
 
-_WINDOW_METHODS = ("_add_title_and_menu_bars", "menuBar")
+_WINDOW_METHODS = ("_add_title_and_menu_bars", "_apply_window_title", "menuBar")
 
 
 def _compiled_methods(
@@ -96,6 +111,7 @@ class _Window(QtWidgets.QMainWindow):
     central_layout: QtWidgets.QVBoxLayout
     custom_title_bar: Any
     _add_title_and_menu_bars: Callable[[], None]
+    _apply_window_title: Callable[[], None]
 
 
 def _window_class(platform: str) -> type[_Window]:
@@ -110,6 +126,7 @@ def _window_class(platform: str) -> type[_Window]:
 
     class _PlatformWindow(_Window):
         _add_title_and_menu_bars = methods["_add_title_and_menu_bars"]
+        _apply_window_title = methods["_apply_window_title"]
         menuBar = methods["menuBar"]
 
     window_cell.cell_contents = _PlatformWindow
@@ -126,6 +143,8 @@ def _build_window(platform: str) -> _Window:
     window.central_layout.setSpacing(0)
 
     window._add_title_and_menu_bars()
+    # __init__ names the build right after the chrome exists (#1146).
+    window._apply_window_title()
 
     window.central_layout.addWidget(QtWidgets.QTabWidget())
     window.setCentralWidget(window.central_widget)
@@ -197,3 +216,29 @@ def test_macos_branch_leaves_the_menu_bar_to_the_window() -> None:
         win.close()
         win.deleteLater()
         QtWidgets.QApplication.processEvents()
+
+
+def test_the_drawn_title_bar_and_the_window_carry_one_title(window) -> None:
+    """A screenshot must name the build, and both rows must agree (#1146).
+
+    The window title is what the task bar, a window manager and a screenshot of
+    the frame show; the label is what the frameless bar shows on Linux and
+    Windows. Two different strings is how a report ends up matching neither the
+    Help > Version tab nor the build that produced it.
+    """
+    assert window.windowTitle() == WINDOW_TITLE
+    assert window.custom_title_bar.title.text() == WINDOW_TITLE
+
+
+def test_the_title_says_what_it_rests_on() -> None:
+    """The compact title is for the bar; the tooltip carries the provenance."""
+    namespace = _namespace("linux")
+    methods, cell = _compiled_methods("CustomTitleBar", namespace)
+    title_bar = type("CustomTitleBar", (QtWidgets.QWidget,), methods)
+    cell.cell_contents = title_bar
+
+    drawn_bar = title_bar(QtWidgets.QMainWindow())
+
+    # ``title`` is set in the compiled constructor, so a class built by ``type()``
+    # cannot declare it; reading it through getattr keeps the check honest.
+    assert getattr(drawn_bar, "title").toolTip() == BUILD_DETAIL
