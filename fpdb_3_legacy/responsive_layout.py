@@ -42,6 +42,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.ThemeManager import ThemeManager
+
 __all__ = [
     "CONTEXT_BLOCK_FLOOR",
     "CONTEXT_BLOCK_SHARE",
@@ -474,6 +476,19 @@ class PaneSwitcher:
         self._splitter.setVisible(self._splitter.indexOf(self._panes[current]) >= 0)
 
 
+def _muted_ink() -> str:
+    """The active theme's caption colour, or the dark theme's when it names none.
+
+    Read here rather than passed in by every caller: a landing page folds its
+    advanced fields whether or not whoever built it remembered to hand its
+    palette down, and the caption is the one thing a folded section must keep
+    readable. The fallback is the same literal :mod:`fpdb_3_legacy.ring_stats.styles`
+    and the research views use, and every shipped theme names the key, so it is a
+    last resort rather than the value a light theme gets.
+    """
+    return ThemeManager().get_legacy_palette().get("muted_text", "#a0aec0")
+
+
 class CollapsibleSection(QWidget):
     """A titled block whose body folds away to give its room to something else.
 
@@ -490,6 +505,7 @@ class CollapsibleSection(QWidget):
         *,
         expanded: bool = True,
         tooltip: str = "",
+        muted: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._toggle = QToolButton()
@@ -504,7 +520,11 @@ class CollapsibleSection(QWidget):
             self._toggle.setToolTip(tooltip)
 
         self._summary = QLabel("")
-        self._summary.setStyleSheet("color: #a0aec0; font-size: 11px;")
+        # The theme's muted ink, not a literal: "#a0aec0" is the dark theme's caption
+        # colour, and a section header drawn with it on the light theme measured 2.0:1
+        # against that theme's surface -- a caption nobody can read, on every landing
+        # page that folds its advanced fields.
+        self._summary.setStyleSheet(f"color: {muted or _muted_ink()}; font-size: 11px;")
         self._summary.setVisible(False)
 
         header = QHBoxLayout()
