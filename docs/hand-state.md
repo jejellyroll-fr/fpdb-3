@@ -187,13 +187,16 @@ hand of a refused game simply has no row, like an unknown hand.
 
 The made hand is `pokereval`'s: `best_hand("hi", hole, board)` with the hole
 cards and the board passed **apart** applies the two-plus-three rule (passed
-together, the same nine cards are read as Hold'em). That call does not report
-bad input: wrong hole or board counts, duplicates and placeholders all come
-back as an empty hand, so the module validates first and refuses an empty
-answer. poker-eval's typed Omaha features (`pe_hand_features.h`) are not
-exposed in Python yet (poker-eval #618). The draws and blockers below follow the
-definitions of its v1.3.3 `hand_features.c`; [the differences](#where-fpdb-differs-from-the-native-features)
-are listed. Details and timings:
+together, the same nine cards are read as Hold'em). Since poker-eval 1.3.6 that
+call reports bad input instead of answering it -- wrong hole or board counts,
+duplicates and placeholders all raise a `ValueError` (#618) -- so the module
+validates first and never reaches it with a hand it cannot read. poker-eval's
+typed Omaha features (`pe_hand_features.h`) are exposed in Python since 1.3.5
+(`hand_features`, `hand_features_board`, `hand_features_batch`); fpdb still
+derives them here, and the draws and blockers below follow the definitions of
+its v1.3.3 `hand_features.c`; [the differences](#where-fpdb-differs-from-the-native-features)
+are listed -- they are what moving onto the native call has to map. Details and
+timings:
 [EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
 
 ### Made hand and pair detail
@@ -278,8 +281,8 @@ Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
 ### Where fpdb differs from the native features
 
 The rules above match `hand_features.c` (poker-eval v1.3.3), with these
-deliberate differences, which a switch to the native call (#618) would have to
-map:
+deliberate differences, which a switch to the native call (`hand_features`,
+exposed since 1.3.5) would have to map:
 
 * **Nutness.** The native `is_nuts` compares against the best value any two
   unseen cards make, the player's own cards included. fpdb's `nuts` asks

@@ -97,14 +97,17 @@ class TestEvaluatorContract:
             (["Ah", "Kd", "Qc", "Js"], ["2h", "5h"]),  # two board cards
         ],
     )
-    def test_the_binding_does_not_refuse_bad_input_so_the_classifier_must(self, hole, board) -> None:
-        """``eval_hand`` ignores its own error code (poker-eval #618): an empty hand comes back.
+    def test_the_binding_refuses_bad_input_so_the_classifier_never_sends_it(self, hole, board) -> None:
+        """``eval_hand`` reports its own errors since poker-eval 1.3.6 (#618, #619).
 
-        If the binding starts raising, this test is the one to relax -- the
-        classifier still refuses first, which the refusal tests below check.
+        Up to 1.3.3 it returned an empty hand whatever it was given, so this test
+        asserted the silence. The binding now raises, which is the answer the
+        classifier already gave first -- the refusal tests below check that it
+        still does, since it is the caller that must not reach this.
         """
         evaluator = load_poker_eval()
-        assert evaluator.best_hand_value("hi", hole, board) == 0
+        with pytest.raises(ValueError, match="eval_hand"):
+            evaluator.best_hand_value("hi", hole, board)
 
 
 # --------------------------------------------------------------------------- #

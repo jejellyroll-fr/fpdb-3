@@ -408,7 +408,7 @@ def _board_pool(board: tuple[str, ...]) -> tuple[tuple[str, ...], tuple[int, ...
     pool = tuple(card for card in deck if card not in set(board))
     ranked = tuple(
         sorted(
-            int(evaluator.best_hand_value("holdem", [first, second, *board]))
+            int(evaluator.best_hand_value("hi", [first, second, *board]))
             for index, first in enumerate(pool)
             for second in pool[index + 1 :]
         ),
@@ -430,7 +430,7 @@ def _made_hand(hole: Sequence[str], board: Sequence[str]) -> tuple[str, str, tup
     """(canonical name, evaluator label, the five cards that make it, its value)."""
     evaluator = _evaluator()
     cards = [*hole, *board]
-    handtype, *used = evaluator.best_hand("holdem", cards)
+    handtype, *used = evaluator.best_hand("hi", cards)
     if handtype not in _MADE_HAND_BY_EVALUATOR_NAME:
         raise HandStateError(f"pokereval returned an unknown hand type {handtype!r}")
     named = tuple(evaluator.card2string(card) for card in used)
@@ -438,7 +438,7 @@ def _made_hand(hole: Sequence[str], board: Sequence[str]) -> tuple[str, str, tup
         _MADE_HAND_BY_EVALUATOR_NAME[handtype],
         _hand_label(handtype, named),
         named,
-        int(evaluator.best_hand_value("holdem", cards)),
+        int(evaluator.best_hand_value("hi", cards)),
     )
 
 
@@ -671,7 +671,7 @@ def _values_using(pool: Sequence[str], board: tuple[str, ...], hole: Sequence[st
     for index, first in enumerate(pool):
         for second in pool[index + 1 :]:
             if first in mine or second in mine:
-                out.append(int(evaluator.best_hand_value("holdem", [first, second, *board])))
+                out.append(int(evaluator.best_hand_value("hi", [first, second, *board])))
     return out
 
 
