@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:16+0100\n"
+"POT-Creation-Date: 2026-12-17 13:24+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -1835,10 +1835,6 @@ msgid "All hands"
 msgstr "Totes les mans"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Totes les mans inicials"
@@ -1858,11 +1854,6 @@ msgstr "Qualsevol"
 #, fuzzy
 msgid "Any card"
 msgstr "Qualsevol carta"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Any of these tags"
-msgstr "Mans d'origen"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1997,7 +1988,7 @@ msgstr "Filtre: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "Desa la mà"
@@ -2075,11 +2066,6 @@ msgstr "Carrega les mans"
 msgid "Loading hands"
 msgstr "Carregant les mans…"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "Gestiona les sales del HUD"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
@@ -2107,6 +2093,7 @@ msgstr ""
 "No s'ha consultat cap mà, per no presentar com a buit un resultat incomplet."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "Notes: 0"
@@ -2185,6 +2172,7 @@ msgid "Remove from favorites"
 msgstr "Treu aquest filtre"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Revisió:"
@@ -2241,6 +2229,7 @@ msgid "Tag filter"
 msgstr "Filtres de mans:"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
 msgid "Tags"
 msgstr ""
 
@@ -2295,7 +2284,7 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "To review"
 msgstr "Previsualització del HUD"
@@ -5365,7 +5354,7 @@ msgstr ""
 msgid "Solver review"
 msgstr "Revisió amb solver"
 
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/tag_presentation.py
 msgid "Tag"
 msgstr ""
 
@@ -5424,10 +5413,8 @@ msgid "{count} needed no change."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Add"
-msgstr "Afegeix"
+msgid "A tag is saved as soon as it is applied; the hands and the notes stay."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
@@ -5451,12 +5438,16 @@ msgstr "Suprimeix"
 msgid "Manage tags"
 msgstr "Gestiona les sales del HUD"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
 msgid "New tag"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+msgid "No tags yet"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5483,7 +5474,8 @@ msgstr "Nom de la taula"
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "Jugadors a la mà"
@@ -5497,6 +5489,17 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The tags could not be read."
+msgstr ""
+"No s'ha pogut mostrar aquesta mà:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The tags you and fpdb offer, with the icon each is drawn with"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5534,7 +5537,7 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -5642,6 +5645,17 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Aquesta mà no es pot enviar a PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
+"a favorite."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "Esborra-ho tot"
+
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Desa la mà"
@@ -5664,6 +5678,10 @@ msgstr ""
 msgid "Private note"
 msgstr "Jugadors a la mà"
 
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Review"
@@ -5680,10 +5698,6 @@ msgid "Show or hide the review pane of this hand"
 msgstr "Mostra els taulers que encaixen amb la mà"
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Tags..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
 
@@ -5697,6 +5711,27 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not saved."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tags were not saved."
 msgstr ""
 "L'estat del paquet no s'ha canviat:\n"
 "%s"
@@ -6945,6 +6980,12 @@ msgid "Active Profile:"
 msgstr "Perfil actiu:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Add"
+msgstr "Afegeix"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Afegeix un bloc"
@@ -8009,6 +8050,7 @@ msgid "Use thresholds"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Warning"
 msgstr ""
 
@@ -12016,6 +12058,92 @@ msgstr ""
 "El fitxer ja existeix:\n"
 "%s\n"
 "Voleu substituir-lo?"
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Default tags"
+msgstr "Per defecte"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Good"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Question"
+msgstr "Posició"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Quick"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Your tags"
+msgstr "Les vostres accions"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "Mans d'origen"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "Crea el tema"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "Gestiona les sales del HUD"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Search tags"
+msgstr "Cerca sales..."
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "Cerca sales..."
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "Mida de l'aposta afrontada"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "{count} límit(s) assolit(s)"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

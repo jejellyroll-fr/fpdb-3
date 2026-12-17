@@ -24,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
+from fpdb_3_legacy.hand_annotation_model import HandTag
 from fpdb_3_legacy.hand_bookmarks import (
     REVIEW_REVIEWED,
     BookmarkError,
@@ -123,6 +124,57 @@ class HandReviewService:
             review_status=bookmark.review_status,
             tags=bookmark.tags,
         )
+
+    # -- tags -------------------------------------------------------------
+    def tags_of(self, hand_id: int) -> tuple[HandTag, ...]:
+        """The tags ``hand_id`` carries, by identity, in one bounded read.
+
+        A picker needs ids, not names: a name would have to be matched again to
+        know which tag a toggle meant, and the two statements of
+        ``tags_for_hand_ids`` read a whole page without a query per hand (#1083).
+        """
+        hand_id = int(hand_id)
+        return self.repo.tags_for_hand_ids([hand_id]).get(hand_id, ())
+
+    def assign_tag(self, hand_id: int, tag_id: int) -> bool:
+        """Give ``hand_id`` one more tag; True when that made it a favorite.
+
+        A tag link lives in a bookmark, so tagging a stored hand that is not a
+        favorite yet makes it one under the current domain semantics -- the
+        picker can then mark a hand with one click, with no preliminary dialog and
+        no second repository (#1083). Every other annotation the bookmark holds is
+        kept: marking is idempotent and the other tag links are passed back
+        untouched.
+        """
+        hand_id, tag_id = int(hand_id), int(tag_id)
+        was_favorite = self.repo.is_marked(hand_id)
+        self.repo.mark(hand_id)
+        current = {tag.id for tag in self.tags_of(hand_id)}
+        self.repo.set_tag_ids(hand_id, current | {tag_id})
+        return not was_favorite
+
+    def unassign_tag(self, hand_id: int, tag_id: int) -> bool:
+        """Remove one tag from ``hand_id``, leaving the others exactly where they are."""
+        hand_id, tag_id = int(hand_id), int(tag_id)
+        current = {tag.id for tag in self.tags_of(hand_id)}
+        if tag_id not in current:
+            return False
+        self.repo.set_tag_ids(hand_id, current - {tag_id})
+        return True
+
+    def clear_tags(self, hand_id: int) -> bool:
+        """Remove every tag from ``hand_id``; True when it carried any.
+
+        The favorite, its note and its review status stay: clearing tags is not
+        unmarking, and a confirmation left open across a reload cannot reach the
+        wrong hand because the id is read once, here (#1081, #1083).
+        """
+        hand_id = int(hand_id)
+        current = {tag.id for tag in self.tags_of(hand_id)}
+        if not current:
+            return False
+        self.repo.set_tag_ids(hand_id, ())
+        return True
 
     def remove(self, removal: FavoriteRemoval) -> bool:
         """Delete exactly what ``removal`` described; True when a bookmark went.

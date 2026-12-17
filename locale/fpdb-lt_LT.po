@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:16+0100\n"
+"POT-Creation-Date: 2026-12-17 13:24+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -1826,10 +1826,6 @@ msgid "All hands"
 msgstr "Visos rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Visos pradinės rankos"
@@ -1849,11 +1845,6 @@ msgstr "Bet kuris"
 #, fuzzy
 msgid "Any card"
 msgstr "Bet kuri korta"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Any of these tags"
-msgstr "Šaltinio rankos"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1988,7 +1979,7 @@ msgstr "Filtras: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "Įrašyti ranką"
@@ -2066,11 +2057,6 @@ msgstr "Rankos"
 msgid "Loading hands"
 msgstr "Rankos"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "Tvarkyti HUD svetaines"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
@@ -2099,6 +2085,7 @@ msgstr ""
 "tuščias."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "Pastabos: 0"
@@ -2177,6 +2164,7 @@ msgid "Remove from favorites"
 msgstr "Pašalinti šį filtrą"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Peržiūra:"
@@ -2234,6 +2222,7 @@ msgid "Tag filter"
 msgstr "Saitos filtas:"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
 msgid "Tags"
 msgstr ""
 
@@ -2287,7 +2276,7 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "To review"
 msgstr "HUD peržiūra"
@@ -5351,7 +5340,7 @@ msgstr ""
 msgid "Solver review"
 msgstr "Solverio peržiūra"
 
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/tag_presentation.py
 msgid "Tag"
 msgstr ""
 
@@ -5410,10 +5399,8 @@ msgid "{count} needed no change."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
+msgid "A tag is saved as soon as it is applied; the hands and the notes stay."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
@@ -5437,12 +5424,16 @@ msgstr "Ištrinti"
 msgid "Manage tags"
 msgstr "Tvarkyti HUD svetaines"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
 msgid "New tag"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+msgid "No tags yet"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5469,7 +5460,8 @@ msgstr "Naudotojo vardas"
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "Naudotojo vardas"
@@ -5483,6 +5475,17 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The tags could not be read."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The tags you and fpdb offer, with the icon each is drawn with"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5520,7 +5523,7 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -5628,6 +5631,17 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Šios rankos negalima išsiųsti į PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
+"a favorite."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "Išvalyti viską"
+
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Įrašyti ranką"
@@ -5650,6 +5664,10 @@ msgstr ""
 msgid "Private note"
 msgstr "Naudotojo vardas"
 
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Review"
@@ -5666,10 +5684,6 @@ msgid "Show or hide the review pane of this hand"
 msgstr "Rodyti rankai tinkančius skydelius"
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Tags..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
 
@@ -5683,6 +5697,27 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not saved."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tags were not saved."
 msgstr ""
 "Paketo būsena nepakeista:\n"
 "%s"
@@ -6930,6 +6965,12 @@ msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Pridėti bloką"
@@ -7990,6 +8031,7 @@ msgid "Use thresholds"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Warning"
 msgstr ""
 
@@ -11988,6 +12030,93 @@ msgstr ""
 "Failas jau egzistuoja:\n"
 "%s\n"
 "Ar norite jį pakeisti?"
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Default tags"
+msgstr "Numatytoji"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Good"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
+msgid "Question"
+msgstr "Apibūdinimas"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Quick"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Your tags"
+msgstr "Jūsų veiksmai"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "Šaltinio rankos"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "Sukurti temą"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "Tvarkyti HUD svetaines"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Search tags"
+msgstr "Ieškoti svetainių..."
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "Ieškoti svetainių..."
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "Statymo, su kuriuo susidurta, dydis"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "Pasiekta limitų: {count}"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

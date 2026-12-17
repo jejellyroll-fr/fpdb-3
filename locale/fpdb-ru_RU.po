@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:16+0100\n"
+"POT-Creation-Date: 2026-12-17 13:24+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -1818,10 +1818,6 @@ msgid "All hands"
 msgstr "Все раздачи"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Все стартовые руки"
@@ -1841,11 +1837,6 @@ msgstr "Любое"
 #, fuzzy
 msgid "Any card"
 msgstr "Любая карта"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Any of these tags"
-msgstr "Исходные раздачи"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1980,7 +1971,7 @@ msgstr "Фильтр: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "Сохранить раздачу"
@@ -2058,11 +2049,6 @@ msgstr "Руки"
 msgid "Loading hands"
 msgstr "Руки"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "Управление румами HUD"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
@@ -2090,6 +2076,7 @@ msgstr ""
 "Раздачи не запрашивались, чтобы не показывать неполный результат как пустой."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "Заметки: 0"
@@ -2168,6 +2155,7 @@ msgid "Remove from favorites"
 msgstr "Удалить этот фильтр"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Разбор:"
@@ -2225,6 +2213,7 @@ msgid "Tag filter"
 msgstr "Фильтр сайта"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
 msgid "Tags"
 msgstr ""
 
@@ -2279,7 +2268,7 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "To review"
 msgstr "Предпросмотр HUD"
@@ -5340,7 +5329,7 @@ msgstr ""
 msgid "Solver review"
 msgstr "Разбор солвером"
 
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/tag_presentation.py
 msgid "Tag"
 msgstr ""
 
@@ -5399,9 +5388,8 @@ msgid "{count} needed no change."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Добавить"
+msgid "A tag is saved as soon as it is applied; the hands and the notes stay."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
@@ -5425,12 +5413,16 @@ msgstr "Удалить"
 msgid "Manage tags"
 msgstr "Управление румами HUD"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
 msgid "New tag"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+msgid "No tags yet"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5457,7 +5449,8 @@ msgstr "Имя пользователя"
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "Имя пользователя"
@@ -5471,6 +5464,17 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The tags could not be read."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The tags you and fpdb offer, with the icon each is drawn with"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5508,7 +5512,7 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr ""
 
@@ -5616,6 +5620,17 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Эту раздачу нельзя отправить в PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
+"a favorite."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "Очистить всё"
+
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Сохранить раздачу"
@@ -5638,6 +5653,10 @@ msgstr ""
 msgid "Private note"
 msgstr "Имя пользователя"
 
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Review"
@@ -5654,10 +5673,6 @@ msgid "Show or hide the review pane of this hand"
 msgstr "Показывать панели, подходящие к раздаче"
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Tags..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
 
@@ -5671,6 +5686,27 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not saved."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tags were not saved."
 msgstr ""
 "Состояние пакета не изменено:\n"
 "%s"
@@ -6910,6 +6946,11 @@ msgid "Active Profile:"
 msgstr "Активный профиль:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Add"
+msgstr "Добавить"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Добавить блок"
@@ -7968,6 +8009,7 @@ msgid "Use thresholds"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Warning"
 msgstr ""
 
@@ -11970,6 +12012,93 @@ msgstr ""
 "Файл уже существует:\n"
 "%s\n"
 "Заменить его?"
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Default tags"
+msgstr "По умолчанию"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Good"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
+msgid "Question"
+msgstr "Описание"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Quick"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Your tags"
+msgstr "Ваши действия"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "Исходные раздачи"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "Создать тему"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "Управление румами HUD"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Search tags"
+msgstr "Поиск румов..."
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "Поиск румов..."
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "Размер ставки соперника"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "Достигнуто лимитов: {count}"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

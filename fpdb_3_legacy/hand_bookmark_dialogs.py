@@ -1,8 +1,16 @@
-"""Dialogs of the favorite-hand workflow: a hand's tags and the tag list (#973, #976).
+"""Dialogs of the favorite-hand workflow: a hand's tags and the tag list (#973, #976, #1083).
 
 They only talk to ``HandBookmarkRepository``; the Hand Viewer decides what to
 refresh afterwards. A repository error is shown to the user and leaves the dialog
 open, so nothing is closed on a failed write.
+
+The tag dialog is no longer a list of bare names with an OK button: it hosts the
+same :class:`fpdb_3_legacy.tag_widgets.TagCatalogView` the Replayer's pane and the
+Hand Viewer's filter use, so a tag is recognised by its icon and its accent, is
+found by typing, and is applied or removed one at a time as it is toggled (#1083).
+Every toggle is committed immediately, which is why the dialog ends with one
+Close button: there is nothing left to cancel, and closing reports whether
+anything was saved.
 """
 
 from __future__ import annotations
@@ -35,6 +43,8 @@ from fpdb_3_legacy.hand_review_actions import (
 )
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.tag_presentation import visual
+from fpdb_3_legacy.tag_widgets import ASSIGN, TagCatalogView, TagChipRow, tag_icon
 
 log = get_logger("db")
 
@@ -77,80 +87,125 @@ def confirm_favorite_removal(parent: QWidget | None, removal: FavoriteRemoval) -
 
 
 class HandTagsDialog(QDialog):
-    """Tick the tags of one favorite hand; a new tag can be created on the spot."""
+    """Apply and remove the tags of one favorite hand, on the picker every surface shares."""
 
     def __init__(self, repo: HandBookmarkRepository, hand_id: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Tags of this hand"))
         self.repo = repo
         self.hand_id = int(hand_id)
-        bookmark = repo.get(self.hand_id)
-        self._current = set(bookmark.tags) if bookmark else set()
+        self._changed = False
         layout = QVBoxLayout(self)
-        self.tag_list = QListWidget()
-        self.tag_list.setAccessibleName(_("Tags"))
-        for tag in repo.list_tags():
-            self._add_item(tag.name, tag.name in self._current)
-        layout.addWidget(self.tag_list)
-        row = QHBoxLayout()
-        self.new_tag = QLineEdit()
-        self.new_tag.setPlaceholderText(_("New tag"))
-        self.new_tag.returnPressed.connect(self.add_new_tag)
-        add = QPushButton(_("Add"))
-        add.clicked.connect(self.add_new_tag)
-        row.addWidget(self.new_tag)
-        row.addWidget(add)
-        layout.addLayout(row)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        # What the hand carries right now, in the same compact renderer the pane shows.
+        self.chips = TagChipRow(empty_text=_("No tags yet"))
+        self.chips.setObjectName("handTagsChips")
+        layout.addWidget(self.chips)
+        self.view = TagCatalogView(mode=ASSIGN)
+        self.view.tagToggled.connect(self._toggled)
+        self.view.clearRequested.connect(self._clear)
+        self.view.manageRequested.connect(self._manage)
+        self.view.createRequested.connect(self._create)
+        layout.addWidget(self.view, 1)
+        self.hint = QLabel(_("A tag is saved as soon as it is applied; the hands and the notes stay."))
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.close_dialog)
         layout.addWidget(buttons)
+        self.refresh()
 
-    def _add_item(self, name: str, checked: bool) -> None:
-        item = QListWidgetItem(name)
-        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-        item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
-        self.tag_list.addItem(item)
+    # -- state ------------------------------------------------------------
+    def tags(self) -> tuple[int, ...]:
+        """The ids of the tags this hand carries, as last read."""
+        return self.view.assigned()
 
-    def add_new_tag(self) -> None:
-        name = self.new_tag.text().strip()
-        if not name:
+    def changed(self) -> bool:
+        """Whether anything was saved through this dialog."""
+        return self._changed
+
+    def refresh(self) -> None:
+        """Re-read the catalogue and the tags of this hand; a failed read leaves it empty."""
+        try:
+            catalog = self.repo.list_tags()
+            carried = {tag.id for tag in self.repo.tags_for_hand_ids([self.hand_id]).get(self.hand_id, ())}
+        except Exception:  # noqa: BLE001 - shown; nothing is guessed
+            log.exception("Could not read the tags of hand %s", self.hand_id)
+            QMessageBox.warning(self, _("Tags"), _("The tags could not be read."))
+            catalog, carried = [], set()
+        self.view.set_catalog(catalog, sorted(carried))
+        self.chips.set_tags([visual(tag) for tag in catalog if tag.id in carried])
+
+    def close_dialog(self) -> None:
+        """Close, telling the caller whether a change was saved."""
+        self.reject()
+
+    def reject(self) -> None:  # Qt override
+        """Report what was saved on every close path: the Close button, Escape and the X.
+
+        Each toggle is committed as it is made, so a window closed with the title bar's
+        X has still saved something; returning Rejected there would leave the caller
+        believing nothing changed and keep a hand that no longer matches the filter on
+        screen (#1083).
+
+        This is the one place that answers, because Qt routes every dismissal here:
+        the Close button through :meth:`close_dialog`, Escape, and the X through
+        ``QDialog.closeEvent``, which calls ``reject()``. No other path may decide the
+        result on its own, or one of them would start lying about what was saved.
+        """
+        self.done(QDialog.DialogCode.Accepted if self._changed else QDialog.DialogCode.Rejected)
+
+    # -- actions ----------------------------------------------------------
+    def _toggled(self, tag_id: int, checked: bool) -> None:
+        try:
+            bookmark = self.repo.get(self.hand_id)
+            current = {tag.id for tag in self.repo.tags_for_hand_ids([self.hand_id]).get(self.hand_id, ())}
+            if bookmark is None:
+                # A tag link needs a bookmark: tagging a stored hand marks it, as the pane does.
+                self.repo.mark(self.hand_id)
+                current = set()
+            wanted = current | {tag_id} if checked else current - {tag_id}
+            self.repo.set_tag_ids(self.hand_id, wanted)
+        except Exception as exc:  # noqa: BLE001 - shown; the list goes back to the stored truth
+            log.exception("Could not change the tags of hand %s", self.hand_id)
+            _warn(self, _("Tags"), exc)
+            self.refresh()
             return
+        self._changed = True
+        self.refresh()
+
+    def _clear(self) -> None:
+        try:
+            self.repo.set_tag_ids(self.hand_id, ())
+        except Exception as exc:  # noqa: BLE001 - shown; the tags stay as they were
+            log.exception("Could not clear the tags of hand %s", self.hand_id)
+            _warn(self, _("Tags"), exc)
+            self.refresh()
+            return
+        self._changed = True
+        self.refresh()
+
+    def _create(self, name: str) -> None:
         try:
             tag = self.repo.create_tag(name)
-        except Exception as exc:  # noqa: BLE001 - shown, the dialog stays open
+        except Exception as exc:  # noqa: BLE001 - shown; the dialog stays open
+            log.exception("Could not create the tag %r", name)
             _warn(self, _("Tags"), exc)
             return
-        for row in range(self.tag_list.count()):
-            item = self.tag_list.item(row)
-            if item is not None and item.text() == tag.name:
-                item.setCheckState(Qt.CheckState.Checked)
-                break
-        else:
-            self._add_item(tag.name, True)
-        self.new_tag.clear()
+        self.view.new_tag.clear()
+        self._toggled(tag.id, True)
 
-    def chosen_tags(self) -> set[str]:
-        chosen = set()
-        for row in range(self.tag_list.count()):
-            item = self.tag_list.item(row)
-            if item is not None and item.checkState() == Qt.CheckState.Checked:
-                chosen.add(item.text())
-        return chosen
-
-    def accept(self) -> None:
-        chosen = self.chosen_tags()
-        try:
-            self.repo.set_tags(self.hand_id, chosen)
-        except Exception as exc:  # noqa: BLE001 - shown, the dialog stays open
-            log.exception("Could not save the tags of hand %s", self.hand_id)
-            _warn(self, _("Tags"), exc)
-            return
-        super().accept()
+    def _manage(self) -> None:
+        TagManagerDialog(self.repo, self).exec()
+        self.refresh()
 
 
 class TagManagerDialog(QDialog):
-    """Create, rename and delete tags; deleting asks first."""
+    """Create, rename and delete tags; deleting asks first and names what it touches.
+
+    Each entry carries its tag's icon, so a definition is recognised here exactly
+    as it is in the picker (#1083). Deleting a definition unlinks it from every
+    hand and keeps the hands, their notes and their other tags.
+    """
 
     def __init__(self, repo: HandBookmarkRepository, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -160,6 +215,7 @@ class TagManagerDialog(QDialog):
         layout.addWidget(QLabel(_("Tags are yours: they are never set by the program.")))
         self.tag_list = QListWidget()
         self.tag_list.setAccessibleName(_("Tags"))
+        self.tag_list.setAccessibleDescription(_("The tags you and fpdb offer, with the icon each is drawn with"))
         layout.addWidget(self.tag_list)
         row = QHBoxLayout()
         for label, slot in (
@@ -177,9 +233,15 @@ class TagManagerDialog(QDialog):
         self.refresh()
 
     def refresh(self) -> None:
+        """List the catalogue with each tag's icon and its accessible description."""
         self.tag_list.clear()
         for tag in self.repo.list_tags():
-            self.tag_list.addItem(tag.name)
+            shown = visual(tag)
+            item = QListWidgetItem(tag.name)
+            item.setIcon(tag_icon(shown))
+            item.setToolTip(shown.tooltip)
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, shown.accessible)
+            self.tag_list.addItem(item)
 
     def _selected(self) -> str | None:
         item = self.tag_list.currentItem()

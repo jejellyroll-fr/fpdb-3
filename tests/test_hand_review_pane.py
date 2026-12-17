@@ -350,7 +350,121 @@ def test_the_replayer_pauses_for_a_review_dialog_and_resumes_after() -> None:
 
 
 @pytest.mark.qt
-def test_the_tags_editor_holds_playback_across_the_settlement_and_stays_paused(pane, db, monkeypatch) -> None:
+def test_a_tag_is_applied_at_once_and_the_unsaved_note_is_kept(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+    pane.note.setPlainText("typed but not saved")
+    seen: list[int] = []
+    pane.annotations_changed.connect(seen.append)
+    tag = repo.create_tag("thin value")
+
+    pane._tag_toggled(tag.id, True)  # pylint: disable=protected-access
+
+    bookmark = repo.get(hand)
+    assert bookmark is not None and bookmark.tags == ("thin value",)
+    assert pane.note.toPlainText() == "typed but not saved", "a tag write is no reason to reload the draft"
+    assert pane.dirty and seen == [hand]
+    assert "thin value" in pane.tags_view.chip_labels()
+
+
+@pytest.mark.qt
+def test_tagging_a_stored_hand_that_is_not_a_favorite_marks_it(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    pane.set_hand(hand)
+    assert pane.tags_picker.isEnabled(), "a stored hand can be tagged without marking it first"
+    assert not pane.note.isEnabled(), "the note still needs a favorite"
+    tag = repo.create_tag("thin value")
+
+    pane._tag_toggled(tag.id, True)  # pylint: disable=protected-access
+
+    assert repo.is_marked(hand)
+    assert pane.favorite.isChecked() and pane.note.isEnabled()
+    assert pane.tags_picker.assigned() == (tag.id,)
+
+
+@pytest.mark.qt
+def test_clearing_the_tags_keeps_the_favorite_and_the_note(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    repo.set_note(hand, "keep me")
+    repo.assign_tag(hand, "thin value")
+    pane.set_hand(hand)
+
+    pane.clear_tags()
+
+    bookmark = repo.get(hand)
+    assert bookmark is not None and (bookmark.tags, bookmark.note) == ((), "keep me")
+    assert repo.is_marked(hand)
+    assert pane.tags_view.chip_labels() == []
+    assert not pane.tags_picker.view().clear_button.isEnabled(), "nothing left to clear"
+
+
+@pytest.mark.qt
+def test_a_failed_tag_write_is_reported_and_the_list_goes_back(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+    tag = repo.create_tag("thin value")
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("database gone")
+
+    monkeypatch.setattr(HandBookmarkRepository, "set_tag_ids", broken)
+    pane._tag_toggled(tag.id, True)  # pylint: disable=protected-access
+
+    assert not pane.message.isHidden() and pane.message.text()
+    assert pane.tags_picker.assigned() == (), "the picker shows what is stored, not what was attempted"
+
+
+@pytest.mark.qt
+def test_an_unstored_hand_offers_no_tag_controls_and_says_why(pane) -> None:
+    pane.set_hand(None, "not stored")
+
+    assert not pane.tags_picker.isEnabled()
+    assert not pane.tags_view.isEnabled() or pane.tags_view.tags() == ()
+    assert pane.tags_picker.toolTip(), "a disabled control still explains itself"
+    assert pane.message.text() == "not stored"
+
+
+@pytest.mark.qt
+def test_the_open_tag_picker_holds_playback_until_it_closes(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    HandBookmarkRepository(db).mark(hand)
+    pane.set_hand(hand)
+    seen: list[bool] = []
+    pane.busy_changed.connect(seen.append)
+
+    pane.tags_picker.popupOpenChanged.emit(True)
+    assert seen == [True], "a hand must not change under an open list: a toggle names the hand it showed"
+
+    pane.tags_picker.popupOpenChanged.emit(False)
+    assert seen == [True, False]
+
+
+@pytest.mark.qt
+def test_the_picker_and_the_manager_it_opens_release_playback_once(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    HandBookmarkRepository(db).mark(hand)
+    pane.set_hand(hand)
+    seen: list[bool] = []
+    pane.busy_changed.connect(seen.append)
+    monkeypatch.setattr("fpdb_3_legacy.hand_review_pane.TagManagerDialog.exec", lambda _self: 0)
+
+    pane.tags_picker.popupOpenChanged.emit(True)
+    pane.manage_tags()
+    assert seen == [True], "the catalogue dialog closing behind the list must not resume playback"
+
+    pane.tags_picker.popupOpenChanged.emit(False)
+    assert seen == [True, False]
+
+
+@pytest.mark.qt
+def test_the_tag_manager_holds_playback_and_stays_paused_when_the_draft_cannot_be_saved(pane, db, monkeypatch) -> None:
     from PySide6.QtWidgets import QMessageBox
 
     hand = _hand_ids(db)[0]
@@ -370,8 +484,13 @@ def test_the_tags_editor_holds_playback_across_the_settlement_and_stays_paused(p
         events.append("asked")
         return QMessageBox.StandardButton.No
 
+    def no_dialog(*_a, **_k) -> None:
+        events.append("opened")
+        raise AssertionError("the catalogue must not open while the draft is unsaved")
+
     monkeypatch.setattr(QMessageBox, "question", keep)
-    pane._edit_tags()  # pylint: disable=protected-access
+    monkeypatch.setattr("fpdb_3_legacy.hand_review_pane.TagManagerDialog.exec", no_dialog)
+    pane.manage_tags()
 
     assert events == ["busy=True", "asked", "stay", "busy=False"]
     assert pane.note.toPlainText() == "typed"

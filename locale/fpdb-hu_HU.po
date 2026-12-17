@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:16+0100\n"
+"POT-Creation-Date: 2026-12-17 13:24+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -1794,10 +1794,6 @@ msgid "All hands"
 msgstr "Minden leosztás"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "All starting hands"
 msgstr "Minden kezdőkéz"
@@ -1817,12 +1813,6 @@ msgstr "Bármelyik"
 #, fuzzy
 msgid "Any card"
 msgstr "Bármely lap"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-#| msgid "End of file reached"
-msgid "Any of these tags"
-msgstr "Fájl vége"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1957,7 +1947,7 @@ msgstr "Szűrő: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "Leosztás mentése"
@@ -2036,11 +2026,6 @@ msgstr "Leosztások"
 msgid "Loading hands"
 msgstr "Leosztások"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "HUD termek kezelése"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #, fuzzy
 msgid "Mark as reviewed"
@@ -2069,6 +2054,7 @@ msgstr ""
 "üresként."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "Jegyzetek: 0"
@@ -2146,6 +2132,7 @@ msgid "Remove from favorites"
 msgstr "Szűrő eltávolítása"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Reviewed"
 msgstr "Elemzés:"
@@ -2203,6 +2190,7 @@ msgid "Tag filter"
 msgstr "Terem:"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
 msgid "Tags"
 msgstr ""
 
@@ -2257,7 +2245,7 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "To review"
 msgstr "HUD előnézet"
@@ -5326,7 +5314,7 @@ msgstr ""
 msgid "Solver review"
 msgstr "Solveres elemzés"
 
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/tag_presentation.py
 msgid "Tag"
 msgstr ""
 
@@ -5387,9 +5375,8 @@ msgid "{count} needed no change."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Hozzáadás"
+msgid "A tag is saved as soon as it is applied; the hands and the notes stay."
+msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, fuzzy
@@ -5413,12 +5400,16 @@ msgstr "Törlés"
 msgid "Manage tags"
 msgstr "HUD termek kezelése"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
 msgid "New tag"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "New…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+msgid "No tags yet"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5445,7 +5436,8 @@ msgstr "Játékváltás."
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_widgets.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "Játékosok a leosztásban"
@@ -5459,6 +5451,17 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "The hand itself, its statistics and the tag definitions stay."
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#, fuzzy
+msgid "The tags could not be read."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The tags you and fpdb offer, with the icon each is drawn with"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -5496,7 +5499,7 @@ msgstr ""
 msgid "Questionable"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmarks.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 #| msgid "Stud"
 msgid "Study"
@@ -5608,6 +5611,17 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Ez a leosztás nem küldhető el a PreflopAdvisornak."
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
+"a favorite."
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "Összes törlése"
+
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Leosztás mentése"
@@ -5630,6 +5644,10 @@ msgstr ""
 msgid "Private note"
 msgstr "Játékosok a leosztásban"
 
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Review"
@@ -5646,10 +5664,6 @@ msgid "Show or hide the review pane of this hand"
 msgstr "A leosztáshoz illő panelek megjelenítése"
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Tags..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
 
@@ -5663,6 +5677,27 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not saved."
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tags were not saved."
 msgstr ""
 "A csomag állapota nem változott:\n"
 "%s"
@@ -6909,6 +6944,11 @@ msgid "Active Profile:"
 msgstr "Aktív profil:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Add"
+msgstr "Hozzáadás"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Blokk hozzáadása"
@@ -7976,6 +8016,7 @@ msgid "Use thresholds"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 #| msgid "Warning:"
 msgid "Warning"
@@ -12014,6 +12055,95 @@ msgstr ""
 "A fájl már létezik:\n"
 "%s\n"
 "Lecseréli?"
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Default"
+msgid "Default tags"
+msgstr "Alapértelmezett"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Good"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+#| msgid "Description"
+msgid "Question"
+msgstr "Leírás"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Quick"
+msgstr ""
+
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Your tags"
+msgstr "Az Ön lépései"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+#| msgid "End of file reached"
+msgid "Any of these tags"
+msgstr "Fájl vége"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "Téma létrehozása"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "HUD termek kezelése"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Search tags"
+msgstr "Termek keresése..."
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "Termek keresése..."
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "Vele szembeni tétméret"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "{count} limit elérve"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

@@ -55,7 +55,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QTableView,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -68,7 +67,6 @@ from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
 from fpdb_3_legacy.hand_bookmark_filters import (
     MARKED_ONLY,
     REVIEW_ALL,
-    TAGS_ALL,
     TAGS_ANY,
     build_bookmark_clauses,
 )
@@ -86,6 +84,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
+from fpdb_3_legacy.tag_widgets import FILTER, TagPicker
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_hand_viewer")
@@ -1535,58 +1534,50 @@ class GuiHandViewer(QSplitter):
         self.flag_favorites.setAccessibleName(_("Favorite hands filter"))
         self.flag_favorites.currentIndexChanged.connect(lambda _index: self.loadHands(None))
         self.pagerBox.addWidget(self.flag_favorites)
-        self.flag_tags = QToolButton()
-        self.flag_tags.setText(_("Tags"))
+        # The same picker the Replayer's pane and the bookmark dialog use (#1083), in
+        # its filter variant: the tags with their icons, ANY/ALL and a clear action.
+        self.flag_tags = TagPicker(mode=FILTER, label=_("Tags"))
         self.flag_tags.setToolTip(_("Filter: favorite hands by tag"))
         self.flag_tags.setAccessibleName(_("Tag filter"))
-        self.flag_tags.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.tag_menu = QMenu(self.flag_tags)
-        self.tag_menu.aboutToShow.connect(self._fill_tag_menu)
-        self.flag_tags.setMenu(self.tag_menu)
+        self.flag_tags.aboutToOpen.connect(self._refresh_tag_filter)
+        self.flag_tags.tagToggled.connect(self._tag_filter_toggled)
+        self.flag_tags.modeChanged.connect(self._set_tag_mode)
+        self.flag_tags.clearRequested.connect(self._clear_tag_filter)
+        self.flag_tags.manageRequested.connect(self.manage_tags)
         self.pagerBox.addWidget(self.flag_tags)
 
-    def _fill_tag_menu(self) -> None:
-        """List the tags with a check mark on the selected ones, and the any/all choice."""
-        self.tag_menu.clear()
+    def _refresh_tag_filter(self) -> None:
+        """Read the catalogue once, when the filter opens, and mark what it filters by."""
         try:
             tags = HandBookmarkRepository(self.db).list_tags()
-        except Exception:  # noqa: BLE001 - the menu just stays empty
+        except Exception:  # noqa: BLE001 - the list just opens empty
             log.exception("Could not read the tags")
             self.db.rollback()
             tags = []
-        for tag in tags:
-            action = self.tag_menu.addAction(tag.name)
-            if action is None:
-                continue
-            action.setCheckable(True)
-            action.setChecked(tag.id in self._filter_tag_ids)
-            action.toggled.connect(partial(self._tag_filter_toggled, tag.id))
-        if tags:
-            self.tag_menu.addSeparator()
-        for mode, label in ((TAGS_ANY, _("Any of these tags")), (TAGS_ALL, _("All of these tags"))):
-            action = self.tag_menu.addAction(label)
-            if action is None:
-                continue
-            action.setCheckable(True)
-            action.setChecked(self._filter_tag_mode == mode)
-            action.triggered.connect(partial(self._set_tag_mode, mode))
-        self.tag_menu.addSeparator()
-        manage = self.tag_menu.addAction(_("Manage tags…"))
-        if manage is not None:
-            manage.triggered.connect(self.manage_tags)
+        self.flag_tags.set_catalog(tags, sorted(self._filter_tag_ids))
+        self.flag_tags.set_tag_mode(self._filter_tag_mode)
 
     def _tag_filter_toggled(self, tag_id: int, checked: bool) -> None:
+        """Filter by one more tag, or by one fewer; the picker's own summary follows."""
         if checked:
             self._filter_tag_ids.add(tag_id)
         else:
             self._filter_tag_ids.discard(tag_id)
-        self.flag_tags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
         self.loadHands(None)
 
     def _set_tag_mode(self, mode: str, _checked: bool = False) -> None:
+        """A hand matches any one of the selected tags, or every one of them."""
         self._filter_tag_mode = mode
         if self._filter_tag_ids:
             self.loadHands(None)
+
+    def _clear_tag_filter(self) -> None:
+        """Drop every selected tag at once; the picker says None again."""
+        if not self._filter_tag_ids:
+            return
+        self._filter_tag_ids.clear()
+        self.flag_tags.set_assigned(())
+        self.loadHands(None)
 
     def _favorite_filter_values(self) -> dict[str, Any]:
         """The favorite selector and tags as the values ``build_bookmark_clauses`` reads."""
@@ -1603,6 +1594,7 @@ class GuiHandViewer(QSplitter):
         """Open the tag list; the hands on screen are re-read afterwards."""
         TagManagerDialog(HandBookmarkRepository(self.db), self).exec()
         filter_changed = self._reload_after_tag_change()
+        self._refresh_tag_filter()
         self._refresh_filtered_population(force=filter_changed)
 
     def _reload_after_tag_change(self) -> bool:
@@ -1620,7 +1612,9 @@ class GuiHandViewer(QSplitter):
         stale = self._filter_tag_ids - known
         if stale:
             self._filter_tag_ids -= stale
-            self.flag_tags.setText(_("Tags") + (f" ({len(self._filter_tag_ids)})" if self._filter_tag_ids else ""))
+            # The picker reads the catalogue again on its next open, so the summary it
+            # shows meanwhile is set from the ids that survived (#1083).
+            self.flag_tags.set_assigned(sorted(self._filter_tag_ids))
         return bool(stale)
 
     def edit_hand_tags(self, hand_id: int) -> bool:
