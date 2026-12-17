@@ -12,8 +12,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
+from fpdb_3_legacy.ring_stats.money import format_by_currency, net_totals, tone
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.ring_stats.views.widgets import GapMeter, KpiCard
 
@@ -157,11 +158,12 @@ class DashboardTab(QWidget):
         hands = summary_stats.get("hands", 0)
         self.card_hands.set_value(format_number(hands, 0))
 
-        net_profit = summary_stats.get("net", 0.0)
-        currency = str(summary_stats.get("currency", "EUR"))
-        net_val_str = format_currency(net_profit, currency, show_plus=net_profit > 0)
-        value_type = "green" if net_profit > 0 else "red" if net_profit < 0 else "normal"
-        self.card_net.set_value(net_val_str, value_type=value_type)
+        # One amount per currency: dollars and euros are never added together.
+        totals = net_totals(summary_stats)
+        self.card_net.set_value(format_by_currency(totals), value_type=tone(totals))
+        self.card_net.setToolTip(
+            _("Results in several currencies are shown side by side, never added together.") if len(totals) > 1 else "",
+        )
 
         vpip = summary_stats.get("vpip", 0.0)
         self.card_vpip.set_value(f"{format_number(vpip, 1)}%")

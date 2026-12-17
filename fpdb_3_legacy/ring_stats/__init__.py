@@ -38,6 +38,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ring_stats.base import ModernStatsWidget
 from fpdb_3_legacy.ring_stats.controller import RingStatsController
+from fpdb_3_legacy.ring_stats.money import add_by_currency, single_currency
 from fpdb_3_legacy.ring_stats.views.dashboard_view import DashboardTab
 from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
 from fpdb_3_legacy.ring_stats.views.starting_hands_view import StartingHandsTab
@@ -49,18 +50,25 @@ log = get_logger("ring_stats_main")
 colalias, colheading, colshowsumm, colshowposn, colformat, coltype, colxalign = (0, 1, 2, 3, 4, 5, 6)
 
 
-def _sum_hand_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
-    """One entry per starting hand: the report has a row for each stake it was played at."""
-    stats: dict[str, dict[str, float]] = {}
+def _sum_hand_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """One entry per starting hand: the report has a row for each stake it was played at.
+
+    The net is kept per currency (``net_by_currency``); ``net`` is the total only where the
+    hand was played in a single currency, and ``None`` where dollars and euros would have
+    had to be added together.
+    """
+    stats: dict[str, dict[str, Any]] = {}
     vpip_hands: dict[str, float] = {}
     for row in rows:
         hand = row["hand"]
         if not hand:
             continue
-        cell = stats.setdefault(hand, {"n": 0.0, "net": 0.0, "vpip": 0.0})
+        cell = stats.setdefault(hand, {"n": 0.0, "net": None, "vpip": 0.0, "net_by_currency": {}})
         n = row["n"] or 0.0
         cell["n"] += n
-        cell["net"] += row["net"] or 0.0
+        add_by_currency(cell["net_by_currency"], row.get("currency"), row["net"])
+        currency = single_currency(cell["net_by_currency"])
+        cell["net"] = cell["net_by_currency"][currency] if currency is not None else None
         vpip = row["vpip"]
         if vpip is not None and n:
             # Running average, weighted by the hands behind each row.

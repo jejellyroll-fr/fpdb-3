@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:24+0100\n"
+"POT-Creation-Date: 2026-12-17 08:17+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -11512,6 +11512,11 @@ msgstr "Profilo preflop (VPIP vs PFR)"
 #, fuzzy
 msgid "Profit over time"
 msgstr "Profitto per mano"
+
+#: fpdb_3_legacy/ring_stats/views/dashboard_view.py
+msgid ""
+"Results in several currencies are shown side by side, never added together."
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy, python-brace-format
