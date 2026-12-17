@@ -183,30 +183,42 @@ def references_in(path: Path) -> Iterator[Reference]:
             yield Reference(path, text.count("\n", 0, match.start()) + 1, target)
 
 
-def resolve(source: Path, target: str) -> tuple[Path | None, str, str | None]:
-    """Resolve ``target`` written in ``source``.
+@dataclass(frozen=True)
+class Resolution:
+    """What a reference points at, or why it cannot be followed."""
 
-    Returns:
-        ``(path, fragment, error)``: the file the reference names (``None`` for a
-        same-page anchor), the fragment it asks for (``""`` when none), and the
-        reason it cannot be honoured (``None`` when it can).
-    """
+    #: The file it names; ``None`` for a same-page anchor or a refused reference.
+    path: Path | None = None
+    #: The fragment it asks for, ``""`` when it asks for none.
+    fragment: str = ""
+    #: Why the reference cannot be honoured, ``None`` when it can.
+    problem: str | None = None
+
+
+def _scheme_problem(scheme: str) -> str | None:
+    """Why a reference with a scheme may not be followed here, or ``None`` when it may."""
+    if scheme.lower() in REMOTE_SCHEMES:
+        # Accepted and never fetched: this check promises nothing about a remote page.
+        return None
+    return f"unsupported scheme {scheme!r}"
+
+
+def resolve(source: Path, target: str) -> Resolution:
+    """Resolve ``target`` written in ``source``, as the reader would."""
     if target.startswith("#"):
-        return None, target[1:], None
+        return Resolution(fragment=target[1:])
     parts = urlsplit(target)
     if parts.scheme:
-        if parts.scheme.lower() in REMOTE_SCHEMES:
-            return None, "", f"remote ({parts.scheme}); not fetched by this check"
-        return None, "", f"unsupported scheme {parts.scheme!r}"
+        return Resolution(problem=_scheme_problem(parts.scheme))
     if target.startswith("/"):
-        return None, "", "absolute filesystem path; references must be relative to the repository"
+        return Resolution(problem="absolute filesystem path; references must be relative to the repository")
     decoded = unquote(parts.path)
     if not decoded:
-        return None, parts.fragment, None
+        return Resolution(fragment=parts.fragment)
     candidate = (source.parent / decoded).resolve()
     if not _inside_repository(candidate):
-        return None, "", "resolves outside the repository"
-    return candidate, parts.fragment, None
+        return Resolution(problem="resolves outside the repository")
+    return Resolution(path=candidate, fragment=parts.fragment)
 
 
 def _inside_repository(path: Path) -> bool:
@@ -217,45 +229,49 @@ def _inside_repository(path: Path) -> bool:
     return True
 
 
-def check_reference(reference: Reference, *, strict: bool = False) -> Problem | None:
-    """One reference, checked. ``None`` when it is honoured (or legitimately remote)."""
-    path, fragment, error = resolve(reference.source, reference.target)
-    if error is not None:
-        if error.startswith("remote ("):
-            return None  # accepted, never fetched: nothing was promised by this check
-        return Problem(reference.source, reference.line, reference.target, error)
-    target_file = reference.source if path is None else path
-    if path is not None and not path.exists():
-        return Problem(reference.source, reference.line, reference.target, "no such file")
-    if path is not None and path.is_dir():
-        if fragment:
-            return Problem(
-                reference.source,
-                reference.line,
-                reference.target,
-                "an anchor was asked of a directory",
-            )
-        if strict:
-            return Problem(
-                reference.source, reference.line, reference.target, "a directory has no page to open offline"
-            )
+def _file_problem(path: Path | None, *, fragment: str, strict: bool) -> str | None:
+    """Whether the file a reference names can be opened, and whether a directory is enough."""
+    if path is None:
+        return None
+    if not path.exists():
+        return "no such file"
+    if not path.is_dir():
         return None
     if fragment:
-        if not _is_markdown(target_file):
-            return Problem(
-                reference.source,
-                reference.line,
-                reference.target,
-                "an anchor was asked of a file that is not Markdown",
-            )
-        if fragment not in anchors_of(target_file):
-            return Problem(
-                reference.source,
-                reference.line,
-                reference.target,
-                f"no section anchored {fragment!r} in {target_file.name}",
-            )
+        return "an anchor was asked of a directory"
+    return "a directory has no page to open offline" if strict else None
+
+
+def _fragment_problem(target_file: Path, fragment: str) -> str | None:
+    """Whether the section a reference names exists in the file it names."""
+    if not fragment:
+        return None
+    if not _is_markdown(target_file):
+        return "an anchor was asked of a file that is not Markdown"
+    if fragment in anchors_of(target_file):
+        return None
+    return f"no section anchored {fragment!r} in {target_file.name}"
+
+
+def check_reference(reference: Reference, *, strict: bool = False) -> Problem | None:
+    """One reference, checked. ``None`` when it is honoured (or legitimately remote)."""
+    resolution = resolve(reference.source, reference.target)
+    if resolution.problem is not None:
+        # A remote reference never reaches here: it is accepted, and never fetched.
+        return _problem(reference, resolution.problem)
+    reason = _file_problem(resolution.path, fragment=resolution.fragment, strict=strict)
+    if reason is not None:
+        return _problem(reference, reason)
+    target_file = reference.source if resolution.path is None else resolution.path
+    reason = _fragment_problem(target_file, resolution.fragment)
+    if reason is not None:
+        return _problem(reference, reason)
     return None
+
+
+def _problem(reference: Reference, reason: str) -> Problem:
+    """The report line for one reference and the reason it cannot be honoured."""
+    return Problem(reference.source, reference.line, reference.target, reason)
 
 
 def _is_markdown(path: Path) -> bool:
