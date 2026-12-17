@@ -28,6 +28,7 @@ unless ``--allow-dirty`` is given; run it in a throwaway worktree. Exit status i
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -163,7 +164,9 @@ def failing_tests(output: str) -> list[str]:
 
 def run_selection(python: str) -> subprocess.CompletedProcess[str]:
     """Run the cutoff selection once, keeping its output rather than streaming it."""
-    return subprocess.run(
+    # The interpreter and the test ids are this tool's own; nothing here comes
+    # from a caller, which is why the call is not filtered through a shell.
+    return subprocess.run(  # noqa: S603
         [python, "-m", "pytest", *SELECTION, "-q", "-p", "no:cacheprovider"],
         cwd=ROOT,
         capture_output=True,
@@ -173,10 +176,18 @@ def run_selection(python: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def git_executable() -> str:
+    """The absolute git this checkout ships with, so the call is not a bare name."""
+    found = shutil.which("git")
+    if found is None:
+        raise SystemExit("git is not on PATH; this tool needs it to tell whether the tree is dirty")
+    return found
+
+
 def is_dirty() -> bool:
     """Whether the working tree holds changes this tool would overwrite."""
-    result = subprocess.run(
-        ["git", "status", "--porcelain"],
+    result = subprocess.run(  # noqa: S603
+        [git_executable(), "status", "--porcelain"],
         cwd=ROOT,
         capture_output=True,
         text=True,
