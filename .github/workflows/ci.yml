@@ -82,6 +82,10 @@ jobs:
           python tools/update_pot.py --check
       - name: Verify technical-debt inventory
         run: python tools/todo_inventory.py --check
+      - name: Check local references in the documentation
+        # Local files, anchors and images only: remote references are accepted and
+        # never fetched (python tools/check_docs_links.py --remotes lists them).
+        run: python tools/check_docs_links.py --check
       - name: Type-check the application
         # What is checked is pyproject.toml's [tool.mypy] (#454): the whole
         # application with imports followed, a strict tier, and no file list

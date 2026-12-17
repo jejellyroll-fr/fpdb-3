@@ -87,9 +87,10 @@ quietly deleted from the matrix.
 | `tests/test_analytics_cutoff_database_integration.py` | the same promises executed on a live PostgreSQL and MySQL, on a corpus where each hand isolates one of them (target excluded by identity, a tie at the instant, a hand with no `startTime`, played first imported last), and the bounded report matching the same report bounded by explicit hand ids. Skips unless `FPDB_TEST_DATABASES` names the backend; a named-but-unreachable backend fails loudly |
 | `tests/test_cutoff_mutation_anchors.py` | that the matrix above still describes the shipped code |
 
-The multi-currency rule of the money figures is certified separately by the report
-screens' own tests ([currency per figure](report-layout.md)): a cutoff population
-that mixes currencies must not add them, and it never did after #1106.
+The multi-currency rule of the money figures is stated once in
+`fpdb_3_legacy/graph_money.py` and certified by the report screens' own tests
+(`tests/test_graph_money.py`, `tests/qt/test_graph_legend_currency.py`): a cutoff
+population that mixes currencies must not add them, and it never did after #1106.
 
 ## Not verified here
 
