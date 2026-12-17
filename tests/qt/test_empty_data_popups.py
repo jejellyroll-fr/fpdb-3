@@ -110,7 +110,7 @@ class TestEmptyDataPopups(unittest.TestCase):
         viewer.filters.getGraphOps.return_value = ["$"]
 
         # Mock getRingProfitGraph to return empty/None
-        viewer.getRingProfitGraph = MagicMock(return_value=(None, None, None, None, None))  # type: ignore[method-assign]
+        viewer.getRingProfitGraph = MagicMock(return_value=(None, None, None, None, None, ()))  # type: ignore[method-assign]
 
         # Run generateGraph
         viewer.generateGraph(None)
@@ -132,8 +132,8 @@ class TestEmptyDataPopups(unittest.TestCase):
         viewer.filters.getSiteIds.return_value = {"PokerStars": 2}
         viewer.filters.getGames.return_value = []
 
-        # Mock getData to return None (empty data)
-        viewer.getData = MagicMock(return_value=None)  # type: ignore[method-assign]
+        # Mock getData to answer no series and no currency (empty data)
+        viewer.getData = MagicMock(return_value=(None, ()))  # type: ignore[method-assign]
 
         # Run generateGraph
         viewer.generateGraph(None)

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:08+0100\n"
+"POT-Creation-Date: 2026-12-17 10:16+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -5081,6 +5081,15 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{count} player row(s) repaired."
 msgstr "{count} limit elérve"
+
+#: fpdb_3_legacy/graph_money.py
+msgid "Mixed currencies"
+msgstr ""
+
+#: fpdb_3_legacy/graph_money.py
+#, python-format
+msgid "no total (several currencies: %(currencies)s)"
+msgstr ""
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy

@@ -196,7 +196,7 @@ def _shown(qtbot, viewer):
 def test_the_ring_graph_loads_on_first_open(mock_exec, qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiGraphViewer(sql, conf, None, COLORS)
     viewer.filters = _filters(hero=True)
-    query = MagicMock(return_value=(None, None, None, None, None))
+    query = MagicMock(return_value=(None, None, None, None, None, ()))
     monkeypatch.setattr(viewer, "getRingProfitGraph", query)
 
     _shown(qtbot, viewer)
@@ -233,7 +233,7 @@ def test_without_a_hero_nothing_is_queried_and_no_popup_shows(mock_exec, qtbot, 
 def test_the_tourney_graph_loads_on_first_open(qtbot, db, conf, sql, monkeypatch) -> None:
     viewer = GuiTourneyGraphViewer(sql, conf, None, COLORS)
     viewer.filters = _filters(hero=True)
-    query = MagicMock(return_value=None)
+    query = MagicMock(return_value=(None, ()))
     monkeypatch.setattr(viewer, "getData", query)
 
     _shown(qtbot, viewer)

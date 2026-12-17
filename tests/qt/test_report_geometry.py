@@ -87,7 +87,7 @@ def _graph_viewer(qtbot, legacy_config, _fresh_db):
         patch.object(
             GuiGraphViewer,
             "getRingProfitGraph",
-            return_value=([0, 10, 25], [0, 8, 20], [0, 2, 5], [0, 9, 22], [0, 10, 25]),
+            return_value=([0, 10, 25], [0, 8, 20], [0, 2, 5], [0, 9, 22], [0, 10, 25], ("USD",)),
         ),
     ):
         page.generateGraph(None)
@@ -133,7 +133,7 @@ def _tourney_graph_viewer(qtbot, legacy_config, _fresh_db):
     _loaded_filters(page.filters)
     with (
         patch("fpdb_3_legacy.GuiTourneyGraphViewer.gui_empty_state.show_no_data"),
-        patch.object(GuiTourneyGraphViewer, "getData", return_value=[0, 10, 25]),
+        patch.object(GuiTourneyGraphViewer, "getData", return_value=([0, 10, 25], ("USD",))),
     ):
         page.generateGraph(None)
     return page, page.plot_widget, page.graphBox, False

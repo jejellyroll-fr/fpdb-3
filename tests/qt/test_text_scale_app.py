@@ -193,7 +193,7 @@ def test_graph_axis_labels_follow_the_size(themed, qtbot, monkeypatch) -> None:
     viewer.db.get_player_site_id.return_value = 2
     viewer.db.get_player_name_by_id.return_value = "alice"
     monkeypatch.setattr(
-        viewer, "getRingProfitGraph", MagicMock(return_value=([0, 1, 3], [0, 1, 2], [0, 0, 1], None, None))
+        viewer, "getRingProfitGraph", MagicMock(return_value=([0, 1, 3], [0, 1, 2], [0, 0, 1], None, None, ("USD",)))
     )
 
     viewer.generateGraph(None)

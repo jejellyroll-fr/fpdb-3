@@ -49,9 +49,12 @@ def cash_profit_queries() -> dict[str, str]:
         GROUP BY h.startTime, hp.handId, hp.sawShowdown, hp.totalProfit, hp.allInEV, hp.splashWinnings, gt.bigBlind
         ORDER BY h.startTime, hp.handId"""
 
+    # gt.currency comes last: the graph needs it to know whether its running total is in
+    # one currency at all, and a population of two cannot be summed (#1140). Appended
+    # rather than inserted so the columns the other readers index keep their places.
     query["getRingProfitAllHandsPlayerIdSiteInDollars"] = """
         SELECT hp.handId, hp.totalProfit, hp.sawShowdown, COALESCE(hp.allInEV, hp.totalProfit),
-               COALESCE(hp.splashWinnings, 0)
+               COALESCE(hp.splashWinnings, 0), gt.currency
         FROM HandsPlayers hp
         INNER JOIN Players pl      ON  (pl.id = hp.playerId)
         INNER JOIN Hands h         ON  (h.id  = hp.handId)
@@ -64,7 +67,8 @@ def cash_profit_queries() -> dict[str, str]:
         <game_test>
         <currency_test>
         AND   hp.tourneysPlayersId IS NULL
-        GROUP BY h.startTime, hp.handId, hp.sawShowdown, hp.totalProfit, hp.allInEV, hp.splashWinnings
+        GROUP BY h.startTime, hp.handId, hp.sawShowdown, hp.totalProfit, hp.allInEV, hp.splashWinnings,
+                 gt.currency
         ORDER BY h.startTime, hp.handId"""
 
     return query

@@ -53,7 +53,7 @@ def tournament_graph_queries() -> dict[str, str]:
     # <game_test>
     # Same dated-tournament contract, with tournament-type filters.
     query["tourneyGraphType"] = """
-        SELECT tp.tourneyId, (coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0) - coalesce(tt.buyIn,0) - coalesce(tt.fee,0)) as profit, tp.koCount, tp.rebuyCount, tp.addOnCount, tt.buyIn, tt.fee, t.siteTourneyNo
+        SELECT tp.tourneyId, (coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0) - coalesce(tt.buyIn,0) - coalesce(tt.fee,0)) as profit, tp.koCount, tp.rebuyCount, tp.addOnCount, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
         FROM TourneysPlayers tp
         INNER JOIN Players pl      ON  (pl.id = tp.playerId)
         INNER JOIN Tourneys t         ON  (t.id  = tp.tourneyId)
@@ -68,7 +68,7 @@ def tournament_graph_queries() -> dict[str, str]:
         GROUP BY t.startTime, tp.tourneyId, tp.winningsCurrency,
                  tp.winnings, tp.koCount, tp.koWinnings, tt.koBounty,
                  tp.rebuyCount, tp.addOnCount,
-                 tt.buyIn, tt.fee, t.siteTourneyNo
+                 tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
         ORDER BY t.startTime"""
 
     # AND   gt.type = 'ring'
