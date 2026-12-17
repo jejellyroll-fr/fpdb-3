@@ -193,12 +193,13 @@ call reports bad input instead of answering it -- wrong hole or board counts,
 duplicates and placeholders all raise a `ValueError` (#618) -- so the module
 validates first and never reaches it with a hand it cannot read. poker-eval's
 typed Omaha features (`pe_hand_features.h`) are exposed in Python since 1.3.5
-(`hand_features`, `hand_features_board`, `hand_features_batch`); fpdb still
-derives them here, and the draws and blockers below follow the definitions of
-`hand_features.c` -- checked field by field against the 1.3.6 this tree pins
-(`tests/test_hand_state_native.py`) -- and `hand_state_native.py` reads that same
-answer as typed records, so [the differences](#where-fpdb-differs-from-the-native-features)
-are a list the tests assert rather than a note. Details and timings:
+(`hand_features`, `hand_features_board`, `hand_features_batch`); this module
+reads them through `hand_state_native.py` wherever the engine answers the
+question, and still derives the four things it cannot
+([below](#where-fpdb-differs-from-the-native-features)). The draws and blockers
+below follow the definitions of `hand_features.c`, checked field by field
+against the 1.3.6 this tree pins (`tests/test_hand_state_native.py`), so the
+differences are a list the tests assert rather than a note. Details and timings:
 [EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
 
 ### Made hand and pair detail
@@ -325,17 +326,33 @@ Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
 
 `hand_state_native.py` reads the engine's typed features as frozen records
 (`BoardFeatures`, `HandFeatures`); `tests/test_hand_state_native.py` compares
-that answer with the one this module derives, hand by hand, over a fixed
+that answer with the state the classifier stores, hand by hand, over a fixed
 corpus, and **asserts the list of differences**: a difference that appears and
 is not written here fails, and so does one written here that stops happening.
 
-The made hand, its value, the flush draws, the straight draws, `combo_draw`,
-`redraw` and three of the four blockers are the same answer in both. The flush
-draw is the one place the two count differently: fpdb names each suit's draw, so
-a hand drawing in two suits — one of them to the nut — is `flush_draw` *and*
-`nut_flush_draw` here, and the single state `nut` plus `double_flush_draw`
-there. Two cards of a suit on the board are needed for a flush draw, so a flop
-can hold only one.
+The classifier **reads** the engine for what the engine answers unambiguously:
+the made hand and its value, the straight draws, `combo_draw`, `redraw` and
+three of the four blockers. `tests/test_hand_state_omaha_golden.py` records what
+it answered while it still derived all of it, and asserts the same values come
+out hand for hand — a provenance change, with no row and no version behind it.
+
+Four things stay this module's, and each for a reason the engine cannot meet:
+
+| Kept here | Why |
+| --- | --- |
+| the flush-draw bits | the engine reports **one** state, the best over the four suits, while a bit is stored per kind of draw: a hand drawing in two suits, one of them to the nut, is `flush_draw` *and* `nut_flush_draw` here and the single state `nut` plus `double_flush_draw` there. Which suits those are is not in the answer |
+| `backdoor_straight_draw` | the engine has no flag for it |
+| `overcard_blocker` | the engine's `top_card` bit is a card of the *top board rank*, a different rule |
+| the pair detail and the nutness count | the engine's two-pair vocabulary and its `is_nuts` denominator are different questions ([above](#the-stored-vocabulary-and-which-names-are-fpdbs)) |
+
+The flush draw is therefore the one place the two count differently, and it is
+the reason that bit is still derived: measured on four thousand random deals,
+no hand reached the state `nut` with `double_flush_draw` set — it takes a nut
+draw in one suit beside a plain draw in the other — and no random sample can be
+shown to cover it, but it is reachable and a hand of `Kh 7s 2h 5s` against
+`Ah 9h Ts 3s` is one. Adopting the engine's single state there would have
+silently dropped `flush_draw` from that hand's row. Two cards of a suit on the
+board are needed for a flush draw, so a flop can hold only one.
 
 **Two vocabularies, one fact.** These are different words for the same claim:
 

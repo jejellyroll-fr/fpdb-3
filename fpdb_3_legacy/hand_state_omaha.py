@@ -51,7 +51,6 @@ from typing import Final
 
 from . import board_features, hand_state_native
 from .hand_state import (
-    _MADE_HAND_BY_EVALUATOR_NAME,
     _STRAIGHT_RANKS,
     MEDIUM_PERCENTILE,
     STRONG_PERCENTILE,
@@ -79,11 +78,6 @@ _CARDS_PER_RANK: Final = 4
 #: backdoor (two hole + one board, two cards to come).
 _FLUSH_DRAW_BOARD: Final = 2
 _BACKDOOR_FLUSH_BOARD: Final = 1
-_FLUSH_BOARD: Final = 3
-
-#: Completing ranks: one is a gutshot, two open-ended, three or more a wrap.
-_OPEN_ENDED_RANKS: Final = 2
-_WRAP_RANKS: Final = 3
 
 _ACE: Final = 14
 
@@ -147,10 +141,36 @@ _STRAIGHTS: Final[tuple[tuple[int, frozenset[int]], ...]] = tuple(
 
 #: Made hands already past a straight draw.
 _PAST_STRAIGHT: Final = frozenset({"flush", "full_house", "four_of_a_kind", "straight_flush"})
-_FLUSH_DRAWS: Final = frozenset({"flush_draw", "nut_flush_draw"})
-_STRAIGHT_DRAWS: Final = frozenset({"gutshot", "open_ended_straight_draw", "wrap"})
-#: A combo draw is a flush draw with an open-ended straight draw or better.
-_COMBO_STRAIGHT_DRAWS: Final = frozenset({"open_ended_straight_draw", "wrap"})
+
+#: The engine's made-hand states, in this project's name and in the evaluator's
+#: own name, because the label is built from the five cards that play.
+_NATIVE_MADE_HANDS: Final[dict[hand_state_native.MadeHand, tuple[str, str]]] = {
+    hand_state_native.MadeHand.HIGH_CARD: ("high_card", "NoPair"),
+    hand_state_native.MadeHand.PAIR: ("one_pair", "OnePair"),
+    hand_state_native.MadeHand.TWO_PAIR: ("two_pair", "TwoPair"),
+    hand_state_native.MadeHand.TRIPS: ("three_of_a_kind", "Trips"),
+    hand_state_native.MadeHand.STRAIGHT: ("straight", "Straight"),
+    hand_state_native.MadeHand.FLUSH: ("flush", "Flush"),
+    hand_state_native.MadeHand.FULL_HOUSE: ("full_house", "FlHouse"),
+    hand_state_native.MadeHand.QUADS: ("four_of_a_kind", "Quads"),
+    hand_state_native.MadeHand.STRAIGHT_FLUSH: ("straight_flush", "StFlush"),
+}
+
+#: The engine's straight-draw states, in this project's draw names. One rank
+#: completing is a gutshot, two are open-ended, three or more are a wrap.
+_NATIVE_STRAIGHT_DRAWS: Final[dict[hand_state_native.StraightDraw, str]] = {
+    hand_state_native.StraightDraw.GUTSHOT: "gutshot",
+    hand_state_native.StraightDraw.OPEN_ENDED: "open_ended_straight_draw",
+    hand_state_native.StraightDraw.WRAP: "wrap",
+}
+
+#: The blockers the engine and this project state the same way. Its ``top_card``
+#: is not here: that rule is a card of the top board rank, not an overcard.
+_NATIVE_BLOCKERS: Final[dict[hand_state_native.Blocker, str]] = {
+    hand_state_native.Blocker.NUT_FLUSH: "nut_flush_blocker",
+    hand_state_native.Blocker.NUT_STRAIGHT: "nut_straight_blocker",
+    hand_state_native.Blocker.BOARD_PAIR: "paired_board_blocker",
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -184,24 +204,33 @@ def _validate(hole: Sequence[str], board: Sequence[str]) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def _made_hand(hole: Sequence[str], board: Sequence[str]) -> tuple[str, str, tuple[str, ...], int]:
+def _made_hand(
+    hole: Sequence[str],
+    board: Sequence[str],
+    features: hand_state_native.HandFeatures,
+) -> tuple[str, str, tuple[str, ...], int]:
     """(canonical name, label, the five cards that make it, its value).
 
-    The hole cards and the board are passed *apart*: that is what makes
-    ``pokereval`` play exactly two and three of them. Passed together they would
-    be read as one seven-to-nine-card Hold'em hand.
+    What the hand *is* and what it is worth are the engine's answers. Which five
+    cards make it is not one of them, so the evaluator is still asked for those:
+    the label is built from the ranks of the cards that play. The hole cards and
+    the board go *apart* -- that is what makes ``pokereval`` play exactly two and
+    three of them; passed together they are one seven-to-nine-card Hold'em hand.
     """
+    state = _NATIVE_MADE_HANDS.get(features.made)
+    if state is None:  # pragma: no cover - the adapter reads a closed enum
+        raise HandStateError(f"The engine named no made hand this project knows: {features.made!r}")
+    name, handtype = state
     evaluator = _evaluator()
-    value = int(evaluator.best_hand_value("hi", list(hole), list(board)))
-    handtype, *used = evaluator.best_hand("hi", list(hole), list(board))
-    if not value or handtype not in _MADE_HAND_BY_EVALUATOR_NAME:
+    _, *used = evaluator.best_hand("hi", list(hole), list(board))
+    if not used:
         raise HandStateError(
-            f"pokereval returned no Omaha high hand ({handtype!r}) for {list(hole)} on {list(board)}",
+            f"pokereval returned no Omaha high hand for {list(hole)} on {list(board)}",
         )
     named = tuple(evaluator.card2string(card) for card in used)
     if len(set(named) & set(hole)) != PLAYING_HOLE_CARDS:  # pragma: no cover - the evaluator's own rule
         raise HandStateError(f"pokereval's best Omaha hand {named} does not play exactly two hole cards")
-    return _MADE_HAND_BY_EVALUATOR_NAME[handtype], _hand_label(handtype, named), named, value
+    return name, _hand_label(handtype, named), named, features.made_value
 
 
 def _pair_detail(
@@ -346,41 +375,42 @@ def _suit_draws(hole: Sequence[str], board: Sequence[str], street: str) -> set[s
     return draws
 
 
-def _straight_draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> set[str]:
-    """Straight draws by completing ranks: one a gutshot, two open-ended, three+ a wrap.
-
-    A made straight keeps the name of its draw to a *higher* straight, as the
-    native feature does; :func:`_draws` adds ``redraw`` beside it.
-    """
-    outs = straight_outs(hole, board)
-    if len(outs) >= _WRAP_RANKS:
-        return {"wrap"}
-    if len(outs) == _OPEN_ENDED_RANKS:
-        return {"open_ended_straight_draw"}
-    if outs:
-        return {"gutshot"}
-    if (
-        made_hand != "straight"
-        and street == "flop"
-        and _backdoor_straight([_rank(card) for card in hole], [_rank(card) for card in board])
-    ):
-        return {"backdoor_straight_draw"}
-    return set()
-
-
-def _draws(made_hand: str, hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
+def _draws(
+    features: hand_state_native.HandFeatures,
+    made_hand: str,
+    hole: Sequence[str],
+    board: Sequence[str],
+    street: str,
+) -> frozenset[str]:
     """Every draw the hand has on this street.
 
     Nothing draws on the river, and nothing draws once the hand is past a
     straight: a flush, a full house or better is not improved by one.
+
+    The straight draws, ``combo_draw`` and ``redraw`` are the engine's. The flush
+    draws are not: it reports **one** state, the best over the four suits, while
+    this project stores a bit per kind of draw, so a hand drawing in two suits --
+    one of them to the nut -- is ``flush_draw`` *and* ``nut_flush_draw`` here and
+    the single state ``nut`` there. Which suits those are is what the engine's
+    state cannot say, so :func:`_suit_draws` keeps its job. ``backdoor_straight_
+    draw`` is this project's own: the engine has no flag for it.
     """
     if street == "river" or made_hand in _PAST_STRAIGHT:
         return frozenset()
-    draws = _suit_draws(hole, board, street) | _straight_draws(made_hand, hole, board, street)
-    if made_hand == "straight" and draws & (_FLUSH_DRAWS | _STRAIGHT_DRAWS):
-        draws.add("redraw")
-    if draws & _FLUSH_DRAWS and draws & _COMBO_STRAIGHT_DRAWS:
+    draws = _suit_draws(hole, board, street)
+    straight = _NATIVE_STRAIGHT_DRAWS.get(features.straight_draw)
+    if straight is not None:
+        draws.add(straight)
+    elif (
+        made_hand != "straight"
+        and street == "flop"
+        and _backdoor_straight([_rank(card) for card in hole], [_rank(card) for card in board])
+    ):
+        draws.add("backdoor_straight_draw")
+    if features.combo_draw:
         draws.add("combo_draw")
+    if features.redraw:
+        draws.add("redraw")
     return frozenset(draws)
 
 
@@ -494,26 +524,19 @@ def nut_straight_needs(board_ranks: Iterable[int]) -> frozenset[int]:
     return frozenset()
 
 
-def _blockers(hole: Sequence[str], board: Sequence[str], street: str) -> frozenset[str]:
-    """Structural flags about the cards held; ``pe_hand_features.h``'s rules plus ``overcard_blocker``."""
-    blockers: set[str] = set()
-    hole_ranks = [_rank(card) for card in hole]
-    board_ranks = [_rank(card) for card in board]
-    board_suits = Counter(_suit(card) for card in board)
-    # The nut card of a suit that can still flush: three of it on the board,
-    # two with a card to come, or one on the flop with two to come. The board,
-    # not the hole, makes it live -- an opponent's flush takes three board cards.
-    for suit, count in board_suits.items():
-        live = count >= _FLUSH_BOARD or (count == _FLUSH_DRAW_BOARD and street != "river")
-        live = live or (count == _BACKDOOR_FLUSH_BOARD and street == "flop")
-        if live and nut_flush_card(suit, board) in set(hole):
-            blockers.add("nut_flush_blocker")
-    if set(nut_straight_needs(board_ranks)) & set(hole_ranks):
-        blockers.add("nut_straight_blocker")
-    paired = {rank for rank, count in Counter(board_ranks).items() if count >= 2}  # noqa: PLR2004 - a pair
-    if paired & set(hole_ranks):
-        blockers.add("paired_board_blocker")
-    if max(hole_ranks) > max(board_ranks):
+def _blockers(
+    features: hand_state_native.HandFeatures,
+    hole: Sequence[str],
+    board: Sequence[str],
+) -> frozenset[str]:
+    """Structural flags about the cards held: the engine's three, plus ``overcard_blocker``.
+
+    ``overcard_blocker`` is this project's own: the engine's ``top_card`` bit is
+    a card of the *top board rank*, which is a different rule, and neither stands
+    in for the other.
+    """
+    blockers = {name for bit, name in _NATIVE_BLOCKERS.items() if features.blockers & bit}
+    if max(_rank(card) for card in hole) > max(_rank(card) for card in board):
         blockers.add("overcard_blocker")
     return frozenset(blockers)
 
@@ -533,7 +556,8 @@ def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
     hole = tuple(hole)
     board = tuple(board)
     street = _validate(hole, board)
-    made_hand, label, made_cards, value = _made_hand(hole, board)
+    features = hand_state_native.hand_features(board, hole)
+    made_hand, label, made_cards, value = _made_hand(hole, board, features)
     used_hole = tuple(card for card in made_cards if card in set(hole))
     band, beats, holdings = nutness(value, hole, board)
     return HandState(
@@ -544,11 +568,11 @@ def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
         made_hand_label=label,
         made_cards=made_cards,
         pair_detail=_pair_detail(made_hand, used_hole, board, made_cards),
-        draws=_draws(made_hand, hole, board, street),
+        draws=_draws(features, made_hand, hole, board, street),
         nutness=band,
         beats=beats,
         holdings=holdings,
-        blockers=_blockers(hole, board, street),
+        blockers=_blockers(features, hole, board),
         game=GAME,
     )
 
