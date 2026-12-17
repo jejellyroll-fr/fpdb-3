@@ -10,6 +10,7 @@ decision, so a population can be composed by strength instead of by frequency.
 | --- | --- | --- |
 | The classifier | `fpdb_3_legacy/hand_state.py` | — |
 | Its four-card Omaha high rules | `fpdb_3_legacy/hand_state_omaha.py` | — |
+| The engine's own features, typed | `fpdb_3_legacy/hand_state_native.py` | — |
 | Its persistence | `fpdb_3_legacy/hand_state_store.py` | `HandStates` |
 | Its composition | `fpdb_3_legacy/hand_state_composition.py` | — |
 | Its CLI | `tools/hand_composition.py` | — |
@@ -194,9 +195,10 @@ validates first and never reaches it with a hand it cannot read. poker-eval's
 typed Omaha features (`pe_hand_features.h`) are exposed in Python since 1.3.5
 (`hand_features`, `hand_features_board`, `hand_features_batch`); fpdb still
 derives them here, and the draws and blockers below follow the definitions of
-its v1.3.3 `hand_features.c`; [the differences](#where-fpdb-differs-from-the-native-features)
-are listed -- they are what moving onto the native call has to map. Details and
-timings:
+`hand_features.c` -- checked field by field against the 1.3.6 this tree pins
+(`tests/test_hand_state_native.py`) -- and `hand_state_native.py` reads that same
+answer as typed records, so [the differences](#where-fpdb-differs-from-the-native-features)
+are a list the tests assert rather than a note. Details and timings:
 [EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
 
 ### Made hand and pair detail
@@ -280,23 +282,88 @@ Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
 
 ### Where fpdb differs from the native features
 
-The rules above match `hand_features.c` (poker-eval v1.3.3), with these
-deliberate differences, which a switch to the native call (`hand_features`,
-exposed since 1.3.5) would have to map:
+`hand_state_native.py` reads the engine's typed features as frozen records
+(`BoardFeatures`, `HandFeatures`); `tests/test_hand_state_native.py` compares
+that answer with the one this module derives, hand by hand, over a fixed
+corpus, and **asserts the list of differences**: a difference that appears and
+is not written here fails, and so does one written here that stops happening.
 
+The made hand, its value, the flush draws, the straight draws, `combo_draw`,
+`redraw` and three of the four blockers are the same answer in both. The flush
+draw is the one place the two count differently: fpdb names each suit's draw, so
+a hand drawing in two suits — one of them to the nut — is `flush_draw` *and*
+`nut_flush_draw` here, and the single state `nut` plus `double_flush_draw`
+there. Two cards of a suit on the board are needed for a flush draw, so a flop
+can hold only one.
+
+**Two vocabularies, one fact.** These are different words for the same claim:
+
+| native | fpdb |
+| --- | --- |
+| `pair`, `trips`, `quads` | `one_pair`, `three_of_a_kind`, `four_of_a_kind` |
+| `underpair` | `pocket_pair_below_board` |
+| `second_pair` | `middle_pair` |
+| `low_pair` | `bottom_pair` — on a board of three distinct ranks only |
+| `top_two_pair` | `top_two` |
+| `top_set`, `middle_set`, `bottom_set` | `set` |
+| `board_pair`, `board_trips` | *no detail* (`NULL`) |
+
+**Where they state a different fact**, which is what the difference list holds:
+
+* **A pair below the board's second-highest rank.** The native `low_pair` is
+  every rank under the second; fpdb calls only the board's lowest "bottom". On a
+  board of four or five distinct ranks a pair of the third rank is `low_pair` to
+  one and `middle_pair` to the other.
+* **Two pair.** The native names only `top_two_pair`, and only when both pairs
+  are the board's top two ranks held once each. Every other two pair is
+  `DETAIL_NONE` to the engine, while fpdb names `top_two`, `middle_two` or
+  `bottom_two` by where the pairs sit — so aces over a board that pairs is
+  fpdb's `top_two` and the engine's "no detail".
 * **Nutness.** The native `is_nuts` compares against the best value any two
   unseen cards make, the player's own cards included. fpdb's `nuts` asks
-  whether any holding an opponent can hold is better, with the player's four
-  cards removed. When the player holds a card the absolute nuts needs, fpdb
-  says `nuts` and the native flag does not. fpdb also stores the band and the
-  exact counts, which the native features do not have.
-* **Pair detail** uses the Hold'em vocabulary (`top_pair`, `set`, `top_two`…).
-  The native detail splits sets by position (`top_set`, `middle_set`…) and
-  names board pairs and board trips, which fpdb leaves `NULL`.
-* **`backdoor_straight_draw`** and **`overcard_blocker`** are fpdb's own. The
-  native features have neither. Its top-card blocker is not stored.
-* **Stored as names, not counts.** The native straight-out card count and its
-  "draws to the nut straight" flag are not stored.
+  whether any holding an opponent can *hold* is better, with the player's four
+  cards removed. On `3d 2c 3s` with `3c 2d` the hand is threes full of deuces and
+  holds the trey that quad threes would need, so fpdb says `nuts` and the native
+  flag does not. The native flag is never the more generous of the two, so
+  "the engine says nuts" implies "fpdb says nuts" and not the reverse; the
+  engine has one flag where fpdb has five bands, and the band is fpdb's.
+* **`backdoor_straight_draw`** and **`overcard_blocker`** are fpdb's own; the
+  native features have neither. The native `top_card` blocker (a card of the
+  *top board rank*, so top set or top pair) is a different rule from fpdb's
+  `overcard_blocker` (a card above *every* board rank), and neither stands in
+  for the other.
+* **Units.** The native `straight_outs` counts unseen *cards*; fpdb's draw
+  vocabulary counts *ranks*. One rule in two units: the test checks that the
+  card count is the unseen cards of fpdb's ranks.
+
+`is_nuts`, `nut_flush`, `straight_draw_to_nuts`, `made_value` and the whole
+private structure (connectivity, rank gaps, the longest run, the suit shape) are
+native and are **not stored**: `HandStates` describes a hand against a board,
+and a column nothing reads is a second truth to keep in step.
+
+#### The suit order the engine does not translate
+
+`suit_count` and `nut_flush_card` are the board's only per-suit fields, and the
+C layer fills them in its own suit order — `c, d, h, s` — while
+`pokereval.card2string`, and so every card string in this project, reads the
+same index as `h, d, c, s`. Measured on four thousand random boards, the
+engine's `nut_flush_card` is right in `c, d, h, s` and wrong if `card2string`
+names it: on `Ah Kh Qh` it answers `[12, 25, 35, 51]`, which is `Ac, Ad, Jh, As`
+in that order — the jack of hearts, correctly, because the ace, king and queen
+are on the board — and `Ah, Ad, Jc, As` if `card2string` is asked. The engine's
+own unit test documents the same order in a comment (`# Ac, Ad, Ah, As` for
+`[12, 25, 38, 51]`), so this is the API's convention and not a defect. The
+adapter decodes it explicitly and `BoardFeatures.nut_flush_card(suit)` is the
+accessor; it agrees with `hand_state.nut_flush_card` on every board.
+
+#### Five and six cards stay gated
+
+The engine answers four, five and six hole cards, and the adapter reads all
+three — a batch of a board's hands is answered from one prepared board however
+many hole cards each holds. `CLAIMED_HOLE_COUNTS` is `{4}`: nothing in the
+store, the Study Explorer or a study may present a five- or six-card Omaha hand
+until each has its own rule fixtures and a holding-count performance gate
+(#1059), and `classify` still refuses both games with that reason.
 
 Both games find the nut card the same way, the suit's highest card not on the
 board (#1075). Some names still mean different things in the two games, and
