@@ -117,7 +117,9 @@ def test_the_rebuild_re_derives_the_rows_instead_of_trusting_them(vocabulary_db:
     correct = _rows(vocabulary_db)
     cursor = vocabulary_db.get_cursor()
     placeholder = vocabulary_db.sql.query["placeholder"]
-    cursor.execute(f"UPDATE HandStates SET pairDetail = {placeholder}, stateVersion = 3", (V3_NAME,))
+    # The placeholder is the backend's own, from the database object, not input.
+    statement = f"UPDATE HandStates SET pairDetail = {placeholder}, stateVersion = 3"  # nosec B608  # nosemgrep
+    cursor.execute(statement, (V3_NAME,))
     cursor.execute("UPDATE AnalyticsMeta SET value = '3' WHERE name = 'hand_strength_version'")
     vocabulary_db.commit()
     assert {row[4] for row in _rows(vocabulary_db)} == {V3_NAME}
