@@ -226,9 +226,8 @@ class TestDecodeRazzStartHand:
     def test_known(self, idx, expected) -> None:
         assert Card.decodeRazzStartHand(idx) == expected
 
-    def test_missing_key_raises(self) -> None:
-        with pytest.raises(KeyError):
-            Card.decodeRazzStartHand(99999)
+    def test_an_index_the_table_does_not_hold_is_unknown(self) -> None:
+        assert Card.decodeRazzStartHand(99999) == "xx"
 
 
 class TestEncodeRazzStartHand:

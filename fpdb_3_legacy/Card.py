@@ -1174,7 +1174,8 @@ def decodeRazzStartHand(idx: int) -> str:
         idx: The integer index representing the Razz starting hand.
 
     Returns:
-        str: The string representation of the Razz starting hand.
+        str: The string representation of the Razz starting hand, or ``"xx"``
+            for an index this table does not hold.
     """
     decode_razz_list = {
         -13: "(00)A",
@@ -2375,7 +2376,12 @@ def decodeRazzStartHand(idx: int) -> str:
         1182: "(QQ)Q",
         1183: "(KK)K",
     }
-    return decode_razz_list[idx]
+    # An id outside the table is not an error the caller can do anything with:
+    # a hand_report row can carry a starting-hand id that no razz encoder
+    # produced (a converter writing a Hold'em-style value, a mixed-game
+    # corpus), and the screen showing it needs a cell, not a crash. Every
+    # other decoder in _DECODERS answers "xx" for a value it does not hold.
+    return decode_razz_list.get(idx, "xx")
 
 
 def encodeRazzStartHand(cards: list[tuple[str, str]]) -> int:
