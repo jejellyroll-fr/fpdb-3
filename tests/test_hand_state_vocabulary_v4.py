@@ -36,6 +36,12 @@ _IMPORTERS: list[Importer] = []
 #: A version-3 name that no classifier produces any more: what a stale row holds.
 V3_NAME = "middle_pair"
 
+#: Put a version-3 name and version on every row, one literal per parameter marker.
+_ROLL_BACK = {
+    "%s": "UPDATE HandStates SET pairDetail = %s, stateVersion = 3",
+    "?": "UPDATE HandStates SET pairDetail = ?, stateVersion = 3",
+}
+
 _STATE_ROWS = (
     "SELECT G.category, HS.actionNo, HS.streetName, HS.madeHand, HS.pairDetail, HS.drawsMask,"
     " HS.nutness, HS.blockersMask, HS.stateVersion"
@@ -116,10 +122,10 @@ def test_the_rebuild_re_derives_the_rows_instead_of_trusting_them(vocabulary_db:
     """
     correct = _rows(vocabulary_db)
     cursor = vocabulary_db.get_cursor()
-    placeholder = vocabulary_db.sql.query["placeholder"]
-    # The placeholder is the backend's own, from the database object, not input.
-    statement = f"UPDATE HandStates SET pairDetail = {placeholder}, stateVersion = 3"  # nosec B608  # nosemgrep
-    cursor.execute(statement, (V3_NAME,))
+    # Two literals rather than one interpolated statement: the parameter marker is
+    # the backend's, and building it into the SQL is the shape every scanner reads
+    # as injection.
+    cursor.execute(_ROLL_BACK["%s" if vocabulary_db.sql.query["placeholder"] == "%s" else "?"], (V3_NAME,))
     cursor.execute("UPDATE AnalyticsMeta SET value = '3' WHERE name = 'hand_strength_version'")
     vocabulary_db.commit()
     assert {row[4] for row in _rows(vocabulary_db)} == {V3_NAME}
