@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -5376,6 +5376,34 @@ msgstr "ハンドに合ったパネルを表示"
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "Stud"
+msgid "Study"
+msgstr "スタッド"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "lock already held by:"
+msgid "Well played"
+msgstr "ロックは既に取得されています:"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -12554,11 +12582,6 @@ msgstr ""
 #~ msgstr "キャプチャを開始できませんでした — 上のログを参照してください。"
 
 #, fuzzy
-#~| msgid "lock already held by:"
-#~ msgid "Cell already used"
-#~ msgstr "ロックは既に取得されています:"
-
-#, fuzzy
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "ハンド履歴ファイルのパス"
 
@@ -13569,9 +13592,6 @@ msgstr ""
 
 #~ msgid "Strong Warning - Local configuration out of date"
 #~ msgstr "Strong Warning - 古い設定です"
-
-#~ msgid "Stud"
-#~ msgstr "スタッド"
 
 #~ msgid "Summary import parse error in file: %s"
 #~ msgstr "サマリインポートのパースエラー: %s"

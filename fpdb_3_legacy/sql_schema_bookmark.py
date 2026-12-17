@@ -1,4 +1,4 @@
-"""Hand bookmark (favorite hand) schema.
+"""Hand bookmark (favorite hand) and tag-catalogue schema.
 
 A bookmark is a user annotation on a stored hand, kept apart from player
 comments, auto-notes and every derived statistic (#973, #974).
@@ -9,6 +9,18 @@ by ``HandBookmarkRepository.find_orphans`` rather than silently relinked.
 ``siteId`` and ``siteHandNo`` record the hand's room identity at marking time
 for that reconciliation. Ownership scope: the database itself, one bookmark
 per stored hand.
+
+A tag has an ownership scope of its own (#1082). ``origin`` says who owns its
+definition: ``'preset'`` for the catalogue the application proposes, ``'user'``
+for one the person wrote. A preset is identified by ``presetKey``, a stable key
+that is never translated and never shown, so renaming or re-wording a preset
+leaves every saved filter and assignment intact. ``iconKey`` is a bounded
+semantic icon id (NULL for the generic fallback), ``sortOrder`` gives the
+catalogue a stable display order, ``pinned`` marks a tag for quick actions and
+``hidden`` keeps a preset the person removed: the row stays, so its id is never
+handed to another tag and the preset is never resurrected. Columns are added to
+an existing database by ``DatabaseMigrationsMixin``, never by recreating the
+table.
 """
 
 from __future__ import annotations
@@ -36,8 +48,15 @@ def bookmark_schema_queries(db_server: str) -> dict[str, str]:
                         nameKey VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
                         color VARCHAR(7),
                         description TEXT,
+                        origin VARCHAR(8) NOT NULL DEFAULT 'user',
+                        presetKey VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
+                        iconKey VARCHAR(32),
+                        sortOrder INT NOT NULL DEFAULT 0,
+                        pinned BOOLEAN NOT NULL DEFAULT FALSE,
+                        hidden BOOLEAN NOT NULL DEFAULT FALSE,
                         createdTs DATETIME DEFAULT CURRENT_TIMESTAMP,
-                        UNIQUE KEY hand_tag_name_key (nameKey))
+                        UNIQUE KEY hand_tag_name_key (nameKey),
+                        UNIQUE KEY handtags_presetkey_idx (presetKey))
                         ENGINE=INNODB DEFAULT CHARSET=utf8mb4""",
             "createHandBookmarkTagsTable": """CREATE TABLE HandBookmarkTags (
                         bookmarkId BIGINT UNSIGNED NOT NULL,
@@ -47,6 +66,7 @@ def bookmark_schema_queries(db_server: str) -> dict[str, str]:
             "addHandBookmarksSiteIndex": "ALTER TABLE HandBookmarks ADD INDEX handbookmarks_site_idx (siteId, siteHandNo)",
             "addHandBookmarksStatusIndex": "ALTER TABLE HandBookmarks ADD INDEX handbookmarks_status_idx (reviewStatus)",
             "addHandBookmarkTagsTagIndex": "ALTER TABLE HandBookmarkTags ADD INDEX handbookmarktags_tag_idx (tagId)",
+            "addHandTagsPresetKeyIndex": "ALTER TABLE HandTags ADD UNIQUE INDEX handtags_presetkey_idx (presetKey)",
         }
         return queries
     if db_server == "postgresql":
@@ -93,6 +113,12 @@ _PORTABLE_TABLES = {
                         nameKey VARCHAR(64) NOT NULL UNIQUE,
                         color VARCHAR(7),
                         description TEXT,
+                        origin VARCHAR(8) NOT NULL DEFAULT 'user',
+                        presetKey VARCHAR(48),
+                        iconKey VARCHAR(32),
+                        sortOrder INT NOT NULL DEFAULT 0,
+                        pinned BOOLEAN NOT NULL DEFAULT FALSE,
+                        hidden BOOLEAN NOT NULL DEFAULT FALSE,
                         createdTs <ts>)""",
     "createHandBookmarkTagsTable": """CREATE TABLE HandBookmarkTags (
                         bookmarkId <big> NOT NULL,
@@ -104,4 +130,7 @@ _PORTABLE_INDEXES = {
     "addHandBookmarksSiteIndex": "CREATE INDEX handbookmarks_site_idx ON HandBookmarks (siteId, siteHandNo)",
     "addHandBookmarksStatusIndex": "CREATE INDEX handbookmarks_status_idx ON HandBookmarks (reviewStatus)",
     "addHandBookmarkTagsTagIndex": "CREATE INDEX handbookmarktags_tag_idx ON HandBookmarkTags (tagId)",
+    # Unique over a nullable column: every backend allows any number of NULLs, so user
+    # tags (no preset identity) never collide with each other or with a preset.
+    "addHandTagsPresetKeyIndex": "CREATE UNIQUE INDEX handtags_presetkey_idx ON HandTags (presetKey)",
 }

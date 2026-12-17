@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:01+0100\n"
+"POT-Creation-Date: 2026-12-16 22:24+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -5384,6 +5384,34 @@ msgstr "Die zur Hand passenden Panels anzeigen"
 #, python-brace-format
 msgid "the {count} tag(s) linked to this hand"
 msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Bluff"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Discuss"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Mistake"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+msgid "Questionable"
+msgstr ""
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "Stud"
+msgid "Study"
+msgstr "Stud"
+
+#: fpdb_3_legacy/hand_bookmarks.py
+#, fuzzy
+#| msgid "lock already held by:"
+msgid "Well played"
+msgstr "Lock wird bereits gehalten durch:"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, python-format
@@ -12779,11 +12807,6 @@ msgstr ""
 #~ msgstr "Kat."
 
 #, fuzzy
-#~| msgid "lock already held by:"
-#~ msgid "Cell already used"
-#~ msgstr "Lock wird bereits gehalten durch:"
-
-#, fuzzy
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Pfad zu den Handhistorien"
 
@@ -14332,9 +14355,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Strong Warning - Local configuration out of date"
 #~ msgstr "Fehler beim Lesen der Beispielskonfigurationsdatei %s."
-
-#~ msgid "Stud"
-#~ msgstr "Stud"
 
 #~ msgid "Summary file '%s' correctly parsed (took %.3f seconds)"
 #~ msgstr "Zusammenfassungsdatei '%s' korrekt geparst (dauerte %.3f Sekunden)"

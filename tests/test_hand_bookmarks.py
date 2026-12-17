@@ -14,7 +14,7 @@ from fpdb_3_legacy.hand_bookmark_archive import export_archive_file, restore_arc
 from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_schema_bookmark import bookmark_schema_queries
-from tests.bookmark_db import open_bookmark_db
+from tests.bookmark_db import open_bookmark_db, user_tags
 
 TABLES = ("HandBookmarks", "HandTags", "HandBookmarkTags")
 
@@ -126,7 +126,8 @@ def test_unmark_removes_the_note_and_links_but_keeps_the_tag(db: Database) -> No
     repo.unmark(hand_id)
     assert repo.get(hand_id) is None
     assert _count(db, "HandBookmarkTags") == 0
-    assert [t.name for t in repo.list_tags()] == ["bluff"]
+    # "bluff" is the default "Bluff" preset: one tag, whatever the spelling (#1082).
+    assert [tag.name for tag in repo.list_tags() if tag.name.casefold() == "bluff"] == ["Bluff"]
 
 
 def test_a_hand_that_is_not_stored_or_a_malformed_id_is_refused(db: Database) -> None:
@@ -186,7 +187,7 @@ def test_annotation_archive_round_trips_unicode_without_fpdb_row_ids(db: Databas
         hb.REVIEW_REVIEWED,
         ("Bluff catch ☂",),
     )
-    assert [(tag.name, tag.color, tag.description) for tag in repo.list_tags()] == [
+    assert [(tag.name, tag.color, tag.description) for tag in user_tags(repo)] == [
         ("Bluff catch ☂", "#123abc", "Value / bluff mix 日本語"),
         ("not assigned", None, "Preserve tag catalog too"),
     ]
@@ -267,7 +268,7 @@ def test_a_failed_archive_restore_rolls_back_tags_and_bookmarks(db: Database, mo
         repo.restore_archive(archive)
     monkeypatch.undo()
     assert _count(db, "HandBookmarks") == 0
-    assert [tag.name for tag in repo.list_tags()] == ["restore me"]
+    assert [tag.name for tag in user_tags(repo)] == ["restore me"]
     assert _count(db, "HandBookmarkTags") == 0
 
 
@@ -298,7 +299,7 @@ def test_tags_are_unique_by_normalized_name_and_renaming_keeps_assignments(db: D
     repo.mark(second)
     repo.assign_tag(first, "Bluff")
     repo.assign_tag(second, "  bluff ")
-    assert [t.name for t in repo.list_tags()] == ["Bluff"]
+    assert [tag.name for tag in repo.list_tags() if tag.name.casefold() == "bluff"] == ["Bluff"]
 
     repo.create_tag("Value")
     with pytest.raises(BookmarkError):
@@ -622,4 +623,9 @@ def test_a_failed_tag_id_migration_rolls_back_and_keeps_the_tags(db, monkeypatch
     db._ensure_handtags_never_reuse_ids()  # noqa: SLF001
 
     monkeypatch.undo()
-    assert [(t.id, t.name) for t in HandBookmarkRepository(db).list_tags()] == [(5, "Bluff")]
+    # The rebuild failed half-way, so the table is still shaped as the older schema
+    # made it: read it with a statement that names only the columns it has.
+    statements = {"tags": "SELECT id, name FROM HandTags ORDER BY id"}
+    cursor = db.get_cursor()
+    cursor.execute(statements["tags"])
+    assert [tuple(row) for row in cursor.fetchall()] == [(5, "Bluff")]
