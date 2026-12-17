@@ -90,8 +90,10 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.addWidget(scroll)
 
         self.graphFrame = QFrame()
+        # The pane takes the theme's graph surface; the canvas paints itself in the graph
+        # colours. Painting the whole pane with those colours put the applied-filter bar
+        # on the graph's own background, where the theme's ink was unreadable (#1124).
         self.graphFrame.setObjectName("graphSurface")
-        self.graphFrame.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox = QVBoxLayout()
 
         self.graphFrame.setLayout(self.graphBox)
@@ -199,9 +201,6 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
 
         bg_color = self.colors["background"]
         fg_color = self.colors["foreground"]
-
-        # Update frame style to match current theme
-        self.graphFrame.setStyleSheet(f"background-color: {bg_color}")
 
         # Helper to determine if theme is dark
         def is_dark_color(hex_color: str) -> bool:

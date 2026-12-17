@@ -464,6 +464,7 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
         """Build fpdb-specific Qt polish on top of qt_material."""
         c = self.get_legacy_palette()
         surface_alt = self._tone(c["surface_panel"], 112 if self._is_dark(c["surface_panel"]) else 90)
+        hairline = "rgba(255, 255, 255, 0.08)" if self._is_dark(c["window"]) else "rgba(0, 0, 0, 0.08)"
         return f"""
             {FPDB_THEME_START}
             QMainWindow, QDialog {{
@@ -547,6 +548,44 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {c["surface_panel"]};
                 border: 0;
                 border-radius: 4px;
+            }}
+            /* The applied-filter bar paints its own ground (#1124). It is the top of a
+               report's results pane, and some of those panes paint themselves with the
+               graph canvas' colour rather than the theme's surface. The bar took then
+               whatever was behind it -- on a light theme, the theme's ink landed on a
+               near-black band at 2.2:1 -- so it is given a ground here instead, the same
+               one on every report however its pane is painted. */
+            QWidget#activeFilterBar {{
+                background-color: {c["surface"]};
+                border: 0;
+            }}
+            /* The way out of the filter sidebar, in the bar's first place. A button with
+               its own field and ring: its ink is the theme's text on the theme's input, a
+               pair the theme test already holds at 4.5:1, so it reads whatever the bar is
+               drawn on. The states keep the bar's hairline two pixels and change what
+               fills them -- hover lightens the field and the ring becomes the accent
+               indicator, focus makes the ring solid ink, pressed inverts the pair -- so
+               hover and focus survive a greyscale screenshot (#1088, #1124). */
+            QToolButton#filterSidebarToggle {{
+                background-color: {c["input"]};
+                color: {c["text"]};
+                border: {RING}px solid {hairline};
+                border-radius: 4px;
+                /* The ring is the vertical room kept from qt_material's padding, so the
+                   bar keeps the height it had before it had a button in it (#1124). */
+                padding: {3 - RING}px 6px;
+                font-weight: 600;
+            }}
+            QToolButton#filterSidebarToggle:hover {{
+                background-color: {c["input_hover"]};
+                border-color: {c["accent_indicator"]};
+            }}
+            QToolButton#filterSidebarToggle:focus {{
+                border-color: {c["text"]};
+            }}
+            QToolButton#filterSidebarToggle:pressed {{
+                background-color: {c["accent"]};
+                color: {c["highlighted_text"]};
             }}
             /* Results overview (Tourney Stats): titles, summary cards,
                segmented group-by buttons and the drill-down breadcrumb. */
@@ -1311,11 +1350,11 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 if hasattr(widget, "colors") and isinstance(getattr(widget, "colors"), dict):
                     widget.colors.update(theme_colors)
                 if hasattr(widget, "graphFrame") and hasattr(widget.graphFrame, "setStyleSheet"):
+                    # Named only: the surface rules above paint the pane, so that the bar
+                    # on it keeps its own ground (#1124).
                     widget.graphFrame.setObjectName("graphSurface")
-                    widget.graphFrame.setStyleSheet(f"background-color: {theme_colors['background']}")
                 if hasattr(widget, "graphBox") and hasattr(widget.graphBox, "setStyleSheet"):
                     widget.graphBox.setObjectName("graphCanvasPanel")
-                    widget.graphBox.setStyleSheet(f"background-color: {colors['surface_panel']}")
                 if hasattr(widget, "stats_frame") and hasattr(widget.stats_frame, "setObjectName"):
                     widget.stats_frame.setObjectName("statsSurface")
                 if hasattr(widget, "handsFrame") and hasattr(widget.handsFrame, "setObjectName"):
