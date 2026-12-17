@@ -7,6 +7,13 @@ vocabulary, and nothing else: no database, no preset, no predicate, no storage.
 The multi-select of the filter sidebar and its preset selector both draw on it,
 and the annotation pickers of #1083/#976 can say the same things the same way
 without sharing their own semantics with this one.
+
+Nothing here translates a name at import time. ``fpdb.pyw`` imports the hand
+viewer, which imports the filters, which imports this module, and only then does
+startup install the catalogue: a table translated here would be frozen in English
+for the life of the process, and the date selector would stay English under a
+French catalogue. The tables below therefore hold message ids (:func:`N_`), and
+the functions that hand a name to a widget translate it when it is shown.
 """
 
 from __future__ import annotations
@@ -16,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from fpdb_3_legacy import date_presets as dp
+from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.tourney_format import FORMAT_ALL, FORMAT_FREEZEOUT, FORMAT_KNOCKOUT
 
@@ -38,22 +46,22 @@ NONE: Final = "none"
 ONE: Final = "one"
 MANY: Final = "many"
 
-#: A period preset as the sidebar lists it. One source of truth: the date selector,
-#: the applied chip and a preset preview all name the same range the same way.
-PERIOD_LABELS: Final[dict[str, str]] = {
-    dp.ALL_HISTORY: _("All history"),
-    dp.TODAY: _("Today"),
-    dp.LAST_7_DAYS: _("Last 7 days"),
-    dp.THIS_MONTH: _("This month"),
-    dp.THIS_YEAR: _("This year"),
-    dp.CUSTOM: _("Custom dates"),
+#: A period preset as the sidebar lists it, by message id. One source of truth: the
+#: date selector, the applied chip and a preset preview name the same range the same way.
+PERIOD_MESSAGES: Final[dict[str, str]] = {
+    dp.ALL_HISTORY: N_("All history"),
+    dp.TODAY: N_("Today"),
+    dp.LAST_7_DAYS: N_("Last 7 days"),
+    dp.THIS_MONTH: N_("This month"),
+    dp.THIS_YEAR: N_("This year"),
+    dp.CUSTOM: N_("Custom dates"),
 }
 
-#: The tournament formats a preset can name, as the format selector shows them.
-FORMAT_LABELS: Final[dict[str, str]] = {
-    FORMAT_ALL: _("All tournaments"),
-    FORMAT_KNOCKOUT: _("Knockouts only"),
-    FORMAT_FREEZEOUT: _("Freezeouts only"),
+#: The tournament formats a preset can name, as the format selector shows them, by message id.
+FORMAT_MESSAGES: Final[dict[str, str]] = {
+    FORMAT_ALL: N_("All tournaments"),
+    FORMAT_KNOCKOUT: N_("Knockouts only"),
+    FORMAT_FREEZEOUT: N_("Freezeouts only"),
 }
 
 
@@ -108,12 +116,12 @@ def summarize(mode: str, labels: Sequence[str]) -> Summary:
 
 def period_label(preset: str) -> str:
     """A date preset's name; an unknown one is shown by its id, never dropped."""
-    return PERIOD_LABELS.get(preset, preset)
+    return _(PERIOD_MESSAGES.get(preset, preset))
 
 
 def format_label(format_: str | None) -> str:
     """A tournament format's name; ``None`` is "all of them", as the selector says."""
-    return FORMAT_LABELS.get(format_ or FORMAT_ALL, format_ or FORMAT_ALL)
+    return _(FORMAT_MESSAGES.get(format_ or FORMAT_ALL, format_ or FORMAT_ALL))
 
 
 def range_text(low: int | None, high: int | None) -> str:

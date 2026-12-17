@@ -334,7 +334,6 @@ def test_a_failed_load_keeps_the_chips_and_says_so(qtbot, fresh_db) -> None:
     assert chips_bar.pending, "the bar says the results are not the pending edit's"
 
 
-
 def test_a_cancelled_load_keeps_the_chips_and_says_so(qtbot, fresh_db) -> None:
     widget = _sidebar(qtbot, fresh_db, lambda: widget.mark_displayed(widget.mark_applied()))
     chips_bar = widget.create_active_bar(apply_button=2)

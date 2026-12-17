@@ -341,7 +341,9 @@ def preview_preset(preset: Preset, edit: PresetEdit | FilterState) -> PresetPrev
         if screen.state.get(criterion) == value:
             unchanged.append(title)
         else:
-            changes.append(PreviewChange(criterion, title, describe_value(criterion, value, screen.labels.get(criterion))))
+            changes.append(
+                PreviewChange(criterion, title, describe_value(criterion, value, screen.labels.get(criterion)))
+            )
     return PresetPreview(
         preset.id,
         preset.name,

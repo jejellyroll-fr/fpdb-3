@@ -82,3 +82,46 @@ def test_a_range_reads_as_one_value_a_span_or_nothing() -> None:
 @pytest.mark.parametrize("mode", [ALL, NONE, "subset"])
 def test_no_state_of_a_selector_is_an_empty_line(mode: str) -> None:
     assert summarize(mode, ["A", "B"]).text
+
+
+def test_a_name_is_translated_when_it_is_shown_not_when_it_is_imported(tmp_path) -> None:
+    """The catalogue arrives after this module is imported (#1089).
+
+    ``fpdb.pyw`` imports GuiHandViewer, which imports Filters, which imports this
+    module: a name a module-level table translated would have been fixed in English
+    at that moment, and the date selector would stay English under a French
+    catalogue. The tables therefore hold message ids, translated where they are
+    shown. This reproduces the import order rather than a normal start, because the
+    import is the whole of the bug.
+
+    The catalogue is installed process-wide, so the test puts back whatever the
+    process had: a translation left on would turn every label of every later test
+    into French, and their widths with it.
+    """
+    import builtins
+    import importlib
+
+    from fpdb_3_legacy import L10n, filter_presentation, localized_formats
+    from fpdb_3_legacy.tourney_format import FORMAT_ALL, FORMAT_KNOCKOUT
+
+    had_translation = "_" in builtins.__dict__
+    previous_translation = builtins.__dict__.get("_")
+    previous_locale = localized_formats.get_format_locale()
+    builtins.__dict__.pop("_", None)  # imported first, with no catalogue
+    presentation = importlib.reload(filter_presentation)
+    config = tmp_path / "HUD_config.xml"
+    config.write_text('<config><general ui_language="fr_FR"></general></config>')
+    try:
+        L10n.set_locale_translation(str(config))  # ... and the catalogue arrives afterwards
+
+        assert presentation.period_label(dp.ALL_HISTORY) == "Tout l'historique"
+        assert presentation.period_label(dp.LAST_7_DAYS) == "7 derniers jours"
+        assert presentation.format_label(FORMAT_KNOCKOUT) == "Knockouts uniquement"
+        assert presentation.format_label(None) == presentation.format_label(FORMAT_ALL) == "Tous les tournois"
+    finally:
+        if had_translation:
+            builtins.__dict__["_"] = previous_translation
+        else:
+            builtins.__dict__.pop("_", None)
+        localized_formats.set_format_locale(previous_locale)
+        importlib.reload(filter_presentation)

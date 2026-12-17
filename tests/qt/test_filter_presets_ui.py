@@ -396,6 +396,7 @@ def test_the_source_report_selects_the_same_hands_after_a_round_trip(
 # Previewing a preset before it is applied, and telling the association from a
 # reset (#1089). Choosing is still an edit: no click on this bar loads anything.
 
+
 def choose(widget: PresetBar, preset_id: str) -> None:
     """Choose a preset the way the selector does, without a popup."""
     widget.combo.setCurrentIndex(widget.combo.findData(preset_id))
