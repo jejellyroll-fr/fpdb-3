@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:08+0100\n"
+"POT-Creation-Date: 2026-12-17 10:16+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -377,7 +377,8 @@ msgstr "A-5 Single Draw"
 msgid "Advanced options"
 msgstr "Caută site-uri..."
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "All"
 msgstr "Tot"
 
@@ -385,12 +386,8 @@ msgstr "Tot"
 msgid "All Players"
 msgstr "Toti jucatorii"
 
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "All history"
-msgstr "Toate mâinile"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
 msgid "All tournaments"
 msgstr "Turnee"
@@ -468,11 +465,6 @@ msgid "Currency"
 msgstr "Monedă"
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "  Personalizat"
-
-#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Data:"
 
@@ -502,7 +494,7 @@ msgstr "Format"
 msgid "Format: {value}"
 msgstr "sau tastați o valoare"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Freezeouts only"
 msgstr ""
 
@@ -553,12 +545,8 @@ msgstr "Cartile comune"
 msgid "Irish"
 msgstr "Irish"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Knockouts only"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -599,7 +587,8 @@ msgstr "Profit net fără splash pot"
 msgid "Non-Showdown Winnings"
 msgstr "Cistigurile fara Showdown"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "None"
 msgstr "Nimic"
 
@@ -720,21 +709,8 @@ msgid "The last load was cancelled."
 msgstr "Mâna '%s' a fost anulată."
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "This month"
-msgstr "Acțiunea anterioară"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "La:"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1848,7 +1824,7 @@ msgid "Analytics data unavailable"
 msgstr "Date de analiză indisponibile"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "Any"
 msgstr "Oricare"
@@ -4445,6 +4421,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Changes not applied: {names}"
+msgstr ""
+"Starea pachetului nu a fost schimbată:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Aplică filtrele de analiză"
@@ -4635,7 +4618,8 @@ msgstr "{} clase selectate"
 msgid "Period: {value}"
 msgstr ""
 
-#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} selected"
 msgstr "{} clase selectate"
@@ -4683,6 +4667,15 @@ msgid "Clear visible"
 msgstr "Golește tot"
 
 #: fpdb_3_legacy/filter_multiselect.py
+msgid "Every value, including the ones the search hides"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Only the values the search shows"
+msgstr "Folosește culoarea de mijloc pentru valorile dintre praguri"
+
+#: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Options"
 msgstr "Acțiuni"
@@ -4701,6 +4694,15 @@ msgstr "Selectează tot"
 #, fuzzy
 msgid "Select visible"
 msgstr "Selectați fișierul jurnal:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Space toggles the current value, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Type to narrow the list of values"
+msgstr "Caută site-uri..."
 
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
@@ -4750,6 +4752,43 @@ msgstr ""
 msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "All history"
+msgstr "Toate mâinile"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "  Personalizat"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "This month"
+msgstr "Acțiunea anterioară"
+
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "up to {high}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "{low} or more"
+msgstr ""
+
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
@@ -4767,6 +4806,11 @@ msgstr "Nume fisier:"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
+msgid "Detach from preset"
+msgstr "Șterge"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplică"
 
@@ -4774,6 +4818,11 @@ msgstr "📋 Duplică"
 #, fuzzy
 msgid "Help on filters"
 msgstr "Filtre de import"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Hide details"
+msgstr "Detaliul perechii"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -4786,20 +4835,24 @@ msgid "No preset"
 msgstr "Salvează presetarea"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, python-brace-format
-msgid "Not available in this report: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Preset actions"
 msgstr "Acțiunea anterioară"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset detached. The filters are unchanged."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 #| msgid "Errors: %s"
 msgid "Presets"
 msgstr "Erori: %s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preview…"
+msgstr "Previzualizare HUD"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4831,17 +4884,45 @@ msgid "Saved '{name}'."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Update with current filters"
+#, fuzzy
+msgid "Show details"
+msgstr "arata"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Show what the preset would change"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Already as saved: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+msgid "Nothing would change: this screen already holds this preset."
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Will apply: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} saved criteria could not be read"
 msgstr ""
 "Această mână nu a putut fi afișată:\n"
 "%s"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""
