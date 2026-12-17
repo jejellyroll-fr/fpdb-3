@@ -70,12 +70,16 @@ started doing between 1.3.3 and this pin.
   cards) are **exposed in Python since 1.3.5**: `hand_features_version()` (1
   today), `hand_features_board(board)`, `hand_features(board, hand)` and
   `hand_features_batch(board, hands)`, returning every `pe_hand_features_t`
-  field. The flags come back as `0`/`1` integers, not booleans. fpdb still
-  derives the same features in Python (`hand_state_omaha.py`) with the
-  definitions of the v1.3.3 `hand_features.c`; `docs/hand-state.md` lists where
-  fpdb's vocabulary differs, which is what moving onto the native call has to
-  map. `tests/test_poker_eval_capability.py` pins the version and the shape of
-  this API, so the day the pin moves the suite says what the engine can do.
+  field. The flags come back as `0`/`1` integers, not booleans, and the two
+  per-suit fields (`suit_count`, `nut_flush_card`) come back in the C layer's
+  suit order `c, d, h, s`, not the `h, d, c, s` of `card2string` — a trap the
+  adapter decodes and `docs/hand-state.md#the-suit-order-the-engine-does-not-translate`
+  works through. `hand_state_native.py` reads this API as typed records;
+  fpdb still derives the same features in Python (`hand_state_omaha.py`), and
+  `tests/test_hand_state_native.py` asserts, field by field, that the two agree
+  and lists the places where they legitimately do not.
+  `tests/test_poker_eval_capability.py` pins the version and the shape of this
+  API, so the day the pin moves the suite says what the engine can do.
 * **`best_hand`/`best_hand_value` with an empty board** evaluate Hold'em: any
   five of the seven cards. That is how `hand_state.py` reads a made hand, and
   why it passes `"hi"` -- the side of the pot, since 1.3.6 no longer accepts a
