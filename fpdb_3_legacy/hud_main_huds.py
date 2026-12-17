@@ -12,7 +12,7 @@ from typing import Any
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from fpdb_3_legacy import Aux_Base, Configuration, Hud, db_profile
+from fpdb_3_legacy import Aux_Base, Card, Configuration, Hud, db_profile
 from fpdb_3_legacy.hud_diagnostics import session_id
 from fpdb_3_legacy.hud_main_base import HUDCreationArgs, HudMainBase, log
 from fpdb_3_legacy.hud_profiles import HudContext
@@ -210,8 +210,7 @@ class HudMainHudsMixin(HudMainBase):
         claim = self._window_registry.claim(window_id, args.temp_key)
         if claim.outcome is ClaimOutcome.DUPLICATE:
             log.warning(
-                "HUD create refused: window %s already renders table %r at generation %s "
-                "(session=%s pid=%s hand=%s)",
+                "HUD create refused: window %s already renders table %r at generation %s (session=%s pid=%s hand=%s)",
                 window_id,
                 args.temp_key,
                 claim.generation,
@@ -298,8 +297,7 @@ class HudMainHudsMixin(HudMainBase):
         self._publish_analytics(self.hud_dict[args.temp_key], args.new_hand_id)
         created = self.hud_dict[args.temp_key]
         log.info(
-            "HUD created: session=%s pid=%s generation=%s table=%r window_id=%s hand=%s "
-            "profile=%r aux=%s overlays=%s",
+            "HUD created: session=%s pid=%s generation=%s table=%r window_id=%s hand=%s profile=%r aux=%s overlays=%s",
             session_id(),
             os.getpid(),
             self._hud_generation,
@@ -832,7 +830,7 @@ class HudMainHudsMixin(HudMainBase):
     def get_cards(self, new_hand_id: str, poker_game: str) -> dict[str, Any]:
         """Get card data for a given hand."""
         cards = self.db_connection.get_cards(new_hand_id)
-        if poker_game in ["holdem", "omahahi", "omahahilo"]:
+        if Card.has_board(poker_game):
             comm_cards = self.db_connection.get_common_cards(new_hand_id)
             cards["common"] = comm_cards["common"]
         return cards

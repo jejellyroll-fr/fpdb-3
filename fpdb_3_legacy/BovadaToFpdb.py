@@ -17,7 +17,6 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 """
 
-
 import datetime
 import re
 from decimal import Decimal
@@ -110,7 +109,7 @@ class Bovada(HandHistoryConverter):
         "OMAHA_HL": ("hold", "omahahilo"),
         "7CARD": ("stud", "studhi"),
         "7CARD HiLo": ("stud", "studhilo"),
-        "7CARD_HL": ("hold", "studhilo"),
+        "7CARD_HL": ("stud", "studhilo"),
         "HOLDEMZonePoker": ("hold", "holdem"),
         "OMAHAZonePoker": ("hold", "omahahi"),
         "OMAHA HiLoZonePoker": ("hold", "omahahilo"),

@@ -27,7 +27,7 @@ import copy
 from typing import Any
 
 #    FreePokerTools modules
-from fpdb_3_legacy import Database, Hand
+from fpdb_3_legacy import Card, Database, Hand
 from fpdb_3_legacy.hud_profiles import HudContext, HudPositionScope
 
 #    Standard Library modules
@@ -589,7 +589,7 @@ class Hud:
 
         try:
             cards = self.db_hud_connection.get_cards(hand)
-            if self.poker_game in ["holdem", "omahahi", "omahahilo"]:
+            if Card.has_board(self.poker_game):
                 comm_cards = self.db_hud_connection.get_common_cards(hand)
                 cards["common"] = comm_cards["common"]
             return cards

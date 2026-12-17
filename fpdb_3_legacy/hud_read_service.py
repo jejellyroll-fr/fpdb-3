@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from fpdb_3_legacy import Database, Hand, latency_profile
+from fpdb_3_legacy import Card, Database, Hand, latency_profile
 from fpdb_3_legacy.db_reconnect import is_connection_lost
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.table_info import TableInfo
@@ -412,7 +412,7 @@ class HudReadService:
             cards = self.database.get_cards(hand_id)
         else:
             cards = dict(cards)
-        if poker_game in {"holdem", "omahahi", "omahahilo"}:
+        if Card.has_board(poker_game):
             common = prefetched.get("common", {}).get(_hand_key(hand_id))
             if common is None:
                 cards["common"] = self.database.get_common_cards(hand_id)["common"]

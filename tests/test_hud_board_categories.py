@@ -1,0 +1,181 @@
+"""The HUD loads the board for every flop game, and only for those (#1155)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from fpdb_3_legacy import Card, Hud
+from fpdb_3_legacy.FulltiltToFpdb import Fulltilt
+from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
+from fpdb_3_legacy.hud_read_service import HudReadService
+from fpdb_3_legacy.KingsClubToFpdb import KingsClub
+from fpdb_3_legacy.MergeToFpdb import Merge
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
+
+LEGACY_DIR = Path(Card.__file__).parent
+
+FLOP_CATEGORIES = sorted(Card.BOARD_CATEGORIES)
+NO_BOARD_CATEGORIES = [
+    "studhi",
+    "studhilo",
+    "razz",
+    "27_razz",
+    "5_studhi",
+    "27_3draw",
+    "fivedraw",
+    "badugi",
+    "27_1draw",
+]
+
+BOARD = ("Qh", "Jh", "Th", "2c", "3d")
+HOLE = {1: ("Ah", "Kh", "As", "Ks", "Ad"), 2: ("2h", "3h", "4h", "5h", "6h")}
+
+
+def _database() -> MagicMock:
+    database = MagicMock()
+    database.get_cards.side_effect = lambda _hand: dict(HOLE)
+    database.get_common_cards.return_value = {"common": BOARD}
+    return database
+
+
+def _hud_cards(category: str) -> dict:
+    hud = SimpleNamespace(poker_game=category, db_hud_connection=_database())
+    return Hud.Hud.get_cards(hud, 42)
+
+
+def _hud_main_cards(category: str) -> dict:
+    hud_main = SimpleNamespace(db_connection=_database())
+    return HudMainHudsMixin.get_cards(hud_main, "42", category)
+
+
+def _read_service_cards(category: str) -> dict:
+    service = SimpleNamespace(database=_database())
+    return HudReadService._cards(service, "42", category)
+
+
+def _read_service_prefetched_cards(category: str) -> dict:
+    service = SimpleNamespace(database=MagicMock())
+    prefetched = {"cards": {"42": dict(HOLE)}, "common": {"42": BOARD}}
+    return HudReadService._cards(service, "42", category, prefetched)
+
+
+CARD_PATHS = [
+    pytest.param(_hud_cards, id="Hud.get_cards"),
+    pytest.param(_hud_main_cards, id="HudMainHudsMixin.get_cards"),
+    pytest.param(_read_service_cards, id="HudReadService._cards"),
+    pytest.param(_read_service_prefetched_cards, id="HudReadService._cards-prefetched"),
+]
+
+
+@pytest.mark.parametrize("get_cards", CARD_PATHS)
+@pytest.mark.parametrize("category", FLOP_CATEGORIES)
+def test_flop_games_get_the_board(get_cards, category: str) -> None:
+    cards = get_cards(category)
+
+    assert cards["common"] == BOARD
+    assert cards[1] == HOLE[1]
+
+
+@pytest.mark.parametrize("get_cards", CARD_PATHS)
+@pytest.mark.parametrize("category", NO_BOARD_CATEGORIES)
+def test_stud_and_draw_games_get_no_board(get_cards, category: str) -> None:
+    cards = get_cards(category)
+
+    assert "common" not in cards
+    assert cards[2] == HOLE[2]
+
+
+def test_five_card_omaha_hi_lo_has_a_board() -> None:
+    assert Card.has_board("5_omaha8")
+    assert not Card.has_board(None)
+    assert not Card.has_board("studhilo")
+
+
+def _parser_hold_categories() -> set[str]:
+    pair = re.compile(r'\(\s*"hold",\s*"([a-z0-9_]+)"\s*\)')
+    found: set[str] = set()
+    for path in LEGACY_DIR.glob("*.py"):
+        if path.name == "parser_contract.py":
+            # ("hold", "draw") there is a tuple of bases, not a category mapping.
+            continue
+        found.update(pair.findall(path.read_text(encoding="utf-8")))
+    return found
+
+
+def test_every_hold_category_a_parser_emits_has_a_board() -> None:
+    categories = _parser_hold_categories()
+
+    assert "5_omaha8" in categories  # the scan really reads the parsers
+    assert categories <= Card.BOARD_CATEGORIES, sorted(categories - Card.BOARD_CATEGORIES)
+
+
+def test_every_category_a_parser_assigns_is_classified() -> None:
+    """Categories set as ``info["category"] = "..."`` (AoF, for one) are covered too."""
+    assignment = re.compile(r'\["category"\]\s*=\s*"([a-z0-9_]+)"')
+    found: set[str] = set()
+    for path in LEGACY_DIR.glob("*.py"):
+        found.update(assignment.findall(path.read_text(encoding="utf-8")))
+    # GGPokerSummary unpacks ``base, category = "hold", "holdem"`` on one line.
+    found.discard("hold")
+
+    assert "aof_omaha" in found  # the scan really reads the parsers
+    unclassified = found - Card.BOARD_CATEGORIES - set(NO_BOARD_CATEGORIES)
+    assert not unclassified, sorted(unclassified)
+
+
+def test_every_all_in_or_fold_category_has_a_board() -> None:
+    from fpdb_3_legacy import autonotes_aof
+
+    registered = set(autonotes_aof._RULESETS)
+
+    assert {autonotes_aof.AOF_HOLDEM_CATEGORY, autonotes_aof.AOF_OMAHA_CATEGORY} <= registered
+    assert registered <= Card.BOARD_CATEGORIES, sorted(registered - Card.BOARD_CATEGORIES)
+
+
+# Real hand histories: flop variants, and mixed games whose hands keep the
+# category of the game being played (the mix is stored apart, in ``mix``).
+REGRESSION_CASH = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash"
+VARIANT_FILES = [
+    pytest.param("PokerStars", "Stars/Flop/NLH-PLO-6max-USD-0.10-0.20-201204.txt", id="mixed-nlh_plo"),
+    pytest.param("PokerStars", "Stars/Flop/Omaha8-FL-USD-200802.HOSE.txt", id="mixed-hose-omaha8"),
+    pytest.param("PokerStars", "Stars/Stud/7-StudHL-USD-0.04-0.08-200801.HOSE.two.hands.txt", id="mixed-hose-stud8"),
+    pytest.param("Merge", "Merge/Mixed/HORSE-8max-USD-0.25-0.50-201409.new.format.txt", id="mixed-horse"),
+    pytest.param(
+        "Winamax", "Winamax/Draw/Triple Draw 2-7-FL-6max-EUR-25-50-201611._8games_.txt", id="mixed-8game-draw"
+    ),
+    pytest.param("KingsClub", "KingsClub/Flop/5-Card-PLO8-USD-11-22-202010.txt", id="5_omaha8"),
+    pytest.param("Fulltilt", "FTP/Flop/PL-Courchevel-6max-play-25-50-201305.txt", id="courchevel"),
+    pytest.param("Fulltilt", "FTP/Flop/NL-Irish-6max-USD-2.00-4.00-201304.txt", id="irish"),
+    pytest.param("PokerStars", "Stars/Flop/6+Holdem-6max-USD-0.25-0.25.multiple.Cash.Out.txt", id="6_holdem"),
+]
+PARSERS = {
+    "PokerStars": PokerStars,
+    "Merge": Merge,
+    "Winamax": Winamax,
+    "KingsClub": KingsClub,
+    "Fulltilt": Fulltilt,
+}
+
+
+@pytest.mark.parametrize(("parser", "relative"), VARIANT_FILES)
+def test_real_hands_get_a_board_exactly_when_their_category_has_one(legacy_config, parser: str, relative: str) -> None:
+    hands = PARSERS[parser](
+        config=legacy_config, in_path=str(REGRESSION_CASH / relative), autostart=True
+    ).getProcessedHands()
+
+    assert hands
+    for hand in hands:
+        category = hand.gametype["category"]
+        dealt = any(hand.board.get(street) for street in ("FLOP", "TURN", "RIVER"))
+        if dealt:
+            assert Card.has_board(category), (hand.handid, category, hand.gametype.get("mix"))
+        if not Card.has_board(category):
+            assert not dealt, (hand.handid, category)
+    if Card.has_board(hands[0].gametype["category"]):
+        assert any(hand.board.get("FLOP") for hand in hands), "no hand of the file reached the flop"

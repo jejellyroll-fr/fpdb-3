@@ -3604,6 +3604,38 @@ def encodeRazzStartHand(cards: list[tuple[str, str]]) -> int:
     return idx if (idx := encode_razz_list.get(start_hand)) else 0
 
 
+# Parser categories dealt with a flop, turn and river: every flop game of the
+# "hold" base, All-in or Fold included (its board is dealt after the preflop
+# all-in). Stud and draw categories have no community cards. Keep this in step
+# with the categories the parsers emit; a test checks it.
+BOARD_CATEGORIES = frozenset(
+    {
+        "holdem",
+        "2_holdem",
+        "6_holdem",
+        "fusion",
+        "irish",
+        "omahahi",
+        "omahahilo",
+        "4_omahahi",
+        "4_omaha8",
+        "5_omahahi",
+        "5_omaha8",
+        "6_omahahi",
+        "6_omaha8",
+        "cour_hi",
+        "cour_hilo",
+        "aof_holdem",
+        "aof_omaha",
+    },
+)
+
+
+def has_board(category: str | None) -> bool:
+    """Return True when hands of this parser category have community cards."""
+    return category in BOARD_CATEGORIES
+
+
 _DECODERS = {
     "holdem": twoStartCardString,
     "6_holdem": twoStartCardString,
