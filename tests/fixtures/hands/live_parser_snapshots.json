@@ -97,7 +97,7 @@
   },
   "pokerstars/holdem/Sample.txt": {
     "hand_count": 1,
-    "sha256": "e5dbecf34603a770d82d28925f88d449ea0931c56e8cf22d7d0205d52ddef06d"
+    "sha256": "9817fd028f958af249b1f8c24fc4ec3d19ee3d9b8bae9bdf3fb94010a6d7f547"
   },
   "pokerstars/holdem/cash_nl_3way_allin.txt": {
     "hand_count": 1,
@@ -2101,7 +2101,7 @@
   },
   "regression/Stars/Flop/NLHE-Split-6max-USD-1.00-2.00-201803.txt": {
     "hand_count": 1,
-    "sha256": "e5dbecf34603a770d82d28925f88d449ea0931c56e8cf22d7d0205d52ddef06d"
+    "sha256": "9817fd028f958af249b1f8c24fc4ec3d19ee3d9b8bae9bdf3fb94010a6d7f547"
   },
   "regression/Stars/Flop/NLHE-play-100-200-201201.ev.rounding.txt": {
     "hand_count": 1,

@@ -2119,6 +2119,14 @@ class PokerStars(HandHistoryConverter):
         Returns:
             None
         """
+        # A split hand deals two boards and bets them together. PokerStars
+        # writes the street's betting lines after the second board's line, so
+        # the plain street reads them below and a numbered board street would
+        # read the very same lines again: its own block carries the cards alone,
+        # and readCommunityCards has already taken those.
+        if hand.gametype["split"] and street[-1:].isdigit() and street[:-1] in hand.communityStreets:
+            return
+
         s = f"{street}2" if hand.gametype["split"] and street in hand.communityStreets else street
         if not hand.streets[s]:
             return

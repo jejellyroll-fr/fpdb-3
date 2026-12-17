@@ -6,17 +6,15 @@ indexed selection that replaces it: the frame a direct selection reaches is the
 frame the playback reaches, a seek out of order disturbs nothing around it, an
 invalid index is refused, and an Open Face Chinese replay keeps its own path.
 
-A hand played on several boards cannot be replayed on this revision, so it is
-not one of the cases here: no room parser sets ``Hands.runItTwice`` on import,
-and the one fixture that stores two ``Boards`` rows (``pokerstars/holdem/
-Sample.txt``) makes ``Hand.select`` raise ``IndexError`` at ``Hand.py:1047`` --
-it drops FLOP/TURN/RIVER from ``allStreets`` for a run-it hand and then indexes
-that list with the street numbers recorded before they were dropped. Both are
-outside this change: it selects among the frames a hand does have.
+A hand played on several boards is one of the cases: it is stored with two
+``Boards`` rows and replays as more frames, one per run street. Selecting among
+those frames is what #1109 needed from this path, so ``Sample.txt`` and its two
+boards are exercised here alongside the single-board games.
 """
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -38,6 +36,7 @@ CASES = {
     "tournament": "holdem/tournament_ko.txt",
     "stud": "stud/7stud.txt",
     "rit": "holdem/run_it_twice.txt",
+    "split": "holdem/Sample.txt",
 }
 
 CHECKPOINTS = ("start", "phase", "action", "showdown")
@@ -229,13 +228,12 @@ def test_selecting_the_same_frame_again_changes_nothing(make_replayer) -> None:
     assert _canvas_png(replayer) == once
 
 
-@pytest.mark.parametrize("label", ("cash", "rit", "stud"))
+@pytest.mark.parametrize("label", ("cash", "rit", "stud", "split"))
 def test_every_frame_of_the_hand_can_be_selected(make_replayer, label) -> None:
     """The whole step mapping is selectable, the last frame included.
 
     This is what a hand played on more than one board needs from the selection:
-    its numbered streets are simply more frames, and a hand stored with several
-    Boards rows cannot be replayed on this revision (see the module docstring).
+    its numbered streets are simply more frames, both runs' boards among them.
     """
     replayer = make_replayer(CASES[label])
     model = replayer.replay_model
@@ -247,6 +245,30 @@ def test_every_frame_of_the_hand_can_be_selected(make_replayer, label) -> None:
         assert replayer._is_final_frame(index) == (step.kind == STEP_END)
         played = replayer._frame_from_state(model.states[index])
         assert replayer._frame_from_state(replayer.states[replayer._frame_on_screen()]) == played
+
+
+def test_a_split_board_hand_replays_both_runs_and_bets_them_once(make_replayer) -> None:
+    """Both boards come out, and each street's betting is shown once (#1162).
+
+    Split Hold'em deals two boards and bets them together, so the second run's
+    streets carry cards only. The pot on the first river is the one the summary
+    writes, $69.82: a doubled import would count the flop and turn betting
+    twice and report $124.64.
+    """
+    replayer = make_replayer(CASES["split"])
+    model = replayer.replay_model
+
+    phases = [step.street for step in model.steps if step.kind == STEP_PHASE]
+    assert phases[-6:] == ["FLOP1", "TURN1", "RIVER1", "FLOP2", "TURN2", "RIVER2"]
+    assert model.states[-1].renderBoard == set(phases[-6:])
+
+    betting = [step.street for step in model.steps if step.kind == STEP_ACTION and step.action in ("bets", "calls")]
+    # The preflop call, then one bet and one call on each postflop street. Read
+    # from both boards, every one of them would appear twice.
+    assert betting == ["PREFLOP", "FLOP1", "FLOP1", "TURN1", "TURN1"]
+
+    river = next(index for index, step in enumerate(model.steps) if step.street == "RIVER1" and step.kind == STEP_PHASE)
+    assert model.states[river].pot == Decimal("69.82")
 
 
 def test_a_folded_player_is_selected_as_the_playback_shows_it(make_replayer) -> None:
