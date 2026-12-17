@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from fpdb_3_legacy import date_presets as dp
+from fpdb_3_legacy import filter_presentation
 from fpdb_3_legacy.filter_presentation import (
     ALL,
     MANY,
@@ -101,8 +102,7 @@ def test_a_name_is_translated_when_it_is_shown_not_when_it_is_imported(tmp_path)
     import builtins
     import importlib
 
-    from fpdb_3_legacy import L10n, filter_presentation, localized_formats
-    from fpdb_3_legacy.tourney_format import FORMAT_ALL, FORMAT_KNOCKOUT
+    from fpdb_3_legacy import L10n, localized_formats
 
     had_translation = "_" in builtins.__dict__
     previous_translation = builtins.__dict__.get("_")
@@ -116,8 +116,12 @@ def test_a_name_is_translated_when_it_is_shown_not_when_it_is_imported(tmp_path)
 
         assert presentation.period_label(dp.ALL_HISTORY) == "Tout l'historique"
         assert presentation.period_label(dp.LAST_7_DAYS) == "7 derniers jours"
-        assert presentation.format_label(FORMAT_KNOCKOUT) == "Knockouts uniquement"
-        assert presentation.format_label(None) == presentation.format_label(FORMAT_ALL) == "Tous les tournois"
+        # Read through the module that was just reloaded, not through this file's imports:
+        # what the reload rebuilt is the thing under test.
+        assert presentation.format_label(presentation.FORMAT_KNOCKOUT) == "Knockouts uniquement"
+        assert (
+            presentation.format_label(None) == presentation.format_label(presentation.FORMAT_ALL) == "Tous les tournois"
+        )
     finally:
         if had_translation:
             builtins.__dict__["_"] = previous_translation
