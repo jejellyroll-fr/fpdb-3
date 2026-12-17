@@ -87,8 +87,9 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.addWidget(scroll)
 
         self.graphFrame = QFrame()
+        # The pane takes the theme's graph surface and the canvas paints itself in the
+        # graph colours, as the ring graph viewer does (#1124).
         self.graphFrame.setObjectName("graphSurface")
-        self.graphFrame.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox = QVBoxLayout()
         self.graphFrame.setLayout(self.graphBox)
         self.active_filters = self.filters.create_active_bar(apply_button=1)
@@ -199,9 +200,6 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
 
         bg_color = self.colors["background"]
         fg_color = self.colors["foreground"]
-
-        # Update frame style to match current theme
-        self.graphFrame.setStyleSheet(f"background-color: {bg_color}")
 
         # Helper to determine if theme is dark
         def is_dark_color(hex_color: str) -> bool:

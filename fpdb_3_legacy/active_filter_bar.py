@@ -107,6 +107,10 @@ class ActiveFilterBar(QWidget):
         super().__init__(parent)
         self.setObjectName("activeFilterBar")
         self.setAccessibleName(_("Applied filters"))
+        # A plain QWidget paints a background from a stylesheet only when it is told to:
+        # the bar has one of its own now, so that it is never drawn on whatever ground the
+        # report's results pane happens to use (#1124).
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._flow = _FlowLayout(self)
         self._chips: tuple[Chip, ...] = ()
         self._pending = False
@@ -154,11 +158,15 @@ class ActiveFilterBar(QWidget):
         return button
 
     def enable_sidebar_toggle(self, collapsed: bool = False) -> None:
-        """Show a button that hides or shows the sidebar; the bar then stays visible."""
+        """Show a button that hides or shows the sidebar; the bar then stays visible.
+
+        It is drawn as a button rather than as flat text on the bar: the theme gives it a
+        field, a ring and a state for each way it can be pointed at, so it reads on the
+        bar's own ground and shows where the keyboard is (#1124).
+        """
         if self._toggle is None:
             self._toggle = QToolButton(self)
             self._toggle.setObjectName("filterSidebarToggle")
-            self._toggle.setAutoRaise(True)
             self._toggle.setCursor(Qt.CursorShape.PointingHandCursor)
             self._toggle.clicked.connect(lambda _checked=False: self.sidebarToggleRequested.emit())
         self.set_sidebar_collapsed(collapsed)

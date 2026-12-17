@@ -157,8 +157,10 @@ class GuiSessionViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-in
         self.main_vbox = QSplitter(Qt.Orientation.Vertical)
 
         self.graphBox = QFrame()
+        # The panel takes the theme's canvas colour; the plot paints the graph's own
+        # background itself. Painting the panel in the graph colours put the applied-filter
+        # bar on them, where the theme's ink was unreadable (#1124).
         self.graphBox.setObjectName("graphCanvasPanel")
-        self.graphBox.setStyleSheet(f"background-color: {self.colors['background']}")
         self.graphBox.setLayout(QVBoxLayout())
         self.active_filters = self.filters.create_active_bar(apply_button=1)
         self.report_layout = ReportLayout(self.graphBox, self.active_filters)
