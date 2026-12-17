@@ -419,3 +419,59 @@ def test_editing_the_draft_runs_no_database_query(qtbot, fresh_db) -> None:
     QApplication.processEvents()
     assert widget.has_pending_changes()
     assert not queries
+
+
+# What is waiting, named, inside the report (#1089). The sidebar can be collapsed;
+# this line and the chips are then all that is left of the filters.
+
+
+def test_the_pending_line_names_the_criteria_that_differ(qtbot, filters) -> None:
+    chips_bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(chips_bar)
+    filters.Button2.click()
+    filters.cbGames["holdem"].setChecked(False)
+
+    qtbot.waitUntil(lambda: "Games" in chips_bar._pending_label.text())
+
+    assert filters.pending_criteria() == ("Games",)
+    assert chips_bar._pending_label.text().startswith("Changes not applied")
+    assert chips_bar._pending_label.accessibleName() == chips_bar._pending_label.text()
+
+
+def test_the_pending_line_names_every_criterion_and_keeps_the_report_s_order(qtbot, filters) -> None:
+    chips_bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(chips_bar)
+    filters.Button2.click()
+    filters.cbGames["holdem"].setChecked(False)
+    filters.date_preset.setCurrentIndex(filters.date_preset.findData(dp.THIS_YEAR))
+
+    qtbot.waitUntil(lambda: "Period" in chips_bar._pending_label.text())
+
+    assert filters.pending_criteria() == ("Games", "Period")
+    assert chips_bar._pending_label.text().endswith("Games, Period")
+
+
+def test_a_pending_line_without_a_criterion_still_says_something(qtbot) -> None:
+    """The hero is not a criterion of the state: the line still reports a pending edit."""
+    chips_bar = ActiveFilterBar()
+    qtbot.addWidget(chips_bar)
+    chips_bar.set_pending(True)
+
+    assert chips_bar._pending_label.text() == "Changes not applied"
+
+
+def test_the_pending_line_stays_readable_with_the_sidebar_collapsed(qtbot, filters) -> None:
+    chips_bar = filters.create_active_bar(apply_button=2)
+    qtbot.addWidget(chips_bar)
+    chips_bar.show()
+    filters.Button2.click()
+    filters.cbGames["holdem"].setChecked(False)
+    qtbot.waitUntil(lambda: chips_bar.pending)
+
+    chips_bar.enable_sidebar_toggle(True)  # "Show filters" on the bar: the sidebar is folded away
+
+    assert chips_bar.isVisible()
+    assert not chips_bar._pending_label.isHidden()
+    assert "Games" in chips_bar._pending_label.text()
+    toggle = chips_bar.findChild(QToolButton, "filterSidebarToggle")
+    assert toggle is not None and toggle.text() == "Show filters"

@@ -9,6 +9,7 @@ import pytest
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection, capabilities_from_display
 from fpdb_3_legacy.filter_presets import (
     SCHEMA_VERSION,
+    Preset,
     PresetEdit,
     PresetError,
     PresetRepository,
@@ -16,6 +17,7 @@ from fpdb_3_legacy.filter_presets import (
     decode_state,
     encode_state,
     merge_criteria,
+    preview_preset,
 )
 
 STATE = FilterState.of(
@@ -330,3 +332,115 @@ def test_merging_an_edit_only_touches_the_criteria_it_names() -> None:
     merged = merge_criteria(saved, FilterState.of({"games": Selection.none()}))
 
     assert merged == {"seats": {"low": 2, "high": 6}, "games": {"mode": "none", "values": []}}
+
+
+# Previewing a preset before it is applied (#1089): what it would change, what it
+# already holds, and what this report cannot honour, all worked out from a saved
+# definition and the screen's own capabilities. Nothing is written and nothing
+# is queried.
+
+ALL_GAMES = ("holdem", "omahahi", "razz")
+GAME_LABELS = {"holdem": "Hold'em", "omahahi": "Omaha Hi", "stud": "Stud"}
+
+
+def preset_with(**criteria: object) -> Preset:
+    return Preset("p1", "Grind", Scope.CASH, criteria)
+
+
+def cash_screen(shown: dict[str, object], games: tuple[str, ...] = ALL_GAMES) -> PresetEdit:
+    """A cash report's sidebar: the criteria it shows, and the values it offers."""
+    options = {"games": games} if games else {}
+    return PresetEdit(FilterState.of(shown), options, {"games": GAME_LABELS})
+
+
+def test_a_preview_names_the_criteria_it_would_change() -> None:
+    preset = preset_with(games={"mode": "subset", "values": ["omahahi", "razz"]})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.all()}))
+
+    assert [change.title for change in preview.changes] == ["Games"]
+    assert preview.changes[0].value == "2 selected"
+    assert not preview.partial
+    assert preview.summary_text().startswith("Will apply: Games")
+
+
+def test_a_preview_says_a_criterion_already_holds_the_saved_value() -> None:
+    preset = preset_with(games={"mode": "subset", "values": ["omahahi"]})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.subset(["omahahi"])}))
+
+    assert preview.unchanged == ("Games",)
+    assert not preview.changes
+    assert not preview.partial
+    # Nothing to do at all: one sentence says it, and the detail names the criteria.
+    assert "Nothing would change" in preview.summary_text()
+    assert "Already as saved: Games" in preview.detail_text()
+
+
+def test_a_preview_shows_one_value_by_its_label_not_its_canonical_id() -> None:
+    preset = preset_with(games={"mode": "subset", "values": ["omahahi"]})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.all()}))
+
+    assert preview.changes[0].value == "Omaha Hi"
+
+
+def test_a_preview_reports_a_field_this_report_has_no_control_for() -> None:
+    """The Graph Viewer has no seats control: a seat constraint is partial there (#1089)."""
+    preset = preset_with(seats={"low": 2, "high": 6}, games={"mode": "all", "values": []})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.all()}))
+
+    assert preview.unsupported == ("Number of players",)
+    assert preview.partial
+    assert "Not available in this report: Number of players" in preview.summary_text()
+    # A field it cannot set is not also announced as a change it would make.
+    assert not preview.changes
+    assert "Number of players" not in {change.title for change in preview.changes}
+    # What it can set is still applied: one unavailable field does not withdraw the rest.
+    assert preview.state.get("games") == Selection.all()
+
+
+def test_a_preview_reports_a_saved_value_the_database_no_longer_offers() -> None:
+    preset = preset_with(games={"mode": "subset", "values": ["omahahi", "razz"]})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.all()}, games=("holdem", "omahahi")))
+
+    assert preview.unavailable == (("Games", ("razz",)),)
+    assert preview.partial
+    assert "razz" in preview.detail_text()
+
+
+def test_a_preview_reports_a_saved_criterion_that_cannot_be_read() -> None:
+    preset = Preset("p1", "Grind", Scope.CASH, {"games": {"mode": "sideways", "values": []}})
+
+    preview = preview_preset(preset, cash_screen({"games": Selection.all()}))
+
+    assert len(preview.unreadable) == 1
+    assert preview.partial
+    assert "could not be read" in preview.summary_text()
+
+
+def test_a_preview_keeps_a_whole_list_and_a_span_readable() -> None:
+    preset = preset_with(
+        games={"mode": "subset", "values": ["holdem", "omahahi", "razz"]},
+        seats={"low": 2, "high": 6},
+        period={"preset": "last7", "start": None, "end": None},
+    )
+    screen = cash_screen({"games": Selection.none(), "seats": RangeValue(), "period": PeriodValue()})
+
+    detail = preview_preset(preset, screen).detail_text()
+
+    assert "Games: 3 selected" in detail
+    assert "Number of players: 2\u20136" in detail
+    assert "Period: " in detail
+
+
+def test_a_preview_of_the_screen_s_own_state_changes_nothing(repo) -> None:
+    saved = repo.save("Grind", Scope.CASH, PresetEdit(FilterState.of({"games": Selection.subset(["omahahi"])})))
+    screen = cash_screen({"games": Selection.subset(["omahahi"])})
+
+    preview = preview_preset(saved, screen)
+
+    assert not preview.changes and not preview.partial
+    assert preview.state.get("games") == Selection.subset(["omahahi"])

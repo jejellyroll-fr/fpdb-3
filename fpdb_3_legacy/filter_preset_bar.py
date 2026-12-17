@@ -1,9 +1,10 @@
-"""The preset selector at the top of the filter sidebar (#951)."""
+"""The preset selector at the top of the filter sidebar (#951, #1089)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -21,10 +22,11 @@ from fpdb_3_legacy.filter_presets import (
     Preset,
     PresetEdit,
     PresetError,
+    PresetPreview,
     PresetRepository,
     applicable,
     criterion_title,
-    decode_state,
+    preview_preset,
 )
 from fpdb_3_legacy.i18n import gettext as _
 
@@ -39,7 +41,15 @@ class PresetBar(QWidget):
 
     Choosing a preset sets the filters as an unapplied edit: nothing is queried
     until the report's own button runs. Whatever a preset cannot set here is
-    said, never dropped silently.
+    said, never dropped silently, and it is said *before* the edit is made: the
+    notice names the criteria that would change, those that already hold the
+    saved value, the fields this report has no control for and the saved values
+    the database no longer offers, with the whole of it behind **Show details**
+    (#1089).
+
+    Choosing a preset is not the same as resetting the filters: going back to
+    **No preset** only drops the association, and every filter stays where it is.
+    Neither of them loads anything (#1087).
 
     Saving or updating from here writes only the criteria this report shows:
     a preset that another screen saved keeps the parts of its definition this
@@ -54,6 +64,7 @@ class PresetBar(QWidget):
         self.setObjectName("presetBar")
 
         self.combo = QComboBox()
+        self.combo.setObjectName("presetSelector")
         self.combo.setAccessibleName(_("Preset"))
         self.combo.setToolTip(_("Named sets of filters"))
         # Sized by its longest preset name it would widen the whole sidebar: it takes the room it is given and elides.
@@ -62,6 +73,7 @@ class PresetBar(QWidget):
         self.combo.activated.connect(self._chosen)
 
         self.menu_button = QToolButton()
+        self.menu_button.setObjectName("presetActions")
         self.menu_button.setText("⋯")
         self.menu_button.setAccessibleName(_("Preset actions"))
         self.menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
@@ -70,6 +82,8 @@ class PresetBar(QWidget):
         for key, label, slot in (
             ("save", _("Save current filters as…"), self.save_as),
             ("update", _("Update with current filters"), self.update_selected),
+            ("preview", _("Preview…"), self.preview_selected),
+            ("detach", _("Detach from preset"), self.detach),
             ("rename", _("Rename…"), self.rename_selected),
             ("duplicate", _("Duplicate"), self.duplicate_selected),
             ("delete", _("Delete"), self.delete_selected),
@@ -84,6 +98,8 @@ class PresetBar(QWidget):
         self.notice.setObjectName("mutedLabel")
         self.notice.setWordWrap(True)
         self.notice.hide()
+        self._whole_notice = ""  # the whole of the notice, for the details toggle
+        self._details_area()
 
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
@@ -94,7 +110,36 @@ class PresetBar(QWidget):
         layout.setSpacing(2)
         layout.addLayout(row)
         layout.addWidget(self.notice)
+        layout.addWidget(self.details_button)
+        layout.addWidget(self.detail)
         self.reload()
+
+    def _details_area(self) -> None:
+        """The line is the summary; this is the whole of it, folded away until asked for.
+
+        A preset that only half applies is then readable at a glance without hiding
+        anything: the summary says which fields it cannot honour, and the toggle has
+        the criterion-by-criterion detail (#1089).
+        """
+        self.details_button = QToolButton()
+        self.details_button.setObjectName("presetDetailsToggle")
+        self.details_button.setCheckable(True)
+        self.details_button.setAutoRaise(True)
+        self.details_button.setArrowType(Qt.ArrowType.RightArrow)
+        self.details_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.details_button.setText(_("Show details"))
+        self.details_button.setAccessibleName(_("Show what the preset would change"))
+        self.details_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.details_button.toggled.connect(self._details_toggled)
+        self.details_button.hide()
+
+        self.detail = QLabel()
+        self.detail.setObjectName("presetDetail")
+        self.detail.setWordWrap(True)
+        self.detail.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByKeyboard | Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.detail.hide()
 
     # -- state ---------------------------------------------------------
     def selected(self) -> Preset | None:
@@ -117,13 +162,40 @@ class PresetBar(QWidget):
 
     def _sync_actions(self) -> None:
         has = self.combo.currentData() is not None
-        for key in ("update", "rename", "duplicate", "delete"):
+        for key in ("update", "preview", "detach", "rename", "duplicate", "delete"):
             self.actions_by_name[key].setEnabled(has)
 
     def say(self, text: str, detail: str = "") -> None:
+        """Say one line under the selector, and keep the whole of it for the details."""
         self.notice.setText(text)
         self.notice.setToolTip(detail or text)
         self.notice.setVisible(bool(text))
+        self._whole_notice = detail if detail and detail != text else ""
+        self.details_button.setVisible(bool(self._whole_notice))
+        if not self._whole_notice:
+            self.details_button.setChecked(False)
+        self.detail.setText(self._whole_notice)
+        self.detail.setVisible(bool(self._whole_notice) and self.details_button.isChecked())
+
+    def _details_toggled(self, open_: bool) -> None:
+        self.details_button.setArrowType(Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow)
+        self.details_button.setText(_("Hide details") if open_ else _("Show details"))
+        self.detail.setVisible(open_ and bool(self._whole_notice))
+
+    # -- preview -------------------------------------------------------
+    def preview(self) -> PresetPreview | None:
+        """What the chosen preset would do to this screen, worked out and not applied."""
+        preset = self.selected()
+        return None if preset is None else preview_preset(preset, self.filters.capture_edit())
+
+    def preview_selected(self) -> None:
+        """Say what the chosen preset would change, without touching the sidebar (#1089)."""
+        preview = self.preview()
+        if preview is not None:
+            self._show_preview(preview)
+
+    def _show_preview(self, preview: PresetPreview) -> None:
+        self.say(preview.summary_text(), preview.detail_text())
 
     # -- dialogs (overridable, so tests need no modal loop) -------------
     def ask_name(self, title: str, default: str = "") -> str | None:
@@ -143,26 +215,31 @@ class PresetBar(QWidget):
 
         help_links.open_help("filters")
 
+    def detach(self) -> None:
+        """Drop the association with a preset, and change no filter (#1089).
+
+        This is the whole of what **No preset** means: the sidebar keeps the
+        filters it shows, and resetting them stays the report's own **Reset
+        filters** button. Nothing is loaded either way.
+        """
+        self.combo.blockSignals(True)
+        self.combo.setCurrentIndex(0)
+        self.combo.blockSignals(False)
+        self._sync_actions()
+        self.say(_("Preset detached. The filters are unchanged."))
+
     def _chosen(self, _index: int) -> None:
         self._sync_actions()
         preset = self.selected()
         if preset is None:
-            self.say("")
+            self.detach()
             return
-        state, unreadable = decode_state(preset.criteria)
-        outcome = self.filters.apply_state(state)
-        parts: list[str] = []
-        details: list[str] = []
-        if outcome.unsupported:
-            parts.append(_("Not available in this report: {names}").format(names=", ".join(outcome.unsupported)))
-        if outcome.unavailable:
-            lost = sum(len(v) for v in outcome.unavailable.values())
-            parts.append(_("{n} saved values are no longer offered").format(n=lost))
-            details += [f"{k}: {', '.join(v)}" for k, v in outcome.unavailable.items()]
-        if unreadable:
-            parts.append(_("{n} saved criteria could not be read").format(n=len(unreadable)))
-            details += unreadable
-        self.say(" · ".join(parts), "\n".join([*parts, *details]))
+        # Previewed from what the screen shows now, then applied: the sidebar is set to
+        # exactly the fields the preview named, and the report's button still decides
+        # when anything is queried (#1087, #1089).
+        preview = preview_preset(preset, self.filters.capture_edit())
+        self.filters.apply_state(preview.state)
+        self._show_preview(preview)
 
     def _run(self, action) -> None:
         try:

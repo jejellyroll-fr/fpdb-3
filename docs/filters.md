@@ -12,22 +12,31 @@ Session Viewer, Hand Viewer, Tournament Hand Viewer and the Opponents report.
 - **Nothing is read while you edit.** Changing a filter only changes the sidebar. The screen loads when you press
   its button at the bottom (**Refresh Stats**, **Refresh Graph**, **Load Hands**, **Refresh**...). That button and
   **Reset filters** stay in view under the filters, however long the list is.
-- A note **Changes not applied** appears above the results when the sidebar no longer matches what is shown.
+- A note **Changes not applied: Games, Period** appears above the results when the sidebar no longer matches
+  what is shown, naming the filters that are waiting.
 - **Reset filters** puts every filter back to "everything"; the hero stays. It does not load anything.
 - Only the filters that make sense for the screen are shown. A cash screen has stakes and no buy-ins; a
   tournament screen has buy-ins and no cash stakes.
 
 ## Choosing several values
 
-Games, currencies, stakes, buy-ins and the other long lists use one compact selector. The closed button says what
-is chosen: **All**, **None**, the one value's name, or **N selected** (hover for the full list).
+Games, currencies, stakes, buy-ins and the other long lists use one compact selector, with the criterion's
+name in the column to its left. The closed button says what is chosen -- **All**, **None**, the one value's
+name, or **N selected** -- and it ends in a small arrow, because it is a list that opens and not a value
+printed on the sidebar.
 
-Click it to open a list with a search box:
+Click it (or press Space or Enter while it has the keyboard) to open a list with a search box:
 
-- Type to narrow the list. The search looks at the value and its group (a currency, a betting structure).
-- Tick or untick values with the mouse or the space bar. **Esc** closes the list.
+- Type to narrow the list. The search looks at the value and its group (a currency, a betting structure),
+  and **takes what you type literally**: `$5.50 ($5.00 + $0.50)` is found by `($5.00`, and `.*` matches
+  nothing rather than any value.
+- **Down** from the search box goes to the first value; tick or untick with Space; **Esc** takes the search
+  back first and closes the list on the second press. Reopening the list never keeps an old search.
 - **Select all** and **Clear all** act on every value. **Select visible** and **Clear visible** act only on the
-  values the search currently shows, so a bulk action never touches rows you cannot see.
+  values the search currently shows, so a bulk action never touches rows you cannot see. Hover either pair to
+  read which list it means.
+- The button's hover and focus states are drawn by the theme; the value shortens with an ellipsis in a narrow
+  column or at a larger text size, and the whole list stays in the tooltip and in the accessible name.
 
 What the three states mean:
 
@@ -36,6 +45,9 @@ What the three states mean:
 | **All** | No restriction. Values that appear after a later import are included. |
 | **N selected** / one name | Exactly those values. A later import does not add new ones. |
 | **None** | Nothing matches: the report will be empty. It is never read as "All". |
+
+A screen reader announces the criterion and its value together (**Games: 2 selected**) and reads the values
+themselves as the description, so which of the four states it is in never depends on a count alone.
 
 Stakes read like `NL2 (BB 0.02)`, grouped by betting structure (No Limit, Pot Limit, Fixed Limit...) and sorted by
 big blind. Buy-ins show their total and, when there is a fee, the split (`$5.50 ($5.00 + $0.50)`); they are grouped
@@ -61,15 +73,33 @@ Above the results, a chip names each filter that narrows what is loaded: `Games:
 - The hero is shown as a chip but cannot be removed there.
 - Hover a chip for the full list of values behind a count.
 
+## Changes not applied
+
+When the sidebar no longer matches what the results show, the bar says so and **names the criteria that are
+waiting**: **Changes not applied: Games, Period**. The names follow the order of the sidebar. This is the line to
+read when the sidebar is hidden -- hiding it folds the filters away, not that line, and the chips stay with it.
+The flag is cleared by the report's own button, not by an edit that looks like it undid the last one: a load that
+failed or is still running leaves the previous results on screen, and an edit is then still an edit.
+
 ## Presets
 
 A preset is a named set of filters you can come back to, for example *My PLO grind* (PLO, EUR, 6-max, this
 month). The selector sits at the top of the sidebar; the **⋯** button next to it offers:
 
 - **Save current filters as...** (asks before replacing a preset of the same name),
-- **Update with current filters**, **Rename...**, **Duplicate**, **Delete**.
+- **Update with current filters**, **Preview...**, **Detach from preset**, **Rename...**, **Duplicate**,
+  **Delete**.
 
-Choosing a preset sets the sidebar and **loads nothing**: check it, then press the screen's button.
+**Choosing a preset**, and **Preview...**, both say what that preset would do *before* anything is loaded: the
+notice under the selector gives one line -- **Will apply: Games, Period**, **Already as saved: Currency**,
+**Not available in this report: Number of players**, **N saved values are no longer offered** -- and **Show
+details** unfolds the criterion-by-criterion list. A preset that only half applies therefore says so first;
+this is how a preset holding a seat range reads on the Graph Viewer, which has no seats control. Choosing sets
+the sidebar and **loads nothing**: check it, then press the screen's button.
+
+**No preset**, and **Detach from preset**, are not the same as **Reset filters**. Detaching only forgets which
+preset the sidebar came from: every filter stays exactly where it is. **Reset filters**, under the sidebar, puts
+the filters themselves back to "everything" (and still leaves the hero alone). Neither of them loads anything.
 
 What a preset keeps:
 
@@ -90,12 +120,6 @@ control), keeps that range: the sidebar then says which criteria it kept as save
 changes it, an All or None included; a value this database no longer offers keeps its place until a screen that
 shows it removes it.
 
-When a preset cannot be applied fully, the sidebar says so under the selector instead of dropping it silently:
-
-- *Not available in this report* — the screen has no such filter (for example buy-ins on a cash screen);
-- *N saved values are no longer offered* — they left the database (hover for the list);
-- *N saved criteria could not be read*.
-
 Presets are stored with the rest of your settings in `HUD_config.xml` (attribute `filter_presets` of `<general>`).
 If the file holds presets written by a newer fpdb, or presets that cannot be read, fpdb leaves them untouched and
 refuses to save over them. A settings file it cannot write leaves the presets as they were, and it says so.
@@ -104,8 +128,9 @@ refuses to save over them. A settings file it cannot write leaves the presets as
 
 To give the results the whole width, **double-click the divider** between the sidebar and the results, or press
 **Hide filters** at the left of the applied-filter bar (the same button shows them again). Dragging the divider all
-the way to the left does the same. The chips stay visible while the sidebar is hidden, so you can still read what
-is applied and remove a chip. The width and the hidden state are remembered, and shared by every report.
+the way to the left does the same. The chips and the **Changes not applied** line stay visible while the sidebar is
+hidden, so you can still read what is applied, what is waiting, and remove a chip. The width and the hidden state are
+remembered, and shared by every report.
 
 ## Density
 

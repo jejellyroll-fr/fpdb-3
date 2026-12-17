@@ -27,6 +27,7 @@ from typing import Any, Final
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, ReportCapabilities, Scope, Selection
 from fpdb_3_legacy.filter_model.definitions import REGISTRY, Kind, definition
 from fpdb_3_legacy.filter_model.state import Mode, validate
+from fpdb_3_legacy.filter_presentation import format_label, period_label, range_text
 from fpdb_3_legacy.i18n import gettext as _
 
 __all__ = [
@@ -34,12 +35,16 @@ __all__ = [
     "Preset",
     "PresetEdit",
     "PresetError",
+    "PresetPreview",
     "PresetRepository",
+    "PreviewChange",
     "applicable",
     "criterion_title",
     "decode_state",
+    "describe_value",
     "encode_state",
     "merge_criteria",
+    "preview_preset",
 ]
 
 SCHEMA_VERSION: Final = 1
@@ -72,11 +77,14 @@ class PresetEdit:
     ``state`` holds the criteria that screen shows, so those are the ones the
     user can have edited: an update replaces exactly them. ``options`` gives the
     values each multi-value criterion offers there, which a subset needs to tell
-    a value the user unchecked from one this report never shows.
+    a value the user unchecked from one this report never shows. ``labels`` names
+    those values the way the screen words them, so a preview of a preset can be
+    read before it is applied instead of showing canonical ids (#1089).
     """
 
     state: FilterState
     options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    labels: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
 def encode_state(state: FilterState) -> dict[str, Any]:
@@ -200,6 +208,160 @@ def _saved_subset(saved: Any) -> list[str]:
     if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
         return []
     return list(values)
+
+
+@dataclass(frozen=True)
+class PreviewChange:
+    """One criterion a preset would change, and what the screen would show instead."""
+
+    criterion: str
+    title: str
+    value: str  # what applying it would set, in the words of the screen
+
+
+@dataclass(frozen=True)
+class PresetPreview:  # pylint: disable=too-many-instance-attributes
+    """What choosing a preset would do to the screen it is chosen on (#1089).
+
+    Choosing a preset is an edit, and nothing is queried while it is only an
+    edit (#1087): this is what that edit would consist of, worked out before it
+    is made, so a field the report has no control for, a value the database no
+    longer offers and a criterion that already holds the saved value are all
+    visible first. ``state`` is what applying it would set, so a caller applies
+    exactly what it showed.
+    """
+
+    preset_id: str
+    name: str
+    state: FilterState
+    changes: tuple[PreviewChange, ...] = ()
+    unchanged: tuple[str, ...] = ()  # already what the preset asks for: no visible change
+    unsupported: tuple[str, ...] = ()  # this report has no control for them
+    unavailable: tuple[tuple[str, tuple[str, ...]], ...] = ()  # saved values no longer offered
+    unreadable: tuple[str, ...] = ()  # saved criteria that could not be read at all
+
+    @property
+    def partial(self) -> bool:
+        """True when the preset cannot be applied exactly as it was saved.
+
+        This is the case the user had to discover after selecting it: a preset
+        that holds a seats range on the Graph Viewer, which has no seats control.
+        """
+        return bool(self.unsupported or self.unavailable or self.unreadable)
+
+    def summary_text(self) -> str:
+        """One line: what changes, and everything that will not follow it."""
+        if not self.changes and not self.partial:
+            # Every criterion is readable, shown and already at the saved value: a list
+            # of the criteria it agrees with says less than the one thing that matters.
+            return _("Nothing would change: this screen already holds this preset.")
+        parts: list[str] = []
+        if self.changes:
+            parts.append(_("Will apply: {names}").format(names=", ".join(c.title for c in self.changes)))
+        if self.unchanged:
+            parts.append(_("Already as saved: {names}").format(names=", ".join(self.unchanged)))
+        if self.unsupported:
+            parts.append(_("Not available in this report: {names}").format(names=", ".join(self.unsupported)))
+        if self.unavailable:
+            lost = sum(len(values) for _title, values in self.unavailable)
+            parts.append(_("{n} saved values are no longer offered").format(n=lost))
+        if self.unreadable:
+            parts.append(_("{n} saved criteria could not be read").format(n=len(self.unreadable)))
+        return " · ".join(parts)
+
+    def detail_text(self) -> str:
+        """The same thing, one criterion per line: the detail a preview expands into."""
+        lines: list[str] = []
+        if self.changes:
+            lines.append(_("Will apply: {names}").format(names=", ".join(c.title for c in self.changes)))
+            lines += [f"  {change.title}: {change.value}" for change in self.changes]
+        if self.unchanged:
+            lines.append(_("Already as saved: {names}").format(names=", ".join(self.unchanged)))
+        if self.unsupported:
+            lines.append(_("Not available in this report: {names}").format(names=", ".join(self.unsupported)))
+        if self.unavailable:
+            lost = sum(len(values) for _title, values in self.unavailable)
+            lines.append(_("{n} saved values are no longer offered").format(n=lost))
+            lines += [f"  {title}: {', '.join(values)}" for title, values in self.unavailable]
+        if self.unreadable:
+            lines.append(_("{n} saved criteria could not be read").format(n=len(self.unreadable)))
+            lines += [f"  {problem}" for problem in self.unreadable]
+        return "\n".join(lines)
+
+
+def describe_value(criterion: str, value: Any, labels: Mapping[str, str] | None = None) -> str:
+    """One saved value in words: a label, a count, a span or a period (#1089).
+
+    ``labels`` are the names the screen gives its values; a saved value the screen
+    does not offer keeps its canonical id rather than disappearing from a preview.
+    """
+    if isinstance(value, Selection):
+        return _describe_selection(value, labels)
+    if isinstance(value, RangeValue):
+        return range_text(value.low, value.high)
+    if isinstance(value, PeriodValue):
+        return period_label(value.preset)
+    if criterion == "tourney_format":
+        return format_label(value if isinstance(value, str) else None)
+    return str(value)
+
+
+def _describe_selection(value: Selection, labels: Mapping[str, str] | None) -> str:
+    """How many values, and which one: All, None, the one label or a count."""
+    if value.mode is Mode.ALL:
+        return _("All")
+    if value.mode is Mode.NONE:
+        return _("None")
+    named = [labels.get(item, item) for item in value.values] if labels else list(value.values)
+    return named[0] if len(named) == 1 else _("{n} selected").format(n=len(named))
+
+
+def preview_preset(preset: Preset, edit: PresetEdit | FilterState) -> PresetPreview:
+    """What applying ``preset`` on a screen showing ``edit`` would do (#1089).
+
+    Nothing is written and nothing is queried: this reads a saved definition and
+    compares it with what the screen holds, which is what lets the selector say
+    which fields it cannot honour before the user presses the report's button.
+    """
+    screen = edit if isinstance(edit, PresetEdit) else PresetEdit(edit)
+    state, unreadable = decode_state(preset.criteria)
+    shown = set(screen.state.as_dict()) | set(screen.options)
+    changes: list[PreviewChange] = []
+    unchanged: list[str] = []
+    unsupported: list[str] = []
+    unavailable: list[tuple[str, tuple[str, ...]]] = []
+    for criterion, value in state.as_dict().items():
+        title = criterion_title(criterion)
+        if criterion not in shown:
+            unsupported.append(title)
+            continue
+        lost = _values_no_longer_offered(value, screen.options.get(criterion))
+        if lost:
+            unavailable.append((title, lost))
+        if screen.state.get(criterion) == value:
+            unchanged.append(title)
+        else:
+            changes.append(PreviewChange(criterion, title, describe_value(criterion, value, screen.labels.get(criterion))))
+    return PresetPreview(
+        preset.id,
+        preset.name,
+        state,
+        tuple(changes),
+        tuple(unchanged),
+        tuple(unsupported),
+        tuple(unavailable),
+        tuple(unreadable),
+    )
+
+
+def _values_no_longer_offered(value: Any, offered: tuple[str, ...] | None) -> tuple[str, ...]:
+    """A saved subset's values this report does not offer; already-offered ones are its options."""
+    if not isinstance(value, Selection) or value.mode is not Mode.SUBSET:
+        return ()
+    if offered is None:
+        return ()
+    available = set(offered)
+    return tuple(item for item in value.values if item not in available)
 
 
 class PresetRepository:

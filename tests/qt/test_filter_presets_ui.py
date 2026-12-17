@@ -391,3 +391,160 @@ def test_the_source_report_selects_the_same_hands_after_a_round_trip(
     assert reopened.getSeats() == six_max
     assert parse_stake_keys(reopened.getLimits()) == [("nl", 100)]
     assert hand_ids(fresh_db, seats=reopened.getSeats(), stakes=parse_stake_keys(reopened.getLimits())) == reference
+
+
+# Previewing a preset before it is applied, and telling the association from a
+# reset (#1089). Choosing is still an edit: no click on this bar loads anything.
+
+def choose(widget: PresetBar, preset_id: str) -> None:
+    """Choose a preset the way the selector does, without a popup."""
+    widget.combo.setCurrentIndex(widget.combo.findData(preset_id))
+    widget.combo.activated.emit(widget.combo.currentIndex())
+
+
+def test_a_preview_names_the_changes_and_changes_nothing(report, bars) -> None:
+    source = report()
+    source.cbGames["holdem"].setChecked(False)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    other = report()  # a sidebar still at everything
+    other_bar = bars(other)
+    other_bar.combo.setCurrentIndex(other_bar.combo.findData(source_bar.selected().id))
+
+    other_bar.preview_selected()
+
+    assert checked(other.cbGames) == ["holdem", "omahahi", "razz"]  # nothing was applied
+    assert other_bar.notice.text().startswith("Will apply: Games")
+    assert "Omaha Hi" in other_bar.detail.text() or "2 selected" in other_bar.detail.text()
+
+
+def test_the_preview_is_a_line_and_the_details_are_the_whole_of_it(report, bars) -> None:
+    source = report()
+    source.cbGames["holdem"].setChecked(False)
+    source.sbSeats["to"].setValue(6)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    graph = report(seats=False)  # no seats control at all
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+
+    preview = graph_bar.preview()
+
+    assert preview is not None and preview.partial
+    assert preview.unsupported == ("Number of players",)
+    assert graph_bar.details_button.isHidden()  # nothing has been shown yet
+    choose(graph_bar, source_bar.selected().id)
+    assert not graph_bar.details_button.isHidden()  # the whole of it is reachable
+    assert graph_bar.detail.isHidden()  # and folded away
+    graph_bar.details_button.setChecked(True)
+    assert not graph_bar.detail.isHidden()
+    assert "Number of players" in graph_bar.detail.text()
+    assert graph_bar.notice.text().count("\n") == 0  # the line stays one line
+
+
+def test_a_seat_constraint_is_partial_on_the_graph_viewer_before_any_refresh(report, bars, store) -> None:
+    """The acceptance case: the mismatch is visible first, and no field disappears."""
+    source = report()
+    source.sbSeats["to"].setValue(6)  # seats 2-6
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    graph = report(seats=False)
+    loads: list[int] = []
+    graph.display["Button2"] = True
+    graph.Button2 = type("B", (), {"click": lambda self: loads.append(1)})()  # type: ignore[assignment]
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+
+    graph_bar.preview_selected()  # before anything is loaded
+    assert "Not available in this report: Number of players" in graph_bar.notice.text()
+
+    choose(graph_bar, source_bar.selected().id)
+    assert not loads  # choosing is still only an edit (#1087)
+
+    saved = json.loads(store.raw)["presets"][0]["criteria"]
+    assert saved["seats"] == {"low": 2, "high": 6}
+
+
+def test_a_criterion_already_at_the_saved_value_says_so(report, bars) -> None:
+    """A criterion the screen already holds is not a change: it says so, and it stays."""
+    source = report()
+    source.cbGames["holdem"].setChecked(False)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    same = report()  # another sidebar on the same screen, already at what the preset holds
+    same.cbGames["holdem"].setChecked(False)
+    same_bar = bars(same)
+
+    choose(same_bar, source_bar.selected().id)
+
+    assert "Nothing would change" in same_bar.notice.text()
+    assert "Will apply" not in same_bar.notice.text()
+    assert "Games" in same_bar.detail.text()  # which ones, on request
+    assert same_bar.detail.text().startswith("Already as saved:")
+    assert checked(same.cbGames) == ["omahahi", "razz"]
+
+
+def test_no_preset_detaches_without_resetting_the_filters(filters, preset_bar) -> None:
+    preset_bar.answers.append("Grind")
+    preset_bar.save_as()
+    filters.cbCurrencies["USD"].setChecked(False)  # an edit made after choosing it
+
+    choose(preset_bar, "")  # back to "No preset"
+
+    assert preset_bar.selected() is None
+    assert checked(filters.cbCurrencies) == ["EUR"]  # the filter is where the reader left it
+    assert "Preset detached" in preset_bar.notice.text()
+    assert "unchanged" in preset_bar.notice.text()
+
+    filters.reset_filters()  # the report's own button puts everything back
+    assert checked(filters.cbCurrencies) == ["EUR", "USD"]
+
+
+def test_detaching_is_a_menu_action_of_its_own(filters, preset_bar) -> None:
+    preset_bar.answers.append("Grind")
+    preset_bar.save_as()
+    assert preset_bar.actions_by_name["detach"].isEnabled()
+
+    preset_bar.detach()
+
+    assert preset_bar.combo.currentIndex() == 0
+    assert preset_bar.actions_by_name["detach"].isEnabled() is False
+    assert checked(filters.cbGames) == ["holdem", "omahahi", "razz"]
+
+
+def test_previewing_choosing_and_detaching_never_query(report, bars) -> None:
+    """The #1087 contract, stated for this bar: an edit is an edit until the report's button.
+
+    A preview reads the preset, choosing sets the sidebar, detaching drops the
+    association, and a box the user ticks is written back to the sidebar's own
+    controls: none of them may load anything.
+    """
+    source = report()
+    source.cbGames["holdem"].setChecked(False)
+    source_bar = bars(source)
+    source_bar.answers.append("Grind")
+    source_bar.save_as()
+
+    graph = report(seats=False)
+    loads: list[int] = []
+    graph.display["Button2"] = True
+    graph.Button2 = type("B", (), {"click": lambda self: loads.append(1)})()  # type: ignore[assignment]
+    graph_bar = bars(graph)
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+
+    graph_bar.preview_selected()
+    choose(graph_bar, source_bar.selected().id)
+    graph.cbGames["holdem"].setChecked(False)  # an edit of the sidebar's own controls
+    graph_bar.detach()
+    graph_bar.combo.setCurrentIndex(graph_bar.combo.findData(source_bar.selected().id))
+    graph_bar.preview()
+
+    assert not loads

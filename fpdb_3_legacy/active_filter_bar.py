@@ -110,6 +110,7 @@ class ActiveFilterBar(QWidget):
         self._flow = _FlowLayout(self)
         self._chips: tuple[Chip, ...] = ()
         self._pending = False
+        self._pending_names: tuple[str, ...] = ()  # the criteria that differ, by name (#1089)
         self._toggle: QToolButton | None = None
         self._actions: list[QToolButton] = []  # the report's own actions, kept across rebuilds
         self._pending_label = QLabel(_("Changes not applied"))
@@ -187,9 +188,17 @@ class ActiveFilterBar(QWidget):
         self._chips = tuple(chips)
         self._rebuild()
 
-    def set_pending(self, pending: bool) -> None:
-        if pending != self._pending:
+    def set_pending(self, pending: bool, names: Sequence[str] = ()) -> None:
+        """Say that the sidebar holds edits the results do not show, and which ones (#1089).
+
+        ``names`` are the criteria that differ; naming them is what makes the state
+        readable with the sidebar collapsed, where the chips and this line are all
+        that is left of the filters.
+        """
+        labeled = tuple(names)
+        if pending != self._pending or labeled != self._pending_names:
             self._pending = pending
+            self._pending_names = labeled
             self._rebuild()
 
     def set_status(self, text: str) -> None:
@@ -220,6 +229,12 @@ class ActiveFilterBar(QWidget):
             self._flow.addWidget(widget)
             widget.show()
         if self._pending:
+            self._pending_label.setText(
+                _("Changes not applied: {names}").format(names=", ".join(self._pending_names))
+                if self._pending_names
+                else _("Changes not applied")
+            )
+            self._pending_label.setAccessibleName(self._pending_label.text())
             self._flow.addWidget(self._pending_label)
             self._pending_label.show()  # re-parenting hid it
         if self._status:
