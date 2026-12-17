@@ -490,6 +490,42 @@ class TestWhatIsRefused:
         with pytest.raises(native.HandStateError, match="Duplicate"):
             _features(("Ah", "Kd", "7c"), ("As", "As", "Qd", "Jc"))
 
+    @pytest.mark.parametrize("board", [("Ah", "Ah", "Kd"), ("Ah", "Kd", "Kd"), ("Ah", "Kd", "7c", "Ah")])
+    def test_a_board_holding_a_card_twice_is_refused_by_every_entry_point(self, board: tuple[str, ...]) -> None:
+        """A board has no second place for a card, and ``board_features`` has no hand to check against.
+
+        All three entry points must refuse it themselves. ``HandStateError`` is a
+        ``ValueError`` subclass, so an assertion on it cannot be satisfied by the
+        engine's bare ``ValueError`` escaping the C argument check -- which is
+        exactly what the board-only path used to let happen.
+        """
+        hole = tuple(_deck_without(board)[:4])
+
+        with pytest.raises(native.HandStateError, match="Duplicate cards cannot be classified"):
+            native.board_features(board)
+        with pytest.raises(native.HandStateError, match="Duplicate cards cannot be classified"):
+            _features(board, hole)
+        with pytest.raises(native.HandStateError, match="Duplicate cards cannot be classified"):
+            native.hand_features_batch(board, [hole])
+
+    def test_the_three_entry_points_refuse_a_duplicate_with_the_same_words(self) -> None:
+        """One refusal, one sentence: a caller can match on it whichever path it took."""
+        board = ("Ah", "Ah", "Kd")
+        hole = tuple(_deck_without(board)[:4])
+        calls = (
+            lambda: native.board_features(board),
+            lambda: _features(board, hole),
+            lambda: native.hand_features_batch(board, [hole]),
+        )
+
+        sentences = set()
+        for call in calls:
+            with pytest.raises(native.HandStateError) as refused:
+                call()
+            sentences.add(str(refused.value).split(":", 1)[0])
+
+        assert sentences == {"Duplicate cards cannot be classified"}
+
     @pytest.mark.parametrize("dead", ["__", "0x", "", "Zz", "1h"])
     def test_a_card_that_is_not_a_card_is_refused(self, dead: str) -> None:
         with pytest.raises(native.UnknownHoleCards):
@@ -506,9 +542,11 @@ class TestWhatIsRefused:
         with pytest.raises(native.HandStateError):
             _features(board, ("As", "Ks", "Qd", "Jc"))
 
-    def test_an_unreadable_board_card_is_refused(self) -> None:
+    @pytest.mark.parametrize("dead", ["__", "0x", "", "Zz"])
+    def test_an_unreadable_board_card_is_refused_by_the_board_path(self, dead: str) -> None:
+        """A placeholder on a board-only call is refused here too, never handed to the engine."""
         with pytest.raises(native.UnknownHoleCards):
-            native.board_features(("Ah", "Kd", "__"))
+            native.board_features(("Ah", "Kd", dead))
 
 
 @needs_native

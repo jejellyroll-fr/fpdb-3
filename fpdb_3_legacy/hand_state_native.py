@@ -380,10 +380,25 @@ def _flag(features: dict[str, Any], name: str) -> bool:
     return bool(int(features[name]))
 
 
+def _refuse_a_duplicate(cards: Sequence[str]) -> None:
+    """A card cannot appear twice: the engine answers that with a bare ``ValueError``.
+
+    Checking first is what keeps every refusal a :class:`HandStateError`, with the
+    duplicate in the message, instead of one from the C argument check leaking
+    through whichever entry point forgot to look.
+    """
+    if len(set(cards)) != len(cards):
+        raise HandStateError(f"Duplicate cards cannot be classified: {list(cards)}")
+
+
 def _board_cards(board: Sequence[str]) -> tuple[str, ...]:
-    """The board's cards, refused unless they are three, four or five of them."""
+    """The board's cards, refused unless they are distinct and three to five of them."""
     cards = _normalize(board)
     street_of(cards)  # raises NotPostflop for anything but a flop, turn or river
+    # The board alone has no second place for a card either, so every entry point
+    # refuses a repeat here -- ``board_features`` included, which has no hand to
+    # check it against.
+    _refuse_a_duplicate(cards)
     return cards
 
 
@@ -399,14 +414,8 @@ def _hole_cards(hole: Sequence[str]) -> tuple[str, ...]:
 
 
 def _refuse_a_shared_card(board: Sequence[str], hole: Sequence[str]) -> None:
-    """A card cannot be in two places: the engine answers that with a ``ValueError``.
-
-    Checking first is what keeps the refusal a :class:`HandStateError`, with the
-    duplicate in the message, instead of a bare one from the C argument check.
-    """
-    cards = [*hole, *board]
-    if len(set(cards)) != len(cards):
-        raise HandStateError(f"Duplicate cards cannot be classified: {cards}")
+    """No card twice, and none in both places: the hole and the board are one set."""
+    _refuse_a_duplicate([*hole, *board])
 
 
 # --------------------------------------------------------------------------- #
