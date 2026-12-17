@@ -296,7 +296,7 @@ def test_a_single_pair_on_an_unpaired_board_gets_its_position_name() -> None:
             if not _unpaired(pattern):
                 continue  # a paired board makes two pair or trips with one hole card
             top, second, bottom = _positions(pattern)
-            for rank in {top, second, bottom}:
+            for rank in (top, second, bottom):
                 board, hole = _cards(pattern, (rank, *_off_board(pattern)[:3]))
                 features = _features(board, hole)
                 if features.made is not native.MadeHand.PAIR:
