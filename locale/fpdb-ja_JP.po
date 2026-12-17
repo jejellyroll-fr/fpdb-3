@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 13:24+0100\n"
+"POT-Creation-Date: 2026-12-17 21:18+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -1803,6 +1803,11 @@ msgstr "すべてのスターティングハンド"
 msgid "Analytics data unavailable"
 msgstr "分析データを利用できません"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Annotations"
+msgstr "アクション"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
@@ -1893,6 +1898,11 @@ msgstr ""
 msgid "Edit tags…"
 msgstr "データベースを編集"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, python-brace-format
+msgid "Edit the tags of these {n} hands…"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1947,7 +1957,7 @@ msgstr "フィルター: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "ハンドを保存"
@@ -2052,8 +2062,8 @@ msgid ""
 msgstr ""
 "不完全な結果が空として表示されないよう、ハンドのクエリは実行されていません。"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/annotation_cell.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "ノート: 0"
@@ -2188,10 +2198,32 @@ msgstr "スターティングハンドのレンジ"
 msgid "Tag filter"
 msgstr "ポーカーサイトフィルタ:"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Tag the hands selected here, or the hand this menu was opened on"
+msgstr "選択したサイトとヒーローに一致するプレイヤーがいません。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_catalog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "Tags"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Tags of the selected hands"
+msgstr "ハンド参加人数"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_chips.py
+#: fpdb_3_legacy/tag_picker.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "ハンド参加人数"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2227,6 +2259,13 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "最小値は最大値 {} を超えることはできません。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The tags of this hand could not be saved."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -4422,6 +4461,24 @@ msgstr ""
 msgid "The filters changed since the results were loaded."
 msgstr ""
 
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "ハンドを保存"
+
+#: fpdb_3_legacy/annotation_cell.py
+msgid "No note"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/tag_chips.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py
+#, python-brace-format
+msgid "{tags}, +{n} more ({rest})"
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -5391,7 +5448,7 @@ msgstr "削除"
 msgid "Manage tags"
 msgstr "HUD サイトの管理"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_catalog.py
 msgid "New tag"
 msgstr ""
 
@@ -5426,12 +5483,6 @@ msgstr "テーブル名"
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Tags of this hand"
-msgstr "ハンド参加人数"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5607,16 +5658,6 @@ msgid ""
 "a favorite."
 msgstr ""
 
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Clear tags"
-msgstr "すべてクリア"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Favorite"
-msgstr "ハンドを保存"
-
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
@@ -5634,10 +5675,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "ハンド参加人数"
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-msgid "Remove every tag from this hand; the tags stay in the catalogue"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -6915,7 +6952,7 @@ msgid "Active Profile:"
 msgstr "有効なプロフィール:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/tag_catalog.py
 msgid "Add"
 msgstr "追加"
 
@@ -12017,6 +12054,74 @@ msgstr ""
 "%s\n"
 "置き換えますか?"
 
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "元のハンド"
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "すべてクリア"
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "テーマを作成"
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "HUD サイトの管理"
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Search tags"
+msgstr "サイトを検索..."
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "サイトを検索..."
+
+#: fpdb_3_legacy/tag_chips.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "直面したベットサイズ"
+
+#: fpdb_3_legacy/tag_chips.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "{count} 件の上限に到達"
+
 #: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Default tags"
@@ -12040,69 +12145,6 @@ msgstr ""
 #, fuzzy
 msgid "Your tags"
 msgstr "あなたのアクション"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries any one of them"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries every one of them"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Any of these tags"
-msgstr "元のハンド"
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Create the tag"
-msgstr "テーマを作成"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Create, rename or delete tag definitions"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "HUD サイトの管理"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "No tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Search tags"
-msgstr "サイトを検索..."
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Space applies or removes the current tag, Escape closes the list"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Type a name and press Enter to create it and tag this hand"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Type to narrow the list of tags"
-msgstr "サイトを検索..."
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy, python-brace-format
-msgid "{count} more tags"
-msgstr "直面したベットサイズ"
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy, python-brace-format
-msgid "{count} tags: {names}"
-msgstr "{count} 件の上限に到達"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

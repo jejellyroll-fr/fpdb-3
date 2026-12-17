@@ -96,6 +96,9 @@ def viewer(database, monkeypatch):
         widget.model.appendRow(row)
 
     monkeypatch.setattr(widget, "addHandRow", add_row)
+    # The star moves to the Annotations column when it is on screen (#976); this file
+    # pins the mark the Flags cell keeps, which is what a layout saved before #976 has.
+    widget.visible_columns.discard("Annotations")
     widget.hand_ids = hand_ids  # type: ignore[attr-defined]
     yield widget
     widget.deleteLater()
@@ -217,6 +220,11 @@ def test_the_tag_filter_filters_with_any_or_all_from_the_shared_picker(viewer) -
     _tick(viewer, "alice", True)
     _tick(viewer, "bob", True)
     assert _query_ids(viewer) == sorted([first, second])
+    # This viewer is never shown, so no layout pass widens the closed control: it is
+    # given room here and its summary drawn again at that width. The floor that keeps
+    # a control readable is measured in tests/qt/test_tag_widgets.py (#976).
+    viewer.flag_tags.resize(400, viewer.flag_tags.height())
+    viewer.flag_tags.set_assigned(viewer.flag_tags.assigned())
     assert viewer.flag_tags.text() == "Tags: 2 selected"
     assert viewer.flag_tags.accessibleName() == "Tag filter: 2 selected"
 
@@ -284,7 +292,11 @@ def test_annotation_actions_are_offered_for_favorites_only(viewer, monkeypatch) 
         )
         return _RecordingMenu.opened[0]
 
-    assert "Edit tags…" not in open_menu()
+    # Tagging is offered for every stored hand -- tagging also favorites it -- while
+    # the note and the review state need a bookmark that already exists (#976).
+    assert "Edit tags…" in open_menu()
+    entries = open_menu()
+    assert "Edit note…" not in entries and "Mark as reviewed" not in entries
     viewer.toggle_favorite(first)
     entries = open_menu()
     assert {"Edit tags…", "Edit note…", "Mark as reviewed"} <= set(entries)

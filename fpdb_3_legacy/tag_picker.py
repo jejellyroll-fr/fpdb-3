@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QHideEvent, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import QFrame, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
@@ -21,9 +21,19 @@ from fpdb_3_legacy.tag_icons import CONTROL_ICON_PX, tag_icon, theme_colors
 from fpdb_3_legacy.tag_presentation import TagVisual, assignment_summary
 
 MIN_CONTROL_HEIGHT = 24
-#: How narrow the closed control may get before its value is elided instead.
+#: The floor of a control whose label and value are both shorter than this: a tag
+#: icon, the arrow, and a couple of characters, never less. The real floor is the
+#: one that still shows the label and the value whole, measured in
+#: :meth:`TagPicker._minimum_summary_width`; this is only a last resort.
 MIN_CONTROL_WIDTH = 56
+#: The room the arrow takes at the right of the control, on top of what the style
+#: reserves for the icon and the margins.
 ARROW_ROOM = 22
+#: The same room for a compact control: only the arrow is drawn beside the icon there.
+COMPACT_ARROW_ROOM = 14
+#: What the style's own box model may round up for a value, over the room it is drawn
+#: in: a floor measured exactly can come out a pixel short of the hint it must meet.
+ROUNDING_PX = 2
 
 
 class _TagPopup(QFrame):
@@ -88,10 +98,16 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         mode: str = ASSIGN,
         label: str | None = None,
         colors: dict[str, str] | None = None,
+        compact: bool = False,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("tagPicker")
         self.mode = mode
+        #: A compact control draws no value: it is the icon and the arrow, and what it
+        #: holds is said in its tooltip and its accessible name. A row of controls that
+        #: is already too wide for a small window (#976, #1088) cannot take a labelled
+        #: control, and a labelled one below its legible width is the defect #976 fixed.
+        self.compact = bool(compact)
         self.colors = colors or theme_colors()
         self._label = _("Tags") if label is None else label
         self._criterion = self._label
@@ -105,20 +121,23 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         self._popup.view.manageRequested.connect(self.manageRequested.emit)
         self._popup.view.createRequested.connect(self.createRequested.emit)
         self._popup.view.modeChanged.connect(self.modeChanged.emit)
-        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        style = Qt.ToolButtonStyle.ToolButtonIconOnly if self.compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        self.setToolButtonStyle(style)
         self.setArrowType(Qt.ArrowType.DownArrow)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         self.setMinimumHeight(MIN_CONTROL_HEIGHT)
-        self.setMinimumWidth(MIN_CONTROL_WIDTH)
         self.setIcon(tag_icon(TagVisual(id=0, name=self._label), size=CONTROL_ICON_PX, colors=self.colors))
         self.setToolTip(_("Filter: favorite hands by tag") if mode == FILTER else _("Tags of this hand"))
         self._style = ""
         self._styling = False
         self._apply_style()
-        self.clicked.connect(self.show_popup)
+        # ``clicked`` carries the checked state, which would arrive as the anchor and
+        # be handed to QWidget.move(): the control opens its list itself, under itself
+        # (#976). A surface opening it elsewhere passes the point explicitly.
+        self.clicked.connect(self._open_from_click)
         self._refresh_summary()
 
     def _apply_style(self) -> None:
@@ -196,18 +215,30 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         super().setAccessibleName(name)
         self._refresh_summary()
 
-    def show_popup(self) -> None:
-        """Open the catalogue, asking the owner for a fresh one first."""
+    def show_popup(self, anchor: QPoint | None = None) -> None:
+        """Open the catalogue, asking the owner for a fresh one first.
+
+        ``anchor`` places the popup at a global point instead of under the closed
+        control, which is what a surface opening the picker from a table row or a
+        context menu needs (#976): the control itself may be elsewhere in a toolbar.
+        """
+        if anchor is not None and not isinstance(anchor, QPoint):
+            raise TypeError(f"show_popup takes a QPoint or None, not {type(anchor).__name__}")
         self.aboutToOpen.emit()
         self._popup.view.search.clear()
         self._popup.setMinimumWidth(max(self.width(), 260))
         self._popup.resize(self._popup.minimumWidth(), 320)
-        self._popup.move(self.mapToGlobal(self.rect().bottomLeft()))
+        position = self.mapToGlobal(self.rect().bottomLeft()) if anchor is None else anchor
+        self._popup.move(position)
         self._popup.show()
         self._popup.view.search.setFocus()
         if not self._popup_open:
             self._popup_open = True
             self.popupOpenChanged.emit(True)
+
+    def _open_from_click(self) -> None:
+        """Open the list under the control when the control itself is clicked."""
+        self.show_popup()
 
     def close_popup(self) -> None:
         """Close the catalogue; the tags it was showing stay as they were."""
@@ -223,8 +254,64 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         self._popup.view.focus_list()
 
     def sizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """The width the value would need whole, never the shortened one it may be drawing.
+
+        A hint read off the shortened string is smaller, so the layout around the
+        control would keep it at that width and the value would stay shortened even
+        after room appears (#976). The arrow and the style's own room come on top.
+        """
         hint = super().sizeHint()
-        return QSize(hint.width() + ARROW_ROOM, max(hint.height(), MIN_CONTROL_HEIGHT))
+        whole = combined(self._label, self._summary.text)
+        shortened = self.text()
+        if not self.compact and whole != shortened:
+            metrics = self.fontMetrics()
+            hint = QSize(
+                hint.width() + metrics.horizontalAdvance(whole) - metrics.horizontalAdvance(shortened),
+                hint.height(),
+            )
+        extra = COMPACT_ARROW_ROOM if self.compact else ARROW_ROOM
+        return QSize(hint.width() + extra, max(hint.height(), MIN_CONTROL_HEIGHT))
+
+    def _reserved_width(self) -> int:
+        """What the style keeps for the icon, the margins and the frame, text aside.
+
+        A ``QToolButton`` draws its text beside its icon with its own margins, so the
+        width the text may use is neither the control's width nor the width less the
+        arrow: the style's own reservation has to come off too, or the string elided
+        for the room left still overflows the control it was elided for (#976).
+        The style is asked what it adds around an empty value, so what comes back is
+        the icon, the spacing and the frame and nothing of the text drawn now.
+        """
+        # What the hint asks for over the value it is asked to draw: a constant, since
+        # the style adds the same icon, spacing and frame whatever the value is, so this
+        # does not move as the value is shortened (#976).
+        return max(0, super().sizeHint().width() - self.fontMetrics().horizontalAdvance(self.text()))
+
+    def text_room(self, width: int | None = None) -> int:
+        """The pixels a closed control ``width`` wide (its own by default) gives its text."""
+        total = self.width() if width is None else width
+        return max(0, total - self._reserved_width() - ARROW_ROOM)
+
+    def _minimum_summary_width(self) -> int:
+        """The narrowest control that still shows its label and the value "None" whole.
+
+        Measured, never guessed: the label and the catalogue's own word for an empty
+        selection, in the font in use. Below this the control would say "Tag…", which
+        is not a value; the row around it has to make room or scroll instead (#976).
+        """
+        shortest = combined(self._label, _("None"))
+        return self._reserved_width() + ARROW_ROOM + self.fontMetrics().horizontalAdvance(shortest) + ROUNDING_PX
+
+    def _apply_minimum_width(self) -> None:
+        """Keep the control wide enough for a legible value, and no wider than it must be.
+
+        A compact control draws no value at all, so it needs neither the label nor the
+        word for an empty selection: the icon, the arrow and the padding are its width.
+        """
+        if self.compact:
+            self.setMinimumWidth(MIN_CONTROL_WIDTH)
+            return
+        self.setMinimumWidth(max(MIN_CONTROL_WIDTH, self._minimum_summary_width()))
 
     # -- internals -----------------------------------------------------
     def _popup_hidden(self) -> None:
@@ -243,16 +330,43 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         self.setToolTip(self._summary.detail or self._summary.text)
         super().setAccessibleName(self._summary.named(self._criterion))
         self.setAccessibleDescription(self._summary.detail or self._summary.text)
+        self._apply_minimum_width()
         self._show_summary()
 
     def _show_summary(self) -> None:
-        """Draw the value, shortened with an ellipsis when the control is too narrow."""
+        """Draw the value, shortened with an ellipsis when the control is too narrow.
+
+        The room is what is left once the style's own reservation and the arrow are
+        taken off, so the text drawn is never wider than the box that draws it: the
+        elided string is a value that fits, not one that spills past the frame.
+        """
+        if self.compact:
+            # Nothing is drawn beside the icon: the value lives in the tooltip and the
+            # accessible name, which _refresh_summary has just set.
+            if self.text():
+                self.setText("")
+            return
         text = combined(self._label, self._summary.text)
-        room = self.width() - ARROW_ROOM
-        if room > 0:
-            text = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, room)
-        if text != self.text():
-            self.setText(text)
+        self.setText(text)
+        # A control as wide as the hint the style computes for this very value draws it
+        # whole; one narrower than that draws what is left, shortened. Asking the style
+        # first is what keeps a value that fits from being shortened anyway (#976).
+        if self.width() >= self.sizeHint().width():
+            return
+        room = self.text_room()
+        if room <= 0:
+            self.setText("")
+            return
+        fm = self.fontMetrics()
+        if fm.horizontalAdvance(text) <= room:
+            # It fits: asking the ellipsis for a width the string fits in exactly can
+            # still hand back a shortened one, so what fits is never asked (#976).
+            return
+        elided = fm.elidedText(text, Qt.TextElideMode.ElideRight, room)
+        while elided and fm.horizontalAdvance(elided) > room:
+            room -= 1
+            elided = fm.elidedText(text, Qt.TextElideMode.ElideRight, room)
+        self.setText(elided)
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         super().resizeEvent(event)

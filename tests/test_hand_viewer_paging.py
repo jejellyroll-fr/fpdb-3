@@ -9,6 +9,7 @@ import pytest
 
 from fpdb_3_legacy import GuiHandViewer as viewer_module
 from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
+from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
 from fpdb_3_legacy.hand_viewer_paging import (
     MIN_CACHE_SIZE,
     HandCache,
@@ -162,6 +163,11 @@ def _viewer(monkeypatch, hand_ids, page_size=2):
     viewer._loading = False  # pylint: disable=protected-access
     viewer.sent_heroes = {}
     viewer.model = _Model()
+    # The page's annotations are read by the one shared column (#976); this harness has
+    # no database, so it reads nothing and the rows stay the bare ones it builds.
+    viewer.annotation_column = AnnotationsColumn(
+        viewer.model, viewer.colnum, lambda: getattr(viewer, "db", None), star_in_flags=lambda: True
+    )
     viewer.view = MagicMock()
     viewer._select_hand_row = lambda _hand_id: True
     viewer.pageLabel = MagicMock()

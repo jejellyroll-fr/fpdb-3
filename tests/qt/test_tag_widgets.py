@@ -15,6 +15,8 @@ from PySide6.QtWidgets import QApplication, QLabel, QStyleOption, QStyleOptionTo
 
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.hand_bookmark_filters import TAGS_ALL, TAGS_ANY
+from fpdb_3_legacy.tag_icons import CONTROL_ICON_PX
+from fpdb_3_legacy.tag_picker import ARROW_ROOM, MIN_CONTROL_WIDTH
 from fpdb_3_legacy.tag_presentation import TagVisual, visual
 from fpdb_3_legacy.tag_widgets import (
     ASSIGN,
@@ -321,6 +323,63 @@ def test_a_long_value_is_shortened_and_still_said_in_full(picker: TagPicker) -> 
 
     assert picker.text().endswith("\u2026"), "a narrow control shortens rather than overflows"
     assert picker.accessibleName().endswith("2 selected")
+
+
+def test_the_value_a_narrow_control_draws_fits_inside_the_control(picker: TagPicker) -> None:
+    """#976: elided for the room left after the icon, the frame and the arrow -- not the whole width."""
+    picker.set_assigned([1, 2, 3])
+    picker.show()
+    picker.resize(picker.minimumWidth(), 24)
+
+    painted = picker.fontMetrics().horizontalAdvance(picker.text())
+
+    assert painted <= picker.text_room(), "the shortened value is no wider than the room it was given"
+    assert picker.width() - painted >= CONTROL_ICON_PX + ARROW_ROOM, "the icon and the arrow stay outside the value"
+
+
+def test_the_floor_is_wide_enough_for_the_label_and_a_value(picker: TagPicker) -> None:
+    """#976: "Tags: None" is a value and "Tag\u2026" is not, so the floor is measured, not guessed."""
+    picker.show()
+
+    whole = picker.fontMetrics().horizontalAdvance("Tags: None")
+
+    assert picker.minimumWidth() > MIN_CONTROL_WIDTH, "the floor is above the last-resort 56 px"
+    assert picker.minimumWidth() - whole >= CONTROL_ICON_PX + ARROW_ROOM, "the label and the value are drawn whole"
+    picker.resize(1, 24)
+    assert picker.text() == "Tags: None", "the control is never shaved below a legible value"
+
+
+def test_a_compact_control_keeps_its_value_out_of_the_paint(qtbot) -> None:
+    """#976: the row's own control is the icon and the arrow; the value is said, not drawn."""
+    widget = TagPicker(mode=ASSIGN, label="Tags", compact=True)
+    qtbot.addWidget(widget)
+    widget.set_catalog(CATALOGUE, [1])
+    widget.show()
+    widget.resize(widget.minimumWidth(), 24)
+
+    assert widget.minimumWidth() == MIN_CONTROL_WIDTH
+    assert widget.text() == ""
+    assert "Mistake" in widget.toolTip()
+    assert "Mistake" in widget.accessibleName()
+
+
+def test_a_click_opens_the_list_and_never_passes_the_checked_state_as_an_anchor(picker: TagPicker) -> None:
+    """`clicked(bool)` is not an anchor: the control opens its own list, under itself (#976)."""
+    picker.show()
+    picker.click()
+
+    assert picker.popup_open, "a click opens the catalogue"
+    assert picker.view().window().isVisible(), "the list is on screen, not a window that never showed"
+    # Where it lands under the control is show_popup's own path, which the anchor
+    # contract below pins; a window manager may add a frame offset to it.
+    picker.close_popup()
+
+
+def test_an_anchor_is_a_point_or_nothing(picker: TagPicker) -> None:
+    """A surface placing the popup passes a point; anything else is a mistake, said loudly."""
+    with pytest.raises(TypeError, match="takes a QPoint"):
+        picker.show_popup(False)  # type: ignore[arg-type]
+    assert not picker.popup_open
 
 
 def test_opening_the_list_asks_for_a_fresh_catalogue_and_focuses_the_search(qtbot, picker: TagPicker) -> None:

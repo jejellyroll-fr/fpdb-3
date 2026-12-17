@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 13:24+0100\n"
+"POT-Creation-Date: 2026-12-17 21:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1524,6 +1524,10 @@ msgid "Invert"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Annotations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 msgid "◀ Prev"
 msgstr ""
 
@@ -1896,11 +1900,12 @@ msgid "Favorite hands filter"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_catalog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "Tags"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_picker.py
 msgid "Filter: favorite hands by tag"
 msgstr ""
 
@@ -1908,8 +1913,30 @@ msgstr ""
 msgid "Tag filter"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_chips.py
+#: fpdb_3_legacy/tag_picker.py
+msgid "Tags of this hand"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tag the hands selected here, or the hand this menu was opened on"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tags of the selected hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "The tags of this hand could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/annotation_cell.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
 msgid "Note"
 msgstr ""
 
@@ -1948,6 +1975,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Edit tags…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, python-brace-format
+msgid "Edit the tags of these {n} hands…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -3784,6 +3816,23 @@ msgstr ""
 msgid "Remove filter: {name}"
 msgstr ""
 
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+msgid "Favorite"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py
+#, python-brace-format
+msgid "{tags}, +{n} more ({rest})"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/tag_chips.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py
+msgid "No note"
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "SwC Poker - Capture Console & Replayer"
 msgstr ""
@@ -4618,11 +4667,6 @@ msgid "Remove favorite"
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Tags of this hand"
-msgstr ""
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 msgid "No tags yet"
 msgstr ""
 
@@ -4654,7 +4698,7 @@ msgstr ""
 msgid "Delete…"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_catalog.py
 msgid "New tag"
 msgstr ""
 
@@ -4793,10 +4837,6 @@ msgstr ""
 msgid "Open a stored hand to review it."
 msgstr ""
 
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Favorite"
-msgstr ""
-
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 msgid "Favorite hand"
 msgstr ""
@@ -4805,14 +4845,6 @@ msgstr ""
 msgid ""
 "Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
 "a favorite."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-msgid "Clear tags"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-msgid "Remove every tag from this hand; the tags stay in the catalogue"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
@@ -5958,7 +5990,7 @@ msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/tag_catalog.py
 msgid "Add"
 msgstr ""
 
@@ -10278,6 +10310,68 @@ msgstr ""
 msgid "Export displayed values as %s…"
 msgstr ""
 
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Search tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Type to narrow the list of tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Any of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Clear tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Manage tags…"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Create the tag"
+msgstr ""
+
+#: fpdb_3_legacy/tag_chips.py
+#, python-brace-format
+msgid "{count} more tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_chips.py
+#, python-brace-format
+msgid "{count} tags: {names}"
+msgstr ""
+
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Question"
 msgstr ""
@@ -10296,64 +10390,6 @@ msgstr ""
 
 #: fpdb_3_legacy/tag_presentation.py
 msgid "Your tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "No tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, python-brace-format
-msgid "{count} more tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, python-brace-format
-msgid "{count} tags: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Search tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Type to narrow the list of tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Space applies or removes the current tag, Escape closes the list"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Manage tags…"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Create, rename or delete tag definitions"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Type a name and press Enter to create it and tag this hand"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Create the tag"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Any of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries any one of them"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries every one of them"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts.py

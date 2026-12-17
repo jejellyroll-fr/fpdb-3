@@ -201,9 +201,10 @@ def refresh_after(viewer: Any, report: BatchReport) -> None:
         page_ids = [
             int(viewer.model.item(row, viewer.colnum["HandId"]).text()) for row in range(viewer.model.rowCount())
         ]
-        viewer._bookmarked = frozenset(HandBookmarkRepository(viewer.db).marked_among(page_ids))
-        for hand_id in changed.intersection(page_ids):
-            viewer._refresh_flags_cell(hand_id)
+        # The hands a batch touched are read again with their tags, note presence and
+        # review state, not only their favorite mark, so the Annotations column of
+        # #976 tells the truth after a batch as it does after a single edit.
+        viewer.refresh_annotations([hand_id for hand_id in changed if hand_id in page_ids])
         viewer._refresh_filtered_population()
     except Exception:  # noqa: BLE001 - the data is saved; only the view is stale
         log.exception("Could not refresh the hand list after a batch")
