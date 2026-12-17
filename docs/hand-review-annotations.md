@@ -101,6 +101,61 @@ Tag names are unique after NFKC case-folding, so `Bluff`, `bluff` and `BLUFF `
 are one tag. Colours must be `#rrggbb`. Editing a tag's colour, description, icon
 or pin never changes its id, its assignments or a saved filter that names it.
 
+## Marking a hand: one picker, three surfaces
+
+The Replayer's review pane, the Hand Viewer's *Edit tags…* dialog and the Hand
+Viewer's tag filter are the same widget, so a tag looks and behaves the same
+everywhere (`fpdb_3_legacy/tag_widgets.py`, on the words of
+`fpdb_3_legacy/tag_presentation.py`):
+
+* a tag is recognised by its **name** and its **semantic icon** (`tag`,
+  `circle-question`, `warning`, `thumbs-up`, `book-open`, `lightning`,
+  `speech-bubble`), drawn by fpdb itself from a bounded key -- no emoji font, no
+  system glyph and no third-party artwork;
+* its **accent** only reinforces them. A tag without one borrows the theme's
+  accent, and an accent too pale or too dark for the surface it is drawn on keeps
+  its hue and moves towards black or white until it reads. Colour is never the
+  only meaning: the name and the icon carry it, and a screen reader is given the
+  name, the icon's own word and the full selection;
+* the catalogue lists the tags fpdb offers first (*Default tags*), then the ones
+  written by hand (*Your tags*), each in its stored order, and the search narrows
+  them by name, group or description. The search takes what is typed literally,
+  so a dot or a star in a tag name matches itself.
+
+Assignment and filtering are two variants of the picker and never mix. **Assign**
+adds or removes the one tag that was toggled: it never replaces a mixed
+selection wholesale. **Filter** is the Hand Viewer's tag filter, with the
+Any/All choice and an explicit *Clear tags* that the filter sidebar offers too.
+
+Tags are saved as they are applied -- there is no OK button and no modal
+round-trip in the pane -- while the note and the Reviewed status stay a draft
+until **Save**. A tag link lives in a bookmark, so tagging a stored hand that is
+not a favorite yet **makes it a favorite**; the control says so in its tooltip
+rather than asking first. *Clear tags* removes the tag links and keeps the
+favorite, its note and its status, and deleting a tag *definition* from the
+manager is a different action: it unlinks the tag from every hand, names the
+effect in its confirmation, and leaves the hands, their notes and their other
+tags intact.
+
+Because a toggle applies to the hand the list was opened for, an open list holds
+autoplay: playback pauses when the list opens and resumes when the last hold
+ends, so no hand is swapped underneath a pending toggle. The catalogue dialog
+the list opens nests inside that same hold, and only the last one to close
+releases it. Every way of taking the list away ends the hold -- closing it,
+Escape, a click outside, folding the pane, or another hand reaching the pane,
+which closes the list first. The *Edit tags…* dialog reports what it saved on every close path,
+the title bar's X included, so a hand that no longer matches the tag filter
+leaves the population as soon as its tags change.
+
+Every state is reachable from the keyboard: the search field, Down to the list,
+Space to apply or remove the current tag, and Escape to clear the search before
+it closes the list. What the closed control says is the vocabulary the filter
+sidebar already uses: the value in the button (`Tags: None`, `Tags: Bluff`,
+`Tags: 2 selected`), every value in the tooltip and the accessible description,
+and the criterion with its value as the accessible name (`Tags of this hand: 2
+selected`). A compact row keeps one line: it spells out its first tags and folds
+the rest as `+N`, with the whole list in its tooltip.
+
 ## Archive layouts
 
 Layout 2 adds the catalogue metadata of a tag -- icon, preset identity, order and

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, HandBookmarkRepository
+from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, BookmarkError, HandBookmarkRepository
 from fpdb_3_legacy.hand_review_actions import (
     REMOVAL_DRAFT,
     REMOVAL_NOTE,
@@ -155,9 +155,7 @@ def test_an_annotation_saved_while_the_question_was_open_aborts_the_removal(
     assert bookmark is not None and bookmark.note == "typed in the other window", "the other edit survives"
 
 
-def test_a_tag_added_while_the_question_was_open_aborts_the_removal(
-    service: HandReviewService, db: Database
-) -> None:
+def test_a_tag_added_while_the_question_was_open_aborts_the_removal(service: HandReviewService, db: Database) -> None:
     hand = _hand_ids(db)[0]
     repo = service.repo
     repo.mark(hand)
@@ -208,3 +206,99 @@ def test_a_failed_review_save_leaves_both_fields_as_they_were(db: Database, monk
     bookmark = repo.get(hand)
     assert bookmark is not None
     assert (bookmark.note, bookmark.review_status) == ("", "unreviewed"), "no half-saved review"
+
+
+# -- tags: one toggle, one tag, and the hand is marked when it has to be (#1083)
+
+
+def test_tagging_a_stored_hand_that_is_not_a_favorite_marks_it(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    bluff = service.repo.create_tag("thin value")
+
+    assert service.assign_tag(hand, bluff.id) is True, "the picker marked the hand, so the caller must refresh it"
+    bookmark = service.repo.get(hand)
+    assert bookmark is not None and bookmark.tags == ("thin value",)
+    assert service.repo.is_marked(hand)
+
+
+def test_tagging_a_favorite_keeps_its_note_status_and_other_tags(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    service.repo.mark(hand)
+    service.repo.set_note_and_status(hand, "check the river", REVIEW_REVIEWED)
+    study = service.repo.create_tag("hero call")
+    bluff = service.repo.create_tag("thin value")
+    service.assign_tag(hand, study.id)
+
+    assert service.assign_tag(hand, bluff.id) is False, "an existing favorite is not marked twice"
+
+    bookmark = service.repo.get(hand)
+    assert bookmark is not None
+    assert sorted(bookmark.tags) == ["hero call", "thin value"]
+    assert (bookmark.note, bookmark.review_status) == ("check the river", REVIEW_REVIEWED)
+
+
+def test_removing_one_tag_leaves_the_others_where_they_are(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    first = service.repo.create_tag("thin value")
+    second = service.repo.create_tag("hero call")
+    service.assign_tag(hand, first.id)
+    service.assign_tag(hand, second.id)
+
+    assert service.unassign_tag(hand, first.id) is True
+
+    bookmark = service.repo.get(hand)
+    assert bookmark is not None and bookmark.tags == ("hero call",)
+
+
+def test_removing_a_tag_the_hand_does_not_carry_changes_nothing(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    service.repo.mark(hand)
+    other = service.repo.create_tag("elsewhere")
+
+    assert service.unassign_tag(hand, other.id) is False
+    assert service.tags_of(hand) == ()
+
+
+def test_clearing_tags_keeps_the_favorite_its_note_and_its_status(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    service.repo.mark(hand)
+    service.repo.set_note_and_status(hand, "keep me", REVIEW_REVIEWED)
+    tag = service.repo.create_tag("thin value")
+    service.assign_tag(hand, tag.id)
+
+    assert service.clear_tags(hand) is True
+
+    bookmark = service.repo.get(hand)
+    assert bookmark is not None
+    assert (bookmark.tags, bookmark.note, bookmark.review_status) == ((), "keep me", REVIEW_REVIEWED)
+
+
+def test_clearing_the_tags_of_a_hand_that_has_none_says_so(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    service.repo.mark(hand)
+
+    assert service.clear_tags(hand) is False
+    assert service.repo.is_marked(hand), "clearing tags is not unmarking"
+
+
+def test_tags_of_a_hand_that_is_not_a_favorite_is_empty(service: HandReviewService, db: Database) -> None:
+    assert service.tags_of(_hand_ids(db)[0]) == ()
+
+
+def test_an_unknown_tag_id_is_refused_and_writes_nothing(service: HandReviewService, db: Database) -> None:
+    hand = _hand_ids(db)[0]
+    keep = service.repo.create_tag("keep this")
+    service.assign_tag(hand, keep.id)
+
+    with pytest.raises(BookmarkError):
+        service.assign_tag(hand, 987_654)
+
+    bookmark = service.repo.get(hand)
+    assert bookmark is not None and bookmark.tags == ("keep this",), "the refused id left every other link alone"
+
+
+def test_tagging_a_hand_that_is_not_stored_says_so(service: HandReviewService) -> None:
+    tag = service.repo.create_tag("thin value")
+
+    with pytest.raises(BookmarkError):
+        service.assign_tag(999_999_999, tag.id)

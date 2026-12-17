@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:16+0100\n"
+"POT-Creation-Date: 2026-12-17 13:24+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1635,10 +1635,6 @@ msgid "All hands"
 msgstr "Toutes les mains"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "All of these tags"
-msgstr "Tous ces tags"
-
-#: fpdb_3_legacy/GuiHandViewer.py
 msgid "All starting hands"
 msgstr "Toutes les mains de départ"
 
@@ -1654,10 +1650,6 @@ msgstr "Indifférent"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Any card"
 msgstr "N'importe quelle carte"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Any of these tags"
-msgstr "L'un de ces tags"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Any sizing"
@@ -1767,7 +1759,7 @@ msgstr "Filtre : "
 msgid "Filter: favorite hands and their review status"
 msgstr "Filtre : mains favorites et leur statut de revue"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
 msgid "Filter: favorite hands by tag"
 msgstr "Filtre : mains favorites par tag"
 
@@ -1833,10 +1825,6 @@ msgstr "Chargez d'abord les mains"
 msgid "Loading hands"
 msgstr "Chargement des mains"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Manage tags…"
-msgstr "Gérer les tags…"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 msgid "Mark as reviewed"
 msgstr "Marquer comme revue"
@@ -1861,6 +1849,7 @@ msgstr ""
 "comme vide."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Note"
 msgstr "Note"
 
@@ -1927,6 +1916,7 @@ msgid "Remove from favorites"
 msgstr "Retirer des favoris"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Reviewed"
 msgstr "Revue faite"
 
@@ -1975,6 +1965,7 @@ msgid "Tag filter"
 msgstr "Filtre de tags"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
 msgid "Tags"
 msgstr "Tags"
 
@@ -2025,7 +2016,7 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr "Cette colonne ne trie que la page affichée"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
 msgid "To review"
 msgstr "À revoir"
 
@@ -3987,7 +3978,6 @@ msgstr "Modifications non appliquées"
 
 #: fpdb_3_legacy/active_filter_bar.py
 #, python-brace-format
-#| msgid "Changes not applied"
 msgid "Changes not applied: {names}"
 msgstr "Modifications non appliquées : {names}"
 
@@ -4217,7 +4207,6 @@ msgid "Every value, including the ones the search hides"
 msgstr "Toutes les valeurs, y compris celles que la recherche masque"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#| msgid "Colour the value by thresholds"
 msgid "Only the values the search shows"
 msgstr "Uniquement les valeurs affichées par la recherche"
 
@@ -4242,7 +4231,6 @@ msgid "Space toggles the current value, Escape closes the list"
 msgstr "Espace coche ou décoche la valeur courante, Échap ferme la liste"
 
 #: fpdb_3_legacy/filter_multiselect.py
-#| msgid "Type to search the stats"
 msgid "Type to narrow the list of values"
 msgstr "Tapez pour réduire la liste des valeurs"
 
@@ -4310,7 +4298,6 @@ msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/filter_presentation.py
 #, python-brace-format
-#| msgid "{low} to {high} seats"
 msgid "up to {high}"
 msgstr "jusqu'à {high}"
 
@@ -4334,7 +4321,6 @@ msgid "Delete the preset '{name}'?"
 msgstr "Supprimer le préréglage « {name} » ?"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#| msgid "Delete preset"
 msgid "Detach from preset"
 msgstr "Dissocier le préréglage"
 
@@ -4347,7 +4333,6 @@ msgid "Help on filters"
 msgstr "Aide sur les filtres"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#| msgid "Pair detail"
 msgid "Hide details"
 msgstr "Masquer le détail"
 
@@ -4373,7 +4358,6 @@ msgid "Presets"
 msgstr "Préréglages"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#| msgid "Preview"
 msgid "Preview…"
 msgstr "Aperçu…"
 
@@ -4403,7 +4387,6 @@ msgid "Saved '{name}'."
 msgstr "« {name} » enregistré."
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#| msgid "Show all"
 msgid "Show details"
 msgstr "Afficher le détail"
 
@@ -4417,7 +4400,6 @@ msgstr "Mettre à jour avec les filtres actuels"
 
 #: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
-#| msgid "Kept as saved, not shown here: {names}"
 msgid "Already as saved: {names}"
 msgstr "Déjà tel qu'enregistré : {names}"
 
@@ -4818,7 +4800,7 @@ msgstr "Mains sélectionnées ({count})"
 msgid "Solver review"
 msgstr "Revue solver"
 
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/tag_presentation.py
 msgid "Tag"
 msgstr "Tag"
 
@@ -4869,9 +4851,8 @@ msgid "{count} needed no change."
 msgstr "{count} n'avaient pas besoin de changement."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Add"
-msgstr "Ajouter"
+msgid "A tag is saved as soon as it is applied; the hands and the notes stay."
+msgstr "Un tag est enregistré dès qu'il est appliqué ; les mains et les notes restent."
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Delete tag"
@@ -4894,13 +4875,18 @@ msgstr "Supprimer…"
 msgid "Manage tags"
 msgstr "Gérer les tags"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
 msgid "New tag"
 msgstr "Nouveau tag"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "New…"
 msgstr "Nouveau…"
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#| msgid "There are no tags yet."
+msgid "No tags yet"
+msgstr "Aucun tag pour l'instant"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Remove favorite"
@@ -4923,7 +4909,8 @@ msgstr "Nom du tag"
 msgid "Tags are yours: they are never set by the program."
 msgstr "Les tags sont à vous : le programme n'en pose jamais."
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_widgets.py
 msgid "Tags of this hand"
 msgstr "Tags de cette main"
 
@@ -4935,6 +4922,15 @@ msgstr "La modification n'a pas été enregistrée."
 msgid "The hand itself, its statistics and the tag definitions stay."
 msgstr ""
 "La main elle-même, ses statistiques et les définitions des tags restent."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+#| msgid "The review data could not be read."
+msgid "The tags could not be read."
+msgstr "Les tags n'ont pas pu être lus."
+
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
+msgid "The tags you and fpdb offer, with the icon each is drawn with"
+msgstr "Les tags que vous et fpdb proposez, avec l'icône de chacun"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "the note and status you typed and have not saved yet"
@@ -4969,7 +4965,7 @@ msgstr "Erreur"
 msgid "Questionable"
 msgstr "Discutable"
 
-#: fpdb_3_legacy/hand_bookmarks.py
+#: fpdb_3_legacy/hand_bookmarks.py fpdb_3_legacy/tag_presentation.py
 msgid "Study"
 msgstr "Étude"
 
@@ -5067,6 +5063,19 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Cette main ne peut pas être envoyée à PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
+"a favorite."
+msgstr ""
+"Appliquez un tag à cette main ou retirez-en un. Taguer une main la met aussi "
+"dans vos favoris."
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#| msgid "Clear all"
+msgid "Clear tags"
+msgstr "Retirer tous les tags"
+
+#: fpdb_3_legacy/hand_review_pane.py
 msgid "Favorite"
 msgstr "Favori"
 
@@ -5086,6 +5095,10 @@ msgstr "Ouvrez une main enregistrée pour la revoir."
 msgid "Private note"
 msgstr "Note privée"
 
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr "Retire tous les tags de cette main ; les tags restent dans le catalogue"
+
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Review"
 msgstr "Revue"
@@ -5097,10 +5110,6 @@ msgstr "Revue non enregistrée"
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Show or hide the review pane of this hand"
 msgstr "Afficher ou masquer le panneau de revue de cette main"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Tags..."
-msgstr "Tags..."
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
@@ -5117,6 +5126,21 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The review was not saved."
 msgstr "La revue n'a pas été enregistrée."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#| msgid "The change was not saved."
+msgid "The tag was not created."
+msgstr "Le tag n'a pas été créé."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#| msgid "The change was not saved."
+msgid "The tag was not saved."
+msgstr "Le tag n'a pas été enregistré."
+
+#: fpdb_3_legacy/hand_review_pane.py
+#| msgid "The change was not saved."
+msgid "The tags were not saved."
+msgstr "Les tags n'ont pas été enregistrés."
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "This hand is not stored, so it cannot be annotated."
@@ -6251,6 +6275,11 @@ msgid "Active Profile:"
 msgstr "Profil actif :"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Add"
+msgstr "Ajouter"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add Block"
 msgstr "Ajouter un bloc"
 
@@ -7224,6 +7253,7 @@ msgid "Use thresholds"
 msgstr "Utiliser des seuils"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_presentation.py
 msgid "Warning"
 msgstr "Avertissement"
 
@@ -10880,6 +10910,94 @@ msgstr ""
 "%s\n"
 "Voulez-vous le remplacer ?"
 
+#: fpdb_3_legacy/tag_presentation.py
+#| msgid "Default"
+msgid "Default tags"
+msgstr "Tags par défaut"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Good"
+msgstr "Bien joué"
+
+#: fpdb_3_legacy/tag_presentation.py
+#| msgid "Questionable"
+msgid "Question"
+msgstr "Question"
+
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Quick"
+msgstr "Rapide"
+
+#: fpdb_3_legacy/tag_presentation.py
+#| msgid "Your actions"
+msgid "Your tags"
+msgstr "Vos tags"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries any one of them"
+msgstr "Une main correspond si elle porte l'un d'eux"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "A hand matches when it carries every one of them"
+msgstr "Une main correspond si elle les porte tous"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "All of these tags"
+msgstr "Tous ces tags"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Any of these tags"
+msgstr "L'un de ces tags"
+
+#: fpdb_3_legacy/tag_widgets.py
+#| msgid "Create Theme"
+msgid "Create the tag"
+msgstr "Créer le tag"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Create, rename or delete tag definitions"
+msgstr "Créer, renommer ou supprimer des définitions de tag"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Manage tags…"
+msgstr "Gérer les tags…"
+
+#: fpdb_3_legacy/tag_widgets.py
+#| msgid "New tag"
+msgid "No tags"
+msgstr "Aucun tag"
+
+#: fpdb_3_legacy/tag_widgets.py
+#| msgid "Search stats"
+msgid "Search tags"
+msgstr "Rechercher des tags"
+
+#: fpdb_3_legacy/tag_widgets.py
+#| msgid "Space toggles the current value, Escape closes the list"
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr "Espace applique ou retire le tag courant, Échap ferme la liste"
+
+#: fpdb_3_legacy/tag_widgets.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr "Saisissez un nom et appuyez sur Entrée pour le créer et taguer cette main"
+
+#: fpdb_3_legacy/tag_widgets.py
+#| msgid "Type to narrow the list of values"
+msgid "Type to narrow the list of tags"
+msgstr "Tapez pour réduire la liste des tags"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, python-brace-format
+#| msgid "{count} sizes faced"
+msgid "{count} more tags"
+msgstr "{count} tags de plus"
+
+#: fpdb_3_legacy/tag_widgets.py
+#, python-brace-format
+#| msgid "{count} hands updated."
+msgid "{count} tags: {names}"
+msgstr "{count} tags : {names}"
+
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""
 "knockout winnings include bounties, so the results do not give the payouts"
@@ -13060,6 +13178,9 @@ msgstr ""
 
 #~ msgid "TOURNEYS PLAYERS IDS"
 #~ msgstr "IDS DE JOUEURS DE TOURNOIS"
+
+#~ msgid "Tags..."
+#~ msgstr "Tags..."
 
 #~ msgid "Testing database connections ... "
 #~ msgstr "Test des connexions de la base de données ..."

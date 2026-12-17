@@ -8,7 +8,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QContextMenuEvent, QStandardItem
 from PySide6.QtWidgets import QApplication, QMenu
 
@@ -189,25 +189,56 @@ def test_the_favorites_selector_narrows_the_query_before_paging(viewer) -> None:
     assert first in all_ids
 
 
-def test_the_tag_menu_filters_with_any_or_all(viewer) -> None:
+def _tick(viewer, name: str, checked: bool) -> None:
+    """Tick one tag in the picker's own list, as a person does."""
+    model = viewer.flag_tags.view().model
+    for row in range(model.rowCount()):
+        item = model.item(row)
+        if item is not None and item.text() == name:
+            item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+            return
+    raise AssertionError(f"the catalogue does not list {name!r}")
+
+
+def test_the_tag_filter_filters_with_any_or_all_from_the_shared_picker(viewer) -> None:
     first, second = viewer.hand_ids
     repo = HandBookmarkRepository(viewer.db)
     repo.mark(first)
     repo.mark(second)
-    one, two = repo.create_tag("alice").id, repo.create_tag("bob").id
+    repo.create_tag("alice")
+    repo.create_tag("bob")
     repo.assign_tag(first, "alice")
     repo.assign_tag(second, "alice")
     repo.assign_tag(second, "bob")
+    viewer._refresh_tag_filter()
+    assert viewer.flag_tags.text() == "Tags: None"
+    everything = _query_ids(viewer)
 
-    viewer._tag_filter_toggled(one, True)
-    viewer._tag_filter_toggled(two, True)
+    _tick(viewer, "alice", True)
+    _tick(viewer, "bob", True)
     assert _query_ids(viewer) == sorted([first, second])
+    assert viewer.flag_tags.text() == "Tags: 2 selected"
+    assert viewer.flag_tags.accessibleName() == "Tag filter: 2 selected"
+
     viewer._set_tag_mode("all")
     assert _query_ids(viewer) == [second]
-    assert viewer.flag_tags.text().endswith("(2)")
-    viewer._tag_filter_toggled(two, False)
-    viewer._tag_filter_toggled(one, False)
-    assert viewer.flag_tags.text() == "Tags"
+
+    viewer._clear_tag_filter()
+    assert _query_ids(viewer) == everything, "clearing the filter shows every hand again"
+    assert viewer.flag_tags.text() == "Tags: None"
+    assert not viewer._filter_tag_ids  # pylint: disable=protected-access
+
+
+def test_the_tag_filter_shows_the_icon_and_the_group_of_every_tag(viewer) -> None:
+    repo = HandBookmarkRepository(viewer.db)
+    repo.create_tag("alice")
+    viewer._refresh_tag_filter()
+
+    model = viewer.flag_tags.view().model
+    rows = [model.item(row) for row in range(model.rowCount()) if model.item(row) is not None]
+    tag_rows = [row for row in rows if row.text() not in {"Default tags", "Your tags"}]
+    assert tag_rows and all(not row.icon().isNull() for row in tag_rows)
+    assert {row.data(Qt.ItemDataRole.AccessibleTextRole) for row in tag_rows if row.text() == "alice"} == {"alice, Tag"}
 
 
 def test_note_and_review_status_are_saved_from_the_viewer(viewer, monkeypatch) -> None:
@@ -261,9 +292,19 @@ def test_annotation_actions_are_offered_for_favorites_only(viewer, monkeypatch) 
     assert "Mark as to review" in open_menu()
 
 
+def _tick_catalog(dialog, name: str, checked: bool) -> None:
+    """Tick one tag in the dialog's own catalogue list."""
+    model = dialog.view.model
+    for row in range(model.rowCount()):
+        item = model.item(row)
+        if item is not None and item.text() == name:
+            item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+            return
+    raise AssertionError(f"the catalogue does not list {name!r}")
+
+
 def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) -> None:
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QMessageBox
+    from PySide6.QtWidgets import QDialog, QMessageBox
 
     from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog
 
@@ -273,16 +314,36 @@ def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) ->
     repo.create_tag("alice")
 
     dialog = HandTagsDialog(repo, first)
-    dialog.tag_list.item(0).setCheckState(Qt.CheckState.Checked)
-    dialog.new_tag.setText("bob")
-    dialog.add_new_tag()
-    dialog.accept()
-    assert repo.get(first).tags == ("alice", "bob")
+    _tick_catalog(dialog, "alice", True)
+    assert repo.get(first).tags == ("alice",), "a toggle is saved as it is made"
+    assert dialog.changed()
+    dialog.view.new_tag.setText("bob")
+    dialog.view.add_button.click()
+    assert sorted(repo.get(first).tags) == ["alice", "bob"]
+    assert dialog.chips.chip_labels() == ["alice", "bob"]
+    dialog.close_dialog()
+    assert dialog.result() == QDialog.DialogCode.Accepted
 
     again = HandTagsDialog(repo, first)
-    again.tag_list.item(0).setCheckState(Qt.CheckState.Unchecked)
-    again.accept()
+    assert set(again.tags()) == {tag.id for tag in repo.tags_for_hand_ids([first])[first]}
+    _tick_catalog(again, "alice", False)
     assert repo.get(first).tags == ("bob",)
+    again.close_dialog()
+    assert again.result() == QDialog.DialogCode.Accepted
+
+    untouched = HandTagsDialog(repo, first)
+    untouched.close_dialog()
+    assert untouched.result() == QDialog.DialogCode.Rejected, "a dialog that changed nothing says so"
+    assert not untouched.changed()
+
+    # The title bar's X reaches QDialog.reject(), not close_dialog(): a toggle saved
+    # before it must still be reported, or the caller keeps a hand it no longer matches.
+    dismissed = HandTagsDialog(repo, first)
+    _tick_catalog(dismissed, "bob", False)
+    dismissed.show()
+    dismissed.close()  # the title bar's X: Qt turns it into reject(), not into done(0)
+    assert dismissed.result() == QDialog.DialogCode.Accepted
+    assert not repo.get(first).tags, "the toggle was saved before the window was dismissed"
 
     manager = TagManagerDialog(repo)
     manager.tag_list.setCurrentRow(0)
@@ -302,6 +363,31 @@ def test_the_tag_dialogs_assign_create_rename_and_delete(viewer, monkeypatch) ->
     assert [tag.name for tag in user_tags(repo)] == ["carol"]
     assert not repo.get(first).tags
     assert repo.is_marked(first)
+
+
+def test_removing_a_filtered_tag_and_closing_with_the_x_refreshes_the_population(viewer, monkeypatch) -> None:
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    repo.mark(first)
+    repo.mark(second)
+    repo.create_tag("alice")
+    repo.assign_tag(first, "alice")
+    viewer._refresh_tag_filter()  # pylint: disable=protected-access
+    _tick(viewer, "alice", True)
+    assert _query_ids(viewer) == [first]
+
+    from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog
+
+    def close_with_x(dialog):
+        _tick_catalog(dialog, "alice", False)  # the toggle is saved as it is made
+        dialog.show()
+        dialog.close()  # the title bar's X
+        return int(dialog.result())
+
+    monkeypatch.setattr(HandTagsDialog, "exec", close_with_x)
+
+    assert viewer.edit_hand_tags(first) is True, "the X reports what was saved, as Accept does"
+    assert _query_ids(viewer) == [], "a hand that no longer matches the filter leaves the population"
 
 
 def _row_ids(widget: Any) -> list[int]:
