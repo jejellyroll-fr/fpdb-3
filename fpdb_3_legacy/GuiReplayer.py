@@ -931,6 +931,9 @@ class GuiReplayer(QWidget):
         self.newpot = Decimal()
         self.db = resolve_replayer_db(self.conf, self.sql, mainwin, db)
         self.states: list[Any] = []  # List with all table states.
+        # Which of those states the canvas shows (#1109). The playback slider
+        # drives it, and a caller can select a frame by index without moving it.
+        self.frame_index = 0
         self.handlist = handlist
         self._tourney_headers: dict[int, TourneyHeader | None] = {}
         self.tourney_header: TourneyHeader | None = None
@@ -2529,14 +2532,14 @@ class GuiReplayer(QWidget):
         painter.setPen(QColor("#eef3f7"))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
         painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
-        state = self.states[self.stateSlider.value()] if self.states else None
+        state = self.states[self._frame_on_screen()] if self.states else None
         street = self._button_street_name(getattr(state, "street", None)) or "START"
         painter.setFont(QFont("Helvetica", 10, QFont.Weight.DemiBold))
         painter.setPen(QColor("#9aa5ad"))
         painter.drawText(
             QRectF(28, 48, self._canvas_width() - 56, 24),
             Qt.AlignmentFlag.AlignLeft,
-            f"{self._header_prefix()}{street}  ·  action {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
+            f"{self._header_prefix()}{street}  ·  action {self._frame_on_screen() + 1}/{max(1, len(self.states))}",
         )
         header = getattr(self, "tourney_header", None)
         if header is not None and header.figures:
@@ -3231,11 +3234,13 @@ class GuiReplayer(QWidget):
             self.stateSlider.setValue(index)
 
     def _step_label(self) -> str:
-        state = self.states[self.stateSlider.value()] if self.states else None
+        """The step the inspector names: the frame on screen, not the slider's."""
+        index = self._frame_on_screen()
+        state = self.states[index] if self.states else None
         street = self._button_street_name(getattr(state, "street", None)) or "START"
         return _("%(street)s · action %(step)s/%(total)s") % {
             "street": street.capitalize(),
-            "step": self.stateSlider.value() + 1,
+            "step": index + 1,
             "total": max(1, len(self.states)),
         }
 
@@ -3256,7 +3261,12 @@ class GuiReplayer(QWidget):
             return None
 
     def _refresh_inspector(self) -> None:
-        """Show the step's decision and the actions so far in the inspector (#872)."""
+        """Show the step's decision and the actions so far in the inspector (#872).
+
+        It describes the frame on screen, so it reads the selection and not the
+        playback slider: a frame chosen by index (#1109) is the one the panel
+        beside the table must explain.
+        """
         inspector = getattr(self, "inspector", None)
         if inspector is None:
             return
@@ -3265,7 +3275,7 @@ class GuiReplayer(QWidget):
         inspector.setVisible(hand_replay)
         if not hand_replay:
             return
-        index = self.stateSlider.value()
+        index = self._frame_on_screen()
         frame = self._frame_from_state(self.states[index])
         inspector.set_panel(self._decision_panel(frame, index), self._step_label(), detailed=self._show_detailed())
         inspector.set_timeline(self._inspector_timeline(), index)
@@ -3277,7 +3287,7 @@ class GuiReplayer(QWidget):
         The entries carry the action verb, so each line is coloured and given its
         glyph from the action itself, never parsed back out of its text.
         """
-        current = self.stateSlider.value()
+        current = self._frame_on_screen()
         rows: list[TimelineRow] = []
         for entry in self._history_entries():
             if entry.index > current:
@@ -3518,6 +3528,62 @@ class GuiReplayer(QWidget):
                     return text
         return ""
 
+    def _frame_count(self) -> int:
+        """How many replay frames the hand on screen has."""
+        return len(getattr(self, "states", None) or ())
+
+    def _frame_on_screen(self) -> int:
+        """The index the canvas paints: the selection, held inside the hand's frames.
+
+        A selection can only ever be in range (:meth:`select_frame` refuses the
+        others), so the clamp is what a hand swapped under a stale index needs,
+        not a guard against a caller.
+        """
+        return max(0, min(self.frame_index, self._frame_count() - 1))
+
+    def _is_final_frame(self, index: int) -> bool:
+        """Whether *index* is the hand's last frame, the one that shows the end of the hand.
+
+        Isolated from the widget so a direct selection detects the end of the
+        hand exactly as the slider at its maximum does, which is what the chip
+        placement keys off (#1109).
+        """
+        return index >= self._frame_count() - 1
+
+    def select_frame(self, index: int) -> None:
+        """Show the replay frame at *index* without moving the playback slider (#1109).
+
+        This is the indexed way into :attr:`ReplayModel.states`: it reads the
+        step mapping of the frame it selects, so the frame painted is the one the
+        slider reaches at that value, the last one included, and the inspector
+        beside the table explains that frame. It moves nothing else -- the slider
+        keeps its value and a thumb being dragged stays where it is, autoplay
+        keeps running or paused as it was, the hand on screen and any note being
+        written in the annotation pane are left alone.
+
+        An invalid index is refused rather than clamped: a ``TypeError`` for a
+        value that is not an integer (``bool`` included, since ``True`` is not a
+        frame) and an ``IndexError`` for a negative index or one past the last
+        frame. On an Open Face Chinese replay this is a documented no-op: the OFC
+        path keeps selecting its round through the slider, and the index is still
+        checked first, so a bad one is never swallowed.
+        """
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise TypeError(f"a replay frame index must be an integer, not {type(index).__name__}")
+        count = self._frame_count()
+        if not 0 <= index < count:
+            raise IndexError(f"replay frame {index} is out of range for a hand of {count} frame(s)")
+        if getattr(self, "replay_mode", "hand") != "hand":
+            return
+        self.frame_index = index
+        # The panel and the canvas of the frame selected, built off the paint
+        # path as a step change would (#986), so the inspector beside the table
+        # explains the frame on screen and not the one the slider still holds.
+        self._refresh_inspector()
+        self._hud_sync()
+        self.canvas.update()
+        self.update()
+
     def paint_canvas(self, widget: QWidget) -> None:
         """Paint the table in the canvas: header, felt, board, seats (#872: no overlay over them)."""
         if not getattr(self, "states", None):
@@ -3531,7 +3597,8 @@ class GuiReplayer(QWidget):
         if getattr(self, "replay_mode", "hand") == "ofc":
             self._paint_ofc_replay(painter)
             return
-        state = self.states[self.stateSlider.value()]
+        index = self._frame_on_screen()
+        state = self.states[index]
         frame = self._frame_from_state(state)
         frame.players = order_players_clockwise(frame.players, self.Heroes)
         player_names = [player.name for player in frame.players]
@@ -3548,7 +3615,7 @@ class GuiReplayer(QWidget):
         self.render_card_width = layout.card_width
         self.render_card_height = layout.card_height
         self.render_card_spacing = layout.card_spacing
-        is_final_frame = self.stateSlider.value() == self.stateSlider.maximum()
+        is_final_frame = self._is_final_frame(index)
         self._start_chip_layout(frame, layout, is_final_frame)
 
         self._draw_table(painter, layout)
@@ -3678,6 +3745,9 @@ class GuiReplayer(QWidget):
 
         self.stateSlider.setMaximum(max(0, len(self.states) - 1))
         self.stateSlider.setValue(0)
+        # The selection follows the hand, not the value the slider happened to
+        # hold: setValue(0) emits nothing when it is already 0, as on a reload (#1109).
+        self.frame_index = 0
         self._sync_replayer_controls()
         self.history_button.setEnabled(not is_ofc)
         if is_ofc:
@@ -3748,7 +3818,7 @@ class GuiReplayer(QWidget):
         total = len((hand.actions.get("PREFLOP") if hand is not None else None) or [])
         if not self.states:
             return 0
-        current = self.stateSlider.value()
+        current = self._frame_on_screen()
         start = next((index for index, state in enumerate(self.states) if state.street == "PREFLOP"), None)
         if start is None or current < start:
             return 0
@@ -3857,7 +3927,7 @@ class GuiReplayer(QWidget):
         if contexts is None:
             return None
         if frame_index is None:
-            frame_index = self.stateSlider.value()
+            frame_index = self._frame_on_screen()
         return contexts.at(frame_index)
 
     # ------------------------------------------------------------------ #
@@ -4373,6 +4443,9 @@ class GuiReplayer(QWidget):
         painter.restore()
 
     def slider_changed(self, value) -> None:  # noqa: F811
+        # The playback path is one way into the selection: the slider drives the
+        # frame the canvas paints, before anything reads it (#1109).
+        self.frame_index = value
         if getattr(self, "states", None):
             self._sync_replayer_controls()
             self._maybe_start_fold_animation(value)
