@@ -565,7 +565,7 @@ def parse_hud_profile_rules(doc: Any) -> list[HudProfileRule]:
     return rules
 
 
-def parse_hud_panel_rules(doc: Any) -> tuple[list[Any], str, bool]:
+def parse_hud_panel_rules(doc: Any, *, include_disabled: bool = False) -> tuple[list[Any], str, bool]:
     """Read the <hud_panel_rules> section of a configuration document (#298).
 
     Returns ``(rules, fallback_panel, enabled)``. The section is optional and
@@ -582,6 +582,12 @@ def parse_hud_panel_rules(doc: Any) -> tuple[list[Any], str, bool]:
     Shared by the initial load and by ``Config.reload()``, for the same reason
     the profile rules are: a change the user has just saved has to reach the
     running HUD.
+
+    ``include_disabled`` also reads a section switched off with
+    ``enabled="false"``: the live switch decides what a *table* draws, while the
+    Replayer is a post-session screen with its own switch and reads the same
+    rules whatever the live one says (#986). ``enabled`` still reports the live
+    switch.
     """
     from fpdb_3_legacy import hud_situation
 
@@ -593,9 +599,9 @@ def parse_hud_panel_rules(doc: Any) -> tuple[list[Any], str, bool]:
     enabled = False
     for section in sections:
         section_enabled = str(cx.attr(section, "enabled") or "true").strip().lower() not in ("false", "no", "0", "off")
-        if not section_enabled:
+        if not section_enabled and not include_disabled:
             continue
-        enabled = True
+        enabled = enabled or section_enabled
         fallback = fallback or str(cx.attr(section, "fallback") or "").strip()
         section_rules: list[Any] = []
         source = str(cx.attr(section, "source") or "").strip()
@@ -1066,6 +1072,20 @@ class ConfigHudLayoutsMixin(ConfigSitesMixin):
         if not self.hud_panel_rules_enabled:
             return []
         return list(self.hud_panel_rules)
+
+    def get_replay_panel_rules(self) -> tuple[list[Any], str]:
+        """The dynamic panel rules for the Replayer, and their fallback panel (#986).
+
+        The same rules the live HUD reads, whatever the live switch says: the
+        Replayer's own "Show Dynamic HUD" box is the only switch of its panel, so
+        a user who keeps panels off at the tables still sees them in a replay.
+        Read from the document, so a rule saved in Preferences applies at once.
+        """
+        doc = getattr(self, "doc", None)
+        if doc is None:
+            return list(self.hud_panel_rules), str(self.hud_panel_fallback or "")
+        rules, fallback, _enabled = parse_hud_panel_rules(doc, include_disabled=True)
+        return rules, fallback
 
     def set_hud_panel_rules(
         self,

@@ -120,10 +120,13 @@ class PlacedBlock:
     player: str
     rect: HudRect
     compact: bool
+    #: Which of the seat's candidate places it took (:func:`_candidates` order):
+    #: what the next frame tries first, so a block keeps its side of the seat.
+    anchor: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         """The placement as data."""
-        return {"player": self.player, "compact": self.compact, **self.rect.as_dict()}
+        return {"player": self.player, "compact": self.compact, "anchor": self.anchor, **self.rect.as_dict()}
 
 
 @dataclass(frozen=True)
@@ -159,6 +162,7 @@ def place_blocks(
     margin: float = HUD_CANVAS_MARGIN,
     reserved_top: float = 0.0,
     inspector_fraction: float = HUD_INSPECTOR_FRACTION,
+    previous: Placement | None = None,
 ) -> Placement:
     """Lay the blocks around their seats, or say where they could not go.
 
@@ -172,6 +176,16 @@ def place_blocks(
     A seat that fits nowhere is reported in :attr:`Placement.in_inspector`; when
     that happens to more than ``inspector_fraction`` of the seats, the whole
     panel goes to the inspector and ``inspector_only`` says so.
+
+    ``previous`` is the placement of the frame before, on the same canvas: a
+    block it placed keeps that anchor and form while they still fit -- the same
+    rectangle when its size has not changed -- so stepping through a hand does
+    not make a block whose content is unchanged jump around its seat (#986).
+    Those blocks are placed first -- the ones whose size did not change before
+    the ones that grew or shrank, so the actor's block yields to its unchanged
+    neighbours rather than pushing them -- and a seat placed earlier in the
+    greedy order cannot take a remembered place. A block whose place is now
+    covered (a bet pill) falls back to the ordinary search.
     """
     bounds = HudRect(canvas.x, canvas.y, canvas.width, canvas.height)
     # The canvas edges are a membership test (``_inside``), not an obstacle: a box
@@ -179,18 +193,36 @@ def place_blocks(
     taken: list[HudRect] = [rect.inflated(gap / 2) for rect in obstacles]
     for slot in slots:
         taken.extend(rect.inflated(gap / 2) for rect in slot.obstacles)
+    kept: dict[str, PlacedBlock] = {}
+    remembered = [
+        (slot, size, before)
+        for slot in slots
+        if (size := sizes.get(slot.player)) is not None
+        and (before := previous.block_for(slot.player) if previous is not None else None) is not None
+    ]
+    remembered.sort(key=lambda item: not _same_size(item[2], item[1]))
+    for slot, size, before in remembered:
+        block = _remembered_fit(
+            slot, size, before, taken, bounds=bounds, gap=gap, margin=margin, reserved_top=reserved_top
+        )
+        if block is not None:
+            kept[slot.player] = block
+            taken.append(block.rect.inflated(gap / 2))
     placed: list[PlacedBlock] = []
     missing: list[str] = []
     for slot in slots:
         size = sizes.get(slot.player)
         if size is None:
             continue
-        block = _first_fit(slot, size, taken, bounds=bounds, gap=gap, margin=margin, reserved_top=reserved_top)
+        block = kept.get(slot.player) or _first_fit(
+            slot, size, taken, bounds=bounds, gap=gap, margin=margin, reserved_top=reserved_top
+        )
         if block is None:
             missing.append(slot.player)
             continue
         placed.append(block)
-        taken.append(block.rect.inflated(gap / 2))
+        if slot.player not in kept:
+            taken.append(block.rect.inflated(gap / 2))
     if missing and len(missing) / len(slots) > inspector_fraction:
         return Placement(blocks=(), in_inspector=tuple(slot.player for slot in slots), inspector_only=True)
     return Placement(blocks=tuple(placed), in_inspector=tuple(missing))
@@ -234,13 +266,49 @@ def _first_fit(
 ) -> PlacedBlock | None:
     """The first candidate of ``slot`` that is on screen and clear of everything."""
     for compact, height in ((False, size.height), (True, size.compact_height)):
-        for candidate in _candidates(slot, size.width, height, gap):
-            if not _inside(candidate, bounds, margin=margin, reserved_top=reserved_top):
-                continue
-            if any(candidate.intersects(rect) for rect in taken):
-                continue
-            return PlacedBlock(slot.player, candidate, compact)
+        for anchor, candidate in enumerate(_candidates(slot, size.width, height, gap)):
+            if _free(candidate, taken, bounds=bounds, margin=margin, reserved_top=reserved_top):
+                return PlacedBlock(slot.player, candidate, compact, anchor)
     return None
+
+
+def _remembered_fit(  # pylint: disable=too-many-arguments  # one search needs its whole setting
+    slot: SeatSlot,
+    size: BlockSize,
+    before: PlacedBlock,
+    taken: Sequence[HudRect],
+    *,
+    bounds: HudRect,
+    gap: float,
+    margin: float,
+    reserved_top: float,
+) -> PlacedBlock | None:
+    """The block at the anchor and in the form it had last frame, if that place is still free.
+
+    A compact block stays compact for as long as it stays put: growing back
+    would move it as surely as a change of anchor. The hand after starts afresh.
+    """
+    height = size.compact_height if before.compact else size.height
+    candidates = _candidates(slot, size.width, height, gap)
+    if not 0 <= before.anchor < len(candidates):
+        return None
+    candidate = candidates[before.anchor]
+    if _free(candidate, taken, bounds=bounds, margin=margin, reserved_top=reserved_top):
+        return PlacedBlock(slot.player, candidate, before.compact, before.anchor)
+    return None
+
+
+def _same_size(before: PlacedBlock, size: BlockSize) -> bool:
+    """Whether a block measures what it measured last frame, in the form it had."""
+    height = size.compact_height if before.compact else size.height
+    return before.rect.width == size.width and before.rect.height == height
+
+
+def _free(rect: HudRect, taken: Sequence[HudRect], *, bounds: HudRect, margin: float, reserved_top: float) -> bool:
+    """Whether a candidate is on screen and covers nothing already there."""
+    return _inside(rect, bounds, margin=margin, reserved_top=reserved_top) and not any(
+        rect.intersects(other) for other in taken
+    )
 
 
 def _inside(rect: HudRect, bounds: HudRect, *, margin: float, reserved_top: float) -> bool:

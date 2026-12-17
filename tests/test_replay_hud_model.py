@@ -11,7 +11,8 @@ Three things are checked deliberately, because they are the ones a panel can get
 wrong without failing visibly:
 
 * a seat only ever shows *its own* numbers -- never the actor's spot, never the
-  player who sat there in the hand before;
+  player who sat there in the hand before; a waiting seat shows the street's
+  panel, named from what the whole table knows;
 * a state is explicit: loading, no sample, unsupported and error are four
   different words, and an unknown statistic prints the HUD's unavailable mark;
 * a block never covers what it describes: the felt, the board, the pot, the
@@ -45,12 +46,15 @@ from fpdb_3_legacy.replay_hud_model import (
     HUD_UNSUPPORTED,
     BlockSize,
     HudRect,
+    Placement,
     SeatReadout,
     SeatSlot,
     build_hud_view,
     format_reading,
     place_blocks,
     sample_tone,
+    street_context,
+    street_title,
 )
 from fpdb_3_legacy.replay_stat_inventory import (
     FACTS_CONTEXT,
@@ -219,6 +223,78 @@ class TestTheFrame:
             assert seat.state == HUD_UNSUPPORTED
             assert seat.block.title != panel_title("core")
 
+    def test_every_waiting_seat_shows_the_street_panel_over_its_own_numbers(
+        self, six_max_contexts: ReplayContexts
+    ) -> None:
+        """The street's panel is for the whole table; the actor keeps its precise spot (#986)."""
+        context = next(
+            entry
+            for entry in pre_action(six_max_contexts)
+            if entry.hud is not None and any(seat.status == SEAT_FOLDED for seat in entry.seats)
+        )
+        readouts = {
+            seat.name: SeatReadout(core=stats_for(seat.name, {"vpip": reading("vpip", 1000 + index * 100, 100)}))
+            for index, seat in enumerate(context.seats)
+        }
+        view = build_hud_view(
+            context,
+            profile=profile(names=("vpip",)),
+            readouts=readouts,
+            panel_id="srp_cbet_ip",
+            street_panel_id="fourbet_pot",
+        )
+
+        waiting = [seat for seat in view.seats if not seat.acting and seat.status != SEAT_FOLDED]
+        assert waiting, "the frame has no waiting seat to check"
+        for seat in waiting:
+            assert seat.block.title == panel_title("fourbet_pot")
+            assert [cell.name for cell in seat.block.cells] == ["vpip"]
+        assert len({seat.block.cells[0].text for seat in waiting}) == len(waiting), "a seat shows another's numbers"
+        acting = view.seat(context.actor or "")
+        assert acting is not None and acting.block.title == panel_title("srp_cbet_ip")
+        for seat in view.seats:
+            if seat.status == SEAT_FOLDED:
+                assert seat.block.cells == () and not seat.block.drawn
+
+    def test_with_no_street_rule_the_waiting_seats_name_the_street(self, six_max_contexts: ReplayContexts) -> None:
+        for context in pre_action(six_max_contexts):
+            view = build_hud_view(context, profile=profile(names=("vpip",)), readouts={})
+            expected = street_title(context.street)
+            assert expected, f"street {context.street!r} has no name"
+            for seat in view.seats:
+                if not seat.acting and seat.status != SEAT_FOLDED:
+                    assert seat.block.title == expected
+
+    def test_a_frame_between_streets_still_names_its_street(self, six_max_contexts: ReplayContexts) -> None:
+        frames = [entry for entry in six_max_contexts.all() if entry.phase != PHASE_PRE_ACTION]
+        assert frames
+        for context in frames:
+            view = build_hud_view(context, profile=profile(names=("vpip",)), readouts={})
+            title = street_title(context.street) or "Core"
+            for seat in view.seats:
+                if seat.status != SEAT_FOLDED:
+                    assert seat.block.title == title
+
+    def test_the_street_context_keeps_what_the_table_knows_and_nothing_of_the_actor(
+        self, six_max_contexts: ReplayContexts
+    ) -> None:
+        context = next(
+            entry for entry in pre_action(six_max_contexts) if entry.hud is not None and entry.hud.position
+        )
+        spot = context.hud
+        assert spot is not None
+        table = street_context(context)
+
+        assert table is not None
+        assert (table.street, table.pot_type, table.players_in_hand) == (spot.street, spot.pot_type, spot.players_in_hand)
+        assert table.position == "" and table.in_position is None
+        assert not table.is_preflop_aggressor and not table.is_aggressor
+
+    def test_a_frame_with_no_decision_has_no_street_context(self, six_max_contexts: ReplayContexts) -> None:
+        context = next(entry for entry in six_max_contexts.all() if entry.hud is None)
+        assert street_context(context) is None
+        assert street_context(None) is None
+
     def test_each_seat_shows_its_own_numbers(self, six_max_contexts: ReplayContexts) -> None:
         context = next(entry for entry in pre_action(six_max_contexts) if entry.hud is not None)
         readouts = {}
@@ -330,17 +406,22 @@ class TestTheStates:
         assert "a session is in progress" in view.status_line()
         assert not view.visible
 
-    def test_a_profile_with_no_contextual_stat_says_so_for_the_actor(self, six_max_contexts: ReplayContexts) -> None:
+    def test_a_profile_with_no_contextual_stat_shows_the_panel_over_the_core_numbers(
+        self, six_max_contexts: ReplayContexts
+    ) -> None:
+        """The spot is still named, and the actor's own numbers fill it -- not a lone dash (#986)."""
         context = next(entry for entry in pre_action(six_max_contexts) if entry.hud is not None)
         assert context.actor is not None
         readouts = {seat.name: SeatReadout(core=stats_for(seat.name, {"vpip": reading("vpip", 2400, 100)})) for seat in context.seats}
-        view = build_hud_view(context, profile=profile(names=("vpip",)), readouts=readouts)
+        view = build_hud_view(context, profile=profile(names=("vpip",)), readouts=readouts, panel_id="srp_cbet_ip")
 
         acting = view.seat(context.actor)
         assert acting is not None
-        assert acting.state == HUD_UNSUPPORTED
-        assert acting.block.cells[0].text == UNAVAILABLE_TEXT
-        assert "contextual statistic" in acting.block.cells[0].tip
+        assert acting.state == HUD_READY
+        assert acting.block.title == panel_title("srp_cbet_ip")
+        assert [cell.name for cell in acting.block.cells] == ["vpip"]
+        assert acting.block.cells[0].text != UNAVAILABLE_TEXT
+        assert all(cell.label != "Context" for cell in acting.block.cells)
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -619,6 +700,99 @@ class TestThePlacement:
         assert [block.rect for block in first.blocks] == [block.rect for block in again.blocks]
 
 
+class TestTheStickyPlacement:
+    """A block keeps its place while it still fits there (#986)."""
+
+    @staticmethod
+    def _place(slots, sizes, *, previous=None, extra=()):
+        return place_blocks(
+            slots,
+            sizes,
+            canvas=HudRect(0, 0, 1440, 900),
+            obstacles=(*obstacles_of(), *extra),
+            reserved_top=92,
+            previous=previous,
+        )
+
+    def test_an_unchanged_block_stays_where_it_was_even_off_its_first_choice(self) -> None:
+        slots = [seat_slot(index, 6) for index in range(6)]
+        sizes = {slot.player: BlockSize(120, 74, 22) for slot in slots}
+        fresh = self._place(slots, sizes)
+        moved = fresh.blocks[0]
+        # Pretend the block had to go elsewhere last frame: the far side of its seat.
+        slot = slots[0]
+        far = HudRect(
+            slot.panel.right + 6 if slot.right_of_table_centre else slot.panel.x - 6 - 120,
+            slot.panel.center_y - 37,
+            120,
+            74,
+        )
+        previous = Placement(blocks=(replace(moved, rect=far, anchor=3), *fresh.blocks[1:]))
+
+        again = self._place(slots, sizes, previous=previous)
+
+        kept = again.block_for(moved.player)
+        assert kept is not None and kept.anchor == 3
+        assert kept.rect == far
+        for block in fresh.blocks[1:]:
+            assert again.block_for(block.player) == block
+
+    def test_a_block_moves_only_when_its_place_is_covered(self) -> None:
+        slots = [seat_slot(index, 6) for index in range(6)]
+        sizes = {slot.player: BlockSize(120, 74, 22) for slot in slots}
+        before = self._place(slots, sizes)
+        target = before.blocks[0]
+        pill = HudRect(target.rect.center_x - 20, target.rect.center_y - 8, 40, 16)
+
+        after = self._place(slots, sizes, previous=before, extra=(pill,))
+
+        moved = after.block_for(target.player)
+        assert moved is None or moved.rect != target.rect
+        assert moved is None or not moved.rect.intersects(pill)
+        for block in before.blocks[1:]:
+            again = after.block_for(block.player)
+            if again is not None and not block.rect.inflated(3).intersects(pill.inflated(3)):
+                assert again.rect == block.rect, f"{block.player} moved though nothing covered it"
+
+    def test_a_remembered_place_is_not_taken_by_a_seat_placed_earlier(self) -> None:
+        # Two seats facing each other across a narrow gap: both want the room between them.
+        early = SeatSlot(player="A", panel=HudRect(100, 400, 184, 50), cards=HudRect(120, 310, 140, 90))
+        late = SeatSlot(
+            player="B",
+            panel=HudRect(520, 400, 184, 50),
+            cards=HudRect(540, 310, 140, 90),
+            right_of_table_centre=True,
+        )
+        sizes = {"A": BlockSize(150, 74, 22), "B": BlockSize(150, 74, 22)}
+        canvas = HudRect(0, 0, 1000, 800)
+        fresh = place_blocks([early, late], sizes, canvas=canvas)
+        assert fresh.block_for("A").anchor == 0 and fresh.block_for("B").anchor != 0, "the seats do not compete"
+
+        # Last frame only B was drawn, so it took the room between them.
+        alone = place_blocks([early, late], {"B": sizes["B"]}, canvas=canvas)
+        remembered = alone.block_for("B")
+        assert remembered is not None and remembered.anchor == 0
+
+        again = place_blocks([early, late], sizes, canvas=canvas, previous=alone)
+
+        assert again.block_for("B") == remembered
+        moved = again.block_for("A")
+        assert moved is not None and moved.anchor != 0
+        assert not moved.rect.intersects(remembered.rect)
+
+    def test_a_grown_block_keeps_its_side_of_the_seat(self) -> None:
+        slots = [seat_slot(index, 6) for index in range(6)]
+        sizes = {slot.player: BlockSize(120, 60, 22) for slot in slots}
+        before = self._place(slots, sizes)
+        grown = {**sizes, before.blocks[0].player: BlockSize(130, 74, 22)}
+
+        after = self._place(slots, grown, previous=before)
+
+        block = after.block_for(before.blocks[0].player)
+        assert block is not None
+        assert block.anchor == before.blocks[0].anchor
+
+
 # ---------------------------------------------------------------------------------------------------
 # Across a hand: the panel follows the street, and forgets the hand before.
 # ---------------------------------------------------------------------------------------------------
@@ -660,3 +834,23 @@ class TestAcrossTheHand:
         assert {seat.player for seat in view.seats} == names
         assert view.frame_index == second.frame_index
         assert {seat.name for seat in first.seats} != names, "the two fixtures have the same table"
+
+
+class TestTheStreetRules:
+    """Only a rule on table facts can name the street's panel (#986)."""
+
+    def test_a_rule_on_table_fields_names_the_street(self) -> None:
+        from fpdb_3_legacy.hud_situation import PanelRule
+        from fpdb_3_legacy.replay_hud_model import is_table_rule
+
+        assert is_table_rule(PanelRule(panel="fourbet_pot", when={"pot_type": "four_bet_plus"}))
+        assert is_table_rule(PanelRule(panel="core"))
+
+    def test_a_rule_on_the_seats_own_situation_does_not(self) -> None:
+        from fpdb_3_legacy.hud_situation import PanelRule
+        from fpdb_3_legacy.replay_hud_model import is_table_rule
+
+        assert not is_table_rule(
+            PanelRule(panel="srp_face_cbet_oop", when={"street": "flop", "is_preflop_aggressor": False})
+        )
+        assert not is_table_rule(PanelRule(panel="probe", when={"street": "turn", "to_call": [None, 0]}))

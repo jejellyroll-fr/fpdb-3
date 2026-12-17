@@ -473,3 +473,178 @@ def test_the_control_does_not_take_the_keyboard_from_the_transport(qtbot, config
     before = replayer.stateSlider.value()
     replayer.next_clicked(False)
     assert replayer.stateSlider.value() == min(before + 1, replayer.stateSlider.maximum())
+
+
+# ---------------------------------------------------------------------------------------------------
+# The replayer's own switch, the street's panel for every seat, a placement that holds still (#986).
+# ---------------------------------------------------------------------------------------------------
+
+
+def _rules_for(profile: str) -> list[Any]:
+    from fpdb_3_legacy.hud_situation import PanelRule
+
+    return [
+        PanelRule(panel="core", rule_id="always", profile=profile),
+        PanelRule(panel="preflop_open", rule_id="preflop", profile=profile, when={"street": "preflop"}, priority=10),
+    ]
+
+
+def test_the_panel_rules_apply_in_a_replay_even_when_they_are_off_at_the_tables(
+    qtbot, config, fresh_db, tmp_path
+) -> None:
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    profile = replayer.hud_profile_combo.itemText(0)
+    assert profile, "the shipped configuration has no HUD profile"
+    replayer.hud_profile_combo.setCurrentText(profile)
+    config.set_hud_panel_rules(_rules_for(profile), fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+
+    assert config.get_hud_panel_rules() == [], "the live switch is meant to be off here"
+    resolver = replayer._hud_resolver()
+
+    assert resolver is not None
+    assert {rule.panel for rule in resolver.rules} == {"core", "preflop_open"}
+
+
+def test_a_profile_with_no_rule_of_its_own_resolves_nothing(qtbot, config, fresh_db, tmp_path) -> None:
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    profiles = [replayer.hud_profile_combo.itemText(index) for index in range(replayer.hud_profile_combo.count())]
+    assert len(profiles) >= 2
+    config.set_hud_panel_rules(_rules_for(profiles[0]), fallback="core", enabled=False)
+    replayer.hud_profile_combo.setCurrentText(profiles[1])
+    replayer._hud_resolver_cache = None
+
+    assert replayer._hud_resolver() is None
+
+
+def test_every_waiting_seat_shows_the_street_panel(qtbot, config, fresh_db, tmp_path) -> None:
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    profile = replayer.hud_profile_combo.itemText(0)
+    replayer.hud_profile_combo.setCurrentText(profile)
+    config.set_hud_panel_rules(_rules_for(profile), fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+    index = pre_action_index(replayer)
+    replayer.stateSlider.setValue(index)
+    context = replayer.replay_context(index)
+    assert context is not None and (context.street or "").lower() in ("preflop", "blindsantes")
+    if (context.street or "").lower() != "preflop":
+        index = next(
+            entry
+            for entry in range(index, replayer.stateSlider.maximum() + 1)
+            if (ctx := replayer.replay_context(entry)) is not None and ctx.hud is not None and ctx.street == "PREFLOP"
+        )
+        replayer.stateSlider.setValue(index)
+        context = replayer.replay_context(index)
+    assert context is not None
+
+    street_panel = replayer._hud_street_panel_for(context)
+    view = build_hud_view(
+        context,
+        profile=replayer.hud_profile_model(),
+        readouts={},
+        state=HUD_READY,
+        panel_id=replayer._hud_panel_for(context),
+        street_panel_id=street_panel,
+    )
+
+    from fpdb_3_legacy.hud_presentation import panel_title
+
+    assert street_panel == "preflop_open"
+    waiting = [seat for seat in view.seats if not seat.acting and seat.status != SEAT_FOLDED]
+    assert waiting
+    assert {seat.block.title for seat in waiting} == {panel_title("preflop_open")}
+
+
+def acting_view(replayer: GuiReplayer) -> Any:
+    """A frame's panel where the actor's block is taller than the others, as a contextual one is."""
+    context = replayer.replay_context()
+    assert context is not None
+    profile = resolve_profile("holdem_cg_expert", ("vpip", "pfr", "n", "three_B", "steal", "f_cb"))
+    values = {
+        "vpip": reading("vpip", 2400, 100),
+        "pfr": reading("pfr", 1800, 100),
+        "hands": reading("hands", 120, 120),
+    }
+    readouts = {seat.name: SeatReadout(core=stats_for(seat.name, values, hands=120)) for seat in context.seats}
+    view = build_hud_view(context, profile=profile, readouts=readouts, state=HUD_READY, hand_key="test")
+    if context.actor is None:
+        return view
+    from dataclasses import replace
+
+    seats = tuple(
+        replace(seat, block=replace(seat.block, cells=seat.block.cells * 2)) if seat.acting else seat
+        for seat in view.seats
+    )
+    return replace(view, seats=seats)
+
+
+@pytest.mark.parametrize(("width", "height"), [(900, 620), (1100, 700), (1280, 720), (1440, 900)])
+def test_an_unchanged_block_does_not_move_while_stepping_through_the_hand(
+    qtbot, config, fresh_db, tmp_path, monkeypatch, width: int, height: int
+) -> None:
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    replayer.resize(width, height)
+    qtbot.wait(20)
+    # The panel is built by hand for every frame; the read path is not what is tested here.
+    monkeypatch.setattr(replayer, "_hud_sync", lambda **_kwargs: None)
+    previous: dict[str, tuple[Any, Any]] = {}
+    moves: list[str] = []
+    placed_any = False
+    for index in range(replayer.stateSlider.maximum() + 1):
+        replayer.stateSlider.setValue(index)
+        replayer.hud_view = acting_view(replayer)
+        replayer.grab()
+        placement = replayer.hud_placement
+        if placement is None:
+            continue
+        obstacles = [rect if isinstance(rect, HudRect) else HudRect(rect.x(), rect.y(), rect.width(), rect.height()) for rect in replayer._hud_extra_obstacles()]
+        for block in placement.blocks:
+            placed_any = True
+            seat = replayer.hud_view.seat(block.player)
+            key = (seat.block.title, len(seat.block.cells)) if seat is not None else None
+            before = previous.get(block.player)
+            if before is not None and before[0] == key and before[1] != block.rect:
+                covered = any(before[1].intersects(rect) for rect in obstacles)
+                if not covered:
+                    moves.append(f"{block.player} at frame {index}")
+            previous[block.player] = (key, block.rect)
+
+    assert placed_any, f"no block was placed at {width}x{height}: nothing was measured"
+    assert not moves, f"blocks with unchanged content moved: {moves}"
+
+
+def test_a_rule_on_the_actors_own_situation_never_names_the_street_panel(
+    qtbot, config, fresh_db, tmp_path
+) -> None:
+    """A seat-specific condition tested against its default must not match a waiting seat."""
+    from fpdb_3_legacy.hud_situation import PanelRule
+
+    replayer = replay(qtbot, config, fresh_db, tmp_path)
+    profile = replayer.hud_profile_combo.itemText(0)
+    replayer.hud_profile_combo.setCurrentText(profile)
+    context = next(
+        ctx
+        for index in range(replayer.stateSlider.maximum() + 1)
+        if (ctx := replayer.replay_context(index)) is not None and ctx.hud is not None
+    )
+    street = context.hud.street
+    rules = [
+        PanelRule(panel="core", rule_id="always", profile=profile),
+        PanelRule(
+            panel="srp_face_cbet_oop",
+            rule_id="checked-to",
+            profile=profile,
+            when={"street": street, "is_preflop_aggressor": False, "to_call": [None, 0]},
+            priority=40,
+        ),
+    ]
+    config.set_hud_panel_rules(rules, fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+
+    assert replayer._hud_street_panel_for(context) == ""
+
+    rules.append(PanelRule(panel="preflop_open", rule_id="street", profile=profile, when={"street": street}))
+    config.set_hud_panel_rules(rules, fallback="core", enabled=False)
+    replayer._hud_resolver_cache = None
+
+    assert replayer._hud_street_panel_for(context) == "preflop_open"
