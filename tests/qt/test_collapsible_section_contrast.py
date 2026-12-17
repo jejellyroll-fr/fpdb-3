@@ -43,7 +43,7 @@ COLOUR = re.compile(r"color:\s*(#[0-9a-fA-F]{3,8})")
 
 
 @pytest.fixture
-def themed(qapp: QApplication):
+def themed():
     """The application on each bundled theme in turn, put back as it was found.
 
     A theme is global -- :mod:`tests.helpers.qt_application_state` records what a
@@ -87,7 +87,7 @@ def test_the_two_bundled_themes_do_not_share_one_literal(themed) -> None:
     assert inks["dark_teal.xml"] != inks["light_blue.xml"], inks
 
 
-def test_a_caller_that_holds_a_palette_can_still_pass_one(themed) -> None:
+def test_a_caller_that_holds_a_palette_can_still_pass_one() -> None:
     """``labelled_field``'s callers already carry a palette; this keeps that route open."""
     section = CollapsibleSection("More filters", muted="#123456")
 
