@@ -25,10 +25,10 @@ import pyqtgraph as pg
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QCheckBox, QFrame, QMessageBox, QSplitter, QVBoxLayout
 
-from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
+from fpdb_3_legacy import Database, Filters, graph_money, gui_empty_state, text_scale
 from fpdb_3_legacy.Filters import parse_tourney_buyin_key
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import currency_symbol, format_currency, format_number
+from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.plot_performance import enable_large_curve_rendering
 from fpdb_3_legacy.report_layout import ReportLayout
@@ -147,7 +147,6 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         siteids = self.filters.getSiteIds()
 
         games = self.filters.getGames()
-        currencies = self.filters.getCurrencies()
         names = ""
 
         log.debug(
@@ -187,7 +186,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             return
 
         starttime = time()
-        green = self.getData(playerids, sitenos, games)
+        green, population = self.getData(playerids, sitenos, games)
         log.info(f"Graph generated in: {time() - starttime}")
 
         self.clearGraphData()  # the previous canvas goes once a new answer is in
@@ -227,8 +226,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>"
         )
         self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
-        display_currency = currencies[0] if currencies else "USD"
-        self.plot_widget.setLabel("left", currency_symbol(display_currency), **{"color": fg_color, "font-size": "9pt"})
+        self.plot_widget.setLabel("left", graph_money.axis_label(population), **{"color": fg_color, "font-size": "9pt"})
         # At the application text size, now and after every size change (#946).
         text_scale.scale_plot(self.plot_widget)
 
@@ -259,7 +257,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.plot_widget.plot(
             green,
             pen=pg.mkPen(color=line_hands_color, width=2.5),
-            name=f"Tournaments: {format_number(len(green), 0)} | Profit: {format_currency(green[-1], display_currency)}",
+            name=f"Tournaments: {format_number(len(green), 0)} | Profit: {graph_money.money_figure(green[-1], population)}",
         )
 
         chipev_curves = getattr(self, "chipev_curves", [])
@@ -273,7 +271,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
                 )
 
         if self.icmCheck.isChecked():
-            self.plot_icm_line(playerids, display_currency, "#38bdf8" if is_dark else "#0369a1")
+            self.plot_icm_line(playerids, population, "#38bdf8" if is_dark else "#0369a1")
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
         self.report_layout.set_results(self.plot_widget)
@@ -283,7 +281,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         if self.plot_widget is not None:
             self.generateGraph(None)
 
-    def plot_icm_line(self, playerids: list[int], display_currency: str, color: str) -> None:
+    def plot_icm_line(self, playerids: list[int], population: tuple[str, ...], color: str) -> None:
         """Add the ICM $EV-adjusted line, priced from the rows the profit line was drawn from."""
         from fpdb_3_legacy import Hand
         from fpdb_3_legacy.tourney_icm_line import allin_hands, icm_line
@@ -310,7 +308,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
             name=_("ICM $EV-adjusted: %(total)s | %(priced)s of %(allins)s all-ins priced")
             % {
-                "total": format_currency(line.values[-1], display_currency),
+                "total": graph_money.money_figure(line.values[-1], population),
                 "priced": format_number(line.priced, 0),
                 "allins": format_number(line.allins, 0),
             },
@@ -402,11 +400,13 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.chipev_curves = self.getChipEVCurves(apply_filters)
 
         if len(winnings) == 0:
-            return None
+            return None, ()
 
         green = np.array([float(x[1]) for x in winnings])
         greenline = green.cumsum()
-        return greenline / 100.0
+        # The currencies the tournaments were paid in: a sum of two of them is in
+        # neither, so the legend may not label it with one of them (#1140).
+        return greenline / 100.0, graph_money.population_currencies(row[8] for row in winnings)
 
     def getChipEVCurves(self, apply_filters):
         """Compute the cumulative ChipEV-by-position curves for the hero.

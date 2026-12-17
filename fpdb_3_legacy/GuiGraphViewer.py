@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from fpdb_3_legacy import Database, Filters, gui_empty_state, text_scale
+from fpdb_3_legacy import Database, Filters, graph_money, gui_empty_state, text_scale
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import currency_symbol, format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -174,7 +174,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         # log.debug("currencies selcted:", self.filters.getCurrencies())
 
         starttime = time()
-        (green, blue, red, orange, nosplash) = self.getRingProfitGraph(
+        (green, blue, red, orange, nosplash, population) = self.getRingProfitGraph(
             playerids,
             sitenos,
             limits,
@@ -183,6 +183,11 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             display_in,
         )
         log.debug(f"Graph generated in: {time() - starttime}")
+        big_blinds = display_in == "BB"
+
+        def money_text(value: float) -> str:
+            """The figure the legend may write for a cumulated amount of this population."""
+            return graph_money.money_figure(value, population, big_blinds=big_blinds)
 
         self.clearGraphData()  # the previous canvas goes once a new answer is in
         if green is None or len(green) == 0:
@@ -221,7 +226,9 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Profit graph for ring games{names}</span>"
         )
         self.plot_widget.setLabel("bottom", "Hands", **{"color": fg_color, "font-size": "9pt"})
-        self.plot_widget.setLabel("left", display_in, **{"color": fg_color, "font-size": "9pt"})
+        self.plot_widget.setLabel(
+            "left", graph_money.axis_label(population, big_blinds=big_blinds), **{"color": fg_color, "font-size": "9pt"}
+        )
         # At the application text size, now and after every size change (#946).
         text_scale.scale_plot(self.plot_widget)
 
@@ -267,28 +274,28 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             self.plot_widget.plot(
                 blue,
                 pen=pg.mkPen(color=get_modern_color("line_showdown", "b"), width=1.8),
-                name=_("Showdown") + f" ({display_in}): {format_number(blue[-1])}",
+                name=_("Showdown") + f": {money_text(blue[-1])}",
             )
 
         if "nonshowdown" in graphops and len(red) > 0:
             self.plot_widget.plot(
                 red,
                 pen=pg.mkPen(color=get_modern_color("line_nonshowdown", "m"), width=1.8),
-                name=_("Non-showdown") + f" ({display_in}): {format_number(red[-1])}",
+                name=_("Non-showdown") + f": {money_text(red[-1])}",
             )
 
         if "ev" in graphops and len(orange) > 0:
             self.plot_widget.plot(
                 orange,
                 pen=pg.mkPen(color=get_modern_color("line_ev", "orange"), width=1.8, style=Qt.PenStyle.DashLine),
-                name=("All-in EV") + f" ({display_in}): {format_number(orange[-1])}",
+                name=("All-in EV") + f": {money_text(orange[-1])}",
             )
 
         if "nosplash" in graphops and len(nosplash) > 0 and not np.array_equal(nosplash, green):
             self.plot_widget.plot(
                 nosplash,
                 pen=pg.mkPen(color=get_modern_color("line_no_splash", "orange"), width=1.8, style=Qt.PenStyle.DashLine),
-                name=_("Net profit excluding splash") + f" ({display_in}): {format_number(nosplash[-1])}",
+                name=_("Net profit excluding splash") + f": {money_text(nosplash[-1])}",
             )
 
         hand_count = max(len(green) - 1, 0)
@@ -298,7 +305,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             name=_("Hands")
             + f": {format_number(hand_count, 0)} | "
             + _("Profit")
-            + f": ({display_in}): {format_number(green[-1])}",
+            + f": {money_text(green[-1])}",
         )
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
@@ -306,6 +313,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.filters.mark_displayed(request)  # the chips and the export describe this plot
 
     def getRingProfitGraph(self, names, sites, limits, games, currencies, units):
+        """The five profit curves, and the currencies the rows behind them were played in."""
         log.warning(
             f"GuiGraphViewer.getRingProfitGraph: names: {names}, sites: {sites}, limits: {limits}, games: {games}, currencies: {currencies}, units: {units}"
         )
@@ -313,7 +321,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         # (possibly localized) currency symbol like "$", "€" or "£". Selecting
         # the query on the literal "$" broke every non-USD currency, so decide
         # on BB-vs-currency instead: the "InDollars" query returns raw monetary
-        # amounts regardless of currency, and ``units`` only labels the axis.
+        # amounts regardless of currency, and the rows themselves say which one
+        # they were played in, so nothing has to be assumed from the filter.
         if units == "BB":
             tmp = self.sql.query["getRingProfitAllHandsPlayerIdSiteInBB"]
         else:
@@ -377,13 +386,17 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             # in an aborted transaction that blanks every subsequent graph.
             log.exception("getRingProfitGraph: query failed; rolling back")
             self.db.rollback()
-            return (None, None, None, None, None)
+            return (None, None, None, None, None, ())
         self.db.rollback()
 
         log.warning(f"GuiGraphViewer.getRingProfitGraph: SQL query returned {len(winnings)} records.")
 
         if len(winnings) == 0:
-            return (None, None, None, None, None)
+            return (None, None, None, None, None, ())
+
+        # The currencies the rows are in, so the legend never labels a sum of two of them
+        # with one of them (#1140). Big blinds are a unit of their own and carry no code.
+        population = () if units == "BB" else graph_money.population_currencies(row[5] for row in winnings)
 
         green = np.array([0.0, *[float(x[1]) for x in winnings]])
         blue = np.array([0.0, *[float(x[1]) if x[2] else 0.0 for x in winnings]])
@@ -409,7 +422,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         # log.debug("Redline:", redline[:10])
         # log.debug("Orangeline:", orangeline[:10])
 
-        return (greenline / 100, blueline / 100, redline / 100, orangeline / 100, nosplashline / 100)
+        return (greenline / 100, blueline / 100, redline / 100, orangeline / 100, nosplashline / 100, population)
 
     def exportGraph(self) -> None:
         if self.plot_widget is None:

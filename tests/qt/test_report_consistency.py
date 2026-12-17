@@ -279,9 +279,9 @@ def test_the_report_queries_the_population_a_chip_removal_prepared(open_screen, 
     assert len(offered_currencies) > 1, "this corpus offers one currency, so nothing can be excluded"
     queries: list[tuple[tuple[Any, ...], tuple[str, str]]] = []
 
-    def record(*args: Any) -> tuple[None, None, None, None, None]:
+    def record(*args: Any) -> tuple[None, None, None, None, None, tuple[str, ...]]:
         queries.append((args, filters.getDates()))
-        return (None, None, None, None, None)
+        return (None, None, None, None, None, ())
 
     monkeypatch.setattr(assembly.page, "getRingProfitGraph", record)
 

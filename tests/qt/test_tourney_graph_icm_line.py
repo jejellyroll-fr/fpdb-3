@@ -32,7 +32,7 @@ def test_the_line_is_drawn_from_the_graph_s_rows_and_says_how_much_is_priced(qtb
     monkeypatch.setattr(tourney_icm_line, "icm_line", line)
     shown = viewer()
 
-    GuiTourneyGraphViewer.plot_icm_line(shown, [5], "USD", "#0369a1")
+    GuiTourneyGraphViewer.plot_icm_line(shown, [5], ("USD",), "#0369a1")
 
     assert asked["results"] == [(7, -11.0), (8, 5.0)]  # hundredths to currency units, in graph order
     assert asked["hands"] == {7: [(70, "Hero")]} and asked["cache"] is shown.icm_cache
@@ -49,7 +49,7 @@ def test_a_failed_line_leaves_the_results_alone(qtbot, monkeypatch) -> None:
     monkeypatch.setattr(tourney_icm_line, "allin_hands", broken)
     shown = viewer()
 
-    GuiTourneyGraphViewer.plot_icm_line(shown, [5], "USD", "#0369a1")
+    GuiTourneyGraphViewer.plot_icm_line(shown, [5], ("USD",), "#0369a1")
 
     shown.plot_widget.plot.assert_not_called()
     shown.db.rollback.assert_called()

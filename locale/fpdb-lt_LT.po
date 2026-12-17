@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:08+0100\n"
+"POT-Creation-Date: 2026-12-17 10:16+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -5105,6 +5105,15 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{count} player row(s) repaired."
 msgstr "Pasiekta limitų: {count}"
+
+#: fpdb_3_legacy/graph_money.py
+msgid "Mixed currencies"
+msgstr ""
+
+#: fpdb_3_legacy/graph_money.py
+#, python-format
+msgid "no total (several currencies: %(currencies)s)"
+msgstr ""
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
