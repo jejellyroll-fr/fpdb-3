@@ -56,22 +56,23 @@ MADE_HANDS = {
 }
 
 #: The detail names that state the same fact as a project detail name, as
-#: ``(native, project)`` pairs. ``None`` is the project's "no detail": a pair the
-#: board holds on its own has none, in either vocabulary.
+#: ``(native, project)`` pairs. Since version 4 (#1059) the stored vocabulary is
+#: the native one, so these are one name each; ``None`` is the project's "no
+#: detail", which only a hand with no pair to describe can have.
 SAME_DETAILS: frozenset[tuple[str, str | None]] = frozenset(
     {
         ("overpair", "overpair"),
-        ("underpair", "pocket_pair_below_board"),
+        ("underpair", "underpair"),
         ("top_pair", "top_pair"),
-        ("second_pair", "middle_pair"),
-        ("low_pair", "bottom_pair"),
+        ("second_pair", "second_pair"),
+        ("low_pair", "low_pair"),
         ("top_two_pair", "top_two"),
         ("trips", "trips"),
-        ("top_set", "set"),
-        ("middle_set", "set"),
-        ("bottom_set", "set"),
-        ("board_pair", None),
-        ("board_trips", None),
+        ("top_set", "top_set"),
+        ("middle_set", "middle_set"),
+        ("bottom_set", "bottom_set"),
+        ("board_pair", "board_pair"),
+        ("board_trips", "board_trips"),
         ("none", None),
     },
 )
@@ -79,11 +80,6 @@ SAME_DETAILS: frozenset[tuple[str, str | None]] = frozenset(
 #: Where the two state a different fact, not a different word for the same one:
 #: ``(native detail, project detail)`` and why the two are not the same claim.
 DETAIL_DIFFERENCES: dict[tuple[str, str | None], str] = {
-    ("low_pair", "middle_pair"): (
-        "the native 'low' pair is any rank below the board's second-highest; fpdb calls only the "
-        "board's lowest 'bottom' and every rank above it 'middle', so on a board of four or five "
-        "distinct ranks a pair of the third rank is low to one and middle to the other"
-    ),
     ("none", "top_two"): (
         "the native names two pair only when both pairs are the board's top two ranks, each held "
         "once; fpdb names top two whenever the higher pair is at least the board's highest, which "

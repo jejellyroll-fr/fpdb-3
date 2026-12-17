@@ -53,6 +53,7 @@ from . import board_features, hand_state_native
 from .hand_state import (
     _STRAIGHT_RANKS,
     MEDIUM_PERCENTILE,
+    PAIR_DETAILS,
     STRONG_PERCENTILE,
     HandState,
     HandStateError,
@@ -91,25 +92,12 @@ _ACE: Final = 14
 # so nothing here changes a stored value today.
 # --------------------------------------------------------------------------- #
 
-#: The pair-detail vocabulary the stored rows will carry from version 4: the
-#: engine's own names wherever it has one, plus the three two-pair names it has
-#: no state for (see the test module for why dropping them is not an option).
-STORED_PAIR_DETAILS: Final[tuple[str, ...]] = (
-    "overpair",
-    "underpair",
-    "top_pair",
-    "second_pair",
-    "low_pair",
-    "board_pair",
-    "top_set",
-    "middle_set",
-    "bottom_set",
-    "trips",
-    "board_trips",
-    "top_two",
-    "middle_two",
-    "bottom_two",
-)
+#: The pair-detail vocabulary the stored rows carry from version 4: the engine's
+#: own names wherever it has one, plus the three two-pair names it has no state
+#: for (see the test module for why dropping them is not an option). It is
+#: :data:`~fpdb_3_legacy.hand_state.PAIR_DETAILS` -- one vocabulary, two games --
+#: and the name is kept here because the Omaha work introduced it.
+STORED_PAIR_DETAILS: Final[tuple[str, ...]] = PAIR_DETAILS
 
 #: The engine's ``pe_hf_detail_t`` onto that vocabulary. ``None`` is the one
 #: state it cannot name -- two pair -- which the derivation still answers.
@@ -233,53 +221,37 @@ def _made_hand(
     return name, _hand_label(handtype, named), named, features.made_value
 
 
+#: The engine's ``pe_hf_detail_t`` onto :data:`~fpdb_3_legacy.hand_state.PAIR_DETAILS`.
+#: ``None`` is the one state it cannot name -- two pair -- which the derivation
+#: still answers (see ``NATIVE_DETAIL_TO_STORED`` and the vocabulary section of
+#: ``docs/hand-state.md``).
+_PAIR_MADE_HANDS: Final = frozenset(
+    {hand_state_native.MadeHand.PAIR, hand_state_native.MadeHand.TWO_PAIR, hand_state_native.MadeHand.TRIPS}
+)
+
+
 def _pair_detail(
-    made_hand: str,
-    used_hole: Sequence[str],
+    features: hand_state_native.HandFeatures,
     board: Sequence[str],
     made_cards: Sequence[str],
 ) -> str | None:
-    """The pair detail, read off the two hole cards the best hand plays.
+    """The pair detail: the engine's name, or the derivation's two pair.
 
-    The same names as Hold'em, with Omaha's one difference: the other two hole
-    cards do not play, so they do not make a set, a pair or two pair. A pair or
-    trips the board holds on its own is the board's hand, not this one's, and
-    has no detail -- as a board-forced pair has none in Hold'em.
+    The engine answers every pair, set, trips and the board's own pair and trips;
+    the one shape it has no name for is two pair, other than the narrow case where
+    both pairs are the board's top two ranks held once each. Those go through
+    :func:`_two_pair_detail`, which is why :data:`DERIVED_PAIR_DETAILS` exists and
+    why the sweeps fail if a fourth name appears.
     """
-    if made_hand not in ("one_pair", "two_pair", "three_of_a_kind"):
+    if features.made not in _PAIR_MADE_HANDS:
         return None
-    hole_ranks = [_rank(card) for card in used_hole]
-    board_ranks = [_rank(card) for card in board]
-    board_sorted = sorted(set(board_ranks), reverse=True)
-    made_counts = Counter(_rank(card) for card in made_cards)
-    if made_hand == "three_of_a_kind":
-        return _trips_detail(hole_ranks, made_counts)
-    if made_hand == "two_pair":
-        return _two_pair_detail(made_counts, board_sorted)
-    return _one_pair_detail(hole_ranks, board_ranks, board_sorted)
-
-
-def _one_pair_detail(hole_ranks: Sequence[int], board_ranks: Sequence[int], board_sorted: Sequence[int]) -> str | None:
-    """Which pair a hole card makes with the board, or a pocket pair against it."""
-    if hole_ranks[0] == hole_ranks[1]:
-        return "overpair" if hole_ranks[0] > board_sorted[0] else "pocket_pair_below_board"
-    pairing = [rank for rank in hole_ranks if rank in set(board_ranks)]
-    if not pairing:
-        return None
-    rank = pairing[0]
-    if rank == board_sorted[0]:
-        return "top_pair"
-    if len(board_sorted) > 1 and rank == board_sorted[-1]:
-        return "bottom_pair"
-    return "middle_pair"
-
-
-def _trips_detail(hole_ranks: Sequence[int], made_counts: Counter[int]) -> str | None:
-    """A set is the pocket pair's; trips take one hole card; the board's own trips are neither."""
-    trips_rank = next(rank for rank, count in made_counts.items() if count >= 3)  # noqa: PLR2004 - trips
-    if hole_ranks[0] == hole_ranks[1] == trips_rank:
-        return "set"
-    return "trips" if trips_rank in hole_ranks else None
+    stored = NATIVE_DETAIL_TO_STORED[features.detail]
+    if stored is not None:
+        return stored
+    if features.made is hand_state_native.MadeHand.TWO_PAIR:
+        made_counts = Counter(_rank(card) for card in made_cards)
+        return _two_pair_detail(made_counts, sorted({_rank(card) for card in board}, reverse=True))
+    return None  # pragma: no cover - every pair, set and trips has a state
 
 
 def _two_pair_detail(made_counts: Counter[int], board_sorted: Sequence[int]) -> str:
@@ -558,7 +530,6 @@ def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
     street = _validate(hole, board)
     features = hand_state_native.hand_features(board, hole)
     made_hand, label, made_cards, value = _made_hand(hole, board, features)
-    used_hole = tuple(card for card in made_cards if card in set(hole))
     band, beats, holdings = nutness(value, hole, board)
     return HandState(
         street=street,
@@ -567,7 +538,7 @@ def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
         made_hand=made_hand,
         made_hand_label=label,
         made_cards=made_cards,
-        pair_detail=_pair_detail(made_hand, used_hole, board, made_cards),
+        pair_detail=_pair_detail(features, board, made_cards),
         draws=_draws(features, made_hand, hole, board, street),
         nutness=band,
         beats=beats,

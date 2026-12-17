@@ -1,15 +1,17 @@
 """The Omaha classifier still stores what it stored, hand for hand (#1059).
 
-``hand_state_omaha`` derived its features in Python from ``pe_hand_features.c``'s
-definitions. It now reads the engine's typed features instead, which is a change
-of provenance: the same values must come out, so no stored row changes and no
-extractor version moves. This module is the proof -- :mod:`tests.helpers.
-hand_state_omaha_golden` was recorded from the derivation *before* the switch --
-and it also fails if the corpus ever stops reaching a category, so equality
-cannot become vacuous.
+The corpus in :mod:`tests.helpers.hand_state_omaha_golden` was recorded from the
+derivation *before* the classifier moved onto the engine's typed features, and
+re-recorded for version 4, the one field the vocabulary change renames. Every
+other field is the value a derivation produced and the engine agrees with, so
+this module is what makes both halves a provenance change rather than a drift:
+it fails if any value moves, if the corpus stops reaching a category, or if a
+version-3 name migrates to a name the documented rule does not allow.
 """
 
 from __future__ import annotations
+
+from typing import Final
 
 import pytest
 
@@ -24,7 +26,7 @@ from fpdb_3_legacy.hand_state import (
     PAIR_DETAILS,
     HandState,
 )
-from tests.helpers.hand_state_omaha_golden import GOLDEN, WITNESSES, GoldenHand
+from tests.helpers.hand_state_omaha_golden import GOLDEN, PAIR_DETAIL_V3, WITNESSES, GoldenHand
 
 
 def _encode(state: HandState) -> GoldenHand:
@@ -69,6 +71,56 @@ def test_the_corpus_still_reaches_every_category() -> None:
     assert {name for golden in GOLDEN for name in golden.draws.split()} == set(DRAW_CATEGORIES) - {"double_gutshot"}
     assert {name for golden in GOLDEN for name in golden.blockers.split()} == set(BLOCKER_CATEGORIES) - {
         "straight_blocker"
+    }
+
+
+#: How a version-3 name becomes a version-4 one: what the vocabulary change did,
+#: one shape at a time. ``None`` may become a fact the board states, not a gap.
+MIGRATION: Final[dict[str | None, frozenset[str | None]]] = {
+    "overpair": frozenset({"overpair"}),
+    "top_pair": frozenset({"top_pair"}),
+    # Version 3 called every rank between the board's top and its bottom middle;
+    # version 4 separates the second highest rank from everything below it.
+    "middle_pair": frozenset({"second_pair", "low_pair"}),
+    "bottom_pair": frozenset({"low_pair"}),
+    "pocket_pair_below_board": frozenset({"underpair"}),
+    "set": frozenset({"top_set", "middle_set", "bottom_set"}),
+    "trips": frozenset({"trips", "board_trips"}),
+    "top_two": frozenset({"top_two"}),
+    "middle_two": frozenset({"middle_two"}),
+    "bottom_two": frozenset({"bottom_two"}),
+    None: frozenset({"board_pair", "board_trips", None}),
+}
+
+
+def test_the_version_3_names_migrate_as_documented() -> None:
+    """Every recorded version-3 name lands on a version-4 name the rule allows.
+
+    The two columns are read from the same hands, so this is the migration itself
+    and not a restatement of it: a name that appears in one and not the other
+    fails here.
+    """
+    assert len(PAIR_DETAIL_V3) == len(GOLDEN), "one version-3 record per hand"
+    for golden, before in zip(GOLDEN, PAIR_DETAIL_V3, strict=True):
+        assert before in MIGRATION, before
+        assert (golden.pair_detail or None) in MIGRATION[before], (
+            golden.board,
+            golden.hole,
+            before,
+            golden.pair_detail,
+        )
+
+
+def test_the_migration_reaches_the_names_it_splits() -> None:
+    """The corpus exercises both halves of the one name that splits, and both new names."""
+    migrated = {
+        golden.pair_detail for golden, before in zip(GOLDEN, PAIR_DETAIL_V3, strict=True) if before == "middle_pair"
+    }
+    assert migrated == {"second_pair", "low_pair"}
+    assert {golden.pair_detail for golden, before in zip(GOLDEN, PAIR_DETAIL_V3, strict=True) if before is None} == {
+        "board_pair",
+        "board_trips",
+        "",
     }
 
 
