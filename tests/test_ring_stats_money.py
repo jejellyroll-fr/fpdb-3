@@ -127,7 +127,7 @@ def test_a_position_played_in_two_currencies_keeps_both() -> None:
 
 
 def test_positions_need_their_position_column() -> None:
-    assert RingStatsController._aggregate_positions([("x",)], ["vpip"]) == {}
+    assert not RingStatsController._aggregate_positions([("x",)], ["vpip"])
 
 
 def test_starting_hands_keep_their_net_per_currency() -> None:
