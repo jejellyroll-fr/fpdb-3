@@ -237,6 +237,8 @@ def test_the_title_says_what_it_rests_on() -> None:
     title_bar = type("CustomTitleBar", (QtWidgets.QWidget,), methods)
     cell.cell_contents = title_bar
 
-    bar = title_bar(QtWidgets.QMainWindow())
+    drawn_bar = title_bar(QtWidgets.QMainWindow())
 
-    assert bar.title.toolTip() == BUILD_DETAIL
+    # ``title`` is set in the compiled constructor, so a class built by ``type()``
+    # cannot declare it; reading it through getattr keeps the check honest.
+    assert getattr(drawn_bar, "title").toolTip() == BUILD_DETAIL
