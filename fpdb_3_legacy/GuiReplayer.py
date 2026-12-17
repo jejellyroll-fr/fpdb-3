@@ -109,6 +109,7 @@ from fpdb_3_legacy.replay_inspector import (
     TimelineRow,
 )
 from fpdb_3_legacy.replay_population import WINDOW_ALL, ReplayPopulationSpec
+from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_stat_inventory import AVAILABLE
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
@@ -2428,8 +2429,36 @@ class GuiReplayer(QWidget):
             x += spacing
         painter.restore()
 
+    def _replay_skin(self) -> ReplaySkinRenderer | None:
+        """The SVG skin of the replayer, or None for the built-in painting (#1013).
+
+        Prototype: the skin folder comes from the ``FPDB_REPLAY_SKIN`` environment variable. It is read once.
+        """
+        if not getattr(self, "_replay_skin_loaded", False):
+            self._replay_skin_loaded = True
+            self._replay_skin_renderer = load_skin_renderer(os.environ.get("FPDB_REPLAY_SKIN"))
+        return getattr(self, "_replay_skin_renderer", None)
+
     def _draw_table(self, painter: QPainter, layout: ReplayLayout) -> None:
+        skin = self._replay_skin()
         painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
+        if skin is not None:
+            skin.draw_background(painter, QRectF(self._canvas_rect()))
+        # Each layer comes from the skin when it has it, and from the built-in painting otherwise (#1013).
+        skin_frame = skin is not None and skin.draws_table_frame
+        skin_felt = skin is not None and skin.draws_table_felt
+        inner = layout.table_rect.adjusted(26, 24, -26, -24)
+        if not skin_frame:
+            self._draw_builtin_table_frame(painter, layout)
+        if skin is not None and skin_felt:
+            skin.draw_table_felt(painter, layout.table_rect)
+        else:
+            self._draw_builtin_table_felt(painter, inner)
+        if skin is not None and skin_frame:
+            skin.draw_table_frame(painter, layout.table_rect)
+        self._draw_felt_game_label(painter, inner)
+
+    def _draw_builtin_table_frame(self, painter: QPainter, layout: ReplayLayout) -> None:
         outer = QLinearGradient(layout.table_rect.topLeft(), layout.table_rect.bottomRight())
         outer.setColorAt(0, QColor("#565e66"))
         outer.setColorAt(0.5, QColor("#161a1f"))
@@ -2438,7 +2467,7 @@ class GuiReplayer(QWidget):
         painter.setBrush(outer)
         painter.drawEllipse(layout.table_rect)
 
-        inner = layout.table_rect.adjusted(26, 24, -26, -24)
+    def _draw_builtin_table_felt(self, painter: QPainter, inner: QRectF) -> None:
         felt = QLinearGradient(inner.topLeft(), inner.bottomRight())
         felt.setColorAt(0, QColor("#273137"))
         felt.setColorAt(0.55, QColor("#11171b"))
@@ -2472,6 +2501,7 @@ class GuiReplayer(QWidget):
         painter.drawText(poker_rect, Qt.AlignmentFlag.AlignCenter, "POKER")
         painter.restore()
 
+    def _draw_felt_game_label(self, painter: QPainter, inner: QRectF) -> None:
         label = self._felt_game_label()
         if label:
             # Below the board and the pot: in a mixed game, which one this hand is.
@@ -2729,9 +2759,22 @@ class GuiReplayer(QWidget):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(focus_rect, 9, 9)
 
-        painter.setPen(QPen(border, 2.2 if player.justacted else 1.4))
-        painter.setBrush(panel_color)
-        painter.drawRoundedRect(seat.panel_rect, 6, 6)
+        skin = self._replay_skin()
+        if (
+            skin is None
+            or not skin.draws_player_frame
+            or not skin.draw_player_frame(
+                painter,
+                seat.panel_rect,
+                active=player.justacted,
+                # The artwork replaces the border that tells a fold from a raise: its lines take that colour.
+                # The player who just acted keeps the skin's own: the halo around the panel has the colour.
+                tint=border if player.action and not player.justacted else None,
+            )
+        ):
+            painter.setPen(QPen(border, 2.2 if player.justacted else 1.4))
+            painter.setBrush(panel_color)
+            painter.drawRoundedRect(seat.panel_rect, 6, 6)
 
         painter.setPen(text)
         painter.setFont(QFont("Helvetica", name_font_size, QFont.Weight.Bold))
