@@ -49,7 +49,7 @@ from itertools import combinations
 from math import comb
 from typing import Final
 
-from . import board_features
+from . import board_features, hand_state_native
 from .hand_state import (
     _MADE_HAND_BY_EVALUATOR_NAME,
     _STRAIGHT_RANKS,
@@ -86,6 +86,58 @@ _OPEN_ENDED_RANKS: Final = 2
 _WRAP_RANKS: Final = 3
 
 _ACE: Final = 14
+
+# --------------------------------------------------------------------------- #
+# The stored vocabulary this module is moving onto (#1059).
+#
+# These three are a contract, not a setting: they say which names a version-4
+# `HandStates` row may carry, and `tests/test_hand_state_vocabulary_contract.py`
+# sweeps every board rank shape against them. The classifier does not read them
+# yet -- the version-4 slice is what switches it over and re-derives the rows --
+# so nothing here changes a stored value today.
+# --------------------------------------------------------------------------- #
+
+#: The pair-detail vocabulary the stored rows will carry from version 4: the
+#: engine's own names wherever it has one, plus the three two-pair names it has
+#: no state for (see the test module for why dropping them is not an option).
+STORED_PAIR_DETAILS: Final[tuple[str, ...]] = (
+    "overpair",
+    "underpair",
+    "top_pair",
+    "second_pair",
+    "low_pair",
+    "board_pair",
+    "top_set",
+    "middle_set",
+    "bottom_set",
+    "trips",
+    "board_trips",
+    "top_two",
+    "middle_two",
+    "bottom_two",
+)
+
+#: The engine's ``pe_hf_detail_t`` onto that vocabulary. ``None`` is the one
+#: state it cannot name -- two pair -- which the derivation still answers.
+NATIVE_DETAIL_TO_STORED: Final[dict[hand_state_native.PairDetail, str | None]] = {
+    hand_state_native.PairDetail.NONE: None,
+    hand_state_native.PairDetail.OVERPAIR: "overpair",
+    hand_state_native.PairDetail.UNDERPAIR: "underpair",
+    hand_state_native.PairDetail.TOP_PAIR: "top_pair",
+    hand_state_native.PairDetail.SECOND_PAIR: "second_pair",
+    hand_state_native.PairDetail.LOW_PAIR: "low_pair",
+    hand_state_native.PairDetail.BOARD_PAIR: "board_pair",
+    hand_state_native.PairDetail.TOP_TWO_PAIR: "top_two",
+    hand_state_native.PairDetail.TOP_SET: "top_set",
+    hand_state_native.PairDetail.MIDDLE_SET: "middle_set",
+    hand_state_native.PairDetail.BOTTOM_SET: "bottom_set",
+    hand_state_native.PairDetail.TRIPS: "trips",
+    hand_state_native.PairDetail.BOARD_TRIPS: "board_trips",
+}
+
+#: The only names the derivation may produce: the two-pair answer the engine has
+#: no state for. A test fails if anything else starts coming out of it.
+DERIVED_PAIR_DETAILS: Final[frozenset[str]] = frozenset({"top_two", "middle_two", "bottom_two"})
 
 #: Every straight as (its top rank, its five ranks); the wheel tops at five.
 _STRAIGHTS: Final[tuple[tuple[int, frozenset[int]], ...]] = tuple(
@@ -502,8 +554,11 @@ def classify_omaha_high(hole: Sequence[str], board: Sequence[str]) -> HandState:
 
 
 __all__ = [
+    "DERIVED_PAIR_DETAILS",
     "GAME",
     "HOLE_CARDS",
+    "NATIVE_DETAIL_TO_STORED",
+    "STORED_PAIR_DETAILS",
     "classify_omaha_high",
     "nut_flush_card",
     "nut_straight_needs",

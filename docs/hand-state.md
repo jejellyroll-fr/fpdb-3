@@ -210,6 +210,37 @@ hand and has no detail (`NULL`), as a board-forced pair has none in Hold'em. A
 straight that needs fewer than two hole cards does not exist, and one suited
 hole card on a four-flush board is not a flush.
 
+#### The stored vocabulary, and which names are fpdb's
+
+`hand_state_omaha.STORED_PAIR_DETAILS` is the stored vocabulary:
+`NATIVE_DETAIL_TO_STORED` maps each of the engine's `pe_hf_detail_t` states onto
+it, and `tests/test_hand_state_vocabulary_contract.py` is its contract.
+
+| Name | Whose | The fact it names |
+| --- | --- | --- |
+| `top_pair`, `second_pair`, `low_pair` | the engine's | a hole card pairing the board's highest, its second-highest, or a rank below that |
+| `overpair`, `underpair` | the engine's | a pocket pair above the board's highest rank, or below it |
+| `top_set`, `middle_set`, `bottom_set` | the engine's | a pocket pair meeting the board, named for the rank's position |
+| `trips` | the engine's | one hole card making trips with a pair on the board |
+| `board_pair`, `board_trips` | the engine's | a pair or trips the board holds on its own |
+| `top_two`, `middle_two`, `bottom_two` | **fpdb's** | two pair, by where the two pairs sit on the board |
+
+**Why the three two-pair names stay.** The engine names one shape of two pair
+and no other: `top_two_pair`, and only when both pairs are the board's top two
+ranks held once each. Every other two pair is `DETAIL_NONE` to it. Adopting its
+vocabulary verbatim would therefore put `NULL` on two-pair hands, and `NULL`
+here means "no pair detail to give" — which is false of a hand that makes two
+pair. Measured on 3 000 random PLO4 river decisions (`random.Random(1059)`,
+board drawn first): 1 078 are two pair — 553 `top_two`, 256 `bottom_two`, 269
+`middle_two` — which is 57 % of the 1 893 decisions that carry any pair detail
+at all. `tests/test_hand_state_vocabulary_contract.py` pins the vocabulary, the
+map and the reachability of every name; the derivation may answer with those
+three names and no others, and the sweep fails if a fourth appears.
+
+Until the version-4 slice lands, the `pairDetail` values in the table below are
+the ones stored today, and the [two vocabularies](#where-fpdb-differs-from-the-native-features)
+map says which of them the new names replace.
+
 ### Draws
 
 Counted under the same rule, on the flop and turn only:
@@ -257,6 +288,16 @@ mean what they mean in Hold'em. `nuts`: no holding is better. `near_nuts`:
 every better holding has the best value any holding still reaches.
 `strong`/`medium`/`weak` are the same percentiles. The counts match a
 brute-force evaluation of every holding (`tests/test_hand_state_omaha.py`).
+
+The engine's own `is_nuts` answers a **different, stricter question**: it
+compares the hand with the best value any two unseen cards make, the player's
+own four cards included, so a card the player holds still counts as a card that
+beats them. It is never stored and never presented as nutness — there is no
+column for it — and the only place it appears is
+`tests/test_hand_state_native.py`, which uses it to show where the two questions
+part. What the band, `beats` and `holdings` answer is the question the panels
+ask: **of the N four-card holdings an opponent can hold**, with the player's own
+cards removed, how many does this hand beat.
 
 **Cost.** A decision costs a median 3.4–3.9 ms on a board already seen and
 4.6–6.8 ms on a new one (flop to river). Hold'em's costs 0.2–1.1 ms. It is paid
@@ -311,9 +352,14 @@ can hold only one.
 **Where they state a different fact**, which is what the difference list holds:
 
 * **A pair below the board's second-highest rank.** The native `low_pair` is
-  every rank under the second; fpdb calls only the board's lowest "bottom". On a
-  board of four or five distinct ranks a pair of the third rank is `low_pair` to
-  one and `middle_pair` to the other.
+  every rank under the second; fpdb calls only the board's lowest "bottom" and
+  everything between ``middle``. On a board of four or five distinct ranks a
+  pair of the third rank is `low_pair` to one and `middle_pair` to the other, so
+  this is the one place the new vocabulary is not a pure rename: over every
+  unpaired board rank shape on every street with a single pair, 1 976 of 6 551
+  shapes (30 %) move from `middle_pair` to `low_pair`, while 1 525 (23 %) keep
+  the fact and change its word to `second_pair`. The stored change is part of
+  the version-4 slice; the vocabulary contract records both numbers.
 * **Two pair.** The native names only `top_two_pair`, and only when both pairs
   are the board's top two ranks held once each. Every other two pair is
   `DETAIL_NONE` to the engine, while fpdb names `top_two`, `middle_two` or
@@ -389,6 +435,12 @@ and the Study Explorer show the refusal as the view's unavailable reason.
 stale: **Database → Rebuild Analytics Data** (or
 `tools/analytics_rebuild.py --subsystems hand_strength`) re-derives them. A
 Hold'em row changes only where a suit's ace is on the board.
+
+Reading the engine's typed features instead of deriving them is **not** a
+version: the same values are stored, so no row changes. The vocabulary below
+is: it renames stored `pairDetail` values, so it takes version 4 and a rebuild
+of the whole subsystem — every stored Hold'em row included, because the
+subsystem carries one version.
 
 ## The table
 
