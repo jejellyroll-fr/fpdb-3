@@ -116,4 +116,3 @@ def test_profit_curves_include_a_splash_excluded_series() -> None:
     assert green.tolist() == [0.0, 1.2]
     assert nosplash.tolist() == [0.0, 1.0]
     assert population == ("USD",), "the legend is told which currency the curve is in"
-
