@@ -324,6 +324,22 @@ class FilterController:
             return True
         return self._normal(state, scope) != self._normal(displayed.state, displayed.scope)
 
+    def differing_criteria(self, state: FilterState, scope: Scope) -> tuple[str, ...]:
+        """Which criteria make ``state`` ask for another population than the one on screen.
+
+        The same comparison as :meth:`differs_from_displayed`, criterion by criterion:
+        a bar that has to say *what* is not applied can name them instead of only
+        reporting that something is (#1089). The order is the report's own, so the
+        names read like the sidebar. Empty when another scope is on screen: every
+        criterion of this one differs then, which names nothing useful.
+        """
+        displayed = self._displayed
+        if displayed is None or scope is not displayed.scope:
+            return ()
+        before = self._normal(displayed.state, displayed.scope)
+        after = self._normal(state, scope)
+        return tuple(key for key in dict.fromkeys([*before, *after]) if before.get(key) != after.get(key))
+
     def clear_displayed(self) -> None:
         """Forget the displayed population: what is on screen no longer comes from these filters.
 

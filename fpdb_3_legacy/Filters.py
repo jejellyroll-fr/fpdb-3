@@ -57,6 +57,7 @@ from fpdb_3_legacy.filter_model.controller import ApplyRequest, FilterController
 from fpdb_3_legacy.filter_model.definitions import definition as criterion_definition
 from fpdb_3_legacy.filter_model.state import Mode, default_value
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY, buyin_option, stake_option
+from fpdb_3_legacy.filter_presentation import period_label
 from fpdb_3_legacy.filter_preset_bar import PresetBar
 from fpdb_3_legacy.filter_presets import PresetEdit, PresetRepository, criterion_title
 from fpdb_3_legacy.filter_row import CollapsibleGroup, LabeledRow
@@ -1322,6 +1323,20 @@ class Filters(QWidget):
             return True
         return self.controller.differs_from_displayed(self.controller.draft, self.controller.scope)
 
+    def pending_criteria(self) -> tuple[str, ...]:
+        """Which criteria the sidebar holds that the results on screen do not (#1089).
+
+        ``has_pending_changes`` says whether anything is waiting; this says what, so
+        the bar above the results can name it. It matters most with the sidebar
+        collapsed, where that line is the only thing left that describes the filters.
+        """
+        if not self.has_pending_changes():
+            return ()
+        return tuple(
+            criterion_title(criterion)
+            for criterion in self.controller.differing_criteria(self.controller.draft, self.controller.scope)
+        )
+
     def _reset_criterion(self, criterion: str) -> None:
         """Put one criterion back to its default, as an unapplied edit."""
         for chip_id, _title, boxes, through_row in self._chip_groups():
@@ -1420,7 +1435,7 @@ class Filters(QWidget):
         refresh.setInterval(0)  # a cascade touches many boxes: look once, after it
 
         def show_pending() -> None:
-            chips_bar.set_pending(self.has_pending_changes())
+            chips_bar.set_pending(self.has_pending_changes(), self.pending_criteria())
 
         refresh.timeout.connect(show_pending)
         self._pending_refresh = refresh
@@ -1429,7 +1444,7 @@ class Filters(QWidget):
         def show_applied() -> None:
             chips_bar.set_chips(self.applied_chips())
             chips_bar.set_status(self.status_text())
-            chips_bar.set_pending(self.has_pending_changes())
+            chips_bar.set_pending(self.has_pending_changes(), self.pending_criteria())
 
         self.appliedChanged.connect(show_applied)
         chips_bar.chipRemoveRequested.connect(self.clear_criterion)
@@ -1487,7 +1502,20 @@ class Filters(QWidget):
         state = self.capture_state()
         offered = self._offered_values()
         shown = set(offered) | self._single_criteria()
-        return PresetEdit(FilterState.of({k: v for k, v in state.as_dict().items() if k in shown}), offered)
+        return PresetEdit(
+            FilterState.of({k: v for k, v in state.as_dict().items() if k in shown}),
+            offered,
+            self._offered_labels(),
+        )
+
+    def _offered_labels(self) -> dict[str, dict[str, str]]:
+        """The name each offered value is shown under, for a preset preview (#1089)."""
+        labels: dict[str, dict[str, str]] = {}
+        for criterion, _title, boxes, through_row in self._chip_groups():
+            keys = self._offered_boxes(boxes, through_row=through_row) if boxes else []
+            if keys:
+                labels[criterion] = {key: boxes[key].text() for key in keys}
+        return labels
 
     def _offered_values(self) -> dict[str, tuple[str, ...]]:
         """The values each multi-value criterion of this report offers now.
@@ -2554,16 +2582,8 @@ class Filters(QWidget):
 
         self._syncing_dates = False
         self.date_preset = QComboBox()
-        labels = {
-            dp.ALL_HISTORY: _("All history"),
-            dp.TODAY: _("Today"),
-            dp.LAST_7_DAYS: _("Last 7 days"),
-            dp.THIS_MONTH: _("This month"),
-            dp.THIS_YEAR: _("This year"),
-            dp.CUSTOM: _("Custom dates"),
-        }
         for preset in dp.PRESETS:
-            self.date_preset.addItem(labels[preset], preset)
+            self.date_preset.addItem(period_label(preset), preset)
         self.date_preset.setToolTip(_("Hands played in this range, by poker day"))
         # Sized by its longest item it would widen the whole sidebar in a language whose
         # words are longer than these (#1088): it takes the room its row gives it and elides,

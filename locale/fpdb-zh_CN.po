@@ -375,7 +375,8 @@ msgstr "A-5 单次换牌"
 msgid "Advanced options"
 msgstr "搜索站点..."
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy
 msgid "All"
 msgstr "全部"
@@ -385,12 +386,8 @@ msgstr "全部"
 msgid "All Players"
 msgstr "所有玩家"
 
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "All history"
-msgstr "所有手牌"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
 msgid "All tournaments"
 msgstr "文件%s无法找到"
@@ -471,11 +468,6 @@ msgstr "货币"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
-msgid "Custom dates"
-msgstr "自定义规则"
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
 msgid "Date:"
 msgstr "日期:"
 
@@ -506,7 +498,7 @@ msgstr "格式"
 msgid "Format: {value}"
 msgstr "或输入一个值"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Freezeouts only"
 msgstr ""
 
@@ -560,12 +552,8 @@ msgstr "底牌"
 msgid "Irish"
 msgstr "Irish"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Knockouts only"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -608,7 +596,8 @@ msgstr "不含 splash pot 的净利润"
 msgid "Non-Showdown Winnings"
 msgstr "非摊牌赢利"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy
 msgid "None"
 msgstr "无"
@@ -741,21 +730,8 @@ msgstr "牌局 '%s' 已被取消。"
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
-msgid "This month"
-msgstr "上一个行动"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
 msgid "To:"
 msgstr "到:"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1868,7 +1844,7 @@ msgid "Analytics data unavailable"
 msgstr "分析数据不可用"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "Any"
 msgstr "任意"
@@ -4449,6 +4425,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Changes not applied: {names}"
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "应用分析筛选"
@@ -4638,7 +4621,8 @@ msgstr "已选择的类别: {}"
 msgid "Period: {value}"
 msgstr ""
 
-#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} selected"
 msgstr "已选择的类别: {}"
@@ -4684,6 +4668,15 @@ msgid "Clear visible"
 msgstr "全部清除"
 
 #: fpdb_3_legacy/filter_multiselect.py
+msgid "Every value, including the ones the search hides"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Only the values the search shows"
+msgstr "阈值之间的值使用中间色"
+
+#: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Options"
 msgstr "行动"
@@ -4702,6 +4695,15 @@ msgstr "全选"
 #, fuzzy
 msgid "Select visible"
 msgstr "选择日志文件:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Space toggles the current value, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Type to narrow the list of values"
+msgstr "搜索站点..."
 
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
@@ -4746,6 +4748,43 @@ msgstr ""
 msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "All history"
+msgstr "所有手牌"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "自定义规则"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "This month"
+msgstr "上一个行动"
+
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "up to {high}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "{low} or more"
+msgstr ""
+
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
@@ -4763,6 +4802,11 @@ msgstr "文件名：%s"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
+msgid "Detach from preset"
+msgstr "删除"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
 msgid "Duplicate"
 msgstr "📋 复制"
 
@@ -4770,6 +4814,11 @@ msgstr "📋 复制"
 #, fuzzy
 msgid "Help on filters"
 msgstr "导入筛选"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Hide details"
+msgstr "对子详情"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -4782,19 +4831,23 @@ msgid "No preset"
 msgstr "保存预设"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, python-brace-format
-msgid "Not available in this report: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Preset actions"
 msgstr "上一个行动"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset detached. The filters are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Presets"
 msgstr "上一个行动"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preview…"
+msgstr "HUD 预览"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4826,17 +4879,45 @@ msgid "Saved '{name}'."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Update with current filters"
+#, fuzzy
+msgid "Show details"
+msgstr "显示为"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Show what the preset would change"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Already as saved: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+msgid "Nothing would change: this screen already holds this preset."
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Will apply: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} saved criteria could not be read"
 msgstr ""
 "无法渲染此手牌:\n"
 "%s"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""

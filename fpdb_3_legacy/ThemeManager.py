@@ -941,6 +941,75 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 border-color: {heading};
             }}
 
+            /* A multi-select has to read as one control that opens a list, not as a
+               value printed on the sidebar: its own surface, the accent on hover, and
+               a ring on focus whatever the arrow does (#1089). */
+            #filterSidebar QToolButton#filterMultiSelect {{
+                background-color: {input_bg};
+                color: {text};
+                border: {RING}px solid {border_rgba};
+                border-radius: 5px;
+                padding: 0 6px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: {input_min + 2}px;
+            }}
+            #filterSidebar QToolButton#filterMultiSelect:hover {{
+                background-color: {card_hover};
+                border-color: {accent};
+                color: {hover_text};
+            }}
+            #filterSidebar QToolButton#filterMultiSelect:focus {{
+                border: {RING}px solid {heading};
+                color: {heading};
+            }}
+            #filterSidebar QToolButton#filterMultiSelect:pressed {{
+                background-color: {accent_panel};
+                color: {on_accent_panel};
+            }}
+
+            /* The preset selector keeps the density's control band: the type rule that
+               gives every field its height is the one this replaces, so the padding and
+               both bounds are repeated here rather than only the look (#1088, #1089). */
+            #presetBar QComboBox#presetSelector {{
+                background-color: {input_bg};
+                color: {text};
+                border: {RING}px solid {border_rgba};
+                border-radius: 5px;
+                padding: {m.control_padding};
+                font-weight: 600;
+                font-size: 12px;
+                min-height: {input_min}px;
+                max-height: {input_min}px;
+            }}
+            #presetBar QComboBox#presetSelector:hover, #presetBar QComboBox#presetSelector:focus {{
+                border-color: {accent};
+            }}
+            #presetBar QToolButton#presetDetailsToggle {{
+                background-color: transparent;
+                color: {heading};
+                border: {RING}px solid transparent;
+                border-radius: 4px;
+                padding: 0 4px;
+                font-weight: 600;
+                font-size: 11px;
+                min-height: {secondary_min - 4}px;
+            }}
+            #presetBar QToolButton#presetDetailsToggle:hover {{
+                background-color: {card_hover};
+                color: {hover_text};
+            }}
+            #presetBar QToolButton#presetDetailsToggle:focus {{
+                border-color: {heading};
+            }}
+            #presetBar QLabel#presetDetail {{
+                background-color: transparent;
+                color: {muted};
+                border-left: 2px solid {border_rgba};
+                padding: 0 0 0 6px;
+                font-size: 11px;
+            }}
+
             /* Boutons secondaires / options (à l'intérieur des cadres) */
             #filterSidebar QGroupBox QPushButton {{
                 background-color: {input_bg};

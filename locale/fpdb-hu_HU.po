@@ -373,7 +373,8 @@ msgstr "A-5 Single Draw"
 msgid "Advanced options"
 msgstr "Termek keresése..."
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "All"
 msgstr "Mind"
 
@@ -381,12 +382,8 @@ msgstr "Mind"
 msgid "All Players"
 msgstr "Minden játékos"
 
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "All history"
-msgstr "Minden leosztás"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
 #| msgid "Add Tournament"
 msgid "All tournaments"
@@ -463,11 +460,6 @@ msgid "Currency"
 msgstr "Pénznem"
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "Egyéni szabályok"
-
-#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Dátum:"
 
@@ -495,7 +487,7 @@ msgstr "Formátum"
 msgid "Format: {value}"
 msgstr "vagy írjon be egy értéket"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Freezeouts only"
 msgstr ""
 
@@ -545,12 +537,8 @@ msgstr "Osztott lapok"
 msgid "Irish"
 msgstr "Irish"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Knockouts only"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -591,7 +579,8 @@ msgstr "Nettó nyereség splash potok nélkül"
 msgid "Non-Showdown Winnings"
 msgstr "Nyeremény mutatás nélkül"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "None"
 msgstr "Egyik sem"
 
@@ -707,21 +696,8 @@ msgid "The last load was cancelled."
 msgstr "A(z) '%s' leosztás megszakadt."
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "This month"
-msgstr "Előző lépés"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "Eddig:"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -1832,7 +1808,7 @@ msgid "Analytics data unavailable"
 msgstr "Az elemzési adatok nem érhetők el"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "Any"
 msgstr "Bármelyik"
@@ -4433,6 +4409,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Changes not applied: {names}"
+msgstr ""
+"A csomag állapota nem változott:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Elemzési szűrők alkalmazása"
@@ -4623,7 +4606,8 @@ msgstr "{} osztály kiválasztva"
 msgid "Period: {value}"
 msgstr ""
 
-#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} selected"
 msgstr "{} osztály kiválasztva"
@@ -4671,6 +4655,15 @@ msgid "Clear visible"
 msgstr "Összes törlése"
 
 #: fpdb_3_legacy/filter_multiselect.py
+msgid "Every value, including the ones the search hides"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Only the values the search shows"
+msgstr "Középső szín használata a küszöbök közötti értékekhez"
+
+#: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Options"
 msgstr "Műveletek"
@@ -4689,6 +4682,15 @@ msgstr "Összes kijelölése"
 #, fuzzy
 msgid "Select visible"
 msgstr "Naplófájl kiválasztása:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Space toggles the current value, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Type to narrow the list of values"
+msgstr "Termek keresése..."
 
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
@@ -4738,6 +4740,43 @@ msgstr ""
 msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "All history"
+msgstr "Minden leosztás"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Egyéni szabályok"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "This month"
+msgstr "Előző lépés"
+
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "up to {high}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "{low} or more"
+msgstr ""
+
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
@@ -4755,6 +4794,11 @@ msgstr "Fájlnév:"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
+msgid "Detach from preset"
+msgstr "Törlés"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
 msgid "Duplicate"
 msgstr "📋 Másolat"
 
@@ -4762,6 +4806,11 @@ msgstr "📋 Másolat"
 #, fuzzy
 msgid "Help on filters"
 msgstr "Importálási szűrők"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Hide details"
+msgstr "Pár részletei"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -4774,20 +4823,24 @@ msgid "No preset"
 msgstr "Előbeállítás mentése"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, python-brace-format
-msgid "Not available in this report: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Preset actions"
 msgstr "Előző lépés"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset detached. The filters are unchanged."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 #| msgid "Errors: %s"
 msgid "Presets"
 msgstr "Hibák: %s"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preview…"
+msgstr "HUD előnézet"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4819,17 +4872,45 @@ msgid "Saved '{name}'."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Update with current filters"
+#, fuzzy
+msgid "Show details"
+msgstr "megjelenítés így"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Show what the preset would change"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Already as saved: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+msgid "Nothing would change: this screen already holds this preset."
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Will apply: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} saved criteria could not be read"
 msgstr ""
 "A leosztás nem jeleníthető meg:\n"
 "%s"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""

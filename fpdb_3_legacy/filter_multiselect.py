@@ -1,10 +1,19 @@
-"""Searchable, model-backed multi-select for the filter sidebar (#951).
+"""Searchable, model-backed multi-select for the filter sidebar (#951, #1089).
 
 A closed summary button (All, None, one label, or N selected) opens a popup
 with a search box, a checkable list, and explicitly named bulk actions. The
 list is a model, so a long list (tournament ids, stakes) costs no widget per
 value. Bulk "visible" actions only touch rows that match the search; "all"
 actions touch every row.
+
+The closed button has to look like what it is -- a list that opens -- so it shows
+a dropdown arrow, the name of its criterion and the value it holds, with its
+hover and focus state drawn by the theme (#1089). What it says is one line and
+the whole of it: the line is the text, the list of values is the tooltip and the
+accessible description, and the accessible name is the criterion and its value
+together ("Games: 2 selected"). The search takes what the user types literally,
+because a stake is "$1/$2" and a tournament name holds punctuation: `.*` matches
+a literal dot and star, never "anything" (#1089).
 
 Selection semantics come from :mod:`fpdb_3_legacy.filter_model`: ALL means
 unrestricted (it follows options discovered later), NONE matches nothing, a
@@ -18,12 +27,14 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import (
     QModelIndex,
+    QObject,
     QPersistentModelIndex,
+    QRegularExpression,
     QSortFilterProxyModel,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QFont, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QFont, QKeyEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -38,6 +49,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.filter_model import Selection
 from fpdb_3_legacy.filter_model.state import Mode, reconcile
+from fpdb_3_legacy.filter_presentation import ALL, Summary, summarize
 from fpdb_3_legacy.i18n import gettext as _
 
 __all__ = ["MultiSelect", "Option"]
@@ -45,6 +57,9 @@ __all__ = ["MultiSelect", "Option"]
 ID_ROLE = Qt.ItemDataRole.UserRole
 HEADER_ROLE = Qt.ItemDataRole.UserRole + 1
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 2
+
+#: Room a closed button keeps for its arrow, so the value never runs under it.
+ARROW_ROOM = 22
 
 
 @dataclass(frozen=True)
@@ -58,14 +73,29 @@ class Option:
 
 
 class _SearchProxy(QSortFilterProxyModel):
-    """Case-insensitive label/group search; a group header stays while one of its rows matches."""
+    """Case-insensitive label/group search; a group header stays while one of its rows matches.
+
+    What is searched is the text the user typed, never a pattern: a stake reads
+    "$5.50 ($5.00 + $0.50)" and a tournament's name holds brackets, so the needle
+    is taken literally and every one of those characters matches itself (#1089).
+    """
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._needle = ""
+
+    def set_search(self, text: str) -> None:
+        """Narrow the list to the rows holding ``text``; empty text shows all of them."""
+        self._needle = text.casefold()
+        # The model still filters through a regular expression, so the text is escaped
+        # for it: filterAcceptsRow reads the needle, never the compiled pattern.
+        self.setFilterRegularExpression(QRegularExpression.escape(text))
 
     def filterAcceptsRow(self, row: int, parent: QModelIndex | QPersistentModelIndex) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         model = self.sourceModel()
-        text = self.filterRegularExpression().pattern()
-        if not text:
+        needle = self._needle
+        if not needle:
             return True
-        needle = text.casefold()
 
         def matches(index: QModelIndex) -> bool:
             # The group (betting structure, currency) is searchable too.
@@ -80,23 +110,69 @@ class _SearchProxy(QSortFilterProxyModel):
         return any(i.data(GROUP_ROLE) == group and not i.data(HEADER_ROLE) and matches(i) for i in rows)
 
 
+class _SearchField(QLineEdit):
+    """The search box: typing narrows the list, Escape takes back one thing at a time.
+
+    Escape clears what was typed before it closes the list -- the first press is
+    how a reader gets back to the whole list, the second closes it, and neither
+    leaves a search behind for the next time the list is opened (#1089). Down
+    reaches the list, so the keyboard never needs the mouse to pick a value.
+    """
+
+    def __init__(self, owner: MultiSelect) -> None:
+        super().__init__(owner)
+        self._owner = owner
+        self.setClearButtonEnabled(True)
+        self.setPlaceholderText(_("Search"))
+        self.setAccessibleName(_("Search options"))
+        self.setAccessibleDescription(_("Type to narrow the list of values"))
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        key = event.key()
+        if key == Qt.Key.Key_Down:
+            self._owner.focus_list()
+            event.accept()
+            return
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self._owner.focus_list()
+            event.accept()
+            return
+        if key == Qt.Key.Key_Escape:
+            if self.text():
+                self.clear()
+            else:
+                self._owner.close_popup()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
 class _Popup(QFrame):
     def __init__(self, owner: MultiSelect) -> None:
         super().__init__(owner, Qt.WindowType.Popup)
+        self.setObjectName("filterMultiSelectPopup")
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.search = QLineEdit()
-        self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText(_("Search"))
-        self.search.setAccessibleName(_("Search options"))
+        self.search = _SearchField(owner)
         self.list = QListView()
         self.list.setUniformItemSizes(True)
         self.list.setAccessibleName(_("Options"))
+        self.list.setAccessibleDescription(_("Space toggles the current value, Escape closes the list"))
         self.buttons = {
             "all": QPushButton(_("Select all")),
             "clear": QPushButton(_("Clear all")),
             "visible": QPushButton(_("Select visible")),
             "clear_visible": QPushButton(_("Clear visible")),
         }
+        # The two pairs have to stay told apart: what the search shows, and the list.
+        self.buttons["all"].setToolTip(_("Every value, including the ones the search hides"))
+        self.buttons["clear"].setToolTip(_("Every value, including the ones the search hides"))
+        self.buttons["visible"].setToolTip(_("Only the values the search shows"))
+        self.buttons["clear_visible"].setToolTip(_("Only the values the search shows"))
+        for key, button in self.buttons.items():
+            button.setAccessibleName(button.text())
+            button.setAccessibleDescription(button.toolTip())
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.buttons[key] = button
         row1, row2 = QHBoxLayout(), QHBoxLayout()
         row1.addWidget(self.buttons["all"])
         row1.addWidget(self.buttons["clear"])
@@ -111,8 +187,22 @@ class _Popup(QFrame):
         layout.addLayout(row2)
         self.search.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setTabOrder(self.search, self.list)
+        # The popup is a window of its own, outside the sidebar's stylesheet: it carries
+        # its own, from the palette, so a dark theme reads as one (#1089).
+        self.setStyleSheet(
+            "QFrame#filterMultiSelectPopup { border: 1px solid palette(mid); background: palette(window); }"
+            "QLineEdit { background: palette(base); border: 1px solid palette(mid);"
+            " border-radius: 3px; padding: 2px 4px; }"
+            "QLineEdit:focus { border-color: palette(highlight); }"
+            "QListView { background: palette(base); border: 1px solid palette(mid); }"
+            "QListView::item { padding: 2px 4px; }"
+            "QListView::item:hover { background: palette(highlight); color: palette(highlighted-text); }"
+            "QPushButton { background: palette(base); border: 1px solid palette(mid);"
+            " border-radius: 3px; padding: 2px 6px; }"
+            "QPushButton:hover, QPushButton:focus { border-color: palette(highlight); }",
+        )
 
-    def keyPressEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if event.key() == Qt.Key.Key_Escape:
             self.close()
             return
@@ -132,9 +222,16 @@ class MultiSelect(QToolButton):
         self._mode = Mode.ALL
         self._options: list[Option] = []
         self._items: dict[str, QStandardItem] = {}
+        self._criterion_name = ""
+        self._summary: Summary = summarize(ALL, ())
         self._popup = _Popup(self)
         self._popup.list.setModel(self._proxy)
-        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.setObjectName("filterMultiSelect")
+        # An arrow beside the value, drawn by the style: a closed selector that looks
+        # like static text is the complaint this answers (#1089). It is the button's
+        # own indicator, so the text stays the value for a test and a screen reader.
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.setArrowType(Qt.ArrowType.DownArrow)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -176,16 +273,24 @@ class MultiSelect(QToolButton):
         self._apply(selection)
         self.selectionChanged.emit()
 
+    def summary(self) -> Summary:
+        """What the closed button says, and the whole of what it stands for (#1089)."""
+        return self._summary
+
     def summary_text(self) -> str:
-        selection = self.selection()
-        if selection.mode is Mode.ALL:
-            return _("All")
-        if selection.mode is Mode.NONE:
-            return _("None")
-        labels = self._labels(selection.values)
-        if len(labels) == 1:
-            return labels[0]
-        return _("{n} selected").format(n=len(labels))
+        """The value the button holds, in words: All, None, one label or N selected."""
+        return self._summary.text
+
+    def setAccessibleName(self, name: str) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """The criterion's own name; what it holds is said with it (#1089).
+
+        A screen reader then announces "Games: 2 selected" for the closed button and
+        the values themselves as its description, so which of the four states it is in
+        never rests on a count alone.
+        """
+        self._criterion_name = name
+        super().setAccessibleName(name)
+        self._refresh_summary()
 
     def show_popup(self) -> None:
         self._popup.search.clear()
@@ -194,6 +299,18 @@ class MultiSelect(QToolButton):
         self._popup.move(self.mapToGlobal(self.rect().bottomLeft()))
         self._popup.show()
         self._popup.search.setFocus()
+
+    def close_popup(self) -> None:
+        """Close the list; the selection it was editing stays as it was."""
+        self._popup.close()
+
+    def focus_list(self) -> None:
+        """Give the list the keyboard, on its first value that the search still shows."""
+        rows = (r for r in range(self._proxy.rowCount()) if not self._proxy.index(r, 0).data(HEADER_ROLE))
+        first = next(rows, None)
+        if first is not None:
+            self._popup.list.setCurrentIndex(self._proxy.index(first, 0))
+        self._popup.list.setFocus()
 
     # -- internals -----------------------------------------------------
     @staticmethod
@@ -240,7 +357,7 @@ class MultiSelect(QToolButton):
         self._refresh_summary()
 
     def _on_search(self, text: str) -> None:
-        self._proxy.setFilterRegularExpression(text)
+        self._proxy.set_search(text)
 
     def _on_item_changed(self, _item: QStandardItem) -> None:
         if self._updating:
@@ -282,12 +399,27 @@ class MultiSelect(QToolButton):
         self.selectionChanged.emit()
 
     def _refresh_summary(self) -> None:
-        text = self.summary_text()
-        self.setText(text)
         selection = self.selection()
-        if selection.mode is Mode.SUBSET:
-            labels = self._labels(selection.values)
-            self.setToolTip("\n".join(labels))  # the full list, for a long selection
-        else:
-            self.setToolTip(text)
-        self.setAccessibleDescription(text)
+        self._summary = summarize(selection.mode.value, self._labels(selection.values))
+        self.setToolTip(self._summary.detail or self._summary.text)
+        super().setAccessibleName(self._summary.named(self._criterion_name))
+        self.setAccessibleDescription(self._summary.detail or self._summary.text)
+        self._show_summary()
+
+    def _show_summary(self) -> None:
+        """Draw the value, shortened with an ellipsis when the column is too narrow.
+
+        A language with longer words, or a reader who enlarged the text, shortens the
+        value instead of losing it: the whole of it stays in the tooltip and in the
+        accessible description (#1088, #1089).
+        """
+        text = self._summary.text
+        room = self.width() - ARROW_ROOM
+        if room > 0:
+            text = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, room)
+        if text != self.text():
+            self.setText(text)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        super().resizeEvent(event)
+        self._show_summary()

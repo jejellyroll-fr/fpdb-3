@@ -377,7 +377,8 @@ msgstr "A-5 Single Draw"
 msgid "Advanced options"
 msgstr "Pesquisar salas..."
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "All"
 msgstr "Tudo"
 
@@ -385,12 +386,8 @@ msgstr "Tudo"
 msgid "All Players"
 msgstr "Todos Jogadores"
 
-#: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "All history"
-msgstr "Todas as mãos"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
 msgid "All tournaments"
 msgstr "Torneios"
@@ -468,11 +465,6 @@ msgid "Currency"
 msgstr "Moeda"
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "  Customizado"
-
-#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Data:"
 
@@ -503,7 +495,7 @@ msgstr "Formato"
 msgid "Format: {value}"
 msgstr "ou digite um valor"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Freezeouts only"
 msgstr ""
 
@@ -555,12 +547,8 @@ msgstr "Cartas Escondidas"
 msgid "Irish"
 msgstr "Irish"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Knockouts only"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
-msgid "Last 7 days"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -601,7 +589,8 @@ msgstr "Lucro líquido sem splash pots"
 msgid "Non-Showdown Winnings"
 msgstr "Non-Showdown Winnings"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "None"
 msgstr "Nada"
 
@@ -725,21 +714,8 @@ msgid "The last load was cancelled."
 msgstr "A mão '%s' foi cancelada."
 
 #: fpdb_3_legacy/Filters.py
-#, fuzzy
-msgid "This month"
-msgstr "Ação anterior"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "Para:"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1861,7 +1837,7 @@ msgid "Analytics data unavailable"
 msgstr "Dados de análise indisponíveis"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
 msgid "Any"
 msgstr "Qualquer"
@@ -4469,6 +4445,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, fuzzy, python-brace-format
+msgid "Changes not applied: {names}"
+msgstr ""
+"O estado do pacote não foi alterado:\n"
+"%s"
+
+#: fpdb_3_legacy/active_filter_bar.py
 #, fuzzy
 msgid "Hide filters"
 msgstr "Aplicar filtros de revisão"
@@ -4659,7 +4642,8 @@ msgstr "{} classes selecionadas"
 msgid "Period: {value}"
 msgstr ""
 
-#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} selected"
 msgstr "{} classes selecionadas"
@@ -4707,6 +4691,15 @@ msgid "Clear visible"
 msgstr "Limpar tudo"
 
 #: fpdb_3_legacy/filter_multiselect.py
+msgid "Every value, including the ones the search hides"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Only the values the search shows"
+msgstr "Usar cor intermediária para valores entre os limites"
+
+#: fpdb_3_legacy/filter_multiselect.py
 #, fuzzy
 msgid "Options"
 msgstr "Ações"
@@ -4725,6 +4718,15 @@ msgstr "Selecionar tudo"
 #, fuzzy
 msgid "Select visible"
 msgstr "Selecionar arquivo de registro:"
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Space toggles the current value, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/filter_multiselect.py
+#, fuzzy
+msgid "Type to narrow the list of values"
+msgstr "Pesquisar salas..."
 
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
@@ -4770,6 +4772,43 @@ msgstr ""
 msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "All history"
+msgstr "Todas as mãos"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "  Customizado"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "This month"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "up to {high}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "{low} or more"
+msgstr ""
+
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
@@ -4787,6 +4826,11 @@ msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
+msgid "Detach from preset"
+msgstr "Excluir"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplicar"
 
@@ -4794,6 +4838,11 @@ msgstr "📋 Duplicar"
 #, fuzzy
 msgid "Help on filters"
 msgstr "Filtros de importação"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Hide details"
+msgstr "Detalhe do par"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -4806,19 +4855,23 @@ msgid "No preset"
 msgstr "Salvar predefinição"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, python-brace-format
-msgid "Not available in this report: {names}"
-msgstr ""
-
-#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Preset actions"
 msgstr "Ação anterior"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset detached. The filters are unchanged."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
 msgid "Presets"
 msgstr "Ação anterior"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Preview…"
+msgstr "Prévia do HUD"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4850,17 +4903,45 @@ msgid "Saved '{name}'."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
-msgid "Update with current filters"
+#, fuzzy
+msgid "Show details"
+msgstr "mostrar como"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Show what the preset would change"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Update with current filters"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Already as saved: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+msgid "Nothing would change: this screen already holds this preset."
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Will apply: {names}"
+msgstr ""
+
+#: fpdb_3_legacy/filter_presets.py
 #, fuzzy, python-brace-format
 msgid "{n} saved criteria could not be read"
 msgstr ""
 "Não foi possível exibir esta mão:\n"
 "%s"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr ""

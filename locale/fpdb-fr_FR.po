@@ -363,7 +363,8 @@ msgstr "A-5 Single Draw"
 msgid "Advanced options"
 msgstr "Options avancées"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "All"
 msgstr "Tout"
 
@@ -371,11 +372,8 @@ msgstr "Tout"
 msgid "All Players"
 msgstr "Tous les joueurs"
 
-#: fpdb_3_legacy/Filters.py
-msgid "All history"
-msgstr "Tout l'historique"
-
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/filter_presentation.py
 msgid "All tournaments"
 msgstr "Tous les tournois"
 
@@ -442,10 +440,6 @@ msgid "Currency"
 msgstr "Devise"
 
 #: fpdb_3_legacy/Filters.py
-msgid "Custom dates"
-msgstr "Dates personnalisées"
-
-#: fpdb_3_legacy/Filters.py
 msgid "Date:"
 msgstr "Date:"
 
@@ -472,7 +466,7 @@ msgstr "Format"
 msgid "Format: {value}"
 msgstr "Format : {value}"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Freezeouts only"
 msgstr "Freezeouts uniquement"
 
@@ -517,13 +511,9 @@ msgstr "Cartes privatives"
 msgid "Irish"
 msgstr "Irish"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
 msgid "Knockouts only"
 msgstr "Knockouts uniquement"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Last 7 days"
-msgstr "7 derniers jours"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Limit Type"
@@ -557,7 +547,8 @@ msgstr "Profit net hors splash pots"
 msgid "Non-Showdown Winnings"
 msgstr "Gains sans abattage"
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 msgid "None"
 msgstr "Aucun"
 
@@ -665,20 +656,8 @@ msgid "The last load was cancelled."
 msgstr "Le dernier chargement a été annulé."
 
 #: fpdb_3_legacy/Filters.py
-msgid "This month"
-msgstr "Ce mois-ci"
-
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/results_calendar.py
-msgid "This year"
-msgstr "Cette année"
-
-#: fpdb_3_legacy/Filters.py
 msgid "To:"
 msgstr "À:"
-
-#: fpdb_3_legacy/Filters.py
-msgid "Today"
-msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Tournament Dollar"
@@ -1668,7 +1647,7 @@ msgid "Analytics data unavailable"
 msgstr "Données d'analyse indisponibles"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 msgid "Any"
 msgstr "Indifférent"
 
@@ -4007,6 +3986,12 @@ msgid "Changes not applied"
 msgstr "Modifications non appliquées"
 
 #: fpdb_3_legacy/active_filter_bar.py
+#, python-brace-format
+#| msgid "Changes not applied"
+msgid "Changes not applied: {names}"
+msgstr "Modifications non appliquées : {names}"
+
+#: fpdb_3_legacy/active_filter_bar.py
 msgid "Hide filters"
 msgstr "Masquer les filtres"
 
@@ -4187,7 +4172,8 @@ msgstr "Aucune sélection"
 msgid "Period: {value}"
 msgstr "Période : {value}"
 
-#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/filter_chips.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} selected"
 msgstr "{n} sélectionnés"
@@ -4227,6 +4213,15 @@ msgid "Clear visible"
 msgstr "Effacer les visibles"
 
 #: fpdb_3_legacy/filter_multiselect.py
+msgid "Every value, including the ones the search hides"
+msgstr "Toutes les valeurs, y compris celles que la recherche masque"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#| msgid "Colour the value by thresholds"
+msgid "Only the values the search shows"
+msgstr "Uniquement les valeurs affichées par la recherche"
+
+#: fpdb_3_legacy/filter_multiselect.py
 msgid "Options"
 msgstr "Options"
 
@@ -4241,6 +4236,15 @@ msgstr "Tout sélectionner"
 #: fpdb_3_legacy/filter_multiselect.py
 msgid "Select visible"
 msgstr "Sélectionner les visibles"
+
+#: fpdb_3_legacy/filter_multiselect.py
+msgid "Space toggles the current value, Escape closes the list"
+msgstr "Espace coche ou décoche la valeur courante, Échap ferme la liste"
+
+#: fpdb_3_legacy/filter_multiselect.py
+#| msgid "Type to search the stats"
+msgid "Type to narrow the list of values"
+msgstr "Tapez pour réduire la liste des valeurs"
 
 #: fpdb_3_legacy/filter_options.py
 msgid "Cap No Limit"
@@ -4280,6 +4284,41 @@ msgstr ""
 msgid "{total} ({buyin} + {fee})"
 msgstr ""
 
+#: fpdb_3_legacy/filter_presentation.py
+msgid "All history"
+msgstr "Tout l'historique"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Custom dates"
+msgstr "Dates personnalisées"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "This month"
+msgstr "Ce mois-ci"
+
+#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
+msgid "This year"
+msgstr "Cette année"
+
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr "Aujourd'hui"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+#| msgid "{low} to {high} seats"
+msgid "up to {high}"
+msgstr "jusqu'à {high}"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, python-brace-format
+msgid "{low} or more"
+msgstr "{low} ou plus"
+
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
@@ -4295,12 +4334,22 @@ msgid "Delete the preset '{name}'?"
 msgstr "Supprimer le préréglage « {name} » ?"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#| msgid "Delete preset"
+msgid "Detach from preset"
+msgstr "Dissocier le préréglage"
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Duplicate"
 msgstr "Dupliquer"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Help on filters"
 msgstr "Aide sur les filtres"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#| msgid "Pair detail"
+msgid "Hide details"
+msgstr "Masquer le détail"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -4312,17 +4361,21 @@ msgid "No preset"
 msgstr "Aucun préréglage"
 
 #: fpdb_3_legacy/filter_preset_bar.py
-#, python-brace-format
-msgid "Not available in this report: {names}"
-msgstr "Non disponible dans ce rapport : {names}"
-
-#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Preset actions"
 msgstr "Actions sur le préréglage"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Preset detached. The filters are unchanged."
+msgstr "Préréglage dissocié. Les filtres restent inchangés."
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Presets"
 msgstr "Préréglages"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#| msgid "Preview"
+msgid "Preview…"
+msgstr "Aperçu…"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Rename preset"
@@ -4350,15 +4403,44 @@ msgid "Saved '{name}'."
 msgstr "« {name} » enregistré."
 
 #: fpdb_3_legacy/filter_preset_bar.py
+#| msgid "Show all"
+msgid "Show details"
+msgstr "Afficher le détail"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Show what the preset would change"
+msgstr "Afficher ce que le préréglage changerait"
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Update with current filters"
 msgstr "Mettre à jour avec les filtres actuels"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+#| msgid "Kept as saved, not shown here: {names}"
+msgid "Already as saved: {names}"
+msgstr "Déjà tel qu'enregistré : {names}"
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Not available in this report: {names}"
+msgstr "Non disponible dans ce rapport : {names}"
+
+#: fpdb_3_legacy/filter_presets.py
+msgid "Nothing would change: this screen already holds this preset."
+msgstr "Rien ne changerait : cet écran applique déjà ce préréglage."
+
+#: fpdb_3_legacy/filter_presets.py
+#, python-brace-format
+msgid "Will apply: {names}"
+msgstr "Va appliquer : {names}"
+
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved criteria could not be read"
 msgstr "{n} critères enregistrés n'ont pas pu être lus"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_presets.py
 #, python-brace-format
 msgid "{n} saved values are no longer offered"
 msgstr "{n} valeurs enregistrées ne sont plus proposées"
