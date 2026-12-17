@@ -11,6 +11,7 @@ import pytest
 
 # Add the parent directory to the path to import our modules
 from fpdb_3_legacy.Card import (
+    _DECODERS,
     HOLDEM_UNKNOWN_HAND,
     StartCardRank,
     calcStartCards,
@@ -377,6 +378,25 @@ class TestDecodeRazzStartHand:
         # Test with very high index (should return some default)
         result = decodeRazzStartHand(1000)
         assert isinstance(result, str)
+
+    def test_an_index_the_table_does_not_hold_is_unknown_not_a_crash(self):
+        """An id above the table is a cell the screen can show, not a KeyError.
+
+        A ``hand_report`` row can carry a starting-hand id that no razz encoder
+        produced: a converter writing a Hold'em-style value, or a mixed-game
+        corpus. ``ring_stats.controller`` feeds that straight into
+        ``decodeStartHandValue``, so the table lookup used to take the Ring
+        Player Stats starting-hands tab down (id 1356, seen by ``qa.py audit``).
+        """
+        assert decodeRazzStartHand(1356) == "xx"
+        assert decodeRazzStartHand(10**6) == "xx"
+        assert decodeRazzStartHand(-(10**6)) == "xx"
+
+    def test_every_decoder_answers_for_an_id_it_does_not_hold(self):
+        """The fallback belongs to all of ``_DECODERS``, not to one lucky game."""
+        for game in _DECODERS:
+            for value in (1356, 10**6, -(10**6)):
+                assert isinstance(decodeStartHandValue(game, value), str), game
 
 
 class TestEncodeRazzStartHand:
