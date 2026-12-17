@@ -716,13 +716,19 @@ class TestTheIndexConventions:
 
 
 # --------------------------------------------------------------------------- #
-# Equivalence with the Python derivation, which is the reference.
+# The same facts between the adapter and the classifier that reads it.
 # --------------------------------------------------------------------------- #
 
 
 @needs_native
-class TestEquivalenceWithThePythonDerivation:
-    """The same facts, derived twice, compared fact by fact."""
+class TestTheStateCarriesEveryAdapterField:
+    """The adapter's fields, fact by fact against the state the classifier stores.
+
+    The classifier reads these fields, so this is now a wiring check -- that no
+    field is skipped, transposed or lost between the adapter and the state --
+    rather than two independent derivations agreeing. What the values themselves
+    were before the switch is pinned in ``hand_state_omaha_golden``.
+    """
 
     def test_the_made_hand_is_the_same_hand(self) -> None:
         for board, hole in _corpus():

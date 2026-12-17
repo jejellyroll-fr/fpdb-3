@@ -74,8 +74,13 @@ started doing between 1.3.3 and this pin.
   per-suit fields (`suit_count`, `nut_flush_card`) come back in the C layer's
   suit order `c, d, h, s`, not the `h, d, c, s` of `card2string` — a trap the
   adapter decodes and `docs/hand-state.md#the-suit-order-the-engine-does-not-translate`
-  works through. `hand_state_native.py` reads this API as typed records;
-  fpdb still derives the same features in Python (`hand_state_omaha.py`), and
+  works through. `hand_state_native.py` reads this API as typed records, and
+  `hand_state_omaha.py` -- the Omaha classifier -- now *reads* it for the made
+  hand, its value, the straight draws, `combo_draw`, `redraw` and three of the
+  four blockers instead of deriving them again. Four things stay fpdb's, each
+  for a reason the engine's answer cannot meet (the per-suit flush-draw bits,
+  `backdoor_straight_draw`, `overcard_blocker`, and the pair detail);
+  `docs/hand-state.md#where-fpdb-differs-from-the-native-features` says why, and
   `tests/test_hand_state_native.py` asserts, field by field, that the two agree
   and lists the places where they legitimately do not.
   `tests/test_poker_eval_capability.py` pins the version and the shape of this

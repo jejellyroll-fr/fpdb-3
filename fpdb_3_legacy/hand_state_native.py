@@ -62,7 +62,7 @@ from functools import lru_cache
 from typing import Any, Final
 
 from .equity import load_poker_eval
-from .hand_state import HandStateError, UnknownHoleCards, _normalize, street_of
+from .hand_state import EvaluatorUnavailable, HandStateError, UnknownHoleCards, _normalize, street_of
 
 #: ``pe_hand_features.h``'s own version, carried into Python as
 #: ``hand_features_version()``. A change here is a change of shape, not of build,
@@ -107,11 +107,17 @@ _FLAG_FIELDS: Final = (
 )
 
 
-class NativeFeaturesUnavailable(HandStateError):
+class NativeFeaturesUnavailable(EvaluatorUnavailable):
     """The installed engine cannot answer the typed Omaha hand features.
 
     Missing, older or reshaped, the reason is in the message, and there is no
     fallback: this project has one evaluator and does not answer a hand twice.
+
+    It is an :class:`~fpdb_3_legacy.hand_state.EvaluatorUnavailable` and not just
+    a :class:`~fpdb_3_legacy.hand_state.HandStateError` because the classifier now
+    reads the hand through it: the store re-raises an environment fault instead
+    of writing no row, and a whole population must not lose its rows because an
+    engine is missing or old.
     """
 
 

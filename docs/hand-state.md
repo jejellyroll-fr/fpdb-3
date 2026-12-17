@@ -193,12 +193,13 @@ call reports bad input instead of answering it -- wrong hole or board counts,
 duplicates and placeholders all raise a `ValueError` (#618) -- so the module
 validates first and never reaches it with a hand it cannot read. poker-eval's
 typed Omaha features (`pe_hand_features.h`) are exposed in Python since 1.3.5
-(`hand_features`, `hand_features_board`, `hand_features_batch`); fpdb still
-derives them here, and the draws and blockers below follow the definitions of
-`hand_features.c` -- checked field by field against the 1.3.6 this tree pins
-(`tests/test_hand_state_native.py`) -- and `hand_state_native.py` reads that same
-answer as typed records, so [the differences](#where-fpdb-differs-from-the-native-features)
-are a list the tests assert rather than a note. Details and timings:
+(`hand_features`, `hand_features_board`, `hand_features_batch`); this module
+reads them through `hand_state_native.py` wherever the engine answers the
+question, and still derives the four things it cannot
+([below](#where-fpdb-differs-from-the-native-features)). The draws and blockers
+below follow the definitions of `hand_features.c`, checked field by field
+against the 1.3.6 this tree pins (`tests/test_hand_state_native.py`), so the
+differences are a list the tests assert rather than a note. Details and timings:
 [EQUITY_ENGINE.md](EQUITY_ENGINE.md#omaha-high-hand-evaluation-what-the-binding-does-1059).
 
 ### Made hand and pair detail
@@ -209,6 +210,37 @@ pair or two pair. A pair or trips the board holds on its own is the board's
 hand and has no detail (`NULL`), as a board-forced pair has none in Hold'em. A
 straight that needs fewer than two hole cards does not exist, and one suited
 hole card on a four-flush board is not a flush.
+
+#### The stored vocabulary, and which names are fpdb's
+
+`hand_state_omaha.STORED_PAIR_DETAILS` is the stored vocabulary:
+`NATIVE_DETAIL_TO_STORED` maps each of the engine's `pe_hf_detail_t` states onto
+it, and `tests/test_hand_state_vocabulary_contract.py` is its contract.
+
+| Name | Whose | The fact it names |
+| --- | --- | --- |
+| `top_pair`, `second_pair`, `low_pair` | the engine's | a hole card pairing the board's highest, its second-highest, or a rank below that |
+| `overpair`, `underpair` | the engine's | a pocket pair above the board's highest rank, or below it |
+| `top_set`, `middle_set`, `bottom_set` | the engine's | a pocket pair meeting the board, named for the rank's position |
+| `trips` | the engine's | one hole card making trips with a pair on the board |
+| `board_pair`, `board_trips` | the engine's | a pair or trips the board holds on its own |
+| `top_two`, `middle_two`, `bottom_two` | **fpdb's** | two pair, by where the two pairs sit on the board |
+
+**Why the three two-pair names stay.** The engine names one shape of two pair
+and no other: `top_two_pair`, and only when both pairs are the board's top two
+ranks held once each. Every other two pair is `DETAIL_NONE` to it. Adopting its
+vocabulary verbatim would therefore put `NULL` on two-pair hands, and `NULL`
+here means "no pair detail to give" — which is false of a hand that makes two
+pair. Measured on 3 000 random PLO4 river decisions (`random.Random(1059)`,
+board drawn first): 1 078 are two pair — 553 `top_two`, 256 `bottom_two`, 269
+`middle_two` — which is 57 % of the 1 893 decisions that carry any pair detail
+at all. `tests/test_hand_state_vocabulary_contract.py` pins the vocabulary, the
+map and the reachability of every name; the derivation may answer with those
+three names and no others, and the sweep fails if a fourth appears.
+
+Until the version-4 slice lands, the `pairDetail` values in the table below are
+the ones stored today, and the [two vocabularies](#where-fpdb-differs-from-the-native-features)
+map says which of them the new names replace.
 
 ### Draws
 
@@ -258,6 +290,16 @@ every better holding has the best value any holding still reaches.
 `strong`/`medium`/`weak` are the same percentiles. The counts match a
 brute-force evaluation of every holding (`tests/test_hand_state_omaha.py`).
 
+The engine's own `is_nuts` answers a **different, stricter question**: it
+compares the hand with the best value any two unseen cards make, the player's
+own four cards included, so a card the player holds still counts as a card that
+beats them. It is never stored and never presented as nutness — there is no
+column for it — and the only place it appears is
+`tests/test_hand_state_native.py`, which uses it to show where the two questions
+part. What the band, `beats` and `holdings` answer is the question the panels
+ask: **of the N four-card holdings an opponent can hold**, with the player's own
+cards removed, how many does this hand beat.
+
 **Cost.** A decision costs a median 3.4–3.9 ms on a board already seen and
 4.6–6.8 ms on a new one (flop to river). Hold'em's costs 0.2–1.1 ms. It is paid
 at import, like every Hold'em state. The hero's four cards are always known, so
@@ -284,17 +326,33 @@ Hold'em's `straight_blocker` (the board's own outs) is not used for Omaha.
 
 `hand_state_native.py` reads the engine's typed features as frozen records
 (`BoardFeatures`, `HandFeatures`); `tests/test_hand_state_native.py` compares
-that answer with the one this module derives, hand by hand, over a fixed
+that answer with the state the classifier stores, hand by hand, over a fixed
 corpus, and **asserts the list of differences**: a difference that appears and
 is not written here fails, and so does one written here that stops happening.
 
-The made hand, its value, the flush draws, the straight draws, `combo_draw`,
-`redraw` and three of the four blockers are the same answer in both. The flush
-draw is the one place the two count differently: fpdb names each suit's draw, so
-a hand drawing in two suits — one of them to the nut — is `flush_draw` *and*
-`nut_flush_draw` here, and the single state `nut` plus `double_flush_draw`
-there. Two cards of a suit on the board are needed for a flush draw, so a flop
-can hold only one.
+The classifier **reads** the engine for what the engine answers unambiguously:
+the made hand and its value, the straight draws, `combo_draw`, `redraw` and
+three of the four blockers. `tests/test_hand_state_omaha_golden.py` records what
+it answered while it still derived all of it, and asserts the same values come
+out hand for hand — a provenance change, with no row and no version behind it.
+
+Four things stay this module's, and each for a reason the engine cannot meet:
+
+| Kept here | Why |
+| --- | --- |
+| the flush-draw bits | the engine reports **one** state, the best over the four suits, while a bit is stored per kind of draw: a hand drawing in two suits, one of them to the nut, is `flush_draw` *and* `nut_flush_draw` here and the single state `nut` plus `double_flush_draw` there. Which suits those are is not in the answer |
+| `backdoor_straight_draw` | the engine has no flag for it |
+| `overcard_blocker` | the engine's `top_card` bit is a card of the *top board rank*, a different rule |
+| the pair detail and the nutness count | the engine's two-pair vocabulary and its `is_nuts` denominator are different questions ([above](#the-stored-vocabulary-and-which-names-are-fpdbs)) |
+
+The flush draw is therefore the one place the two count differently, and it is
+the reason that bit is still derived: measured on four thousand random deals,
+no hand reached the state `nut` with `double_flush_draw` set — it takes a nut
+draw in one suit beside a plain draw in the other — and no random sample can be
+shown to cover it, but it is reachable and a hand of `Kh 7s 2h 5s` against
+`Ah 9h Ts 3s` is one. Adopting the engine's single state there would have
+silently dropped `flush_draw` from that hand's row. Two cards of a suit on the
+board are needed for a flush draw, so a flop can hold only one.
 
 **Two vocabularies, one fact.** These are different words for the same claim:
 
@@ -311,9 +369,14 @@ can hold only one.
 **Where they state a different fact**, which is what the difference list holds:
 
 * **A pair below the board's second-highest rank.** The native `low_pair` is
-  every rank under the second; fpdb calls only the board's lowest "bottom". On a
-  board of four or five distinct ranks a pair of the third rank is `low_pair` to
-  one and `middle_pair` to the other.
+  every rank under the second; fpdb calls only the board's lowest "bottom" and
+  everything between ``middle``. On a board of four or five distinct ranks a
+  pair of the third rank is `low_pair` to one and `middle_pair` to the other, so
+  this is the one place the new vocabulary is not a pure rename: over every
+  unpaired board rank shape on every street with a single pair, 1 976 of 6 551
+  shapes (30 %) move from `middle_pair` to `low_pair`, while 1 525 (23 %) keep
+  the fact and change its word to `second_pair`. The stored change is part of
+  the version-4 slice; the vocabulary contract records both numbers.
 * **Two pair.** The native names only `top_two_pair`, and only when both pairs
   are the board's top two ranks held once each. Every other two pair is
   `DETAIL_NONE` to the engine, while fpdb names `top_two`, `middle_two` or
@@ -389,6 +452,12 @@ and the Study Explorer show the refusal as the view's unavailable reason.
 stale: **Database → Rebuild Analytics Data** (or
 `tools/analytics_rebuild.py --subsystems hand_strength`) re-derives them. A
 Hold'em row changes only where a suit's ace is on the board.
+
+Reading the engine's typed features instead of deriving them is **not** a
+version: the same values are stored, so no row changes. The vocabulary below
+is: it renames stored `pairDetail` values, so it takes version 4 and a rebuild
+of the whole subsystem — every stored Hold'em row included, because the
+subsystem carries one version.
 
 ## The table
 
