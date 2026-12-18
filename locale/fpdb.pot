@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:14+0100\n"
+"POT-Creation-Date: 2026-12-18 09:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1908,15 +1908,25 @@ msgstr ""
 msgid "Tags of the selected hands"
 msgstr ""
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+msgid "The tag was not created."
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Copy hand history"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 msgid "Add to favorites"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 msgid "Remove from favorites"
 msgstr ""
 
@@ -3754,7 +3764,7 @@ msgstr ""
 msgid "Remove filter: {name}"
 msgstr ""
 
-#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/annotation_cell.py
 msgid "Favorite"
 msgstr ""
 
@@ -4567,10 +4577,6 @@ msgid "The tags of this hand could not be saved."
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
-#: fpdb_3_legacy/hand_annotation_actions.py
 msgid "Edit tags…"
 msgstr ""
 
@@ -4579,17 +4585,17 @@ msgstr ""
 msgid "Edit the tags of these {n} hands…"
 msgstr ""
 
-#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 msgid "Mark as reviewed"
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 msgid "Mark as to review"
 msgstr ""
 
@@ -4732,7 +4738,7 @@ msgstr ""
 msgid "Remove favorite"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "No tags yet"
 msgstr ""
 
@@ -4892,38 +4898,15 @@ msgid "%s is not a program that can be started."
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Review"
+msgid "Private note"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid "Show or hide the review pane of this hand"
+msgid "The note is also saved when this editor closes"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Open a stored hand to review it."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
-msgid "Favorite hand"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
-"a favorite."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Private note"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/review_filter_bar.py
-#: fpdb_3_legacy/tag_presentation.py
-msgid "Reviewed"
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Independent of the tags: a reviewed hand stays a favorite"
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
@@ -4935,15 +4918,32 @@ msgid "The review data could not be read."
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
+msgid "Add this hand to your favorites first"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note is not saved yet"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "Add a private note"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
+msgid "Favorite hand"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/tag_presentation.py
+msgid "Reviewed"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
 msgid "The tag was not saved."
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The tags were not saved."
-msgstr ""
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "The tag was not created."
 msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py

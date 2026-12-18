@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:14+0100\n"
+"POT-Creation-Date: 2026-12-18 09:07+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -1788,6 +1788,7 @@ msgid "Abort"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Aggiungi questo filtro"
@@ -2094,6 +2095,7 @@ msgid "Refreshing hands…"
 msgstr "Aggiorna mani"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Rimuovi questo filtro"
@@ -2155,6 +2157,10 @@ msgstr "Filtro sito:"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "Nessun giocatore corrisponde al sito e all'hero selezionati."
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2189,6 +2195,13 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Il minimo non può superare il massimo per {}."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"Lo stato del pacchetto non è cambiato:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -4398,7 +4411,7 @@ msgstr ""
 msgid "The filters changed since the results were loaded."
 msgstr ""
 
-#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/annotation_cell.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Salva mano"
@@ -5322,7 +5335,7 @@ msgstr "Spunta almeno un sito nella sezione Siti a sinistra, poi aggiorna."
 msgid "Your database contains no hands yet."
 msgstr "Il tuo database non contiene ancora mani."
 
-#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
 msgstr ""
 
@@ -5343,13 +5356,13 @@ msgid "Favorite hands"
 msgstr "Salva mano"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Salva revisione di mano"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Salva revisione di mano"
@@ -5358,10 +5371,6 @@ msgstr "Salva revisione di mano"
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Giocatori nella mano"
-
-#: fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
@@ -5540,7 +5549,7 @@ msgstr ""
 msgid "New…"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "No tags yet"
 msgstr ""
 
@@ -5737,19 +5746,19 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Questa mano non può essere inviata a PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
-"a favorite."
-msgstr ""
+#, fuzzy
+msgid "Add a private note"
+msgstr "Giocatori nella mano"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Add this hand to your favorites first"
+msgstr "Aggiungi questo filtro"
 
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Salva mano"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Independent of the tags: a reviewed hand stays a favorite"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Open a stored hand to review it."
@@ -5759,11 +5768,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "Giocatori nella mano"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Review"
-msgstr "Revisione:"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5777,13 +5781,19 @@ msgid "Reviewed"
 msgstr "Revisione:"
 
 #: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Show or hide the review pane of this hand"
-msgstr "Mostra i pannelli adatti alla mano"
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note is also saved when this editor closes"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The note is not saved yet"
+msgstr ""
+"Lo stato del pacchetto non è cambiato:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5795,13 +5805,6 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
-msgstr ""
-"Lo stato del pacchetto non è cambiato:\n"
-"%s"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
 msgstr ""
 "Lo stato del pacchetto non è cambiato:\n"
 "%s"
@@ -14325,6 +14328,10 @@ msgstr ""
 #~ msgstr "Chiudi Questo HUD"
 
 #, fuzzy
+#~ msgid "Review"
+#~ msgstr "Revisione:"
+
+#, fuzzy
 #~ msgid "Row:"
 #~ msgstr "Riga:"
 
@@ -14395,6 +14402,10 @@ msgstr ""
 
 #~ msgid "Show Player Stats for"
 #~ msgstr "Mostra Player Stats per"
+
+#, fuzzy
+#~ msgid "Show or hide the review pane of this hand"
+#~ msgstr "Mostra i pannelli adatti alla mano"
 
 #~ msgid "Since:"
 #~ msgstr "Dal:"

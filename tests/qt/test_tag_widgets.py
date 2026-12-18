@@ -8,7 +8,7 @@ what is asserted here holds in all three places.
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QStyleOption, QStyleOptionToolButton, QWidget
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QStyleOption, QStyleOptionTo
 from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.hand_bookmark_filters import TAGS_ALL, TAGS_ANY
 from fpdb_3_legacy.tag_icons import CONTROL_ICON_PX
-from fpdb_3_legacy.tag_picker import ARROW_ROOM, MIN_CONTROL_WIDTH
+from fpdb_3_legacy.tag_picker import ARROW_ROOM, MIN_CONTROL_WIDTH, popup_position
 from fpdb_3_legacy.tag_presentation import TagVisual, visual
 from fpdb_3_legacy.tag_widgets import (
     ASSIGN,
@@ -361,6 +361,69 @@ def test_a_compact_control_keeps_its_value_out_of_the_paint(qtbot) -> None:
     assert widget.text() == ""
     assert "Mistake" in widget.toolTip()
     assert "Mistake" in widget.accessibleName()
+
+
+def _ink(widget: TagPicker) -> int:
+    """How many pixels of the control's icon are drawn."""
+    image = widget.icon().pixmap(widget.iconSize()).toImage()
+    return sum(bool(image.pixelColor(x, y).alpha()) for x in range(image.width()) for y in range(image.height()))
+
+
+def test_a_compact_control_draws_the_tags_it_holds(qtbot) -> None:
+    """An arrow type replaces the icon of a QToolButton: the control used to be a bare chevron."""
+    widget = TagPicker(mode=ASSIGN, label="Tags", compact=True)
+    qtbot.addWidget(widget)
+    widget.set_catalog(CATALOGUE)
+
+    assert widget.arrowType() == Qt.ArrowType.NoArrow
+    empty, one_wide = _ink(widget), widget.iconSize().width()
+    assert empty > 0, "a plain tag stands for the control when nothing is set"
+    widget.set_assigned([1, 2])
+    assert widget.iconSize().width() > one_wide and _ink(widget) > empty
+
+
+def test_a_list_opened_at_the_bottom_of_the_screen_stays_on_it(qtbot) -> None:
+    """The controls sit in bottom rows: a list opened downwards lost its New tag field."""
+    widget = TagPicker(mode=ASSIGN, label="Tags", compact=True)
+    qtbot.addWidget(widget)
+    room = widget.screen().availableGeometry()
+    widget.move(room.right() - 40, room.bottom() - 30)
+    widget.show()
+
+    for anchor in (None, room.bottomRight()):
+        widget.show_popup(anchor)
+        popup = widget.view().window()
+        # The offscreen platform draws a 2 px frame around every window it places.
+        assert room.adjusted(-2, -2, 2, 2).contains(popup.geometry())
+        widget.close_popup()
+
+
+@pytest.mark.parametrize(
+    "host_rule", ["", "QPushButton { min-width: 78px; padding: 4px 8px; }"], ids=["bare", "replayer"]
+)
+def test_the_list_is_wide_enough_for_the_labels_of_a_translation(qtbot, host_rule) -> None:
+    """The fixed 260 px, and the minimum width of the replayer's buttons, cut the French labels."""
+    host = QWidget()
+    qtbot.addWidget(host)
+    host.setStyleSheet(host_rule)
+    picker = TagPicker(host, compact=True)
+    host.show()
+    view = picker.view()
+    view.clear_button.setText("Retirer tous les tags de cette main")
+    view.manage_button.setText("Gérer les tags de la base…")
+    picker.show_popup()
+    QApplication.processEvents()
+
+    for button in (view.clear_button, view.manage_button):
+        assert button.width() >= button.minimumSizeHint().width()
+    picker.close_popup()
+
+
+def test_a_popup_with_room_opens_under_its_control() -> None:
+    size, control = QSize(200, 300), QRect(100, 50, 60, 28)
+
+    assert popup_position(size, control) == QPoint(100, 78)
+    assert popup_position(size, control, QPoint(10, 20)) == QPoint(10, 20)
 
 
 def test_a_click_opens_the_list_and_never_passes_the_checked_state_as_an_anchor(picker: TagPicker) -> None:

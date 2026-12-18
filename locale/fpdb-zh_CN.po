@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:14+0100\n"
+"POT-Creation-Date: 2026-12-18 09:07+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1815,6 +1815,7 @@ msgid "Abort"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "添加此筛选"
@@ -2118,6 +2119,7 @@ msgid "Refreshing hands…"
 msgstr "刷新手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "删除此筛选"
@@ -2178,6 +2180,10 @@ msgstr "手牌筛选:"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "没有玩家匹配所选站点和主角。"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2211,6 +2217,13 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "最小值不能超过最大值 {}。"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -4408,7 +4421,7 @@ msgstr ""
 msgid "The filters changed since the results were loaded."
 msgstr ""
 
-#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/annotation_cell.py
 #, fuzzy
 msgid "Favorite"
 msgstr "保存手牌"
@@ -5317,7 +5330,7 @@ msgstr "请在左侧“站点”部分至少勾选一个站点，然后刷新。
 msgid "Your database contains no hands yet."
 msgstr "你的数据库中还没有手牌。"
 
-#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
 msgstr ""
 
@@ -5338,13 +5351,13 @@ msgid "Favorite hands"
 msgstr "保存手牌"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "保存手牌复盘"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "保存手牌复盘"
@@ -5353,10 +5366,6 @@ msgstr "保存手牌复盘"
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
@@ -5533,7 +5542,7 @@ msgstr ""
 msgid "New…"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "No tags yet"
 msgstr ""
 
@@ -5725,19 +5734,19 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "此手牌无法发送到 PreflopAdvisor。"
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
-"a favorite."
-msgstr ""
+#, fuzzy
+msgid "Add a private note"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Add this hand to your favorites first"
+msgstr "添加此筛选"
 
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "保存手牌"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Independent of the tags: a reviewed hand stays a favorite"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Open a stored hand to review it."
@@ -5747,11 +5756,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Review"
-msgstr "复盘:"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5765,13 +5769,19 @@ msgid "Reviewed"
 msgstr "复盘:"
 
 #: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Show or hide the review pane of this hand"
-msgstr "显示适合该手牌的面板"
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note is also saved when this editor closes"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The note is not saved yet"
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5783,13 +5793,6 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
-msgstr ""
-"统计包状态未更改:\n"
-"%s"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
 msgstr ""
 "统计包状态未更改:\n"
 "%s"
@@ -12721,8 +12724,16 @@ msgstr ""
 #~ msgstr "正在请求权限… 请批准提示，然后开始玩 CoinPoker。"
 
 #, fuzzy
+#~ msgid "Review"
+#~ msgstr "复盘:"
+
+#, fuzzy
 #~ msgid "Row:"
 #~ msgstr "行:"
+
+#, fuzzy
+#~ msgid "Show or hide the review pane of this hand"
+#~ msgstr "显示适合该手牌的面板"
 
 #, fuzzy
 #~ msgid "Start capture"

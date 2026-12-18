@@ -9,15 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QEvent, QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QHideEvent, QKeyEvent, QResizeEvent
+from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QGuiApplication, QHideEvent, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import QFrame, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.filter_presentation import Summary, combined
 from fpdb_3_legacy.hand_annotation_model import HandTag
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.tag_catalog import ASSIGN, FILTER, TagCatalogView
-from fpdb_3_legacy.tag_icons import CONTROL_ICON_PX, tag_icon, theme_colors
+from fpdb_3_legacy.tag_icons import CONTROL_ICON_PX, tag_icon, tag_strip_icon, theme_colors
 from fpdb_3_legacy.tag_presentation import TagVisual, assignment_summary
 
 MIN_CONTROL_HEIGHT = 24
@@ -29,11 +29,45 @@ MIN_CONTROL_WIDTH = 56
 #: The room the arrow takes at the right of the control, on top of what the style
 #: reserves for the icon and the margins.
 ARROW_ROOM = 22
-#: The same room for a compact control: only the arrow is drawn beside the icon there.
-COMPACT_ARROW_ROOM = 14
 #: What the style's own box model may round up for a value, over the room it is drawn
 #: in: a floor measured exactly can come out a pixel short of the hint it must meet.
 ROUNDING_PX = 2
+
+
+def popup_position(size: QSize, control: QRect, anchor: QPoint | None = None) -> QPoint:
+    """Where a popup of ``size`` opens, in global coordinates, whole on the screen.
+
+    Under ``control`` when there is room, above it when there is not -- the rows these
+    controls sit in are at the bottom of their windows, and a list opened downwards
+    there put its *New tag* field below the edge of the screen. ``anchor`` is the point
+    a menu was opened on and takes the control's place.
+    """
+    at = QRect(anchor, QSize(0, 0)) if anchor is not None else control
+    screen = QGuiApplication.screenAt(at.topLeft()) or QGuiApplication.primaryScreen()
+    below = QPoint(at.left(), at.top() + at.height())
+    if screen is None:
+        return below
+    room = screen.availableGeometry()
+    y = below.y()
+    if y + size.height() > room.top() + room.height():
+        y = at.top() - size.height()
+    x = min(below.x(), room.left() + room.width() - size.width())
+    return QPoint(max(x, room.left()), max(y, room.top()))
+
+
+def takes_activation_key(event: QEvent) -> bool:
+    """Whether ``event`` asks if a focused control wants Space or Return for itself.
+
+    A window may bind Space to something else (the Replayer plays with it). A control
+    reached with Tab has to keep the key that presses it, or it cannot be used without
+    a mouse; Qt asks with a ShortcutOverride before it runs the window's shortcut.
+    """
+    return (
+        event.type() == QEvent.Type.ShortcutOverride
+        and isinstance(event, QKeyEvent)
+        and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        and event.modifiers() in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier)
+    )
 
 
 class _TagPopup(QFrame):
@@ -103,11 +137,13 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         super().__init__(parent)
         self.setObjectName("tagPicker")
         self.mode = mode
-        #: A compact control draws no value: it is the icon and the arrow, and what it
-        #: holds is said in its tooltip and its accessible name. A row of controls that
+        #: A compact control writes no value: it draws the icons of the tags it holds (a
+        #: plain tag when there is none) and an arrow, and what they are is said in its
+        #: tooltip and its accessible name. A row of controls that
         #: is already too wide for a small window (#976, #1088) cannot take a labelled
         #: control, and a labelled one below its legible width is the defect #976 fixed.
         self.compact = bool(compact)
+        self._exact_height: int | None = None
         self.colors = colors or theme_colors()
         self._label = _("Tags") if label is None else label
         self._criterion = self._label
@@ -123,7 +159,9 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         self._popup.view.modeChanged.connect(self.modeChanged.emit)
         style = Qt.ToolButtonStyle.ToolButtonIconOnly if self.compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
         self.setToolButtonStyle(style)
-        self.setArrowType(Qt.ArrowType.DownArrow)
+        # An arrow type is drawn in place of the icon, so a compact control, which has
+        # nothing else to show, draws its own arrow after its icons instead.
+        self.setArrowType(Qt.ArrowType.NoArrow if self.compact else Qt.ArrowType.DownArrow)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -151,10 +189,16 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
             return
         self._styling = True
         colors = theme_colors()
+        exact = self._exact_height
+        # The frame is 1 px on each side and the theme's own margin goes.
+        box = ""
+        if exact is not None:
+            inner = exact - 2
+            box = f" margin: 0; height: {inner}px; min-height: {inner}px; max-height: {inner}px;"
         sheet = (
             f"QToolButton#tagPicker {{ background: {colors['surface_panel']}; color: {colors['text']};"
             f" border: 1px solid {colors['border']}; border-radius: 5px; padding: 0 6px;"
-            f" text-align: left; min-height: {MIN_CONTROL_HEIGHT}px; }}"
+            f" text-align: left; min-height: {MIN_CONTROL_HEIGHT}px;{box} }}"
             f"QToolButton#tagPicker:hover {{ border-color: {colors['accent']}; }}"
             f"QToolButton#tagPicker:focus {{ border: 2px solid {colors['accent']}; }}"
             f"QToolButton#tagPicker:disabled {{ color: {colors['muted_text']}; }}"
@@ -172,11 +216,36 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
             self._apply_style()
+            self._draw_strip()
+
+    def event(self, event: QEvent) -> bool:  # Qt override
+        """Keep Space and Return for the focused control, whatever the window binds them to."""
+        if takes_activation_key(event):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Return opens the list as Space does."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.click()
+            return
+        super().keyPressEvent(event)
 
     # -- public API ----------------------------------------------------
     def view(self) -> TagCatalogView:
         """The catalogue this picker shows, for a test or an owner that re-reads it."""
         return self._popup.view
+
+    def set_exact_height(self, pixels: int) -> None:
+        """Be exactly this tall, whatever height the theme gives a tool button.
+
+        For a control set among icons of one size; a height set on the widget alone is
+        overruled by the stylesheet and the control comes out clipped.
+        """
+        self._exact_height = int(pixels)
+        self._apply_style()
+        self.setFixedHeight(self._exact_height)
 
     def set_label(self, label: str) -> None:
         """The name drawn beside the value when the control is closed."""
@@ -226,10 +295,14 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
             raise TypeError(f"show_popup takes a QPoint or None, not {type(anchor).__name__}")
         self.aboutToOpen.emit()
         self._popup.view.search.clear()
-        self._popup.setMinimumWidth(max(self.width(), 260))
-        self._popup.resize(self._popup.minimumWidth(), 320)
-        position = self.mapToGlobal(self.rect().bottomLeft()) if anchor is None else anchor
-        self._popup.move(position)
+        # The preferred width follows the labels, longer in a translation. The minimum does not:
+        # a host stylesheet's own min-width (the replayer's is 78 px) stands in for it. What the
+        # hidden list cached may predate the theme, so it is measured again.
+        self._popup.view.updateGeometry()
+        self._popup.setMinimumWidth(max(self.width(), 260, self._popup.sizeHint().width()))
+        self._popup.resize(self._popup.minimumWidth(), max(320, self._popup.minimumSizeHint().height()))
+        control = QRect(self.mapToGlobal(QPoint(0, 0)), self.size())
+        self._popup.move(popup_position(self._popup.size(), control, anchor))
         self._popup.show()
         self._popup.view.search.setFocus()
         if not self._popup_open:
@@ -269,8 +342,9 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
                 hint.width() + metrics.horizontalAdvance(whole) - metrics.horizontalAdvance(shortened),
                 hint.height(),
             )
-        extra = COMPACT_ARROW_ROOM if self.compact else ARROW_ROOM
-        return QSize(hint.width() + extra, max(hint.height(), MIN_CONTROL_HEIGHT))
+        extra = 0 if self.compact else ARROW_ROOM  # a compact control's arrow is part of its icon
+        height = self._exact_height or max(hint.height(), MIN_CONTROL_HEIGHT)
+        return QSize(hint.width() + extra, height)
 
     def _reserved_width(self) -> int:
         """What the style keeps for the icon, the margins and the frame, text aside.
@@ -327,11 +401,27 @@ class TagPicker(QToolButton):  # pylint: disable=too-many-instance-attributes  #
         assigned = set(self._popup.view.assigned())
         names = [tag.name for tag in self._popup.view.tags() if tag.id in assigned]
         self._summary = assignment_summary(names)
-        self.setToolTip(self._summary.detail or self._summary.text)
+        self.setToolTip(self._hint() if self.compact else self._summary.detail or self._summary.text)
         super().setAccessibleName(self._summary.named(self._criterion))
         self.setAccessibleDescription(self._summary.detail or self._summary.text)
+        self._draw_strip()
         self._apply_minimum_width()
         self._show_summary()
+
+    def _hint(self) -> str:
+        """The tooltip of a control that only draws icons: what it is, and every tag it holds."""
+        whole = self._summary.named(self._criterion)
+        detail = self._summary.detail
+        return whole if not detail or detail in whole else f"{whole}\n{detail}"
+
+    def _draw_strip(self) -> None:
+        """Draw the tags a compact control holds, in place of the words it has no room for."""
+        if not self.compact:
+            return
+        assigned = set(self._popup.view.assigned())
+        icon, size = tag_strip_icon([tag for tag in self._popup.view.tags() if tag.id in assigned])
+        self.setIconSize(size)
+        self.setIcon(icon)
 
     def _show_summary(self) -> None:
         """Draw the value, shortened with an ellipsis when the control is too narrow.

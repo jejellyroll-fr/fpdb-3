@@ -42,6 +42,8 @@ __all__ = [
     "annotations_pixmap",
     "annotations_words",
     "exported_annotations",
+    "note_paths",
+    "star_path",
     "tags_folded",
 ]
 
@@ -127,7 +129,7 @@ def _surfaces(palette: dict[str, str]) -> tuple[str, ...]:
     return (palette.get("base", "#1b2026"), palette.get("surface_panel", "#30363c"), palette.get("window", "#30363c"))
 
 
-def _star_path() -> QPainterPath:
+def star_path() -> QPainterPath:
     """A five-pointed star on the 24x24 grid, from fpdb's own geometry."""
     points = []
     for step in range(10):
@@ -142,7 +144,7 @@ def _star_path() -> QPainterPath:
     return path
 
 
-def _note_paths() -> list[tuple[QPainterPath, bool]]:
+def note_paths() -> list[tuple[QPainterPath, bool]]:
     """A page with three ruled lines: the note-presence mark."""
     page = QPainterPath()
     page.addRoundedRect(QRectF(5.4, 3.4, 13.2, 17.2), 2.2, 2.2)
@@ -243,7 +245,7 @@ def _paint_cell(
     painter.save()
     painter.translate(0.0, (CELL_HEIGHT - STAR_PX) / 2)
     _scale(painter, STAR_PX)
-    _fill(painter, _star_path(), star)
+    _fill(painter, star_path(), star)
     painter.restore()
     x = float(STAR_PX + GAP)
     for tag in layout.tags:
@@ -263,7 +265,7 @@ def _paint_cell(
         painter.save()
         painter.translate(x, (CELL_HEIGHT - MARK_PX) / 2)
         _scale(painter, MARK_PX)
-        for path, _filled in _note_paths():
+        for path, _filled in note_paths():
             _stroke(painter, path, muted, 2.0)
         painter.restore()
         x += layout.note_width

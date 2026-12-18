@@ -67,15 +67,18 @@ what was already saved, and the report separates updated, unchanged, failed and
 not attempted hands. Removing favorites, acting on all matching results, and
 batches over 200 hands ask first.
 
-### Replayer review pane
+### Replayer review icons
 
-Marking and tags save immediately. The note and Reviewed status are a draft
-saved with **Save**. Before you move to another hand or close the window, the
-draft is saved to the hand it was typed for; if that fails you choose between
-discarding it and staying on the hand. A draft is never applied to another
-hand. Removing a favorite that has a note or tags asks first, because that
-deletes them. A replay that is not a stored hand (for example OFC) explains why
-it cannot be annotated.
+Four small icons sit at the right of the street buttons: the star (favorite), the
+tags, the note and the reviewed tick. Hover one to read what it holds or does. The
+tag icon opens the tag list, where **New tag** creates a tag and puts it on the hand.
+The star, the tags and the tick save immediately; the note is saved when you leave its
+small editor. If that fails, a warning icon says why, the note is kept, and before you
+move to another hand or close the window you choose between discarding it and staying
+on the hand. A note is never applied to another hand. Playback waits while the list or
+the note is open. Removing a favorite that has a note or tags asks first, because that
+deletes them. A replay that is not a stored hand (for example OFC) leaves the icons
+disabled, and their tooltips say why.
 
 ### Session counts
 

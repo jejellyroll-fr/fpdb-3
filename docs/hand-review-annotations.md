@@ -103,7 +103,7 @@ or pin never changes its id, its assignments or a saved filter that names it.
 
 ## Marking a hand: one picker, three surfaces
 
-The Replayer's review pane, the Hand Viewer's *Edit tags…* dialog and the Hand
+The Replayer's review icons, the Hand Viewer's *Edit tags…* dialog and the Hand
 Viewer's tag filter are the same widget, so a tag looks and behaves the same
 everywhere (`fpdb_3_legacy/tag_widgets.py`, on the words of
 `fpdb_3_legacy/tag_presentation.py`):
@@ -122,16 +122,30 @@ everywhere (`fpdb_3_legacy/tag_widgets.py`, on the words of
   them by name, group or description. The search takes what is typed literally,
   so a dot or a star in a tag name matches itself.
 
+In the Replayer the review is **four small icons** at the end of the street
+buttons' row -- favorite, tags, note, reviewed -- and takes no height from the
+table. The tag icon draws the tags the hand carries, up to three and the rest as
+`+N`. The note icon is a blank page without a note and a ruled one with a note; it
+opens a small editor over the window, and its tooltip never shows the note. A hand
+that is not stored leaves the icons disabled, with the reason in their tooltips,
+and a change that could not be saved shows a warning icon that says why.
+
+Every assigning picker offers **New tag**: the name typed there is created and put
+on the hand, or on every hand selected in the Hand Viewer, in one action. A list
+opens under its control, or above it when the screen has no room below.
+
 Assignment and filtering are two variants of the picker and never mix. **Assign**
 adds or removes the one tag that was toggled: it never replaces a mixed
 selection wholesale. **Filter** is the Hand Viewer's tag filter, with the
 Any/All choice and an explicit *Clear tags* that the filter sidebar offers too.
 
 Tags are saved as they are applied -- there is no OK button and no modal
-round-trip in the pane -- while the note and the Reviewed status stay a draft
-until **Save**. A tag link lives in a bookmark, so tagging a stored hand that is
-not a favorite yet **makes it a favorite**; the control says so in its tooltip
-rather than asking first. *Clear tags* removes the tag links and keeps the
+round-trip in the Replayer -- and so are the favorite and the Reviewed status. The
+note is saved when its editor closes, by **Save**, Escape or a click outside; when
+that fails it stays a draft, marked by a dot on its icon, and is tried again before
+another hand replaces this one. A tag link lives in a bookmark, so tagging a stored hand that is
+not a favorite yet **makes it a favorite**; the star fills at once rather than
+fpdb asking first. *Clear tags* removes the tag links and keeps the
 favorite, its note and its status, and deleting a tag *definition* from the
 manager is a different action: it unlinks the tag from every hand, names the
 effect in its confirmation, and leaves the hands, their notes and their other
@@ -142,8 +156,10 @@ autoplay: playback pauses when the list opens and resumes when the last hold
 ends, so no hand is swapped underneath a pending toggle. The catalogue dialog
 the list opens nests inside that same hold, and only the last one to close
 releases it. Every way of taking the list away ends the hold -- closing it,
-Escape, a click outside, folding the pane, or another hand reaching the pane,
-which closes the list first. The *Edit tags…* dialog reports what it saved on every close path,
+Escape, a click outside, or another hand reaching the Replayer, which closes the
+list first. The note editor holds playback in the same way. In the Hand Viewer the
+list keeps the hands it was opened on, and a reload that a tag asks for -- a review
+filter is on -- waits until the list closes, so several tags fit in one opening. The *Edit tags…* dialog reports what it saved on every close path,
 the title bar's X included, so a hand that no longer matches the tag filter
 leaves the population as soon as its tags change.
 

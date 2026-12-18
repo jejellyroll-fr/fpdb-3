@@ -71,7 +71,8 @@ from fpdb_3_legacy.hand_bookmark_filters import (
     REVIEW_ALL,
     build_bookmark_clauses,
 )
-from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
+from fpdb_3_legacy.hand_review_actions import HandReviewService
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_review_filter import ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
@@ -361,6 +362,9 @@ class GuiHandViewer(QSplitter):
         # The hands a tag control opened from the context menu acts on; None means
         # the rows selected in the table.
         self._pending_tag_hands: list[int] | None = None
+        # A tag set while the list is open can change who matches the filters; the hands
+        # are read again once the list closes, because a reload takes the list with it.
+        self._population_due = False
         self._has_loaded_hand_query = False
         self._last_hand_query_ok = True
         self._external_hand_selection = False
@@ -1717,6 +1721,7 @@ class GuiHandViewer(QSplitter):
         self.row_tags.tagToggled.connect(self._assign_tag_to_targets)
         self.row_tags.clearRequested.connect(self._clear_tags_of_targets)
         self.row_tags.manageRequested.connect(self.manage_tags)
+        self.row_tags.createRequested.connect(self._create_tag_for_targets)
         self.row_tags.popupOpenChanged.connect(self._tag_popup_changed)
 
     def _annotation_row(self) -> QWidget:
@@ -1771,8 +1776,10 @@ class GuiHandViewer(QSplitter):
         control = getattr(self, "row_tags", None)
         if control is None:
             return
-        hands = self.selected_hand_ids()
-        control.setEnabled(bool(hands))
+        # The targets, not the selection alone: the list is a child of the control, so
+        # disabling the control while a menu's hand is being tagged, or while a reload
+        # drops the selection behind the open list, would leave a list that ignores clicks.
+        control.setEnabled(bool(self._tag_hands()))
         self._say_what_the_targets_carry()
 
     def _say_what_the_targets_carry(self) -> None:
@@ -1800,9 +1807,17 @@ class GuiHandViewer(QSplitter):
         self.row_tags.set_catalog(tags, shared_tag_ids([self.annotation_column.tag_ids(hand_id) for hand_id in hands]))
 
     def _tag_popup_changed(self, open_: bool) -> None:
-        """Forget the hands a menu named once its popup leaves the screen."""
-        if not open_:
-            self._pending_tag_hands = None
+        """Keep the hands the list was opened for until it leaves the screen.
+
+        Every toggle belongs to the hands the list was opened on, whatever the
+        selection does meanwhile. A reload the tags asked for waits for the close, so
+        several tags can be set in one go with a review filter on.
+        """
+        self._pending_tag_hands = (self._tag_hands() or None) if open_ else None
+        self._selection_changed()
+        if not open_ and self._population_due:
+            self._population_due = False
+            QTimer.singleShot(0, self._refresh_filtered_population)
 
     def _open_row_tags(self, hands: list[int], anchor: QPoint | None = None) -> None:
         """Open the tag picker on ``hands``, at the row a menu was opened on.
@@ -1811,6 +1826,7 @@ class GuiHandViewer(QSplitter):
         was opened on rather than at a control elsewhere in the toolbar.
         """
         self._pending_tag_hands = [int(hand_id) for hand_id in hands] or None
+        self._selection_changed()
         # From a menu the popup has to wait for the menu to leave the screen, or
         # the menu closing takes the popup with it.
         QTimer.singleShot(0, partial(self.row_tags.show_popup, anchor))
@@ -1823,6 +1839,27 @@ class GuiHandViewer(QSplitter):
         committed -- the change is never silent (#976).
         """
         self.annotations.assign_tag(tag_id, checked)
+
+    def _create_tag_for_targets(self, name: str) -> None:
+        """Create the tag typed in the picker and put it on the hands the control acts on."""
+        hands = self._tag_hands()
+        if not hands:
+            return
+        try:
+            _tag, favourited = HandReviewService(HandBookmarkRepository(self.db)).create_tag_on(name, hands)
+        except Exception as exc:  # noqa: BLE001 - tell the user, keep the viewer usable.
+            log.exception("Could not create the tag %r on %s", name, hands)
+            self.db.rollback()
+            reason = str(exc) if isinstance(exc, BookmarkError) else _("The tag was not created.")
+            QMessageBox.warning(self, _("Tags of this hand"), reason)
+            self.refresh_annotations(hands)
+            return
+        self.row_tags.view().new_tag.clear()
+        self.refresh_annotations(hands)
+        self._refresh_row_tags()
+        if favourited:
+            self._set_search_status(_("Tagging a hand also adds it to your favorites"))
+        self._refresh_filtered_population()
 
     def _clear_tags_of_targets(self) -> None:
         """Remove every tag from the hands the control acts on; the favorites stay."""
@@ -1903,7 +1940,12 @@ class GuiHandViewer(QSplitter):
         Session Viewer or the Results calendar is not this viewer's own query, and the
         quick filters never applied to it: it is kept as it is, with its hero mapping.
         ``force`` reloads even with no filter left, for a filter that was just emptied.
+        While the tag list is open the reload waits for it to close.
         """
+        control = getattr(self, "row_tags", None)
+        if not force and control is not None and control.popup_open:
+            self._population_due = True
+            return
         if (force or self._favorite_filters_active()) and not getattr(self, "_external_hand_selection", False):
             self.loadHands(None)
 
