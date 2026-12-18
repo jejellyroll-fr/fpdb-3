@@ -33,7 +33,7 @@ def _make_complete_deck(cards_root: Path, name: str) -> Path:
     return deck_dir
 
 
-class _FakeReplayer:
+class _FakeReplayer:  # pylint: disable=invalid-name  # the replayer's own attribute names
     """A minimal stand-in carrying only what the selector methods touch."""
 
     _available_deck_types = GuiReplayer._available_deck_types
@@ -50,7 +50,7 @@ def _combo_items(combo: QComboBox) -> list[str]:
 
 
 class TestAvailableDeckTypes:
-    def test_lists_complete_sets_only(self, qapp, tmp_path) -> None:
+    def test_lists_complete_sets_only(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         cards = tmp_path / "gfx" / "cards"
         _make_complete_deck(cards, "simple")
         _make_complete_deck(cards, "bordered")
@@ -62,20 +62,20 @@ class TestAvailableDeckTypes:
         replayer = _FakeReplayer(tmp_path / "gfx", "simple")
         assert replayer._available_deck_types() == ["bordered", "simple"]
 
-    def test_reports_unknown_when_no_set_is_complete(self, qapp, tmp_path) -> None:
+    def test_reports_unknown_when_no_set_is_complete(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         cards = tmp_path / "gfx" / "cards"
         broken = _make_complete_deck(cards, "momoko")
         (broken / "h_2.svg").unlink()
         replayer = _FakeReplayer(tmp_path / "gfx", "momoko")
         assert replayer._available_deck_types() == ["unknown"]
 
-    def test_missing_artwork_directory_reports_unknown(self, qapp, tmp_path) -> None:
+    def test_missing_artwork_directory_reports_unknown(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         replayer = _FakeReplayer(tmp_path / "gfx", "simple")
         assert replayer._available_deck_types() == ["unknown"]
 
 
 class TestPopulateDeckSelector:
-    def test_stale_preference_shows_the_deck_actually_loaded(self, qapp, tmp_path) -> None:
+    def test_stale_preference_shows_the_deck_actually_loaded(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         cards = tmp_path / "gfx" / "cards"
         _make_complete_deck(cards, "simple")
         broken = _make_complete_deck(cards, "momoko")
@@ -86,7 +86,7 @@ class TestPopulateDeckSelector:
         assert replayer.deckTypeCombo.currentText() == "simple"
         assert _combo_items(replayer.deckTypeCombo) == ["simple"]
 
-    def test_valid_preference_is_kept_and_incomplete_sets_stay_hidden(self, qapp, tmp_path) -> None:
+    def test_valid_preference_is_kept_and_incomplete_sets_stay_hidden(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         cards = tmp_path / "gfx" / "cards"
         _make_complete_deck(cards, "simple")
         _make_complete_deck(cards, "bordered")
@@ -98,7 +98,7 @@ class TestPopulateDeckSelector:
         assert replayer.deckTypeCombo.currentText() == "bordered"
         assert _combo_items(replayer.deckTypeCombo) == ["bordered", "simple"]
 
-    def test_no_complete_set_shows_the_unknown_placeholder(self, qapp, tmp_path) -> None:
+    def test_no_complete_set_shows_the_unknown_placeholder(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a combo box needs an application
         cards = tmp_path / "gfx" / "cards"
         cards.mkdir(parents=True)
         replayer = _FakeReplayer(tmp_path / "gfx", "simple")

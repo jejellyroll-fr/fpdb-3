@@ -165,27 +165,27 @@ class TestInventoryScan:
         _make_complete_deck(cards_root, "custom")
         inventory = Deck.scan_deck_inventory(cards_root)
         assert inventory.decks == ("custom",)
-        assert inventory.rejected_decks == {}
+        assert not inventory.rejected_decks
 
     def test_one_missing_card_rejects_the_set_and_names_the_face(self, _qapp, cards_root) -> None:
         deck_dir = _make_complete_deck(cards_root, "custom")
         (deck_dir / "h_7.svg").unlink()
         inventory = Deck.scan_deck_inventory(cards_root)
-        assert inventory.decks == ()
+        assert not inventory.decks
         assert inventory.rejected_decks == {"custom": ("h_7.svg",)}
 
     def test_invalid_xml_rejects_the_set(self, _qapp, cards_root) -> None:
         deck_dir = _make_complete_deck(cards_root, "custom")
         _write_face(deck_dir, "s", "a", content="this is not xml")
         inventory = Deck.scan_deck_inventory(cards_root)
-        assert inventory.decks == ()
+        assert not inventory.decks
         assert "s_a.svg" in inventory.rejected_decks["custom"]
 
     def test_empty_file_rejects_the_set(self, _qapp, cards_root) -> None:
         deck_dir = _make_complete_deck(cards_root, "custom")
         _write_face(deck_dir, "d", "10", content="")
         inventory = Deck.scan_deck_inventory(cards_root)
-        assert inventory.decks == ()
+        assert not inventory.decks
         assert "d_10.svg" in inventory.rejected_decks["custom"]
 
     def test_unreadable_file_rejects_the_set(self, _qapp, cards_root) -> None:
@@ -196,7 +196,7 @@ class TestInventoryScan:
             inventory = Deck.scan_deck_inventory(cards_root)
         finally:
             target.chmod(0o644)
-        assert inventory.decks == ()
+        assert not inventory.decks
         assert "c_k.svg" in inventory.rejected_decks["custom"]
 
     def test_extras_and_source_entries_are_ignored(self, _qapp, cards_root) -> None:
@@ -208,7 +208,7 @@ class TestInventoryScan:
         (cards_root / "simple_flat_4color.zip").write_text("zip", encoding="utf-8")
         inventory = Deck.scan_deck_inventory(cards_root)
         assert inventory.decks == ("custom",)
-        assert inventory.rejected_decks == {}
+        assert not inventory.rejected_decks
 
     def test_backs_are_checked_separately(self, _qapp, cards_root) -> None:
         _make_complete_deck(cards_root, "custom")
@@ -227,15 +227,15 @@ class TestInventoryScan:
             inventory = Deck.scan_deck_inventory(cards_root)
         finally:
             target.chmod(0o644)
-        assert inventory.backs == ()
+        assert not inventory.backs
         assert set(inventory.rejected_backs) == {"back04"}
 
     def test_missing_cards_root_gives_an_empty_inventory(self, _qapp, tmp_path) -> None:
         inventory = Deck.scan_deck_inventory(tmp_path / "nope" / "cards")
-        assert inventory.decks == ()
-        assert inventory.rejected_decks == {}
-        assert inventory.backs == ()
-        assert inventory.rejected_backs == {}
+        assert not inventory.decks
+        assert not inventory.rejected_decks
+        assert not inventory.backs
+        assert not inventory.rejected_backs
 
 
 class TestResolution:
