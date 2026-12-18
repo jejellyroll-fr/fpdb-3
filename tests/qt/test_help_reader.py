@@ -13,16 +13,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QPoint, Qt, QUrl
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 
-from fpdb_3_legacy import help_links
-
-pytest.importorskip("PySide6.QtWidgets")
-
-from PySide6.QtCore import QPoint, Qt, QUrl  # noqa: E402 - after the Qt availability probe
-from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLineEdit, QWidget  # noqa: E402
-
-from fpdb_3_legacy import help_reader  # noqa: E402
+from fpdb_3_legacy import help_links, help_reader
 
 pytestmark = pytest.mark.qt
 
@@ -222,12 +217,13 @@ def test_closing_the_guide_returns_the_keyboard_to_the_caller(reader, caller, qt
     qtbot.wait(20)
 
     assert not reader.isVisible()
+    assert window.isActiveWindow(), "the calling window was not brought back to the front"
     assert QApplication.focusWidget() is field, "the calling workflow did not get the keyboard back"
 
 
 def test_escape_closes_the_guide_and_returns_the_keyboard(reader, caller, qtbot) -> None:
     """Keyboard only: the guide is read and dismissed without the mouse."""
-    _window, field = caller
+    window, field = caller
     assert reader.show_document(GUIDE, title="Fixture")
     qtbot.wait(20)
 
@@ -235,6 +231,7 @@ def test_escape_closes_the_guide_and_returns_the_keyboard(reader, caller, qtbot)
     qtbot.wait(20)
 
     assert not reader.isVisible()
+    assert window.isActiveWindow(), "Escape left the keyboard in the guide's window"
     assert QApplication.focusWidget() is field
 
 

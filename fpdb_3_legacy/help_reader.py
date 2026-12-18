@@ -125,7 +125,7 @@ class GuideBrowser(QTextBrowser):
         self.setTextCursor(cursor)
         self.verticalScrollBar().setValue(0)
 
-    def loadResource(self, resource_type: int, name: QUrl | str) -> Any:  # noqa: N802 - Qt override
+    def loadResource(self, resource_type: int, name: QUrl | str) -> Any:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Serve an image from the docs directory, and refuse everything else."""
         if int(resource_type) != int(QTextDocument.ResourceType.ImageResource):
             # Deliberately nothing: a guide is Markdown and images, so a stylesheet
@@ -144,7 +144,7 @@ class GuideBrowser(QTextBrowser):
         self.served_resources.append(url)
         return image
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt override
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Escape closes the guide, so the reader never has to reach for the mouse."""
         if event.key() == Qt.Key.Key_Escape:
             event.accept()
@@ -282,7 +282,7 @@ class HelpReader(QWidget):
             return
         log.info("Guide reference %s is not navigable yet; link paging arrives with #1130", url.toString())
 
-    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt override
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Hide instead of destroying, and hand the keyboard back to the caller."""
         event.accept()
         self.hide()
