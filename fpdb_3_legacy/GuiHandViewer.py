@@ -71,13 +71,8 @@ from fpdb_3_legacy.hand_bookmark_filters import (
     REVIEW_ALL,
     build_bookmark_clauses,
 )
-from fpdb_3_legacy.hand_bookmarks import (
-    REVIEW_REVIEWED,
-    REVIEW_UNREVIEWED,
-    BookmarkError,
-    HandBookmarkRepository,
-)
-from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
+from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
+from fpdb_3_legacy.hand_review_actions import HandReviewService
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_review_filter import ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
