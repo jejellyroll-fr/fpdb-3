@@ -2,7 +2,8 @@ name: Corpus regression
 
 # The hand-history corpus runner (#384), started by hand only: it is kept out of
 # the pull-request CI, whose run time is budgeted (#1068). It reruns the
-# selection a stored baseline records, fails on any regression against it, and
+# selection a stored baseline records — with the import and round-trip stages
+# the baseline was written with — fails on any regression against it, and
 # keeps the fresh report as an artifact to refresh the baseline from.
 on:
   workflow_dispatch:
@@ -45,7 +46,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           BASELINE: ${{ inputs.baseline }}
         run: |
-          python -m tools.corpus.run --baseline "$BASELINE" --output corpus-report/report.json
+          python -m tools.corpus.run --baseline "$BASELINE" --import-db --round-trip --output corpus-report/report.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4

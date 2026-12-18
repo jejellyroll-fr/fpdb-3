@@ -363,3 +363,97 @@ def test_a_hash_inside_a_file_name_is_part_of_the_path():
     hand = runner.Selection.parse(f"fpdb-native-fixtures:{name}#2")
     assert (hand.path, hand.index) == (name, 2)
     assert str(hand) == f"fpdb-native-fixtures:{name}#2"
+
+
+# -- the import and round-trip stages -------------------------------------------------
+
+
+def test_the_round_trip_stage_matches_a_clean_hand(config):
+    report = runner.run(
+        [runner.Selection.parse("fpdb-native-fixtures:tests/fixtures/hands/betclic/plo_cash_2026.txt#8")],
+        config=config,
+        round_trip=True,
+    )
+
+    (case,) = report["cases"]
+    assert case["roundtrip"] == runner.RT_MATCH
+    assert case["roundtrip_detail"] == ""
+
+
+def test_the_round_trip_stage_refuses_a_hand_phh_cannot_replay(config):
+    """walk.txt has the big blind act before the small blind; PHH refuses that order."""
+    report = runner.run([runner.Selection("fpdb-native-fixtures", WALK)], config=config, round_trip=True)
+
+    (case,) = report["cases"]
+    assert case["roundtrip"] == runner.RT_REFUSED
+    assert "out of turn" in case["roundtrip_detail"]
+
+
+def test_the_import_stage_verifies_every_read_hand_is_stored(config):
+    report = runner.run([runner.Selection("fpdb-native-fixtures", WALK)], config=config, import_db=True)
+
+    (case,) = report["cases"]
+    assert case["import"] == runner.IMPORT_OK
+
+
+def test_the_import_stage_detects_a_hand_present_in_two_files(tmp_path, registry, config):
+    repository = tmp_path / "repo"
+    repository.mkdir()
+    shutil.copy(ROOT / "HUD_config.xml", repository / "HUD_config.xml")
+    for name in ("a.txt", "b.txt"):
+        target = repository / "hands" / "pokerstars" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / WALK, target)
+    entries = _local(registry, "fpdb-native-fixtures", "hands")
+
+    report = runner.run(
+        [runner.Selection("fpdb-native-fixtures")],
+        registry=entries,
+        repository=repository,
+        config=config,
+        import_db=True,
+    )
+
+    outcomes = {record["case"]: record["import"] for record in report["cases"]}
+    assert outcomes["fpdb-native-fixtures:hands/pokerstars/a.txt#1"] == runner.IMPORT_OK
+    assert outcomes["fpdb-native-fixtures:hands/pokerstars/b.txt#1"] == runner.IMPORT_DUPLICATE
+
+
+def test_the_stages_run_to_the_same_bytes_twice(config):
+    selections = [runner.Selection("fpdb-native-fixtures", WALK), runner.Selection("fpdb-phh-fixtures")]
+
+    first = runner.run(selections, config=config, import_db=True, round_trip=True)
+    second = runner.run(selections, config=config, import_db=True, round_trip=True)
+
+    assert runner.dumps(first) == runner.dumps(second)
+
+
+def test_the_stages_leave_no_temporary_database_behind(config, tmp_path):
+    import tempfile  # noqa: PLC0415
+
+    before = set(Path(tempfile.gettempdir()).glob("fpdb-corpus-*"))
+    runner.run([runner.Selection("fpdb-native-fixtures", WALK)], config=config, import_db=True, round_trip=True)
+    after = set(Path(tempfile.gettempdir()).glob("fpdb-corpus-*"))
+
+    assert after == before
+
+
+def test_the_baseline_comparison_includes_the_stage_outcomes(config):
+    selections = [runner.Selection("fpdb-native-fixtures", WALK)]
+    staged = runner.run(selections, config=config, round_trip=True)
+    plain = runner.run(selections, config=config)
+
+    assert not runner.compare(staged, staged).failed
+    assert runner.compare(staged, plain).failed
+
+
+def test_load_report_accepts_schema_one_and_two(tmp_path):
+    for schema in (1, 2):
+        path = tmp_path / f"v{schema}.json"
+        path.write_text(json.dumps({"schema": schema, "cases": []}), encoding="utf-8")
+        assert runner.load_report(path)["schema"] == schema
+
+    future = tmp_path / "v3.json"
+    future.write_text(json.dumps({"schema": 3, "cases": []}), encoding="utf-8")
+    with pytest.raises(fetch.CorpusError):
+        runner.load_report(future)
