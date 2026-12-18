@@ -19,6 +19,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+# The Qt and fpdb_3_legacy imports below must follow the sys.path/os.chdir setup
+# that selects the tree under test, so they intentionally sit below it instead of
+# at the top of the module.
+# pylint: disable=wrong-import-position
+
 TREE = Path(os.environ.get("QA977_TREE", ".")).resolve()
 sys.path.insert(0, str(TREE))
 
@@ -44,7 +49,7 @@ def main() -> int:
         importers = []
         work = root / "nlhe6max"
         work.mkdir()
-        replayer, hand_id, importer = build_replayer("nlhe6max", config, db, work)
+        replayer, _hand_id, importer = build_replayer("nlhe6max", config, db, work)
         # Importer.__del__ closes the database connection it was given, so the
         # importer is held for as long as the database is needed.
         importers.append(importer)

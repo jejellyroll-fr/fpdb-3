@@ -134,13 +134,22 @@ They were therefore linted by hand with the pinned version and pass clean:
 ```
 uvx ruff@0.17.8 check docs/issues-977-harness/     # All checks passed
 uvx ruff@0.17.8 format --check docs/issues-977-harness/
+uvx pylint@3.3.9 --rcfile=.pylintrc docs/issues-977-harness/*.py   # no findings
+uvx bandit@1.8.6 -r docs/issues-977-harness/                        # no issues
 ```
 
-Two structural rules are exempted inline with reasons rather than refactored away:
+(Pylint's `import-error` on `PySide6`/`fpdb_3_legacy` appears only when it is run
+outside the project environment, as `uvx` does; Codacy resolves them and does not
+count them.)
+
+Three structural rules are exempted inline with reasons rather than refactored away:
 `PLR0915` on `capture.main` and `C901`/`PLR0915` on `keyboard.main` — both are linear
-probes with one block per measurement step. The `importers` list in three scripts is
-load-bearing, not unused: `Importer.__del__` closes the database connection it was
-given, so the importer must stay referenced while the database is in use.
+probes with one block per measurement step; and `wrong-import-position` at module
+level in all four scripts, because the Qt and `fpdb_3_legacy` imports must follow the
+`sys.path`/`os.chdir` setup that selects the tree under test. The `importers` list in
+three scripts is load-bearing, not unused: `Importer.__del__` closes the database
+connection it was given, so the importer must stay referenced while the database is
+in use.
 
 ## What is deliberately not committed
 

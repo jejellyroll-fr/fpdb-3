@@ -38,6 +38,11 @@ import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
 
+# The Qt and fpdb_3_legacy imports below must follow the sys.path/os.chdir setup
+# that selects the tree under test, so they intentionally sit below it instead of
+# at the top of the module.
+# pylint: disable=wrong-import-position
+
 TREE = Path(os.environ.get("QA977_TREE", ".")).resolve()
 CALLER_CWD = Path.cwd()  # kept so a relative <outdir> still means what the caller meant
 sys.path.insert(0, str(TREE))
