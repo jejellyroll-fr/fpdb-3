@@ -119,7 +119,7 @@ def test_no_control_is_squeezed_at_the_window_minimum(make_replayer) -> None:
     replayer = make_replayer()
     _at_minimum(replayer)
 
-    assert _squeezed(replayer) == []
+    assert not _squeezed(replayer)
 
 
 def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
@@ -129,7 +129,7 @@ def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     assert applied > 0, "no French label was applied -- the catalogue lookup is broken"
     _at_minimum(replayer)
 
-    assert _squeezed(replayer) == []
+    assert not _squeezed(replayer)
 
 
 def test_the_rows_scroll_instead_of_clipping(make_replayer) -> None:
