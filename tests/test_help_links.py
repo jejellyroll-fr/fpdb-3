@@ -6,6 +6,8 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
+
 from fpdb_3_legacy import help_links, help_topics
 
 PACKAGE = Path(help_links.__file__).resolve().parent
@@ -24,6 +26,25 @@ def _asked_topics() -> set[str]:
             continue
         asked.update(_ASKED.findall(path.read_text(encoding="utf-8")))
     return asked
+
+
+@pytest.fixture(autouse=True)
+def _headless_no_qapplication(monkeypatch):
+    """Hold these tests to the headless contract: ``open_help`` uses the opener.
+
+    Since #1130 ``open_help`` routes to the embedded reader when a
+    ``QApplication`` exists and falls back to the desktop opener only when none
+    does. Several *non-qt* tests in this suite create a ``QApplication``
+    directly (``test_gui_database`` and others, via ``QApplication.instance()
+    or QApplication([])``) and never destroy it, so by the time these tests run
+    in the same worker ``QApplication.instance()`` may be set and ``open_help``
+    would route to the reader instead of calling the opener -- which is exactly
+    the failure these tests exist to catch. Hide any instance for the duration
+    of each test so the headless path holds regardless of what ran before.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    monkeypatch.setattr(QApplication, "instance", staticmethod(lambda: None))
 
 
 def test_every_topic_names_a_document_that_exists() -> None:
