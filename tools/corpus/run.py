@@ -335,6 +335,24 @@ def _capture(case: Case, hand: Any) -> None:
     case.action_count = sum(len(rows) for rows in getattr(hand, "actions", {}).values())
 
 
+def _reimport_export(exported: str, path: Path, scrub: _Scrubber) -> tuple[Any, str, str]:
+    """Re-import an exported PHH hand; (hand or None, outcome, detail)."""
+    from fpdb_3_legacy import phh_import  # noqa: PLC0415
+
+    path.write_text(exported, encoding="utf-8")
+    try:
+        items = list(phh_import.iter_documents(path))
+        document = next((item for item in items if isinstance(item, phh_import.PHHDocument)), None)
+        if document is None:
+            error = next(item for item in items if isinstance(item, phh_import.PHHImportError))
+            return None, RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
+        return phh_import.build_hand(document), "", ""
+    except phh_import.PHHImportError as error:
+        return None, RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
+    except Exception as error:  # noqa: BLE001 - a re-importer crash is a finding
+        return None, RT_ERROR, scrub(_reason(error))
+
+
 def _round_trip(hand: Any, adapter: str, path: Path, scrub: _Scrubber) -> tuple[str, str]:
     """Export one read hand to PHH, re-import it and compare; outcome and detail.
 
@@ -350,18 +368,9 @@ def _round_trip(hand: Any, adapter: str, path: Path, scrub: _Scrubber) -> tuple[
         return RT_UNSUPPORTED, scrub(error.reason)
     except Exception as error:  # noqa: BLE001 - an exporter crash is a finding
         return RT_ERROR, scrub(_reason(error))
-    path.write_text(exported, encoding="utf-8")
-    try:
-        items = list(phh_import.iter_documents(path))
-        document = next((item for item in items if isinstance(item, phh_import.PHHDocument)), None)
-        if document is None:
-            error = next(item for item in items if isinstance(item, phh_import.PHHImportError))
-            return RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
-        rebuilt = phh_import.build_hand(document)
-    except phh_import.PHHImportError as error:
-        return RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
-    except Exception as error:  # noqa: BLE001 - a re-importer crash is a finding
-        return RT_ERROR, scrub(_reason(error))
+    rebuilt, outcome, detail = _reimport_export(exported, path, scrub)
+    if rebuilt is None:
+        return outcome, detail
     compare = phh_export.compare_hand_semantics if adapter == "phh" else phh_export.compare_native_round_trip
     difference = compare(hand, rebuilt)
     if difference is None:
@@ -593,7 +602,9 @@ def _verify_import(cursor: Any, case: Case, name: str, seen: dict[tuple[str, str
         "SELECT H.id, S.name FROM Hands H JOIN Gametypes G ON H.gametypeId = G.id "
         "JOIN Sites S ON G.siteId = S.id WHERE H.siteHandNo = ?"
     )
-    cursor.execute(join + " AND S.name = ?", (store_id, case.site))
+    # Both SQL fragments are static literals and every value stays bound through
+    # the ? placeholders, so the concatenation cannot carry untrusted input.
+    cursor.execute(join + " AND S.name = ?", (store_id, case.site))  # nosec B608  # nosemgrep
     row = cursor.fetchone()
     site_note = ""
     if row is None:

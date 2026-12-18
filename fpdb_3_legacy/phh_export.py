@@ -475,7 +475,7 @@ def compare_hand_semantics(expected: Any, actual: Any) -> dict[str, Any] | None:
 
 def _money(value: Any) -> Any:
     """An amount compares numerically; anything that is not a number keeps its text."""
-    if isinstance(value, bool) or isinstance(value, Decimal):
+    if isinstance(value, (bool, Decimal)):
         return value
     try:
         return Decimal(str(value))
