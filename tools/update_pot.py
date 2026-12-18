@@ -15,6 +15,9 @@ Usage:
     python tools/update_pot.py            # rewrite locale/fpdb.pot
     python tools/update_pot.py --merge    # ... and merge every .po against it
     python tools/update_pot.py --check    # fail if either is stale; print each language's completion
+
+How a new string is translated, and the gate that holds the French catalogue to
+it: docs/translating-a-string.md (#1172).
 """
 
 from __future__ import annotations

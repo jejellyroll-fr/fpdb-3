@@ -76,6 +76,8 @@ msgid ""
 "Bookmark the last completed hand of this table, to find it again in the Hand "
 "Viewer"
 msgstr ""
+"Mettre en favori la dernière main terminée de cette table, pour la "
+"retrouver dans la Visionneuse de mains"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Choose one of this table's recent hands to bookmark"
@@ -92,10 +94,7 @@ msgstr "Fermer ce menu"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Could not bookmark the hand; nothing was saved"
-msgstr ""
-"Impossible de mettre la main en favori ; rien n'a été enregistréImpossible "
-"d'enregistrer la revue de main :\n"
-"%s"
+msgstr "Impossible de mettre la main en favori ; rien n'a été enregistré"
 
 #: fpdb_3_legacy/Aux_Hud.py
 msgid "Drag to move this menu"
@@ -392,6 +391,8 @@ msgstr "Omaha AoF"
 #: fpdb_3_legacy/Filters.py
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
+"Retour à toutes les valeurs ; rien n'est chargé tant que vous n'avez pas "
+"appliqué."
 
 #: fpdb_3_legacy/Filters.py
 msgid "Badacey"
@@ -797,12 +798,18 @@ msgid ""
 "reader will monitor for data; if the archive does not grow, close SwC after "
 "the game and start it again through FPDB."
 msgstr ""
+"\nSwC est déjà en cours (pid {pids}). Sur macOS, la sonde de capture n'est "
+"chargée qu'au démarrage de SwC : ce client ne peut pas être attaché. Le "
+"lecteur de fichiers bruts surveillera les données ; si l'archive ne "
+"grossit pas, fermez SwC après la partie et relancez-le depuis FPDB."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
 "SwC launched with the capture tap preloaded; waiting for table traffic."
 msgstr ""
+"\nSwC lancé avec la sonde de capture préchargée ; en attente du trafic des "
+"tables."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
@@ -843,6 +850,8 @@ msgid ""
 "SwC raw-file reader started; this alone does not confirm that the client tap "
 "is writing."
 msgstr ""
+"\nLecteur de fichiers bruts SwC démarré ; cela ne confirme pas, à lui seul, "
+"que la sonde du client écrit."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
@@ -850,6 +859,9 @@ msgid ""
 "SwC tap built. Linux must start SwC with the capture preload; the raw-file "
 "reader alone does not confirm capture."
 msgstr ""
+"\nSonde SwC construite. Sous Linux, SwC doit être démarré avec le "
+"préchargement de capture ; le lecteur de fichiers bruts ne confirme pas la "
+"capture à lui seul."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Auto Import Ready.\n"
@@ -1813,7 +1825,7 @@ msgstr "Résultat net (BB)"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "New hands are available; refresh pending"
-msgstr ""
+msgstr "De nouvelles mains sont disponibles ; actualisation en attente"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -1836,7 +1848,7 @@ msgstr "Paires"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Per page:"
-msgstr ""
+msgstr "Par page :"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Players in hand"
@@ -1862,15 +1874,17 @@ msgstr "Relancé"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh cancelled; activate this tab to retry"
-msgstr ""
+msgstr "Actualisation annulée ; activez cet onglet pour réessayer"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh could not be completed; activate this tab to retry"
 msgstr ""
+"L'actualisation n'a pas pu être menée à bout ; activez cet onglet pour "
+"réessayer"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh failed; activate this tab to retry"
-msgstr ""
+msgstr "Échec de l'actualisation ; activez cet onglet pour réessayer"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refreshing hands…"
@@ -1928,9 +1942,8 @@ msgstr "Filtre de tags"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr ""
-"Taguer les mains sélectionnées ici, ou la main depuis laquelle ce menu a été "
-"ouvertTaguer les mains sélectionnées ici, ou la main sur laquelle ce menu a "
-"été ouvert"
+"Taguer les mains sélectionnées ici, ou la main sur laquelle ce menu a été "
+"ouvert"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
 msgid "Tagging a hand also adds it to your favorites"
@@ -3981,11 +3994,11 @@ msgstr "Afficher les filtres"
 
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "Show the filter sidebar"
-msgstr ""
+msgstr "Afficher la barre des filtres"
 
 #: fpdb_3_legacy/active_filter_bar.py
 msgid "The filters changed since the results were loaded."
-msgstr ""
+msgstr "Les filtres ont changé depuis le chargement des résultats."
 
 #: fpdb_3_legacy/annotation_cell.py
 msgid "Favorite"
@@ -4240,7 +4253,7 @@ msgstr "{n} sélectionnés"
 #: fpdb_3_legacy/filter_chips.py
 #, python-brace-format
 msgid "{title}: none"
-msgstr ""
+msgstr "{title} : aucune sélection"
 
 #: fpdb_3_legacy/filter_model/definitions.py
 msgid "Graph series"
@@ -4313,11 +4326,11 @@ msgstr "Limite fixe"
 
 #: fpdb_3_legacy/filter_options.py
 msgid "Freeroll"
-msgstr ""
+msgstr "Freeroll"
 
 #: fpdb_3_legacy/filter_options.py
 msgid "Half Pot Limit"
-msgstr ""
+msgstr "Limite demi-pot"
 
 #: fpdb_3_legacy/filter_options.py
 msgid "No Limit"
@@ -4334,12 +4347,12 @@ msgstr "Buy-in inconnu"
 #: fpdb_3_legacy/filter_options.py
 #, python-brace-format
 msgid "{structure}{bb} (BB {amount})"
-msgstr ""
+msgstr "{structure}{bb} (BB {amount})"
 
 #: fpdb_3_legacy/filter_options.py
 #, python-brace-format
 msgid "{total} ({buyin} + {fee})"
-msgstr ""
+msgstr "{total} ({buyin} + {fee} de frais)"
 
 #: fpdb_3_legacy/filter_presentation.py
 msgid "All history"
@@ -5235,10 +5248,7 @@ msgstr "La note n'est pas encore enregistrée"
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The review data could not be read."
-msgstr ""
-"Les données de revue n'ont pas pu être lues.La base de données de "
-"PokerTracker 4 n'a pas pu être lue :\n"
-"%s"
+msgstr "Les données de revue n'ont pas pu être lues."
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "The review was not saved."
@@ -5664,11 +5674,11 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Comfortable"
-msgstr ""
+msgstr "Confortable"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Compact"
-msgstr ""
+msgstr "Compact"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Configure"
@@ -7936,7 +7946,7 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymization incomplete"
-msgstr ""
+msgstr "Anonymisation incomplète"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Anonymize fixture"
@@ -7951,7 +7961,7 @@ msgstr ""
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
 msgid "Archive: {archive}; head: {head}; divider: {divider}"
-msgstr ""
+msgstr "Archive : {archive} ; en-tête : {head} ; séparateur : {divider}"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Auto-detect"
@@ -7980,7 +7990,7 @@ msgstr "Vider la liste"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Clear the raw hand and its analysis"
-msgstr ""
+msgstr "Efface la main brute et son analyse"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Closest"
@@ -8041,7 +8051,7 @@ msgstr "Échec"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
 msgid "File encoding: {encoding}"
-msgstr ""
+msgstr "Encodage du fichier : {encoding}"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Fixture saved"
@@ -8053,6 +8063,9 @@ msgid ""
 "Fixture saved to {path}. Review the anonymized text before committing it. If "
 "it changes generated statistics, regenerate the stats guide."
 msgstr ""
+"Fixture enregistrée dans {path}. Relisez le texte anonymisé avant de le "
+"valider. S'il modifie des statistiques générées, régénérez le guide des "
+"stats."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Fixture validation failed"
@@ -8068,7 +8081,7 @@ msgstr "Main"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hand fingerprint"
-msgstr ""
+msgstr "Empreinte de la main"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hands to debug"
@@ -8097,7 +8110,7 @@ msgstr "Lignes lues"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Live parser snapshot"
-msgstr ""
+msgstr "Instantané du parseur en direct"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Markdown for a GitHub issue, player names replaced"
@@ -8190,7 +8203,7 @@ msgstr "Lu par le convertisseur {converter} comme {site}."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Reason"
-msgstr ""
+msgstr "Raison"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Recognised"
@@ -8203,7 +8216,7 @@ msgstr "Reconnu à la ligne {line} par"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Regex match spans"
-msgstr ""
+msgstr "Plages des correspondances"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Regexes"
@@ -8284,6 +8297,8 @@ msgid ""
 "These real names or account tokens are still present: {values}. Add them to "
 "the list or review the text."
 msgstr ""
+"Ces noms réels ou jetons de compte sont encore présents : {values}. "
+"Ajoutez-les à la liste ou relisez le texte."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "This file has no regression sidecar (.hands, .hp, .gt)"
@@ -8315,7 +8330,7 @@ msgstr "contrat"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "differs"
-msgstr ""
+msgstr "diffère"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "disabled"
@@ -8335,7 +8350,7 @@ msgstr "aller à la ligne"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "matches"
-msgstr ""
+msgstr "correspond"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "met"
@@ -8373,7 +8388,7 @@ msgstr "{hand} · {attempts} tentatives"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
 msgid "{name} · {encoding}"
-msgstr ""
+msgstr "{name} · {encoding}"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
@@ -8733,7 +8748,7 @@ msgstr "aucun profil"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "%s entries"
-msgstr ""
+msgstr "%s inscrits"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
@@ -8746,12 +8761,12 @@ msgstr "Hold'em mixte"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 msgid "Mixed games"
-msgstr ""
+msgstr "Jeux mixtes"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Prize pool %s"
-msgstr ""
+msgstr "Dotation %s"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -8762,7 +8777,7 @@ msgstr "Tournoi n°%s"
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "Tournament time: %(elapsed)s / %(total)s"
-msgstr ""
+msgstr "Temps du tournoi : %(elapsed)s / %(total)s"
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
@@ -10069,6 +10084,9 @@ msgid ""
 "Yes for hands you marked as favorites, No for the others. A hand counts once "
 "however many tags it has."
 msgstr ""
+"Oui pour les mains que vous avez marquées comme favorites, non pour les "
+"autres. Une main ne compte qu'une fois, quel que soit le nombre de tags "
+"qu'elle porte."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Yes for knockout tournaments, No for every other hand."
@@ -10374,7 +10392,7 @@ msgstr "{hands} mains"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Every hand the filters on the left match"
-msgstr ""
+msgstr "Toutes les mains que les filtres de gauche retiennent"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have already reviewed"
@@ -10390,7 +10408,7 @@ msgstr "Favoris"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Only the hands you marked as favorites"
-msgstr ""
+msgstr "Seulement les mains que vous avez marquées comme favorites"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Review filter"
@@ -10405,6 +10423,8 @@ msgid ""
 "Which favorite hands to show, by where they are in your review. Not the "
 "splash-pot filter."
 msgstr ""
+"Quelles mains favorites afficher, selon leur avancement dans votre revue. "
+"Pas le filtre de splash pot."
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Column Configuration"
