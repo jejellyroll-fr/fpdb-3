@@ -30,8 +30,8 @@ Dealt to Player1 [2h 3d 7s 4c 6s 9h] Qs
 Player1: bets $0.08
 Player2: folds
 Uncalled bet ($0.08) returned to Player1
-Player1 collected $0.74 from pot
+Player1 collected $0.50 from pot
 *** SUMMARY ***
-Total pot $0.74 | Rake $0.00
-Seat 1: Player1 collected ($0.74)
+Total pot $0.50 | Rake $0.00
+Seat 1: Player1 collected ($0.50)
 Seat 2: Player2 folded on River
