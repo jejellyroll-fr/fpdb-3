@@ -10343,15 +10343,11 @@ msgstr ""
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have already reviewed"
-msgstr ""
-"Mains favorites que vous avez déjà revuesMains favorites que vous avez "
-"marquées revues ou encore à revoir (unreviewed)."
+msgstr "Mains favorites que vous avez déjà revues"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have not reviewed yet"
-msgstr ""
-"Mains favorites que vous n'avez pas encore revuesMains favorites que vous "
-"avez marquées revues ou encore à revoir (unreviewed)."
+msgstr "Mains favorites que vous n'avez pas encore revues"
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
