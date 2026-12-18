@@ -67,6 +67,26 @@ blanking the page or reaching the desktop. An unknown topic id answers `False`
 without raising. The only action that leaves the application is the explicit
 **Read the published guide** button, which goes through the injected opener.
 
+## The navigation tree (#1132)
+
+A collapsible sidebar sits beside the page in a splitter, so a narrow window can
+hide it. It is built by `fpdb_3_legacy/help_index.py` from the topic registry and
+the Markdown documents -- the registry stays the one source, so a future screen
+that adds a topic appears here by editing the registry alone, never by editing
+Qt. The five user guides come first, each expandable to its sections; the
+developer references reachable from them sit under a collapsible **Reference**
+group, which is what distinguishes them from the user guides. A guide whose file
+is absent is shown disabled, so an incomplete build still shows the shape of the
+catalog, and an empty catalog shows an empty tree rather than failing.
+
+Clicking a guide opens it; clicking a section opens the guide and scrolls to that
+heading, reusing the #1130 anchor rule. The selection follows the page: opening a
+guide from a screen, or stepping Back/Forward, highlights the matching tree item,
+and programmatic selection never re-triggers navigation. The tree takes the
+keyboard (arrows to move, Enter to open). "Installed content" is decided by file
+existence for now; reading it from the packaged bundle via `BundleResolver` is
+the follow-up tracked in [#1224](https://github.com/jejellyroll-fr/fpdb-3/issues/1224).
+
 ## When the guide is not there
 
 A build that does not carry the documentation (see
@@ -101,16 +121,17 @@ recorded, not the moving branch. Run `python tools/build_help_manifest.py
 
 ## What is not wired yet
 
-- The reader still resolves its guides from `help_links.DOCS_DIR`; wiring
+- The reader still resolves its guides from `help_topics.DOCS_DIR`; wiring
   `help_manifest.BundleResolver` into that resolution so a packaged build reads the
-  staged bundle is the follow-up.
-- Mermaid diagrams, search and themes are the P2 slices of the epic.
+  staged bundle is tracked in [#1224](https://github.com/jejellyroll-fr/fpdb-3/issues/1224).
+- Mermaid diagrams (#1131), search (#1133) and themes are the remaining P2 slices
+  of the epic.
 
 ## Checking it
 
 ```bash
-QT_QPA_PLATFORM=offscreen python -m pytest tests/qt/test_help_reader.py tests/qt/test_help_routing.py -m "qt and not perf"
-python -m pytest tests/test_help_links.py
+QT_QPA_PLATFORM=offscreen python -m pytest tests/qt/test_help_reader.py tests/qt/test_help_routing.py tests/qt/test_help_sidebar.py -m "qt and not perf"
+python -m pytest tests/test_help_links.py tests/test_help_index.py
 ```
 
 `tests/fixtures/help/guide.md` is the page those cases read: one of every construct

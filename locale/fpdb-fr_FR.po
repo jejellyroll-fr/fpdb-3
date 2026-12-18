@@ -5422,6 +5422,10 @@ msgid "Read the published guide"
 msgstr "Lire le guide publié"
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Reference"
+msgstr "Référence"
+
+#: fpdb_3_legacy/help_reader.py
 #, python-format
 msgid ""
 "The file %(filename)s is part of this installation but could not be opened."

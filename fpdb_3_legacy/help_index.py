@@ -121,7 +121,7 @@ def sections_of(path: Path) -> tuple[Section, ...]:
     return tuple(sections)
 
 
-def _title_of(path: Path) -> str:
+def title_of(path: Path) -> str:
     """A document's display title: its first level-1 heading, else its file stem."""
     if path.is_file():
         for match in _HEADING.finditer(_strip_fences(_read(path))):
@@ -208,7 +208,7 @@ def advanced_references(docs_dir: Path, topics: Iterable[help_topics.HelpTopic])
             references.append(
                 Guide(
                     topic_id="",
-                    title=_title_of(resolved),
+                    title=title_of(resolved),
                     path=resolved,
                     installed=True,
                     landing=False,
@@ -224,5 +224,6 @@ __all__ = [
     "advanced_references",
     "sections_of",
     "slugify",
+    "title_of",
     "user_guides",
 ]

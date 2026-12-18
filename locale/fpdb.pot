@@ -5116,6 +5116,10 @@ msgid "Read the published guide"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Reference"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
 msgid "This guide could not be read"
 msgstr ""
 
