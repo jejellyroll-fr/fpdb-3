@@ -1416,6 +1416,10 @@ class GuiReplayer(QWidget):
         slider_groove = colors.get("surface", "#11161a")
         self._replayer_background_color = background
         self._replayer_panel_color = panel
+        #: The ink for text painted straight onto the canvas ground. The ground
+        #: follows the theme (#1175), so the ink must too: a literal near-white
+        #: measured 1.03:1 on the light theme's surface.
+        self._replayer_text_color = text
         self.setStyleSheet(
             f"""
             QWidget {{
@@ -1744,7 +1748,7 @@ class GuiReplayer(QWidget):
         return "Result"
 
     def _draw_ofc_header(self, painter: QPainter) -> None:
-        painter.setPen(QColor("#eef3f7"))
+        painter.setPen(QColor(getattr(self, "_replayer_text_color", "#eef3f7")))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
         painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
         state = self.states[self.stateSlider.value()] if self.states else None
@@ -2538,7 +2542,7 @@ class GuiReplayer(QWidget):
         return name
 
     def _draw_header(self, painter: QPainter) -> None:
-        painter.setPen(QColor("#eef3f7"))
+        painter.setPen(QColor(getattr(self, "_replayer_text_color", "#eef3f7")))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
         painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
         state = self.states[self._frame_on_screen()] if self.states else None
