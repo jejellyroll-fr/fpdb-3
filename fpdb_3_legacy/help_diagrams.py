@@ -45,7 +45,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404  # bound usage: pinned toolchain only, argv lists, no shell
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -299,7 +299,13 @@ def _run(
     merged = dict(os.environ)
     if env:
         merged.update(env)
-    return subprocess.run(command, capture_output=True, text=True, env=merged, cwd=cwd, check=False)  # noqa: S603  # pinned local toolchain
+    # The executable is the pinned Mermaid CLI that npm ci installed from the
+    # committed lockfile (or node/npm on PATH); every value travels as one argv
+    # list entry with no shell, so no argument can inject a command.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    return subprocess.run(  # noqa: S603  # nosec B603  # pinned toolchain, fixed argv, no shell
+        command, capture_output=True, text=True, env=merged, cwd=cwd, check=False
+    )
 
 
 def _version_output(command: list[str]) -> str:

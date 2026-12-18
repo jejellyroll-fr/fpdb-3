@@ -92,11 +92,11 @@ def test_a_mermaid_line_inside_an_ordinary_fence_is_content(docs: Path) -> None:
 
 
 def test_pages_without_fences_are_ignored(docs: Path) -> None:
-    assert find_fences((docs / "other.md").read_text(encoding="utf-8"), Path("other.md")) == []
+    assert not find_fences((docs / "other.md").read_text(encoding="utf-8"), Path("other.md"))
 
 
 def test_an_unterminated_fence_is_not_a_diagram() -> None:
-    assert find_fences("```mermaid\ngraph TD\n", Path("x.md")) == []
+    assert not find_fences("```mermaid\ngraph TD\n", Path("x.md"))
 
 
 # -- alternative text ------------------------------------------------------
@@ -258,7 +258,7 @@ def test_staging_directory_guards(docs: Path, tmp_path: Path) -> None:
 
 def test_check_staging_accepts_a_fresh_tree(docs: Path, tmp_path: Path) -> None:
     stage(docs, tmp_path, FakeRenderer())
-    assert check_staging(docs, tmp_path / "staging", cache_dir=tmp_path / "cache", fingerprint=FINGERPRINT) == []
+    assert not check_staging(docs, tmp_path / "staging", cache_dir=tmp_path / "cache", fingerprint=FINGERPRINT)
 
 
 def test_check_staging_reports_missing_and_stale_outputs(docs: Path, tmp_path: Path) -> None:
@@ -283,7 +283,7 @@ def test_check_staging_reports_missing_and_stale_outputs(docs: Path, tmp_path: P
 def test_check_staging_ignores_pages_without_fences(docs: Path, tmp_path: Path) -> None:
     stage(docs, tmp_path, FakeRenderer())
     (docs / "other.md").write_text("# changed\n", encoding="utf-8")
-    assert check_staging(docs, tmp_path / "staging", cache_dir=tmp_path / "cache", fingerprint=FINGERPRINT) == []
+    assert not check_staging(docs, tmp_path / "staging", cache_dir=tmp_path / "cache", fingerprint=FINGERPRINT)
 
 
 # -- the real toolchain, opt-in ------------------------------------------------
