@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from . import research_browser as rb
-from .analytics_query import Query, run_query
+from .analytics_query import Cutoff, Query, run_query
 from .research_studies import StudySpec
 from .research_uncertainty import (
     DEFAULT_ICC,
@@ -155,16 +155,20 @@ class StudyEvidence:  # pylint: disable=too-many-instance-attributes  # one popu
         }
 
 
-def _metric_total(db: Any, metric: str, filters: Mapping[str, Any]) -> int:
+def _metric_total(db: Any, metric: str, filters: Mapping[str, Any], cutoff: Cutoff | None = None) -> int:
     """One count metric over a population, summed over its rows."""
-    result = run_query(db, Query(metric=metric, filters=dict(filters)))
+    result = run_query(db, Query(metric=metric, filters=dict(filters), cutoff=cutoff))
     return sum(int(row.value or 0) for row in result.rows)
 
 
-def _window(db: Any, filters: Mapping[str, Any]) -> tuple[str | None, str | None]:
+def _window(
+    db: Any,
+    filters: Mapping[str, Any],
+    cutoff: Cutoff | None = None,
+) -> tuple[str | None, str | None]:
     """The first and last hand time the population actually covers."""
-    start = run_query(db, Query(metric="window_start", filters=dict(filters)))
-    end = run_query(db, Query(metric="window_end", filters=dict(filters)))
+    start = run_query(db, Query(metric="window_start", filters=dict(filters), cutoff=cutoff))
+    end = run_query(db, Query(metric="window_end", filters=dict(filters), cutoff=cutoff))
     first = start.rows[0].value if start.rows else None
     last = end.rows[0].value if end.rows else None
     return (
@@ -179,12 +183,13 @@ def _tally(
     response: str,
     sample: ClusterSample,
     icc: float,
+    cutoff: Cutoff | None = None,
 ) -> ResponseTally:
     """One outcome of the population, with its cluster-adjusted interval."""
     metric = RESPONSE_METRICS.get(response)
     if metric is None:
         raise KeyError(f"unknown response {response!r}; known: {sorted(RESPONSE_METRICS)}")
-    result = run_query(db, Query(metric=metric, filters=dict(filters)))
+    result = run_query(db, Query(metric=metric, filters=dict(filters), cutoff=cutoff))
     opportunities = sum(row.opportunities for row in result.rows)
     actions = sum(row.actions for row in result.rows)
     return ResponseTally(
@@ -245,26 +250,38 @@ def evidence_for_query(
     responses: Sequence[str] = DEFAULT_RESPONSES,
     icc: float = DEFAULT_ICC,
 ) -> StudyEvidence:
-    """Collect the population of one query into rates, counts and caveats."""
+    """Collect the population of one query into rates, counts and caveats.
+
+    The query's cutoff is threaded into every sub-query: an evidence block
+    computed behind a point-in-time bound that forgot the bound would describe
+    a population the reader cannot reproduce (#985, #1061).
+    """
     filters = dict(query.filters)
+    cutoff = query.cutoff
     sample = ClusterSample(
-        decisions=_metric_total(db, "opportunities", filters),
-        hands=_metric_total(db, "hands", filters),
-        players=_metric_total(db, "players", filters),
-        sessions=_metric_total(db, "sessions", filters),
+        decisions=_metric_total(db, "opportunities", filters, cutoff),
+        hands=_metric_total(db, "hands", filters, cutoff),
+        players=_metric_total(db, "players", filters, cutoff),
+        sessions=_metric_total(db, "sessions", filters, cutoff),
     )
-    window_start, window_end = _window(db, filters)
-    tallies = tuple(_tally(db, filters, response, sample, icc) for response in responses)
+    window_start, window_end = _window(db, filters, cutoff)
+    tallies = tuple(_tally(db, filters, response, sample, icc, cutoff) for response in responses)
     facing_known = sum(
         row.opportunities
         for row in run_query(
-            db, Query(metric="opportunities", filters={**filters, "facing_hand_state_known": True}),
+            db,
+            Query(
+                metric="opportunities",
+                filters={**filters, "facing_hand_state_known": True},
+                cutoff=cutoff,
+            ),
         ).rows
     )
     actor_known = sum(
         row.opportunities
         for row in run_query(
-            db, Query(metric="opportunities", filters={**filters, "hand_state_known": True}),
+            db,
+            Query(metric="opportunities", filters={**filters, "hand_state_known": True}, cutoff=cutoff),
         ).rows
     )
     scope = rb.population_scope(db, query)

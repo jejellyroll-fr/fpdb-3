@@ -324,6 +324,7 @@ module = [
     "fpdb_3_legacy.research_distributions",
     "fpdb_3_legacy.research_drilldown",
     "fpdb_3_legacy.research_evidence",
+    "fpdb_3_legacy.research_export",
     "fpdb_3_legacy.research_hand_strength",
     "fpdb_3_legacy.research_labels",
     "fpdb_3_legacy.research_matrices",
