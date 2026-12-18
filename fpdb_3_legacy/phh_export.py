@@ -270,6 +270,38 @@ def _decimal(value: Any) -> Decimal:
     return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
+def _check_blind_positions(
+    hand: Any,
+    names: list[str],
+    blinds: dict[str, Decimal],
+    blind_kinds: dict[str, list[str]],
+) -> None:
+    """Refuse a blind post PHH would read back as another kind of post.
+
+    PHH derives a post's kind from its position in ``blinds_or_straddles``: the first entry is
+    the small blind, the second the big blind, any later one a straddle -- heads-up excepted,
+    where the arrays are reversed and p1 carries the big blind. A blind posted out of position,
+    an entering player's big blind for instance, would be re-imported as a straddle and move
+    the action order, so such a hand is refused rather than exported as a different hand.
+    """
+    count = len(names)
+    if count == 2:
+        implied = ["big blind", "small blind"]
+    else:
+        implied = ["small blind", "big blind"] + ["straddle"] * (count - 2)
+        if blinds[names[0]] == 0 and blinds[names[1]] == 0 and blinds[names[-1]] > 0:
+            implied[-1] = "button blind"
+    for index, name in enumerate(names):
+        posted = blind_kinds[name]
+        if blinds[name] > 0 and posted and any(kind != implied[index] for kind in posted):
+            raise PHHImportError(
+                UNSUPPORTED,
+                f"{name} posted {' and '.join(posted)} where PHH reads a {implied[index]}: "
+                "a blind posted out of position would be re-imported as another post and move the action order",
+                source=str(getattr(hand, "in_path", "")),
+            )
+
+
 def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
     # PHH requires coordinated player ordering, forced bets, stakes, and street fields.
     capability = phh_export_capability(hand)
@@ -306,6 +338,7 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
 
     antes = {name: Decimal(0) for name in names}
     blinds = {name: Decimal(0) for name in names}
+    blind_kinds: dict[str, list[str]] = {name: [] for name in names}
     for action in hand.actions.get("BLINDSANTES", []):
         if len(action) < 3 or action[0] not in player_id:
             continue
@@ -314,6 +347,7 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
             antes[name] += amount
         elif kind in {"small blind", "big blind", "straddle", "button blind"}:
             blinds[name] += amount
+            blind_kinds[name].append(kind)
 
     # In heads-up Hold'em, PHH stores the blind arrays in button/small-blind order and the
     # importer reverses them when assigning the big blind to p1.
@@ -324,6 +358,9 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
         big = next((blinds[n] for n in names if blinds[n] == _decimal(game.get("bb", 0)) and blinds[n] > 0), Decimal(0))
         small = next((blinds[n] for n in names if n != next((x for x in names if blinds[x] == big), None)), Decimal(0))
         blind_values = [small, big]
+
+    if game.get("base") != "stud":
+        _check_blind_positions(hand, names, blinds, blind_kinds)
 
     data: dict[str, Any] = {
         "variant": capability.variant,

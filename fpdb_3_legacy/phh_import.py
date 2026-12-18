@@ -1233,6 +1233,10 @@ class _Builder:
         self.streets = _STREETS.get(self.base) or _DRAW_STREETS[self.mapping.category]
         self.street_index = 0
         self.street_bets = {seat.name: Decimal(0) for seat in seats}
+        # The forced posts (blinds, straddles) inside each street bet: a forced post is not a
+        # bet nobody called -- when everybody folds to the big blind, the blind difference is
+        # pot the big blind wins, not an uncalled bet returned (see ``_street_surplus``).
+        self.forced_bets = {seat.name: Decimal(0) for seat in seats}
         self.level = Decimal(0)
         self.dealt_this_street: set[str] = set()
         self.drew_this_street: set[str] = set()
@@ -1297,6 +1301,7 @@ class _Builder:
             self.uncalled[name] += amount
         self.street_index += 1
         self.street_bets = dict.fromkeys(self.street_bets, Decimal(0))
+        self.forced_bets = dict.fromkeys(self.forced_bets, Decimal(0))
         self.level = Decimal(0)
         self.raise_size = Decimal(0)
         self.big_bet_made = False
@@ -1355,6 +1360,7 @@ class _Builder:
             seat.behind -= amount
             seat.contributed += amount
             self.street_bets[seat.name] += amount
+            self.forced_bets[seat.name] += amount
             self.level = max(self.level, self.street_bets[seat.name])
 
     def _seat(self, ref: str) -> _Seat:
@@ -1911,11 +1917,17 @@ class _Builder:
     def _street_surplus(self) -> dict[str, Decimal]:
         """What the current street's top bettor put in above anyone else's bet on it.
 
-        Bets, not whole contributions: antes are dead money nobody has to match.
+        Bets, not whole contributions: antes are dead money nobody has to match, and neither
+        is a forced post -- when everybody folds to the big blind, the difference between the
+        blinds is pot the big blind wins, not an uncalled bet returned to him. The surplus is
+        therefore measured above the second-highest bet and the largest forced post alike:
+        only what the top bettor added voluntarily, above what anyone was forced or chose to
+        match, comes back to him.
         """
         ordered = sorted(self.street_bets.items(), key=lambda item: item[1], reverse=True)
         (top, top_bet), (_second, second_bet) = ordered[0], ordered[1]
-        return {top: top_bet - second_bet} if top_bet > second_bet else {}
+        floor = max(second_bet, max(self.forced_bets.values(), default=Decimal(0)))
+        return {top: top_bet - floor} if top_bet > floor else {}
 
     def _returned(self) -> dict[str, Decimal]:
         """Every uncalled bet of the hand: earlier streets' and the last one's."""
