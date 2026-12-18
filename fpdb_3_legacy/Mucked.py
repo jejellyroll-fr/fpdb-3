@@ -369,6 +369,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         if n_cards:
             # scratch is a working pixmap, used to assemble the image
             scratch = QPixmap(int(self.card_width) * n_cards, int(self.card_height))
+            scratch.fill(Qt.GlobalColor.transparent)  # #1184: deterministic pixels under the card margins
             painter = QPainter(scratch)
             x = 0  # x coord where the next card starts in scratch
             for card in cards:

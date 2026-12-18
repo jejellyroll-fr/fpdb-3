@@ -219,11 +219,19 @@ def test_frame_handles_scoops_ties_and_no_low(
 
 
 @pytest.mark.qt
-def test_low_winner_render_highlights_five_cards_and_dims_other_two(stud_replayer, qapp):
+def test_low_winner_render_highlights_five_cards_and_dims_other_two(stud_replayer, qapp) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
     player = stud_replayer._frame_from_state(stud_replayer.states[0]).players[1]
     layout = build_replay_layout(1600, 900, ["Hero", "Player5"], hero_name="Hero")
     # Use card tokens as pixmap sentinels to inspect the actual drawing calls.
-    stud_replayer.cardImages = {Card.encodeCard(card): card for card in player.holecards}
+    # The sentinels carry the pixmap dimensions the draw sites fit against (#1184).
+    sentinels = {}
+    for card in player.holecards:
+        sentinel = Mock()
+        sentinel.width.return_value = 70
+        sentinel.height.return_value = 90
+        sentinel.token = card
+        sentinels[Card.encodeCard(card)] = sentinel
+    stud_replayer.cardImages = sentinels
     cards_painter = Mock()
     draw_cards = stud_replayer._draw_cards
     stud_replayer._draw_cards = Mock(
@@ -254,7 +262,7 @@ def test_low_winner_render_highlights_five_cards_and_dims_other_two(stud_replaye
         elif call[0] == "restore":
             faded = False
         elif call[0] == "drawPixmap" and faded:
-            dimmed.append(call.args[1])
+            dimmed.append(call.args[1].token)
     assert dimmed == ["As", "Ks"]
     assert any("LO winner" in call.args[-1] for call in painter.drawText.call_args_list)
 

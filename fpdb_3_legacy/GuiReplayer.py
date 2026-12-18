@@ -2431,10 +2431,10 @@ class GuiReplayer(QWidget):
                 # Fade the cards that are not part of the winning combination.
                 painter.save()
                 painter.setOpacity(0.45)
-                painter.drawPixmap(card_rect.toRect(), pixmap)
+                painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), card_rect).toRect(), pixmap)
                 painter.restore()
             else:
-                painter.drawPixmap(card_rect.toRect(), pixmap)
+                painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), card_rect).toRect(), pixmap)
             if is_down and card not in {"0", "0x", None}:
                 # A face-down card the viewer can see: tint it so it reads as one.
                 painter.save()
@@ -2478,10 +2478,10 @@ class GuiReplayer(QWidget):
             if any_highlight and not colors:
                 painter.save()
                 painter.setOpacity(0.45)
-                painter.drawPixmap(card_rect.toRect(), pixmap)
+                painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), card_rect).toRect(), pixmap)
                 painter.restore()
             else:
-                painter.drawPixmap(card_rect.toRect(), pixmap)
+                painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), card_rect).toRect(), pixmap)
             # Nested outlines: one ring per run, inset progressively.
             for depth, color in enumerate(colors):
                 inset = 1 + depth * (pen_w + 1)
@@ -2542,7 +2542,9 @@ class GuiReplayer(QWidget):
         painter.translate(-cx, -cy)
         for c in draw_cards:
             assert self.cardImages is not None
-            painter.drawPixmap(QRectF(x, y, card_w, card_h).toRect(), self.cardImages[Card.encodeCard(c)])
+            pixmap = self.cardImages[Card.encodeCard(c)]
+            card_rect = QRectF(x, y, card_w, card_h)
+            painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), card_rect).toRect(), pixmap)
             x += spacing
         painter.restore()
 

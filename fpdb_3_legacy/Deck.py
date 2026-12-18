@@ -18,6 +18,11 @@ back to a complete deck with a diagnostic listing the bad faces, and an
 explicit placeholder is used when even the fallback is broken. A hidden
 card is never revealed: the placeholders are an "unknown" face and a
 face-down pattern, never real artwork.
+
+Issue #1184: every render clears the pixmap to transparent, aspect-fits
+and centers the face in the allocated box, and ends the painter reliably,
+so rounded corners and transparent margins get deterministic pixels and
+card proportions are preserved in every target.
 """
 
 from __future__ import annotations
@@ -27,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRectF
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -234,6 +239,26 @@ def resolve_card_back(inventory: DeckInventory, requested: str) -> str | None:
     return fallback
 
 
+def aspect_fit_rect(content_width: float, content_height: float, box: QRectF) -> QRectF:
+    """The largest rect inside ``box`` keeping the content's aspect ratio, centered.
+
+    Painting a face into this rect preserves its proportions whatever the
+    allocated box, and drawing a pixmap into it never re-stretches the
+    pixmap (#1184). Degenerate content or box falls back to the box itself.
+    """
+    if content_width <= 0 or content_height <= 0 or box.width() <= 0 or box.height() <= 0:
+        return QRectF(box)
+    scale = min(box.width() / content_width, box.height() / content_height)
+    width = content_width * scale
+    height = content_height * scale
+    return QRectF(
+        box.x() + (box.width() - width) / 2,
+        box.y() + (box.height() - height) / 2,
+        width,
+        height,
+    )
+
+
 class Deck:
     """Card deck for mucked card display.
 
@@ -333,15 +358,34 @@ class Deck:
         return pm
 
     def __load_svg(self, path: Path) -> QPixmap | None:
-        """Load an SVG file as a QPixmap, or None when it is not renderable."""
+        """Load an SVG file as a QPixmap, or None when it is not renderable.
+
+        The pixmap is cleared to transparent before painting, the face is
+        aspect-fitted and centered in the allocated box, and the painter is
+        always ended, so rounded corners and transparent margins get
+        deterministic pixels (#1184). Returns None for an invalid asset
+        (#1200); callers fall back to the explicit placeholders.
+        """
         renderer = QSvgRenderer(str(path))
         if not renderer.isValid():
             return None
         pm = QPixmap(self.__width, self.__height)
+        pm.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pm)
-        renderer.render(painter, QRectF(pm.rect()))
-        painter.end()
+        try:
+            renderer.render(painter, self.__target_rect(renderer))
+        finally:
+            painter.end()
         return pm
+
+    def __target_rect(self, renderer: QSvgRenderer) -> QRectF:
+        """The aspect-fitted, centered rect to paint a face into (#1184)."""
+        box = QRectF(0, 0, self.__width, self.__height)
+        view_box = renderer.viewBoxF()
+        if not view_box.isEmpty():
+            return aspect_fit_rect(view_box.width(), view_box.height(), box)
+        size = renderer.defaultSize()
+        return aspect_fit_rect(size.width(), size.height(), box)
 
     def __load_face(self, suit_key: str, token: str) -> QPixmap:
         if self.deck_type == PLACEHOLDER_DECK_TYPE:

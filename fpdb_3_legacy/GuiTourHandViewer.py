@@ -1035,11 +1035,13 @@ class TourHandViewer(QSplitter):
         n_cards = len(cards)
 
         pixbuf = QPixmap(card_width * n_cards, card_height)
+        pixbuf.fill(Qt.GlobalColor.transparent)  # #1184: deterministic pixels under the card margins
         painter = QPainter(pixbuf)
         x = 0  # x coord where the next card starts in pixbuf
         for card in cards:
             painter.drawPixmap(x, 0, self.cardImages[card])
             x += card_width
+        painter.end()
         return pixbuf
 
 
