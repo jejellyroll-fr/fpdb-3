@@ -69,6 +69,8 @@ class HoldemGridCell(QFrame):
         self.range_view: str = DEFAULT_VIEW
         self.range_total: int = 0
         self.range_scale: float = 0.0
+        self._ground: str | None = None  # dernier fond peint, pour ne pas repeindre sans raison
+        self._ink: str | None = None  # dernière encre peinte, idem
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
@@ -80,9 +82,9 @@ class HoldemGridCell(QFrame):
 
         self.setToolTip(_("Hand: {0}\nNo statistics available").format(hand_text))
         c = get_theme_palette()
-        self.set_color(c.get("window", "#2d3748"))  # Couleur du thème par défaut
+        self.set_color(c.get("window", "#2d3748"), c)  # Couleur du thème par défaut
 
-    def set_color(self, hex_color: str) -> None:
+    def set_color(self, hex_color: str, palette: Mapping[str, str] | None = None) -> None:
         """Modifie la couleur de fond de la cellule et l'encre qui la lit (#1151).
 
         Le fond porte l'information -- le dégradé rouge/vert -- donc l'encre se
@@ -93,13 +95,28 @@ class HoldemGridCell(QFrame):
         blanc là où elle ne se lit pas, sans toucher au dégradé ni à la grille.
         Elle vise le plancher majoré d'``INK_RATIO_MARGIN`` : à 10 px l'antialiasing
         mélange l'encre au fond et une mesure sur pixels lit sous le couple déclaré.
+
+        ``palette`` est celle de l'appelant quand il l'a déjà lue (une grille se
+        repeint cellule par cellule) ; sinon elle est lue ici. L'encre est
+        recalculée à chaque appel contre la palette courante -- un changement de
+        thème ne peut donc pas la laisser périmée. Fond et encre tiennent dans
+        une seule feuille de style, portée par la cellule : une feuille propre au
+        label ferait re-analyser celle-ci à chaque repeint de la cellule
+        (mesuré : 5 à 7 fois le coût du repeint lui-même), et rien n'est réécrit
+        quand ni le fond ni l'encre ne changent.
         """
-        self.setStyleSheet(f"QFrame#handCell {{ background-color: {hex_color}; }}")
-        palette = get_theme_palette()
+        c = palette if palette is not None else get_theme_palette()
         ink = color_contrast.readable_on(
-            palette.get("text", "#edf2f7"), hex_color, min_ratio=color_contrast.TEXT_MIN + INK_RATIO_MARGIN
+            c.get("text", "#edf2f7"), hex_color, min_ratio=color_contrast.TEXT_MIN + INK_RATIO_MARGIN
         )
-        self.label.setStyleSheet(f"QLabel#handCellText {{ color: {ink}; }}")
+        if hex_color == self._ground and ink == self._ink:
+            return
+        self.setStyleSheet(
+            f"QFrame#handCell {{ background-color: {hex_color}; }}\n"
+            f"QFrame#handCell QLabel#handCellText {{ color: {ink}; }}"
+        )
+        self._ground = hex_color
+        self._ink = ink
 
     def update_stats(
         self,
@@ -156,7 +173,7 @@ class HoldemGridCell(QFrame):
         else:
             color = bg_card
 
-        self.set_color(color)
+        self.set_color(color, c)
 
     def update_range(self, cell: RangeCell, view: str, total_opportunities: int, scale: float = 0.0) -> None:
         """Affiche une cellule de range filtrée : la valeur, sa couleur et ses comptes.
@@ -170,11 +187,11 @@ class HoldemGridCell(QFrame):
         self.range_total = total_opportunities
         self.range_scale = scale
         self.setToolTip(cell.tooltip(view, total_opportunities))
-        self.set_color(self._range_color(cell, view, scale))
-
-    def _range_color(self, cell: RangeCell, view: str, scale: float) -> str:
-        """La couleur d'une cellule selon la vue active et la mise à l'échelle de la grille."""
         c = get_theme_palette()
+        self.set_color(self._range_color(cell, view, scale, c), c)
+
+    def _range_color(self, cell: RangeCell, view: str, scale: float, c: Mapping[str, str]) -> str:
+        """La couleur d'une cellule selon la vue active et la mise à l'échelle de la grille."""
         background = c.get("sidebar", "#1a202c")
         if not cell.opportunities or not cell.sample_sufficient:
             return background
