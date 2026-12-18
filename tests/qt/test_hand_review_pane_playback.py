@@ -154,7 +154,7 @@ def test_another_hand_closes_the_note_editor(qtbot, replayer, hands) -> None:
     assert repo.get(first).note == "for the first" and pane.note.toPlainText() == ""
 
 
-def test_the_review_controls_take_no_room_from_the_table(qtbot, replayer, hands) -> None:
+def test_the_review_controls_take_no_room_from_the_table(qtbot, replayer) -> None:
     """#977: they share the street row, whose height is the one its buttons already had."""
     for size in ((1800, 1080), (900, 620)):
         replayer.resize(*size)
@@ -173,7 +173,7 @@ def test_the_review_controls_take_no_room_from_the_table(qtbot, replayer, hands)
         replayer.layout().activate()
 
 
-def test_the_streets_stay_centred_whatever_tags_the_hand_carries(qtbot, replayer, hands) -> None:
+def test_the_streets_stay_centred_whatever_tags_the_hand_carries(qtbot, replayer) -> None:
     replayer.resize(1400, 900)
     repo = HandBookmarkRepository(replayer.db)
 
@@ -189,7 +189,7 @@ def test_the_streets_stay_centred_whatever_tags_the_hand_carries(qtbot, replayer
     qtbot.waitUntil(lambda: abs(centre() - middle) <= 2)
 
 
-def test_a_focused_icon_keeps_the_key_that_presses_it(qtbot, replayer, hands) -> None:
+def test_a_focused_icon_keeps_the_key_that_presses_it(qtbot, replayer) -> None:
     """Space plays the hand, except on an icon reached with Tab; a click leaves Space to the replayer."""
     pane = replayer.review_pane
     replayer.activateWindow()

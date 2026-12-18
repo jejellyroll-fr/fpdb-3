@@ -64,7 +64,7 @@ def test_a_tag_typed_in_the_picker_is_created_and_put_on_the_selected_hand(qtbot
         qtbot.keyClick(catalog.new_tag, Qt.Key.Key_Return)
 
     assert _tags(viewer, hand_id) == ("river spot",)
-    assert _tags(viewer, viewer.hand_ids[1]) == (), "only the selected hand is tagged"
+    assert not _tags(viewer, viewer.hand_ids[1]), "only the selected hand is tagged"
     assert "river spot" in viewer.annotation_column.words(hand_id), "the row says it at once"
     checked = {tag.name for tag in catalog.tags() if tag.id in catalog.assigned()}
     assert checked == {"river spot"}, "the list offers the new tag, already set"
@@ -133,7 +133,7 @@ def test_several_tags_fit_in_one_opening_with_a_review_filter_on(qtbot, viewer, 
     assert viewer.row_tags.popup_open and catalog.isEnabled(), "the open list stays usable"
     _check(catalog, "Study")
     assert set(_tags(viewer, hand_id)) == {"Bluff", "Study"}
-    assert loads == []
+    assert not loads
 
     viewer.row_tags.close_popup()
     qtbot.waitUntil(lambda: loads == [True])
