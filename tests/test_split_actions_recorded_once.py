@@ -72,7 +72,7 @@ class SplitGGPoker(GGPoker):  # pylint: disable=abstract-method  # the test driv
 class UnreadUnibet(Unibet):  # pylint: disable=abstract-method  # the test drives readAction, never the header
     """Unibet that marks the streets and reads none, so a test can drive them."""
 
-    def readAction(self, hand, street) -> None:
+    def readAction(self, hand, street) -> None:  # noqa: N802  # pylint: disable=invalid-name  # the converter's own name
         pass
 
 
