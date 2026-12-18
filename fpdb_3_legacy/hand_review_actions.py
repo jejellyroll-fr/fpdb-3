@@ -21,6 +21,7 @@ question was open aborts the removal instead of being destroyed.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -152,6 +153,20 @@ class HandReviewService:
         current = {tag.id for tag in self.tags_of(hand_id)}
         self.repo.set_tag_ids(hand_id, current | {tag_id})
         return not was_favorite
+
+    def create_tag_on(self, name: str, hand_ids: Iterable[int]) -> tuple[HandTag, bool]:
+        """Create the tag ``name`` and put it on every hand; True when that made a favorite.
+
+        What the *New tag* field of the shared picker asks for, wherever it is shown.
+        A name that already exists is that tag, not an error, and a name that is
+        refused is refused before any hand is touched, so nothing becomes a favorite
+        for a tag that was never created.
+        """
+        tag = self.repo.create_tag(name)
+        favourited = False
+        for hand_id in hand_ids:
+            favourited = self.assign_tag(hand_id, tag.id) or favourited
+        return tag, favourited
 
     def unassign_tag(self, hand_id: int, tag_id: int) -> bool:
         """Remove one tag from ``hand_id``, leaving the others exactly where they are."""
