@@ -378,3 +378,55 @@ def test_the_page_is_read_only_and_offered_selectable_text(reader, qtbot) -> Non
 
     assert reader.browser.isReadOnly()
     assert reader.browser.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse
+
+
+def test_escape_closes_the_guide_when_the_footer_button_has_focus(reader, caller, qtbot) -> None:
+    """Escape is the window's key, not only the page's (review on PR #1171).
+
+    The first handler for Escape lived on the guide browser, so it answered the
+    key only while the page or one of its own controls had focus. Give the
+    footer button the focus and the event propagates to the reader window,
+    where nothing answered: the guide stayed open and the calling screen never
+    got its keyboard back. This drives the key at the widget that has focus, not
+    at the browser.
+    """
+    window, field = caller
+    assert reader.show_document(GUIDE, title="Fixture")
+    qtbot.wait(20)
+
+    reader.close_button.setFocus()
+    qtbot.wait(10)
+    focused = QApplication.focusWidget()
+    assert focused is reader.close_button
+
+    QTest.keyClick(focused, Qt.Key.Key_Escape)
+    qtbot.wait(20)
+
+    assert not reader.isVisible(), "Escape from the Close button left the guide open"
+    assert window.isActiveWindow(), "the calling window was not brought back to the front"
+    assert QApplication.focusWidget() is field, "the calling workflow did not get the keyboard back"
+
+
+def test_escape_still_answers_from_inside_the_page(real_reader, caller, qtbot) -> None:
+    """The browser-level handler keeps working for keys that arrive from the page.
+
+    A click that drags the scrollbar leaves the focus on a control inside the
+    browser, and the key propagates up through it; this pins that path so the
+    window-level answer cannot silently replace it.
+    """
+    reader = real_reader
+    window, field = caller
+    assert reader.show_topic("filters")
+    qtbot.wait(20)
+
+    scrollbar = reader.browser.verticalScrollBar()
+    scrollbar.setFocus()
+    qtbot.wait(10)
+    assert QApplication.focusWidget() is scrollbar
+
+    QTest.keyClick(scrollbar, Qt.Key.Key_Escape)
+    qtbot.wait(20)
+
+    assert not reader.isVisible()
+    assert window.isActiveWindow()
+    assert QApplication.focusWidget() is field, "the calling workflow did not get the keyboard back"

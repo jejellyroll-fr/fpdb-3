@@ -282,6 +282,20 @@ class HelpReader(QWidget):
             return
         log.info("Guide reference %s is not navigable yet; link paging arrives with #1130", url.toString())
 
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Answer Escape wherever in the window the focus happens to be.
+
+        The browser answers Escape for the keys that reach it, and a key pressed
+        while the footer button has the focus propagates here instead. Answering
+        it at the window is what makes dismissal independent of which control
+        was last clicked; the browser keeps its own handler for the page.
+        """
+        if event.key() == Qt.Key.Key_Escape:
+            event.accept()
+            self.close()
+            return
+        super().keyPressEvent(event)
+
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Hide instead of destroying, and hand the keyboard back to the caller."""
         event.accept()
