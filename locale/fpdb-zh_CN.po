@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 14:20+0100\n"
+"POT-Creation-Date: 2026-12-18 17:15+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1982,7 +1982,7 @@ msgstr "最终底池 (BB)"
 msgid "Find hand #"
 msgstr "成牌"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/replay_hud_model.py
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
 msgstr "弃牌"
@@ -2086,7 +2086,6 @@ msgstr "翻牌后"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Preflop"
 msgstr "翻牌前"
@@ -2509,10 +2508,20 @@ msgid "FPDB Hand Replayer"
 msgstr "FPDB 手牌回放器"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "HUD closed: {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"HUD profile the dynamic panel reads. Its panels are the rules this profile "
-"has in HUD Preferences > Dynamic Panels, shown here even when they are off "
-"at the tables."
+"HUD profile shown on the replayed table. The panels it has in HUD "
+"Preferences > Dynamic Panels follow the hand here, even when they are off at "
+"the tables."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "HUD statistics as they were before this hand, {cutoff}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2564,6 +2573,13 @@ msgid "Next hand"
 msgstr "下一个行动"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid ""
+"No HUD: this hand has no start time, so the hands played before it are "
+"unknown"
+msgstr "此游戏没有可用于计算的大盲注。"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2606,6 +2622,11 @@ msgid "Previous hand"
 msgstr "上一个行动"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Reading the hands played before this one..."
+msgstr "仅在此手牌 ID 之前导入的手牌。"
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Returned %s"
 msgstr ""
@@ -2637,8 +2658,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Show, next to every seat, the statistics that player had before this hand "
-"was dealt, with the cutoff and the sample they were counted over"
+"Show your HUD on the replayed table, with the statistics each player had "
+"before this hand was dealt"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2665,6 +2686,13 @@ msgstr "开头"
 #, fuzzy
 msgid "Start of the hand"
 msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy, python-brace-format
+msgid "The HUD's statistics could not be read: {reason}"
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This configuration has no HUD profile to read"
@@ -2695,17 +2723,12 @@ msgid "Won %s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "the seats that are yours could not be read, so the panel stays shut"
+msgid "the seats that are yours could not be read, so the HUD stays shut"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "this database cannot say which seats are yours, so the panel stays shut"
+msgid "this database cannot say which seats are yours, so the HUD stays shut"
 msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "this hand has no start time to anchor the cutoff on"
-msgstr "此游戏没有可用于计算的大盲注。"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -9322,154 +9345,14 @@ msgstr ""
 msgid "Click an action, or select it and press Enter, to jump to it."
 msgstr ""
 
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Core"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Flop"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Folded: this seat has no decision in this frame."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Hands played before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "No hand of this population before the cutoff."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "Not read yet for this seat."
-msgstr "此座位的手数"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Nothing computes this statistic over a point-in-time population."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "Reading the hands played before this one..."
-msgstr "仅在此手牌 ID 之前导入的手牌。"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "River"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "The next action is not a decision this hand can describe."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "This frame waits for no decision, so no seat has a spot to show."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid ""
-"This hand's variant has no positional situation model: only core statistics "
-"show."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "This spot"
-msgstr "上一个行动"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Turn"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "any game"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "any limit"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "dynamic HUD off"
-msgstr "🧩 动态面板"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "every stored hand before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "kept shut while a session is in progress"
-msgstr "会话守护: 没有进行中的会话"
-
-#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
-#, fuzzy, python-brace-format
-msgid "n={sample}"
-msgstr "最小样本"
-
-#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
-msgid "no cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "no hand of this population before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "no point-in-time statistic answers {name}"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "not computable before the cutoff"
-msgstr "行动前底池"
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "reading..."
-msgstr "正在重新加载..."
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "the read failed"
-msgstr "档案网格"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "this hand has no start time, so there is no cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{blind} BB band"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{hands} hands, {decisions} decisions before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{label}: {sample} behind it"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{low} to {high} seats"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy, python-brace-format
-msgid "{street} · no panel rule"
-msgstr "导出面板规则"
-
 #: fpdb_3_legacy/replay_hud_reader.py
 msgid "a session is in progress: this panel is a post-session reconstruction"
 msgstr ""
+
+#: fpdb_3_legacy/replay_hud_reader.py
+#, fuzzy
+msgid "the read failed"
+msgstr "档案网格"
 
 #: fpdb_3_legacy/replay_hud_reader.py
 #, python-brace-format
@@ -9486,16 +9369,6 @@ msgid "Click an action to go back to it"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
-#, fuzzy
-msgid "Dynamic HUD"
-msgstr "🧩 动态面板"
-
-#: fpdb_3_legacy/replay_inspector.py
-#, fuzzy, python-brace-format
-msgid "Dynamic HUD · {profile}"
-msgstr "🧩 动态面板"
-
-#: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
 msgstr ""
 
@@ -9507,15 +9380,6 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "行动数"
-
-#: fpdb_3_legacy/replay_inspector.py
-msgid "in this panel"
-msgstr ""
-
-#: fpdb_3_legacy/replay_inspector.py
-#, fuzzy
-msgid "no profile"
-msgstr "HUD 档案"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
@@ -12643,6 +12507,14 @@ msgstr ""
 #~ msgstr "试运行（不写入数据库）"
 
 #, fuzzy
+#~ msgid "Dynamic HUD"
+#~ msgstr "🧩 动态面板"
+
+#, fuzzy, python-brace-format
+#~ msgid "Dynamic HUD · {profile}"
+#~ msgstr "🧩 动态面板"
+
+#, fuzzy
 #~ msgid "Edit the selected panel's title/border colours, position and label"
 #~ msgstr "编辑所选面板的标题/边框颜色、位置和标签"
 
@@ -12710,6 +12582,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "No %s found, cannot fall back. Exiting."
 #~ msgstr "%s无法找到，无法执行回滚，程序退出\n"
+
+#, fuzzy
+#~ msgid "Not read yet for this seat."
+#~ msgstr "此座位的手数"
 
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "请不要使用sqlalchemy连接池"
@@ -12787,12 +12663,20 @@ msgstr ""
 #~ msgstr "文本标签（标题 / 说明）— 不是统计"
 
 #, fuzzy
+#~ msgid "This spot"
+#~ msgstr "上一个行动"
+
+#, fuzzy
 #~ msgid "Tournament not found."
 #~ msgstr "文件%s无法找到"
 
 #, fuzzy
 #~ msgid "Unable to find site '%s'"
 #~ msgstr "无法识别的游戏类型：‘%s’"
+
+#, fuzzy
+#~ msgid "dynamic HUD off"
+#~ msgstr "🧩 动态面板"
 
 #~ msgid "fpdb card encoding(same as pokersource)"
 #~ msgstr "fpdb卡片编码（与poker源码相同）"
@@ -12802,8 +12686,32 @@ msgstr ""
 #~ "iPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "无法识别的游戏类型：‘%s’"
 
+#, fuzzy
+#~ msgid "kept shut while a session is in progress"
+#~ msgstr "会话守护: 没有进行中的会话"
+
+#, fuzzy, python-brace-format
+#~ msgid "n={sample}"
+#~ msgstr "最小样本"
+
+#, fuzzy
+#~ msgid "no profile"
+#~ msgstr "HUD 档案"
+
+#, fuzzy
+#~ msgid "not computable before the cutoff"
+#~ msgstr "行动前底池"
+
 #~ msgid "output translation to"
 #~ msgstr "输出翻译结果到"
+
+#, fuzzy
+#~ msgid "reading..."
+#~ msgstr "正在重新加载..."
+
+#, fuzzy, python-brace-format
+#~ msgid "{street} · no panel rule"
+#~ msgstr "导出面板规则"
 
 #, fuzzy
 #~ msgid "↑ Up"

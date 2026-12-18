@@ -189,7 +189,8 @@ in `tools/cutoff_mutation_check.py`.
 
 ## Where it is shown
 
-The Replayer's panel -- the blocks beside the seats, the profile selector, the
-cutoff line and the worker that reads this -- is
-[the dynamic HUD in the Replayer](replay-dynamic-hud.md#the-dynamic-hud-in-the-replayer)
-([#986](https://github.com/jejellyroll-fr/fpdb-3/issues/986)).
+The HUD on the Replayer's table keeps to the cutoff described here, with the
+statistics and the query of the live HUD: see
+[the HUD in the Replayer](replay-dynamic-hud.md)
+([#986](https://github.com/jejellyroll-fr/fpdb-3/issues/986)). The provider on this
+page is the one the cutoff's certification and the benchmarks run.

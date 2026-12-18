@@ -21,6 +21,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import QPointF, QRectF, QSizeF
+from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.replayer_chip_painter import inside_ellipse, place_along, place_row
@@ -212,6 +213,7 @@ def test_the_dealer_button_is_placed_before_the_bets(qtbot, config, importer, fr
     """A bet moves off the button rather than the button off the bet."""
     replayer = _replayer(qtbot, config, importer, fresh_db, _fixture(tmp_path, "cash_nl_6max.txt"))
     replayer.resize(*DEFAULT_SIZE)
+    QApplication.processEvents()  # the rows under the canvas take their height before it is measured
     replayer.stateSlider.setValue(0)
     replayer.canvas.grab()
     empty = QRectF(replayer.chips.dealer_rect)

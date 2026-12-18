@@ -20,6 +20,23 @@ from functools import cache
 from fpdb_3_legacy.action_enum_stats import SITUATIONS as ACTION_ENUM_SITUATIONS
 from fpdb_3_legacy.sql_schema_hand_player import hand_player_schema_queries
 
+# HudCache keeps a position bucket, not the seat's own position: the SQL of the
+# letter the import writes (``pos`` in DatabaseCachesMixin.storeHudCache).
+HUDCACHE_POSITION_SQL = """case when hp.position = 'B' then 'B'
+                        when hp.position = 'S' then 'S'
+                        when hp.position = '0' then 'D'
+                        when hp.position = '1' then 'C'
+                        when hp.position = '2' then 'M'
+                        when hp.position = '3' then 'M'
+                        when hp.position = '4' then 'M'
+                        when hp.position = '5' then 'E'
+                        when hp.position = '6' then 'E'
+                        when hp.position = '7' then 'E'
+                        when hp.position = '8' then 'E'
+                        when hp.position = '9' then 'E'
+                        else 'E'
+                   end"""
+
 
 @cache
 def _boolean_columns(db_server: str) -> frozenset[str]:
@@ -60,6 +77,17 @@ def _derived_expressions(db_server: str) -> dict[str, str]:
     return expressions
 
 
+def stat_expressions(db_server: str, keys: Sequence[str]) -> list[str]:
+    """The aggregate over ``HandsPlayers hp`` that gives each cache key, in order."""
+    columns = _hand_player_columns(db_server)
+    derived = _derived_expressions(db_server)
+    unknown = [key for key in keys if key not in derived and key not in columns]
+    if unknown:
+        msg = f"the cache rebuild cannot compute {', '.join(unknown)}"
+        raise ValueError(msg)
+    return [derived.get(key) or f"sum({_as_number(db_server, key)})" for key in keys]
+
+
 def rebuild_stat_columns(db_server: str, keys: Sequence[str]) -> tuple[str, str]:
     """The insert column list and the matching select expressions for ``keys``.
 
@@ -67,13 +95,7 @@ def rebuild_stat_columns(db_server: str, keys: Sequence[str]) -> tuple[str, str]
     computed the same way. Anything else raises: a cache column the rebuild
     cannot fill must not be refilled with zeros.
     """
-    columns = _hand_player_columns(db_server)
-    derived = _derived_expressions(db_server)
-    unknown = [key for key in keys if key not in derived and key not in columns]
-    if unknown:
-        msg = f"the cache rebuild cannot compute {', '.join(unknown)}"
-        raise ValueError(msg)
-    expressions = [derived.get(key) or f"sum({_as_number(db_server, key)})" for key in keys]
+    expressions = stat_expressions(db_server, keys)
     insert = "".join(f"\n            ,{key}" for key in keys)
     select = "".join(f"\n                  ,{expression}" for expression in expressions)
     return insert, select

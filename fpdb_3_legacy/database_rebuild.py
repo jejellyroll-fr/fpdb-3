@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pytz
 
 from fpdb_3_legacy import hud_day, session_rebuild
-from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns
+from fpdb_3_legacy.cache_rebuild import HUDCACHE_POSITION_SQL, rebuild_stat_columns
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS, SESSION_CACHE_KEYS
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.sql_queries_cache_rebuild import HAND_TIME_RANGE
@@ -222,20 +222,7 @@ class DatabaseRebuildMixin:
         if self.build_full_hudcache:
             query = query.replace(
                 "<hc_position>",
-                """,case when hp.position = 'B' then 'B'
-                        when hp.position = 'S' then 'S'
-                        when hp.position = '0' then 'D'
-                        when hp.position = '1' then 'C'
-                        when hp.position = '2' then 'M'
-                        when hp.position = '3' then 'M'
-                        when hp.position = '4' then 'M'
-                        when hp.position = '5' then 'E'
-                        when hp.position = '6' then 'E'
-                        when hp.position = '7' then 'E'
-                        when hp.position = '8' then 'E'
-                        when hp.position = '9' then 'E'
-                        else 'E'
-                   end                                            as hc_position""",
+                "," + HUDCACHE_POSITION_SQL + " as hc_position",
             )
             day = self.hud_day_sql(self._hud_day_minutes())
             query = query.replace("<styleKey>", "," + day)
@@ -243,20 +230,7 @@ class DatabaseRebuildMixin:
         else:
             query = query.replace(
                 "<hc_position>",
-                """,case when hp.position = 'B' then 'B'
-                        when hp.position = 'S' then 'S'
-                        when hp.position = '0' then 'D'
-                        when hp.position = '1' then 'C'
-                        when hp.position = '2' then 'M'
-                        when hp.position = '3' then 'M'
-                        when hp.position = '4' then 'M'
-                        when hp.position = '5' then 'E'
-                        when hp.position = '6' then 'E'
-                        when hp.position = '7' then 'E'
-                        when hp.position = '8' then 'E'
-                        when hp.position = '9' then 'E'
-                        else 'E'
-                   end                                            as hc_position""",
+                "," + HUDCACHE_POSITION_SQL + " as hc_position",
             )
             query = query.replace("<styleKey>", ",'A000000' as styleKey")
             query = query.replace("<styleKeyGroup>", ",styleKey")
@@ -525,7 +499,9 @@ class DatabaseRebuildMixin:
             self.commit()
         # print ("Rebuild cache(cash) took %.1f seconds") % (time() - stime,)
 
-    def _rebuild_tourney_cache(self, table: Any, h_start: Any, v_start: Any, ttid: Any, wmid: Any, commit: bool = True) -> None:
+    def _rebuild_tourney_cache(
+        self, table: Any, h_start: Any, v_start: Any, ttid: Any, wmid: Any, commit: bool = True
+    ) -> None:
         """Rebuild the tournament half of a statistics cache."""
         if ttid:
             where = f"WHERE t.tourneyTypeId = {ttid}<hero_where>"
@@ -555,11 +531,11 @@ class DatabaseRebuildMixin:
 
     def rebuild_cache(
         self,
-        h_start: Any=None,
-        v_start: Any=None,
-        table: str="HudCache",
-        ttid: Any=None,
-        wmid: Any=None,
+        h_start: Any = None,
+        v_start: Any = None,
+        table: str = "HudCache",
+        ttid: Any = None,
+        wmid: Any = None,
         commit: bool = True,
     ) -> None:
         """Clears hudcache and rebuilds from the individual handsplayers records.

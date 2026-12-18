@@ -1,30 +1,33 @@
-"""Where the dynamic replay HUD's blocks go (#986).
+"""Where the HUD's windows go on the replayer's table.
 
-The panel's geometry, kept apart from what it says: a rectangle in the canvas's
-own logical pixels, the size a block needs, the space a seat offers, and the
-placement that turns those into positions -- beside the seat first, then around
-it, then in its one-line form, then in the inspector.
+At a poker client the HUD is laid out by hand, once, over a table the client
+draws. The replayer draws its own table, with the seats wherever the window's
+size puts them, so each seat's windows are placed beside the seat they describe:
+clear of the cards, the names, the board, the pot and one another, at the size
+the profile gives them.
 
-Nothing here draws or reads: :mod:`fpdb_3_legacy.replay_hud_model` builds the
-view, :class:`fpdb_3_legacy.GuiReplayer.GuiReplayer` hands it the layout of the
-frame on screen and paints what comes back.
+Nothing here draws, reads, or knows Qt: :mod:`fpdb_3_legacy.replay_hud_windows`
+hands it the sizes of the HUD's windows and moves them where it says.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-# -- geometry ----------------------------------------------------------------
-
-#: The space left between a block and the seat or block it sits against.
+#: The space left between a HUD window and what it sits against.
 HUD_BLOCK_GAP: Final = 6.0
-#: The space a block keeps from the canvas edges.
-HUD_CANVAS_MARGIN: Final = 6.0
-#: Above this share of seats that fit nowhere, the panel moves to the inspector
-#: whole rather than showing a handful of blocks and a list of the others.
-HUD_INSPECTOR_FRACTION: Final = 0.5
+#: The space a window keeps from the canvas edges.
+HUD_CANVAS_MARGIN: Final = 4.0
+
+#: What a pixel covered costs when something has to be: text over another
+#: window's text is worse than over a name, a card or the pot.
+_COST_TABLE: Final = 1
+_COST_HUD: Final = 2
+#: How far from its seat a block may be and still be read as that player's.
+_REACH: Final = 70.0
+_SEARCH_STEP: Final = 8.0
 
 
 @dataclass(frozen=True)
@@ -56,43 +59,39 @@ class HudRect:
         """The vertical middle."""
         return self.y + self.height / 2
 
+    def overlap(self, other: HudRect) -> float:
+        """The area two rectangles share, in square pixels."""
+        width = min(self.right, other.right) - max(self.x, other.x)
+        height = min(self.bottom, other.bottom) - max(self.y, other.y)
+        return width * height if width > 0 and height > 0 else 0.0
+
     def intersects(self, other: HudRect) -> bool:
         """Whether two rectangles share a pixel."""
-        return self.x < other.right and other.x < self.right and self.y < other.bottom and other.y < self.bottom
+        return self.overlap(other) > 0
 
     def inflated(self, pad: float) -> HudRect:
         """The same rectangle grown by ``pad`` on every side."""
         return HudRect(self.x - pad, self.y - pad, self.width + pad * 2, self.height + pad * 2)
 
-    def as_dict(self) -> dict[str, float]:
-        """The rectangle as data, for a test or a log line."""
-        return {
-            "x": round(self.x, 1),
-            "y": round(self.y, 1),
-            "width": round(self.width, 1),
-            "height": round(self.height, 1),
-        }
-
-
-@dataclass(frozen=True)
-class BlockSize:
-    """How much room one block needs, measured from its text by the painter."""
-
-    width: float
-    height: float
-    #: The height of the one-line form: its title and its sample, nothing else.
-    compact_height: float
+    def clamped(self, bounds: HudRect) -> HudRect:
+        """The same rectangle moved inside ``bounds``; its top-left wins when it is too big."""
+        return HudRect(
+            max(bounds.x, min(self.x, bounds.right - self.width)),
+            max(bounds.y, min(self.y, bounds.bottom - self.height)),
+            self.width,
+            self.height,
+        )
 
 
 @dataclass(frozen=True)
 class SeatSlot:
-    """Where a seat already draws: the geometry a block must not cover."""
+    """Where a seat already draws: what its windows sit beside and must not cover."""
 
     player: str
     panel: HudRect
     cards: HudRect
-    #: True when the seat sits in the lower half of the table, so its block
-    #: prefers the room below it; the reverse above.
+    #: True when the seat sits in the lower half of the table, so its windows
+    #: prefer the room below it; the reverse above.
     below_table_centre: bool = False
     #: True when the seat sits on the right of the table.
     right_of_table_centre: bool = False
@@ -114,228 +113,168 @@ class SeatSlot:
 
 
 @dataclass(frozen=True)
-class PlacedBlock:
-    """One block, where it goes and in which form."""
+class HudBlock:
+    """One thing to place: a window, or several that keep their places in relation to each other."""
 
+    key: Hashable
     player: str
-    rect: HudRect
-    compact: bool
-    #: Which of the seat's candidate places it took (:func:`_candidates` order):
-    #: what the next frame tries first, so a block keeps its side of the seat.
-    anchor: int = 0
-
-    def as_dict(self) -> dict[str, Any]:
-        """The placement as data."""
-        return {"player": self.player, "compact": self.compact, "anchor": self.anchor, **self.rect.as_dict()}
-
-
-@dataclass(frozen=True)
-class Placement:
-    """Where every block of one frame goes, and what could not be placed.
-
-    ``in_inspector`` names the seats whose block had no room; ``inspector_only``
-    says the panel is in the inspector and nowhere else, which is what a crowded
-    nine-max table gets instead of a mosaic of half-covered blocks.
-    """
-
-    blocks: tuple[PlacedBlock, ...] = ()
-    in_inspector: tuple[str, ...] = ()
-    inspector_only: bool = False
-
-    @property
-    def compact_count(self) -> int:
-        """How many blocks had to fall back to their one-line form."""
-        return sum(1 for block in self.blocks if block.compact)
-
-    def block_for(self, player: str) -> PlacedBlock | None:
-        """The block of one seat, if it is on the table."""
-        return next((block for block in self.blocks if block.player == player), None)
+    width: float
+    height: float
 
 
 def place_blocks(
     slots: Sequence[SeatSlot],
-    sizes: Mapping[str, BlockSize],
+    blocks: Sequence[HudBlock],
     *,
     canvas: HudRect,
     obstacles: Iterable[HudRect] = (),
-    gap: float = HUD_BLOCK_GAP,
-    margin: float = HUD_CANVAS_MARGIN,
     reserved_top: float = 0.0,
-    inspector_fraction: float = HUD_INSPECTOR_FRACTION,
-    previous: Placement | None = None,
-) -> Placement:
-    """Lay the blocks around their seats, or say where they could not go.
+    previous: Mapping[Hashable, HudRect] | None = None,
+) -> dict[Hashable, HudRect]:
+    """Place every block beside the seat it describes, each one exactly once.
 
-    Four anchors per seat are tried in order -- beyond the seat (away from the
-    table), then above it and below it -- first at full height and then in the
-    one-line form. A candidate must stay inside the canvas, below
-    ``reserved_top`` (the hand's own header) and clear of everything already
-    drawn or placed: the felt, the board, the pot, the cards and the other
-    seats, so a block never covers what it describes.
+    A seat's ``blocks`` come in their order of importance. A block takes the first of its places that is on the canvas, below
+    ``reserved_top`` and clear of everything; then the nearest clear spot still
+    next to its seat. When the table is too crowded for that it goes where it
+    covers the least: a HUD window is never dropped, since nothing else would
+    show its numbers.
 
-    A seat that fits nowhere is reported in :attr:`Placement.in_inspector`; when
-    that happens to more than ``inspector_fraction`` of the seats, the whole
-    panel goes to the inspector and ``inspector_only`` says so.
-
-    ``previous`` is the placement of the frame before, on the same canvas: a
-    block it placed keeps that anchor and form while they still fit -- the same
-    rectangle when its size has not changed -- so stepping through a hand does
-    not make a block whose content is unchanged jump around its seat (#986).
-    Those blocks are placed first -- the ones whose size did not change before
-    the ones that grew or shrank, so the actor's block yields to its unchanged
-    neighbours rather than pushing them -- and a seat placed earlier in the
-    greedy order cannot take a remembered place. A block whose place is now
-    covered (a bet pill) falls back to the ordinary search.
+    ``previous`` is where the blocks were on the same table. One whose size has
+    not changed stays there, and the others go around it: a panel that appears
+    at one seat never moves its neighbours.
     """
-    bounds = HudRect(canvas.x, canvas.y, canvas.width, canvas.height)
-    # The canvas edges are a membership test (``_inside``), not an obstacle: a box
-    # that must not intersect the canvas would reject every placement.
-    taken: list[HudRect] = [rect.inflated(gap / 2) for rect in obstacles]
-    for slot in slots:
-        taken.extend(rect.inflated(gap / 2) for rect in slot.obstacles)
-    kept: dict[str, PlacedBlock] = {}
-    remembered = [
-        (slot, size, before)
-        for slot in slots
-        if (size := sizes.get(slot.player)) is not None
-        and (before := previous.block_for(slot.player) if previous is not None else None) is not None
-    ]
-    remembered.sort(key=lambda item: not _same_size(item[2], item[1]))
-    for slot, size, before in remembered:
-        block = _remembered_fit(
-            slot, size, before, taken, bounds=bounds, gap=gap, margin=margin, reserved_top=reserved_top
-        )
-        if block is not None:
-            kept[slot.player] = block
-            taken.append(block.rect.inflated(gap / 2))
-    placed: list[PlacedBlock] = []
-    missing: list[str] = []
-    for slot in slots:
-        size = sizes.get(slot.player)
-        if size is None:
-            continue
-        block = kept.get(slot.player) or _first_fit(
-            slot, size, taken, bounds=bounds, gap=gap, margin=margin, reserved_top=reserved_top
-        )
-        if block is None:
-            missing.append(slot.player)
-            continue
-        placed.append(block)
-        if slot.player not in kept:
-            taken.append(block.rect.inflated(gap / 2))
-    if missing and len(missing) / len(slots) > inspector_fraction:
-        return Placement(blocks=(), in_inspector=tuple(slot.player for slot in slots), inspector_only=True)
-    return Placement(blocks=tuple(placed), in_inspector=tuple(missing))
+    top = max(HUD_CANVAS_MARGIN, reserved_top)
+    bounds = HudRect(
+        canvas.x + HUD_CANVAS_MARGIN,
+        canvas.y + top,
+        canvas.width - HUD_CANVAS_MARGIN * 2,
+        canvas.height - top - HUD_CANVAS_MARGIN,
+    )
+    seats = {slot.player: slot for slot in slots}
+    blocks = [block for block in blocks if block.player in seats]
+    drawn = [*obstacles, *(rect for slot in slots for rect in slot.obstacles)]
+    taken = [(rect.inflated(HUD_BLOCK_GAP / 2), _COST_TABLE) for rect in drawn]
+    placed: dict[Hashable, HudRect] = {}
+
+    def settle(block: HudBlock, rect: HudRect) -> None:
+        placed[block.key] = rect
+        taken.append((rect.inflated(HUD_BLOCK_GAP / 2), _COST_HUD))
+
+    for block in blocks:
+        before = (previous or {}).get(block.key)
+        if before is not None and (before.width, before.height) == (block.width, block.height):
+            settle(block, before)
+    waiting = [block for block in blocks if block.key not in placed]
+    while waiting:
+        # Every seat's first block before anybody's second, and among those the
+        # one with the fewest places left: the others can still go elsewhere.
+        first = {block.player: block for block in reversed(waiting)}
+        rank = min(_rank(block, blocks) for block in first.values())
+        options: list[tuple[int, HudBlock, list[HudRect], list[HudRect]]] = []
+        for block in waiting:
+            if first[block.player] is not block or _rank(block, blocks) != rank:
+                continue
+            beside = [placed[other.key] for other in blocks if other.player == block.player and other.key in placed]
+            places = _candidates(seats[block.player], (block.width, block.height), beside)
+            free = [rect for rect in places if _is_free(rect, taken, bounds)]
+            options.append((len(free), block, free, places))
+        _count, block, free, places = min(options, key=lambda option: option[0])
+        waiting.remove(block)
+        settle(block, free[0] if free else _squeezed(block, seats[block.player], places, taken, bounds))
+    return placed
 
 
-def _candidates(slot: SeatSlot, width: float, height: float, gap: float) -> list[HudRect]:
-    """The places a block of that size would go for this seat, best first.
+def _rank(block: HudBlock, blocks: Sequence[HudBlock]) -> int:
+    """How many of its seat's blocks come before this one."""
+    return [other.key for other in blocks if other.player == block.player].index(block.key)
 
-    The first anchor is beside the seat's own name plate, on the side facing the
-    table: that is the room a table always leaves empty, and it keeps the block
-    next to the player it describes. The next two carry on around the seat --
-    below a bottom seat and above a top one, then back toward the felt -- and the
-    last one is the far side, outside the table, where a narrow window has no room.
+
+def _squeezed(
+    block: HudBlock,
+    slot: SeatSlot,
+    places: Sequence[HudRect],
+    taken: Sequence[tuple[HudRect, int]],
+    bounds: HudRect,
+) -> HudRect:
+    """Where a block goes when none of its places is clear: the nearest clear spot, or the least covering place."""
+    near = _nearest_free(block, slot, taken, bounds)
+    if near is not None:
+        return near
+    clamped = [rect.clamped(bounds) for rect in places]
+    return min(clamped, key=lambda rect: sum(rect.overlap(other) * cost for other, cost in taken))
+
+
+def _is_free(rect: HudRect, taken: Sequence[tuple[HudRect, int]], bounds: HudRect) -> bool:
+    """Whether a place is wholly on the canvas and covers nothing."""
+    return rect.clamped(bounds) == rect and not any(rect.intersects(other) for other, _cost in taken)
+
+
+def _candidates(slot: SeatSlot, size: tuple[float, float], beside: Sequence[HudRect]) -> list[HudRect]:
+    """The places a block can take around its seat, best first.
+
+    Beside the name plate toward the middle of the table comes first -- room a
+    table leaves empty, next to the player described -- then around the seat on
+    the side away from the felt, then back over it, then outside the table. Each
+    side is tried centred on the seat and aligned with either of its edges. A
+    seat's second block goes under or over the first, ``beside``, if it can.
     """
-    panel = slot.panel
-    left = panel.center_x - width / 2
+    width, height = size
+    panel, gap = slot.panel, HUD_BLOCK_GAP
+    toward, away = panel.right + gap, panel.x - width - gap
+    # Past the cards, when they are wider than the name plate and in the way.
+    clear, clear_away = max(panel.right, slot.cards.right) + gap, min(panel.x, slot.cards.x) - width - gap
     if slot.right_of_table_centre:
-        toward_centre_x, away_x = panel.x - width - gap, panel.right + gap
-    else:
-        toward_centre_x, away_x = panel.right + gap, panel.x - width - gap
-    below = HudRect(left, slot.bottom + gap, width, height)
-    above = HudRect(left, slot.top - gap - height, width, height)
-    # A seat in the table's lower half carries on below itself, an upper one above:
-    # the space that leaves the felt alone comes first.
+        toward, away = away, toward
+        clear, clear_away = clear_away, clear
+    below, above = slot.bottom + gap, slot.top - gap - height
+    first, second = (below, above) if slot.below_table_centre else (above, below)
+    rows = (panel.center_y - height / 2, panel.y, panel.bottom - height)
+    columns = (panel.center_x - width / 2, panel.x, panel.right - width)
+    stacked = [
+        HudRect(x, y, width, height)
+        for other in beside
+        for y in (other.bottom + gap, other.y - gap - height)
+        for x in (other.x, other.right - width)
+    ]
     return [
-        HudRect(toward_centre_x, panel.center_y - height / 2, width, height),
-        *((below, above) if slot.below_table_centre else (above, below)),
-        HudRect(away_x, panel.center_y - height / 2, width, height),
+        *stacked,
+        *(HudRect(toward, y, width, height) for y in rows),
+        *(HudRect(clear, y, width, height) for y in rows),
+        *(HudRect(x, first, width, height) for x in columns),
+        *(HudRect(away, y, width, height) for y in rows),
+        *(HudRect(clear_away, y, width, height) for y in rows),
+        *(HudRect(x, second, width, height) for x in columns),
     ]
 
 
-def _first_fit(
-    slot: SeatSlot,
-    size: BlockSize,
-    taken: Sequence[HudRect],
-    *,
-    bounds: HudRect,
-    gap: float,
-    margin: float,
-    reserved_top: float,
-) -> PlacedBlock | None:
-    """The first candidate of ``slot`` that is on screen and clear of everything."""
-    for compact, height in ((False, size.height), (True, size.compact_height)):
-        for anchor, candidate in enumerate(_candidates(slot, size.width, height, gap)):
-            if _free(candidate, taken, bounds=bounds, margin=margin, reserved_top=reserved_top):
-                return PlacedBlock(slot.player, candidate, compact, anchor)
-    return None
+def _nearest_free(
+    block: HudBlock, slot: SeatSlot, taken: Sequence[tuple[HudRect, int]], bounds: HudRect
+) -> HudRect | None:
+    """The clear spot closest to a seat, or ``None`` when there is none near enough to belong to it."""
+    left, right = min(slot.panel.x, slot.cards.x), max(slot.panel.right, slot.cards.right)
+    seat = HudRect(left, slot.top, right - left, slot.bottom - slot.top)
+    best: tuple[float, HudRect] | None = None
+    y = max(bounds.y, seat.y - block.height - _REACH)
+    while y <= min(bounds.bottom - block.height, seat.bottom + _REACH):
+        x = max(bounds.x, seat.x - block.width - _REACH)
+        while x <= min(bounds.right - block.width, seat.right + _REACH):
+            rect = HudRect(x, y, block.width, block.height)
+            away_x = max(0.0, seat.x - rect.right, rect.x - seat.right)
+            away_y = max(0.0, seat.y - rect.bottom, rect.y - seat.bottom)
+            distance = away_x + away_y
+            if (best is None or distance < best[0]) and _is_free(rect, taken, bounds):
+                best = (distance, rect)
+            x += _SEARCH_STEP
+        y += _SEARCH_STEP
+    return best[1] if best is not None else None
 
 
-def _remembered_fit(  # pylint: disable=too-many-arguments  # one search needs its whole setting
-    slot: SeatSlot,
-    size: BlockSize,
-    before: PlacedBlock,
-    taken: Sequence[HudRect],
-    *,
-    bounds: HudRect,
-    gap: float,
-    margin: float,
-    reserved_top: float,
-) -> PlacedBlock | None:
-    """The block at the anchor and in the form it had last frame, if that place is still free.
-
-    A compact block stays compact for as long as it stays put: growing back
-    would move it as surely as a change of anchor. The hand after starts afresh.
-    """
-    height = size.compact_height if before.compact else size.height
-    candidates = _candidates(slot, size.width, height, gap)
-    if not 0 <= before.anchor < len(candidates):
-        return None
-    candidate = candidates[before.anchor]
-    if _free(candidate, taken, bounds=bounds, margin=margin, reserved_top=reserved_top):
-        return PlacedBlock(slot.player, candidate, before.compact, before.anchor)
-    return None
-
-
-def _same_size(before: PlacedBlock, size: BlockSize) -> bool:
-    """Whether a block measures what it measured last frame, in the form it had."""
-    height = size.compact_height if before.compact else size.height
-    return before.rect.width == size.width and before.rect.height == height
-
-
-def _free(rect: HudRect, taken: Sequence[HudRect], *, bounds: HudRect, margin: float, reserved_top: float) -> bool:
-    """Whether a candidate is on screen and covers nothing already there."""
-    return _inside(rect, bounds, margin=margin, reserved_top=reserved_top) and not any(
-        rect.intersects(other) for other in taken
-    )
-
-
-def _inside(rect: HudRect, bounds: HudRect, *, margin: float, reserved_top: float) -> bool:
-    """Whether a rectangle stays inside the canvas, clear of its header and edges."""
-    return (
-        rect.x >= bounds.x + margin
-        and rect.right <= bounds.right - margin
-        and rect.y >= bounds.y + max(margin, reserved_top)
-        and rect.bottom <= bounds.bottom - margin
-    )
-
-
-
-
-# -- the replayer's geometry, as the model's own -----------------------------
+# -- the replayer's geometry, as this module's own ---------------------------
 
 
 def placement_slots(layout: Any) -> tuple[SeatSlot, ...]:
-    """The seats of a ``GuiReplayer.ReplayLayout`` as placement slots.
-
-    This is the only place the model reads the replayer's layout, and it copies
-    numbers rather than rules: the panel and cards rectangles the layout already
-    computed (#872), and which side of the felt the seat sits on, which decides
-    where its block prefers to go.
-    """
+    """The seats of a ``GuiReplayer.ReplayLayout``: their rectangles, and their side of the felt."""
     center = layout.table_rect.center()
-    table_x, table_y = float(center.x()), float(center.y())
     slots: list[SeatSlot] = []
     for player, seat in layout.seats.items():
         panel = as_rect(seat.panel_rect)
@@ -344,29 +283,22 @@ def placement_slots(layout: Any) -> tuple[SeatSlot, ...]:
                 player=player,
                 panel=panel,
                 cards=as_rect(seat.cards_rect),
-                below_table_centre=panel.center_y > table_y,
-                right_of_table_centre=panel.center_x > table_x,
+                below_table_centre=panel.center_y > float(center.y()),
+                right_of_table_centre=panel.center_x > float(center.x()),
             )
         )
     return tuple(slots)
 
 
 def as_rect(rect: Any) -> HudRect:
-    """A Qt rectangle as the model's own, without the model importing Qt."""
+    """A Qt rectangle as this module's own."""
     return HudRect(float(rect.x()), float(rect.y()), float(rect.width()), float(rect.height()))
 
 
-def layout_obstacles(layout: Any, extra: Iterable[Any] = ()) -> tuple[HudRect, ...]:
-    """The rectangles a block must leave alone: the board, the pot, the bets.
+def layout_obstacles(layout: Any) -> tuple[HudRect, ...]:
+    """What the table always draws between the seats: the board and the pot.
 
-    The felt itself is not one: it is the background a block sits on, and its
-    bounding box is far larger than the ellipse -- excluding it would push every
-    block to the inspector while the seats' own corners stay empty. What must not
-    be covered is what carries information: the board, the pot and the amounts.
-    ``extra`` carries whatever the frame itself placed -- the board run rects,
-    the money pills, the pot -- as Qt rectangles or as :class:`HudRect` already.
-    An empty rectangle is dropped: it marks something the frame does not draw.
+    Not the bets: the replayer lays those out on every frame, around the windows.
     """
-    obstacles = [as_rect(layout.board_rect), as_rect(layout.pot_rect)]
-    obstacles.extend(rect if isinstance(rect, HudRect) else as_rect(rect) for rect in extra)
-    return tuple(rect for rect in obstacles if rect.width > 0 and rect.height > 0)
+    rects = map(as_rect, (layout.board_rect, layout.pot_rect))
+    return tuple(rect for rect in rects if rect.width > 0 and rect.height > 0)
