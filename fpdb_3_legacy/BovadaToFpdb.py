@@ -259,6 +259,10 @@ class Bovada(HandHistoryConverter):
     re_summary: ClassVar[re.Pattern[str]] = re.compile(r"\*\*\*\sSUMMARY\s\*\*\*")
     re_hole_third: ClassVar[re.Pattern[str]] = re.compile(r"\*\*\*\s(3RD\sSTREET|HOLE\sCARDS)\s\*\*\*")
     re_return_bet: ClassVar[re.Pattern[str]] = re.compile(r"Return\suncalled\sportion", re.MULTILINE)
+    re_uncalled_bet: ClassVar[re.Pattern[str]] = re.compile(
+        r"^{PLYR} (\s?\[ME\]\s)?: Return uncalled portion of bet {CUR}(?P<BET>[{NUM}]+)".format(**substitutions),
+        re.MULTILINE,
+    )
     re_rake: ClassVar[re.Pattern[str]] = re.compile(
         r"Total Pot\(\$(?P<POT>[\d.,]+)\).*?\| Rake \(\$(?P<RAKE>[\d.,]+)\)",
         re.MULTILINE,
@@ -890,28 +894,52 @@ class Bovada(HandHistoryConverter):
         """
         # Split hand text by street markers
         if hand.gametype["base"] == "hold":
-            # For Hold'em games, use standard street markers
+            # For Hold'em games, use standard street markers. Walk the split by marker
+            # name rather than by position: a history without *** FLOP/TURN/RIVER ***
+            # markers has fewer sections, and positional mapping would file its
+            # post-SUMMARY text under FLOP.
             street_splits = re.split(r"\*\*\* (HOLE CARDS|FLOP|TURN|RIVER|SUMMARY) \*\*\*", hand.handText)
+            markers = {"HOLE CARDS": "PREFLOP", "FLOP": "FLOP", "TURN": "TURN", "RIVER": "RIVER"}
+            street = None
+            for index, part in enumerate(street_splits):
+                if index % 2:
+                    street = markers.get(part)  # SUMMARY: its text belongs to no street
+                elif street and part.strip():
+                    hand.streets[street] = part.strip()
 
-            # Map sections to streets based on position in split
-            street_mapping = {
-                2: "PREFLOP",  # Section after HOLE CARDS
-                4: "FLOP",  # Section after FLOP
-                6: "TURN",  # Section after TURN
-                8: "RIVER",  # Section after RIVER
-            }
-
-            for section_idx, street in street_mapping.items():
-                if section_idx < len(street_splits):
-                    content = street_splits[section_idx].strip()
-                    if content:
-                        hand.streets[street] = content
+            # Old-format histories deal the board as "Card dealt to table [..]" lines
+            # without street markers, so every action would land in PREFLOP and the
+            # street-aware raise math would mis-compute its increments. (Hand.__init__
+            # pre-creates every street key empty, so test the content, not the key.)
+            if hand.streets.get("PREFLOP") and not hand.streets.get("FLOP"):
+                self._split_dealt_board_streets(hand)
         else:
             # For Stud games, use the original complex logic
             self._markStreetsComplex(hand)
 
         # Process board cards
         self._process_board_cards(hand)
+
+    def _split_dealt_board_streets(self, hand: "Hand") -> None:
+        """Open FLOP/TURN/RIVER on the board-deal lines of a marker-less history.
+
+        Old Bovada histories deal the board as "Card dealt to table [Ks 7c 9s]"
+        lines instead of *** FLOP *** markers. Left whole, the preflop section
+        carries every action and the street-aware raise math mis-computes its
+        increments. The first deal line opens the FLOP, each later one the next
+        street; the deal line stays at the head of its street's section so board
+        extraction still sees it.
+        """
+        content = hand.streets.get("PREFLOP", "")
+        deals = list(re.finditer(r"^Card dealt to table .*?$", content, re.MULTILINE))
+        if not deals:
+            return
+        bounds = [0] + [m.start() for m in deals] + [len(content)]
+        sections = [content[bounds[i] : bounds[i + 1]].strip() for i in range(len(bounds) - 1)]
+        hand.streets["PREFLOP"] = sections[0]
+        for index, street in enumerate(("FLOP", "TURN", "RIVER")):
+            if index + 1 < len(sections):
+                hand.streets[street] = sections[index + 1]
 
     def _markStreetsComplex(self, hand: "Hand") -> None:
         """Original complex logic for marking streets, used for Stud games."""
@@ -1452,6 +1480,18 @@ class Bovada(HandHistoryConverter):
                     action.group("PNAME"),
                 )
                 self._process_action(hand, street, player, action)
+
+        # "UTG+2 [ME] : Return uncalled portion of bet $0.50" -- the room states the
+        # return explicitly, so book it: without it the raiser's committed stays gross,
+        # his final stack is short by the return, and every net statistic overcharges
+        # him for a bet nobody called (#1213).
+        for m in self.re_uncalled_bet.finditer(hand.streets[street]):
+            player = self.playerSeatFromPosition(
+                "BovadaToFpdb.readAction",
+                hand.handid,
+                m.group("PNAME"),
+            )
+            hand.addUncalled(street, player, self.clearMoneyString(m.group("BET")))
 
     def _process_action(self, hand: "Hand", street: str, player: str, action: re.Match[str]) -> None:
         """Process and assign a specific player action for a given street.

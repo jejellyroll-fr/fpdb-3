@@ -413,7 +413,7 @@
   },
   "regression/Bovada/Flop/LHE-USD-8-16-201204.old.format.txt": {
     "hand_count": 360,
-    "sha256": "e01cb068d0e39d4c921543662dd1404e37d3bf9e7cd40e458a2ec3cf3040cd1d"
+    "sha256": "fc0dd027fbee86549f7d98c06bee60b532db6895db77db977dd119d7845e647b"
   },
   "regression/Bovada/Flop/NLHE-6max-USD - $0.10-$0.25 - 202104.ZonePoker.txt": {
     "hand_count": 277,

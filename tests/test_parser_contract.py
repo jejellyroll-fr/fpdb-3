@@ -48,8 +48,6 @@ KNOWN_CONTRACT_DEBT: dict[str, set[tuple[str, str]]] = {
     "regression/Bovada/Flop/PLO8-9max-USD-0.02-0.05-201408.corrupted.lines.txt": {
         ("readCommunityCards", "board.RIVER")
     },
-    # Bovada's old format: a raise read as a negative "raise by".
-    "regression/Bovada/Flop/LHE-USD-8-16-201204.old.format.txt": {("readAction", "actions.PREFLOP")},
     # A corrupted Merge export through PokerTracker: a negative raise as well.
     "regression/PokerTracker/Flop/NLHE-6max-USD-0.02-0.04-201412.Merge.weird.allin.sb.corrupted.txt": {
         ("readAction", "actions.PREFLOP")
