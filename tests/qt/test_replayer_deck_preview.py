@@ -145,6 +145,8 @@ def _marker_counts(image: QImage) -> dict[str, int]:
 class _PreviewFake:
     """A minimal stand-in carrying only what _update_deck_preview touches."""
 
+    # pylint: disable=invalid-name  # attribute names mirror GuiReplayer's; the borrowed methods require them
+
     _update_deck_preview = GuiReplayer._update_deck_preview
 
     def __init__(self, gfx: Path, deck_type: str = "marked", size: tuple[int, int] = (72, 38)) -> None:
@@ -226,6 +228,8 @@ class TestPreviewBounds:
 class _SwitchFake:
     """A minimal stand-in carrying only what the switch and the paint path touch."""
 
+    # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's (borrowed methods require them); the stand-in carries exactly what those methods touch
+
     _deck_type_changed = GuiReplayer._deck_type_changed
     _update_deck_preview = GuiReplayer._update_deck_preview
     _ensure_replayer_assets = GuiReplayer._ensure_replayer_assets
@@ -283,15 +287,19 @@ class TestDeckSwitch:
     def test_switch_updates_board_private_cards_preview_and_back_together(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(gfx_two_decks, "alpha")
         fake._ensure_replayer_assets()
-        old_back = fake.cardImages[0]
-        old_face = fake.cardImages[Card.cardFromValueSuit(14, "s")]
+        images = fake.cardImages
+        assert images is not None  # the asset pass populated them
+        old_back = images[0]
+        old_face = images[Card.cardFromValueSuit(14, "s")]
         fake._deck_type_changed("beta")
         fake._ensure_replayer_assets()  # what the paint path does with cardImages None
-        ace = fake.cardImages[Card.cardFromValueSuit(14, "s")]
+        images = fake.cardImages
+        assert images is not None  # re-populated for the new deck
+        ace = images[Card.cardFromValueSuit(14, "s")]
         assert _count_near(ace.toImage(), FACE_BETA) > 0  # board and private cards: new deck
         assert _count_near(old_face.toImage(), FACE_ALPHA) > 0  # the old pixmap was the old deck
-        assert fake.cardImages[0] is not old_back
-        assert fake.cardImages[0] is fake.deck_inst.back()  # the back is re-sourced too
+        assert images[0] is not old_back
+        assert images[0] is fake.deck_inst.back()  # the back is re-sourced too
         preview = fake.deckPreview.pixmap().toImage()
         assert _count_near(preview, FACE_BETA) > 0  # the preview followed
         assert fake.canvas_updates == 1
