@@ -1116,13 +1116,32 @@ class GGPoker(HandHistoryConverter):
                 discard_split[0] += "*** DRAW ***"
                 hand.handText = "".join(discard_split)
 
+    @staticmethod
+    def _action_text(hand: Hand, street: str) -> str:
+        """The text a street's betting is read from, empty when it has none.
+
+        A split hand deals two boards and bets them together. Unlike the rooms
+        that print a street's betting after the second board's line, GGPoker
+        prints it under the FIRST label, which markStreets moves onto the plain
+        street; the SECOND block carries the other board's cards alone. So a
+        numbered board street has no betting of its own -- reading it under its
+        own name stored every postflop action of the hand a second time -- and
+        the plain street reads the betting it now holds.
+        """
+        if hand.gametype["split"] and street[-1:].isdigit() and street[:-1] in hand.communityStreets:
+            return ""
+        if hand.gametype["split"] and street in hand.communityStreets and not hand.streets.get(street):
+            # A hand that does print the betting after the second board's line
+            # keeps it in the numbered block.
+            return hand.streets.get(street + "2") or ""
+        return hand.streets.get(street) or ""
+
     def readAction(self, hand: Hand, street: str) -> None:
         """Read and parse player actions for a given street."""
         log.debug(f"readAction: CALLED for street {street}")
-        s = street + "2" if hand.gametype["split"] and street in hand.communityStreets else street
-        log.debug(f"readAction: processing street {street}, using key {s}")
-        log.debug(f"readAction: hand.streets[{s}] = '{hand.streets.get(s, 'NOT_FOUND')}'")
-        m = self.re_action.finditer(hand.streets[s])
+        text = self._action_text(hand, street)
+        log.debug(f"readAction: processing street {street}, {len(text)} characters")
+        m = self.re_action.finditer(text)
         action_count = 0
         for action in m:
             action_count += 1
@@ -1130,7 +1149,7 @@ class GGPoker(HandHistoryConverter):
         log.debug(f"readAction: total actions found for {street}: {action_count}")
         log.debug(f"readAction: hand.actions[{street}] before processing: {len(hand.actions.get(street, []))} actions")
         # Reset iterator for actual processing
-        m = self.re_action.finditer(hand.streets[s])
+        m = self.re_action.finditer(text)
         processed_count = 0
         for action in m:
             player_name = action.group("PNAME")
@@ -1174,7 +1193,7 @@ class GGPoker(HandHistoryConverter):
         # winning hand was booked as a loss. Hand.totalPot() cannot repair it here
         # either, since readHandInfo sets hand.totalpot from the summary line and
         # totalPot() then trusts it and skips its own uncalled-bet detection.
-        if uncalled := self.re_uncalled.search(hand.streets[s]):
+        if uncalled := self.re_uncalled.search(text):
             hand.addUncalled(street, uncalled.group("PNAME").strip(), self.clearMoneyString(uncalled.group("BET")))
 
         log.debug(f"readAction: hand.actions[{street}] after processing: {len(hand.actions.get(street, []))} actions")
