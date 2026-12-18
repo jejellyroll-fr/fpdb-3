@@ -28,6 +28,7 @@ hand. No rewards/rakeback column exists anywhere.
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime
 from typing import Any
 
@@ -87,12 +88,17 @@ def _sql(template: str, placeholder: str) -> str:
     return template if placeholder == "%s" else template.replace("%s", placeholder)
 
 
-def seed_longitudinal_corpus(cursor: Any, placeholder: str = "?") -> None:
+def seed_longitudinal_corpus(
+    cursor: Any,
+    placeholder: str = "?",
+    extra_hands: tuple[tuple[int, int, str, int, int, int, int, int], ...] = (),
+) -> None:
     """Write the hand-checked corpus through a DB-API cursor.
 
     Shared with the live PostgreSQL parity test, which calls it with ``%s``:
     the same rows on both backends is what makes the comparison mean
-    something. Every name here is synthetic.
+    something. Every name here is synthetic. ``extra_hands`` appends rows in
+    the same shape for tests that need their own days.
     """
 
     def q(template: str, params: tuple[Any, ...]) -> None:
@@ -117,7 +123,7 @@ def seed_longitudinal_corpus(cursor: Any, placeholder: str = "?") -> None:
     q("INSERT INTO Players (id, name, siteId) VALUES (%s, %s, %s)", (HERO_ID, "Hero", SITE_ID))
     q("INSERT INTO Players (id, name, siteId) VALUES (%s, %s, %s)", (VILLAIN_ID, "Villain", SITE_ID))
     q("INSERT INTO Actions (id, name, code) VALUES (%s, %s, %s)", (FOLD_ACTION_ID, "folds", "F"))
-    for hand_id, gametype_id, start, profit, ev, calculated, rake, player_id in HANDS:
+    for hand_id, gametype_id, start, profit, ev, calculated, rake, player_id in HANDS + extra_hands:
         q(
             "INSERT INTO Hands (id, tableName, siteHandNo, gametypeId, fileId, startTime, importTime,"
             " seats, heroSeat, maxPosition, playersVpi, playersAtStreet1, playersAtStreet2,"
@@ -162,6 +168,31 @@ def longitudinal_db(tmp_path_factory: pytest.TempPathFactory) -> Database:
 
 DAY1 = Window(start=datetime(2026, 3, 1), end=datetime(2026, 3, 2))
 DAY2_PLUS = Window(start=datetime(2026, 3, 2), end=datetime(2026, 3, 4))
+
+#: Two extra days at the same stake and volume with opposite results, for the
+#: composition boundary of the pre/post comparison.
+SAME_STAKE_HANDS: tuple[tuple[int, int, str, int, int, int, int, int], ...] = (
+    (101, BB100_GAMETYPE, "2026-03-10 10:00:00", 100, 100, 0, 5, HERO_ID),
+    (102, BB100_GAMETYPE, "2026-03-10 10:05:00", 100, 100, 0, 5, HERO_ID),
+    (103, BB100_GAMETYPE, "2026-03-10 10:10:00", 100, 100, 0, 5, HERO_ID),
+    (104, BB100_GAMETYPE, "2026-03-10 10:15:00", 100, 100, 0, 5, HERO_ID),
+    (105, BB100_GAMETYPE, "2026-03-11 10:00:00", -100, -100, 0, 5, HERO_ID),
+    (106, BB100_GAMETYPE, "2026-03-11 10:05:00", -100, -100, 0, 5, HERO_ID),
+    (107, BB100_GAMETYPE, "2026-03-11 10:10:00", -100, -100, 0, 5, HERO_ID),
+    (108, BB100_GAMETYPE, "2026-03-11 10:15:00", -100, -100, 0, 5, HERO_ID),
+)
+
+
+@pytest.fixture(scope="module")
+def same_stake_db(tmp_path_factory: pytest.TempPathFactory) -> Database:
+    """The synthetic corpus plus the two same-stake, opposite-result days."""
+    tmp = tmp_path_factory.mktemp("research-longitudinal-same-stake")
+    config = golden.build_config(tmp)
+    database = Database(config)
+    database.recreate_tables()
+    seed_longitudinal_corpus(database.get_cursor(), "?", SAME_STAKE_HANDS)
+    database.commit()
+    return database
 
 
 # ---------------------------------------------------------------------------
@@ -476,3 +507,76 @@ def test_the_report_as_dict_is_json_round_trippable(longitudinal_db: Database) -
     report = window_report(longitudinal_db, HERO, DAY1)
 
     assert json.loads(json.dumps(report.as_dict()))["bb_per_100"] == pytest.approx(43.75)
+
+
+# ---------------------------------------------------------------------------
+# The comparison boundary: composition is not performance.
+# ---------------------------------------------------------------------------
+
+
+def test_a_performance_only_difference_is_not_a_composition_change(same_stake_db: Database) -> None:
+    comparison = compare_windows(
+        same_stake_db,
+        HERO,
+        Window(start=datetime(2026, 3, 10), end=datetime(2026, 3, 11)),
+        Window(start=datetime(2026, 3, 11), end=datetime(2026, 3, 12)),
+    )
+
+    # Same stake, same volume, opposite results: +100 -> -100 bb/100 is a
+    # performance difference, not a composition one.
+    assert comparison.before.hands == comparison.after.hands == 4
+    assert comparison.delta_bb_per_100 == pytest.approx(-200.0)
+    assert comparison.composition_changed is False
+    assert not any("composition changed" in note for note in comparison.notes)
+    assert any("not evidence of" in note for note in comparison.notes)
+
+
+# ---------------------------------------------------------------------------
+# The hand-count trim: whole hands, linear selection.
+# ---------------------------------------------------------------------------
+
+
+def _row(hand_id: int, profit: float = 0.0) -> Any:
+    from fpdb_3_legacy.research_longitudinal import HandRow
+
+    return HandRow(
+        hand_id=hand_id,
+        player_id=HERO_ID,
+        start_time=datetime(2026, 3, 1),
+        profit_minor=profit,
+        all_in_ev_minor=profit,
+        all_in_ev_calculated=False,
+        rake_minor=0.0,
+        big_blind_minor=100.0,
+        currency="USD",
+        game="holdem",
+        tournament=False,
+    )
+
+
+def test_the_last_hands_selection_keeps_every_row_of_the_kept_hands() -> None:
+    from fpdb_3_legacy.research_longitudinal import _last_hands
+
+    rows = [_row(1, 10.0), _row(1, -5.0), _row(2, 3.0), _row(3, 7.0), _row(3, -2.0), _row(4, 1.0)]
+
+    kept = _last_hands(rows, 2)
+    assert [row.hand_id for row in kept] == [3, 3, 4]
+    assert [row.profit_minor for row in kept] == [7.0, -2.0, 1.0]
+    # A count beyond the distinct hands keeps the whole series.
+    assert _last_hands(rows, 10) == rows
+
+
+def test_the_last_hands_selection_stays_linear_on_a_long_history() -> None:
+    from fpdb_3_legacy.research_longitudinal import _last_hands
+
+    rows = [_row(hand_id) for hand_id in range(50000)]
+
+    started = time.perf_counter()
+    kept = _last_hands(rows, 50)
+    elapsed = time.perf_counter() - started
+
+    assert [row.hand_id for row in kept] == list(range(49950, 50000))
+    # A list membership test against the growing id list is quadratic here
+    # (~5 s for 50k distinct hands when the trim must stay linear, ~0.02 s).
+    # The generous bound catches that regression, not slow machines.
+    assert elapsed < 1.0

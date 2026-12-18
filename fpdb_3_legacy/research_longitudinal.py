@@ -279,9 +279,11 @@ def read_series(db: Any, filters: Mapping[str, Any], window: Window) -> list[Han
 
 def _last_hands(rows: Sequence[HandRow], count: int) -> list[HandRow]:
     """The last ``count`` distinct hands of a chronological series."""
+    seen: set[int] = set()
     hand_ids: list[int] = []
     for row in rows:
-        if row.hand_id not in hand_ids:
+        if row.hand_id not in seen:
+            seen.add(row.hand_id)
             hand_ids.append(row.hand_id)
     keep = set(hand_ids[-count:])
     return [row for row in rows if row.hand_id in keep]
@@ -701,6 +703,21 @@ class WindowComparison:
         }
 
 
+def _stake_composition(report: WindowReport) -> tuple[tuple[float, float], ...]:
+    """The stake identities and their relative hand volumes, without results.
+
+    A pre/post comparison attributes a bb/100 difference to composition only
+    when the mix of stakes changed. The realized result at each stake is the
+    performance being compared, so it stays out of the composition: two
+    windows at the same stakes with the same relative volumes compare as the
+    same composition even when one won and the other lost.
+    """
+    total = sum(exposure.hands for exposure in report.stake_exposure)
+    if total == 0:
+        return ()
+    return tuple((exposure.big_blind_minor, exposure.hands / total) for exposure in report.stake_exposure)
+
+
 def compare_windows(
     db: Any,
     filters: Mapping[str, Any],
@@ -728,7 +745,7 @@ def compare_windows(
         delta_bb = round(after_report.bb_per_100 - before_report.bb_per_100, 4)
     composition_changed = (
         before_report.games != after_report.games
-        or before_report.stake_exposure != after_report.stake_exposure
+        or _stake_composition(before_report) != _stake_composition(after_report)
         or before_report.formats != after_report.formats
     )
     notes: list[str] = []
