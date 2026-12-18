@@ -1985,13 +1985,28 @@ class _Builder:
         if len(live) != 1 and not self._finished():
             raise self.fail("the history stops before the hand ends (a partial hand)", PARTIAL)
         collected = self._collected(live)
+        returned = self._returned()
         available = sum((seat.contributed for seat in self.seats), Decimal(0))
-        available -= sum(self._returned().values(), Decimal(0))
-        if sum(collected, Decimal(0)) > available:
-            # What is collected comes out of the pot (less the rake); fpdb would otherwise
-            # grow the pot to match and store a win nobody paid for.
-            raise self.fail(f"{sum(collected, Decimal(0))} is collected from a pot of {available}")
-        self._check_shares(collected)
+        available -= sum(returned.values(), Decimal(0))
+        total = sum(collected, Decimal(0))
+        shares = collected
+        if total > available:
+            # Some rooms announce a win gross: the winner's own uncalled bet comes back
+            # inside the winnings. Accept that only when the excess is exactly the
+            # collectors' own derived returns -- anything else would store a win nobody
+            # paid for. The shares are checked net of those returns, but the winnings are
+            # booked as announced, so the hand keeps the labeling the room used.
+            collectors = {seat.name for seat, amount in zip(self.seats, collected, strict=True) if amount > 0}
+            own = sum((returned.get(name, Decimal(0)) for name in collectors), Decimal(0))
+            if total - available != own:
+                # What is collected comes out of the pot (less the rake); fpdb would otherwise
+                # grow the pot to match and store a win nobody paid for.
+                raise self.fail(f"{total} is collected from a pot of {available}")
+            shares = [
+                amount - returned.get(seat.name, Decimal(0))
+                for seat, amount in zip(self.seats, collected, strict=True)
+            ]
+        self._check_shares(shares)
         if self.layered_antes:
             # With the antes inside the contributions, fpdb can no longer tell an unmatched
             # bet from the antes it sits on top of: the returns tracked here are applied.
