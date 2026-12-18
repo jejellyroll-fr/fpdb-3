@@ -25,6 +25,7 @@ import sys
 from dataclasses import dataclass, field
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 __all__ = [
     "CHANNEL_DEVELOPMENT",
@@ -42,6 +43,7 @@ __all__ = [
     "collect_report",
     "database_status",
     "detect_packaging",
+    "read_build_provenance",
     "git_checkout",
     "identify_build",
     "runtime_environment",
@@ -82,6 +84,9 @@ class VersionReport:
     runtime: dict[str, str] = field(default_factory=dict)
     config_file: str = UNKNOWN
     database: str = UNKNOWN
+    #: What the packaging embedded about the build it produced (#1146): empty in
+    #: a source checkout, which is described by ``git`` instead.
+    provenance: dict[str, str] = field(default_factory=dict)
 
 
 def detect_packaging() -> str:
@@ -103,6 +108,38 @@ def detect_packaging() -> str:
     if "APPDIR" in os.environ:
         return "AppImage"
     return "Frozen"
+
+
+#: The module ``tools/write_build_provenance.py`` generates at packaging time.
+#: It is not in the repository -- a source checkout asks git instead -- so the
+#: import is optional by design.
+BUILD_PROVENANCE_MODULE = "fpdb_3_legacy.build_provenance"
+
+#: The one key the reader insists on: without it there is nothing to name.
+PROVENANCE_DESCRIBE = "describe"
+
+
+def read_build_provenance() -> dict[str, Any]:
+    """The provenance a packaged build carries about itself, or an empty dict.
+
+    PyInstaller and PyOxidizer both bundle a Python module, and neither bundles
+    an arbitrary data file without being told to, so the packaging writes its
+    provenance as a module of constants. A source checkout has no such module
+    and asks git; an older bundle has none either and reports itself as packaged.
+    Every failure here is that same answer, because a title bar that raises on a
+    missing optional module is worse than one that admits it does not know.
+    """
+    try:
+        module = import_module(BUILD_PROVENANCE_MODULE)
+    except Exception:  # noqa: BLE001 - any import problem means "not embedded"
+        return {}
+    embedded = getattr(module, "BUILD_PROVENANCE", None)
+    if not isinstance(embedded, dict):
+        return {}
+    describe = embedded.get(PROVENANCE_DESCRIBE)
+    if not isinstance(describe, str) or not describe:
+        return {}
+    return dict(embedded)
 
 
 #: What a build is, as far as its own provenance can prove. The title names it so
@@ -178,17 +215,43 @@ class BuildIdentity:
         return ", ".join(facts)
 
 
-def identify_build(displayed_version: str, *, frozen: bool = False) -> BuildIdentity:
+def identify_build(
+    displayed_version: str,
+    *,
+    frozen: bool = False,
+    provenance: dict[str, Any] | None = None,
+) -> BuildIdentity:
     """Read the provenance a version string already carries, and name the build.
 
     ``fpdb.pyw`` resolves that string with ``git describe --tags --always
     --dirty``, which is where the commits-since-tag count, the commit and the
     ``-dirty`` marker come from: reading them here avoids a second git process
-    on the startup path, and gives a frozen build the one answer it can have --
-    packaged, and nothing more.
+    on the startup path.
+
+    A frozen build has no repository to ask, so it answers from the provenance
+    the packaging embedded at build time (#1146). ``provenance`` lets a caller
+    pass it explicitly; otherwise it is read from the generated module, and when
+    that module is absent -- an older bundle, or a build that could not describe
+    its source -- the build is named packaged and claims nothing more.
     """
     if frozen:
-        return BuildIdentity(version=displayed_version, channel=CHANNEL_PACKAGED)
+        embedded = read_build_provenance() if provenance is None else provenance
+        described = str(embedded.get("describe") or "") if embedded else ""
+        if not described:
+            return BuildIdentity(version=displayed_version, channel=CHANNEL_PACKAGED)
+        identity = _identity_from_description(described)
+        if identity.version == UNKNOWN:
+            # The embedded string names only a commit, so the packaging has no
+            # tag to report: fall back to what the package metadata declares.
+            return BuildIdentity(version=displayed_version, channel=CHANNEL_PACKAGED)
+        # The tag is the build's own name, so a packaged release reports the tag
+        # it was cut from even when the package metadata lags behind it.
+        return identity
+    return _identity_from_description(displayed_version)
+
+
+def _identity_from_description(displayed_version: str) -> BuildIdentity:
+    """Name the build a ``git describe`` string proves, without asking git."""
     described = displayed_version[1:] if displayed_version.startswith("v") else displayed_version
     dirty = described.endswith("-dirty")
     if dirty:
@@ -383,4 +446,5 @@ def collect_report(version: str, config_file: str | None = None, db: object | No
         runtime=runtime_environment(),
         config_file=config_file or UNKNOWN,
         database=database_status(db),
+        provenance=read_build_provenance(),
     )

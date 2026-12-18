@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:18+0100\n"
+"POT-Creation-Date: 2026-12-18 02:44+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -588,7 +588,7 @@ msgid "Non-Showdown Winnings"
 msgstr "Cistigurile fara Showdown"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "Nimic"
 
@@ -3987,6 +3987,20 @@ msgstr "Export imposibil"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "… and %d more"
+msgstr ""
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+#, fuzzy
+msgid "Built at"
+msgstr "Integrat"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+#, fuzzy
+msgid "Built by"
+msgstr "Integrat"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+msgid "Built from"
 msgstr ""
 
 #: fpdb_3_legacy/GuiVersionInfo.py

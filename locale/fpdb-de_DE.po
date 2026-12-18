@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:18+0100\n"
+"POT-Creation-Date: 2026-12-18 02:44+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -578,7 +578,7 @@ msgid "Non-Showdown Winnings"
 msgstr "Gewinn ohne Showdown"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "Keine"
 
@@ -3971,6 +3971,20 @@ msgstr "Export nicht möglich"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "… and %d more"
+msgstr ""
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+#, fuzzy
+msgid "Built at"
+msgstr "Eingebaut"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+#, fuzzy
+msgid "Built by"
+msgstr "Eingebaut"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+msgid "Built from"
 msgstr ""
 
 #: fpdb_3_legacy/GuiVersionInfo.py

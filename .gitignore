@@ -9,6 +9,8 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+# Provenance embedded by tools/write_build_provenance.py at packaging time (#1146).
+fpdb_3_legacy/build_provenance.py
 develop-eggs/
 dist/
 downloads/
