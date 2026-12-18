@@ -114,10 +114,14 @@ class TestFilters:
         assert rows.rows[0].opportunities == expected
 
     def test_range_is_inclusive(self, query_db: Database) -> None:
-        bounded = run_query(
-            query_db,
-            Query(metric="opportunities", filters={"effective_stack_bb": [8000, 12000]}),
-        ).rows[0].opportunities
+        bounded = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"effective_stack_bb": [8000, 12000]}),
+            )
+            .rows[0]
+            .opportunities
+        )
         expected = _scalar(
             query_db,
             "SELECT COUNT(*) FROM HandsActions WHERE effectiveStackBB >= 8000 AND effectiveStackBB <= 12000",
@@ -126,7 +130,9 @@ class TestFilters:
 
     def test_draw_filters_are_scoped_to_explicit_draw_decisions(self) -> None:
         fragments, params, aliases = compile_filters(
-            {"draw_number": [1, 3], "cards_drawn": [0, 5]}, "?", "sqlite",
+            {"draw_number": [1, 3], "cards_drawn": [0, 5]},
+            "?",
+            "sqlite",
         )
         assert aliases == {"A", "G"}
         assert params == [1, 3, 0, 5]
@@ -141,20 +147,23 @@ class TestFilters:
     def test_draw_dimensions_are_available_for_grouping(self) -> None:
         compiled = compile_query(
             Query(metric="opportunities", group_by=("draw_number", "cards_drawn")),
-            "?", "sqlite",
+            "?",
+            "sqlite",
         )
         assert "AS draw_number" in compiled.sql
         assert "AS cards_drawn" in compiled.sql
         assert "A.numDiscarded >= 0" in compiled.sql
 
     def test_range_is_open_ended(self, query_db: Database) -> None:
-        lower_only = run_query(
-            query_db,
-            Query(metric="opportunities", filters={"effective_stack_bb": {"min": 8000}}),
-        ).rows[0].opportunities
-        assert lower_only == _scalar(
-            query_db, "SELECT COUNT(*) FROM HandsActions WHERE effectiveStackBB >= 8000"
+        lower_only = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"effective_stack_bb": {"min": 8000}}),
+            )
+            .rows[0]
+            .opportunities
         )
+        assert lower_only == _scalar(query_db, "SELECT COUNT(*) FROM HandsActions WHERE effectiveStackBB >= 8000")
         everything = run_query(query_db, Query(metric="opportunities")).rows[0].opportunities
         assert lower_only < everything  # some decisions are shorter
 
@@ -189,29 +198,49 @@ class TestFilters:
         assert ring.opportunities > 0
 
     def test_board_texture_any_and_all(self, query_db: Database) -> None:
-        any_flags = run_query(
-            query_db,
-            Query(metric="opportunities", filters={"board_texture": ["rainbow", "flush_possible"]}),
-        ).rows[0].opportunities
-        all_flags = run_query(
-            query_db,
-            Query(metric="opportunities", filters={"board_texture_all": ["rainbow", "unpaired"]}),
-        ).rows[0].opportunities
+        any_flags = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"board_texture": ["rainbow", "flush_possible"]}),
+            )
+            .rows[0]
+            .opportunities
+        )
+        all_flags = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"board_texture_all": ["rainbow", "unpaired"]}),
+            )
+            .rows[0]
+            .opportunities
+        )
         assert 0 < all_flags <= any_flags
 
     def test_board_label_filters(self, query_db: Database) -> None:
-        rainbow = run_query(
-            query_db, Query(metric="opportunities", filters={"street": "flop", "board_suit": "rainbow"}),
-        ).rows[0].opportunities
+        rainbow = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"street": "flop", "board_suit": "rainbow"}),
+            )
+            .rows[0]
+            .opportunities
+        )
         assert rainbow > 0
         # A preflop decision joins no board row, so a board filter excludes it.
-        assert rainbow < run_query(query_db, Query(metric="opportunities", filters={"street": "flop"})).rows[0].opportunities
+        assert (
+            rainbow
+            < run_query(query_db, Query(metric="opportunities", filters={"street": "flop"})).rows[0].opportunities
+        )
 
     def test_situation_label_matches_json_labels(self, query_db: Database) -> None:
-        facing = run_query(
-            query_db,
-            Query(metric="opportunities", filters={"street": "flop", "situation": "facing_cbet"}),
-        ).rows[0].opportunities
+        facing = (
+            run_query(
+                query_db,
+                Query(metric="opportunities", filters={"street": "flop", "situation": "facing_cbet"}),
+            )
+            .rows[0]
+            .opportunities
+        )
         assert facing > 0
         # The quoted pattern is exact: "probe" must not match "facing_probe".
         probe = run_query(query_db, Query(metric="opportunities", filters={"situation": "probe"})).rows[0]
@@ -241,7 +270,8 @@ class TestMetrics:
 
     def test_opportunities_is_the_denominator(self, query_db: Database) -> None:
         row = run_query(
-            query_db, Query(metric="opportunities", filters={"street": "flop"}),
+            query_db,
+            Query(metric="opportunities", filters={"street": "flop"}),
         ).rows[0]
         assert row.unit == "count"
         assert row.value == row.opportunities
@@ -312,7 +342,8 @@ class TestMetrics:
 
     def test_average_sizing_ignores_zero(self, query_db: Database) -> None:
         row = run_query(
-            query_db, Query(metric="average_sizing", filters={"street": "flop", "action_taken": "bets"}),
+            query_db,
+            Query(metric="average_sizing", filters={"street": "flop", "action_taken": "bets"}),
         ).rows[0]
         cursor = query_db.get_cursor()
         cursor.execute("SELECT AVG(sizingBp) FROM HandsActions WHERE street = 1 AND sizingBp > 0")
@@ -354,7 +385,8 @@ class TestGrouping:
 
     def test_group_by_one_dimension(self, query_db: Database) -> None:
         grouped = run_query(
-            query_db, Query(metric="opportunities", filters={"street": "flop"}, group_by=("response",)),
+            query_db,
+            Query(metric="opportunities", filters={"street": "flop"}, group_by=("response",)),
         )
         total = run_query(query_db, Query(metric="opportunities", filters={"street": "flop"})).rows[0]
         assert grouped.total_opportunities == total.opportunities
@@ -380,12 +412,23 @@ class TestGrouping:
 
     def test_bucket_dimension_reuses_default_buckets(self, query_db: Database) -> None:
         grouped = run_query(
-            query_db, Query(metric="average_sizing", filters={"street": "flop"}, group_by=("sizing_bucket",)),
+            query_db,
+            Query(metric="average_sizing", filters={"street": "flop"}, group_by=("sizing_bucket",)),
         )
         labels = {row.group["sizing_bucket"] for row in grouped.rows}
         # #296's default scale, plus the sentinel for a decision with no size.
         assert labels <= {
-            "0-25", "25-33", "33-40", "40-50", "50-66", "66-80", "80-100", "100-125", "125-150", "150+", "unknown",
+            "0-25",
+            "25-33",
+            "33-40",
+            "40-50",
+            "50-66",
+            "66-80",
+            "80-100",
+            "100-125",
+            "125-150",
+            "150+",
+            "unknown",
         }
         assert "unknown" in labels  # flop checks and folds carry no size
 
@@ -445,7 +488,9 @@ class TestDrilldownAndPagination:
 
     def test_hand_id_query_is_parameterized(self) -> None:
         compiled = compile_hand_ids(
-            Query(metric="opportunities", filters={"player": "x' OR 1=1 --"}), "?", "sqlite",
+            Query(metric="opportunities", filters={"player": "x' OR 1=1 --"}),
+            "?",
+            "sqlite",
         )
         assert "OR 1=1" not in compiled.sql
         assert compiled.params == ("x' OR 1=1 --",)
@@ -677,8 +722,12 @@ class TestHandStateVocabulary:
             Query(metric="opportunities", filters={"street": "flop"}, group_by=("pair_detail",)),
         )
         counts = {row.group["pair_detail"]: row.opportunities for row in result.rows}
-        assert counts[None] == 50  # 33 unclassified flops + 17 made hands with no pair detail
-        assert (counts["overpair"], counts["top_pair"], counts["set"]) == (1, 4, 2)
+        # 33 unclassified flops + 15 made hands with no pair detail: the two the
+        # board pairs on its own are ``board_pair`` from version 4, not a gap.
+        assert counts[None] == 48
+        # The two hands version 3 called `set` are a top set and a middle set now.
+        assert (counts["overpair"], counts["top_pair"], counts["top_set"], counts["middle_set"]) == (1, 4, 1, 1)
+        assert (counts["board_pair"], counts["underpair"], counts["top_two"]) == (2, 2, 1)
 
     def test_a_decision_with_no_state_matches_no_category(self, query_db: Database) -> None:
         """Unknown cards are left out, not guessed into a category."""

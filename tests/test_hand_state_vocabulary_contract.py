@@ -190,10 +190,26 @@ def test_every_stored_name_fits_the_column() -> None:
     assert max(len(name) for name in omaha.STORED_PAIR_DETAILS) <= 24
 
 
-def test_the_vocabulary_is_shorter_than_the_one_it_replaces() -> None:
-    """Every name the new vocabulary keeps is no longer than today's longest."""
-    longest_today = max(len(name) for name in PAIR_DETAILS)
-    assert max(len(name) for name in omaha.STORED_PAIR_DETAILS) <= longest_today
+#: The vocabulary version 3 stored, as a record: no classifier produces these
+#: names any more, and ``tests/helpers/hand_state_omaha_golden.py`` keeps one
+#: version-3 name per corpus hand.
+PAIR_DETAILS_V3: Final[tuple[str, ...]] = (
+    "overpair",
+    "top_pair",
+    "middle_pair",
+    "bottom_pair",
+    "pocket_pair_below_board",
+    "top_two",
+    "middle_two",
+    "bottom_two",
+    "set",
+    "trips",
+)
+
+
+def test_the_vocabulary_is_no_longer_than_the_one_it_replaces() -> None:
+    """Every name fits the column version 3 already stored its longest name in."""
+    assert max(len(name) for name in omaha.STORED_PAIR_DETAILS) <= max(len(name) for name in PAIR_DETAILS_V3)
 
 
 # --------------------------------------------------------------------------- #
@@ -387,31 +403,31 @@ def test_the_three_extensions_are_the_names_the_rule_gives_them() -> None:
 def test_the_position_names_narrow_the_old_middle_band_on_deep_boards() -> None:
     """The one place the new vocabulary is not a pure rename.
 
-    Today's derivation calls every pair that is neither the board's top nor its
-    bottom rank ``middle_pair``. The engine names only the **second highest**
-    rank ``second_pair`` and calls everything below it ``low_pair``, so on a
-    board with four or more distinct ranks a pair in between changes fact-name,
-    not just wording: over every unpaired board rank shape on every street with
-    a single pair, 1 976 of 6 551 shapes (30 %) move from ``middle_pair`` to
-    ``low_pair`` and 1 525 (23 %) keep a fact and change its word to
-    ``second_pair``. ``docs/hand-state.md`` records both.
+    Version 3 called every pair that was neither the board's top nor its bottom
+    rank ``middle_pair``. Version 4 names only the **second highest** rank
+    ``second_pair`` and calls everything below it ``low_pair``, so on a board
+    with four or more distinct ranks a pair in between changes fact, not just
+    wording: over every unpaired board rank shape on every street with a single
+    pair, 1 976 of 6 551 shapes (30 %) move from ``middle_pair`` to ``low_pair``
+    and 1 525 (23 %) keep the fact and change its word to ``second_pair``.
+    ``tests/test_hand_state_omaha_golden.py`` pins the same move on the corpus,
+    one recorded version-3 name at a time; this is the pair of hands that reads
+    the rule most plainly.
     """
-    board, hole = ("2h", "3d", "7c", "8s"), ("3c", "4c", "5c", "6c")
-    assert omaha.classify_omaha_high(list(hole), list(board)).pair_detail == "middle_pair"
-    assert _stored_detail(board, hole, _features(board, hole)) == "low_pair"
-
-    board, hole = ("2h", "3d", "7c"), ("3c", "4c", "5c", "6c")
-    assert omaha.classify_omaha_high(list(hole), list(board)).pair_detail == "middle_pair"
-    assert _stored_detail(board, hole, _features(board, hole)) == "second_pair"
+    # A-8-7-3 board: the pair of threes is below the second highest rank.
+    assert omaha.classify_omaha_high(("3c", "4c", "5c", "6c"), ("2h", "3d", "7c", "8s")).pair_detail == "low_pair"
+    # A-3-7 board: the pair of threes IS the second highest rank of three.
+    assert omaha.classify_omaha_high(("3c", "4c", "5c", "6c"), ("2h", "3d", "7c")).pair_detail == "second_pair"
+    assert omaha.classify_omaha_high(("2c", "4c", "5c", "6c"), ("2h", "3d", "7c")).pair_detail == "low_pair"
 
 
-def test_the_old_vocabulary_is_a_subset_by_fact() -> None:
-    """Every name today can store has a counterpart, so the change loses no fact.
+def test_every_version_3_name_has_a_place_in_the_new_vocabulary() -> None:
+    """No version-3 name is left without a home, so the migration loses no fact.
 
-    Three of the new vocabulary's names are fpdb's already (``top_two``,
-    ``middle_two``, ``bottom_two``): the engine has no name for two pair, so it
-    keeps them. The other eleven replace a name of today's or name a fact of the
-    board that today's leaves ``NULL``.
+    Three of the new names are fpdb's already (``top_two``, ``middle_two``,
+    ``bottom_two``): the engine has no name for two pair, so they stay. The rest
+    replace a version-3 name or name a fact the board states, which version 3
+    left ``NULL``.
     """
     correspondence = {
         "top_pair": {"top_pair"},
@@ -425,8 +441,7 @@ def test_the_old_vocabulary_is_a_subset_by_fact() -> None:
         "set": {"top_set", "middle_set", "bottom_set"},
         "trips": {"trips"},
     }
-    assert set(correspondence) == set(PAIR_DETAILS), "the map covers today's vocabulary exactly"
-    for name in PAIR_DETAILS:
-        assert name in correspondence, f"{name} has no counterpart in the new vocabulary"
+    assert set(correspondence) == set(PAIR_DETAILS_V3), "the map covers the version-3 vocabulary exactly"
     counterparts = set().union(*correspondence.values())
-    assert counterparts <= set(omaha.STORED_PAIR_DETAILS)
+    assert counterparts <= set(PAIR_DETAILS)
+    assert set(PAIR_DETAILS) - counterparts == {"board_pair", "board_trips"}, "the two names version 3 could not say"

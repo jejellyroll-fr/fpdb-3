@@ -2,9 +2,9 @@
 
 Every entry was produced by `hand_state_omaha.classify_omaha_high` while it
 still derived its features in Python, and is asserted again after the switch to
-the engine's typed features. Equality here is what makes the switch a
-provenance change: the same values are stored, so no row changes and no
-extractor version moves.
+the engine's typed features. Equality here is what made that switch a
+provenance change: the same values were stored, no row changed and no extractor
+version moved.
 
 The corpus is two parts, both deterministic:
 
@@ -13,12 +13,18 @@ The corpus is two parts, both deterministic:
 * a seeded search (`random.Random(1059)`) whose deals are kept when they name a
   category the corpus does not have yet -- every made hand, every pair detail
   and the absence of one, every draw and blocker bit four-card Omaha can set,
-  and all five nutness bands -- followed by sixty more deals of ordinary breadth
-  on the flop, the turn and the river.
+  and all five nutness bands -- followed by deals of ordinary breadth on the
+  flop, the turn and the river.
 
 `tests/test_hand_state_omaha_golden.py` re-classifies every entry and asserts it
-still answers exactly this, and that the corpus still reaches every category, so
+still answers this, and that the corpus still reaches every category, so
 neither can quietly shrink.
+
+**The pair-detail column is version 4's.** Version 4 (#1059) renamed the stored
+vocabulary, so that one field changed by design while every other field had to
+stay as it was: :data:`PAIR_DETAIL_V3` is what version 3 stored for the same
+hand (``None`` for the witness added when the vocabulary changed), and
+``tests/test_hand_state_vocabulary_contract.py`` reads it to pin the migration.
 
 ``beats`` and ``holdings`` are the exact holding counts: C(45,4), C(44,4) and
 C(43,4) for the flop, the turn and the river.
@@ -30,7 +36,7 @@ from typing import Final, NamedTuple
 
 
 class GoldenHand(NamedTuple):
-    """One recorded decision: the cards, and what the classifier answered."""
+    """One recorded decision: the cards, and what the classifier answers."""
 
     board: str
     hole: str
@@ -63,16 +69,14 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "9c Qc 3d 4s",
         "one_pair",
         "a pair of Nines",
-        "middle_pair",
+        "second_pair",
         "backdoor_flush_draw backdoor_straight_draw",
         "",
         "medium",
         83250,
         148995,
     ),
-    GoldenHand(
-        "Kd 9h 8c 3s", "8h Qc 4d 5c", "one_pair", "a pair of Eights", "middle_pair", "", "", "weak", 51237, 135751
-    ),
+    GoldenHand("Kd 9h 8c 3s", "8h Qc 4d 5c", "one_pair", "a pair of Eights", "low_pair", "", "", "weak", 51237, 135751),
     GoldenHand(
         "9h 7d 2c",
         "Ah Ac 3h 4s",
@@ -90,7 +94,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "5h 5c 3h 4s",
         "one_pair",
         "a pair of Fives",
-        "pocket_pair_below_board",
+        "underpair",
         "backdoor_flush_draw backdoor_straight_draw",
         "",
         "weak",
@@ -102,7 +106,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "Ad As 3h 4s",
         "three_of_a_kind",
         "three of a kind, Aces",
-        "set",
+        "top_set",
         "gutshot",
         "nut_flush_blocker",
         "nuts",
@@ -114,7 +118,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "2h 2s 3h 4s",
         "three_of_a_kind",
         "three of a kind, Twos",
-        "set",
+        "bottom_set",
         "backdoor_straight_draw",
         "",
         "strong",
@@ -138,7 +142,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "Qh Jc 3h 4s",
         "one_pair",
         "a pair of Nines",
-        "",
+        "board_pair",
         "backdoor_flush_draw backdoor_straight_draw",
         "overcard_blocker",
         "weak",
@@ -210,7 +214,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "6d 2h Qc Jc",
         "one_pair",
         "a pair of Twos",
-        "bottom_pair",
+        "low_pair",
         "",
         "overcard_blocker",
         "weak",
@@ -222,7 +226,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "3d 6d Ks 2d",
         "one_pair",
         "a pair of Threes",
-        "bottom_pair",
+        "low_pair",
         "flush_draw gutshot",
         "nut_straight_blocker",
         "weak",
@@ -258,7 +262,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "Jd Ah 6c Jc",
         "three_of_a_kind",
         "three of a kind, Jacks",
-        "set",
+        "middle_set",
         "backdoor_straight_draw",
         "nut_flush_blocker overcard_blocker",
         "near_nuts",
@@ -270,7 +274,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "5d Ad Jd 7s",
         "one_pair",
         "a pair of Fives",
-        "middle_pair",
+        "low_pair",
         "combo_draw nut_flush_draw open_ended_straight_draw",
         "nut_flush_blocker nut_straight_blocker overcard_blocker",
         "weak",
@@ -350,14 +354,14 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         135751,
     ),
     GoldenHand(
-        "Kd 4c Js", "9s Th Jh Qd", "one_pair", "a pair of Jacks", "middle_pair", "wrap", "", "medium", 91560, 148995
+        "Kd 4c Js", "9s Th Jh Qd", "one_pair", "a pair of Jacks", "second_pair", "wrap", "", "medium", 91560, 148995
     ),
     GoldenHand(
         "4s 8h Ks",
         "3d 5c 8c 8d",
         "three_of_a_kind",
         "three of a kind, Eights",
-        "set",
+        "middle_set",
         "backdoor_straight_draw",
         "",
         "near_nuts",
@@ -417,7 +421,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "4s 7h 7s 8d",
         "one_pair",
         "a pair of Sevens",
-        "pocket_pair_below_board",
+        "underpair",
         "open_ended_straight_draw",
         "",
         "weak",
@@ -440,7 +444,16 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         148995,
     ),
     GoldenHand(
-        "4c 5s 5d 3h 4d", "Tc 9s 8s Jh", "one_pair", "a pair of Fives", "", "", "overcard_blocker", "weak", 1368, 123410
+        "4c 5s 5d 3h 4d",
+        "Tc 9s 8s Jh",
+        "one_pair",
+        "a pair of Fives",
+        "board_pair",
+        "",
+        "overcard_blocker",
+        "weak",
+        1368,
+        123410,
     ),
     GoldenHand(
         "3c 7c Jh 5s 4d",
@@ -459,7 +472,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "6d As 3h 7s",
         "one_pair",
         "a pair of Fours",
-        "",
+        "board_pair",
         "backdoor_flush_draw backdoor_straight_draw",
         "nut_flush_blocker overcard_blocker",
         "weak",
@@ -531,7 +544,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "4s 4d 8d Ah",
         "three_of_a_kind",
         "three of a kind, Fours",
-        "set",
+        "bottom_set",
         "",
         "nut_straight_blocker",
         "medium",
@@ -543,7 +556,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "9d Tc 5d 6d",
         "one_pair",
         "a pair of Sixes",
-        "middle_pair",
+        "second_pair",
         "gutshot",
         "overcard_blocker",
         "weak",
@@ -579,7 +592,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "5s Tc 9s 5c",
         "one_pair",
         "a pair of Fives",
-        "pocket_pair_below_board",
+        "underpair",
         "combo_draw flush_draw open_ended_straight_draw",
         "nut_straight_blocker",
         "weak",
@@ -639,7 +652,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "9h 6d 2d 6h",
         "one_pair",
         "a pair of Sixes",
-        "pocket_pair_below_board",
+        "underpair",
         "backdoor_flush_draw backdoor_straight_draw",
         "",
         "weak",
@@ -663,7 +676,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "9h 7h Ad 7s",
         "one_pair",
         "a pair of Sevens",
-        "pocket_pair_below_board",
+        "underpair",
         "",
         "nut_flush_blocker overcard_blocker",
         "weak",
@@ -687,7 +700,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "7h Kd Ac 7d",
         "one_pair",
         "a pair of Sevens",
-        "pocket_pair_below_board",
+        "underpair",
         "backdoor_flush_draw backdoor_straight_draw",
         "nut_flush_blocker overcard_blocker",
         "weak",
@@ -711,7 +724,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "4h Jc 8s 6d",
         "one_pair",
         "a pair of Sixes",
-        "middle_pair",
+        "second_pair",
         "gutshot",
         "nut_straight_blocker overcard_blocker",
         "weak",
@@ -734,16 +747,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         135751,
     ),
     GoldenHand(
-        "Ah 6d 8c 2s",
-        "2h 3d 9c 9d",
-        "one_pair",
-        "a pair of Nines",
-        "pocket_pair_below_board",
-        "",
-        "",
-        "medium",
-        68187,
-        135751,
+        "Ah 6d 8c 2s", "2h 3d 9c 9d", "one_pair", "a pair of Nines", "underpair", "", "", "medium", 68187, 135751
     ),
     GoldenHand(
         "Ac 9c Ad 4s 6s",
@@ -762,7 +766,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "3h 4c 4h 5c",
         "three_of_a_kind",
         "three of a kind, Fours",
-        "set",
+        "bottom_set",
         "",
         "",
         "medium",
@@ -774,7 +778,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "3s 6s 6h Td",
         "one_pair",
         "a pair of Sixes",
-        "pocket_pair_below_board",
+        "underpair",
         "backdoor_straight_draw",
         "",
         "weak",
@@ -798,7 +802,7 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         "9h Kd Th 3s",
         "one_pair",
         "a pair of Tens",
-        "middle_pair",
+        "second_pair",
         "gutshot",
         "overcard_blocker",
         "medium",
@@ -818,23 +822,14 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         135751,
     ),
     GoldenHand(
-        "Qc 6d As 3s",
-        "2d 5h 7c 2h",
-        "one_pair",
-        "a pair of Twos",
-        "pocket_pair_below_board",
-        "gutshot",
-        "",
-        "weak",
-        19552,
-        135751,
+        "Qc 6d As 3s", "2d 5h 7c 2h", "one_pair", "a pair of Twos", "underpair", "gutshot", "", "weak", 19552, 135751
     ),
     GoldenHand(
         "7d 4d Kc As 8s",
         "Kd Kh 8d 6c",
         "three_of_a_kind",
         "three of a kind, Kings",
-        "set",
+        "middle_set",
         "",
         "nut_straight_blocker",
         "strong",
@@ -854,43 +849,96 @@ GOLDEN: Final[tuple[GoldenHand, ...]] = (
         123410,
     ),
     GoldenHand(
-        "Ks Qd 9d Ad",
-        "7d 8d Jc 2h",
-        "flush",
-        "a flush, Ace high",
-        "",
-        "",
-        "nut_straight_blocker",
-        "strong",
-        122690,
-        135751,
-    ),
-    GoldenHand(
-        "7d Jd Qs",
-        "Kh Kd 2s 5d",
-        "one_pair",
-        "a pair of Kings",
-        "overpair",
-        "flush_draw",
+        "9h 9s 9d",
+        "Kd Qc 4s 3c",
+        "three_of_a_kind",
+        "three of a kind, Nines",
+        "board_trips",
+        "backdoor_straight_draw",
         "overcard_blocker",
-        "medium",
-        117435,
-        148995,
-    ),
-    GoldenHand(
-        "9d Qc 9h Js Kd",
-        "Jc 3s 8d 5d",
-        "two_pair",
-        "two pair, Jacks and Nines",
-        "bottom_two",
-        "",
-        "",
         "weak",
-        32565,
-        123410,
+        52472,
+        148995,
     ),
 )
 
 
-#: How many entries the search kept before the breadth pass, so a reader can see the shape.
+#: What version 3 stored, one per hand above: a record, not a code path.
+PAIR_DETAIL_V3: Final[tuple[str | None, ...]] = (
+    "top_pair",
+    "middle_pair",
+    "middle_pair",
+    "overpair",
+    "pocket_pair_below_board",
+    "set",
+    "set",
+    "trips",
+    None,
+    "top_two",
+    "middle_two",
+    "bottom_two",
+    None,
+    None,
+    "bottom_pair",
+    "bottom_pair",
+    None,
+    "top_two",
+    "set",
+    "middle_pair",
+    "top_two",
+    None,
+    None,
+    "bottom_two",
+    None,
+    "top_two",
+    "middle_pair",
+    "set",
+    None,
+    "top_two",
+    None,
+    None,
+    "pocket_pair_below_board",
+    "top_pair",
+    "top_two",
+    None,
+    "top_two",
+    None,
+    None,
+    None,
+    "middle_two",
+    "bottom_two",
+    "overpair",
+    "set",
+    "middle_pair",
+    None,
+    None,
+    "pocket_pair_below_board",
+    "bottom_two",
+    None,
+    "top_pair",
+    "top_two",
+    "pocket_pair_below_board",
+    None,
+    "pocket_pair_below_board",
+    "top_two",
+    "pocket_pair_below_board",
+    "bottom_two",
+    "middle_pair",
+    "top_pair",
+    "top_two",
+    "pocket_pair_below_board",
+    "top_two",
+    "set",
+    "pocket_pair_below_board",
+    "bottom_two",
+    "middle_pair",
+    "top_pair",
+    "pocket_pair_below_board",
+    "set",
+    None,
+    None,
+)
+
+
+#: How many entries the seeded search kept before its breadth pass.
 WITNESSES: Final = 25

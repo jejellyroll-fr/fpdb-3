@@ -144,9 +144,10 @@ class PairDetail(IntEnum):
     """``pe_hf_detail_t``: where the made hand sits against the board.
 
     "Top", "second" and "low" are positions among the board's *distinct* ranks,
-    highest first, so on a board of three ranks ``SECOND_PAIR`` is this project's
-    ``middle_pair`` and ``LOW_PAIR`` its ``bottom_pair``; on a board of four or
-    five the two vocabularies do not line up (``docs/hand-state.md``).
+    highest first: the highest is the top, the second highest the second, and
+    anything below it the low. Since version 4 these are the stored names, so
+    ``SECOND_PAIR`` is ``second_pair`` and ``LOW_PAIR`` is ``low_pair`` in
+    ``hand_state.PAIR_DETAILS`` too (#1059).
     """
 
     NONE = 0

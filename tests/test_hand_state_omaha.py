@@ -130,7 +130,7 @@ class TestMadeHand:
     def test_a_board_straight_needs_two_hole_cards(self) -> None:
         state = _classify(("Ac", "Kd", "2c", "2s"), ("5h", "6d", "7c", "8s", "9h"))
         assert state.made_hand == "one_pair"
-        assert state.pair_detail == "pocket_pair_below_board"
+        assert state.pair_detail == "underpair"
 
     def test_the_best_hand_plays_exactly_two_hole_cards(self) -> None:
         state = _classify(("Kd", "Qc", "Jh", "9h"), ("Kc", "2s", "Jc"))
@@ -140,9 +140,9 @@ class TestMadeHand:
     @pytest.mark.parametrize(
         ("hole", "board", "made", "detail"),
         [
-            (("Kc", "Kd", "7s", "2h"), ("Ks", "9d", "4c"), "three_of_a_kind", "set"),
+            (("Kc", "Kd", "7s", "2h"), ("Ks", "9d", "4c"), "three_of_a_kind", "top_set"),
             (("Kc", "Qd", "7s", "2h"), ("Ks", "Kd", "4c"), "three_of_a_kind", "trips"),
-            (("Ac", "Qd", "7s", "2h"), ("Ks", "Kd", "Kc"), "three_of_a_kind", None),  # the board's trips
+            (("Ac", "Qd", "7s", "2h"), ("Ks", "Kd", "Kc"), "three_of_a_kind", "board_trips"),  # the board's trips
             (("Ac", "Ad", "7s", "2h"), ("Ks", "9d", "4c"), "one_pair", "overpair"),
             (("Kc", "Qd", "7s", "2h"), ("Ks", "9d", "4c"), "one_pair", "top_pair"),
             (("Ac", "Kc", "8d", "7d"), ("Ah", "Kh", "2s"), "two_pair", "top_two"),

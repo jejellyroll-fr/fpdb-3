@@ -59,7 +59,14 @@ EXTRACTOR_VERSIONS: Final[dict[str, int]] = {
     # Version 3 gives Hold'em's nut_flush_draw and nut_flush_blocker to the
     # suit's nut card, its highest card not on the board, instead of the ace
     # alone (#1075): the king is the nut card when the ace is on the board.
-    "hand_strength": 3,
+    # Version 4 renames the stored pair-detail dimension onto the evaluator's own
+    # Omaha vocabulary (#1059): middle_pair becomes second_pair or low_pair by
+    # the rank's position, bottom_pair becomes low_pair, pocket_pair_below_board
+    # becomes underpair, set becomes top_set, middle_set or bottom_set, and the
+    # board's own pair and trips are named instead of stored as no detail. This
+    # re-derives every stored Hold'em row, not only the Omaha ones, because the
+    # subsystem carries one version and both games share the vocabulary.
+    "hand_strength": 4,
 }
 
 # The version of the analytics schema itself (the AnalyticsMeta table and
@@ -140,7 +147,7 @@ def _write_meta(db: Any, entries: dict[str, str]) -> None:
         statement = (
             "INSERT INTO AnalyticsMeta (name, value) VALUES (%s, %s) ON DUPLICATE KEY UPDATE value = VALUES(value)"
         )
-    c.executemany(statement, [(name, value) for name, value in entries.items()])
+    c.executemany(statement, list(entries.items()))
     db.commit()
 
 

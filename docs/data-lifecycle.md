@@ -30,11 +30,21 @@ This module answers with three things that work together:
 | `situations` | 1 | the #294 rule table |
 | `board_features` | 1 | the #295 classifier |
 | `sizing_buckets` | 1 | the #296 bucket tables |
-| `hand_strength` | 1 | the #302 postflop hand-state classifier |
+| `hand_strength` | 4 | the #302 postflop hand-state classifier, at the pair-detail vocabulary of #1059 |
 
 Bumping a version is a semantic claim: it says the rows already stored were
 derived by different rules. The place that changes the rule is the place
 that bumps the number.
+
+**A bump re-derives the whole subsystem, not the rows it was aimed at.** A
+subsystem carries one version, so `hand_strength` 3 → 4 (the pair-detail
+vocabulary, #1059) re-derives every stored Hold'em row as well as the Omaha
+ones, and it changes them. That is the cost of one version per subsystem, it is
+the reason a rebuild is a *decision* on a large database rather than a
+formality, and it is measured rather than guessed: 20 031 Hold'em hands (240 279
+situations, 60 037 rows) re-derive in 48.5 s, 2.4 ms a hand, and a second run
+writes the same rows again — about four minutes for 100 000 hands, forty for a
+million.
 
 `AnalyticsMeta` is key/value on purpose — adding a subsystem must never be
 a schema migration. The table is created on every connection (under the

@@ -67,21 +67,27 @@ evaluator is. `made_hand_rank` is the position in that list.
 
 ### Pair detail
 
-A pair's name is a statement about the board, so the board decides:
+A pair's name is a statement about the board, so the board decides — and since
+version 4 (#1059) Hold'em and Omaha answer with one vocabulary,
+`hand_state.PAIR_DETAILS`:
 
-* the board's highest rank in the hole is **top pair**, its lowest is **bottom
-  pair**, anything between is **middle pair**;
-* a pocket pair above the whole board is an **overpair**, below it is a
-  **pocket pair below the board** — very different hands;
-* holding the pocket pair that hits the board is a **set**; holding the third
-  card of a paired board is **trips**;
-* with two pair, the higher pair decides **top two**, the lower decides
-  **bottom two**, and a pair that is neither the board's highest nor its lowest
-  is **middle two** — named rather than folded into a band it does not belong
+* a hole card that pairs the board's **highest** rank is `top_pair`, its
+  **second highest** is `second_pair`, anything below that is `low_pair`;
+* a pocket pair above the whole board is an `overpair`, below it is an
+  `underpair` — very different hands;
+* holding the pocket pair that hits the board is a set, named for the rank's
+  position: `top_set`, `middle_set` or `bottom_set`; holding the third card of
+  a paired board is `trips`;
+* with two pair, the higher pair decides `top_two`, the lower decides
+  `bottom_two`, and a pair that is neither the board's highest nor its lowest
+  is `middle_two` — named rather than folded into a band it does not belong
   to. The board's own pairs count: kings over an aces-and-kings board is top
-  two just as much as ace-king is.
+  two just as much as ace-king is;
+* a pair or trips the board holds **on its own** — no hole card in it — is
+  `board_pair` or `board_trips`, which version 3 left `NULL`. `NULL` there means
+  "no pair detail to give", and that was not true of those hands.
 
-A made hand with no pair detail (high card, straight, flush, quads) has
+A made hand with no pair detail at all (high card, straight, flush, quads) has
 `NULL` — which the pair-detail dimension reports as a category of its own.
 
 ### Draws
@@ -238,9 +244,10 @@ at all. `tests/test_hand_state_vocabulary_contract.py` pins the vocabulary, the
 map and the reachability of every name; the derivation may answer with those
 three names and no others, and the sweep fails if a fourth appears.
 
-Until the version-4 slice lands, the `pairDetail` values in the table below are
-the ones stored today, and the [two vocabularies](#where-fpdb-differs-from-the-native-features)
-map says which of them the new names replace.
+These are the stored names as of version 4: `hand_state.PAIR_DETAILS` is the
+list, `hand_state_omaha.STORED_PAIR_DETAILS` is the same tuple, and both games
+emit it — the [difference list](#where-fpdb-differs-from-the-native-features)
+says what changed for the names version 3 used.
 
 ### Draws
 
@@ -354,11 +361,12 @@ shown to cover it, but it is reachable and a hand of `Kh 7s 2h 5s` against
 silently dropped `flush_draw` from that hand's row. Two cards of a suit on the
 board are needed for a flush draw, so a flop can hold only one.
 
-**Two vocabularies, one fact.** These are different words for the same claim:
+**Version 4 moved the stored names onto the native ones.** Until then the two
+vocabularies were different words for the same claim, and this table said so:
 
-| native | fpdb |
+| native | what version 3 stored |
 | --- | --- |
-| `pair`, `trips`, `quads` | `one_pair`, `three_of_a_kind`, `four_of_a_kind` |
+| `pair`, `trips`, `quads` | `one_pair`, `three_of_a_kind`, `four_of_a_kind` (the made hand: unchanged) |
 | `underpair` | `pocket_pair_below_board` |
 | `second_pair` | `middle_pair` |
 | `low_pair` | `bottom_pair` — on a board of three distinct ranks only |
@@ -366,17 +374,34 @@ board are needed for a flush draw, so a flop can hold only one.
 | `top_set`, `middle_set`, `bottom_set` | `set` |
 | `board_pair`, `board_trips` | *no detail* (`NULL`) |
 
-**Where they state a different fact**, which is what the difference list holds:
+Version 4 stores the left column, with one exception on each side: the two pair
+names stay fpdb's (`top_two`, `middle_two`, `bottom_two`, see
+[above](#the-stored-vocabulary-and-which-names-are-fpdbs)) and `top_two_pair`
+is absorbed into `top_two`. Two of the moves were not a rename:
 
 * **A pair below the board's second-highest rank.** The native `low_pair` is
-  every rank under the second; fpdb calls only the board's lowest "bottom" and
-  everything between ``middle``. On a board of four or five distinct ranks a
-  pair of the third rank is `low_pair` to one and `middle_pair` to the other, so
-  this is the one place the new vocabulary is not a pure rename: over every
+  every rank under the second; version 3 called only the board's lowest
+  "bottom" and everything between it and the top ``middle``. Over every
   unpaired board rank shape on every street with a single pair, 1 976 of 6 551
-  shapes (30 %) move from `middle_pair` to `low_pair`, while 1 525 (23 %) keep
-  the fact and change its word to `second_pair`. The stored change is part of
-  the version-4 slice; the vocabulary contract records both numbers.
+  shapes (30 %) moved from `middle_pair` to `low_pair` and 1 525 (23 %) kept
+  the fact and changed its word to `second_pair`.
+  `tests/test_hand_state_vocabulary_contract.py` records both numbers and
+  `tests/test_hand_state_omaha_golden.py` replays the move one recorded
+  version-3 name at a time.
+* **The board's own pair and trips** were `NULL` and are `board_pair` and
+  `board_trips` now: `NULL` in this dimension means "no pair detail to give",
+  which was not true of a hand whose made hand is the board's pair.
+
+**The version-4 rebuild re-derives every stored Hold'em row too.** The subsystem
+carries one version, so `hand_strength` going from 3 to 4 re-derives Hold'em
+hands as well as Omaha ones — and they change: `middle_pair` splits,
+`bottom_pair` and `pocket_pair_below_board` are renamed, `set` becomes a
+position, and a board-forced pair is named instead of left empty. Measured on a
+20 031-hand Hold'em database (240 279 situations, 60 037 stored rows): 48.5 s
+for the whole subsystem, 2.4 ms a hand, and a second run writes the same 60 037
+rows again changed — so a 100 000-hand database is about four minutes and a
+million-hand one about forty, which is a rebuild, not a reason to invent a
+per-game version.
 * **Two pair.** The native names only `top_two_pair`, and only when both pairs
   are the board's top two ranks held once each. Every other two pair is
   `DETAIL_NONE` to the engine, while fpdb names `top_two`, `middle_two` or
@@ -446,18 +471,27 @@ and the Study Explorer show the refusal as the view's unavailable reason.
 
 ### Version
 
-`EXTRACTOR_VERSIONS["hand_strength"]` is **3**. A database derived at version
-1 has no Omaha rows, and one derived at version 2 still gives Hold'em's
-`nut_flush_draw` and `nut_flush_blocker` to the ace alone (#1075). Both are
-stale: **Database → Rebuild Analytics Data** (or
-`tools/analytics_rebuild.py --subsystems hand_strength`) re-derives them. A
-Hold'em row changes only where a suit's ace is on the board.
+`EXTRACTOR_VERSIONS["hand_strength"]` is **4**:
 
-Reading the engine's typed features instead of deriving them is **not** a
-version: the same values are stored, so no row changes. The vocabulary below
-is: it renames stored `pairDetail` values, so it takes version 4 and a rebuild
-of the whole subsystem — every stored Hold'em row included, because the
-subsystem carries one version.
+| Version | What changed | Which rows move |
+| --- | --- | --- |
+| 1 | the first postflop extractor | a database imported before it has no `HandStates` rows at all |
+| 2 | four-card Omaha high, under its own rules (#1059) | an Omaha database rebuilt at version 1 has no Omaha rows |
+| 3 | Hold'em's `nut_flush_draw` and `nut_flush_blocker` go to the suit's nut card, its highest card not on the board, instead of the ace alone (#1075) | a Hold'em row where a suit's ace is on the board |
+| 4 | the stored pair-detail vocabulary is the evaluator's own (#1059) | **every** row: `middle_pair` splits into `second_pair` and `low_pair`, `bottom_pair` and `pocket_pair_below_board` are renamed, `set` becomes `top_set`/`middle_set`/`bottom_set`, and a board-forced pair or trips is named instead of `NULL` |
+
+A database behind the current version is *stale*: **Database → Rebuild Analytics
+Data** (or `tools/analytics_rebuild.py --subsystems hand_strength`) re-derives
+it. The rebuild deletes and re-derives each hand's rows from
+`HandsSituations`, so it never trusts a stored value; it is idempotent — a
+second run writes the same rows again — which is what makes it safe to repeat
+after an interruption (`tests/test_hand_state_vocabulary_v4.py`).
+
+Reading the engine's typed features instead of deriving them was **not** a
+version: the same values came out, so no row changed. The vocabulary was: it
+renames stored `pairDetail` values, so it took version 4 and a rebuild of the
+whole subsystem — every stored Hold'em row included, because the subsystem
+carries one version.
 
 ## The table
 

@@ -88,19 +88,43 @@ _MADE_HAND_BY_EVALUATOR_NAME: Final[dict[str, str]] = {
     "StFlush": "straight_flush",
 }
 
-#: How the made hand is made, when it is a pair, two pair or trips.
+#: How the made hand is made, when it is a pair, two pair or trips: the vocabulary
+#: both games store in ``pairDetail``, version 4.
+#:
+#: Three of these are this project's own and the evaluator's typed Omaha features
+#: have no state for them -- ``top_two``, ``middle_two`` and ``bottom_two``,
+#: because the engine names one shape of two pair and calls every other one "no
+#: detail", and ``NULL`` there means "no pair detail to give", which is false of a
+#: hand that makes two pair (#1059).
+#:
+#: The rest are ``pe_hf_detail_t``'s. Two of them follow a rule that differs from
+#: version 3: a pair below the board's second-highest rank is ``low_pair``
+#: (version 3 called every rank between top and bottom ``middle_pair``), and a
+#: pair or trips the board holds on its own is ``board_pair`` or ``board_trips``
+#: rather than no detail at all.
 PAIR_DETAILS: Final[tuple[str, ...]] = (
     "overpair",
+    "underpair",
     "top_pair",
-    "middle_pair",
-    "bottom_pair",
-    "pocket_pair_below_board",
+    "second_pair",
+    "low_pair",
+    "board_pair",
+    "top_set",
+    "middle_set",
+    "bottom_set",
+    "trips",
+    "board_trips",
     "top_two",
     "middle_two",
     "bottom_two",
-    "set",
-    "trips",
 )
+
+#: A board's distinct ranks, highest first, name a pair's position: the highest is
+#: the top, the second highest the second, anything below it the low.
+_PAIR_POSITION_NAMES: Final[tuple[str, ...]] = ("top_pair", "second_pair", "low_pair")
+#: A set is named for the same position, but the band between is the middle: the
+#: board's highest rank is the top set, its lowest the bottom set.
+_SET_POSITION_NAMES: Final[tuple[str, ...]] = ("top_set", "middle_set", "bottom_set")
 
 #: The draw vocabulary, and what each one means.
 DRAW_CATEGORIES: Final[tuple[str, ...]] = (
@@ -339,9 +363,9 @@ def mask_names(mask: int, bits: dict[str, int]) -> tuple[str, ...]:
 # Straight arithmetic, shared by the made hand's detail and by the draws.
 # --------------------------------------------------------------------------- #
 
-_STRAIGHT_RANKS: Final[tuple[tuple[int, ...], ...]] = tuple(
-    tuple(range(low, low + 5)) for low in range(2, 11)
-) + ((14, 2, 3, 4, 5),)  # the wheel: an ace plays low exactly once
+_STRAIGHT_RANKS: Final[tuple[tuple[int, ...], ...]] = tuple(tuple(range(low, low + 5)) for low in range(2, 11)) + (
+    (14, 2, 3, 4, 5),
+)  # the wheel: an ace plays low exactly once
 
 
 def has_straight(ranks: Iterable[int]) -> bool:
@@ -357,11 +381,7 @@ def completing_ranks(ranks: Iterable[int]) -> tuple[int, ...]:
     tried both high and low, because it plays both ways in real hands and a
     classifier that picks one of them is wrong half the time.
     """
-    return tuple(
-        rank
-        for rank in range(2, 15)
-        if rank not in set(ranks) and has_straight((*ranks, rank))
-    )
+    return tuple(rank for rank in range(2, 15) if rank not in set(ranks) and has_straight((*ranks, rank)))
 
 
 def _open_ended(ranks: Iterable[int], completions: Iterable[int]) -> bool:
@@ -474,11 +494,7 @@ def _hand_label(handtype: str, used: Sequence[str]) -> str:
     # wheel is a five-high straight whichever way the ace is written. ``names``
     # is keyed by rank letters, so the wheel's five is the letter, not the number.
     letters = {card[0] for card in used}
-    high = (
-        "5"
-        if letters == {"A", "5", "4", "3", "2"}
-        else max(letters, key=lambda letter: Card.names[letter][2])
-    )
+    high = "5" if letters == {"A", "5", "4", "3", "2"} else max(letters, key=lambda letter: Card.names[letter][2])
     return template % f"{Card.names[high][0]} high"
 
 
@@ -492,38 +508,72 @@ def _pair_detail(
     hole: Sequence[str],
     board: Sequence[str],
 ) -> str | None:
-    """What the made hand is made of, board-first.
+    """What the made hand is made of, board-first, in :data:`PAIR_DETAILS`.
 
     "Top pair" is a statement about the board's highest rank, so the board is
     what decides: a hole card that pairs the board's highest rank is top pair,
-    one that pairs its lowest is bottom pair, and anything in between is middle
-    pair. A pocket pair above the whole board is an overpair; below it, it is a
-    pocket pair under the board -- and the two are very different hands.
+    one that pairs its second highest is second pair, and anything below that is
+    low pair. A pocket pair above the whole board is an overpair; below it, it is
+    an underpair. A pair, set or trips the board holds without a hole card is the
+    board's, and is named as such.
     """
     hole_ranks = _ranks(hole)
     board_ranks = _ranks(board)
     board_sorted = sorted(set(board_ranks), reverse=True)
     if made_hand not in ("one_pair", "two_pair", "three_of_a_kind"):
         return None
+    if not board_sorted:  # pragma: no cover - a postflop hand has a board
+        return None
     if made_hand == "three_of_a_kind":
-        if hole_ranks[0] == hole_ranks[1]:
-            return "set"
-        return "trips"
+        return _trips_detail(hole_ranks, board_ranks, board_sorted)
     if made_hand == "two_pair":
         return _two_pair_detail(hole_ranks, board_ranks, board_sorted)
-    # one pair
+    return _one_pair_detail(hole_ranks, board_ranks, board_sorted)
+
+
+def _one_pair_detail(
+    hole_ranks: Sequence[int],
+    board_ranks: Sequence[int],
+    board_sorted: Sequence[int],
+) -> str:
+    """Which pair it is: a pocket pair against the board, or a hole card pairing it."""
     if hole_ranks[0] == hole_ranks[1]:
-        highest = board_sorted[0] if board_sorted else 0
-        return "overpair" if hole_ranks[0] > highest else "pocket_pair_below_board"
+        return "overpair" if hole_ranks[0] > board_sorted[0] else "underpair"
     pairing = [rank for rank in hole_ranks if rank in set(board_ranks)]
-    if not pairing or not board_sorted:
-        return None
-    rank = pairing[0]
-    if rank == board_sorted[0]:
-        return "top_pair"
-    if len(board_sorted) > 1 and rank == board_sorted[-1]:
-        return "bottom_pair"
-    return "middle_pair"
+    if not pairing:
+        return "board_pair"
+    return _PAIR_POSITION_NAMES[_pair_position(pairing[0], board_sorted)]
+
+
+def _trips_detail(
+    hole_ranks: Sequence[int],
+    board_ranks: Sequence[int],
+    board_sorted: Sequence[int],
+) -> str:
+    """A set is the pocket pair's; trips take one hole card; the board's own are neither."""
+    counts = Counter([*hole_ranks, *board_ranks])
+    trips_rank = next(rank for rank, count in counts.items() if count >= 3)  # noqa: PLR2004 - trips
+    if hole_ranks[0] == hole_ranks[1] == trips_rank:
+        return _SET_POSITION_NAMES[_set_position(trips_rank, board_sorted)]
+    return "trips" if trips_rank in hole_ranks else "board_trips"
+
+
+def _pair_position(rank: int, board_sorted: Sequence[int]) -> int:
+    """0 for the board's highest distinct rank, 1 for its second, 2 for anything below."""
+    if rank >= board_sorted[0]:
+        return 0
+    if len(board_sorted) > 1 and rank >= board_sorted[1]:
+        return 1
+    return 2
+
+
+def _set_position(rank: int, board_sorted: Sequence[int]) -> int:
+    """0 for the board's highest distinct rank, 2 for its lowest, 1 in between."""
+    if rank >= board_sorted[0]:
+        return 0
+    if rank <= board_sorted[-1]:
+        return 2
+    return 1
 
 
 def _two_pair_detail(
@@ -612,9 +662,7 @@ def _straight_draws(made_hand: str, ranks: Sequence[int], street: str) -> set[st
         return set()
     # Two cards to come: a backdoor straight needs a pair of ranks that would
     # complete one between them.
-    if any(
-        has_straight((*ranks, first, second)) for first in range(2, 15) for second in range(first + 1, 15)
-    ):
+    if any(has_straight((*ranks, first, second)) for first in range(2, 15) for second in range(first + 1, 15)):
         return {"backdoor_straight_draw"}
     return set()
 
@@ -726,7 +774,7 @@ def _blockers(hole: Sequence[str], board: Sequence[str]) -> frozenset[str]:
 
 
 @dataclass(frozen=True)
-class HandState:
+class HandState:  # pylint: disable=too-many-instance-attributes  # one decision's whole state
     """One player's known hand on one street: what it is, and what it could do."""
 
     street: str

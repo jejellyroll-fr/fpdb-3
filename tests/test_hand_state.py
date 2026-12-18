@@ -108,16 +108,27 @@ class TestPairDetail:
         ("hole", "board", "expected"),
         [
             (("As", "Ah"), ("Ks", "Qh", "2c"), "overpair"),
-            (("4d", "4c"), ("Ac", "8h", "2s"), "pocket_pair_below_board"),
+            (("4d", "4c"), ("Ac", "8h", "2s"), "underpair"),
             (("Ad", "Kd"), ("Ac", "7h", "2s"), "top_pair"),
-            (("8d", "7d"), ("Ac", "8h", "2s"), "middle_pair"),
-            (("5d", "4d"), ("Ac", "8h", "5s"), "bottom_pair"),
+            # The second highest distinct rank of A-8-2, so second pair: version 3
+            # called this middle pair and everything else between top and bottom
+            # the same thing.
+            (("8d", "7d"), ("Ac", "8h", "2s"), "second_pair"),
+            # Below the second highest rank, which version 3 called bottom pair
+            # only when it was the board's lowest card.
+            (("5d", "4d"), ("Ac", "9h", "5s"), "low_pair"),
+            (("Qd", "Qc"), ("Ac", "Kh", "2s"), "underpair"),
             (("Ad", "Kd"), ("Ac", "Kh", "2s"), "top_two"),
             (("Kd", "5d"), ("Ac", "Kh", "5s"), "bottom_two"),
             (("7d", "5h"), ("Kc", "7s", "5s"), "bottom_two"),
             (("9d", "5h"), ("Ac", "9s", "5s", "2c"), "middle_two"),
-            (("4d", "4c"), ("4h", "Kc", "2s"), "set"),
+            (("4d", "4c"), ("4h", "Kc", "2s"), "middle_set"),
+            (("2d", "2c"), ("4h", "Kc", "2s"), "bottom_set"),
+            (("Kd", "Kc"), ("Kh", "9s", "2s"), "top_set"),
+            (("Kd", "Kc"), ("Ac", "Kh", "9s", "2d"), "middle_set"),
             (("Kd", "Qc"), ("Kh", "Kc", "2s"), "trips"),
+            (("Kd", "Qc"), ("9h", "9s", "2s"), "board_pair"),
+            (("Kd", "Qc"), ("9h", "9s", "9d"), "board_trips"),
         ],
     )
     def test_pair_details(self, hole: tuple, board: tuple, expected: str) -> None:
@@ -132,7 +143,7 @@ class TestPairDetail:
         assert hs.classify(("Kd", "Kc"), ("Ac", "Ah", "5s")).pair_detail == "top_two"
         # Kings over an ace-king board is a *set* of kings, not two pair: the
         # board pairs once, and the pair is the one in the hole.
-        assert hs.classify(("Kd", "Kc"), ("Ac", "Kh", "5s")).pair_detail == "set"
+        assert hs.classify(("Kd", "Kc"), ("Ac", "Kh", "5s")).pair_detail == "middle_set"
 
 
 # --------------------------------------------------------------------------- #
@@ -531,7 +542,9 @@ class TestCorpus:
             _Situation(player="Anna", board=("Ks", "Qh", "2c"), street_name="flop", street=1, action_no=1),
             _Situation(player="Boris", board=("Ks", "Qh", "2c"), street_name="flop", street=1, action_no=2),
             _Situation(player="Cara", board=(), street_name="preflop", street=0, action_no=3),
-            _Situation(player="Dave", board=("Ks", "Qh", "2c"), street_name="flop", street=1, action_no=4, game="omahahi"),
+            _Situation(
+                player="Dave", board=("Ks", "Qh", "2c"), street_name="flop", street=1, action_no=4, game="omahahi"
+            ),
         ]
         cards = {"Anna": ["As", "Ah"], "Boris": ["0x", "0x"], "Cara": ["Ks", "Kh"], "Dave": ["As", "Ah"]}
         decisions = enumerate_hand_states(situations, cards)
@@ -702,11 +715,15 @@ def test_a_ten_written_as_10_is_the_ten() -> None:
     assert hs.classify(("10h", "Ah"), ("Ks", "Qh", "2c")).hole_cards == ("Th", "Ah")
 
 
-def test_a_board_forced_pairing_has_no_pair_to_detail() -> None:
-    """A pair that is only the board's is a pair the player is not holding."""
+def test_a_board_forced_pairing_is_the_board_s_pair() -> None:
+    """A pair that is only the board's is the board's: named, not left empty.
+
+    Version 3 stored no detail here, which read as "no pair detail to give" for a
+    hand that plainly has one -- the board's.
+    """
     state = hs.classify(("Ad", "7d"), ("Ks", "Kh", "2c"))
     assert state.made_hand == "one_pair"
-    assert state.pair_detail is None
+    assert state.pair_detail == "board_pair"
 
 
 def test_a_wheel_run_draws_at_both_ends() -> None:

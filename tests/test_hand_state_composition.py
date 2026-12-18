@@ -98,7 +98,10 @@ class TestPartitions:
         report = compose(db, "pair_detail")
         rows = {row.label: row.decisions for row in report.rows}
         assert sum(rows.values()) == report.classified == _CLASSIFIED_DECISIONS
-        assert rows["(no pair to detail)"] == 21
+        # Two fewer than version 3: a pair the board holds on its own is a
+        # ``board_pair`` now, not the bucket that means "nothing to detail".
+        assert rows["(no pair to detail)"] == 19
+        assert rows["board_pair"] == 2
         assert rows["top_pair"] == 5 and rows["overpair"] == 1
         assert report.kind == "subset" and not report.partitions
 
