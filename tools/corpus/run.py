@@ -522,7 +522,12 @@ def import_database(repository: Path) -> Iterator[tuple[Any, Any, Path]]:
         config.get_db_parameters = lambda: params
         db = Database(config)
         db.recreate_tables()
-        yield config, db, Path(folder)
+        try:
+            yield config, db, Path(folder)
+        finally:
+            # Windows refuses to remove the directory while the SQLite file is
+            # still open (WinError 32), where POSIX unlinks it happily.
+            db.close_connection()
 
 
 @contextlib.contextmanager
@@ -650,15 +655,22 @@ def _open_importer(stack: contextlib.ExitStack, repository: Path) -> tuple[Any, 
         sql=None,
         parent="CLI_NO_PROGRESS",
     )
+    # The constructor opened its own connection on the same file; the run
+    # shares `db` instead, so release the constructor's before replacing it.
+    importer.database.close_connection()
     importer.database = db
+    # LIFO: this runs before import_database's exit, so every connection is
+    # closed before the temporary directory is removed (WinError 32 otherwise).
+    stack.callback(importer.close)
     return importer, db_config, db_folder
 
 
 def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[Case], bool]]) -> None:
     """Run the collected files through the Importer, then verify every read case.
 
-    One ``runImport`` for the whole run: the Importer closes its connection when
-    it finishes, so the verification reads through a fresh Database. A file the
+    One ``runImport`` for the whole run. The verification reads through a fresh
+    Database, closed before the temporary directory goes away: Windows refuses
+    to remove the SQLite file while a connection holds it open. A file the
     Importer refused, or a run that crashed, marks its read cases as errors.
     """
     from fpdb_3_legacy.Database import Database  # noqa: PLC0415
@@ -672,16 +684,19 @@ def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[
             case.import_outcome, case.import_detail = IMPORT_ERROR, _reason(error)
         return
     reader = Database(db_config)
-    cursor = reader.get_cursor()
-    seen: dict[tuple[str, str], str] = {}
-    for name, cases, added in pending:
-        for case in cases:
-            if case.status != READ:
-                continue
-            if not added:
-                case.import_outcome, case.import_detail = IMPORT_ERROR, "the importer refused the file"
-                continue
-            _verify_import(cursor, case, name, seen)
+    try:
+        cursor = reader.get_cursor()
+        seen: dict[tuple[str, str], str] = {}
+        for name, cases, added in pending:
+            for case in cases:
+                if case.status != READ:
+                    continue
+                if not added:
+                    case.import_outcome, case.import_detail = IMPORT_ERROR, "the importer refused the file"
+                    continue
+                _verify_import(cursor, case, name, seen)
+    finally:
+        reader.close_connection()
 
 
 def run(  # noqa: C901 - the orchestration of selections, stages and files
