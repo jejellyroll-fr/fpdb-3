@@ -189,3 +189,87 @@ def test_export_emits_no_show_marker_when_the_hand_has_no_showdown(tmp_path: Pat
     _reimport(exported, tmp_path)
 
     assert " sm" not in exported
+
+
+def _deals(exported: str, tmp_path: Path) -> list[str]:
+    """The deal actions of an exported document, in order."""
+    path = tmp_path / "deals.phh"
+    path.write_text(exported, encoding="utf-8")
+    document = next(item for item in iter_documents(path) if isinstance(item, PHHDocument))
+    return [action for action in document.data["actions"] if action.startswith("d dh")]
+
+
+def test_export_deals_only_the_new_cards_of_a_cumulative_stud_entry(tmp_path: Path) -> None:
+    """A parser that stores each street's cards cumulatively must not re-deal them.
+
+    Some room parsers keep every card known before a street in the open slot and
+    leave the closed slot empty, so the street's own new card only shows up in the
+    next street's entry. The export deals the difference against what each player
+    was already dealt, whatever the convention.
+    """
+    hand = _native_hand("stud_hi.phh")
+    hand.holecards = {
+        "THIRD": {"p1": ([], []), "p2": (["Ah", "Ad"], []), "p3": ([], [])},
+        "FOURTH": {"p2": (["Ah", "Ad", "9c"], []), "p3": (["Kd"], [])},
+        "FIFTH": {"p2": (["Ah", "Ad", "9c", "4h"], []), "p3": (["Kd", "Ks"], [])},
+        "SIXTH": {"p2": (["Ah", "Ad", "9c", "4h", "7s"], []), "p3": (["Kd", "Ks", "3d"], [])},
+    }
+
+    exported = export_hand_to_phh(hand)
+
+    assert _deals(exported, tmp_path) == [
+        "d dh p1 ??????",
+        "d dh p2 AhAd??",
+        "d dh p3 ??????",
+        "d dh p2 9c",
+        "d dh p3 Kd",
+        "d dh p2 4h",
+        "d dh p3 Ks",
+        "d dh p2 7s",
+        "d dh p3 3d",
+    ]
+    _reimport(exported, tmp_path)  # the re-import accepts the deals
+
+
+def test_export_deals_an_unknown_card_to_a_live_player_without_an_entry(tmp_path: Path) -> None:
+    """PHH requires every player still in to be dealt before the street's betting."""
+    hand = _native_hand("stud_hilo_split.phh")
+    del hand.holecards["SEVENTH"]["p2"]  # a parser that never recorded the river card
+
+    exported = export_hand_to_phh(hand)
+
+    assert _deals(exported, tmp_path)[-2:] == ["d dh p1 6h", "d dh p2 ??"]
+    _reimport(exported, tmp_path)
+
+
+def test_export_deals_no_stud_card_once_the_hand_is_over(tmp_path: Path) -> None:
+    """A fold that leaves one player ends the hand: no later street is dealt."""
+    hand = _native_hand("razz.phh")  # p3 folds on fourth street, leaving p2 alone
+
+    exported = export_hand_to_phh(hand)
+
+    assert len(_deals(exported, tmp_path)) == 5  # three on third, two on fourth
+    _reimport(exported, tmp_path)
+
+
+def test_export_deals_no_stud_card_to_a_player_folded_on_an_earlier_street(tmp_path: Path) -> None:
+    """A parser may keep recording a folded player's cards; PHH refuses to deal them."""
+    hand = _native_hand("stud_hi.phh")
+    hand.holecards["FOURTH"]["p1"] = (["2c"], ["0x", "0x", "2c"])  # p1 folded on third street
+
+    exported = export_hand_to_phh(hand)
+
+    assert [deal for deal in _deals(exported, tmp_path) if " p1 " in deal] == ["d dh p1 ????2c"]
+    _reimport(exported, tmp_path)
+
+
+def test_export_deals_the_hero_river_card_from_the_open_slot(tmp_path: Path) -> None:
+    """The hero's seventh-street card sits in the open slot, not at the closed slot's end."""
+    hand = _native_hand("stud_hilo_split.phh")
+    hand.hero = "p1"
+    hand.holecards["SEVENTH"]["p1"] = (["6h"], ["Ad", "2d", "3c", "4c", "9h", "Th"])
+
+    exported = export_hand_to_phh(hand)
+
+    assert _deals(exported, tmp_path)[-2:] == ["d dh p1 6h", "d dh p2 8d"]
+    _reimport(exported, tmp_path)

@@ -278,6 +278,18 @@ def _replacement_cards(entry: Any, previous: list[str]) -> list[str]:
     return drawn
 
 
+def _new_cards(cards: list[str], dealt: list[str]) -> list[str]:
+    """The cards in *cards* that *dealt* does not already hold, as a multiset difference."""
+    remaining = list(dealt)
+    new = []
+    for card in cards:
+        if card in remaining:
+            remaining.remove(card)
+        else:
+            new.append(card)
+    return new
+
+
 def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], blinds: Mapping[str, Decimal]) -> list[str]:  # noqa: C901, PLR0912, PLR0915
     # The action state machine preserves PHH ordering across deal, draw, and betting events.
     game = hand.gametype
@@ -286,33 +298,62 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
     committed = {name: Decimal(0) for name in names}
     size_by_category = {"holdem": 2, "6_holdem": 2, "omahahi": 4, "omahahilo": 4,
                         "27_1draw": 5, "27_3draw": 5, "badugi": 4}
+    # Stud hole cards reach the exporter under two conventions: the PHH adapter's
+    # (each street's entry holds only that street's new cards, the closed slot
+    # cumulative) and the cumulative-bracket one some room parsers produce (the
+    # open slot holds every card known before the street, the closed slot empty).
+    # Dealing the difference against what each player was already dealt serves
+    # both, and dealing an unknown card keeps every player still in served, as
+    # PHH requires before the street's betting opens.
+    dealt: dict[str, list[str]] = {name: [] for name in names}
+    folded_before: set[str] = set()
 
-    def deal_private(street: str, initial: bool = False) -> None:
+    def deal_stud(street: str, initial: bool) -> None:
+        for name in names:
+            if name in folded_before:
+                continue
+            entry = hand.holecards.get(street, {}).get(name)
+            visible, down = entry if entry else ([], [])
+            cards = _new_cards([*down, *visible], dealt[name])
+            if initial:
+                if len(cards) < 3:
+                    # Third street deals two down cards then the up card. The
+                    # unknown cards are down cards, padded ahead of the open
+                    # slot, unless the open slot carries several cards: only
+                    # the cumulative-bracket convention does that, with down
+                    # cards in it, so the unknown card is the up card, last.
+                    at = len(cards) if not down and len(visible) >= 2 else len(down)
+                    cards = cards[:at] + ["0x"] * (3 - len(cards)) + cards[at:]
+                cards = cards[:3]
+            elif not cards:
+                cards = ["0x"]
+            text = "".join("??" if card in {"0x", "??"} else str(card) for card in cards)
+            if text:
+                result.append(f"d dh {player_id[name]} {text}")
+                dealt[name] = dealt[name] + cards
+
+    def deal_private(street: str) -> None:
+        """The initial deal of a button or draw game, unknown cards padded in."""
         for name in names:
             entry = hand.holecards.get(street, {}).get(name)
-            if not entry and not initial:
-                continue
             visible, down = entry if entry else ([], [])
-            cards = list(down) + list(visible) if initial else list(visible)
-            if base == "stud" and not initial and street == "SEVENTH":
-                cards = list(down[-1:])
-            if initial:
-                required = 3 if base == "stud" else size_by_category.get(game["category"], 0)
-                if len(cards) < required:
-                    cards.extend(["0x"] * (required - len(cards)))
-                cards = cards[:required]
+            cards = list(down) + list(visible)
+            required = size_by_category.get(game["category"], 0)
+            if len(cards) < required:
+                cards.extend(["0x"] * (required - len(cards)))
+            cards = cards[:required]
             text = "".join("??" if card in {"0x", "??"} else str(card) for card in cards)
             if text:
                 result.append(f"d dh {player_id[name]} {text}")
 
     streets: tuple[str, ...]
     if base == "hold":
-        deal_private("PREFLOP", initial=True)
+        deal_private("PREFLOP")
         streets = ("PREFLOP", "FLOP", "TURN", "RIVER")
     elif base == "stud":
         streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
     else:
-        deal_private("DEAL", initial=True)
+        deal_private("DEAL")
         streets = ("DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE")
     previous_drawn = {
         name: list(hand.holecards.get("DEAL", {}).get(name, ([], []))[0])
@@ -323,7 +364,12 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
     for street in streets:
         committed = {name: (blinds.get(name, Decimal(0)) if street in {"PREFLOP", "DEAL"} else Decimal(0)) for name in names}
         if base == "stud":
-            deal_private(street, initial=street == "THIRD")
+            # A street only deals when it happened and the hand is still live:
+            # once a fold leaves one player the hand is over, and PHH refuses
+            # any further action, deals included.
+            live = [name for name in names if name not in folded_before]
+            if street == "THIRD" or (len(live) >= 2 and (hand.actions.get(street) or hand.holecards.get(street))):
+                deal_stud(street, initial=street == "THIRD")
         if base == "hold":
             board = hand.board.get(street, [])
             if board:
@@ -342,6 +388,7 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
                 continue
             if kind == "folds":
                 result.append(f"{who} f")
+                folded_before.add(name)
             elif kind in {"checks", "calls"}:
                 result.append(f"{who} cc")
                 if kind == "calls" and len(action) > 2:
