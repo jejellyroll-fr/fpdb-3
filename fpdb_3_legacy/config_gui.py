@@ -23,6 +23,7 @@ import json
 from typing import Any
 
 from fpdb_3_legacy import config_xml as cx
+from fpdb_3_legacy import deck_preferences
 from fpdb_3_legacy.config_common import (
     ConfigBase,
     string_to_bool,
@@ -330,6 +331,25 @@ class ConfigGuiMixin(ConfigBase):
             cx.set_attr(general_node, "hand_viewer_page_size", str(page_size))
             cx.set_attr(general_node, "hand_viewer_visible_columns", names)
         self.save()
+
+    def get_deck_share(self) -> frozenset[str]:
+        """The opt-in deck-sharing tokens from ``<general>`` (#1187).
+
+        Tokens look like ``hand_viewer.face``, ``replayer.back`` or
+        ``hand_viewer.all``; empty when the user never opted in, which
+        keeps every screen on its current behaviour. The write path comes
+        with the preferences picker in #1187 phase 2.
+        """
+        return deck_preferences.parse_share(self.general.get(deck_preferences.SHARE_ATTR))
+
+    def get_deck_override(self, screen: str) -> tuple[str | None, str | None]:
+        """The explicit per-screen deck override ``(face, back)`` from ``<general>`` (#1187).
+
+        ``(None, None)`` when the screen has no override, so the shared
+        choice and then the current behaviour apply. Raises ValueError for
+        an unknown screen name.
+        """
+        return deck_preferences.parse_override(self.general, screen)
 
     def get_filter_density(self) -> str:
         """The filter sidebar density (#951), the default when unset or unknown."""
