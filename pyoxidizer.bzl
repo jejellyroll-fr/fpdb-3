@@ -239,6 +239,22 @@ def make_install(exe):
         ],
         strip_prefix=CWD + "/",
     ))
+    # The offline help bundle (#1128): tools/build_help_manifest.py stages the
+    # manifest and exactly the guides it lists into build/help/ before
+    # packaging. This maps that staging directory to help/ in the installed
+    # tree, so the resolver finds help/manifest.json beside the payload. When
+    # the tool has not run there is nothing to match and the glob is empty --
+    # the build keeps the online-only behaviour it had before.
+    files.add_manifest(glob(
+        include=[
+            CWD + "/build/help/**",
+        ],
+        exclude=[
+            "**/__pycache__/**",
+            "**/.DS_Store",
+        ],
+        strip_prefix=CWD + "/build/",
+    ))
     files.add_file(
         FileContent(path=CWD + "/HUD_config.xml.example"),
         path="pyfpdb/HUD_config.xml.example",
