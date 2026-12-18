@@ -52,7 +52,7 @@ class HelpTopic:
         """The URL a desktop handler opens: the local guide, else the published one."""
         if self.path.is_file():
             return self.path.as_uri()
-        return f"{DOCS_URL}/{self.filename}"
+        return published_url(self)
 
 
 #: The screens that offer help, in the order the guides introduce them.
@@ -72,6 +72,17 @@ TOPICS: Final[tuple[HelpTopic, ...]] = (
 )
 
 _BY_ID: Final[dict[str, HelpTopic]] = {topic.id: topic for topic in TOPICS}
+
+
+def published_url(topic: HelpTopic) -> str:
+    """Where *topic*'s guide is published, whatever this build carries (#1127).
+
+    The reader offers it on the page it shows for a guide the installation does
+    not have, so it needs the address of the published guide without asking
+    whether a local copy exists -- which is exactly what :meth:`HelpTopic.url`
+    answers.
+    """
+    return f"{DOCS_URL}/{topic.filename}"
 
 
 def help_topic(topic_id: str) -> HelpTopic | None:
@@ -132,4 +143,5 @@ __all__ = [
     "help_topic",
     "help_topics",
     "open_help",
+    "published_url",
 ]
