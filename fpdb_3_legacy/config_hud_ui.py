@@ -726,3 +726,13 @@ class ConfigHudUiMixin(ConfigBase):
                     self.ui.profile_in_name = str(value)
                 elif key == "profile_min_hands":
                     self.ui.profile_min_hands = str(value)
+
+    def set_deck_type(self, deck_type: str) -> None:
+        """Remember the card deck choice and save it (#1186).
+
+        The replayer's deck selector reads the same ``hud_ui`` ``deck_type``
+        attribute the HUD preferences own, so a switch made in the replayer
+        is still in effect when the replayer is reopened.
+        """
+        self.set_hud_ui_parameters({"deck_type": deck_type})
+        self.save()

@@ -537,6 +537,14 @@ def _check_hud_ui(config: Config) -> None:
     assert {key: params[key] for key in HUD_UI} == HUD_UI
 
 
+DECK_TYPE = "simple"  # the example file ships "colour", so the edit changes something
+
+
+def _check_deck_type(config: Config) -> None:
+    """The replayer's deck switch reads back through the public HUD parameters (#1186)."""
+    assert config.get_hud_ui_parameters()["deck_type"] == DECK_TYPE
+
+
 def _check_import_filters(config: Config) -> None:
     assert config.imp.importFilters == ["holdem", "razz"]
 
@@ -660,6 +668,12 @@ EDITS = (
         "set_hud_ui_parameters",
         lambda config: config.set_hud_ui_parameters(dict(HUD_UI)),
         _check_hud_ui,
+        {"hud_ui": None},
+    ),
+    Edit(
+        "set_deck_type",
+        lambda config: config.set_deck_type(DECK_TYPE),
+        _check_deck_type,
         {"hud_ui": None},
     ),
     Edit(

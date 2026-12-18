@@ -1456,30 +1456,58 @@ class GuiReplayer(QWidget):
         self.deck_inst = Deck.Deck(self.conf, deck_type=self.deckType, height=CARD_HEIGHT, width=CARD_WIDTH)
         self.cardImages = None
         self._update_deck_preview()
+        # The table is a child widget with its own paint event: the window's
+        # update() does not repaint it, so without this a switch while paused
+        # leaves the old deck on the felt until the next seek (#1186).
+        canvas = getattr(self, "canvas", None)
+        if canvas is not None:
+            canvas.update()
         self.update()
+        # Remember the choice so reopening the replayer keeps it (#1186).
+        setter = getattr(self.conf, "set_deck_type", None)
+        if callable(setter):
+            try:
+                setter(deck_type)
+            except OSError as exc:
+                # Only the preference could not be written; the replay itself is unaffected.
+                log.warning("Could not save the replayer's deck setting: %s", exc)
 
     def _update_deck_preview(self) -> None:
+        """Paint the selector's preview: one face and the back, never clipped (#1186).
+
+        The bounds derive from the label's own logical size, the spacing and
+        the device pixel ratio instead of hardcoded pixels: each item is
+        aspect-fitted into its slot, so a tall face fits the available height
+        rather than being cut off, and the canvas renders at the screen's
+        physical resolution.
+        """
         if not hasattr(self, "deckPreview"):
             return
-        preview = self.deck_inst.card("s", 14).scaled(
-            28,
-            36,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        back = self.deck_inst.back().scaled(
-            28,
-            36,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        canvas = QPixmap(70, 34)
+        label = self.deckPreview
+        dpr = label.devicePixelRatioF()
+        logical_w = max(1, label.width())
+        logical_h = max(1, label.height())
+        canvas = QPixmap(max(1, round(logical_w * dpr)), max(1, round(logical_h * dpr)))
+        canvas.setDevicePixelRatio(dpr)
         canvas.fill(QColor(getattr(self, "_replayer_panel_color", "#242b31")))
         painter = QPainter(canvas)
-        painter.drawPixmap(6, 2, preview)
-        painter.drawPixmap(34, 2, back)
-        painter.end()
-        self.deckPreview.setPixmap(canvas)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            margin = 2
+            gap = 4
+            content_w = max(1, logical_w - 2 * margin)
+            content_h = max(1, logical_h - 2 * margin)
+            slot_w = max(1, (content_w - gap) // 2)
+            slots = (
+                QRectF(margin, margin, slot_w, content_h),
+                QRectF(margin + slot_w + gap, margin, max(1, content_w - slot_w - gap), content_h),
+            )
+            for slot, pixmap in zip(slots, (self.deck_inst.card("s", 14), self.deck_inst.back())):
+                target = Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), slot)
+                painter.drawPixmap(target.toRect(), pixmap)
+        finally:
+            painter.end()
+        label.setPixmap(canvas)
 
     def _apply_replayer_style(self) -> None:
         try:
