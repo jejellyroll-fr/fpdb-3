@@ -40,6 +40,9 @@ way it expects: better no HUD than numbers with the future in them.
 
 * A player met for the first time has a window too, with no sample in it.
 * The smallest stack of the table is taken from the stacks at the deal.
+* Stacks, M-ratio, who covers whom and bounties are read off a hand, at a table the
+  last one played. Here they are those the replayed hand began with: the way it ends
+  is not shown before it is played.
 * The *starting hands* popup statistic reads a whole history file, hands after this
   one included, so it stays empty.
 * Analytics cells run their own definition with the same cutoff.
@@ -103,6 +106,7 @@ Apple silicon laptop.
 | File | What it holds |
 | --- | --- |
 | `tests/test_replay_hud_stats.py` | every column equal to the live aggregate when the cutoff is after the last hand, and the cutoff, ties, late imports, ranges and hero settings |
+| `tests/test_replay_hud_hand.py` | stacks, M-ratio and bounties as the hand began, never as it ended |
 | `tests/test_replay_hud_layout.py` | every window placed, clear of the table from two to nine players, and steady |
 | `tests/test_replay_hud_panels.py` | which seat gets which panel |
 | `tests/test_replay_hud_reader.py` | one read per hand, stale answers, failures, the Session Guard, and the thread's end |

@@ -87,4 +87,4 @@ def test_a_hand_wider_than_the_name_plate_is_cleared() -> None:
 
 
 def test_a_block_whose_player_is_not_drawn_is_left_out() -> None:
-    assert place(table(2), [HudBlock("a", "nobody", 10, 10)]) == {}
+    assert not place(table(2), [HudBlock("a", "nobody", 10, 10)])

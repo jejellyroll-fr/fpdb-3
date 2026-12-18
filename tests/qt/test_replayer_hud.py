@@ -41,7 +41,7 @@ def home(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
-def config(legacy_config, home, monkeypatch):
+def config(legacy_config, home, monkeypatch):  # pylint: disable=unused-argument  # home is where it would write
     """The shipped configuration, where writing anything is an error."""
 
     def refuse(*_args: Any, **_kwargs: Any) -> None:
@@ -73,7 +73,7 @@ def imported(tmp_path_factory) -> Path:
 
 
 @pytest.fixture
-def replayer(qtbot, config, imported, tmp_path, monkeypatch) -> GuiReplayer:
+def replayer(qtbot, config, imported, monkeypatch) -> GuiReplayer:
     """A replayer on the last hand of the session, the HUD off."""
     from fpdb_3_legacy.Database import Database
 
@@ -307,7 +307,7 @@ def test_the_panels_follow_the_player_to_act(qtbot, replayer, config) -> None:
     assert len(seen) > 3
 
 
-def test_a_session_in_progress_keeps_the_hud_shut(qtbot, replayer, monkeypatch) -> None:
+def test_a_session_in_progress_keeps_the_hud_shut(replayer, monkeypatch) -> None:
     monkeypatch.setattr(GuiReplayer, "_hud_guard_reason", lambda _self: "a session is in progress")
 
     replayer.dynamic_hud_box.setChecked(True)
@@ -333,7 +333,7 @@ def test_the_guard_asks_about_the_seats_that_are_the_users(qtbot, config, fresh_
     assert window._hud_guard_reason(), "a guard that cannot run keeps the HUD shut"
 
 
-def test_a_hand_without_a_start_time_says_so(qtbot, replayer) -> None:
+def test_a_hand_without_a_start_time_says_so(replayer) -> None:
     replayer.shared_hand.startTime = None
 
     replayer.dynamic_hud_box.setChecked(True)

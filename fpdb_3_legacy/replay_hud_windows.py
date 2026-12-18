@@ -55,13 +55,27 @@ def scaled_text(size: int, scale: float) -> int:
 
 
 class _ReplayedHand:
-    """The replayed hand as a statistic may see it: without the hands after it."""
+    """The replayed hand as a statistic may see it: as it was dealt, and no further.
+
+    At a table the statistics that read a hand (stacks, M-ratio, who covers whom,
+    bounties) read the last one played, and say how it left each player. Here
+    that would tell the end of the hand being replayed, so they are given what
+    the hand began with: the seats as they sat down, and blinds and antes that
+    went back to whoever posted them. The blinds stay because the M-ratio is
+    counted in them.
+    """
 
     #: ``starthands`` reads the hand's whole history file; this tells it not to.
     hides_later_hands = True
 
     def __init__(self, hand: Any) -> None:
         self._hand = hand
+        posted = (getattr(hand, "bets", None) or {}).get("BLINDSANTES") or {}
+        self.bets: dict[str, dict[str, Any]] = {"BLINDSANTES": posted}
+        self.collectees = {name: sum(amounts) for name, amounts in posted.items()}
+        self.pot = SimpleNamespace(returned={}, stp=0)
+        self.splashWinnings: dict[str, Any] = {}  # pylint: disable=invalid-name  # the hand's own name
+        self.endBounty: dict[str, Any] = {}  # pylint: disable=invalid-name  # the hand's own name
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._hand, name)
@@ -104,7 +118,7 @@ class _ReplayConfig:
 
     def get_supported_games_parameters(self, name: str, game_type: str, context: Any = None) -> dict[str, Any]:
         """This game's parameters, with the profile selected in the replayer."""
-        params = self._config.get_supported_games_parameters(name, game_type) or {"aux": ""}
+        params = self._config.get_supported_games_parameters(name, game_type, context) or {"aux": ""}
         return {**params, "game_stat_set": self._config.stat_sets[self._profile]}
 
     def is_hero_name(self, _site: str, name: str) -> bool:
@@ -174,7 +188,7 @@ class ReplayStatWindow(ClassicStatWindow):
         self.hide()
         self.setParent(None)
 
-    def setWindowOpacity(self, level: float) -> None:  # noqa: N802 - Qt API
+    def setWindowOpacity(self, level: float) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """The profile's opacity, which Qt only gives to windows of their own."""
         if level >= 1.0:
             self.setGraphicsEffect(None)  # type: ignore[arg-type]
@@ -183,7 +197,7 @@ class ReplayStatWindow(ClassicStatWindow):
         effect.setOpacity(level)
         self.setGraphicsEffect(effect)
 
-    def frameGeometry(self) -> Any:  # noqa: N802 - Qt API
+    def frameGeometry(self) -> Any:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """Where the window is on the screen, which is what a popup is placed beside."""
         geometry = super().frameGeometry()
         parent = self.parentWidget()
@@ -227,12 +241,13 @@ class ReplayStatWindow(ClassicStatWindow):
         super().button_press_middle(event)
 
 
-class ReplayStatHud(ClassicHud):
+class ReplayStatHud(ClassicHud):  # pylint: disable=too-many-instance-attributes  # a HUD and its placement
     """The classic HUD, with its windows beside the seats the replayer draws."""
 
     def __init__(self, hud: Any, config: Any, params: Any) -> None:
         super().__init__(hud, config, params)
         self.aw_class_window = ReplayStatWindow
+        self.table_mw: Any = _NoTableMenu()
         self.canvas: QWidget = hud.parent.canvas
         self.resolver: HudSituationResolver | None = panel_resolver(config, self.game_params.name)
         self.context: ReplayContext | None = None
@@ -267,7 +282,6 @@ class ReplayStatHud(ClassicHud):
 
     def create_common(self, _x: int = 0, _y: int = 0) -> Any:
         """No table menu: it restarts, stops and saves the HUD of a live table."""
-        self.table_mw: Any = _NoTableMenu()
         return self.table_mw
 
     def _positional_refusal(self) -> str | None:

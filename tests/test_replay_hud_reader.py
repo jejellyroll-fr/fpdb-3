@@ -64,7 +64,7 @@ def databases() -> list[FakeDatabase]:
 
 
 @pytest.fixture
-def service(qapp, reads, databases):
+def service(qapp, reads, databases):  # pylint: disable=unused-argument  # the service needs an application
     def connect(_config: Any) -> FakeDatabase:
         databases.append(FakeDatabase())
         return databases[-1]
@@ -133,7 +133,7 @@ def test_a_failed_read_says_why_and_the_next_one_works(qtbot, service, reads) ->
     assert service.state == reader.HUD_READY
 
 
-def test_a_database_that_cannot_be_reached_is_reported(qtbot, qapp) -> None:
+def test_a_database_that_cannot_be_reached_is_reported(qtbot) -> None:
     def refuse(_config: Any) -> Any:
         raise RuntimeError("connection refused")
 
@@ -180,11 +180,13 @@ def test_a_read_leaves_no_transaction_open_on_a_server(backend: int, commits: in
         connection = object()
         done = 0
 
+        def __init__(self, kind: int) -> None:
+            self.backend = kind
+
         def commit(self) -> None:
             self.done += 1
             raise RuntimeError("the connection went away")
 
-    server = Server()
-    server.backend = backend
+    server = Server(backend)
     reader._end_read(server)
     assert server.done == commits
