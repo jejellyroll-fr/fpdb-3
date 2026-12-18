@@ -101,9 +101,10 @@ normal test runs.
 
 `tools.corpus.run` (#384) passes every hand of a registered corpus through the
 parser its kind calls for — a native history through its room's converter, a
-PHH record through the PHH adapter — without opening a database. It reads the
-repository's `HUD_config.xml` from a temporary copy, never your own fpdb
-configuration. Each hand becomes one *case* of the report:
+PHH record through the PHH adapter. By default it opens no database; the
+`--import-db` stage below opens a throwaway one. It reads the repository's
+`HUD_config.xml` from a temporary copy, never your own fpdb configuration.
+Each hand becomes one *case* of the report:
 
 | Status | Meaning | Categories |
 | --- | --- | --- |
@@ -114,6 +115,59 @@ configuration. Each hand becomes one *case* of the report:
 `crash` is an exception the converter did not expect: an fpdb bug rather than a
 bad source hand. A native converter stops at a crash, so the hands after it in
 that file are not reached.
+
+## The import and round-trip stages
+
+Two optional stages deepen each `read` case and record their outcome on it.
+Both are off by default, so a plain run keeps its old report bytes.
+
+`--import-db` imports every selected file into **one throwaway SQLite
+database** through the real Importer — the same path Bulk Import takes — then
+verifies each read hand against it. The database lives in a temporary
+directory that is removed when the run ends; your own database is never
+opened. Because the database is shared by the whole run, a hand present in two
+files is detected as a duplicate on its (site, hand id) key. The outcome is
+recorded in the case's `import` field:
+
+| Outcome | Meaning |
+| --- | --- |
+| `ok` | stored with the players and actions the parser saw |
+| `duplicate` | the (site, hand id) key was already stored from an earlier file |
+| `missing` | no `Hands` row for the hand |
+| `count-mismatch` | stored, but with other player or action counts |
+| `error` | the Importer refused the file or the run crashed |
+
+`--round-trip` exports each read hand to PHH, re-imports it and compares the
+two hands semantically. The outcome is recorded in `roundtrip`, with the first
+difference or the refusal reason in `roundtrip_detail`:
+
+| Outcome | Meaning |
+| --- | --- |
+| `match` | the re-imported hand means the same thing |
+| `divergence` | a semantic difference; `roundtrip_detail` names its field, street, player and amounts |
+| `unsupported` | the exporter refuses the hand (rake, tournaments, run-it-twice, variants PHH cannot carry) |
+| `refused` | the exported PHH is refused by the importer (out-of-turn actions, pot inconsistencies, blind structures) |
+| `error` | the exporter or the re-importer crashed |
+
+A native hand is compared with `compare_native_round_trip`, which normalizes
+what PHH cannot carry — absolute seat numbers, the button position, the start
+time's timezone, the payment order — and compares amounts numerically, so
+`2` and `2.00` are the same money. A PHH hand is compared with the strict
+`compare_hand_semantics`, both hands coming from the same adapter. Divergences
+and refusals are findings about fpdb's own modeling, not about the source
+hands: they are the cases to triage first.
+
+Both stages are deterministic: the same input gives the same report bytes, and
+the stage outcomes take part in the baseline comparison (`import`,
+`roundtrip`, `roundtrip_detail` are compared fields; `import_detail` is not,
+since database error text varies by platform). Reports carrying stage outcomes
+are schema 2; the runner still reads schema 1 baselines.
+
+```bash
+uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --import-db --round-trip
+```
+
+## Cases and replay
 
 A case id names one hand: `CORPUS:FILE#INDEX`, where `FILE` is relative to the
 repository (local entries) or to the corpus cache (downloaded ones), and
@@ -143,13 +197,15 @@ and new cases are listed and pass. Without `--corpus`, the run takes its
 selection from the baseline:
 
 ```bash
-uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json
-uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --output tools/corpus/baselines/tiny.json
+uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --import-db --round-trip
+uv run python -m tools.corpus.run --baseline tools/corpus/baselines/tiny.json --import-db --round-trip --output tools/corpus/baselines/tiny.json
 ```
 
 The second command refreshes the baseline after an intended change; review its
-diff like any other. `tools/corpus/baselines/tiny.json` covers
-`tests/fixtures/hands` and the PHH fixtures. The runner is not part of the
-pytest suite, which only tests the runner itself on a few fixtures. The
-*Corpus regression* workflow runs it on demand (Actions ▸ Corpus regression ▸
-Run workflow) against a baseline and keeps the fresh report as an artifact.
+diff like any other, and keep the stage flags the stored baseline was written
+with — a run without them changes every case. `tools/corpus/baselines/tiny.json`
+covers `tests/fixtures/hands` and the PHH fixtures, with both stages on. The
+runner is not part of the pytest suite, which only tests the runner itself on a
+few fixtures. The *Corpus regression* workflow runs it on demand (Actions ▸
+Corpus regression ▸ Run workflow) against a baseline and keeps the fresh report
+as an artifact.

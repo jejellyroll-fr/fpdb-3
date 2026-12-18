@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from datetime import time as datetime_time
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -354,12 +354,23 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
             elif kind == "bringin":
                 result.append(f"{who} pb")
 
-    # Hand's shown/mucked flags are independent of whether the source dealt those cards face up.
-    for name in names:
-        if name in getattr(hand, "mucked", set()):
-            result.append(f"{player_id[name]} sm")
-        elif name in getattr(hand, "shown", set()):
-            result.append(f"{player_id[name]} sm -")
+    # Show/muck markers are showdown actions in PHH: only players still in the
+    # hand when it ends take them, and only when the hand reached a showdown.
+    # A folded player's known cards already ride in the deal above; emitting a
+    # marker for them would be an action after their fold, which PHH refuses.
+    folded = {
+        str(action[0])
+        for rows in hand.actions.values()
+        for action in rows
+        if len(action) > 1 and str(action[1]).casefold() == "folds"
+    }
+    alive = [name for name in names if name not in folded]
+    if len(alive) >= 2:
+        for name in alive:
+            if name in getattr(hand, "mucked", set()):
+                result.append(f"{player_id[name]} sm")
+            elif name in getattr(hand, "shown", set()):
+                result.append(f"{player_id[name]} sm -")
     return result
 
 
@@ -440,20 +451,136 @@ def _first_difference(a: Any, b: Any, path: str = "") -> dict[str, Any] | None:
     return difference
 
 
+def _enrich_action_difference(left: Mapping[str, Any], difference: dict[str, Any]) -> None:
+    """Add the street and player of an action difference, when its field points at one."""
+    match = re.match(r"^actions\.([^[]+)\[(\d+)\]", difference["field"])
+    if match:
+        street, row_index = match.group(1), int(match.group(2))
+        try:
+            action = left["actions"][street][row_index]
+            difference["street"] = street
+            difference["player"] = action[0]
+        except (IndexError, KeyError, TypeError):
+            pass
+
+
 def compare_hand_semantics(expected: Any, actual: Any) -> dict[str, Any] | None:
     """Return the first structured semantic difference, or None when hands match."""
     left = canonical_hand_semantics(expected)
     difference = _first_difference(left, canonical_hand_semantics(actual))
     if difference is not None:
-        match = re.match(r"^actions\.([^[]+)\[(\d+)\]", difference["field"])
-        if match:
-            street, row_index = match.group(1), int(match.group(2))
-            try:
-                action = left["actions"][street][row_index]
-                difference["street"] = street
-                difference["player"] = action[0]
-            except (IndexError, KeyError, TypeError):
-                pass
+        _enrich_action_difference(left, difference)
+    return difference
+
+
+def _money(value: Any) -> Any:
+    """An amount compares numerically; anything that is not a number keeps its text."""
+    if isinstance(value, bool) or isinstance(value, Decimal):
+        return value
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return value
+
+
+def _prune_empty(value: Any) -> Any:
+    """Drop empty containers, so a street a parser merely names cannot diverge."""
+    if isinstance(value, Mapping):
+        pruned = {key: _prune_empty(item) for key, item in value.items()}
+        return {key: item for key, item in pruned.items() if item not in ({}, [], ())}
+    if isinstance(value, (list, tuple)):
+        return [_prune_empty(item) for item in value]
+    return value
+
+
+def _native_semantics(hand: Any) -> dict[str, Any]:
+    """canonical_hand_semantics normalized for a native hand and its PHH re-import.
+
+    PHH numbers seats from the button, carries no timezone and records one winning
+    per player rather than a payment order: absolute seat numbers, the button
+    position, the start time's tzinfo and the order of ``collected`` are
+    representation, not meaning. Amounts compare numerically, so ``2`` and
+    ``2.00`` are the same money, and zero amounts carry no information. The
+    tournament fields are dropped too: the exporter refuses tournament hands, so
+    both sides are ring hands, whose tournament metadata no room parser agrees on.
+    Showdown markers are compared only between players still in the hand when it
+    ends, and only when a showdown happened: rooms that reveal every card in
+    their history mark folders as shown too, which PHH cannot carry. The derived
+    pot structure (side pots, total) is left out: each side computes it through
+    its own code path, and the money meaning rides in committed, returned and
+    collected, which both sides build action by action.
+    """
+    semantics = canonical_hand_semantics(hand)
+    semantics["players"] = sorted([str(player[1]), _money(player[2])] for player in hand.players)
+    del semantics["button"]
+    del semantics["tournament"]
+    start = hand.startTime
+    semantics["start_time"] = start.replace(tzinfo=None).isoformat() if start is not None else None
+    semantics["actions"] = {
+        street: [[row[0], row[1], *[_money(value) for value in row[2:]]] for row in rows]
+        for street, rows in semantics["actions"].items()
+    }
+    semantics["collected"] = sorted(
+        [str(player), _money(amount)] for player, amount in hand.collected if _money(amount) != 0
+    )
+    semantics["collectees"] = {
+        str(name): _money(amount) for name, amount in hand.collectees.items() if _money(amount) != 0
+    }
+    for key in ("total_collected", "rake"):
+        if semantics[key] is not None:
+            semantics[key] = _money(semantics[key])
+    del semantics["total_pot"]
+    semantics["pot"] = {
+        "committed": {
+            str(name): _money(amount) for name, amount in hand.pot.committed.items() if _money(amount) != 0
+        },
+        "returned": {
+            str(name): _money(amount) for name, amount in hand.pot.returned.items() if _money(amount) != 0
+        },
+    }
+    for key in ("holecards", "board", "discards"):
+        semantics[key] = _prune_empty(semantics[key])
+    # An entry whose cards are all unknown carries no information; the PHH
+    # adapter drops it, so drop it on both sides rather than diverge on it.
+    holecards = {}
+    for street, players in semantics["holecards"].items():
+        kept = {
+            name: cards
+            for name, cards in players.items()
+            if len(cards) >= 2 and any(card != "0x" for card in (*cards[0], *cards[1]))
+        }
+        if kept:
+            holecards[street] = kept
+    semantics["holecards"] = holecards
+    folded = {
+        str(action[0])
+        for rows in hand.actions.values()
+        for action in rows
+        if len(action) > 1 and str(action[1]).casefold() == "folds"
+    }
+    alive = [str(player[1]) for player in hand.players if str(player[1]) not in folded]
+    if len(alive) >= 2:
+        semantics["shown"] = sorted(name for name in semantics["shown"] if name not in folded)
+        semantics["mucked"] = sorted(name for name in semantics["mucked"] if name not in folded)
+    else:
+        del semantics["shown"]
+        del semantics["mucked"]
+    return semantics
+
+
+def compare_native_round_trip(original: Any, rebuilt: Any) -> dict[str, Any] | None:
+    """First semantic difference between a native hand and its PHH re-import.
+
+    Unlike :func:`compare_hand_semantics`, which compares two hands of the same
+    origin, this compares a hand a room parser built with the hand the PHH adapter
+    rebuilt from its export, so what PHH cannot carry (absolute seats, button
+    position, timezone, payment order) is normalized away and amounts compare
+    numerically. ``None`` when the two hands mean the same thing.
+    """
+    left = _native_semantics(original)
+    difference = _first_difference(left, _native_semantics(rebuilt))
+    if difference is not None:
+        _enrich_action_difference(left, difference)
     return difference
 
 

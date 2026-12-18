@@ -10,6 +10,7 @@ import pytest
 from fpdb_3_legacy.phh_export import (
     PHH_EXPORT_CAPABILITIES,
     compare_hand_semantics,
+    compare_native_round_trip,
     export_hand_to_phh,
     main,
     phh_export_capability,
@@ -112,3 +113,79 @@ def test_cli_imports_and_exports_a_single_hand(tmp_path: Path) -> None:
     original = build_hand(next(item for item in iter_documents(source) if isinstance(item, PHHDocument)))
     rebuilt = build_hand(exported)
     assert compare_hand_semantics(original, rebuilt) is None
+
+
+def _reimport(exported: str, tmp_path: Path):
+    path = tmp_path / "roundtrip.phh"
+    path.write_text(exported, encoding="utf-8")
+    return build_hand(next(item for item in iter_documents(path) if isinstance(item, PHHDocument)))
+
+
+def _native_hand(fixture: str):
+    """A PHH-fixture hand with its source metadata removed: what a room parser builds."""
+    document = next(item for item in iter_documents(FIXTURES / fixture) if isinstance(item, PHHDocument))
+    hand = build_hand(document)
+    del hand._phh_source_data
+    return hand
+
+
+def test_native_round_trip_normalizes_seat_numbering(tmp_path: Path) -> None:
+    """Absolute seats and the button position are PHH representation, not meaning."""
+    hand = _native_hand("fl_holdem.phh")
+    hand.players = [[player[0] + 10, *player[1:]] for player in hand.players]
+    hand.buttonpos += 10
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert compare_hand_semantics(hand, rebuilt) is not None  # the strict comparison sees the seats
+    assert compare_native_round_trip(hand, rebuilt) is None
+
+
+def test_native_round_trip_drops_zero_amounts(tmp_path: Path) -> None:
+    """A zero entry carries no information, and not every side records them."""
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    hand.collected.append(["Nobody", "0.00"])
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert compare_native_round_trip(hand, rebuilt) is None
+
+
+def test_native_round_trip_reports_the_first_difference_with_its_street_and_player(tmp_path: Path) -> None:
+    hand = _native_hand("fl_holdem.phh")
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+    amount = rebuilt.actions["FLOP"][1][2]
+    rebuilt.actions["FLOP"][1] = ("p4", "bets", amount + Decimal(1), False)
+
+    difference = compare_native_round_trip(hand, rebuilt)
+
+    assert difference is not None
+    assert difference["field"].startswith("actions.FLOP")
+    assert difference["street"] == "FLOP"
+    assert difference["player"] == "p4"
+
+
+def test_export_emits_no_show_marker_for_a_folded_player(tmp_path: Path) -> None:
+    """Show/muck markers are showdown actions: a folder takes none, even when his cards are known.
+
+    Rooms that reveal every card in their history mark folders as shown too; emitting
+    a marker for one would be an action after his fold, which PHH refuses.
+    """
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    hand.shown.add("Dee")  # Dee folded; the alive shown players are Ann, Ben and Cid
+
+    exported = export_hand_to_phh(hand)
+    _reimport(exported, tmp_path)
+
+    assert exported.count(" sm") == 3
+
+
+def test_export_emits_no_show_marker_when_the_hand_has_no_showdown(tmp_path: Path) -> None:
+    """An uncontested hand reaches no showdown, so it carries no show/muck marker."""
+    hand = _native_hand("nl_holdem_heads_up.phh")
+    hand.shown.add("Bob")  # Bob folded preflop; Alice wins uncontested
+
+    exported = export_hand_to_phh(hand)
+    _reimport(exported, tmp_path)
+
+    assert " sm" not in exported
