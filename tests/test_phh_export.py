@@ -87,6 +87,22 @@ def test_hand_with_rake_is_rejected_when_rake_cannot_be_encoded() -> None:
         export_hand_to_phh(hand)
 
 
+def test_a_blind_posted_out_of_position_is_refused() -> None:
+    """An entering player's big blind would be re-imported as a straddle.
+
+    PHH reads every post after the big blind as a straddle, which starts the action
+    after it: exporting the post as it lies would export a different hand, so the
+    export refuses instead.
+    """
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    posted = {str(action[0]) for action in hand.actions.get("BLINDSANTES", [])}
+    entering = next(str(player[1]) for player in hand.players if str(player[1]) not in posted)
+    hand.addBlind(entering, "big blind", "10")
+
+    with pytest.raises(PHHImportError, match=f"{entering} posted big blind where PHH reads a"):
+        export_hand_to_phh(hand)
+
+
 def test_semantic_diff_identifies_street_player_and_amount() -> None:
     document = next(item for item in iter_documents(FIXTURES / "fl_holdem.phh") if isinstance(item, PHHDocument))
     expected = build_hand(document)
