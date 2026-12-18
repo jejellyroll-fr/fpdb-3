@@ -1053,7 +1053,7 @@
   },
   "regression/KingsClub/Flop/LO-Split-USD-60-120-202108.txt": {
     "hand_count": 1,
-    "sha256": "fb0b99ae481a47f2e5fca621e81839e8eaf5c60596caaa0d717901de1a3b24d9"
+    "sha256": "aa0c1afec6a60c6574fd25a7bb07866200068b34699376c3dc914ce945227e86"
   },
   "regression/KingsClub/Flop/LO8-USD-40-80-202101.txt": {
     "hand_count": 1,

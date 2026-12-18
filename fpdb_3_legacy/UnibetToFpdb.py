@@ -982,6 +982,13 @@ class Unibet(HandHistoryConverter):
                         )
 
     def readAction(self, hand, street) -> None:
+        # A split hand deals two boards and bets them together. The street's
+        # betting lines sit after the second board's line, so the plain street
+        # reads them below and a numbered board street would read the very same
+        # lines again under its own name: its block carries the cards alone.
+        if hand.gametype["split"] and street[-1:].isdigit() and street[:-1] in hand.communityStreets:
+            return
+
         s = street + "2" if hand.gametype["split"] and street in hand.communityStreets else street
         if not hand.streets[s]:
             return
