@@ -438,6 +438,21 @@ def test_the_stages_leave_no_temporary_database_behind(config):
     assert after == before
 
 
+def test_the_import_database_closes_its_connection_on_exit():
+    """The throwaway database is closed before its directory is removed (#1212 CI).
+
+    POSIX unlinks an open SQLite file happily, so the leaked connection only
+    surfaced as a WinError 32 on the Windows CI; asserting the closed state
+    pins it on every platform.
+    """
+    with runner.import_database(ROOT) as (_, db, folder):
+        assert (folder / "corpus.sqlite3").exists()
+        assert db.is_connected()
+
+    assert db.connection is None
+    assert not folder.exists()
+
+
 def test_the_baseline_comparison_includes_the_stage_outcomes(config):
     selections = [runner.Selection("fpdb-native-fixtures", WALK)]
     staged = runner.run(selections, config=config, round_trip=True)
