@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import Qt
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
@@ -103,12 +104,102 @@ def test_another_hand_dismisses_the_list_and_releases_the_hold(qtbot, replayer, 
     assert seen == [True, False], "and the hold it took is released"
 
 
-def test_folding_the_pane_away_takes_the_list_with_it(qtbot, replayer) -> None:
+def test_hiding_the_controls_takes_the_list_with_them(qtbot, replayer) -> None:
     pane = replayer.review_pane
-    pane.toggle.setChecked(True)
     pane.tags_picker.show_popup()
     qtbot.waitExposed(pane.tags_picker.view().window())
 
-    pane.toggle.setChecked(False)
+    pane.hide()
 
     assert not pane.tags_picker.popup_open
+
+
+def test_autoplay_cannot_change_the_hand_under_an_open_note(qtbot, replayer, hands) -> None:
+    """What is typed belongs to the hand on screen: the next hand must not arrive under it."""
+    first, second = hands
+    repo = HandBookmarkRepository(replayer.db)
+    repo.mark(first)
+    pane = replayer.review_pane
+    pane.refresh()
+    replayer.play_clicked(True)
+    qtbot.mouseClick(pane.note_button, Qt.MouseButton.LeftButton)
+    qtbot.waitExposed(pane.note_popup)
+    assert not replayer.playing, "the open editor paused autoplay"
+
+    qtbot.keyClicks(pane.note, "1 2 a")  # each one is a key of the replayer
+    assert replayer.handidx == 0 and replayer.speed_multiplier == 1.0
+    pane.note_popup.close()
+
+    assert repo.get(first).note == "1 2 a"
+    assert repo.get(second) is None
+    assert replayer.playing, "leaving the note resumes what it paused"
+
+
+def test_another_hand_closes_the_note_editor(qtbot, replayer, hands) -> None:
+    first, second = hands
+    repo = HandBookmarkRepository(replayer.db)
+    repo.mark(first)
+    pane = replayer.review_pane
+    pane.refresh()
+    seen: list[bool] = []
+    pane.busy_changed.connect(seen.append)
+    pane.open_note()
+    qtbot.waitExposed(pane.note_popup)
+    pane.note.setPlainText("for the first")
+
+    replayer.play_hand(1)
+
+    assert pane.hand_id == second and not pane.note_popup.isVisible()
+    assert seen == [True, False]
+    assert repo.get(first).note == "for the first" and pane.note.toPlainText() == ""
+
+
+def test_the_review_controls_take_no_room_from_the_table(qtbot, replayer, hands) -> None:
+    """#977: they share the street row, whose height is the one its buttons already had."""
+    for size in ((1800, 1080), (900, 620)):
+        replayer.resize(*size)
+        qtbot.waitUntil(lambda: replayer.review_pane.height() > 0)
+        pane = replayer.review_pane
+        street = next(iter(replayer.streetButtons.values()))
+        assert pane.height() <= street.height()
+        assert street.y() <= pane.y() and pane.geometry().bottom() <= street.geometry().bottom()
+        assert pane.geometry().right() <= replayer.rect().right()
+        assert pane.x() > max(b.geometry().right() for b in replayer.streetButtons.values())
+        before = replayer.canvas.height()
+        pane.hide()
+        replayer.layout().activate()
+        assert replayer.canvas.height() == before, "the table is as tall as without them"
+        pane.show()
+        replayer.layout().activate()
+
+
+def test_the_streets_stay_centred_whatever_tags_the_hand_carries(qtbot, replayer, hands) -> None:
+    replayer.resize(1400, 900)
+    repo = HandBookmarkRepository(replayer.db)
+
+    def centre() -> float:
+        replayer.layout().activate()
+        buttons = list(replayer.streetButtons.values())
+        return (buttons[0].x() + buttons[-1].geometry().right()) / 2
+
+    middle = replayer.width() / 2
+    assert abs(centre() - middle) <= 2
+    for tag in repo.list_tags()[:3]:
+        replayer.review_pane._tag_toggled(tag.id, True)  # pylint: disable=protected-access
+    qtbot.waitUntil(lambda: abs(centre() - middle) <= 2)
+
+
+def test_a_focused_icon_keeps_the_key_that_presses_it(qtbot, replayer, hands) -> None:
+    """Space plays the hand, except on an icon reached with Tab; a click leaves Space to the replayer."""
+    pane = replayer.review_pane
+    replayer.activateWindow()
+    assert not pane.favorite.hasFocus(), "opening the window must not hand Space to the star"
+    qtbot.mouseClick(pane.favorite, Qt.MouseButton.LeftButton)
+    assert not pane.favorite.hasFocus() and pane.favorite.isChecked()
+
+    pane.reviewed.setFocus(Qt.FocusReason.TabFocusReason)
+    qtbot.waitUntil(pane.reviewed.hasFocus)
+    qtbot.keyClick(pane.reviewed, Qt.Key.Key_Space)
+
+    assert pane.reviewed.isChecked()
+    assert not replayer.playing

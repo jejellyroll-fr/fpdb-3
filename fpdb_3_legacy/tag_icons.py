@@ -8,11 +8,11 @@ single module has to hold the whole surface. Every colour is a role of
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Final
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFontMetricsF, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.hand_annotation_model import TAG_ICON_GENERIC
@@ -23,6 +23,11 @@ from fpdb_3_legacy.ThemeManager import ThemeManager
 #: than the text beside it, so a scaled-up text size grows the icon with it.
 ICON_PX = 16
 CONTROL_ICON_PX = 18
+#: The chevron a compact control ends with, and the space between two of its marks.
+CHEVRON_PX = 9
+STRIP_GAP = 3
+#: How many tags a compact control draws before it counts the rest as ``+N``.
+STRIP_LIMIT = 3
 
 
 def theme_colors() -> dict[str, str]:
@@ -189,3 +194,55 @@ def tag_icon(
 ) -> QIcon:
     """The icon of one tag: its semantic shape, in its accent, readable on this theme."""
     return QIcon(tag_pixmap(tag, size=size, colors=colors, ratio=ratio))
+
+
+def tag_strip_icon(
+    tags: Sequence[TagVisual],
+    *,
+    limit: int = STRIP_LIMIT,
+    colors: dict[str, str] | None = None,
+    ratio: float | None = None,
+) -> tuple[QIcon, QSize]:
+    """What a compact control draws, and its logical size: the tags it holds, then a chevron.
+
+    Drawn as one picture because a ``QToolButton`` given an arrow type draws the arrow
+    *in place of* its icon, which left the compact control an unrecognisable chevron.
+    With no tag set the generic tag icon stands for the control itself; past ``limit``
+    the rest is counted as ``+N``.
+    """
+    palette = colors or theme_colors()
+    ratio = _device_ratio() if ratio is None else ratio
+    shown = list(tags[:limit]) or [TagVisual(id=0, name="")]
+    hidden = len(tags) - limit
+    more = f"+{hidden}" if hidden > 0 else ""
+    font = QApplication.font()
+    more_width = QFontMetricsF(font).horizontalAdvance(more) + STRIP_GAP if more else 0.0
+    size = QSize(round(len(shown) * (ICON_PX + STRIP_GAP) + more_width + CHEVRON_PX + 1), CONTROL_ICON_PX)
+    pixmap = QPixmap(size * ratio)
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        x = 0.0
+        for tag in shown:
+            icon = tag_pixmap(tag, size=ICON_PX, colors=palette, ratio=ratio)
+            painter.drawPixmap(QPointF(x, (size.height() - ICON_PX) / 2), icon)
+            x += ICON_PX + STRIP_GAP
+        pen = QPen(QColor(palette.get("text", "#eef3f7")))
+        painter.setPen(pen)
+        if more:
+            painter.setFont(font)
+            painter.drawText(QRectF(x, 0, more_width, size.height()), int(Qt.AlignmentFlag.AlignVCenter), more)
+            x += more_width
+        pen.setWidthF(1.6)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        middle = size.height() / 2
+        painter.drawPath(
+            _stroke((x + 1, middle - 2), (x + CHEVRON_PX / 2, middle + 2), (x + CHEVRON_PX - 1, middle - 2))
+        )
+    finally:
+        painter.end()
+    return QIcon(pixmap), size

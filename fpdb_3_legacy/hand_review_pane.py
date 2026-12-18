@@ -1,15 +1,17 @@
-"""The Replayer's review pane: favorite, tags, note and review status of a hand (#973, #977).
+"""The Replayer's review controls: favorite, tags, note and review status of a hand (#973, #977).
 
-A compact, collapsible pane over :class:`HandBookmarkRepository`. It never
-touches how the hand is replayed.
+Four small icons at the end of the street buttons' row, over
+:class:`HandBookmarkRepository`. They take no row of their own, so the table keeps the
+height it has without them, and they never touch how the hand is replayed. Whatever
+needs room -- the tag list, the note -- opens over the window and goes away again.
 
-Persistence is explicit. Marking, unmarking and the tags are saved at once; the
-note and the Reviewed status are a draft kept until **Save**. The draft belongs
-to the hand it was typed for: :meth:`set_hand` is the only place the target
-changes, and a draft is saved or dropped (never carried over) before it does, so
-an edit can neither land on the next hand nor be lost without being asked about.
-A failed save keeps the draft and the current hand (:meth:`settle` returns False),
-which the Replayer takes as "stay on this hand".
+The star, the tags and the review tick are saved by the click that changes them. The
+note is written in a small editor that is saved when it closes. Until then it is a
+draft, and the draft belongs to the hand it was typed for: :meth:`set_hand` is the only
+place the target changes, and a draft is saved or dropped (never carried over) before
+it does, so an edit can neither land on the next hand nor be lost without being asked
+about. A failed save keeps the draft and the current hand (:meth:`settle` returns
+False), which the Replayer takes as "stay on this hand"; a warning icon says why.
 
 The tags are applied in place, from the same picker the bookmark dialog and the
 Hand Viewer use (#1083): a toggle adds or removes that one tag through
@@ -25,13 +27,17 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from PySide6.QtCore import QEvent, Signal
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt, Signal
+from PySide6.QtGui import QHideEvent, QKeyEvent
 from PySide6.QtWidgets import (
-    QCheckBox,
+    QFrame,
+    QHBoxLayout,
     QLabel,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -48,14 +54,75 @@ from fpdb_3_legacy.hand_bookmarks import (
 from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.tag_presentation import visual
-from fpdb_3_legacy.tag_widgets import ASSIGN, TagChipRow, TagPicker, theme_colors
+from fpdb_3_legacy.review_marks import BUTTON_PX, FAVORITE, NOTE, REVIEWED, WARNING, MarkButton
+from fpdb_3_legacy.tag_picker import popup_position
+from fpdb_3_legacy.tag_widgets import ASSIGN, TagPicker, theme_colors
 
 log = get_logger("db")
 
 
-class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  # a form: one attribute per control
-    """Edit the annotations of the stored hand on screen."""
+class _NotePopup(QFrame):
+    """The note editor: a small window over the Replayer, gone as soon as it is left."""
+
+    #: Fired when the editor goes away by any route: Save, Escape, a click outside.
+    hidden = Signal()
+
+    def __init__(self, owner: QWidget) -> None:
+        super().__init__(owner, Qt.WindowType.Popup)
+        self.setObjectName("notePopup")
+        self.title = QLabel(_("Private note"))
+        self.note = QPlainTextEdit()
+        self.note.setAccessibleName(_("Private note"))
+        self.note.setPlaceholderText(_("Private note for this hand"))
+        self.note.setTabChangesFocus(True)
+        self.note.setMinimumWidth(300)
+        self.note.setFixedHeight(96)  # a few lines; a longer note scrolls
+        self.save_button = QPushButton(_("Save"))
+        self.save_button.setToolTip(_("The note is also saved when this editor closes"))
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 6, 8, 8)
+        layout.setSpacing(5)
+        layout.addWidget(self.title)
+        layout.addWidget(self.note, 1)
+        layout.addWidget(self.save_button, 0, Qt.AlignmentFlag.AlignRight)
+
+    def apply_style(self, colors: dict[str, str]) -> None:
+        """Draw the editor in the roles the theme holds to a readable contrast (#945)."""
+        self.setStyleSheet(
+            f"QFrame#notePopup {{ background: {colors['surface_panel']}; border: 1px solid {colors['border']}; }}"
+            f"QLabel {{ background: transparent; border: none; color: {colors['text']}; font-weight: 600; }}"
+            f"QPlainTextEdit {{ background: {colors['input']}; color: {colors['text']};"
+            f" border: 1px solid {colors['border']}; border-radius: 3px; padding: 2px 4px; }}"
+            f"QPlainTextEdit:focus {{ border-color: {colors['accent']}; }}"
+            f"QPushButton {{ background: {colors['surface_panel']}; color: {colors['text']};"
+            f" border: 1px solid {colors['border']}; border-radius: 3px; padding: 3px 10px; min-width: 48px; }}"
+            f"QPushButton:disabled {{ color: {colors['muted_text']}; }}"
+            f"QPushButton:hover, QPushButton:focus {{ border-color: {colors['accent']}; }}"
+        )
+
+    def open_for(self, control: QWidget) -> None:
+        """Show the editor beside ``control``, whole on the screen, ready to type in."""
+        self.adjustSize()
+        place = QRect(control.mapToGlobal(QPoint(0, 0)), control.size())
+        self.move(popup_position(self.size(), place))
+        self.show()
+        self.note.setFocus()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Escape leaves the editor."""
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+            return
+        super().keyPressEvent(event)
+
+    def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Announce the end of the editor, however it ended."""
+        super().hideEvent(event)
+        self.hidden.emit()
+
+
+class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  # one attribute per control
+    """Edit the annotations of the stored hand on screen, from four icons."""
 
     #: A hand's bookmark changed (marked, unmarked, tagged, saved): its id.
     annotations_changed = Signal(int)
@@ -67,101 +134,45 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
     def __init__(self, repo: HandBookmarkRepository | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("handReviewPane")
-        self._button_style = ""
+        self._style = ""
         self._styling = False
-        self._apply_button_style()
         self.repo = repo
         self.hand_id: int | None = None
         self._bookmark: HandBookmark | None = None
         self._catalog: tuple[HandTag, ...] = ()
         self._editable = True
         self._loading = False
+        self._unavailable = ""
         self._holds: set[str] = set()
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(4)
-        self.toggle = QPushButton(_("Review"))
-        self.toggle.setCheckable(True)
-        self.toggle.setChecked(False)
-        self.toggle.setToolTip(_("Show or hide the review pane of this hand"))
-        self.toggle.toggled.connect(self._set_body_visible)
-        layout.addWidget(self.toggle)
-
-        self.body = QWidget()
-        body = QVBoxLayout(self.body)
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(4)
-        self.body.setVisible(False)  # folded until asked for: the table keeps its room
-        layout.addWidget(self.body)
-
-        self._build_body(body)
+        self._build_controls()
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        self._apply_style()
         self.set_hand(None, _("Open a stored hand to review it."))
 
-    def _apply_button_style(self) -> None:
-        """Draw the pane's buttons with a pair the theme guarantees reads (#945, #1083).
+    def _build_controls(self) -> None:
+        """One icon per thing to say about the hand; the words are in the tooltips."""
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
 
-        The application stylesheet drew them with the accent colour on a light button:
-        measured 2.2:1 in light_blue, below the 4.5:1 WCAG AA asks. The roles used here
-        are the ones ``ThemeManager`` holds to that ratio in every built-in theme, and
-        no colour is written by hand.
-        """
-        if self._styling:
-            return
-        self._styling = True
-        colors = theme_colors()
-        sheet = (
-            f"QPushButton {{ background: {colors['surface_panel']}; color: {colors['text']};"
-            f" border: 1px solid {colors['border']}; border-radius: 4px; padding: 2px 8px; }}"
-            f"QPushButton:disabled {{ color: {colors['muted_text']}; }}"
-            f"QPushButton:hover, QPushButton:focus {{ border-color: {colors['accent']}; }}"
-            f"QPushButton:checked, QPushButton:pressed {{ background: {colors['accent']};"
-            f" color: {colors['highlighted_text']}; }}"
-        )
-        try:
-            if sheet != self._button_style:
-                self._button_style = sheet
-                self.setStyleSheet(sheet)
-        finally:
-            self._styling = False
-
-    def changeEvent(self, event: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        """Follow a theme change: the buttons' colours are read from the active palette.
-
-        Only a palette change counts, never the style change its own stylesheet causes:
-        re-applying from that one re-enters this method for ever.
-        """
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.PaletteChange:
-            self._apply_button_style()
-
-    def _build_body(self, body: QVBoxLayout) -> None:
-        self.message = QLabel("")
+        # A failure has no line of its own to be written on: this icon appears for it,
+        # carries its text, and goes away with it.
+        self.message = MarkButton(WARNING)
         self.message.setObjectName("reviewMessage")
-        self.message.setWordWrap(True)
-        body.addWidget(self.message)
+        self.message.clicked.connect(self._tell_message)
+        row.addWidget(self.message)
 
-        self.favorite = QCheckBox(_("Favorite"))
-        self.favorite.setAccessibleName(_("Favorite hand"))
+        self.favorite = MarkButton(FAVORITE, checkable=True)
         self.favorite.clicked.connect(self._favorite_clicked)
-        body.addWidget(self.favorite)
+        row.addWidget(self.favorite)
 
-        # The tags of this hand, and the one picker every surface now uses (#1083).
-        # Nothing here opens a modal dialog: a toggle is applied as it is made, and
-        # the two controls below say what they do instead of naming a dialog.
-        self.tags_view = TagChipRow(empty_text=_("No tags yet"))
-        self.tags_view.setObjectName("reviewTags")
-        body.addWidget(self.tags_view)
-
-        # The row above shows the tags; this one control applies, clears and manages
-        # them (#1083). It is one widget on purpose: a pane this narrow cannot hold the
-        # row plus two buttons beside it, and a control pushed out of its parent is
-        # worse than a control that folds into a popup.
-        self.tags_picker = TagPicker(mode=ASSIGN, label=_("Tags"))
+        # The tags of this hand: the icons of those it carries, on the one picker every
+        # surface uses (#1083). A toggle is applied as it is made, with no dialog.
+        self.tags_picker = TagPicker(mode=ASSIGN, label=_("Tags"), compact=True)
         self.tags_picker.setAccessibleName(_("Tags of this hand"))
-        self.tags_picker.setToolTip(
-            _("Apply a tag to this hand, or clear one from it. Tagging a hand also makes it a favorite.")
-        )
+        self.tags_picker.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.tags_picker.set_exact_height(BUTTON_PX)
         self.tags_picker.tagToggled.connect(self._tag_toggled)
         self.tags_picker.clearRequested.connect(self.clear_tags)
         self.tags_picker.manageRequested.connect(self.manage_tags)
@@ -169,23 +180,63 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         # While its list is open the hand must not change under it: a toggle applies to
         # the hand the picker was opened for, not to whichever one autoplay moved to.
         self.tags_picker.popupOpenChanged.connect(self._picker_open_changed)
-        body.addWidget(self.tags_picker)
+        row.addWidget(self.tags_picker)
 
-        self.note = QPlainTextEdit()
-        self.note.setAccessibleName(_("Private note"))
-        self.note.setPlaceholderText(_("Private note for this hand"))
-        self.note.setMaximumHeight(110)
+        self.note_button = MarkButton(NOTE)
+        self.note_button.clicked.connect(self.open_note)
+        row.addWidget(self.note_button)
+        self.note_popup = _NotePopup(self)
+        self.note_popup.hidden.connect(self._note_closed)
+        self.note = self.note_popup.note
         self.note.textChanged.connect(self._draft_changed)
-        body.addWidget(self.note)
+        self.save_button = self.note_popup.save_button
+        self.save_button.clicked.connect(self._save_clicked)
 
-        self.reviewed = QCheckBox(_("Reviewed"))
-        self.reviewed.setToolTip(_("Independent of the tags: a reviewed hand stays a favorite"))
+        self.reviewed = MarkButton(REVIEWED, checkable=True)
         self.reviewed.toggled.connect(self._draft_changed)
-        body.addWidget(self.reviewed)
+        self.reviewed.clicked.connect(self._reviewed_clicked)
+        row.addWidget(self.reviewed)
 
-        self.save_button = QPushButton(_("Save"))
-        self.save_button.clicked.connect(self.save)
-        body.addWidget(self.save_button)
+    def _apply_style(self) -> None:
+        """Draw the icons like the tag picker beside them, with pairs that read (#945, #1083).
+
+        The roles used here are the ones ``ThemeManager`` holds to WCAG AA in every
+        built-in theme, and no colour is written by hand.
+        """
+        if self._styling:
+            return
+        self._styling = True
+        colors = theme_colors()
+        marks = "QToolButton#reviewMark, QToolButton#reviewMessage"
+        inner = BUTTON_PX - 2  # inside the 1 px frame
+        sheet = (
+            f"{marks} {{ background: {colors['surface_panel']}; border: 1px solid {colors['border']};"
+            # The box is spelled out: the theme gives tool buttons a margin and a height.
+            f" border-radius: 5px; margin: 0; padding: 0; width: {inner}px; min-width: {inner}px; max-width: {inner}px;"
+            f" height: {inner}px; min-height: {inner}px; max-height: {inner}px; }}"
+            f"QToolButton#reviewMark:hover, QToolButton#reviewMessage:hover {{ border-color: {colors['accent']}; }}"
+            f"QToolButton#reviewMark:focus, QToolButton#reviewMessage:focus"
+            f" {{ border: 2px solid {colors['accent']}; }}"
+        )
+        try:
+            if sheet != self._style:
+                self._style = sheet
+                self.setStyleSheet(sheet)
+                self.note_popup.apply_style(colors)
+                for button in (self.message, self.favorite, self.note_button, self.reviewed):
+                    button.redraw()
+        finally:
+            self._styling = False
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Follow a theme change: the icons' colours are read from the active palette.
+
+        Only a palette change counts, never the style change its own stylesheet causes:
+        re-applying from that one re-enters this method for ever.
+        """
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self._apply_style()
 
     # -- state ------------------------------------------------------------
 
@@ -197,20 +248,27 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         status = REVIEW_REVIEWED if self.reviewed.isChecked() else REVIEW_UNREVIEWED
         return self.note.toPlainText() != self._bookmark.note or status != self._bookmark.review_status
 
-    def _set_body_visible(self, visible: bool) -> None:
-        if not visible:
-            # Folded away: the list can no longer belong to a hand on screen.
-            self._dismiss_picker()
-        self.body.setVisible(visible)
-
     def hideEvent(self, event: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        """The pane going away takes its popup with it, hold released (#1083)."""
-        self._dismiss_picker()
+        """The controls going away take what they opened with them, holds released (#1083)."""
+        self._dismiss_popups()
         super().hideEvent(event)
 
     def _fail(self, text: str) -> None:
+        """Show why something was not saved: an icon that stays, and its text at once."""
         self.message.setText(text)
+        self.message.describe(text, text)
         self.message.setVisible(True)
+        self._tell_message()
+
+    def _tell_message(self) -> None:
+        """Show the text of the failure beside its icon."""
+        if self.message.isVisible():
+            QToolTip.showText(self.message.mapToGlobal(QPoint(0, 0)), self.message.text(), self.message)
+
+    def _clear_failure(self) -> None:
+        """Another attempt is being made: what the last one said no longer holds."""
+        self.message.setText("")
+        self.message.setVisible(False)
 
     @contextmanager
     def _dialog_open(self) -> Iterator[None]:
@@ -248,16 +306,18 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         """Hold playback while the tag list is on screen: a toggle must reach the hand it showed."""
         self._set_hold("picker", is_open)
 
-    def _dismiss_picker(self) -> None:
-        """Close the tag list and whatever it holds, before the hand it belongs to changes.
+    def _dismiss_popups(self) -> None:
+        """Close the tag list and the note editor before the hand they belong to changes.
 
-        Every path that can take the picker away from its hand ends here: the list is
-        closed and the hold it took is released, so playback resumes on the hand that
-        is actually on screen (#1083).
+        Every path that can take them away from their hand ends here: they are closed and
+        the holds they took are released, so playback resumes on the hand that is
+        actually on screen (#1083). The caller has settled the draft already.
         """
-        picker = getattr(self, "tags_picker", None)
-        if picker is not None:
-            picker.close_popup()
+        self.tags_picker.close_popup()
+        if "note" in self._holds:
+            # Released first: a close that still holds would save, which is for the user's own.
+            self._set_hold("note", False)
+            self.note_popup.close()
 
     # -- showing a hand ---------------------------------------------------
 
@@ -266,10 +326,10 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
 
         The caller settles a pending draft first (:meth:`settle`); anything still
         unsaved here belongs to the previous hand and is dropped, never applied
-        to this one. The tag list is closed first: it was opened for the hand on
-        screen, and its hold must not outlive that hand.
+        to this one. The tag list and the note editor are closed first: they were
+        opened for the hand on screen, and their holds must not outlive that hand.
         """
-        self._dismiss_picker()
+        self._dismiss_popups()
         self.hand_id = hand_id
         self._bookmark = None
         if hand_id is None or self.repo is None:
@@ -303,14 +363,17 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._loading = True
         try:
             usable = editable and self.hand_id is not None
+            # A hand that is not stored is no failure: the disabled icons say why.
+            self._unavailable = message
             self.message.setText(message)
-            self.message.setVisible(bool(message))
+            self.message.describe(message, message)
+            self.message.setVisible(bool(message) and self.hand_id is not None)
             self.favorite.setEnabled(usable)
             self.favorite.setChecked(bookmark is not None)
             marked = usable and bookmark is not None
             self.note.setPlainText(bookmark.note if bookmark else "")
             self.reviewed.setChecked(bool(bookmark and bookmark.review_status == REVIEW_REVIEWED))
-            for widget in (self.note, self.reviewed):
+            for widget in (self.note, self.note_button, self.reviewed):
                 widget.setEnabled(marked)
             # The picker stays usable on any stored hand: its first tag is what makes
             # the hand a favorite, which is how a tag reaches an unmarked hand with no
@@ -323,9 +386,10 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _render_tags(self, stored: bool) -> None:
         """Draw the tags of the hand from what was read, and say when there is nothing to edit."""
         hand_tags = self._tags_of_current_hand()
-        self.tags_view.set_tags([visual(tag) for tag in hand_tags])
         self.tags_picker.set_catalog(self._catalog, [tag.id for tag in hand_tags])
         self.tags_picker.setEnabled(stored)
+        if not stored:
+            self.tags_picker.setToolTip(self._unavailable)
 
     def _tags_of_current_hand(self) -> tuple[HandTag, ...]:
         """The tags this hand carries, resolved from the catalogue the pane already holds."""
@@ -336,14 +400,69 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     def _draft_changed(self, *_args: object) -> None:
         self.save_button.setEnabled(self.dirty)
+        self._describe_controls()
+
+    def _describe_controls(self) -> None:
+        """Say what each icon holds or does, or why it cannot be used.
+
+        The note is only ever said to be there: its text stays in its editor.
+        """
+        marked = self._bookmark is not None
+        written = bool(self.note.toPlainText())
+        unsaved = (
+            marked and not self._loading and self.note.toPlainText() != (self._bookmark.note if self._bookmark else "")
+        )
+        self.note_button.show_state(active=written, attention=unsaved)
+        if self._unavailable:
+            favorite = note = reviewed = self._unavailable
+        else:
+            favorite = _("Remove from favorites") if marked else _("Add to favorites")
+            if not marked:
+                note = reviewed = _("Add this hand to your favorites first")
+            else:
+                if unsaved:
+                    note = _("The note is not saved yet")
+                else:
+                    note = _("Edit note…") if written else _("Add a private note")
+                reviewed = _("Mark as to review") if self.reviewed.isChecked() else _("Mark as reviewed")
+        self.favorite.describe(_("Favorite hand"), favorite)
+        self.note_button.describe(_("Private note"), note)
+        self.reviewed.describe(_("Reviewed"), reviewed)
 
     # -- actions ----------------------------------------------------------
+
+    def open_note(self) -> None:
+        """Open the note of this hand; playback waits until its editor closes."""
+        if not self.note_button.isEnabled():
+            return
+        self._set_hold("note", True)
+        self.note_popup.open_for(self.note_button)
+
+    def _note_closed(self) -> None:
+        """Save the note as its editor goes away; a failed save keeps it as a draft."""
+        if "note" not in self._holds:
+            return
+        if not self.save():
+            self.stay_paused.emit()
+        self._set_hold("note", False)
+
+    def _save_clicked(self) -> None:
+        """Save, and leave the editor once there is nothing left unsaved."""
+        if self.save():
+            self.note_popup.close()
+
+    def _reviewed_clicked(self) -> None:
+        """Save the review status at once; a failure puts the stored one back."""
+        if self.save() or self._bookmark is None:
+            return
+        self.reviewed.setChecked(self._bookmark.review_status == REVIEW_REVIEWED)
 
     def _favorite_clicked(self, checked: bool) -> None:
         if self.repo is None or self.hand_id is None:
             return
         hand_id = self.hand_id
         service = HandReviewService(self.repo)
+        self._clear_failure()
         try:
             if checked:
                 service.mark(hand_id)
@@ -381,6 +500,7 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
             return
         hand_id = self.hand_id
         service = HandReviewService(self.repo)
+        self._clear_failure()
         try:
             if checked:
                 service.assign_tag(hand_id, tag_id)
@@ -399,6 +519,7 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         if self.repo is None or self.hand_id is None:
             return
         hand_id = self.hand_id
+        self._clear_failure()
         try:
             HandReviewService(self.repo).clear_tags(hand_id)
         except Exception as exc:  # noqa: BLE001 - shown; the tags stay as they were
@@ -414,14 +535,15 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
         if self.repo is None or self.hand_id is None:
             return
         hand_id = self.hand_id
+        self._clear_failure()
         try:
-            tag = self.repo.create_tag(name)
-            HandReviewService(self.repo).assign_tag(hand_id, tag.id)
+            HandReviewService(self.repo).create_tag_on(name, [hand_id])
         except Exception as exc:  # noqa: BLE001 - shown; nothing was tagged
             log.exception("Could not create the tag %r", name)
             self._fail(str(exc) if isinstance(exc, BookmarkError) else _("The tag was not created."))
             self._refresh_tags()
             return
+        self.tags_picker.view().new_tag.clear()
         # The catalogue gained a definition: re-read it, but never the note draft.
         self._refresh_tags(invalidate=True)
         self.annotations_changed.emit(hand_id)
@@ -470,7 +592,7 @@ class HandReviewPane(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.favorite.setChecked(bookmark is not None)
             # The first tag marks the hand: the note and the status become editable
             # with it, and the draft that was typed here is still in the widgets.
-            for widget in (self.note, self.reviewed):
+            for widget in (self.note, self.note_button, self.reviewed):
                 widget.setEnabled(bookmark is not None and self._editable)
             self._render_tags(self._editable and self.hand_id is not None)
         finally:

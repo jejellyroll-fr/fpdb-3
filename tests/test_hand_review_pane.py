@@ -190,16 +190,130 @@ def test_unmarking_a_plain_favorite_does_not_ask(pane, db, monkeypatch) -> None:
 
 
 @pytest.mark.qt
-def test_a_folded_pane_hides_its_body_and_the_signal_reports_saves(pane, db) -> None:
+def test_the_note_is_out_of_sight_until_asked_for_and_the_signal_reports_saves(pane, db) -> None:
     hand = _hand_ids(db)[0]
     seen: list[int] = []
     pane.annotations_changed.connect(seen.append)
-    assert not pane.body.isVisible()  # folded by default
-    pane.toggle.click()
-    assert pane.body.isVisible()
     pane.set_hand(hand)
     pane.favorite.click()
     assert seen == [hand]
+    assert not pane.note_popup.isVisible()
+    pane.note_button.click()
+    assert pane.note_popup.isVisible()
+
+
+@pytest.mark.qt
+def test_the_controls_are_one_line_of_small_icons(pane, db) -> None:
+    """#977: a discreet cluster, not a form with full-width rows."""
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    for tag in repo.list_tags():
+        repo.assign_tag(hand, tag.name)  # more tags than the control draws
+    pane.set_hand(hand)
+    pane.adjustSize()
+
+    controls = (pane.favorite, pane.tags_picker, pane.note_button, pane.reviewed)
+    assert {control.y() for control in controls} == {0}
+    assert all(24 <= control.height() <= 32 for control in controls)
+    assert pane.sizeHint().height() <= 32 and pane.sizeHint().width() <= 260
+    assert all(control.toolTip() and control.accessibleName() for control in controls)
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("rule", ["", "QToolButton { height: 36px; margin: 3px; }"], ids=["bare", "theme"])
+def test_the_frame_of_every_icon_is_whole_whatever_the_theme_gives_a_tool_button(pane, rule) -> None:
+    """A theme's height overruled the widget's and cut the bottom of each frame."""
+    from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+    host = QWidget()
+    QVBoxLayout(host).addWidget(pane)
+    host.setStyleSheet(rule)
+    host.show()
+
+    for control in (pane.favorite, pane.tags_picker, pane.note_button, pane.reviewed):
+        image = control.grab().toImage()
+        middle = image.width() // 4
+        top, bottom = image.pixelColor(middle, 0), image.pixelColor(middle, image.height() - 1)
+        assert control.height() == 28
+        assert top == bottom, "the frame is drawn at the top and at the bottom"
+        assert top != image.pixelColor(middle, 3), "and it is a frame, not the background"
+    pane.setParent(None)
+
+
+@pytest.mark.qt
+def test_leaving_the_note_editor_saves_the_note(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+    seen: list[bool] = []
+    pane.busy_changed.connect(seen.append)
+
+    pane.note_button.click()
+    assert seen == [True], "playback waits: what is typed is about the hand on screen"
+    pane.note.setPlainText("typed")
+    assert pane.dirty and pane.save_button.isEnabled()
+    pane.note_popup.close()  # Escape and a click outside both end here
+
+    assert repo.get(hand).note == "typed"  # type: ignore[union-attr]
+    assert seen == [True, False] and not pane.dirty
+    assert "typed" not in pane.note_button.toolTip(), "a private note is never shown on the window"
+
+
+@pytest.mark.qt
+def test_a_note_that_cannot_be_saved_stays_a_draft_and_says_so(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    HandBookmarkRepository(db).mark(hand)
+    pane.set_hand(hand)
+    events: list[str] = []
+    pane.busy_changed.connect(lambda busy: events.append(f"busy={busy}"))
+    pane.stay_paused.connect(lambda: events.append("stay"))
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(HandBookmarkRepository, "set_note_and_status", broken)
+    pane.note_button.click()
+    pane.note.setPlainText("precious")
+    pane.note_popup.close()
+
+    assert pane.dirty and pane.note.toPlainText() == "precious"
+    assert not pane.message.isHidden() and pane.message.text()
+    assert events == ["busy=True", "stay", "busy=False"]
+
+
+@pytest.mark.qt
+def test_the_review_tick_is_saved_by_its_click(pane, db, monkeypatch) -> None:
+    hand = _hand_ids(db)[0]
+    repo = HandBookmarkRepository(db)
+    repo.mark(hand)
+    pane.set_hand(hand)
+
+    pane.reviewed.click()
+    assert repo.get(hand).review_status == REVIEW_REVIEWED  # type: ignore[union-attr]
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(HandBookmarkRepository, "set_note_and_status", broken)
+    pane.reviewed.click()
+    assert pane.reviewed.isChecked(), "the tick shows what is stored"
+    assert not pane.message.isHidden()
+
+
+@pytest.mark.qt
+def test_a_new_tag_is_created_on_the_hand_and_the_field_is_ready_again(pane, db) -> None:
+    hand = _hand_ids(db)[0]
+    pane.set_hand(hand)
+    field = pane.tags_picker.view().new_tag
+    field.setText("river spot")
+
+    field.returnPressed.emit()
+
+    bookmark = HandBookmarkRepository(db).get(hand)
+    assert bookmark is not None and bookmark.tags == ("river spot",)
+    assert field.text() == ""
 
 
 @pytest.mark.qt
@@ -366,7 +480,8 @@ def test_a_tag_is_applied_at_once_and_the_unsaved_note_is_kept(pane, db) -> None
     assert bookmark is not None and bookmark.tags == ("thin value",)
     assert pane.note.toPlainText() == "typed but not saved", "a tag write is no reason to reload the draft"
     assert pane.dirty and seen == [hand]
-    assert "thin value" in pane.tags_view.chip_labels()
+    assert pane.tags_picker.assigned() == (tag.id,)
+    assert "thin value" in pane.tags_picker.toolTip()
 
 
 @pytest.mark.qt
@@ -399,7 +514,7 @@ def test_clearing_the_tags_keeps_the_favorite_and_the_note(pane, db) -> None:
     bookmark = repo.get(hand)
     assert bookmark is not None and (bookmark.tags, bookmark.note) == ((), "keep me")
     assert repo.is_marked(hand)
-    assert pane.tags_view.chip_labels() == []
+    assert pane.tags_picker.assigned() == ()
     assert not pane.tags_picker.view().clear_button.isEnabled(), "nothing left to clear"
 
 
@@ -426,8 +541,10 @@ def test_an_unstored_hand_offers_no_tag_controls_and_says_why(pane) -> None:
     pane.set_hand(None, "not stored")
 
     assert not pane.tags_picker.isEnabled()
-    assert not pane.tags_view.isEnabled() or pane.tags_view.tags() == ()
-    assert pane.tags_picker.toolTip(), "a disabled control still explains itself"
+    controls = (pane.favorite, pane.tags_picker, pane.note_button, pane.reviewed)
+    assert not any(control.isEnabled() for control in controls)
+    assert {control.toolTip() for control in controls} == {"not stored"}, "a disabled control explains itself"
+    assert pane.message.isHidden(), "a hand that is not stored is not a failure"
     assert pane.message.text() == "not stored"
 
 

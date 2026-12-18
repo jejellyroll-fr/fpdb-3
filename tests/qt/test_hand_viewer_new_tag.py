@@ -7,6 +7,7 @@ row, the context menu -- rather than the slots behind them, which is how that ga
 stayed unseen.
 """
 
+# ruff: noqa: F811  # the fixtures are imported, then named as parameters
 # pylint: disable=protected-access,redefined-outer-name  # fixtures, and the menu's own entry point
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ def _check(catalog: Any, name: str) -> None:
 
 
 @pytest.mark.parametrize("with_button", [False, True], ids=["enter", "add button"])
-def test_a_tag_typed_in_the_picker_is_created_and_put_on_the_selected_hand(qtbot, viewer, with_button) -> None:  # noqa: F811
+def test_a_tag_typed_in_the_picker_is_created_and_put_on_the_selected_hand(qtbot, viewer, with_button) -> None:
     hand_id = viewer.hand_ids[0]
     viewer.reload_hands(viewer.hand_ids[:2])
     viewer.view.selectRow(0)
@@ -70,7 +71,7 @@ def test_a_tag_typed_in_the_picker_is_created_and_put_on_the_selected_hand(qtbot
     assert catalog.new_tag.text() == "", "the field is ready for the next one"
 
 
-def test_a_new_tag_reaches_every_selected_hand(qtbot, viewer) -> None:  # noqa: F811
+def test_a_new_tag_reaches_every_selected_hand(qtbot, viewer) -> None:
     hands = viewer.hand_ids[:3]
     viewer.reload_hands(hands)
     viewer.view.selectAll()
@@ -82,7 +83,7 @@ def test_a_new_tag_reaches_every_selected_hand(qtbot, viewer) -> None:  # noqa: 
     assert [_tags(viewer, hand_id) for hand_id in hands] == [("river spot",)] * 3
 
 
-def test_a_refused_name_is_explained_and_tags_nothing(qtbot, viewer, monkeypatch) -> None:  # noqa: F811
+def test_a_refused_name_is_explained_and_tags_nothing(qtbot, viewer, monkeypatch) -> None:
     """A preset the person removed keeps its name reserved, so creating it again is refused."""
     hand_id = viewer.hand_ids[0]
     HandBookmarkRepository(viewer.db).delete_tag("Bluff")
@@ -100,7 +101,7 @@ def test_a_refused_name_is_explained_and_tags_nothing(qtbot, viewer, monkeypatch
     assert catalog.new_tag.text() == "bluff", "what was typed can be corrected"
 
 
-def test_the_context_menu_tags_the_hand_it_was_opened_on_with_nothing_selected(qtbot, viewer) -> None:  # noqa: F811
+def test_the_context_menu_tags_the_hand_it_was_opened_on_with_nothing_selected(qtbot, viewer) -> None:
     hand_id = viewer.hand_ids[0]
     viewer.reload_hands(viewer.hand_ids[:2])
     viewer.view.clearSelection()
@@ -118,7 +119,7 @@ def test_the_context_menu_tags_the_hand_it_was_opened_on_with_nothing_selected(q
     assert _tags(viewer, hand_id) == ("Bluff",)
 
 
-def test_several_tags_fit_in_one_opening_with_a_review_filter_on(qtbot, viewer, monkeypatch) -> None:  # noqa: F811
+def test_several_tags_fit_in_one_opening_with_a_review_filter_on(qtbot, viewer, monkeypatch) -> None:
     """A reload closes the list, so the one a tag asks for waits until the list is done."""
     hand_id = viewer.hand_ids[0]
     viewer.reload_hands([hand_id])
@@ -138,7 +139,7 @@ def test_several_tags_fit_in_one_opening_with_a_review_filter_on(qtbot, viewer, 
     qtbot.waitUntil(lambda: loads == [True])
 
 
-def test_the_control_follows_the_selection_after_a_reload(viewer) -> None:  # noqa: F811
+def test_the_control_follows_the_selection_after_a_reload(viewer) -> None:
     viewer.reload_hands(viewer.hand_ids[:2])
     viewer.reload_hands(viewer.hand_ids[:2])
     assert not viewer.row_tags.isEnabled()

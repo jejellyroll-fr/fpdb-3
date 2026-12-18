@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSlider,
+    QSpacerItem,
     QSplitter,
     QToolTip,
     QVBoxLayout,
@@ -1044,8 +1045,8 @@ class GuiReplayer(QWidget):
         for button in self.speedButtons.values():
             self.playbackBox.addWidget(button)
 
+        # The streets, centred, and the review icons at the end of the row (#977).
         self.buttonBox = QHBoxLayout()
-        self.buttonBox.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.buttonBox.setSpacing(6)
 
         self.buttonBox2 = QHBoxLayout()
@@ -1223,13 +1224,17 @@ class GuiReplayer(QWidget):
         self.hud_status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.hud_status_label.setVisible(False)
         self.replayBox.addWidget(self.hud_status_label, False)
-        # Favorite, tags, note and review status of the stored hand (#977); folded by default.
+        # Favorite, tags, note and review status of the stored hand (#977): four icons in
+        # the street row, the one row with room to spare, so the table loses no height.
         self.review_pane = HandReviewPane(repository_for(self.db))
         self.review_pane.annotations_changed.connect(self.annotations_changed)
+        self.review_pane.annotations_changed.connect(self._balance_street_row)
         self.review_pane.busy_changed.connect(self._review_dialog_busy)
         self.review_pane.stay_paused.connect(self._keep_playback_paused)
         self._resume_after_review = False
-        self.replayBox.addWidget(self.review_pane, False)
+        self._street_balance = QSpacerItem(0, 0)
+        self.buttonBox.addStretch()
+        self.buttonBox.addWidget(self.review_pane)
         self.replayBox.addLayout(self.playbackBox)
         self.replayBox.addLayout(self.buttonBox)
         self.replayBox.addLayout(self.buttonBox2)
@@ -1251,6 +1256,10 @@ class GuiReplayer(QWidget):
         self._apply_replayer_style()
         self._update_deck_preview()
         self._install_shortcuts()
+        # The window itself holds the keyboard. Without it Qt gives it to the first icon
+        # Tab reaches, and Space would favorite the hand instead of playing it (#977).
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFocus()
         self.show()
 
     def _key_actions(self) -> dict:
@@ -3717,10 +3726,12 @@ class GuiReplayer(QWidget):
         for idx in reversed(list(range(self.buttonBox.count()))):
             item = self.buttonBox.takeAt(idx)
             widget = item.widget()
-            if widget is not None:
+            if widget is not None and widget is not self.review_pane:
                 widget.setParent(None)
 
         self.streetButtons = {}
+        self._street_balance = QSpacerItem(0, 0)
+        self.buttonBox.addItem(self._street_balance)
         self.buttonBox.addStretch()
         if is_ofc:
             button_names = [f"ROUND{index + 1}" for index in range(len(self.states))]
@@ -3742,6 +3753,7 @@ class GuiReplayer(QWidget):
             self.streetButtons[street] = btn
             self.buttonBox.addWidget(btn)
         self.buttonBox.addStretch()
+        self.buttonBox.addWidget(self.review_pane)
 
         self.stateSlider.setMaximum(max(0, len(self.states) - 1))
         self.stateSlider.setValue(0)
@@ -3765,6 +3777,7 @@ class GuiReplayer(QWidget):
             if self.shared_hand_id is not None
             else _("This replay is not a stored hand, so it cannot be annotated."),
         )
+        self._balance_street_row()
         if not is_ofc:
             # The dynamic panel is bound to the hand now on screen, with the seats
             # and the profile its own game is configured with.
@@ -3772,6 +3785,16 @@ class GuiReplayer(QWidget):
             self._hud_sync()
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
+
+    def _balance_street_row(self, *_args: object) -> None:
+        """Keep the streets centred: as much room before them as the review icons take after.
+
+        The room is given up first when the window is too narrow for both.
+        """
+        # A layout puts its spacing beside a widget and none beside a spacer.
+        width = self.review_pane.sizeHint().width() + self.buttonBox.spacing()
+        self._street_balance.changeSize(width, 0, QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Minimum)
+        self.buttonBox.invalidate()
 
     def _drop_unloadable_hand(self, handidx: int, previous: int) -> None:
         """Pause on the hand still shown, and take the one that cannot be loaded out of the list."""
