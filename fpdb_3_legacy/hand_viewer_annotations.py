@@ -236,7 +236,14 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
             self.repaint_row(row, hand_id)
 
     def _recolour_flags(self, row: int, hand_id: int) -> None:
-        """Keep the Flags cell factual, with the star only while this column is hidden."""
+        """Keep the Flags cell factual, with the star only while this column is hidden.
+
+        A table with no Flags column at all -- the tournament viewer has none, its
+        hands carrying no AI/SD facts -- simply has nothing to recolour, and the star
+        stays in this column whatever ``star_in_flags`` answers (#976).
+        """
+        if "Flags" not in self.colnum:
+            return
         item = self.model.item(row, self.colnum["Flags"])
         if item is None:
             return

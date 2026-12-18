@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:44+0100\n"
+"POT-Creation-Date: 2026-12-18 07:12+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -1812,7 +1812,7 @@ msgstr "Добавить этот фильтр"
 msgid "Advanced review filters"
 msgstr "Расширенные фильтры разбора"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "All hands"
 msgstr "Все раздачи"
@@ -1913,20 +1913,6 @@ msgstr "Копировать историю раздачи"
 msgid "Did not VPIP"
 msgstr "Без VPIP"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Edit note…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Edit tags…"
-msgstr "Изменить базу данных"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, python-brace-format
-msgid "Edit the tags of these {n} hands…"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1957,31 +1943,13 @@ msgstr "Против конт-бета"
 msgid "Faced open"
 msgstr "Против открытия"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Favorite hands"
-msgstr "Сохранить раздачу"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Favorite hands filter"
-msgstr "Сохранить раздачу"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Favorites only"
-msgstr "Сохранить раздачу"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Filter: "
 msgstr "Фильтр: "
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Filter: favorite hands and their review status"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "Сохранить раздачу"
@@ -2059,16 +2027,6 @@ msgstr "Руки"
 msgid "Loading hands"
 msgstr "Руки"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Mark as reviewed"
-msgstr "Сохранить разбор раздачи"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Mark as to review"
-msgstr "Сохранить разбор раздачи"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Net result (BB)"
@@ -2084,12 +2042,6 @@ msgid ""
 "No hands were queried, to avoid presenting an incomplete result as empty."
 msgstr ""
 "Раздачи не запрашивались, чтобы не показывать неполный результат как пустой."
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/annotation_cell.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "Note"
-msgstr "Заметки: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2127,11 +2079,6 @@ msgstr "Постфлоп"
 msgid "Preflop"
 msgstr "Префлоп"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Private note for this hand"
-msgstr "Имя пользователя"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "RFI"
@@ -2163,12 +2110,6 @@ msgstr "Обновить раздачи"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Удалить этот фильтр"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "Reviewed"
-msgstr "Разбор:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2216,35 +2157,32 @@ msgstr "Сквиз"
 msgid "Starting-hand range"
 msgstr "Диапазон стартовых рук"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 #| msgid "Site filter:"
 msgid "Tag filter"
 msgstr "Фильтр сайта"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "Ни один игрок не соответствует выбранному руму и герою."
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_catalog.py
-#: fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
 msgid "Tags"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Tags of the selected hands"
 msgstr "Имя пользователя"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_chips.py
-#: fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_chips.py fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "Имя пользователя"
@@ -2260,36 +2198,10 @@ msgstr ""
 "Запрос не выполнялся; проверьте базу данных и перестройте аналитические "
 "данные, прежде чем повторить."
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"The annotations of this hand changed in another window; nothing was deleted."
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The change to this hand could not be saved."
-msgstr ""
-"Не удалось отобразить эту раздачу:\n"
-"%s"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The favorite state of this hand could not be saved."
-msgstr ""
-"Не удалось отобразить эту раздачу:\n"
-"%s"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Минимум не может превышать максимум для {}."
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The tags of this hand could not be saved."
-msgstr ""
-"Не удалось отобразить эту раздачу:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -2306,11 +2218,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "To review"
-msgstr "Предпросмотр HUD"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -4522,6 +4429,12 @@ msgstr ""
 msgid "No tags"
 msgstr ""
 
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Note"
+msgstr "Заметки: 0"
+
 #: fpdb_3_legacy/annotation_cell.py
 #, python-brace-format
 msgid "{tags}, +{n} more ({rest})"
@@ -5343,6 +5256,73 @@ msgstr "Отметьте хотя бы один рум в разделе «Ру�
 msgid "Your database contains no hands yet."
 msgstr "В вашей базе данных пока нет раздач."
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "Изменить базу данных"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, python-brace-format
+msgid "Edit the tags of these {n} hands…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "Сохранить раздачу"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "Сохранить разбор раздачи"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "Сохранить разбор раздачи"
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note for this hand"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The tags of this hand could not be saved."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5654,7 +5634,7 @@ msgstr ""
 "\n"
 "Указать его расположение?"
 
-#: fpdb_3_legacy/hand_review_dialog.py
+#: fpdb_3_legacy/hand_review_dialog.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "Review:"
 msgstr "Разбор:"
@@ -5717,6 +5697,12 @@ msgstr "Разбор:"
 #, fuzzy
 msgid "Review not saved"
 msgstr "Сообщить о проблеме"
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "Разбор:"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -11278,6 +11264,43 @@ msgstr ""
 msgid "{hands} hands"
 msgstr "сколько раздач"
 
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Every hand the filters on the left match"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Favorite hands you have already reviewed"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Favorite hands you have not reviewed yet"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Favorites"
+msgstr "Сохранить раздачу"
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Only the hands you marked as favorites"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Review filter"
+msgstr "Сбросить оповещения"
+
+#: fpdb_3_legacy/review_filter_bar.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "To review"
+msgstr "Предпросмотр HUD"
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid ""
+"Which favorite hands to show, by where they are in your review. Not the "
+"splash-pot filter."
+msgstr ""
+
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Column Configuration"
@@ -12804,6 +12827,14 @@ msgstr ""
 
 #~ msgid "Failed to load numpy and/or matplotlib in Session Viewer"
 #~ msgstr "Не удалось загрузить NumPy и или Matplotlib в просмотрщике сессий"
+
+#, fuzzy
+#~ msgid "Favorite hands filter"
+#~ msgstr "Сохранить раздачу"
+
+#, fuzzy
+#~ msgid "Favorites only"
+#~ msgstr "Сохранить раздачу"
 
 #~ msgid "File not found"
 #~ msgstr "Файл не найден"

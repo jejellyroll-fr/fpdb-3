@@ -253,7 +253,8 @@ def test_a_saved_note_and_review_state_repaint_that_row_only(viewer, monkeypatch
     viewer.reload_hands([first, second])
     before_other = _says(viewer, second)
     monkeypatch.setattr(
-        "fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("the river is thin", True)
+        "fpdb_3_legacy.hand_annotation_actions.QInputDialog.getMultiLineText",
+        lambda *_a, **_k: ("the river is thin", True),
     )
 
     assert viewer.edit_hand_note(first)

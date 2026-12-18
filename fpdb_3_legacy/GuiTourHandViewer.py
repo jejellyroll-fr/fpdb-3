@@ -23,30 +23,44 @@ from functools import partial
 from io import StringIO
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, QSortFilterProxyModel, Qt
+from PySide6.QtCore import QCoreApplication, QSortFilterProxyModel, Qt, QTimer
 from PySide6.QtGui import QPainter, QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
+    QHBoxLayout,
     QMenu,
     QMessageBox,
     QProgressDialog,
+    QScrollArea,
+    QSizePolicy,
     QSplitter,
     QTableView,
     QVBoxLayout,
+    QWidget,
 )
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
+from fpdb_3_legacy.analytics_query import escape_literal_percent
+from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
+from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
+from fpdb_3_legacy.hand_bookmark_batch_ui import selected_hand_ids as selected_ids_of
+from fpdb_3_legacy.hand_bookmark_filters import build_bookmark_clauses
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_dialog import add_review_action
+from fpdb_3_legacy.hand_review_filter import FILTER_ALL, ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
+from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_chip_graph import ChipGraphWindow
 from fpdb_3_legacy.replay_chip_series import ChipSeries, build_chip_series
 from fpdb_3_legacy.report_layout import ReportLayout
+from fpdb_3_legacy.review_filter_bar import ReviewStateBar
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
+from fpdb_3_legacy.tag_widgets import ASSIGN, FILTER, TagPicker
 
 log = get_logger("gui_tour_hand_viewer")
 
@@ -150,10 +164,39 @@ class TourHandViewer(QSplitter):
             "Total Pot": 12,
             "Rake": 13,
             "SiteHandNo": 14,
+            "Annotations": 15,
         }
         self.view = QTableView()
         self.view.setSelectionBehavior(QTableView.SelectRows)
+        # The review filter and the tag pickers: the cash viewer's components, held by
+        # this viewer rather than copied (#976). They sit above the results, where a
+        # person changing the population expects to find them.
+        self.review_filter = ReviewFilterDraft()
+        self.review_bar = ReviewStateBar(state=FILTER_ALL)
+        self.review_bar.stateChanged.connect(self._review_state_chosen)
+        self.flag_tags = TagPicker(mode=FILTER, label=_("Tags"))
+        self.flag_tags.setToolTip(_("Filter: favorite hands by tag"))
+        self.flag_tags.setAccessibleName(_("Tag filter"))
+        self.flag_tags.aboutToOpen.connect(self._refresh_tag_filter)
+        self.flag_tags.tagToggled.connect(self._tag_filter_toggled)
+        self.flag_tags.modeChanged.connect(self._set_tag_mode)
+        self.flag_tags.clearRequested.connect(self._clear_tag_filter)
+        self.flag_tags.manageRequested.connect(self.manage_tags)
+        self.flag_tags.popupOpenChanged.connect(self._tag_filter_popup_changed)
+        self.row_tags = TagPicker(mode=ASSIGN, label=_("Tags of this hand"), compact=True)
+        self.row_tags.setToolTip(_("Tag the hands selected here, or the hand this menu was opened on"))
+        self.row_tags.setAccessibleName(_("Tags of the selected hands"))
+        self.row_tags.setEnabled(False)
+        self.row_tags.aboutToOpen.connect(self._refresh_row_tags)
+        self.row_tags.tagToggled.connect(self._assign_tag_to_targets)
+        self.row_tags.clearRequested.connect(self._clear_tags_of_targets)
+        self.row_tags.manageRequested.connect(self.manage_tags)
+        self.row_tags.popupOpenChanged.connect(self._tag_popup_changed)
+        self._pending_tag_hands: list[int] | None = None
         self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
+        # The quick filters go under the results, as they do in the cash viewer, so the
+        # results keep starting one layout spacing below the applied-filter bar (#1086).
+        self.handsVBox.addWidget(self._quick_filters())
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
         self.filterModel = QSortFilterProxyModel()
         self.filterModel.setSourceModel(self.model)
@@ -161,6 +204,15 @@ class TourHandViewer(QSplitter):
 
         self.view.setModel(self.filterModel)
         self.view.verticalHeader().hide()
+        # The annotations of the hands: the cash viewer's column, over this viewer's own
+        # model and query, with the star always in it -- a tournament hand has no Flags
+        # column to carry one (#976).
+        self.annotation_column = AnnotationsColumn(
+            self.model, self.colnum, lambda: self.db, star_in_flags=lambda: False
+        )
+        self.annotations = AnnotationActions(self)
+        self.view.selectionModel().selectionChanged.connect(self._annotation_selection_changed)
+
         self.model.setHorizontalHeaderLabels(
             [
                 "Stakes",
@@ -178,6 +230,7 @@ class TourHandViewer(QSplitter):
                 "Total Pot",
                 "Rake",
                 "SiteHandId",
+                "Annotations",
             ],
         )
 
@@ -254,8 +307,19 @@ class TourHandViewer(QSplitter):
         # Apply filters
         q = self.filters.replace_placeholders_with_filter_values(q)
 
+        # The review filter narrows the population here, before a single row is built:
+        # what the query describes is what is shown, not what a page happened to hold.
+        placeholder = getattr(self.db.sql, "query", {}).get("placeholder", "%s")
+        clauses, params = build_bookmark_clauses(self._favorite_filter_values(), placeholder)
+        if clauses:
+            q = q + " AND " + " AND ".join(clauses)
+        q = escape_literal_percent(q, placeholder)
+
         c = self.db.get_cursor()
-        c.execute(q)
+        if params:
+            c.execute(q, params)
+        else:
+            c.execute(q)
         return hands_in_tourney_selection(
             c.fetchall(),
             categories=self.filters.getTourneyCat(),
@@ -308,6 +372,11 @@ class TourHandViewer(QSplitter):
                 tables=("Hands", "Tourneys"),
             )
             return True  # an empty population is an answer about these filters
+        # Two statements for the whole population, read before its rows are built: no
+        # cell queries, and the star, tags, note mark and review tick are there from
+        # the first paint (#976).
+        self.annotation_column.load(list(handids))
+        self._say_what_the_targets_carry()
         aborted = False
         progress = QProgressDialog("Loading hands", "Abort", 0, len(handids), self)
         progress.setValue(0)
@@ -328,6 +397,36 @@ class TourHandViewer(QSplitter):
             progress.close()
         self._fit_columns()
         return not aborted
+
+    def _quick_filters(self) -> QScrollArea:
+        """The review filter and the tag pickers, in a row that scrolls when it cannot fit.
+
+        The same row and the same rule as the cash viewer (#976): every control holds the
+        width its own text needs, and the row scrolls sideways rather than shaving one
+        below a legible value. It sits under the results, where the cash viewer keeps
+        its quick filters, so the results still start one layout spacing below the
+        applied-filter bar (#1086) instead of below a second bar of controls.
+        """
+        row = QWidget()
+        row.setObjectName("tourHandViewerQuickRow")
+        quick = QHBoxLayout()
+        quick.setContentsMargins(0, 0, 0, 0)
+        quick.addWidget(self.review_bar)
+        quick.addWidget(self.flag_tags)
+        quick.addWidget(self.row_tags)
+        quick.addStretch(1)
+        row.setLayout(quick)
+        row.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        scroll = QScrollArea()
+        scroll.setObjectName("tourHandViewerQuickFilters")
+        scroll.setWidget(row)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        scroll.setFixedHeight(row.sizeHint().height())
+        return scroll
 
     def _fit_columns(self) -> None:
         """Fit the columns to the hands, keeping the widths the user set (#944)."""
@@ -502,6 +601,8 @@ class TourHandViewer(QSplitter):
                 # Copied as the amount, not the formatted text (#944).
                 item.setData(raw_number(numeric_sort_values[index]), EXPORT_ROLE)
         log.debug(f"Row added to model: {row}")
+        # The Annotations cell, from the metadata the population read in advance.
+        modelrow.append(self.annotation_column.item(handid))
         self.model.appendRow(modelrow)
 
     def copyHandToClipboard(self, checkState, hand) -> None:
@@ -522,6 +623,8 @@ class TourHandViewer(QSplitter):
             add_share_actions(m, hand, self)
             m.addSeparator()
             add_review_action(m, hand, self, fpdb_hand_id=hand_id, config=self.config)
+            m.addSeparator()
+            self._add_annotation_actions(m, hand_id, event.globalPos())
             m.addSeparator()
         # The rows as a table: copy and CSV/TSV, like the other stats tables (#944).
         add_export_actions(m, self.view)
@@ -586,6 +689,9 @@ class TourHandViewer(QSplitter):
             self.replayer.hand_changed.connect(self._select_hand_row)
             self.replayer.hand_changed.connect(self._follow_chip_graph)
             self.replayer.chip_graph_requested.connect(self.open_chip_graph)
+            # A favourite, a tag, a note or a review status edited in the replayer is
+            # the same annotation this viewer draws and filters by (#1167).
+            self.replayer.annotations_changed.connect(self._on_annotations_changed)
             self._show_chip_series(self._chip_series(hand_id))
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
@@ -668,16 +774,196 @@ class TourHandViewer(QSplitter):
             self.chip_graph_window.set_active_hand(hand_id)
 
     def _replay_hand_id(self, hand_id: int) -> None:
-        """A click on the full graph: the replayer plays that hand."""
+        """A click on the full graph: the replayer plays that hand, in the order shown.
+
+        The replayer's list is the table's own order -- its sort and its card filter --
+        so the hand before and the hand after in the table are the ones Up and Down
+        reach, exactly as in the cash Hand Viewer (#941, #976).
+        """
         replayer = self.replayer
-        if replayer is None or hand_id not in replayer.handlist:
+        if replayer is None:
             return
-        replayer.play_hand(list(replayer.handlist).index(hand_id))
+        displayed = self.displayed_hand_ids()
+        if hand_id not in displayed:
+            return
+        replayer.handlist = displayed
+        replayer.play_hand(displayed.index(hand_id))
 
     def displayed_hand_ids(self) -> list[int]:
         """The ids of the rows on screen, in the order shown."""
         column = self.colnum["HandId"]
         return [int(self.filterModel.index(row, column).data()) for row in range(self.filterModel.rowCount())]
+
+    # -- the review filter and the annotations (#976, shared with the cash viewer) --
+    def selected_hand_ids(self) -> list[int]:
+        """The hands of the rows selected in the table, in the order shown."""
+        return [int(hand_id) for hand_id in selected_ids_of(self)]
+
+    def _favorite_filter_values(self) -> dict[str, Any]:
+        """The applied review filter, as the values ``build_bookmark_clauses`` reads."""
+        return self.review_filter.applied.bookmark_values()
+
+    def _review_state_chosen(self, state: str) -> None:
+        """One of the four states was chosen: one choice, applied and read at once."""
+        self.review_filter.edit_state(state)
+        self._apply_review_filter()
+
+    def _refresh_tag_filter(self) -> None:
+        """Read the catalogue once, when the filter opens, and mark what it filters by."""
+        self.flag_tags.set_catalog(self._catalogue(), sorted(self.review_filter.draft.tag_ids))
+        self.flag_tags.set_tag_mode(self.review_filter.draft.tag_mode)
+
+    def _tag_filter_toggled(self, tag_id: int, checked: bool) -> None:
+        """A tick edits the draft: the population is read when the list closes (#951)."""
+        chosen = set(self.review_filter.draft.tag_ids)
+        if checked:
+            chosen.add(int(tag_id))
+        else:
+            chosen.discard(int(tag_id))
+        self.review_filter.edit_tags(sorted(chosen))
+        self._relabel_tag_filter()
+
+    def _set_tag_mode(self, mode: str, _checked: bool = False) -> None:
+        """A hand matches any one of the selected tags, or every one of them."""
+        self.review_filter.edit_mode(mode)
+
+    def _clear_tag_filter(self) -> None:
+        """Drop every selected tag at once: an explicit action, applied immediately."""
+        if not self.review_filter.draft.tag_ids:
+            return
+        self.review_filter.edit_tags(())
+        self.flag_tags.set_assigned(())
+        self._relabel_tag_filter()
+        self._apply_review_filter()
+
+    def _tag_filter_popup_changed(self, open_: bool) -> None:
+        """The list left the screen: what was ticked in it becomes the filter."""
+        if not open_:
+            self._apply_review_filter()
+
+    def _relabel_tag_filter(self) -> None:
+        """Say the draft in the picker's own summary, which is what a reader sees next."""
+        self.flag_tags.set_assigned(sorted(self.review_filter.draft.tag_ids))
+
+    def _apply_review_filter(self) -> None:
+        """Read the population again for the filter that was applied, once."""
+        if self.review_filter.apply() is None:
+            return
+        self.loadHands(None)
+
+    def _catalogue(self) -> list[Any]:
+        """The tags the pickers offer, or none when the catalogue cannot be read."""
+        try:
+            return HandBookmarkRepository(self.db).list_tags()
+        except Exception:  # noqa: BLE001 - the list just opens empty
+            log.exception("Could not read the tags")
+            self.db.rollback()
+            return []
+
+    # -- the hooks the shared annotation actions read ----------------------
+    def _annotation_targets(self) -> list[int]:
+        """The hands the row picker acts on: those a menu named, else the selection."""
+        pending = self._pending_tag_hands
+        return list(pending) if pending else self.selected_hand_ids()
+
+    def _annotation_selection(self) -> list[int]:
+        """The hands an explicit selection names, in the order they are shown."""
+        return self.selected_hand_ids()
+
+    def _annotation_refreshed(self, hands: list[int]) -> None:
+        """Re-read and repaint the rows an annotation edit touched."""
+        self.annotation_column.refresh(hands)
+        self._say_what_the_targets_carry()
+
+    def _on_annotations_changed(self, hand_id: int) -> None:
+        """The replayer's review pane changed ``hand_id``: re-read that hand's annotations."""
+        self._annotation_refreshed([int(hand_id)])
+        self._annotation_population_changed()
+
+    def _annotation_population_changed(self) -> None:
+        """The edit can change who matches the review filter: read the hands again."""
+        if self.review_filter.applied.narrowing:
+            self.loadHands(None)
+
+    def _annotation_status(self, text: str) -> None:
+        """This viewer has no status line of its own; the log keeps the trace."""
+        log.info("%s", text)
+
+    def _annotation_open_tags(self, hands: list[int], anchor: Any = None) -> None:
+        """Open the shared picker on ``hands``, at the point a menu was opened on."""
+        self._pending_tag_hands = [int(hand_id) for hand_id in hands] or None
+        QTimer.singleShot(0, partial(self.row_tags.show_popup, anchor))
+
+    def _annotation_selection_changed(self, *_args: Any) -> None:
+        """Follow the selection: the row picker is live when hands are, and says what they carry."""
+        self.row_tags.setEnabled(bool(self.selected_hand_ids()))
+        self._say_what_the_targets_carry()
+
+    def _say_what_the_targets_carry(self) -> None:
+        """Mark the tags every target carries, from the metadata the column holds."""
+        self.row_tags.set_assigned(
+            shared_tag_ids([self.annotation_column.tag_ids(hand_id) for hand_id in self._annotation_targets()])
+        )
+
+    def _refresh_row_tags(self) -> None:
+        """Read the catalogue once, when the picker opens, and mark what the hands carry."""
+        tags = self._catalogue()
+        self.row_tags.set_catalog(
+            tags, shared_tag_ids([self.annotation_column.tag_ids(hand_id) for hand_id in self._annotation_targets()])
+        )
+
+    def _assign_tag_to_targets(self, tag_id: int, checked: bool) -> None:
+        """Add or remove one tag on every hand the control acts on."""
+        self.annotations.assign_tag(tag_id, checked)
+
+    def _clear_tags_of_targets(self) -> None:
+        """Remove every tag from the hands the control acts on; the favorites stay."""
+        self.annotations.clear_tags()
+
+    def manage_tags(self) -> None:
+        """Open the tag list; the catalogue, the rows and the filter follow the edit.
+
+        A rename or a deletion changes what the rows say without changing which hands
+        match, so the page's metadata is read again -- repainting the cached copy would
+        keep the old name on screen. A tag the filter still names is dropped: deleting
+        it must not leave the population query asking for a tag that is gone (#1167).
+        """
+        self.annotations.manage_tags(self._refresh_tag_filter)
+        filter_changed = self._forget_deleted_tags()
+        self._reload_page_annotations()
+        self._refresh_tag_filter()
+        if filter_changed:
+            self.loadHands(None)
+
+    def _forget_deleted_tags(self) -> bool:
+        """Drop the tags the catalogue no longer has from the applied and draft filters."""
+        known = {tag.id for tag in self._catalogue()}
+        stale = set(self.review_filter.draft.tag_ids) - known
+        if not stale:
+            return False
+        surviving = self.review_filter.draft
+        for tag_id in sorted(stale):
+            surviving = surviving.without_tag(tag_id)
+        # A deleted tag cannot narrow anything: it leaves the draft and the applied
+        # filter alike, so the rows on screen are never a subset of a filter that no
+        # longer exists.
+        self.review_filter.draft = surviving
+        self.review_filter.applied = surviving
+        self._relabel_tag_filter()
+        return True
+
+    def _reload_page_annotations(self) -> None:
+        """Read this page's annotations again and repaint it, after a catalogue edit."""
+        self.annotation_column.reload_page(self.displayed_hand_ids())
+
+    def _tag_popup_changed(self, open_: bool) -> None:
+        """Forget the hands a menu named once its popup leaves the screen."""
+        if not open_:
+            self._pending_tag_hands = None
+
+    def _add_annotation_actions(self, menu: QMenu, hand_id: int, anchor: Any = None) -> None:
+        """The tag, note and review entries, the same ones the cash viewer offers."""
+        self.annotations.add_to_menu(menu, hand_id, anchor)
 
     def _select_hand_row(self, hand_id: int) -> None:
         """Follow the replayer: select and show the row of the hand it is playing."""

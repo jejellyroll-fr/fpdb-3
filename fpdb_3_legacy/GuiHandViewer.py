@@ -46,7 +46,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -65,18 +64,16 @@ from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, Gui
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.annotation_cell import FAVORITE_MARK
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
+from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
 from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
 from fpdb_3_legacy.hand_bookmark_batch_ui import add_batch_actions
-from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog, confirm_favorite_removal
 from fpdb_3_legacy.hand_bookmark_filters import (
-    MARKED_ONLY,
     REVIEW_ALL,
-    TAGS_ANY,
     build_bookmark_clauses,
 )
-from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, HandBookmarkRepository
-from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
+from fpdb_3_legacy.hand_review_filter import ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
@@ -87,6 +84,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.report_layout import ReportLayout
+from fpdb_3_legacy.review_filter_bar import ReviewStateBar
 from fpdb_3_legacy.table_columns import ColumnLayout
 from fpdb_3_legacy.table_export import EXPORT_ROLE, add_export_actions, install_copy_shortcut, raw_number
 from fpdb_3_legacy.tag_widgets import ASSIGN, FILTER, TagPicker
@@ -187,8 +185,6 @@ FAVORITE_FLAG = FAVORITE_MARK
 
 
 class GuiHandViewer(QSplitter):
-    _filter_tag_mode: str = TAGS_ANY
-
     def __init__(self, config, querylist, mainwin) -> None:
         QSplitter.__init__(self, mainwin)
         self.config = config
@@ -199,6 +195,8 @@ class GuiHandViewer(QSplitter):
         self.sent_heroes: dict[Any, str] = {}
 
         self.db = Database.Database(self.config, sql=self.sql)
+        # Tag, note, review and favorite actions, shared with the tournament viewer (#976).
+        self.annotations = AnnotationActions(self)
 
         filters_display = {
             "Presets": True,
@@ -464,11 +462,11 @@ class GuiHandViewer(QSplitter):
     def _pager_row(self) -> QScrollArea:
         """The quick filters, in a row that scrolls sideways when it cannot fit (#976).
 
-        The row holds the paging, the search, the flag filters, the review filter and
-        the annotation controls; on its own it asks for more width than a small window
-        offers, and shaving a control below the width it needs to say its value is the
-        defect #976 fixed. The row therefore keeps every control at its own width and
-        scrolls, instead of squeezing the controls beside it.
+        The top row holds the review filter and the tag pickers, the bottom one the
+        paging, the search and the flag filters; on its own either asks for more width
+        than a small window offers, and shaving a control below the width it needs to
+        say its value is the defect #976 fixed. Each row therefore keeps every control
+        at its own width and the view scrolls sideways, instead of squeezing them.
         """
         row = QWidget()
         row.setObjectName("handViewerPagerRow")
@@ -477,15 +475,25 @@ class GuiHandViewer(QSplitter):
         # them whole and the scroll area moves, rather than shaving a control so that
         # its own text no longer fits inside it (#976).
         row.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        rows = QWidget()
+        rows.setObjectName("handViewerQuickRows")
+        stack = QVBoxLayout()
+        stack.setContentsMargins(0, 0, 0, 0)
+        stack.setSpacing(0)
+        stack.addWidget(self._annotation_row())  # the filter this release adds, first
+        stack.addWidget(row)
+        rows.setLayout(stack)
         scroll = QScrollArea()
         scroll.setObjectName("handViewerPager")
-        scroll.setWidget(row)
+        scroll.setWidget(rows)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        scroll.setFixedHeight(row.sizeHint().height())
+        # Both rows, and the scrollbar they may need: a fixed height that forgot the
+        # bar would clip the bottom row of a window too narrow for it.
+        scroll.setFixedHeight(rows.sizeHint().height() + scroll.horizontalScrollBar().sizeHint().height())
         self.pager_scroll = scroll
         return scroll
 
@@ -1596,17 +1604,13 @@ class GuiHandViewer(QSplitter):
             return str(st)
 
     def _build_favorite_filters(self) -> None:
-        """The favorites selector and the tag filter, next to the other quick filters."""
-        self._filter_tag_ids: set[int] = set()
-        self.flag_favorites = QComboBox()
-        self.flag_favorites.addItem(_("All hands"), "all")
-        self.flag_favorites.addItem(_("Favorites only"), "marked")
-        self.flag_favorites.addItem(_("To review"), REVIEW_UNREVIEWED)
-        self.flag_favorites.addItem(_("Reviewed"), REVIEW_REVIEWED)
-        self.flag_favorites.setToolTip(_("Filter: favorite hands and their review status"))
-        self.flag_favorites.setAccessibleName(_("Favorite hands filter"))
-        self.flag_favorites.currentIndexChanged.connect(lambda _index: self.loadHands(None))
-        self.pagerBox.addWidget(self.flag_favorites)
+        """The one review filter and the tag filter, next to the other quick filters (#976)."""
+        # The applied filter and the one being edited, kept apart so a tick in the
+        # picker's list is not a query: the population is read once, for the applied
+        # filter, when the list closes or a state is chosen (#951).
+        self.review_filter = ReviewFilterDraft()
+        self.review_bar = ReviewStateBar(state=self.review_filter.applied.state)
+        self.review_bar.stateChanged.connect(self._review_state_chosen)
         # The same picker the Replayer's pane and the bookmark dialog use (#1083), in
         # its filter variant: the tags with their icons, ANY/ALL and a clear action.
         self.flag_tags = TagPicker(mode=FILTER, label=_("Tags"))
@@ -1617,7 +1621,7 @@ class GuiHandViewer(QSplitter):
         self.flag_tags.modeChanged.connect(self._set_tag_mode)
         self.flag_tags.clearRequested.connect(self._clear_tag_filter)
         self.flag_tags.manageRequested.connect(self.manage_tags)
-        self.pagerBox.addWidget(self.flag_tags)
+        self.flag_tags.popupOpenChanged.connect(self._tag_filter_popup_changed)
 
     def _refresh_tag_filter(self) -> None:
         """Read the catalogue once, when the filter opens, and mark what it filters by."""
@@ -1627,29 +1631,70 @@ class GuiHandViewer(QSplitter):
             log.exception("Could not read the tags")
             self.db.rollback()
             tags = []
-        self.flag_tags.set_catalog(tags, sorted(self._filter_tag_ids))
-        self.flag_tags.set_tag_mode(self._filter_tag_mode)
+        self.flag_tags.set_catalog(tags, sorted(self.review_filter.draft.tag_ids))
+        self.flag_tags.set_tag_mode(self.review_filter.draft.tag_mode)
+
+    def _review_state_chosen(self, state: str) -> None:
+        """One of the four states was chosen: it applies at once, it is one choice."""
+        self.review_filter.edit_state(state)
+        self._apply_review_filter()
 
     def _tag_filter_toggled(self, tag_id: int, checked: bool) -> None:
-        """Filter by one more tag, or by one fewer; the picker's own summary follows."""
+        """Edit the draft filter by one tag; the picker's own summary follows it.
+
+        Nothing is queried here: a person choosing four tags would otherwise read
+        the population four times, and the page they end on would be whichever read
+        came back last (#951). The read happens when the list closes.
+        """
+        chosen = set(self.review_filter.draft.tag_ids)
         if checked:
-            self._filter_tag_ids.add(tag_id)
+            chosen.add(int(tag_id))
         else:
-            self._filter_tag_ids.discard(tag_id)
-        self.loadHands(None)
+            chosen.discard(int(tag_id))
+        self.review_filter.edit_tags(sorted(chosen))
+        self._relabel_tag_filter()
 
     def _set_tag_mode(self, mode: str, _checked: bool = False) -> None:
         """A hand matches any one of the selected tags, or every one of them."""
-        self._filter_tag_mode = mode
-        if self._filter_tag_ids:
-            self.loadHands(None)
+        self.review_filter.edit_mode(mode)
 
     def _clear_tag_filter(self) -> None:
-        """Drop every selected tag at once; the picker says None again."""
-        if not self._filter_tag_ids:
+        """Drop every selected tag at once, and show the wider population again.
+
+        Clearing is an explicit action with its own button, not a tick in a list
+        still being edited, so it applies immediately: leaving the wider population
+        unread until the list closes would show hands that no longer match.
+        """
+        if not self.review_filter.draft.tag_ids:
             return
-        self._filter_tag_ids.clear()
+        self.review_filter.edit_tags(())
         self.flag_tags.set_assigned(())
+        self._relabel_tag_filter()
+        self._apply_review_filter()
+
+    def _tag_filter_popup_changed(self, open_: bool) -> None:
+        """The list left the screen: what was ticked in it becomes the filter."""
+        if not open_:
+            self._apply_review_filter()
+
+    def _relabel_tag_filter(self) -> None:
+        """Say the draft in the picker's own summary, which is what a reader sees next."""
+        self.flag_tags.set_assigned(sorted(self.review_filter.draft.tag_ids))
+
+    def _apply_review_filter(self) -> None:
+        """Read the population for the applied filter, once, when the draft changed.
+
+        Deciding the filter here, before any query, is what makes the population the
+        one the query describes rather than what one page happened to hold: the ids
+        the sidebar and these filters match are read as a whole and paged afterwards.
+        """
+        applied = self.review_filter.apply()
+        if applied is None:
+            return
+        if getattr(self, "_external_hand_selection", False):
+            # A selection sent from another tab is not this viewer's query; it keeps
+            # its hands until the next load (#976).
+            return
         self.loadHands(None)
 
     # -- tagging the selected hands (#976) ---------------------------------
@@ -1673,7 +1718,27 @@ class GuiHandViewer(QSplitter):
         self.row_tags.clearRequested.connect(self._clear_tags_of_targets)
         self.row_tags.manageRequested.connect(self.manage_tags)
         self.row_tags.popupOpenChanged.connect(self._tag_popup_changed)
-        self.pagerBox.addWidget(self.row_tags)
+
+    def _annotation_row(self) -> QWidget:
+        """The review filter and the tag pickers, on their own row above the paging (#976).
+
+        They were appended to the paging row first, and the four review states plus the
+        two pickers then pushed the flag checkboxes past the right edge of a 1400px
+        window -- a wider row than the one #976 replaced. On their own row the paging
+        controls keep the width they had, the annotation controls are all in view, and a
+        window too narrow for either row scrolls that row rather than shaving a control.
+        """
+        row = QWidget()
+        row.setObjectName("handViewerAnnotationRow")
+        box = QHBoxLayout()
+        box.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(self.review_bar)
+        box.addWidget(self.flag_tags)
+        box.addWidget(self.row_tags)
+        box.addStretch(1)
+        row.setLayout(box)
+        row.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        return row
 
     def selected_hand_ids(self) -> list[int]:
         """The hands explicitly selected in the table, in the order they are shown.
@@ -1757,55 +1822,18 @@ class GuiHandViewer(QSplitter):
         picker of #1083 does, and the row shows the star as soon as the write is
         committed -- the change is never silent (#976).
         """
-        hands = self._tag_hands()
-        if not hands:
-            return
-        service = HandReviewService(HandBookmarkRepository(self.db))
-        favourited = False
-        try:
-            for hand_id in hands:
-                if checked:
-                    favourited = service.assign_tag(hand_id, tag_id) or favourited
-                else:
-                    service.unassign_tag(hand_id, tag_id)
-        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
-            log.exception("Could not change the tags of %s", hands)
-            self.db.rollback()
-            QMessageBox.warning(self, _("Tags of this hand"), _("The tags of this hand could not be saved."))
-            self.refresh_annotations(hands)
-            return
-        self.refresh_annotations(hands)
-        if favourited:
-            self._set_search_status(_("Tagging a hand also adds it to your favorites"))
-        self._refresh_filtered_population()
+        self.annotations.assign_tag(tag_id, checked)
 
     def _clear_tags_of_targets(self) -> None:
         """Remove every tag from the hands the control acts on; the favorites stay."""
-        hands = self._tag_hands()
-        if not hands:
-            return
-        service = HandReviewService(HandBookmarkRepository(self.db))
-        cleared: list[int] = []
-        try:
-            cleared = [hand_id for hand_id in hands if service.clear_tags(hand_id)]
-        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
-            log.exception("Could not clear the tags of %s", hands)
-            self.db.rollback()
-            QMessageBox.warning(self, _("Tags of this hand"), _("The tags of this hand could not be saved."))
-        if cleared:
-            self.refresh_annotations(cleared)
-            self._refresh_filtered_population()
+        self.annotations.clear_tags()
 
     def _favorite_filter_values(self) -> dict[str, Any]:
-        """The favorite selector and tags as the values ``build_bookmark_clauses`` reads."""
-        selector = getattr(self, "flag_favorites", None)
-        choice = selector.currentData() if selector is not None else "all"
-        return {
-            "marked": MARKED_ONLY if choice == "marked" else "all",
-            "review": choice if choice in (REVIEW_UNREVIEWED, REVIEW_REVIEWED) else REVIEW_ALL,
-            "tag_ids": sorted(getattr(self, "_filter_tag_ids", ())),
-            "tag_mode": getattr(self, "_filter_tag_mode", TAGS_ANY),
-        }
+        """The applied review filter, as the values ``build_bookmark_clauses`` reads."""
+        draft = getattr(self, "review_filter", None)
+        if draft is None:
+            return {"marked": "all", "review": REVIEW_ALL, "tag_ids": [], "tag_mode": "any"}
+        return draft.applied.bookmark_values()
 
     def manage_tags(self) -> None:
         """Open the tag list; the hands on screen are re-read afterwards.
@@ -1814,11 +1842,14 @@ class GuiHandViewer(QSplitter):
         hands match, so the page's metadata is read again (two statements) before
         the population is, when it is (#976).
         """
-        TagManagerDialog(HandBookmarkRepository(self.db), self).exec()
+        self.annotations.manage_tags(self._after_tag_manager)
         filter_changed = self._reload_after_tag_change()
         self._refresh_tag_filter()
         self._reload_page_annotations()
         self._refresh_filtered_population(force=filter_changed)
+
+    def _after_tag_manager(self) -> None:
+        """Nothing here: this viewer re-reads its page and its population right after."""
 
     def _reload_after_tag_change(self) -> bool:
         """A deleted tag must not stay in the filter; True when the filter lost one.
@@ -1832,48 +1863,37 @@ class GuiHandViewer(QSplitter):
             log.exception("Could not read the tags")
             self.db.rollback()
             return False
-        stale = self._filter_tag_ids - known
+        stale = set(self.review_filter.draft.tag_ids) - known
         if stale:
-            self._filter_tag_ids -= stale
-            # The picker reads the catalogue again on its next open, so the summary it
-            # shows meanwhile is set from the ids that survived (#1083).
-            self.flag_tags.set_assigned(sorted(self._filter_tag_ids))
+            surviving = self.review_filter.draft
+            for tag_id in sorted(stale):
+                surviving = surviving.without_tag(tag_id)
+            # A deleted tag cannot narrow anything: it leaves both the draft and the
+            # applied filter, and the population is read again for what is left, so
+            # the rows on screen are never a subset of a filter that no longer exists.
+            self.review_filter.draft = surviving
+            self.review_filter.applied = surviving
+            self._relabel_tag_filter()
+        # Read from the set as it was found: emptying it above must not turn a filter
+        # that just lost its last tag into "nothing changed", which would leave the
+        # narrowed rows on screen under a filter that no longer exists (#976).
         return bool(stale)
 
     def edit_hand_tags(self, hand_id: int) -> bool:
         """Choose the tags of a favorite hand; True when they were saved."""
-        dialog = HandTagsDialog(HandBookmarkRepository(self.db), int(hand_id), self)
-        saved = bool(dialog.exec())
-        if saved:
-            self.refresh_annotations([int(hand_id)])
-            self._refresh_filtered_population()
-        return saved
+        return self.annotations.edit_tags(hand_id)
 
     def edit_hand_note(self, hand_id: int) -> bool:
         """Edit the private note of a favorite hand; True when it was saved."""
-        repo = HandBookmarkRepository(self.db)
-        bookmark = repo.get(int(hand_id))
-        if bookmark is None:
-            return False
-        text, ok = QInputDialog.getMultiLineText(self, _("Note"), _("Private note for this hand"), bookmark.note)
-        if not ok:
-            return False
-        saved = self._save_bookmark_change(lambda: repo.set_note(int(hand_id), text), refresh=False)
-        if saved:
-            self.refresh_annotations([int(hand_id)])
-        return saved
+        return self.annotations.edit_note(hand_id)
 
     def set_hand_review(self, hand_id: int, status: str) -> bool:
         """Mark a favorite hand reviewed or to review; the bookmark itself stays."""
-        repo = HandBookmarkRepository(self.db)
-        saved = self._save_bookmark_change(lambda: repo.set_review_status(int(hand_id), status))
-        if saved:
-            self.refresh_annotations([int(hand_id)])
-        return saved
+        return self.annotations.set_reviewed(hand_id, status)
 
     def _favorite_filters_active(self) -> bool:
-        values = self._favorite_filter_values()
-        return values["marked"] != "all" or values["review"] != REVIEW_ALL or bool(values["tag_ids"])
+        draft = getattr(self, "review_filter", None)
+        return bool(draft is not None and draft.applied.narrowing)
 
     def _refresh_filtered_population(self, *, force: bool = False) -> None:
         """Read the hands again when a favorite change can alter who matches the filters.
@@ -1887,17 +1907,31 @@ class GuiHandViewer(QSplitter):
         if (force or self._favorite_filters_active()) and not getattr(self, "_external_hand_selection", False):
             self.loadHands(None)
 
-    def _save_bookmark_change(self, work: Any, *, refresh: bool = True) -> bool:
-        try:
-            work()
-        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
-            log.exception("Could not save a favorite hand change")
-            self.db.rollback()
-            QMessageBox.warning(self, _("Favorite hands"), _("The change to this hand could not be saved."))
-            return False
-        if refresh:
-            self._refresh_filtered_population()
-        return True
+    # -- the shared annotation actions (#976) ------------------------------
+    def _annotation_targets(self) -> list[int]:
+        """The hands the row picker acts on: those a menu named, else the selection."""
+        pending = getattr(self, "_pending_tag_hands", None)
+        return list(pending) if pending else self.selected_hand_ids()
+
+    def _annotation_selection(self) -> list[int]:
+        """The hands an explicit selection names, in the order they are shown."""
+        return self.selected_hand_ids()
+
+    def _annotation_refreshed(self, hands: list[int]) -> None:
+        """Re-read and repaint the rows an annotation edit touched."""
+        self.refresh_annotations(hands)
+
+    def _annotation_population_changed(self) -> None:
+        """The edit can change who matches the review filter: read the hands again."""
+        self._refresh_filtered_population()
+
+    def _annotation_status(self, text: str) -> None:
+        """Say something in this viewer's own status line."""
+        self._set_search_status(text)
+
+    def _annotation_open_tags(self, hands: list[int], anchor: QPoint | None = None) -> None:
+        """Open the shared picker on ``hands``, at the point a menu was opened on."""
+        self._open_row_tags(hands, anchor)
 
     # -- the annotations column (#976) -------------------------------------
     @property
@@ -1964,44 +1998,7 @@ class GuiHandViewer(QSplitter):
         Returns whether it is now a favorite, or None when the change failed or was
         abandoned because the annotations changed while the user was asked.
         """
-        hand_id = int(hand_id)
-        service = HandReviewService(HandBookmarkRepository(self.db))
-        try:
-            if service.is_favorite(hand_id):
-                removal = service.removal(hand_id)
-                if removal is not None and removal.destructive and not confirm_favorite_removal(self, removal):
-                    return True  # still a favorite: the row and its star never moved
-                if removal is not None:
-                    service.remove(removal)
-                marked = False
-            else:
-                marked = service.mark(hand_id)
-        except StaleAnnotationState:
-            # Another window saved an annotation while the question was open.
-            log.warning("The annotations of hand %s changed during the removal", hand_id)
-            QMessageBox.warning(
-                self,
-                _("Favorite hands"),
-                _("The annotations of this hand changed in another window; nothing was deleted."),
-            )
-            return None
-        except Exception:  # noqa: BLE001 - tell the user, keep the viewer usable.
-            log.exception("Could not change the favorite state of hand %s", hand_id)
-            self.db.rollback()
-            QMessageBox.warning(self, _("Favorite hands"), _("The favorite state of this hand could not be saved."))
-            return None
-        self._apply_favorite_state(hand_id, marked)
-        return marked
-
-    def _apply_favorite_state(self, hand_id: int, marked: bool) -> None:
-        """Bring the page metadata, the row cells and the favorite filter in line with ``marked``."""
-        if marked:
-            self.annotation_column.remember(hand_id)
-        else:
-            # The removal took its tags, note and review state with it (#1081).
-            self.annotation_column.forget(hand_id)
-        self._refresh_annotation_row(hand_id)
-        self._refresh_filtered_population()
+        return self.annotations.toggle_favorite(hand_id)
 
     def _on_annotations_changed(self, hand_id: int) -> None:
         """The replayer's review pane changed ``hand_id``: re-read that hand's annotations."""
@@ -2110,8 +2107,7 @@ class GuiHandViewer(QSplitter):
 
     def _menu_hands(self, hand_id: int) -> list[int]:
         """The hands a menu acts on: the whole explicit selection the row is part of."""
-        selected = self.selected_hand_ids()
-        return selected if int(hand_id) in selected else [int(hand_id)]
+        return self.annotations.menu_hands(hand_id)
 
     def _add_annotation_actions(self, menu: QMenu, hand_id: int, anchor: QPoint | None = None) -> None:
         """Tags for any hand, then the note and review status a favorite holds (#976).
@@ -2120,35 +2116,11 @@ class GuiHandViewer(QSplitter):
         opened on -- or on every hand of an explicit selection it belongs to --
         while the note and the review mark need a bookmark that already exists.
         """
-        hands = self._menu_hands(hand_id)
-        tags_action = menu.addAction(
-            _("Edit tags…") if len(hands) == 1 else _("Edit the tags of these {n} hands…").format(n=len(hands))
-        )
-        if tags_action is not None:
-            tags_action.triggered.connect(partial(self._open_row_tags, hands, anchor))
-        if hand_id not in self._bookmarked:
-            return
-        reviewed = self._review_status_of(hand_id) == REVIEW_REVIEWED
-        for label, slot in (
-            (_("Edit note…"), partial(self.edit_hand_note, hand_id)),
-            (
-                _("Mark as to review") if reviewed else _("Mark as reviewed"),
-                partial(self.set_hand_review, hand_id, REVIEW_UNREVIEWED if reviewed else REVIEW_REVIEWED),
-            ),
-        ):
-            action = menu.addAction(label)
-            if action is not None:
-                action.triggered.connect(slot)
+        self.annotations.add_to_menu(menu, hand_id, anchor)
 
     def _review_status_of(self, hand_id: int) -> str | None:
-        """The review status the page's annotations hold, never a query per menu.
-
-        The metadata of the page was read before its rows were built (#976), so a
-        menu opens on what the row already shows; a hand with no bookmark, or one
-        whose row the read left out, has no review status at all.
-        """
-        annotations = self.annotation_column.of(hand_id)
-        return None if annotations is None else annotations.review_status
+        """The review status the page's annotations hold, never a query per menu."""
+        return self.annotations.review_status_of(hand_id)
 
     def hands_in_view(self) -> list[Any]:
         """The hands the filters leave on screen, in the order shown (#448)."""

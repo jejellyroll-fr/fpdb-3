@@ -192,6 +192,44 @@ started before an edit is dropped rather than applied: `AnnotationGeneration`
 marks the hand the edit updated, so what the row shows is never what the database
 held a moment ago.
 
+## One review filter, and how it is applied
+
+The four questions a reader asks of their review are four buttons, never a second
+selector to keep in step with the first: **All hands**, **Favorites**, **To
+review** and **Reviewed** (`fpdb_3_legacy/hand_review_filter.py`, presented by
+`review_filter_bar.py`). They are exclusive, they say *Review:* beside themselves,
+and they carry their own name and description, so they cannot be confused with the
+splash-pot selector that sits in the same row. Everything but **All hands** means
+favorite hands: a review is a reason to keep a hand.
+
+The tags narrow inside the state. Choosing **To review** and then a tag asks for the
+favorite hands waiting for review that carry that tag; ANY matches a hand carrying
+one of the selected tags, ALL a hand carrying every one of them. What each state and
+tag asks the database for is the filter's own value
+(`ReviewFilter.bookmark_values`), which `build_bookmark_clauses` turns into the
+`WHERE` of the population query: the ids are read as a whole and paged afterwards,
+so the population is what the query describes rather than what one page happened to
+hold.
+
+Choosing tags is editing a draft. Ticking four tags in the picker's list reads
+nothing; the closed control's summary says what the draft holds, and the population
+is read once, when the list closes, for the filter that was applied (#951). A state
+is a single choice and applies at once, clearing the tags applies at once -- it is
+its own button, not a tick in a list still being edited -- and a tag deleted from the
+catalogue leaves both the draft and the applied filter, with the population read
+again for what is left. A filter that silently widened while its rows stayed
+narrowed is the failure this rule exists to prevent.
+
+Both hand viewers hold these components. The tournament viewer
+(`GuiTourHandViewer.py`) has the same Annotations column -- with the star always in
+it, since a tournament hand has no Flags column to carry one -- the same review bar
+and the same tag pickers, and its own query narrowed by the same
+`build_bookmark_clauses` before it builds a row. The actions a reader can take on a
+hand live once, in `hand_annotation_actions.py`: tag it, write its note, mark it
+reviewed, favorite it and the menu that offers all four, used by both viewers.
+Double-clicking a row, or clicking the chip graph, replays the hands in the order
+the table shows, so sorting the table sorts the replayer's Up and Down with it.
+
 ## Archive layouts
 
 Layout 2 adds the catalogue metadata of a tag -- icon, preset identity, order and
