@@ -1342,20 +1342,17 @@ class GuiReplayer(QWidget):
             self.cardImages[0] = self.deck_inst.back()
 
     def _available_deck_types(self) -> list[str]:
-        cards_path = os.path.join(self.conf.graphics_path, "cards")
-        try:
-            decks = [
-                name
-                for name in sorted(os.listdir(cards_path))
-                if os.path.isdir(os.path.join(cards_path, name)) and name not in {"backs", "readme"}
-            ]
-        except OSError:
-            return ["simple"]
-        return decks or ["simple"]
+        # One inventory scan, shared with the loader (Deck): only complete,
+        # valid sets are selectable (#1183).
+        self._deck_inventory = Deck.scan_deck_inventory(os.path.join(self.conf.graphics_path, "cards"))
+        return Deck.available_deck_types(self._deck_inventory)
 
     def _populate_deck_selector(self) -> None:
         decks = self._available_deck_types()
         self.deckTypeCombo.addItems(decks)
+        # A stale preference resolves to the complete deck actually loaded;
+        # the selector shows that real choice, not the broken request (#1183).
+        self.deckType = Deck.resolve_deck_type(self._deck_inventory, self.deckType)
         if self.deckType in decks:
             self.deckTypeCombo.setCurrentText(self.deckType)
 
