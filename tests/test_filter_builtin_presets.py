@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy import filter_builtin_presets as shipped
+from fpdb_3_legacy import i18n_compile
 from fpdb_3_legacy.filter_builtin_presets import (
     CATALOGUE,
     Offered,
@@ -18,6 +21,8 @@ from fpdb_3_legacy.filter_builtin_presets import (
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, Scope, Selection, capabilities_from_display
 from fpdb_3_legacy.filter_presets import Preset, PresetEdit, PresetRepository, decode_state, preview_preset
 from fpdb_3_legacy.tourney_format import FORMAT_KNOCKOUT
+
+LOCALE_DIR = Path(__file__).resolve().parent.parent / "locale"
 
 NLHE = "builtin:cash:nlhe"
 PLO = "builtin:cash:plo"
@@ -236,6 +241,23 @@ def test_the_names_are_message_ids_translated_where_they_are_shown(tmp_path) -> 
             builtins.__dict__.pop("_", None)
         localized_formats.set_format_locale(previous_locale)
         importlib.reload(shipped)
+
+
+def test_every_shipped_preset_says_what_it_is_in_french() -> None:
+    """An untranslated description falls back to the English source, silently.
+
+    The catalogue is the template's source, so a name or description left
+    ``msgstr ""`` reads as English on a French screen and no gate above notices:
+    ``msgfmt -c`` accepts an empty translation, and the localisation test beside
+    this one pins two strings, not fifteen. The fallback is right for the other
+    twelve languages; for French it is the one place the shipped catalogue and
+    the translated one must agree, so it is checked here entry by entry.
+    """
+    messages = i18n_compile.parse_po(LOCALE_DIR / "fpdb-fr_FR.po")
+    missing = [
+        message for preset in CATALOGUE for message in (preset.name, preset.description) if not messages.get(message)
+    ]
+    assert missing == []
 
 
 def test_a_scope_is_what_a_preset_is_for() -> None:
