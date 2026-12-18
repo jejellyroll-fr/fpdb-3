@@ -4161,7 +4161,7 @@ msgid ""
 "Hold'em hands at the no limit stakes this database holds. Cash screens only."
 msgstr ""
 "Les mains de Hold'em aux limites no limit que cette base contient. Écrans "
-"cashuniquement."
+"cash uniquement."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid ""
@@ -4169,7 +4169,7 @@ msgid ""
 "knockout from a freezeout."
 msgstr ""
 "Les tournois knockout du mois en cours, sur les écrans qui savent "
-"distinguerun knockout d'un freezeout."
+"distinguer un knockout d'un freezeout."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "Knockouts this month"
@@ -4189,7 +4189,7 @@ msgid ""
 "only."
 msgstr ""
 "Les mains d'Omaha High aux limites pot limit que cette base contient. "
-"Écranscash uniquement."
+"Écrans cash uniquement."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "Pot Limit Omaha"
@@ -4201,7 +4201,7 @@ msgid ""
 "hour."
 msgstr ""
 "Les mains et les tournois de la journée de poker où vous êtes, à partir "
-"devotre heure de début de journée."
+"de votre heure de début de journée."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "The last seven poker days, including today."
@@ -4212,7 +4212,7 @@ msgid ""
 "The poker days since the first of the month. A starting point for a review."
 msgstr ""
 "Les journées de poker depuis le premier du mois. Un point de départ pour "
-"unerevue."
+"une revue."
 
 #: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
 msgid "This month"
