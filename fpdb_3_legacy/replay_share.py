@@ -28,16 +28,23 @@ This module builds the export as an **allowlist**, not a blocklist:
   twice hand, a hole-card structure whose visibility cannot be established, an
   unknown action word, an action by an unseated player, a cash-out or splash
   hand, and a draw showdown whose final holdings are not modeled. Mucked cards
-  are never treated as public, and the last stud street -- dealt face down --
-  is withheld even when a parser marks a card there visible.
+  are never treated as public, and stud up cards follow the canonical
+  down-slot model of :mod:`fpdb_3_legacy.replay_down_cards` (#1013): the
+  face-up cards of a street are the last ones recorded in deal order, so a
+  parser that files a down card in the open slot (iPoker does, for every
+  non-hero) cannot leak it, and seven-card stud's SEVENTH -- dealt face down,
+  unlike five-card stud's FIFTH -- contributes nothing even when a parser
+  marks a card visible there.
 * Nothing local is mutated: the hand and the desktop preferences are only
   read, and the view is independent of any setting.
 
 The vocabulary (game names, positions, street names, blind verbs, money
-formatting) is reused from :mod:`fpdb_3_legacy.hand_share` (#400); the options
-mirror its privacy-minded defaults. Where this module is deliberately stricter
-than #400 -- mucked cards, the last stud street, draw showdowns -- the
-difference is documented above and tested in ``tests/test_replay_share.py``.
+formatting) is reused from :mod:`fpdb_3_legacy.hand_share` (#400) and the stud
+card-visibility model from :mod:`fpdb_3_legacy.replay_down_cards` (#1013); the
+options mirror #400's privacy-minded defaults. Where this module is
+deliberately stricter than #400 -- mucked cards, down cards filed in a
+parser's open slot, draw showdowns -- the difference is documented above and
+tested in ``tests/test_replay_share.py``.
 """
 
 from __future__ import annotations
@@ -58,6 +65,7 @@ from fpdb_3_legacy.hand_share import (
     big_blind,
     game_name,
 )
+from fpdb_3_legacy.replay_down_cards import FIVE_CARD_DOWN_SLOTS, SEVEN_CARD_DOWN_SLOTS, down_card_slots
 
 #: Bumped whenever the view's fields change meaning, so a consumer can refuse
 #: a view it was not written for.
@@ -584,13 +592,28 @@ class _Builder:  # pylint: disable=too-many-instance-attributes  # one builder r
             )
         return tuple(streets)
 
+    def _face_up_cards(self, street: str) -> int:
+        """Face-up cards a stud street deals, from the canonical down slots (#1013).
+
+        ``replay_down_cards.down_card_slots`` is the replayer's own model of
+        which of a stud player's cards are dealt face down: slot 0 only in
+        five-card stud, slots 0, 1 and 6 in seven-card stud. Five-card stud
+        therefore deals one face-up card on every hole street -- FIFTH
+        included (``StudHand.addShownCards`` files that final card in the open
+        slot) -- while seven-card stud deals one on THIRD..SIXTH and none on
+        the SEVENTH, which is dealt face down.
+        """
+        slots = down_card_slots(self.base, str(self.gametype.get("category", "")))
+        if slots == FIVE_CARD_DOWN_SLOTS:
+            return 1 if street in ("SECOND", "THIRD", "FOURTH", "FIFTH") else 0
+        if slots == SEVEN_CARD_DOWN_SLOTS:
+            return 1 if street in ("THIRD", "FOURTH", "FIFTH", "SIXTH") else 0
+        return 0
+
     def _street_reveals(self, street: str) -> tuple[ExportReveal, ...]:
         hole_streets = list(getattr(self.hand, "holeStreets", None) or [])
         if street not in hole_streets:
             return ()
-        # The last stud street is dealt face down: nothing there is public,
-        # even when a parser marks a card visible (fail closed, withhold).
-        last = hole_streets[-1]
         reveals = []
         for player in self.seated:
             name = str(player[1])
@@ -604,10 +627,17 @@ class _Builder:  # pylint: disable=too-many-instance-attributes  # one builder r
                     cards = self._hero_new_cards(visible, down)
                     if cards:
                         reveals.append(ExportReveal(seat=seat, kind=REVEAL_HOLE, cards=cards))
-            elif self.base == "stud" and street != last:
+            elif self.base == "stud":
                 up = self._known(visible)
-                if up:
-                    reveals.append(ExportReveal(seat=seat, kind=REVEAL_UPCARD, cards=up))
+                count = self._face_up_cards(street)
+                if up and count:
+                    # Deal order records a street's down cards first, so the
+                    # face-up cards are the last ones recorded: a parser that
+                    # files a down card in the open slot beside the up card
+                    # (iPoker does this for every non-hero) cannot leak it,
+                    # and a street dealt entirely face down contributes
+                    # nothing even when a parser marks a card visible there.
+                    reveals.append(ExportReveal(seat=seat, kind=REVEAL_UPCARD, cards=up[-count:]))
         return tuple(reveals)
 
     def _hero_new_cards(self, visible: Any, down: Any) -> tuple[str, ...]:

@@ -33,13 +33,21 @@ from fpdb_3_legacy.replay_share import (
 )
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "hands" / "pokerstars"
+REGRESSION = Path(__file__).resolve().parents[1] / "regression-test-files"
 CASH = "holdem/cash_nl_6max.txt"
 STUD = "stud/7stud.txt"
 TRIPLE_DRAW = "draw/triple_draw.txt"
+FIVE_STUD = "cash/iPoker/Stud/5-StudL-USD-0.05-0.10-201111.Sample.with.showdown.xml"
 
 
 def parse(config: Any, relative: str) -> Any:
     return PokerStars(config=config, in_path=str(FIXTURES / relative), autostart=True).getProcessedHands()[0]
+
+
+def parse_ipoker(config: Any, relative: str) -> Any:
+    from fpdb_3_legacy.iPokerToFpdb import iPoker
+
+    return iPoker(config=config, in_path=str(REGRESSION / relative), autostart=True).getProcessedHands()[0]
 
 
 def fake_hand(**overrides: Any) -> Any:
@@ -510,22 +518,46 @@ def test_unknown_card_markers_are_never_rendered() -> None:
         assert "??" not in surface
 
 
-def test_stud_upcards_are_public_but_the_last_street_is_withheld(legacy_config) -> None:
+def test_seven_card_stud_withholds_the_face_down_seventh_street(legacy_config) -> None:
     hand = parse(legacy_config, STUD)
     view = build_export_view(hand)
     text = render_export(view)
 
     assert text.startswith("FL 7 Card Stud 8-max - $1.00/$2.00\n")
     assert "Villain 2 [5d]" in text  # an up card dealt on 4th street
-    # The parser stores the 7th-street down card in the visible slot for one
-    # player: the last hole street is dealt face down, so it is withheld
-    # rather than trusted.
+    # The parser stores the 7th-street down card in the open slot for one
+    # player: seventh street is dealt face down in seven-card stud, so it is
+    # withheld rather than trusted.
     assert "Ts" not in text
     assert all("Ts" not in surface for surface in outputs_of(view))
     # Player1 tabled their hand: the showdown reveal is public with results.
     assert "Villain 1 shows [2h 2s 2d 4d Ad Ah As]" in text
 
     assert_never_leaked(hand, ["2h", "2s", "Ts"], ExportOptions(results=False))
+
+
+def test_five_card_stud_keeps_its_public_fifth_street_card(legacy_config) -> None:
+    """Regression: the face-down withholding must not reach five-card stud.
+
+    Fifth street is dealt face up in five-card stud -- StudHand.addShownCards
+    stores that final card in the open slot, and the canonical down slots
+    (#1013) hide only the second-street hole card. With results off, the
+    opponent's public up cards, fifth street included, must all be in the
+    export; the hole card, which the iPoker parser files in the open slot
+    beside the up card, must not be.
+    """
+    hand = parse_ipoker(legacy_config, FIVE_STUD)
+    assert hand.gametype.get("category") == "5_studhi"
+    assert hand.holecards["FIFTH"]["Player1"][0] == ["Kd"]  # the public fifth-street card
+    assert "8h" in str(hand.holecards)  # the hole card, filed in the open slot
+
+    view = build_export_view(hand, ExportOptions(results=False))
+    text = render_export(view)
+    assert "Villain 1 [Jd]" in text  # second street up card
+    assert "Villain 1 [4c]" in text  # third street
+    assert "Villain 1 [4s]" in text  # fourth street
+    assert "Villain 1 [Kd]" in text  # fifth street: the regression
+    assert_never_leaked(hand, ["8h"], ExportOptions(results=False))
 
 
 def test_a_draw_showdown_fails_closed(legacy_config) -> None:

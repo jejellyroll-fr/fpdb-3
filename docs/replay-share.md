@@ -68,10 +68,16 @@ Two rules are deliberately stricter than the #400 renderers, and tested:
 
 * **mucked cards are never public** — only `Hand.shown` cards are treated as
   tabled;
-* **the last stud street is dealt face down** — cards a parser marks visible
-  there are withheld, not trusted (the PokerStars parser stores one player's
-  seventh-street down card in the visible slot; the #400 renderer draws it, this
-  export does not).
+* **stud up cards follow the canonical down-slot model** (#1013,
+  `replay_down_cards.down_card_slots`) instead of trusting a parser's open
+  slot: five-card stud hides only the second-street hole card, so its FIFTH
+  street is face up and stays public; seven-card stud hides the two
+  third-street hole cards and the SEVENTH-street card, so SEVENTH contributes
+  nothing even when a parser files the down card there (the PokerStars parser
+  does for one player; the #400 renderer draws it). On mixed streets the
+  face-up cards are the last recorded in deal order, so a parser that files
+  down cards in the open slot beside the up card (iPoker does this for every
+  non-hero) cannot leak them.
 
 ## Nothing local is mutated
 
