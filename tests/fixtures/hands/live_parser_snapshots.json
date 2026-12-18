@@ -177,7 +177,7 @@
   },
   "pokerstars/stud/razz.txt": {
     "hand_count": 1,
-    "sha256": "a18a3d086ed0bb5c383c79b639a884865da96e19f64cc51c8ff1164aec8072fb"
+    "sha256": "89b2605946a824697fc08ca99f1ea5e8ce06ff0c16c8ca7426618a3935ecffe3"
   },
   "regression-tour/PokerTracker/Flop/LHE-EUR-SNG-201111.Everest.txt": {
     "hand_count": 67,
