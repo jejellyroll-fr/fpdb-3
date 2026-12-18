@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 14:56+0100\n"
+"POT-Creation-Date: 2026-12-18 17:15+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1948,10 +1948,6 @@ msgstr ""
 "Taguer les mains sélectionnées ici, ou la main sur laquelle ce menu a été "
 "ouvert"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr "Taguer une main l’ajoute aussi à vos favoris"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -1983,10 +1979,6 @@ msgstr ""
 #, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Le minimum ne peut pas dépasser le maximum pour {}."
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-msgid "The tag was not created."
-msgstr "Le tag n'a pas été créé."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, python-brace-format
@@ -2251,7 +2243,10 @@ msgid ""
 "HUD profile shown on the replayed table. The panels it has in HUD "
 "Preferences > Dynamic Panels follow the hand here, even when they are off at "
 "the tables."
-msgstr "Profil HUD affiché sur la table rejouée. Ses panneaux, dans Préférences HUD > Panneaux dynamiques, suivent la main ici, même s'ils sont désactivés aux tables."
+msgstr ""
+"Profil HUD affiché sur la table rejouée. Ses panneaux, dans Préférences HUD "
+"> Panneaux dynamiques, suivent la main ici, même s'ils sont désactivés aux "
+"tables."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -2305,7 +2300,9 @@ msgstr "Main suivante"
 msgid ""
 "No HUD: this hand has no start time, so the hands played before it are "
 "unknown"
-msgstr "Pas de HUD : cette main n'a pas d'heure de début, les mains jouées avant elle sont donc inconnues"
+msgstr ""
+"Pas de HUD : cette main n'a pas d'heure de début, les mains jouées avant "
+"elle sont donc inconnues"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
@@ -2381,7 +2378,9 @@ msgstr "Afficher les tapis, mises et pots en grosses blindes"
 msgid ""
 "Show your HUD on the replayed table, with the statistics each player had "
 "before this hand was dealt"
-msgstr "Afficher votre HUD sur la table rejouée, avec les statistiques que chaque joueur avait avant la distribution de cette main"
+msgstr ""
+"Afficher votre HUD sur la table rejouée, avec les statistiques que chaque "
+"joueur avait avant la distribution de cette main"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -2443,7 +2442,9 @@ msgstr "vos sièges n'ont pas pu être lus, le HUD reste donc fermé"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "this database cannot say which seats are yours, so the HUD stays shut"
-msgstr "cette base ne peut pas dire quels sièges sont les vôtres, le HUD reste donc fermé"
+msgstr ""
+"cette base ne peut pas dire quels sièges sont les vôtres, le HUD reste donc "
+"fermé"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "|< Hand"
@@ -4891,6 +4892,10 @@ msgstr "Marquer à revoir"
 msgid "Private note for this hand"
 msgstr "Note privée pour cette main"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr "Taguer une main l’ajoute aussi à vos favoris"
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
@@ -4905,6 +4910,10 @@ msgstr "La modification de cette main n'a pas pu être enregistrée."
 #: fpdb_3_legacy/hand_annotation_actions.py
 msgid "The favorite state of this hand could not be saved."
 msgstr "L'état favori de cette main n'a pas pu être enregistré."
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+msgid "The tag was not created."
+msgstr "Le tag n'a pas été créé."
 
 #: fpdb_3_legacy/hand_annotation_actions.py
 msgid "The tags of this hand could not be saved."

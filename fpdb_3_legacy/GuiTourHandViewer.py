@@ -191,8 +191,12 @@ class TourHandViewer(QSplitter):
         self.row_tags.tagToggled.connect(self._assign_tag_to_targets)
         self.row_tags.clearRequested.connect(self._clear_tags_of_targets)
         self.row_tags.manageRequested.connect(self.manage_tags)
+        self.row_tags.createRequested.connect(self._create_tag_for_targets)
         self.row_tags.popupOpenChanged.connect(self._tag_popup_changed)
         self._pending_tag_hands: list[int] | None = None
+        # A tag set while the list is open can change who matches the filter; the hands
+        # are read again once the list closes, because a reload takes the list with it.
+        self._population_due = False
         self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         # The quick filters go under the results, as they do in the cash viewer, so the
         # results keep starting one layout spacing below the applied-filter bar (#1086).
@@ -881,7 +885,13 @@ class TourHandViewer(QSplitter):
         self._annotation_population_changed()
 
     def _annotation_population_changed(self) -> None:
-        """The edit can change who matches the review filter: read the hands again."""
+        """The edit can change who matches the review filter: read the hands again.
+
+        While the tag list is open the reload waits for it to close.
+        """
+        if self.row_tags.popup_open:
+            self._population_due = True
+            return
         if self.review_filter.applied.narrowing:
             self.loadHands(None)
 
@@ -892,11 +902,14 @@ class TourHandViewer(QSplitter):
     def _annotation_open_tags(self, hands: list[int], anchor: Any = None) -> None:
         """Open the shared picker on ``hands``, at the point a menu was opened on."""
         self._pending_tag_hands = [int(hand_id) for hand_id in hands] or None
+        self._annotation_selection_changed()
         QTimer.singleShot(0, partial(self.row_tags.show_popup, anchor))
 
     def _annotation_selection_changed(self, *_args: Any) -> None:
         """Follow the selection: the row picker is live when hands are, and says what they carry."""
-        self.row_tags.setEnabled(bool(self.selected_hand_ids()))
+        # The targets, not the selection alone: disabling the control would disable the
+        # list a menu opened on an unselected hand.
+        self.row_tags.setEnabled(bool(self._annotation_targets()))
         self._say_what_the_targets_carry()
 
     def _say_what_the_targets_carry(self) -> None:
@@ -915,6 +928,10 @@ class TourHandViewer(QSplitter):
     def _assign_tag_to_targets(self, tag_id: int, checked: bool) -> None:
         """Add or remove one tag on every hand the control acts on."""
         self.annotations.assign_tag(tag_id, checked)
+
+    def _create_tag_for_targets(self, name: str) -> None:
+        """Create the tag typed in the picker and put it on the hands the control acts on."""
+        self.annotations.create_tag(name)
 
     def _clear_tags_of_targets(self) -> None:
         """Remove every tag from the hands the control acts on; the favorites stay."""
@@ -957,9 +974,12 @@ class TourHandViewer(QSplitter):
         self.annotation_column.reload_page(self.displayed_hand_ids())
 
     def _tag_popup_changed(self, open_: bool) -> None:
-        """Forget the hands a menu named once its popup leaves the screen."""
-        if not open_:
-            self._pending_tag_hands = None
+        """Keep the hands the list was opened for until it leaves the screen."""
+        self._pending_tag_hands = (self._annotation_targets() or None) if open_ else None
+        self._annotation_selection_changed()
+        if not open_ and self._population_due:
+            self._population_due = False
+            QTimer.singleShot(0, self._annotation_population_changed)
 
     def _add_annotation_actions(self, menu: QMenu, hand_id: int, anchor: Any = None) -> None:
         """The tag, note and review entries, the same ones the cash viewer offers."""

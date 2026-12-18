@@ -19,8 +19,12 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QMenu
 
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_review_filter import FILTER_TO_REVIEW
 from fpdb_3_legacy.tag_catalog import ID_ROLE
+from tests.qt import test_tour_hand_viewer_annotations as tour
 from tests.qt.test_hand_viewer_annotations import database, viewer  # noqa: F401  # pylint: disable=unused-import
+
+tour_viewer = tour.viewer
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -91,7 +95,7 @@ def test_a_refused_name_is_explained_and_tags_nothing(qtbot, viewer, monkeypatch
     viewer.view.selectRow(0)
     catalog = _open_picker(qtbot, viewer)
     said: list[str] = []
-    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QMessageBox.warning", lambda *a, **_k: said.append(a[2]))
+    monkeypatch.setattr("fpdb_3_legacy.hand_annotation_actions.QMessageBox.warning", lambda *a, **_k: said.append(a[2]))
 
     qtbot.keyClicks(catalog.new_tag, "bluff")
     qtbot.keyClick(catalog.new_tag, Qt.Key.Key_Return)
@@ -145,3 +149,70 @@ def test_the_control_follows_the_selection_after_a_reload(viewer) -> None:
     assert not viewer.row_tags.isEnabled()
     viewer.view.selectRow(1)
     assert viewer.row_tags.isEnabled()
+
+
+# -- the tournament viewer, over the same stored hands ---------------------
+
+
+@pytest.fixture
+def tournament(request, database) -> Any:
+    """The tournament viewer showing two stored hands."""
+    cursor = database.get_cursor()
+    cursor.execute("SELECT id FROM Hands ORDER BY id")
+    shown = [int(row[0]) for row in cursor.fetchall()][:2]
+    widget = request.getfixturevalue("tour_viewer")
+    widget.db = database
+    widget.hand_ids = shown
+    widget.annotation_column.load(shown)
+    for hand_id in shown:
+        tour._row(widget, hand_id)
+    return widget
+
+
+def test_the_tournament_viewer_creates_the_tag_typed_in_its_picker(qtbot, tournament) -> None:
+    first, second = tournament.hand_ids
+    tournament.view.selectRow(0)
+    catalog = _open_picker(qtbot, tournament)
+
+    qtbot.keyClicks(catalog.new_tag, "bubble spot")
+    qtbot.keyClick(catalog.new_tag, Qt.Key.Key_Return)
+
+    assert _tags(tournament, first) == ("bubble spot",)
+    assert not _tags(tournament, second)
+    assert "bubble spot" in tournament.annotation_column.words(first)
+    assert not catalog.new_tag.text()
+
+
+def test_the_tournament_menu_tags_its_hand_with_nothing_selected(qtbot, tournament) -> None:
+    hand_id = tournament.hand_ids[1]
+    tournament.view.clearSelection()
+    tournament.show()
+    qtbot.waitExposed(tournament)
+    menu = QMenu()
+    tournament._add_annotation_actions(menu, hand_id, QPoint(20, 20))
+
+    menu.actions()[0].trigger()
+    qtbot.waitUntil(lambda: tournament.row_tags.popup_open)
+    catalog = tournament.row_tags.view()
+
+    assert catalog.isEnabled(), "the list a menu opens must accept a click"
+    _check(catalog, "Bluff")
+    assert _tags(tournament, hand_id) == ("Bluff",)
+
+
+def test_several_tags_fit_in_one_opening_of_the_tournament_list(qtbot, tournament, monkeypatch) -> None:
+    hand_id = tournament.hand_ids[0]
+    tournament.view.selectRow(0)
+    loads: list[Any] = []
+    monkeypatch.setattr(tournament, "loadHands", loads.append)
+    tournament.review_filter.edit_state(FILTER_TO_REVIEW)
+    tournament.review_filter.apply()
+    catalog = _open_picker(qtbot, tournament)
+
+    _check(catalog, "Bluff")
+    _check(catalog, "Study")
+    assert set(_tags(tournament, hand_id)) == {"Bluff", "Study"}
+    assert not loads, "the reload waits for the list"
+
+    tournament.row_tags.close_popup()
+    qtbot.waitUntil(lambda: len(loads) == 1)

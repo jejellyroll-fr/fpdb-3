@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 14:56+0100\n"
+"POT-Creation-Date: 2026-12-18 17:15+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -2179,10 +2179,6 @@ msgstr "手牌筛选:"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "没有玩家匹配所选站点和主角。"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2216,13 +2212,6 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "最小值不能超过最大值 {}。"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
-msgstr ""
-"统计包状态未更改:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -5390,6 +5379,10 @@ msgstr "保存手牌复盘"
 msgid "Private note for this hand"
 msgstr "文件名：%s"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
@@ -5407,6 +5400,13 @@ msgstr ""
 msgid "The favorite state of this hand could not be saved."
 msgstr ""
 "无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"统计包状态未更改:\n"
 "%s"
 
 #: fpdb_3_legacy/hand_annotation_actions.py

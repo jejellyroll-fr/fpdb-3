@@ -142,9 +142,10 @@ class RangeGridWidget(QWidget):
     def set_matrix_clear(self) -> None:
         """Clear the grid when its dashboard panel is waiting for a result."""
         self._matrix = None
+        palette = get_theme_palette()
         for cell in self._cells.values():
             cell.setToolTip("")
-            cell.set_color(get_theme_palette().get("sidebar", "#1a202c"))
+            cell.set_color(palette.get("sidebar", "#1a202c"), palette)
         self.legend.setText("")
         self.unknown.setText("")
 

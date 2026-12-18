@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy import color_contrast
 from fpdb_3_legacy.holdem_classes import grid_labels
 from fpdb_3_legacy.holdem_ranges import DEFAULT_VIEW, METRICS, RangeCell, RangeMatrix
 from fpdb_3_legacy.holdem_ranges import metric as range_metric
@@ -38,6 +39,14 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.ring_stats.money import format_by_currency, net_totals, tone
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+
+#: The ink aims above WCAG's floor, not at it (#1151). A 10 px label antialiases:
+#: the pixels of a grab blend the ink toward the ground and measure up to ~0.2:1
+#: under the pair the style declares, so a pair sitting exactly on the floor reads
+#: under it once rendered. The margin keeps the pair any renderer shows -- and any
+#: pixel measurement of it -- above the floor; grounds where no ink reaches the
+#: target keep the best ink there is (pure black or white).
+INK_RATIO_MARGIN = 0.5
 
 
 class HoldemGridCell(QFrame):
@@ -60,6 +69,8 @@ class HoldemGridCell(QFrame):
         self.range_view: str = DEFAULT_VIEW
         self.range_total: int = 0
         self.range_scale: float = 0.0
+        self._ground: str | None = None  # dernier fond peint, pour ne pas repeindre sans raison
+        self._ink: str | None = None  # dernière encre peinte, idem
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
@@ -71,11 +82,41 @@ class HoldemGridCell(QFrame):
 
         self.setToolTip(_("Hand: {0}\nNo statistics available").format(hand_text))
         c = get_theme_palette()
-        self.set_color(c.get("window", "#2d3748"))  # Couleur du thème par défaut
+        self.set_color(c.get("window", "#2d3748"), c)  # Couleur du thème par défaut
 
-    def set_color(self, hex_color: str) -> None:
-        """Modifie la couleur de fond de la cellule."""
-        self.setStyleSheet(f"QFrame#handCell {{ background-color: {hex_color}; }}")
+    def set_color(self, hex_color: str, palette: Mapping[str, str] | None = None) -> None:
+        """Modifie la couleur de fond de la cellule et l'encre qui la lit (#1151).
+
+        Le fond porte l'information -- le dégradé rouge/vert -- donc l'encre se
+        choisit contre ce fond-là, cellule par cellule, au lieu d'une seule
+        couleur pour toute la grille : sur light_blue le gris du thème mesurait
+        2.9:1 au milieu de l'échelle et 1.2:1 à son bout. ``readable_on`` garde
+        l'encre du thème là où elle se lit déjà et la rapproche du noir ou du
+        blanc là où elle ne se lit pas, sans toucher au dégradé ni à la grille.
+        Elle vise le plancher majoré d'``INK_RATIO_MARGIN`` : à 10 px l'antialiasing
+        mélange l'encre au fond et une mesure sur pixels lit sous le couple déclaré.
+
+        ``palette`` est celle de l'appelant quand il l'a déjà lue (une grille se
+        repeint cellule par cellule) ; sinon elle est lue ici. L'encre est
+        recalculée à chaque appel contre la palette courante -- un changement de
+        thème ne peut donc pas la laisser périmée. Fond et encre tiennent dans
+        une seule feuille de style, portée par la cellule : une feuille propre au
+        label ferait re-analyser celle-ci à chaque repeint de la cellule
+        (mesuré : 5 à 7 fois le coût du repeint lui-même), et rien n'est réécrit
+        quand ni le fond ni l'encre ne changent.
+        """
+        c = palette if palette is not None else get_theme_palette()
+        ink = color_contrast.readable_on(
+            c.get("text", "#edf2f7"), hex_color, min_ratio=color_contrast.TEXT_MIN + INK_RATIO_MARGIN
+        )
+        if hex_color == self._ground and ink == self._ink:
+            return
+        self.setStyleSheet(
+            f"QFrame#handCell {{ background-color: {hex_color}; }}\n"
+            f"QFrame#handCell QLabel#handCellText {{ color: {ink}; }}"
+        )
+        self._ground = hex_color
+        self._ink = ink
 
     def update_stats(
         self,
@@ -132,7 +173,7 @@ class HoldemGridCell(QFrame):
         else:
             color = bg_card
 
-        self.set_color(color)
+        self.set_color(color, c)
 
     def update_range(self, cell: RangeCell, view: str, total_opportunities: int, scale: float = 0.0) -> None:
         """Affiche une cellule de range filtrée : la valeur, sa couleur et ses comptes.
@@ -146,11 +187,11 @@ class HoldemGridCell(QFrame):
         self.range_total = total_opportunities
         self.range_scale = scale
         self.setToolTip(cell.tooltip(view, total_opportunities))
-        self.set_color(self._range_color(cell, view, scale))
-
-    def _range_color(self, cell: RangeCell, view: str, scale: float) -> str:
-        """La couleur d'une cellule selon la vue active et la mise à l'échelle de la grille."""
         c = get_theme_palette()
+        self.set_color(self._range_color(cell, view, scale, c), c)
+
+    def _range_color(self, cell: RangeCell, view: str, scale: float, c: Mapping[str, str]) -> str:
+        """La couleur d'une cellule selon la vue active et la mise à l'échelle de la grille."""
         background = c.get("sidebar", "#1a202c")
         if not cell.opportunities or not cell.sample_sufficient:
             return background
