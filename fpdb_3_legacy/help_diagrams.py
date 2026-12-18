@@ -301,11 +301,13 @@ def _run(
         merged.update(env)
     # The executable is the pinned Mermaid CLI that npm ci installed from the
     # committed lockfile (or node/npm on PATH); every value travels as one argv
-    # list entry with no shell, so no argument can inject a command.
-    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    return subprocess.run(  # noqa: S603  # nosec B603  # pinned toolchain, fixed argv, no shell
-        command, capture_output=True, text=True, env=merged, cwd=cwd, check=False
-    )
+    # list entry with no shell and the image format is validated, so no value
+    # can inject a command. The single nosemgrep line below lists every Semgrep
+    # audit rule that flags subprocess.run with a non-literal argv: a nosemgrep
+    # comment only applies to the line immediately after it, so the IDs must
+    # share one comma-separated comment directly above the call.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args, python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use
+    return subprocess.run(command, capture_output=True, text=True, env=merged, cwd=cwd)  # noqa: S603  # nosec B603
 
 
 def _version_output(command: list[str]) -> str:
