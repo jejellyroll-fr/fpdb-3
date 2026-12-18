@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QCheckBox
 
 from fpdb_3_legacy import date_presets as dp
 from fpdb_3_legacy.filter_model import FilterState, PeriodValue, RangeValue, Scope, Selection
-from fpdb_3_legacy.filter_preset_bar import PresetBar
+from fpdb_3_legacy.filter_preset_bar import MINE, PresetBar
 from fpdb_3_legacy.filter_presets import PresetRepository
 from fpdb_3_legacy.Filters import Filters
 from fpdb_3_legacy.stake_keys import parse_stake_keys
@@ -92,6 +92,11 @@ def preset_bar(filters, bars) -> PresetBar:
 
 def checked(boxes) -> list[str]:
     return [key for key, box in boxes.items() if box.isChecked()]
+
+
+def mine_names(widget: PresetBar) -> list[str]:
+    """The names in the user's own list: the shipped ones are not theirs to count (#1090)."""
+    return [widget.combo.itemText(index) for index in range(widget.combo.count()) if widget.source_of(index) == MINE]
 
 
 def test_capture_describes_the_population_with_canonical_ids(filters) -> None:
@@ -181,7 +186,7 @@ def test_rename_duplicate_update_delete(filters, preset_bar) -> None:
     preset_bar.update_selected()
     assert preset_bar.selected().criteria["games"]["mode"] == "subset"
     preset_bar.delete_selected()
-    assert preset_bar.combo.currentText() == "No preset" and preset_bar.combo.count() == 2
+    assert preset_bar.combo.currentText() == "No preset" and mine_names(preset_bar) == ["B"]
 
 
 def test_a_name_clash_is_confirmed_before_replacing_and_errors_are_shown(preset_bar) -> None:
@@ -189,7 +194,7 @@ def test_a_name_clash_is_confirmed_before_replacing_and_errors_are_shown(preset_
     preset_bar.save_as()
     preset_bar.confirm = lambda title, question: False  # type: ignore[method-assign]
     preset_bar.save_as()
-    assert preset_bar.combo.count() == 2  # not replaced, no duplicate
+    assert mine_names(preset_bar) == ["A"]  # not replaced, no duplicate
     preset_bar.answers.append("   ")
     preset_bar.save_as()
     assert preset_bar.messages and "name" in preset_bar.messages[0]

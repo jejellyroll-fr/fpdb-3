@@ -671,6 +671,12 @@ class Filters(QWidget):
             self._button_frame = self.create_buttons()
             (self._footer_layout or layout).addWidget(self._button_frame)
 
+        # The shipped presets are offered where this database has their values, and those
+        # are only known once the frames above are filled (#1090). Reloading adds
+        # nothing to the settings file: the list is read from the catalogue, not stored.
+        bar = getattr(self, "preset_bar", None)
+        if bar is not None:
+            bar.reload(bar.combo.currentData())
         self._fit_rows()
         self.set_default_hero()
         self.end_read_transaction()
