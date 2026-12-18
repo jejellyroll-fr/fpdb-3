@@ -955,6 +955,13 @@ class Hand:
                     self.sharedCard7Players.add(name)
                     self.holecards["SEVENTH"][name] = ([], [])
 
+        # HandsActions.street is the position of a street in the list the hand
+        # was recorded with, less one for the blinds and antes round. A hand run
+        # several times records the plain FLOP/TURN/RIVER first and numbers the
+        # runs after them, while the boards below trim the plain streets so the
+        # replay shows the runs. The action numbers are therefore read back from
+        # this list, not from the trimmed one.
+        recorded_streets = list(self.allStreets)
         if hand_info["runittwice"] or self.gametype["split"]:
             # Fetch the boards first so we know how many runs there were
             # (run-it-twice and run-it-three both come through here).
@@ -985,6 +992,9 @@ class Hand:
                     self.allStreets.append(street)
                 if street not in self.streets:
                     self.streets[street] = ""
+            # The runs are numbered after the plain streets, so the recorded
+            # street list now carries them.
+            recorded_streets = list(self.allStreets)
 
             for b in boards:
                 cards = list(
@@ -1044,7 +1054,11 @@ class Hand:
             act = row["actionid"]
             # allin True/False if row['allIn'] == 0
             bet = str(row["bet"])
-            street = self.allStreets[int(street) + 1]
+            street = recorded_streets[int(street) + 1]
+            # A street dealt once is shared by every run, so its betting belongs
+            # with the run whose board carries those cards.
+            if street not in self.allStreets and f"{street}1" in self.allStreets:
+                street = f"{street}1"
             discards = row["cardsdiscarded"]
             log.debug(
                 f"Hand.select():: name: '{name}' street: '{street}' act: '{act}' bet: '{bet}'",
