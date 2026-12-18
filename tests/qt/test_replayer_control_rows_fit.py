@@ -1,0 +1,177 @@
+"""No control in the Replayer's control rows is ever squeezed below its text (#1176).
+
+The rows are centred QHBoxLayouts, so when the window is narrower than a row Qt
+shrinks every control below the width its text needs. At the 900x620 minimum that
+was not a theoretical risk: measured with Qt's own sizeHint, **five** visible
+buttons were narrower than their own hint in English ('Odds for all players' had
+71 px for a hint of 149) and **eight** in French ('Cotes de tous les joueurs' had
+69 px for 183), and the rightmost control overflowed the window by 14-16 px. The
+certification that found it (#1174) ran in French, which is why the issue reads as
+a translation problem; the baseline shows English clips too, so shortening labels
+would only have moved the defect to the next locale.
+
+The fix puts each row in a horizontal scroll area that honours the content's size
+hint instead of squeezing it, so a control keeps the width its text needs and the
+view scrolls sideways when the window is narrower -- the rule the Hand Viewer
+already uses. What is pinned here is the invariant, measured the way Qt measures
+it, which makes it portable across platforms and fonts:
+
+* at the window minimum, no visible button is narrower than its own sizeHint;
+* the same holds when the real French labels are applied, read from the committed
+  ``locale/fpdb-fr_FR.po`` (the .po is committed, the compiled .mo is not, so the
+  test does not depend on a catalogue being built first);
+* the rows are inside scroll areas that ask for a horizontal bar only when needed,
+  which is the mechanism that makes the invariant hold instead of clipping.
+
+Both locale cases fail on the unfixed tree (5 and 8 squeezed buttons) and pass
+with the fix.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+from PySide6.QtWidgets import QAbstractButton, QScrollArea
+
+from fpdb_3_legacy import i18n_compile
+from fpdb_3_legacy.GuiReplayer import GuiReplayer
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars"
+CASH_HAND = "holdem/cash_nl_6max.txt"
+FRENCH_PO = REPO_ROOT / "locale" / "fpdb-fr_FR.po"
+
+#: The rows this issue is about, by the objectName their scroll area carries.
+SCROLLING_ROWS = ("replayerPlaybackScroll", "replayerOptionsScroll")
+
+
+def _french_labels() -> dict[str, str]:
+    """The committed French wording, keyed by the English message id."""
+    return {
+        entry.msgid: entry.msgstr
+        for entry in i18n_compile.read_entries(FRENCH_PO)
+        if entry.msgid and entry.msgstr and not entry.plural
+    }
+
+
+def _apply_french_labels(replayer: GuiReplayer, labels: dict[str, str]) -> int:
+    """Give every button and checkbox its French text; return how many changed."""
+    applied = 0
+    for button in replayer.findChildren(QAbstractButton):
+        french = labels.get(button.text())
+        if french and french != button.text():
+            button.setText(french)
+            applied += 1
+    return applied
+
+
+def _squeezed(replayer: GuiReplayer) -> list[str]:
+    """The visible buttons narrower or shorter than their own sizeHint, with the numbers."""
+    squeezed = []
+    for button in replayer.findChildren(QAbstractButton):
+        if not button.isVisible() or not button.text():
+            continue
+        hint = button.sizeHint()
+        if button.width() < hint.width() or button.height() < hint.height():
+            squeezed.append(
+                f"{button.text()!r} has {button.width()}x{button.height()}px, needs {hint.width()}x{hint.height()}px"
+            )
+    return squeezed
+
+
+@pytest.fixture
+def make_replayer(qtbot, importer, fresh_db, legacy_config, tmp_path):
+    """A real offscreen replayer on one imported hand, as the other replay tests build it."""
+
+    def build() -> GuiReplayer:
+        source = FIXTURES / CASH_HAND
+        copy = tmp_path / "cash_nl_6max.txt"
+        copy.write_bytes(source.read_bytes())
+        importer.addImportFile(str(copy), "PokerStars")
+        importer.runImport()
+        cursor = fresh_db.get_cursor()
+        cursor.execute("SELECT MAX(id) FROM Hands")
+        hand_id = int(cursor.fetchone()[0])
+        widget = GuiReplayer(legacy_config, fresh_db.sql, MagicMock(), [hand_id], db=fresh_db)
+        qtbot.addWidget(widget)
+        widget.play_hand(0)
+        return widget
+
+    yield build
+
+
+def _at_minimum(replayer: GuiReplayer) -> None:
+    """Resize to the window minimum and let the layout settle."""
+    from PySide6.QtWidgets import QApplication
+
+    replayer.resize(replayer.minimumWidth(), replayer.minimumHeight())
+    app = QApplication.instance()
+    app.processEvents()
+    app.processEvents()
+
+
+def test_no_control_is_squeezed_at_the_window_minimum(make_replayer) -> None:
+    """English baseline: the row must not compress a control below its own hint."""
+    replayer = make_replayer()
+    _at_minimum(replayer)
+
+    assert _squeezed(replayer) == []
+
+
+def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
+    """The issue's own scenario: the real French wording at the same minimum."""
+    replayer = make_replayer()
+    applied = _apply_french_labels(replayer, _french_labels())
+    assert applied > 0, "no French label was applied -- the catalogue lookup is broken"
+    _at_minimum(replayer)
+
+    assert _squeezed(replayer) == []
+
+
+def test_the_rows_scroll_instead_of_clipping(make_replayer) -> None:
+    """The mechanism: each row sits in a scroll area whose content cannot be shaved.
+
+    The content's horizontal policy is ``Minimum``, which makes its size hint its
+    floor: the scroll area resizes the content but never below the width its
+    controls need, so the view scrolls sideways instead of squeezing a label. The
+    narrow-window part proves it on the real replayer -- below the width the rows
+    need, the bars appear and every control of the rows keeps its own hint.
+    """
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication, QSizePolicy
+
+    replayer = make_replayer()
+    for name in SCROLLING_ROWS:
+        area = replayer.findChild(QScrollArea, name)
+        assert area is not None, f"no scroll area named {name}: the row can only clip"
+        assert area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        assert area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        content = area.widget()
+        assert content is not None
+        assert content.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Minimum, (
+            "without a Minimum horizontal policy the content can be shaved below the width its controls need"
+        )
+
+    # A window narrower than the rows: the bars appear and nothing is squeezed.
+    replayer.setMinimumWidth(0)
+    replayer.resize(500, replayer.height())
+    app = QApplication.instance()
+    app.processEvents()
+    app.processEvents()
+    for name in SCROLLING_ROWS:
+        area = replayer.findChild(QScrollArea, name)
+        content = area.widget()
+        assert area.horizontalScrollBar().isVisible(), f"{name} does not scroll at 500 px"
+        assert content.width() >= content.sizeHint().width()
+        for button in content.findChildren(QAbstractButton):
+            if not button.isVisible() or not button.text():
+                continue
+            hint = button.sizeHint()
+            assert button.width() >= hint.width() and button.height() >= hint.height(), (
+                f"{button.text()!r} squeezed to {button.width()}x{button.height()} "
+                f"for a hint of {hint.width()}x{hint.height()}"
+            )
