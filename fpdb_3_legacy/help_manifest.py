@@ -513,10 +513,13 @@ def candidate_bundle_roots() -> list[Path]:
     path serves a source checkout, a PyInstaller bundle and a PyOxidizer bundle.
     """
     candidates: list[Path] = []
-    # A source checkout: the generated staging tree when the packaging tool has
-    # run, then the repository's own docs/ directory.
+    # Each root is a directory that *contains* a help/ staging tree or a docs/
+    # directory -- _locate appends those subdirectories, so a root is the parent
+    # of the bundle, never the bundle directory itself. A source checkout offers
+    # the staging parent (build/, holding help/) when the packaging tool has run,
+    # then the repository root (holding docs/).
     package_root = Path(__file__).resolve().parent.parent
-    candidates.append(package_root / "build" / BUNDLE_DIRNAME)
+    candidates.append(package_root / "build")
     candidates.append(package_root)
     # PyInstaller: sys._MEIPASS is the bundle's resource directory (the
     # ``_internal`` folder in onedir mode).

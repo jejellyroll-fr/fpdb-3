@@ -424,6 +424,34 @@ def test_source_revision_describes_the_checkout() -> None:
         assert revision, "the repository checkout can always be described"
 
 
+def test_default_discovery_finds_a_staged_bundle_as_packaged(tmp_path: Path, monkeypatch) -> None:  # pylint: disable=unused-argument  # monkeypatch derives the default roots
+    """A staged ``build/help`` must be discovered as a packaged bundle, not source.
+
+    Regression (#1128 review): the default roots listed the staging directory
+    itself (``build/help``) rather than its parent (``build``), so discovery
+    looked for ``build/help/help/manifest.json``, missed the real manifest and
+    fell through to treating ``build/help/docs`` as source docs -- packaged
+    False, hashes never verified, the recorded release revision lost.
+    """
+    pkg = tmp_path / "pkg"
+    # Derive the default roots from a fake checkout rooted at pkg.
+    monkeypatch.setattr(help_manifest, "__file__", str(pkg / "fpdb_3_legacy" / "help_manifest.py"))
+    help_manifest.stage_bundle(_manifest(), DOCS, pkg / "build" / "help")
+
+    resolver = help_manifest.BundleResolver()  # default discovery, no roots argument
+    assert resolver.found
+    assert resolver.packaged is True
+    assert resolver.docs_dir is not None
+    assert resolver.docs_dir.resolve() == (pkg / "build" / "help" / "docs").resolve()
+
+    # Hash verification only happens in packaged mode: tamper a staged file and
+    # expect a diagnostic rather than silent acceptance.
+    (pkg / "build" / "help" / "docs" / "filters.md").write_text("# tampered\n", encoding="utf-8")
+    tampered = help_manifest.BundleResolver().resolve_topic("filters")
+    assert tampered is not None and not tampered.ok
+    assert any("hash" in diagnostic.reason for diagnostic in tampered.diagnostics)
+
+
 # ---------------------------------------------------------------------------
 # The repository's own guides
 # ---------------------------------------------------------------------------
