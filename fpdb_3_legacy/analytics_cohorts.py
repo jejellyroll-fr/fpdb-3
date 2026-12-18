@@ -67,7 +67,9 @@ WEIGHTINGS: Final[tuple[str, ...]] = ("decision", "player")
 # Weightings a money metric cannot use: an average of averages of *money*
 # answers no question anyone asks, and the issue asks only that the two be
 # distinguishable. Refusing is better than quietly returning a number.
-_PLAYER_WEIGHTED_UNSUPPORTED: Final[frozenset[str]] = frozenset({"all_in_ev", "total_profit", "hands", "players"})
+_PLAYER_WEIGHTED_UNSUPPORTED: Final[frozenset[str]] = frozenset(
+    {"all_in_ev", "total_profit", "total_rake", "hands", "players"},
+)
 
 
 def _fail(message: str, source: str = "") -> NoReturn:

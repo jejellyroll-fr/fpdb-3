@@ -115,6 +115,7 @@ class FilterSpec:
 _GROUP_OF: Final = {
     "site": "game", "game": "game", "game_base": "game", "limit": "game", "currency": "game",
     "tournament": "game", "knockout": "game", "big_blind": "game", "stake_bb": "game", "stakes": "game",
+    "format": "game",
     "seats": "game", "max_seats": "game", "session": "game",
     "hand_id": "game", "hand_id_from": "game", "hand_id_to": "game", "tournament_id": "game",
     "date_from": "game", "date_to": "game", "hand_before": "game",
@@ -852,7 +853,12 @@ def population_scope(db: Any, query: Query) -> PopulationScope:
     try:
         result = run_query(
             db,
-            Query(metric="opportunities", filters=dict(query.filters), group_by=("game", "limit", "site")),
+            Query(
+                metric="opportunities",
+                filters=dict(query.filters),
+                group_by=("game", "limit", "site"),
+                cutoff=query.cutoff,
+            ),
         )
     except Exception:  # noqa: BLE001 - an annotation is never worth an exception
         log.debug("Could not read the population's scope", exc_info=True)

@@ -664,6 +664,11 @@ DIMENSION_LABELS: Final[dict[str, str]] = {
     "game": N_("Game"),
     "game_base": N_("Game family"),
     "limit": N_("Limit"),
+    # #1061: the stake and the format a population actually spans, as dimensions
+    # the research export groups by. The wordings reuse msgids the catalogues
+    # already carry, so the template stays in sync without a locale change.
+    "big_blind": N_("Big blind (chips)"),
+    "format": N_("Format"),
     "tournament": N_("Tournament"),
     "knockout": N_("Knockout tournament"),
     "session": N_("Session"),
@@ -760,6 +765,9 @@ METRIC_LABELS: Final[dict[str, str]] = {
     "average_pot": N_("average pot size"),
     "total_profit": N_("realized profit"),
     "profit_per_opportunity": N_("realized profit per decision"),
+    # #1061: the rake attributed to the population's hand-player pairs, an
+    # observed money aggregate the research export reports when permitted.
+    "total_rake": N_("Rake paid"),
     "all_in_ev": N_("EV-adjusted result (all-in EV)"),
     "ev_per_opportunity": N_("EV-adjusted result per decision"),
     "sessions": N_("how many sessions"),

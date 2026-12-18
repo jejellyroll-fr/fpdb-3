@@ -1042,6 +1042,14 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "game": ("G.category", ("G",)),
     "game_base": ("G.base", ("G",)),
     "limit": ("G.limitType", ("G",)),
+    # The big blind of the game a decision was played at, in cents (#1061).
+    # The stake filters can only narrow a population; this dimension says what
+    # stake the population actually holds, so an export can report variant and
+    # stake side by side instead of averaging two stakes into one number.
+    "big_blind": ("G.bigBlind", ("G",)),
+    # Cash or tournament as one label per decision (#1061), where the
+    # ``tournament`` dimension above names the tournament id itself.
+    "format": ("CASE WHEN H.tourneyId IS NULL THEN 'cash' ELSE 'tournament' END", ("H",)),
     "tournament": ("H.tourneyId", ("H",)),
     # Codex (#635): the same two groups as the lenient filter, so a drill-down opens the hands
     # it counted: 1 for a knockout, 0 for everything else, an unset flag and cash included.
@@ -1181,6 +1189,11 @@ METRICS: Final[dict[str, _Metric]] = {
         "profit_per_opportunity", "cents", player_expression="HP.totalProfit", per_opportunity=True,
     ),
     "all_in_ev": _Metric("all_in_ev", "cents", player_expression="HP.allInEV"),
+    # The rake attributed to the population's hand-player pairs (#1061): the
+    # same distinct-pair summing as the profit metrics, so a hand where the
+    # population made three decisions contributes its rake once. It is an
+    # observed money aggregate, reported only when the caller permits it.
+    "total_rake": _Metric("total_rake", "cents", player_expression="HP.rake"),
     "ev_per_opportunity": _Metric(
         "ev_per_opportunity", "cents", player_expression="HP.allInEV", per_opportunity=True,
     ),
