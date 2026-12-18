@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 07:12+0100\n"
+"POT-Creation-Date: 2026-12-18 08:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4146,6 +4146,72 @@ msgstr ""
 "dans toute room pas encore vérifiée. D'ici là, les panneaux peuvent être "
 "configurés et prévisualisés dans les Préférences."
 
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Hold'em hands at the no limit stakes this database holds. Cash screens only."
+msgstr ""
+"Les mains de Hold'em aux limites no limit que cette base contient. Écrans cash"
+"uniquement."
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Knockout tournaments of the month so far, on the screens that can tell a "
+"knockout from a freezeout."
+msgstr ""
+"Les tournois knockout du mois en cours, sur les écrans qui savent distinguer"
+"un knockout d'un freezeout."
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "Knockouts this month"
+msgstr "Knockouts de ce mois-ci"
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "No Limit Hold'em"
+msgstr "Hold'em No Limit"
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Omaha High hands at the pot limit stakes this database holds. Cash screens "
+"only."
+msgstr ""
+"Les mains d'Omaha High aux limites pot limit que cette base contient. Écrans"
+"cash uniquement."
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "Pot Limit Omaha"
+msgstr "Omaha Pot Limit"
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The hands and tournaments of the poker day you are in, from your day start "
+"hour."
+msgstr ""
+"Les mains et les tournois de la journée de poker où vous êtes, à partir de"
+"votre heure de début de journée."
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "The last seven poker days, including today."
+msgstr "Les sept dernières journées de poker, aujourd'hui compris."
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The poker days since the first of the month. A starting point for a review."
+msgstr ""
+"Les journées de poker depuis le premier du mois. Un point de départ pour une"
+"revue."
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "This month"
+msgstr "Ce mois-ci"
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr "Aujourd'hui"
+
 #: fpdb_3_legacy/filter_chips.py
 msgid "Nothing selected"
 msgstr "Aucune sélection"
@@ -4273,21 +4339,9 @@ msgstr "Tout l'historique"
 msgid "Custom dates"
 msgstr "Dates personnalisées"
 
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr "7 derniers jours"
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "This month"
-msgstr "Ce mois-ci"
-
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
 msgstr "Cette année"
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/filter_presentation.py
 #, python-brace-format
@@ -4301,8 +4355,17 @@ msgstr "{low} ou plus"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
+msgid "A preset named '{name}' already exists. Choose another name."
+msgstr "Un préréglage nommé « {name} » existe déjà. Choisissez un autre nom."
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
 msgstr "Un préréglage nommé « {name} » existe déjà. Le remplacer ?"
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_packs_dialog.py
+msgid "Built-in"
+msgstr "Intégré"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Delete preset"
@@ -4333,6 +4396,10 @@ msgstr "Masquer le détail"
 #, python-brace-format
 msgid "Kept as saved, not shown here: {names}"
 msgstr "Conservé tel qu'enregistré, non affiché ici : {names}"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "My presets"
+msgstr "Mes préréglages"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "No preset"
@@ -4367,12 +4434,26 @@ msgid "Replace preset"
 msgstr "Remplacer le préréglage"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save as a custom copy…"
+msgstr "Enregistrer comme copie personnelle…"
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Save current filters as…"
 msgstr "Enregistrer les filtres actuels sous…"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Save filters as"
 msgstr "Enregistrer les filtres sous"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save preset as"
+msgstr "Enregistrer le préréglage sous"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+#, python-brace-format
+msgid "Saved '{name}', a copy of a built-in preset."
+msgstr "« {name} » enregistré, copie d'un préréglage intégré."
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -10263,14 +10344,10 @@ msgstr ""
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have already reviewed"
 msgstr "Mains favorites que vous avez déjà revues"
-"Mains favorites que vous avez marquées revues ou encore à revoir "
-"(unreviewed)."
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorite hands you have not reviewed yet"
 msgstr "Mains favorites que vous n'avez pas encore revues"
-"Mains favorites que vous avez marquées revues ou encore à revoir "
-"(unreviewed)."
 
 #: fpdb_3_legacy/review_filter_bar.py
 msgid "Favorites"
@@ -10838,10 +10915,6 @@ msgstr ""
 #: fpdb_3_legacy/stat_packs_dialog.py
 msgid "All files"
 msgstr "Tous les fichiers"
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-msgid "Built-in"
-msgstr "Intégré"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, python-format

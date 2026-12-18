@@ -673,6 +673,12 @@ class Filters(QWidget):
 
         self._fit_rows()
         self.set_default_hero()
+        # The shipped presets are offered where the values this report offers allow them,
+        # and those are only known once the frames are filled *and* the hero cascade has
+        # run: a hero who plays no Omaha leaves Pot Limit Omaha with nothing to select, so
+        # offering it would apply an empty report. Reloading adds nothing to the settings
+        # file: the list is read from the catalogue (#1090).
+        self._reload_presets()
         self.end_read_transaction()
         log.info("[PERF-TIMING] Filters.make_filter built in %.3f s", time.perf_counter() - t0)
 
@@ -2836,6 +2842,18 @@ class Filters(QWidget):
         """
         self.db.rollback()
 
+    def _reload_presets(self) -> None:
+        """Refill the preset selector for what this report offers now (#1090).
+
+        The shipped presets are resolved against the values the sidebar offers, so the
+        list has to be read again whenever those change: the frames are filled in
+        :meth:`make_filter` and the hero cascade narrows them afterwards, here and on
+        every later hero or profile change.
+        """
+        presets = getattr(self, "preset_bar", None)
+        if presets is not None:
+            presets.reload(presets.combo.currentData())
+
     def update_filters_for_hero(self) -> None:
         """Update all filters when hero selection changes."""
         if self.heroList and self.heroList.count() > 0:
@@ -2853,6 +2871,7 @@ class Filters(QWidget):
                 self.update_tourney_filters_for_hero(selected_hero, selected_site)
             elif (profile := self.get_selected_hero_profile()) is not None:
                 self.update_sites_for_profile(profile)
+        self._reload_presets()  # what the game and stake lists offer decides the shipped list
         # Reached on every hero change too, not just the first: the six updates
         # above each run their own queries, so the transaction reopens each time.
         self.end_read_transaction()

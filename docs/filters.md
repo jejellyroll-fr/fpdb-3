@@ -84,9 +84,16 @@ failed or is still running leaves the previous results on screen, and an edit is
 ## Presets
 
 A preset is a named set of filters you can come back to, for example *My PLO grind* (PLO, EUR, 6-max, this
-month). The selector sits at the top of the sidebar; the **⋯** button next to it offers:
+month). The selector sits at the top of the sidebar and holds two lists:
+
+- **Built-in**: the presets fpdb ships with (see [below](#presets-fpdb-ships-with)). They are the same on every
+  installation and are not saved anywhere.
+- **My presets**: the ones you saved, in this database.
+
+The **⋯** button next to the selector offers:
 
 - **Save current filters as...** (asks before replacing a preset of the same name),
+- **Save as a custom copy...** (only on a built-in preset),
 - **Update with current filters**, **Preview...**, **Detach from preset**, **Rename...**, **Duplicate**,
   **Delete**.
 
@@ -124,6 +131,46 @@ Presets are stored with the rest of your settings in `HUD_config.xml` (attribute
 If the file holds presets written by a newer fpdb, or presets that cannot be read, fpdb leaves them untouched and
 refuses to save over them. A settings file it cannot write leaves the presets as they were, and it says so.
 
+## Presets fpdb ships with
+
+These are starting points, so a new database does not open on an empty list. They are read-only: fpdb never
+writes them to your settings, never updates them and never recreates them, so deleting one of your own presets
+or restarting fpdb leaves the list exactly as it was. **Save as a custom copy...** is how one becomes yours: the
+copy is written under a name you choose, and from then on **Update**, **Rename**, **Duplicate** and **Delete**
+apply to the copy. A name already in use is refused rather than replaced.
+
+| Built-in | Sets | Shown on |
+| --- | --- | --- |
+| **Today** | Period: Today | every screen with a period |
+| **Last 7 days** | Period: Last 7 days | every screen with a period |
+| **This month** | Period: This month | every screen with a period |
+| **No Limit Hold'em** | Games: Hold'em · Stakes: every no limit stake in the database | cash screens |
+| **Pot Limit Omaha** | Games: Omaha High · Stakes: every pot limit stake in the database | cash screens |
+| **Knockouts this month** | Format: Knockouts only · Period: This month | tournament screens with a format control |
+
+What they select is read from **your** database at the moment you choose them, never baked into the list:
+
+- A stake belongs to one database: `2nl` is a big blind of 0.02 at no limit *here*. The catalogue therefore
+  names a betting structure (no limit, pot limit) and the preset selects the stakes you actually have.
+- **Six-plus (short deck) Hold'em is not Hold'em here.** The rooms store it under a category of its own
+  (`ShortDeck`, `6+ Hold'em`, `Six Plus Hold'em`...), so *No Limit Hold'em* leaves it out: a database holding
+  both keeps them apart.
+- A period is a name, so **Last 7 days** means the last seven days whenever you use it, counted from your
+  configured *day start* hour: at 02:00 with a 04:00 day start, **Today** is still yesterday's session.
+- The hero is not part of a preset (it belongs to the profile), and neither is the database.
+
+**A preset that cannot apply to what you have is not offered.** Take a database holding NL2 (BB 0.02) and PLO at
+the same blinds, and nothing else: **No Limit Hold'em** selects `holdem` at `2nl`, and **Pot Limit Omaha** selects
+`omahahi` at `2pl`. Add a fixed limit stake and nothing changes; remove every no limit stake and **No Limit
+Hold'em** leaves the list, rather than being offered as *all stakes*. A preset is never widened to "everything"
+to make it apply: a selection whose values are all gone is **None**, never **All**. The same rule holds inside
+one choice: choosing a preset that names a field this screen has no control for (a stake on a screen with no
+Stakes control) still says **Not available in this report: Stakes** *before* it is applied, and applies the rest.
+
+Mixed games are deliberately absent: fpdb does not hold metadata that reliably tells a mixed-game table from a
+Hold'em one, and it does not guess from names (see [Cash and tournaments](#cash-and-tournaments)). The same
+reason keeps "MTT" and "SNG" out of the list.
+
 ## Hiding the sidebar
 
 To give the results the whole width, **double-click the divider** between the sidebar and the results, or press
@@ -152,7 +199,7 @@ not guess from names. Those will come when the data does.
 
 ## Known limits
 
-- The period presets are the ones listed above (no "Last 30 days" yet).
+- The period presets are the ones listed above (no "Last 30 days" yet), and the built-in list uses those names.
 - Stake labels give the big blind only (`NL2 (BB 0.02)`): the stakes query does not read the small blind or the
   currency, so `€0.01/€0.02` cannot be shown yet.
 - Research screens and the Results Calendar have their own controls and do not use this sidebar.
