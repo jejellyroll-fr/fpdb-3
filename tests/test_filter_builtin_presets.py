@@ -52,7 +52,7 @@ def test_every_shipped_preset_is_readable_by_the_saved_format() -> None:
     """A shipped preset is the same vocabulary as a saved one: invalid ones fail here (#1090)."""
     for preset in CATALOGUE:
         _state, problems = decode_state(resolve(preset, {"games": GAMES, "stakes": STAKES}))
-        assert problems == [], preset.key
+        assert not problems, preset.key
         assert preset.name and preset.description
         assert preset.scopes
 
@@ -180,7 +180,7 @@ def test_a_shipped_preset_is_not_in_the_saved_document() -> None:
     repository = PresetRepository(lambda: None, document.append)
 
     assert repository.list() == []
-    assert document == []  # reading the catalogue wrote nothing, and created nothing
+    assert not document  # reading the catalogue wrote nothing, and created nothing
 
 
 def test_an_unknown_key_is_not_a_shipped_preset() -> None:

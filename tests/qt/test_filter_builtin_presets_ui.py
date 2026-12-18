@@ -108,38 +108,38 @@ def choose(widget: PresetBar, key: str) -> None:
 
 
 def test_the_selector_names_the_two_lists_apart(report, bars) -> None:
-    bar = bars(report())
+    selector = bars(report())
 
-    assert bar.combo.itemText(0) == "No preset"
-    assert bar.combo.itemText(1) == "Built-in"  # a heading, not a preset
-    assert bar.combo.itemData(1) is None
-    assert bar.combo.model().item(1).flags() == Qt.ItemFlag.NoItemFlags
-    assert bar.combo.model().item(1).font().bold()  # drawn apart from the values under it
-    assert not bar.combo.model().item(2).font().bold()
-    assert NLHE in rows(bar, BUILT_IN) and PLO in rows(bar, BUILT_IN)
-    assert rows(bar, MINE) == []  # nothing saved yet, and no heading for an empty list
-    assert "My presets" not in [bar.combo.itemText(index) for index in range(bar.combo.count())]
-    assert bar.actions_by_name["copy"].isEnabled() is False  # no preset is chosen yet
+    assert selector.combo.itemText(0) == "No preset"
+    assert selector.combo.itemText(1) == "Built-in"  # a heading, not a preset
+    assert selector.combo.itemData(1) is None
+    assert selector.combo.model().item(1).flags() == Qt.ItemFlag.NoItemFlags
+    assert selector.combo.model().item(1).font().bold()  # drawn apart from the values under it
+    assert not selector.combo.model().item(2).font().bold()
+    assert NLHE in rows(selector, BUILT_IN) and PLO in rows(selector, BUILT_IN)
+    assert rows(selector, MINE) == []  # nothing saved yet, and no heading for an empty list
+    assert "My presets" not in [selector.combo.itemText(index) for index in range(selector.combo.count())]
+    assert selector.actions_by_name["copy"].isEnabled() is False  # no preset is chosen yet
 
 
 def test_the_user_list_gets_its_own_heading_once_something_is_saved(report, bars) -> None:
-    bar = bars(report())
-    bar.answers.append("My own")
-    bar.save_as()
+    selector = bars(report())
+    selector.answers.append("My own")
+    selector.save_as()
 
-    headings = [bar.combo.itemText(index) for index in range(bar.combo.count())]
+    headings = [selector.combo.itemText(index) for index in range(selector.combo.count())]
     assert headings.index("Built-in") < headings.index("My presets")
-    assert len(rows(bar, MINE)) == 1
-    assert bar.combo.itemData(headings.index("My presets")) is None  # a heading carries no id
-    assert bar.combo.findData("builtin:cash:nlhe") > 0  # and the shipped entries keep theirs
+    assert len(rows(selector, MINE)) == 1
+    assert selector.combo.itemData(headings.index("My presets")) is None  # a heading carries no id
+    assert selector.combo.findData("builtin:cash:nlhe") > 0  # and the shipped entries keep theirs
 
 
 def test_a_shipped_preset_is_named_and_described_for_the_reader(report, bars) -> None:
-    bar = bars(report())
-    index = bar.combo.findData(NLHE)
+    selector = bars(report())
+    index = selector.combo.findData(NLHE)
 
-    assert bar.combo.itemText(index) == display_name(CATALOGUE[3])
-    assert bar.combo.itemData(index, Qt.ItemDataRole.ToolTipRole) == display_description(CATALOGUE[3])
+    assert selector.combo.itemText(index) == display_name(CATALOGUE[3])
+    assert selector.combo.itemData(index, Qt.ItemDataRole.ToolTipRole) == display_description(CATALOGUE[3])
 
 
 # Choosing one sets the sidebar, and loads nothing (#1087, #1089, #1090).
@@ -150,87 +150,87 @@ def test_choosing_a_shipped_preset_applies_its_values_and_queries_nothing(report
     loads: list[int] = []
     filters.display["Button2"] = True
     filters.Button2 = type("B", (), {"click": lambda self: loads.append(1)})()  # type: ignore[assignment]
-    bar = bars(filters)
+    selector = bars(filters)
 
-    choose(bar, NLHE)
+    choose(selector, NLHE)
 
     assert checked(filters.cbGames) == ["holdem"]
     assert checked(filters.cbLimits) == ["100nl"]
     assert not loads
-    assert bar.notice.text().startswith("Will apply:")
-    assert "Games" in bar.notice.text() and "Stakes" in bar.notice.text()
+    assert selector.notice.text().startswith("Will apply:")
+    assert "Games" in selector.notice.text() and "Stakes" in selector.notice.text()
 
 
 def test_a_field_the_report_cannot_show_is_named_before_it_is_applied(report, bars) -> None:
     """A cash preset still applies on a screen with no stakes control, and says so (#1089)."""
     filters = report()  # no stakes control at all
-    bar = bars(filters)
+    selector = bars(filters)
 
-    assert NLHE in rows(bar, BUILT_IN)
-    choose(bar, NLHE)
+    assert NLHE in rows(selector, BUILT_IN)
+    choose(selector, NLHE)
 
-    assert "Not available in this report: Stakes" in bar.notice.text()
+    assert "Not available in this report: Stakes" in selector.notice.text()
     assert checked(filters.cbGames) == ["holdem"]
 
 
 def test_a_heading_is_not_a_preset_and_choosing_it_changes_nothing(report, bars) -> None:
     filters = report(stakes=True)
-    bar = bars(filters)
-    choose(bar, PLO)
+    selector = bars(filters)
+    choose(selector, PLO)
     before = checked(filters.cbGames)
 
-    heading = [index for index in range(bar.combo.count()) if bar.combo.itemText(index) == "Built-in"][0]
-    bar.combo.setCurrentIndex(heading)
-    bar._chosen(heading)
+    heading = [index for index in range(selector.combo.count()) if selector.combo.itemText(index) == "Built-in"][0]
+    selector.combo.setCurrentIndex(heading)
+    selector._chosen(heading)
 
     assert checked(filters.cbGames) == before
-    assert bar.combo.currentData() == PLO  # the selector goes back to what it showed
-    assert bar.selected() is not None
+    assert selector.combo.currentData() == PLO  # the selector goes back to what it showed
+    assert selector.selected() is not None
 
 
 # A shipped preset is read-only: the way to edit one is to save a copy (#1090).
 
 
 def test_a_shipped_preset_offers_only_the_actions_that_cannot_change_it(report, bars) -> None:
-    bar = bars(report())
-    choose(bar, NLHE)
+    selector = bars(report())
+    choose(selector, NLHE)
 
     for key in ("update", "rename", "duplicate", "delete"):
-        assert bar.actions_by_name[key].isEnabled() is False, key
+        assert selector.actions_by_name[key].isEnabled() is False, key
     for key in ("preview", "detach", "copy", "save"):
-        assert bar.actions_by_name[key].isEnabled() is True, key
+        assert selector.actions_by_name[key].isEnabled() is True, key
 
 
 def test_the_read_only_actions_do_nothing_on_a_shipped_preset(report, bars, store) -> None:
-    bar = bars(report(stakes=True))
-    choose(bar, NLHE)
-    bar.answers.append("Renamed")
+    selector = bars(report(stakes=True))
+    choose(selector, NLHE)
+    selector.answers.append("Renamed")
 
-    bar.update_selected()
-    bar.rename_selected()
-    bar.duplicate_selected()
-    bar.delete_selected()
+    selector.update_selected()
+    selector.rename_selected()
+    selector.duplicate_selected()
+    selector.delete_selected()
 
     assert store.raw is None and store.writes == 0
-    assert bar.answers == ["Renamed"]  # none of them even asked for a name
+    assert selector.answers == ["Renamed"]  # none of them even asked for a name
 
 
 def test_a_saved_preset_keeps_the_actions_it_always_had(report, bars) -> None:
-    bar = bars(report())
-    bar.answers.append("Mine")
-    bar.save_as()
+    selector = bars(report())
+    selector.answers.append("Mine")
+    selector.save_as()
 
     for key in ("update", "rename", "duplicate", "delete", "preview", "detach"):
-        assert bar.actions_by_name[key].isEnabled() is True, key
-    assert bar.actions_by_name["copy"].isEnabled() is False  # a copy is of a shipped preset
+        assert selector.actions_by_name[key].isEnabled() is True, key
+    assert selector.actions_by_name["copy"].isEnabled() is False  # a copy is of a shipped preset
 
 
 def test_save_as_a_custom_copy_writes_one_preset_of_the_users(report, bars, store) -> None:
     filters = report(stakes=True)
-    bar = bars(filters)
-    choose(bar, NLHE)
-    bar.answers.append("My NLHE")
-    bar.save_copy()
+    selector = bars(filters)
+    choose(selector, NLHE)
+    selector.answers.append("My NLHE")
+    selector.save_copy()
 
     document = json.loads(store.raw)
     assert [preset["name"] for preset in document["presets"]] == ["My NLHE"]
@@ -238,43 +238,43 @@ def test_save_as_a_custom_copy_writes_one_preset_of_the_users(report, bars, stor
         "games": {"mode": "subset", "values": ["holdem"]},
         "stakes": {"mode": "subset", "values": ["100nl"]},
     }
-    assert bar.combo.currentData() == document["presets"][0]["id"]
-    assert rows(bar, MINE) == [document["presets"][0]["id"]]
-    assert "copy of a built-in preset" in bar.notice.text()
+    assert selector.combo.currentData() == document["presets"][0]["id"]
+    assert rows(selector, MINE) == [document["presets"][0]["id"]]
+    assert "copy of a built-in preset" in selector.notice.text()
     # The catalogue is not a store: the copy is the only thing written.
     assert len(document["presets"]) == 1
 
 
 def test_a_copy_never_replaces_a_preset_of_the_same_name(report, bars, store) -> None:
-    bar = bars(report(stakes=True))
-    bar.answers.append("No Limit Hold'em")
-    bar.save_as()  # the user's own preset, called what the shipped one is called
+    selector = bars(report(stakes=True))
+    selector.answers.append("No Limit Hold'em")
+    selector.save_as()  # the user's own preset, called what the shipped one is called
     written, writes = store.raw, store.writes
 
-    choose(bar, NLHE)
-    bar.answers.append("No Limit Hold'em")
-    bar.save_copy()
+    choose(selector, NLHE)
+    selector.answers.append("No Limit Hold'em")
+    selector.save_copy()
 
     assert store.raw == written and store.writes == writes  # untouched, not replaced
-    assert bar.messages and "already exists" in bar.messages[-1]
+    assert selector.messages and "already exists" in selector.messages[-1]
 
 
 def test_a_copy_that_is_cancelled_writes_nothing(report, bars, store) -> None:
-    bar = bars(report(stakes=True))
-    choose(bar, NLHE)
-    bar.answers.append(None)  # the name dialog was cancelled
+    selector = bars(report(stakes=True))
+    choose(selector, NLHE)
+    selector.answers.append(None)  # the name dialog was cancelled
 
-    bar.save_copy()
+    selector.save_copy()
 
     assert store.raw is None and store.writes == 0
 
 
 def test_a_copy_holds_only_the_criteria_the_screen_shows(report, bars, store) -> None:
     """The #1085 rule, for a copy: a screen with no stakes control writes no stake (#1090)."""
-    bar = bars(report())  # games, dates, no limits
-    choose(bar, NLHE)
-    bar.answers.append("From the graph viewer")
-    bar.save_copy()
+    selector = bars(report())  # games, dates, no limits
+    choose(selector, NLHE)
+    selector.answers.append("From the graph viewer")
+    selector.save_copy()
 
     criteria = json.loads(store.raw)["presets"][0]["criteria"]
     assert criteria == {"games": {"mode": "subset", "values": ["holdem"]}}
@@ -284,9 +284,9 @@ def test_a_copy_holds_only_the_criteria_the_screen_shows(report, bars, store) ->
 
 
 def test_a_clean_configuration_gets_the_shipped_list_and_no_document(report, bars, store) -> None:
-    bar = bars(report())
+    selector = bars(report())
 
-    assert rows(bar, BUILT_IN)
+    assert rows(selector, BUILT_IN)
     assert store.raw is None and store.writes == 0
 
 
@@ -305,10 +305,10 @@ def test_an_upgraded_configuration_keeps_its_presets_beside_the_shipped_ones(rep
         ],
     }
     store = Store(json.dumps(saved))
-    bar = make_bar(qtbot, report(), store)
+    selector = make_bar(qtbot, report(), store)
 
-    assert rows(bar, MINE) == ["0123456789ab"]
-    assert NLHE in rows(bar, BUILT_IN)
+    assert rows(selector, MINE) == ["0123456789ab"]
+    assert NLHE in rows(selector, BUILT_IN)
     assert json.loads(store.raw) == saved and store.writes == 0
 
 
@@ -316,24 +316,24 @@ def test_repeat_startup_adds_no_copy_and_writes_nothing(report, qtbot, store) ->
     """The trap the catalogue deliberately avoids: a shipped preset is not created (#1090)."""
     listings = []
     for _ in range(3):
-        bar = make_bar(qtbot, report(stakes=True), store)
-        listings.append([bar.combo.itemText(index) for index in range(bar.combo.count())])
-        bar.deleteLater()
+        selector = make_bar(qtbot, report(stakes=True), store)
+        listings.append([selector.combo.itemText(index) for index in range(selector.combo.count())])
+        selector.deleteLater()
 
     assert listings[0] == listings[1] == listings[2]
     assert store.raw is None and store.writes == 0
 
 
 def test_deleting_a_copy_does_not_bring_it_back(report, bars, store) -> None:
-    bar = bars(report(stakes=True))
-    choose(bar, NLHE)
-    bar.answers.append("My NLHE")
-    bar.save_copy()
-    bar.delete_selected()
+    selector = bars(report(stakes=True))
+    choose(selector, NLHE)
+    selector.answers.append("My NLHE")
+    selector.save_copy()
+    selector.delete_selected()
 
-    assert rows(bar, MINE) == []
+    assert rows(selector, MINE) == []
     assert json.loads(store.raw)["presets"] == []  # gone, and no copy recreated
-    assert NLHE in rows(bar, BUILT_IN)  # the shipped one is still offered
+    assert NLHE in rows(selector, BUILT_IN)  # the shipped one is still offered
 
 
 # What is applied, exactly: the ids a shipped preset selects, and its period read now.
@@ -386,12 +386,12 @@ def test_the_exact_ids_a_shipped_preset_selects_after_apply(importer, fresh_db, 
     )
     filters = Filters(fresh_db, {"Games": True, "Limits": True, "Dates": True, "UseType": "ring"})
     qtbot.addWidget(filters)
-    bar = make_bar(qtbot, filters, Store())
+    selector = make_bar(qtbot, filters, Store())
 
-    assert PLO not in rows(bar, BUILT_IN)  # this database holds no Omaha High hand
-    assert NLHE in rows(bar, BUILT_IN)
+    assert PLO not in rows(selector, BUILT_IN)  # this database holds no Omaha High hand
+    assert NLHE in rows(selector, BUILT_IN)
 
-    choose(bar, NLHE)
+    choose(selector, NLHE)
 
     state = filters.capture_state()
     assert checked(filters.cbGames) == ["holdem"]
@@ -416,8 +416,8 @@ def test_a_relative_period_is_read_again_when_the_preset_is_used(report, bars, m
 
     filters = report()
     filters.day_start = 4.0  # the poker day starts at 04:00
-    bar = bars(filters)
-    choose(bar, LAST_7)
+    selector = bars(filters)
+    choose(selector, LAST_7)
 
     assert filters.date_preset.currentData() == dp.LAST_7_DAYS
 
@@ -437,18 +437,18 @@ def test_the_shipped_names_follow_a_language_chosen_after_import(report, bars, t
     from fpdb_3_legacy import L10n, localized_formats
 
     previous_locale = localized_formats.get_format_locale()
-    bar = bars(report())
-    assert bar.combo.itemText(bar.combo.findData(NLHE)) == "No Limit Hold'em"
+    selector = bars(report())
+    assert selector.combo.itemText(selector.combo.findData(NLHE)) == "No Limit Hold'em"
 
     config = tmp_path / "HUD_config.xml"
     config.write_text('<config><general ui_language="fr_FR"></general></config>')
     try:
         L10n.set_locale_translation(str(config))
-        bar.reload()
+        selector.reload()
 
-        assert bar.combo.itemText(bar.combo.findData(NLHE)) == "Hold'em No Limit"
-        assert bar.combo.itemText(bar.combo.findData(LAST_7)) == "7 derniers jours"
-        assert bar.combo.itemText(1) == "Intégré"  # the group heading, translated too
+        assert selector.combo.itemText(selector.combo.findData(NLHE)) == "Hold'em No Limit"
+        assert selector.combo.itemText(selector.combo.findData(LAST_7)) == "7 derniers jours"
+        assert selector.combo.itemText(1) == "Intégré"  # the group heading, translated too
     finally:
         import builtins
 
@@ -457,10 +457,10 @@ def test_the_shipped_names_follow_a_language_chosen_after_import(report, bars, t
 
 
 def test_the_list_is_read_once_the_sidebar_knows_its_values(importer, fresh_db, tmp_path, qtbot) -> None:
-    """The bar is built before the frames are filled, so it looks again at the end (#1090).
+    """The selector is built before the frames are filled, so it looks again at the end (#1090).
 
     A database holding Hold'em and no Omaha must not offer *Pot Limit Omaha*: when
-    the bar is constructed there is no stake control yet, so every cash preset is
+    the selector is constructed there is no stake control yet, so every cash preset is
     still offered; only once the sidebar has read the database is the list right.
     """
     stake_hands.import_hands(importer, tmp_path, stake_hands.cash_hand(1, "nl", "0.50", "1.00"))
@@ -469,11 +469,77 @@ def test_the_list_is_read_once_the_sidebar_knows_its_values(importer, fresh_db, 
         {"Games": True, "Limits": True, "Dates": True, "Presets": True, "UseType": "ring"},
     )
     qtbot.addWidget(filters)
-    bar = filters.preset_bar
+    selector = filters.preset_bar
 
-    assert rows(bar, BUILT_IN)
-    assert NLHE in rows(bar, BUILT_IN)
-    assert PLO not in rows(bar, BUILT_IN)  # this database holds no Omaha High hand
+    assert rows(selector, BUILT_IN)
+    assert NLHE in rows(selector, BUILT_IN)
+    assert PLO not in rows(selector, BUILT_IN)  # this database holds no Omaha High hand
+
+
+def two_game_heroes(importer, fresh_db, tmp_path, order: list[str]) -> str:
+    """One Hold'em hand and one Omaha Hi/Lo hand, each with its own hero; returns the room.
+
+    The hero cascade keeps only the games the chosen hero has played, so the two
+    heroes see two different game lists -- which is what the shipped list has to
+    follow (#1090).
+    """
+    room = fresh_db.config.get_supported_sites()[0]
+    stake_hands.import_hands(
+        importer,
+        tmp_path,
+        stake_hands.cash_hand(1, "nl", "0.50", "1.00").replace("Player1", "holdemhero"),
+        stake_hands.omaha_hand().replace("Player1", "omahahero"),
+    )
+    fresh_db.config.set_hero_aliases(room, order)
+    return room
+
+
+def select_hero(filters: Filters, label: str) -> None:
+    entries = [filters.heroList.itemText(index) for index in range(filters.heroList.count())]
+    filters.heroList.setCurrentIndex(entries.index(label))
+    filters.update_filters_for_hero()
+
+
+def cash_report(qtbot, fresh_db) -> Filters:
+    filters = Filters(
+        fresh_db,
+        {"Heroes": True, "Games": True, "Limits": True, "Dates": True, "Presets": True, "UseType": "ring"},
+    )
+    qtbot.addWidget(filters)
+    return filters
+
+
+def test_the_list_is_right_once_the_hero_cascade_has_run(importer, fresh_db, tmp_path, qtbot) -> None:
+    """The default hero plays no Hold'em, so No Limit Hold'em is not offered at all.
+
+    The selector is built before the hero cascade narrows the game boxes, so it has to
+    read the list again afterwards: before that, every game the database holds is
+    on offer and the preset looks applicable (#1090).
+    """
+    room = two_game_heroes(importer, fresh_db, tmp_path, ["omahahero", "holdemhero"])
+    filters = cash_report(qtbot, fresh_db)
+    selector = filters.preset_bar
+
+    assert filters.heroList.currentText() == f"omahahero on {room}"
+    assert "holdem" not in filters.capture_edit().options["games"]
+    assert NLHE not in rows(selector, BUILT_IN)
+    assert rows(selector, BUILT_IN)  # the period presets are still there
+
+
+def test_changing_the_hero_reads_the_list_again(importer, fresh_db, tmp_path, qtbot) -> None:
+    """A later hero change moves the game list, and the shipped list with it (#1090)."""
+    room = two_game_heroes(importer, fresh_db, tmp_path, ["holdemhero", "omahahero"])
+    filters = cash_report(qtbot, fresh_db)
+    selector = filters.preset_bar
+
+    assert NLHE in rows(selector, BUILT_IN)
+
+    select_hero(filters, f"omahahero on {room}")
+    assert "holdem" not in filters.capture_edit().options["games"]
+    assert NLHE not in rows(selector, BUILT_IN)
+
+    select_hero(filters, f"holdemhero on {room}")
+    assert NLHE in rows(selector, BUILT_IN)
 
 
 def test_a_tournament_preset_is_offered_where_a_tournament_report_is(qtbot, fresh_db) -> None:
@@ -482,11 +548,11 @@ def test_a_tournament_preset_is_offered_where_a_tournament_report_is(qtbot, fres
         {"Heroes": True, "Games": True, "TourneyFormat": True, "Dates": True, "UseType": "tour"},
     )
     qtbot.addWidget(filters)
-    bar = make_bar(qtbot, filters, Store(), scope=Scope.TOURNAMENT)
+    selector = make_bar(qtbot, filters, Store(), scope=Scope.TOURNAMENT)
 
-    assert KNOCKOUTS in rows(bar, BUILT_IN)
-    assert NLHE not in rows(bar, BUILT_IN)
-    choose(bar, KNOCKOUTS)
+    assert KNOCKOUTS in rows(selector, BUILT_IN)
+    assert NLHE not in rows(selector, BUILT_IN)
+    choose(selector, KNOCKOUTS)
     assert filters.tourneyFormat is not None
     assert filters.tourneyFormat.currentData() == "knockout"
     assert filters.date_preset.currentData() == dp.THIS_MONTH
