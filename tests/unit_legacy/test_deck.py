@@ -8,6 +8,7 @@ Without artwork on disk the deck falls back to explicit placeholders (issue
 from __future__ import annotations
 
 import logging
+import os
 import types
 from pathlib import Path
 
@@ -158,6 +159,23 @@ def _config_for(cards_root: Path) -> types.SimpleNamespace:
     return types.SimpleNamespace(graphics_path=str(cards_root.parent))
 
 
+def _make_unreadable(monkeypatch: pytest.MonkeyPatch, target: Path) -> None:
+    """Make *target* fail the loader's readability check, even when running as root.
+
+    chmod(0) cannot do that: root reads through the permission bits, so the
+    os.access call _is_readable_file makes (Deck.py) is patched for this one
+    path instead of relying on the file mode.
+    """
+    real_access = os.access
+
+    def fake_access(path, mode, *args, **kwargs):
+        if Path(path) == target and mode & os.R_OK:
+            return False
+        return real_access(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(os, "access", fake_access)
+
+
 class TestInventoryScan:
     """The single inventory scan shared by the selector and the loader."""
 
@@ -188,14 +206,10 @@ class TestInventoryScan:
         assert not inventory.decks
         assert "d_10.svg" in inventory.rejected_decks["custom"]
 
-    def test_unreadable_file_rejects_the_set(self, _qapp, cards_root) -> None:
+    def test_unreadable_file_rejects_the_set(self, _qapp, cards_root, monkeypatch) -> None:
         deck_dir = _make_complete_deck(cards_root, "custom")
-        target = deck_dir / "c_k.svg"
-        target.chmod(0)
-        try:
-            inventory = Deck.scan_deck_inventory(cards_root)
-        finally:
-            target.chmod(0o644)
+        _make_unreadable(monkeypatch, deck_dir / "c_k.svg")
+        inventory = Deck.scan_deck_inventory(cards_root)
         assert not inventory.decks
         assert "c_k.svg" in inventory.rejected_decks["custom"]
 
@@ -219,14 +233,10 @@ class TestInventoryScan:
         assert inventory.backs == ("back04",)
         assert set(inventory.rejected_backs) == {"back03"}
 
-    def test_unreadable_back_is_rejected(self, _qapp, cards_root) -> None:
+    def test_unreadable_back_is_rejected(self, _qapp, cards_root, monkeypatch) -> None:
         _make_backs(cards_root, "back04")
-        target = cards_root / "backs" / "back04.svg"
-        target.chmod(0)
-        try:
-            inventory = Deck.scan_deck_inventory(cards_root)
-        finally:
-            target.chmod(0o644)
+        _make_unreadable(monkeypatch, cards_root / "backs" / "back04.svg")
+        inventory = Deck.scan_deck_inventory(cards_root)
         assert not inventory.backs
         assert set(inventory.rejected_backs) == {"back04"}
 
@@ -336,15 +346,11 @@ class TestDeckRecovery:
         assert deck.deck_type == "simple"
         assert not deck.placeholders_used
 
-    def test_unreadable_back_falls_back_to_a_valid_back(self, _qapp, cards_root) -> None:
+    def test_unreadable_back_falls_back_to_a_valid_back(self, _qapp, cards_root, monkeypatch) -> None:
         _make_complete_deck(cards_root, "simple")
         _make_backs(cards_root, "back04", "back03")
-        target = cards_root / "backs" / "back03.svg"
-        target.chmod(0)
-        try:
-            deck = Deck.Deck(_config_for(cards_root), deck_type="simple", card_back="back03")
-        finally:
-            target.chmod(0o644)
+        _make_unreadable(monkeypatch, cards_root / "backs" / "back03.svg")
+        deck = Deck.Deck(_config_for(cards_root), deck_type="simple", card_back="back03")
         assert deck.deck_type == "simple"
         assert deck.card_back == "back04"
         assert not deck.placeholders_used
