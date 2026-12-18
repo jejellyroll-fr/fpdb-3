@@ -6,7 +6,7 @@ from __future__ import annotations
 Mucked cards display for FreePokerTools HUD.
 """
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtGui import QPainter, QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QGridLayout, QLabel, QTableView, QVBoxLayout, QWidget
 
@@ -367,11 +367,20 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         # (card_num, card_num, ...)
         n_cards = valid_cards(cards)
         if n_cards:
+            # Compose in LOGICAL units: the deck's pixmaps carry the screen
+            # DPR (#1185), and scaled() takes physical pixels while keeping
+            # the source DPR, so logical targets would halve the cards and
+            # a physical x advance would open gaps (#1185 review). The
+            # scratch renders at the same physical resolution as the cards.
+            dpr = self.card_images[0].devicePixelRatio()
+            card_w = max(1, int(self.card_width))
+            card_h = max(1, int(self.card_height))
             # scratch is a working pixmap, used to assemble the image
-            scratch = QPixmap(int(self.card_width) * n_cards, int(self.card_height))
+            scratch = QPixmap(max(1, round(card_w * n_cards * dpr)), max(1, round(card_h * dpr)))
+            scratch.setDevicePixelRatio(dpr)
             scratch.fill(Qt.GlobalColor.transparent)  # #1184: deterministic pixels under the card margins
             painter = QPainter(scratch)
-            x = 0  # x coord where the next card starts in scratch
+            x = 0.0  # logical x coord where the next card starts in scratch
             for card in cards:
                 # concatenate each card image to scratch
                 # This gives us the card symbol again
@@ -380,20 +389,23 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
                 rank_index = Card.card_map[rank]
                 px = self.card_images[suit][rank_index]
                 if self.card_scale != 1.0:
+                    # scaled() takes PHYSICAL pixels and keeps the source
+                    # DPR, so scale to the physical target and re-tag
                     px = px.scaled(
-                        int(self.card_width),
-                        int(self.card_height),
+                        max(1, round(card_w * dpr)),
+                        max(1, round(card_h * dpr)),
                         Qt.AspectRatioMode.KeepAspectRatio,
                         Qt.TransformationMode.SmoothTransformation,
                     )
-                painter.drawPixmap(x, 0, px)
-                x += px.width()
+                    px.setDevicePixelRatio(dpr)
+                painter.drawPixmap(QPointF(x, 0), px)
+                x += px.width() / px.devicePixelRatio()  # logical advance
 
             painter.end()
             if container is not None:
                 container.seen_cards.setPixmap(scratch)
                 container.adjustSize()
-                self._move_next_to_hud(container, i, scratch.width(), scratch.height())
+                self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
                 container.show()
 
             self.displayed = True

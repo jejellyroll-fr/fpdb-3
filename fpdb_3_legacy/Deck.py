@@ -499,16 +499,17 @@ class Deck:
 
         A framed card with a ring and a dot -- an abstract question mark --
         so it can never be mistaken for a real card or reveal a hidden one.
-        Rendered at the physical size with the DPR recorded (#1185).
+        Rendered at the physical size with the DPR recorded, and painted in
+        logical coordinates, which the painter scales (#1185).
         """
-        width, height = self.__physical_size()
-        pm = QPixmap(width, height)
+        pm = QPixmap(*self.__physical_size())
         pm.setDevicePixelRatio(self.__dpr)
         pm.fill(QColor(UNKNOWN_FACE_FILL))
         painter = QPainter(pm)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         ink = QColor("#e8e8e8")
         painter.setPen(ink)
+        width, height = self.__width, self.__height  # logical: the painter applies the DPR
         painter.drawRect(1, 1, width - 3, height - 3)
         side = max(width, height)
         ring = QRectF(width / 2 - side / 8, height / 5, side / 4, side / 4)
@@ -524,14 +525,15 @@ class Deck:
 
         A framed cross pattern: it reads as a card back and never as a
         face, so a hidden card is never revealed. Rendered at the physical
-        size with the DPR recorded (#1185).
+        size with the DPR recorded, and painted in logical coordinates,
+        which the painter scales (#1185).
         """
-        width, height = self.__physical_size()
-        pm = QPixmap(width, height)
+        pm = QPixmap(*self.__physical_size())
         pm.setDevicePixelRatio(self.__dpr)
         pm.fill(QColor(FACE_DOWN_FILL))
         painter = QPainter(pm)
         painter.setPen(QColor("#9db8d2"))
+        width, height = self.__width, self.__height  # logical: the painter applies the DPR
         painter.drawRect(2, 2, width - 5, height - 5)
         painter.drawLine(2, 2, width - 3, height - 3)
         painter.drawLine(2, height - 3, width - 3, 2)
@@ -545,8 +547,11 @@ class Deck:
         aspect-fitted and centered in the allocated box, the DPR is
         recorded, and the painter is always ended, so rounded corners and
         transparent margins get deterministic pixels (#1184, #1185).
-        Returns None for an invalid asset (#1183); callers fall back to
-        the explicit placeholders.
+        Painting happens in LOGICAL coordinates: a painter opened on a
+        DPR-tagged pixmap already scales by the DPR, so a physical-size
+        target would apply it twice, zooming and clipping the artwork
+        (#1185 review). Returns None for an invalid asset (#1183); callers
+        fall back to the explicit placeholders.
         """
         renderer = QSvgRenderer(str(path))
         if not renderer.isValid():
@@ -557,14 +562,18 @@ class Deck:
         pm.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pm)
         try:
-            renderer.render(painter, self.__target_rect(renderer, physical_w, physical_h))
+            renderer.render(painter, self.__target_rect(renderer))
         finally:
             painter.end()
         return pm
 
-    def __target_rect(self, renderer: QSvgRenderer, box_w: int, box_h: int) -> QRectF:
-        """The aspect-fitted, centered rect to paint a face into (#1184, #1185)."""
-        box = QRectF(0, 0, box_w, box_h)
+    def __target_rect(self, renderer: QSvgRenderer) -> QRectF:
+        """The aspect-fitted, centered rect to paint a face into, in logical pixels.
+
+        The painter opened on the DPR-tagged pixmap applies the DPR itself,
+        so the box is the deck's logical size (#1184, #1185).
+        """
+        box = QRectF(0, 0, self.__width, self.__height)
         view_box = renderer.viewBoxF()
         if not view_box.isEmpty():
             return aspect_fit_rect(view_box.width(), view_box.height(), box)

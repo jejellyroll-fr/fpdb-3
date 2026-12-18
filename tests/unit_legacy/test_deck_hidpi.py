@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QRectF, Qt, QThread
-from PySide6.QtGui import QPainter, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 from fpdb_3_legacy import Deck
@@ -41,7 +41,15 @@ def _clean_cache():
 
 
 def _reference_physical(svg_path: Path, logical_w: int, logical_h: int, dpr: float) -> QPixmap:
-    """Independent golden render at physical resolution (logical size x DPR)."""
+    """Independent golden render at physical resolution (logical size x DPR).
+
+    Paints in LOGICAL coordinates on a DPR-tagged pixmap -- the correct
+    path, since a painter opened on a DPR-tagged pixmap already scales --
+    with its own inline aspect-fit math, so a renderer that passes
+    physical-size bounds (applying the DPR twice) cannot match it. The
+    path-independent check is TestLogicalCoordinates, which asserts
+    hardcoded pixel positions (#1185 review).
+    """
     renderer = QSvgRenderer(str(svg_path))
     physical_w = max(1, round(logical_w * dpr))
     physical_h = max(1, round(logical_h * dpr))
@@ -54,9 +62,9 @@ def _reference_physical(svg_path: Path, logical_w: int, logical_h: int, dpr: flo
         content_w, content_h = size.width(), size.height()
     else:
         content_w, content_h = view_box.width(), view_box.height()
-    scale = min(physical_w / content_w, physical_h / content_h)
+    scale = min(logical_w / content_w, logical_h / content_h)
     fitted_w, fitted_h = content_w * scale, content_h * scale
-    target = QRectF((physical_w - fitted_w) / 2, (physical_h - fitted_h) / 2, fitted_w, fitted_h)
+    target = QRectF((logical_w - fitted_w) / 2, (logical_h - fitted_h) / 2, fitted_w, fitted_h)
     painter = QPainter(pm)
     try:
         renderer.render(painter, target)
@@ -235,3 +243,79 @@ class TestTimingAndMemoryReport:
         )
         captured = capsys.readouterr()
         assert "#1185 report" in captured.out
+
+
+def _near(pixel: QColor, hex_color: str, tol: int = 40) -> bool:
+    """Whether a pixel is within ``tol`` per channel of the colour."""
+    target = QColor(hex_color)
+    return (
+        abs(pixel.red() - target.red()) <= tol
+        and abs(pixel.green() - target.green()) <= tol
+        and abs(pixel.blue() - target.blue()) <= tol
+    )
+
+
+class TestLogicalCoordinates:
+    """Regression for the HiDPI review: a painter opened on a DPR-tagged
+    pixmap already scales by the DPR, so every render target must be
+    logical. A physical-size target applies the DPR twice: the artwork is
+    zoomed and clipped, which size-only assertions cannot see.
+    """
+
+    #: Left half red, right half blue, green stripe along the bottom edge.
+    MARKER_SVG = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="70" height="90" viewBox="0 0 70 90">'
+        '<rect x="0" y="0" width="35" height="90" fill="#ff0000"/>'
+        '<rect x="35" y="0" width="35" height="90" fill="#0000ff"/>'
+        '<rect x="0" y="80" width="70" height="10" fill="#00ff00"/>'
+        "</svg>"
+    )
+
+    FACE_TOKENS = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k", "a")
+
+    @pytest.fixture
+    def marker_gfx(self, tmp_path) -> Path:
+        cards = tmp_path / "gfx" / "cards"
+        deck_dir = cards / "marker"
+        deck_dir.mkdir(parents=True)
+        for suit in ("s", "h", "d", "c"):
+            for token in self.FACE_TOKENS:
+                (deck_dir / f"{suit}_{token}.svg").write_text(self.MARKER_SVG, encoding="utf-8")
+        backs = cards / "backs"
+        backs.mkdir()
+        (backs / "back04.svg").write_text(self.MARKER_SVG, encoding="utf-8")
+        return tmp_path / "gfx"
+
+    @pytest.mark.parametrize("dpr", [1.0, 2.0, 3.0])
+    def test_face_renders_once_at_logical_scale(self, qapp, marker_gfx, dpr) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        deck = Deck.Deck(
+            types.SimpleNamespace(graphics_path=str(marker_gfx)), deck_type="marker", width=70, height=90, dpr=dpr
+        )
+        pm = deck.card("s", 14)
+        assert (pm.width(), pm.height()) == (round(70 * dpr), round(90 * dpr))
+        img = pm.toImage()
+        w, h = img.width(), img.height()
+        # the artwork is not zoomed by the DPR: the halves stay halves
+        assert _near(img.pixelColor(w // 4, h // 2), "#ff0000")
+        assert _near(img.pixelColor(3 * w // 4, h // 2), "#0000ff")
+        # and not clipped: the bottom stripe survives to the last rows
+        assert _near(img.pixelColor(w // 2, h - max(1, round(5 * dpr))), "#00ff00")
+
+    def test_placeholders_paint_in_logical_coordinates(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        # no artwork at all: both explicit placeholders are used
+        deck = Deck.Deck(types.SimpleNamespace(graphics_path=str(tmp_path / "gfx")), width=30, height=42, dpr=2.0)
+        assert deck.deck_type == Deck.PLACEHOLDER_DECK_TYPE
+        face = deck.card("s", 14)
+        assert (face.width(), face.height()) == (60, 84)
+        assert face.devicePixelRatio() == pytest.approx(2.0)
+        img = face.toImage()
+        # the frame is drawn in logical coordinates: its edges sit at
+        # logical x=1 and x=28, i.e. physical 2 and 56 at DPR 2
+        assert _near(img.pixelColor(2, 42), "#e8e8e8")
+        assert _near(img.pixelColor(56, 42), "#e8e8e8")
+        back = deck.back()
+        assert (back.width(), back.height()) == (60, 84)
+        img = back.toImage()
+        # the face-down frame: logical x=2 and x=27 -> physical 4 and 54
+        assert _near(img.pixelColor(4, 42), "#9db8d2")
+        assert _near(img.pixelColor(54, 42), "#9db8d2")

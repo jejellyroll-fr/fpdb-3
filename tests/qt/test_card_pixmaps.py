@@ -170,3 +170,75 @@ class TestMuckedScratch:
             for y in range(42):
                 assert img.pixelColor(x, y).alpha() == 0
         assert img.pixelColor(15, 21).alpha() == 255
+
+
+def _near_color(pixel: QColor, hex_color: str, tol: int = 40) -> bool:
+    """Whether a pixel is within ``tol`` per channel of the colour."""
+    target = QColor(hex_color)
+    return (
+        abs(pixel.red() - target.red()) <= tol
+        and abs(pixel.green() - target.green()) <= tol
+        and abs(pixel.blue() - target.blue()) <= tol
+    )
+
+
+def _dpr_card(color: str, dpr: float, width: int = 70, height: int = 90) -> QPixmap:
+    """A solid card pixmap at physical resolution with the DPR recorded."""
+    pm = QPixmap(round(width * dpr), round(height * dpr))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(QColor(color))
+    return pm
+
+
+class TestMuckedScratchHiDPI:
+    """Regression for the HiDPI review: the mucked-card composition must
+    work in logical units. scaled() takes PHYSICAL pixels and keeps the
+    source DPR, and px.width() is physical, so composing DPR-tagged cards
+    with logical targets halves the cards and opens gaps (#1185 review).
+    """
+
+    def test_scratch_composes_dpr_tagged_cards_in_logical_units(self, qapp) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        dpr = 2.0
+        images = {suit: {} for suit in "shdc"}
+        images["s"][14] = _dpr_card("#ff0000", dpr)  # As -> red
+        images["d"][13] = _dpr_card("#0000ff", dpr)  # Kd -> blue
+        images[0] = _dpr_card("#336699", dpr)
+        hud = SimpleNamespace(
+            cards={"common": (Card.encodeCard("As"), Card.encodeCard("Kd"))},
+            layout=SimpleNamespace(hh_seats={}),
+        )
+        moves: list[tuple[float, float]] = []
+        fake = SimpleNamespace(
+            hud=hud,
+            card_images=images,
+            card_scale=0.7,  # the default mucked_cards_size
+            card_width=49,  # 70% of 70
+            card_height=63,  # 70% of 90
+            displayed=False,
+            _move_next_to_hud=lambda container, i, w=None, h=None: moves.append((w, h)),
+        )
+        container = SimpleNamespace(seen_cards=QLabel(), adjustSize=lambda: None, show=lambda: None)
+        # QLabel's pixmap() getter flattens the DPR: capture the scratch itself
+        captured: list[QPixmap] = []
+        real_set_pixmap = container.seen_cards.setPixmap
+        container.seen_cards.setPixmap = lambda pm: (captured.append(pm), real_set_pixmap(pm))
+
+        Mucked.Flop_Mucked.update_contents(fake, container, "common")
+
+        assert len(captured) == 1
+        scratch = captured[0]
+        # physical resolution with the DPR recorded: 2 cards x 49 logical
+        # wide and 63 logical high, at DPR 2
+        assert scratch.devicePixelRatio() == pytest.approx(dpr)
+        assert (scratch.width(), scratch.height()) == (196, 126)
+        img = scratch.toImage()
+        # card 1 (red) fills logical x 0..49 -> physical 0..98, full height
+        assert _near_color(img.pixelColor(24, 60), "#ff0000")
+        assert _near_color(img.pixelColor(60, 20), "#ff0000")  # still card 1, not a gap
+        # card 2 (blue) fills logical x 49..98 -> physical 98..196
+        blue = sum(
+            1 for x in range(img.width()) for y in range(img.height()) if _near_color(img.pixelColor(x, y), "#0000ff")
+        )
+        assert blue >= 9000  # a full 98x126 slot; a half-size card gives ~800
+        # window placement receives LOGICAL dimensions
+        assert moves == [(98.0, 63.0)]
