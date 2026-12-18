@@ -101,7 +101,7 @@ def _measured_pair(image, label, root) -> tuple[float, str, str] | None:
     rgb = raw[:, : crop.width(), 2::-1].astype(np.int32)
     packed = (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
     colours, counts = np.unique(packed.ravel(), return_counts=True)
-    if not len(colours):
+    if colours.size == 0:
         return None
     ground = _hex(int(colours[counts.argmax()]))
     best = None
@@ -142,7 +142,7 @@ def _declared_failures(cells: dict[str, HoldemGridCell]) -> list[str]:
     return failures
 
 
-def _grid(host_theme) -> tuple[QWidget, dict[str, HoldemGridCell]]:
+def _grid() -> tuple[QWidget, dict[str, HoldemGridCell]]:
     """The 169 cells in the stylesheet cascade the stats windows give them."""
     host = QWidget()
     host.setStyleSheet(get_modern_qss())  # what ModernStatsWidget applies to its window
@@ -176,7 +176,7 @@ def _worst(host: QWidget, cells: dict[str, HoldemGridCell]) -> tuple[float, str,
     return worst
 
 
-def _sweep(host_theme) -> list[tuple[str, HoldemGridCell]]:
+def _sweep() -> list[tuple[str, HoldemGridCell]]:
     """Every ground the widget can paint, through the setter both readings use.
 
     The filtered-range views interpolate the same family -- sidebar toward
@@ -219,7 +219,7 @@ def _sweep(host_theme) -> list[tuple[str, HoldemGridCell]]:
 def test_every_cell_clears_the_floor_on_its_own_ground(themed, theme) -> None:
     """The grid the report draws, driven through its real update paths."""
     themed.set_qt_material_theme(theme, save=False)
-    host, cells = _grid(themed)
+    host, cells = _grid()
     hands = list(cells)
 
     for index, hand in enumerate(hands):
@@ -252,7 +252,7 @@ def test_every_cell_clears_the_floor_on_its_own_ground(themed, theme) -> None:
 def test_every_ground_the_widget_can_paint_clears_the_floor(themed, theme) -> None:
     """The whole gradient family, not only the values one database happened to hold."""
     themed.set_qt_material_theme(theme, save=False)
-    host, cells = _sweep(themed)
+    host, cells = _sweep()
     image = host.grab()
 
     failures = []
@@ -277,7 +277,7 @@ def test_every_ground_the_widget_can_paint_clears_the_floor(themed, theme) -> No
 def test_the_ink_follows_the_ground_and_not_one_literal(themed, theme) -> None:
     """The defect was one ink for the grid; the lightest and darkest grounds differ."""
     themed.set_qt_material_theme(theme, save=False)
-    host, cells = _sweep(themed)
+    host, cells = _sweep()
     image = host.grab()
     palette = get_theme_palette()
 
@@ -290,8 +290,8 @@ def test_the_ink_follows_the_ground_and_not_one_literal(themed, theme) -> None:
         assert ratio >= CONTRAST_MIN, f"{theme}: {ground} reads {ratio:.2f}:1 with ink {ink}"
         inks[ground] = ink
 
-    lightest = max(inks, key=lambda ground: color_contrast.relative_luminance(ground))
-    darkest = min(inks, key=lambda ground: color_contrast.relative_luminance(ground))
+    lightest = max(inks, key=color_contrast.relative_luminance)
+    darkest = min(inks, key=color_contrast.relative_luminance)
     assert inks[lightest] != inks[darkest], (
         f"{theme}: one ink ({inks[lightest]}) for grounds from {darkest} to {lightest}; "
         f"the theme's text is {palette['text']}"
