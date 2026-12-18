@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 08:14+0100\n"
+"POT-Creation-Date: 2026-12-18 09:07+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -1803,6 +1803,7 @@ msgid "Abort"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Add to favorites"
 msgstr "Добавить этот фильтр"
@@ -2107,6 +2108,7 @@ msgid "Refreshing hands…"
 msgstr "Обновить раздачи"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "Удалить этот фильтр"
@@ -2168,6 +2170,10 @@ msgstr "Фильтр сайта"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "Ни один игрок не соответствует выбранному руму и герою."
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2202,6 +2208,13 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Минимум не может превышать максимум для {}."
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -4416,7 +4429,7 @@ msgstr ""
 msgid "The filters changed since the results were loaded."
 msgstr ""
 
-#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/annotation_cell.py
 #, fuzzy
 msgid "Favorite"
 msgstr "Сохранить раздачу"
@@ -5333,7 +5346,7 @@ msgstr "Отметьте хотя бы один рум в разделе «Ру�
 msgid "Your database contains no hands yet."
 msgstr "В вашей базе данных пока нет раздач."
 
-#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
 msgstr ""
 
@@ -5354,13 +5367,13 @@ msgid "Favorite hands"
 msgstr "Сохранить раздачу"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as reviewed"
 msgstr "Сохранить разбор раздачи"
 
 #: fpdb_3_legacy/hand_annotation_actions.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "Mark as to review"
 msgstr "Сохранить разбор раздачи"
@@ -5369,10 +5382,6 @@ msgstr "Сохранить разбор раздачи"
 #, fuzzy
 msgid "Private note for this hand"
 msgstr "Имя пользователя"
-
-#: fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
@@ -5549,7 +5558,7 @@ msgstr ""
 msgid "New…"
 msgstr ""
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "No tags yet"
 msgstr ""
 
@@ -5742,19 +5751,19 @@ msgid "This hand cannot be sent to PreflopAdvisor."
 msgstr "Эту раздачу нельзя отправить в PreflopAdvisor."
 
 #: fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"Apply a tag to this hand, or clear one from it. Tagging a hand also makes it "
-"a favorite."
-msgstr ""
+#, fuzzy
+msgid "Add a private note"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Add this hand to your favorites first"
+msgstr "Добавить этот фильтр"
 
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
 msgstr "Сохранить раздачу"
-
-#: fpdb_3_legacy/hand_review_pane.py
-msgid "Independent of the tags: a reviewed hand stays a favorite"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 msgid "Open a stored hand to review it."
@@ -5764,11 +5773,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "Имя пользователя"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Review"
-msgstr "Разбор:"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5782,13 +5786,19 @@ msgid "Reviewed"
 msgstr "Разбор:"
 
 #: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Show or hide the review pane of this hand"
-msgstr "Показывать панели, подходящие к раздаче"
-
-#: fpdb_3_legacy/hand_review_pane.py
 msgid "The note could not be saved. Discard it and leave this hand?"
 msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+msgid "The note is also saved when this editor closes"
+msgstr ""
+
+#: fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The note is not saved yet"
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5800,13 +5810,6 @@ msgstr ""
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
 msgid "The review was not saved."
-msgstr ""
-"Состояние пакета не изменено:\n"
-"%s"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
 msgstr ""
 "Состояние пакета не изменено:\n"
 "%s"
@@ -13464,6 +13467,10 @@ msgstr ""
 #~ msgstr "Запрос привилегий… подтвердите запрос, затем играйте в CoinPoker."
 
 #, fuzzy
+#~ msgid "Review"
+#~ msgstr "Разбор:"
+
+#, fuzzy
 #~ msgid "Row:"
 #~ msgstr "Строка:"
 
@@ -13500,6 +13507,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Show Player Stats for"
 #~ msgstr "Статы по кэш игрокам"
+
+#, fuzzy
+#~ msgid "Show or hide the review pane of this hand"
+#~ msgstr "Показывать панели, подходящие к раздаче"
 
 #~ msgid "Sites:"
 #~ msgstr "Сайты:"
