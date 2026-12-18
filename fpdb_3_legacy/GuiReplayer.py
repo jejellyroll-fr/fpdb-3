@@ -56,7 +56,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, hud_presentation
+from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, color_contrast, hud_presentation
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
@@ -163,6 +163,17 @@ MAX_VISIBLE_HOLE_CARDS = 7
 MIN_CARD_SCALE = 0.58
 CONTROL_BUTTON_MIN_WIDTH = 118
 DEALER_BUTTON_BASE_SIZE = 32
+
+#: Button ink is aimed this far above the WCAG text floor (#1151). Measured on the
+#: offscreen renderer: aiming at exactly TEXT_MIN leaves the thinnest declared pair
+#: at 4.57:1 (light_blue normal button) and 4.69:1 (dark_teal active button), under
+#: 0.2:1 of headroom. The pixel instrument recovers the declared ink exactly here
+#: (21+ pure-ink pixels per label, so no antialiasing drop was observed), but CI also
+#: renders on Linux and Windows, where font rasterisation differs and cannot be
+#: measured from this session; the margin lifts the declared pair to 5.16:1/5.62:1 so
+#: the rendered pair stays above the floor on any renderer. Same margin #1180 measured
+#: for the starting-hands cells.
+BUTTON_INK_MIN_RATIO = color_contrast.TEXT_MIN + 0.5
 
 _RANK_VALUE = {r: i for i, r in enumerate("23456789TJQKA", start=2)}
 
@@ -1420,6 +1431,17 @@ class GuiReplayer(QWidget):
         #: follows the theme (#1175), so the ink must too: a literal near-white
         #: measured 1.03:1 on the light theme's surface.
         self._replayer_text_color = text
+        #: The button inks, each chosen to read on the ground its own state paints
+        #: (#1151): the normal button on ``panel``, the active (streetActive) button
+        #: on ``accent_soft``. A bare palette role failed there -- accent_hover on
+        #: panel measured 2.21:1 on light_blue, text on accent_soft 2.08:1 on
+        #: dark_teal. Exposed so the contrast test can pin them against their grounds.
+        button_ink = color_contrast.readable_on(accent_hover, panel, min_ratio=BUTTON_INK_MIN_RATIO)
+        active_ink = color_contrast.readable_on(text, active_bg, min_ratio=BUTTON_INK_MIN_RATIO)
+        self._replayer_button_ink = button_ink
+        self._replayer_button_ground = panel
+        self._replayer_button_active_ink = active_ink
+        self._replayer_button_active_ground = active_bg
         self.setStyleSheet(
             f"""
             QWidget {{
@@ -1432,7 +1454,7 @@ class GuiReplayer(QWidget):
                 min-width: 78px;
                 border: 1px solid {accent};
                 border-radius: 4px;
-                color: {accent_hover};
+                color: {button_ink};
                 background: {panel};
                 font-weight: 700;
                 font-size: 12px;
@@ -1457,7 +1479,7 @@ class GuiReplayer(QWidget):
             }}
             QPushButton[streetActive="true"] {{
                 background: {active_bg};
-                color: {text};
+                color: {active_ink};
                 border-color: {accent_hover};
             }}
             QCheckBox {{
