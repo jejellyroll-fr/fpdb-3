@@ -3604,11 +3604,19 @@ def encodeRazzStartHand(cards: list[tuple[str, str]]) -> int:
     return idx if (idx := encode_razz_list.get(start_hand)) else 0
 
 
+# Draw games that also deal a community board: Drawmaha and its Drawmaha-shaped
+# siblings put a flop, turn or river card on each of their draw rounds, so their
+# hands carry a board like a flop game (#1157). SwC's Drawmadugi and Sviten
+# Special are the same shape; they are capture-only today, and named here so
+# their board is read the day one is stored.
+BOARD_DRAW_CATEGORIES = frozenset({"drawmaha", "drawmaha_high", "drawmadugi", "sviten"})
+
 # Parser categories dealt with a flop, turn and river: every flop game of the
 # "hold" base, All-in or Fold included (its board is dealt after the preflop
-# all-in). Stud and draw categories have no community cards. Keep this in step
-# with the categories the parsers emit; a test checks it.
-BOARD_CATEGORIES = frozenset(
+# all-in), plus the draw games above. Stud and the remaining draw categories
+# have no community cards. Keep this in step with the categories the parsers
+# emit; a test checks it.
+_HOLD_BOARD_CATEGORIES = frozenset(
     {
         "holdem",
         "2_holdem",
@@ -3629,6 +3637,8 @@ BOARD_CATEGORIES = frozenset(
         "aof_omaha",
     },
 )
+
+BOARD_CATEGORIES = _HOLD_BOARD_CATEGORIES | BOARD_DRAW_CATEGORIES
 
 
 def has_board(category: str | None) -> bool:

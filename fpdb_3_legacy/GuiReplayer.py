@@ -4616,6 +4616,9 @@ class TableState:
         self.street: str | None = None
         self.board = hand.board
         self.renderBoard: set[str] = set()
+        # A board hybrid (Drawmaha) deals a flop, turn or river on each draw
+        # round, so the round that deals one reveals that board street (#1157).
+        self.drawBoardStreets: dict[str, str] = getattr(hand, "drawBoardStreets", None) or {}
         self.bet = Decimal(0)
         self.called = Decimal(0)
         self.gametype = hand.gametype["category"]
@@ -4661,6 +4664,9 @@ class TableState:
             return
 
         self.renderBoard.add(phase)
+        board_street = self.drawBoardStreets.get(phase)
+        if board_street and self.board.get(board_street):
+            self.renderBoard.add(board_street)
 
         for player in list(self.players.values()):
             player.justacted = False

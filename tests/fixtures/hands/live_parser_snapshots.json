@@ -977,11 +977,11 @@
   },
   "regression/KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.showdown.txt": {
     "hand_count": 1,
-    "sha256": "14226feaaac09f73e5b51e4953cb7f9919840d6c2f257c2c12e7a84523d4eca6"
+    "sha256": "e531289d1ad15962d941fbbefae48f27e9617fc559ed622dd1109aea415c5285"
   },
   "regression/KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.txt": {
     "hand_count": 1,
-    "sha256": "2fa9f4deca5d90181f6cd3261c584d9de263a59674a19e3d6432fb64994c2226"
+    "sha256": "0807717365a8700ebb45c68adf293de0fc5da1235d448cc24c715e50b4f6cb88"
   },
   "regression/KingsClub/Draw/2-7 Triple Draw Lowball-FL-USD-40-80-202101.txt": {
     "hand_count": 1,

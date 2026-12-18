@@ -582,8 +582,12 @@ class ReplayContexts:  # pylint: disable=too-many-instance-attributes  # a frame
         board = getattr(state, "board", None) or {}
         rendered = set(getattr(state, "renderBoard", ()) or ())
         order = list(getattr(self.hand, "allStreets", None) or getattr(self.hand, "actionStreets", []) or [])
+        # A board hybrid (Drawmaha) reveals a flop, turn or river on each draw
+        # round: name the board street those rounds run in (#1157).
+        draw_board = getattr(self.hand, "drawBoardStreets", None) or {}
+        named = [draw_board.get(street, street) for street in order]
         visible = tuple(
-            (street, tuple(board.get(street) or ())) for street in order if street in rendered and board.get(street)
+            (street, tuple(board.get(street) or ())) for street in named if street in rendered and board.get(street)
         )
         category = str((getattr(self.hand, "gametype", {}) or {}).get("category", "")).lower()
         if not visible and category.startswith("cour") and board.get("FLOP"):

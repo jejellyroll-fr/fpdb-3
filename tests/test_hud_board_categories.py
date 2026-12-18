@@ -1,4 +1,8 @@
-"""The HUD loads the board for every flop game, and only for those (#1155)."""
+"""The HUD loads the board for every game dealt one, and only for those (#1155, #1157).
+
+Most of these are flop games. Drawmaha and its siblings draw *and* deal a
+flop, a turn and a river, so they load the board too (#1157).
+"""
 
 from __future__ import annotations
 
@@ -21,6 +25,9 @@ from fpdb_3_legacy.WinamaxToFpdb import Winamax
 LEGACY_DIR = Path(Card.__file__).parent
 
 FLOP_CATEGORIES = sorted(Card.BOARD_CATEGORIES)
+# Draw games that also deal a community board: their hands carry board cards
+# once the parser stores them (#1157).
+DRAW_BOARD_CATEGORIES = sorted(Card.BOARD_DRAW_CATEGORIES)
 NO_BOARD_CATEGORIES = [
     "studhi",
     "studhilo",
@@ -83,6 +90,15 @@ def test_flop_games_get_the_board(get_cards, category: str) -> None:
 
 
 @pytest.mark.parametrize("get_cards", CARD_PATHS)
+@pytest.mark.parametrize("category", DRAW_BOARD_CATEGORIES)
+def test_draw_games_that_deal_a_board_get_it(get_cards, category: str) -> None:
+    cards = get_cards(category)
+
+    assert cards["common"] == BOARD
+    assert cards[1] == HOLE[1]
+
+
+@pytest.mark.parametrize("get_cards", CARD_PATHS)
 @pytest.mark.parametrize("category", NO_BOARD_CATEGORIES)
 def test_stud_and_draw_games_get_no_board(get_cards, category: str) -> None:
     cards = get_cards(category)
@@ -95,6 +111,13 @@ def test_five_card_omaha_hi_lo_has_a_board() -> None:
     assert Card.has_board("5_omaha8")
     assert not Card.has_board(None)
     assert not Card.has_board("studhilo")
+
+
+def test_the_drawmaha_hybrids_have_a_board_and_the_other_draw_games_do_not() -> None:
+    for category in DRAW_BOARD_CATEGORIES:
+        assert Card.has_board(category), category
+    for category in NO_BOARD_CATEGORIES:
+        assert not Card.has_board(category), category
 
 
 def _parser_hold_categories() -> set[str]:
@@ -153,6 +176,9 @@ VARIANT_FILES = [
     pytest.param("Fulltilt", "FTP/Flop/PL-Courchevel-6max-play-25-50-201305.txt", id="courchevel"),
     pytest.param("Fulltilt", "FTP/Flop/NL-Irish-6max-USD-2.00-4.00-201304.txt", id="irish"),
     pytest.param("PokerStars", "Stars/Flop/6+Holdem-6max-USD-0.25-0.25.multiple.Cash.Out.txt", id="6_holdem"),
+    pytest.param("KingsClub", "KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.showdown.txt", id="drawmaha"),
+    pytest.param("KingsClub", "KingsClub/Draw/2-7 Drawmaha-FL-USD-60-120-202108.txt", id="drawmaha-four-handed"),
+    pytest.param("KingsClub", "KingsClub/Draw/2-7 Triple Draw Lowball-FL-USD-40-80-202101.txt", id="27_3draw"),
 ]
 PARSERS = {
     "PokerStars": PokerStars,

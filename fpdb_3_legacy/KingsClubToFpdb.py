@@ -25,6 +25,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
+from fpdb_3_legacy import Card
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -522,12 +523,20 @@ class KingsClub(HandHistoryConverter):
                 hand.handText,
                 re.DOTALL,
             )
-        elif hand.gametype["category"] == "drawmaha":
+        elif hand.gametype["category"] in Card.BOARD_DRAW_CATEGORIES:
+            # Drawmaha draws *and* deals a board: each of its three rounds
+            # prints the flop, turn or river card it deals in the street header.
+            # The board is captured into its own named group through a
+            # lookahead, so the draw street keeps exactly the text it always
+            # had and the discards stay where they were (#1157).
             m = re.search(
                 r"(?P<DEAL>.+(?=\*\*\* FLOP \*\*\*)|.+)"
-                r"(\*\*\* FLOP \*\*\*(?P<DRAWONE> (\[\S\S\] )?\[(\S\S ?)?\S\S \S\S\].+(?=\*\*\* TURN \*\*\*)|.+))?"
-                r"(\*\*\* TURN \*\*\* \[\S\S \S\S \S\S] (?P<DRAWTWO>\[\S\S\].+(?=\*\*\* RIVER \*\*\*)|.+))?"
-                r"(\*\*\* RIVER \*\*\* \[\S\S \S\S \S\S \S\S] (?P<DRAWTHREE>\[\S\S\].+))?",
+                r"(\*\*\* FLOP \*\*\*(?=(?P<FLOP>\s*\[[^\]]+\]))?"
+                r"(?P<DRAWONE> (\[\S\S\] )?\[(\S\S ?)?\S\S \S\S\].+(?=\*\*\* TURN \*\*\*)|.+))?"
+                r"(\*\*\* TURN \*\*\* \[\S\S \S\S \S\S] (?=(?P<TURN>\[[^\]]+\]))?"
+                r"(?P<DRAWTWO>\[\S\S\].+(?=\*\*\* RIVER \*\*\*)|.+))?"
+                r"(\*\*\* RIVER \*\*\* \[\S\S \S\S \S\S \S\S] (?=(?P<RIVER>\[[^\]]+\]))?"
+                r"(?P<DRAWTHREE>\[\S\S\].+))?",
                 hand.handText,
                 re.DOTALL,
             )

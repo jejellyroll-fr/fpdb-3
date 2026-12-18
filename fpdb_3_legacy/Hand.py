@@ -2531,7 +2531,17 @@ class HoldemOmahaHand(Hand):
         fh.write("\n\n")
 
 
+# Drawmaha and the other board hybrids (Card.BOARD_DRAW_CATEGORIES) draw *and*
+# deal a community board: each of their three rounds comes with a flop, turn or
+# river card. The round keeps its own street name so its actions and discards
+# stay where they were, and the board street it deals is named apart (#1157).
+DRAW_BOARD_STREETS = {"DRAWONE": "FLOP", "DRAWTWO": "TURN", "DRAWTHREE": "RIVER"}
+
+
 class DrawHand(Hand):
+    # Read by the replayer to reveal the board street a draw round deals.
+    drawBoardStreets: dict[str, str]
+
     def __init__(
         self,
         config,
@@ -2563,7 +2573,14 @@ class DrawHand(Hand):
             self.actionStreets += ["DRAWTWO", "DRAWTHREE"]
         self.discardStreets = self.holeStreets
         self.communityStreets = []
+        self.drawBoardStreets = DRAW_BOARD_STREETS if gametype["category"] in Card.BOARD_DRAW_CATEGORIES else {}
+        if self.drawBoardStreets:
+            self.communityStreets = list(self.drawBoardStreets.values())
         Hand.__init__(self, self.config, sitename, gametype, handText)
+        # The board streets of a hybrid are not action streets, so seed them
+        # here as the flop games get theirs (empty until dealt).
+        for street in self.communityStreets:
+            self.board.setdefault(street, [])
         self.sb = gametype["sb"]
         self.bb = gametype["bb"]
         if hasattr(hhc, "in_path"):
@@ -2589,6 +2606,12 @@ class DrawHand(Hand):
             hhc.readAntes(self)
             hhc.readButton(self)
             hhc.readHoleCards(self)
+            # A board hybrid prints a flop, turn or river in the header of the
+            # draw round that deals it; read those cards as community cards,
+            # the way a flop game reads its own (#1157).
+            for street in self.communityStreets:
+                if self.streets.get(street):
+                    hhc.readCommunityCards(self, street)
             # Read actions in street order
             for street in self.streetList:
                 if self.streets[street]:
