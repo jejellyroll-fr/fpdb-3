@@ -47,6 +47,26 @@ on a remote link is handed to the desktop only because the reader clicked it.
 - **Reading keys work.** Page Up/Down, Home/End, the arrows and text selection all
   behave as they do in any Qt text view.
 
+## Routing and navigation (#1130)
+
+`help_links.open_help(topic_id)` stays the one entry point every Help button calls.
+When a Qt application is running it routes the topic to this reader instead of the
+desktop, so a local guide never launches an outside viewer; with no application
+(headless tests, scripts) it keeps the injectable opener contract, and the opener
+is a plain string-URL callable the reader adapts to its own `QUrl` one.
+
+Inside the reader a reference into another guide (`b.md`, or `b.md#section-b`)
+pages to that guide rather than being logged and dropped. A `#fragment` scrolls to
+the heading whose slug matches it, using the same heading-slug rule
+[#1129](https://github.com/jejellyroll-fr/fpdb-3/issues/1129) checks. **Back** and
+**Forward** buttons (and the standard Back/Forward key sequences) walk the history
+and restore the scroll position each page had; **Home** returns to the first guide.
+The history is capped, a link to the page already on screen scrolls in place instead
+of stacking, and a broken or out-of-directory reference is refused and logged without
+blanking the page or reaching the desktop. An unknown topic id answers `False`
+without raising. The only action that leaves the application is the explicit
+**Read the published guide** button, which goes through the injected opener.
+
 ## When the guide is not there
 
 A build that does not carry the documentation (see
@@ -81,18 +101,15 @@ recorded, not the moving branch. Run `python tools/build_help_manifest.py
 
 ## What is not wired yet
 
-- The five Help buttons still open the guide in the desktop's Markdown viewer;
-  routing them through this reader is [#1130](https://github.com/jejellyroll-fr/fpdb-3/issues/1130).
-- Arriving on a section (`filters.md#period`) needs the heading-slug rule
-  [#1129](https://github.com/jejellyroll-fr/fpdb-3/issues/1129) checks, and lands
-  with #1130. Meanwhile an in-page anchor is handled in place, a reference into
-  another guide is logged, and neither replaces the page.
+- The reader still resolves its guides from `help_links.DOCS_DIR`; wiring
+  `help_manifest.BundleResolver` into that resolution so a packaged build reads the
+  staged bundle is the follow-up.
 - Mermaid diagrams, search and themes are the P2 slices of the epic.
 
 ## Checking it
 
 ```bash
-QT_QPA_PLATFORM=offscreen python -m pytest tests/qt/test_help_reader.py -m "qt and not perf"
+QT_QPA_PLATFORM=offscreen python -m pytest tests/qt/test_help_reader.py tests/qt/test_help_routing.py -m "qt and not perf"
 python -m pytest tests/test_help_links.py
 ```
 

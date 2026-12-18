@@ -430,3 +430,165 @@ def test_escape_still_answers_from_inside_the_page(real_reader, caller, qtbot) -
     assert not reader.isVisible()
     assert window.isActiveWindow()
     assert QApplication.focusWidget() is field, "the calling workflow did not get the keyboard back"
+
+
+# --- Local navigation (#1130) -------------------------------------------------
+
+
+def _write_nav_docs(root: Path) -> None:
+    """A two-guide tree: A links to B's section, B links back, both long enough to scroll."""
+    filler = "\n\n".join(f"Filler line {i}." for i in range(40))
+    (root / "a.md").write_text(f"# Guide A\n\nSee [B](b.md#section-b).\n\n## Section A\n\n{filler}\n", encoding="utf-8")
+    (root / "b.md").write_text(
+        f"# Guide B\n\n{filler}\n\n## Section B\n\nText B.\n\nBack to [A](a.md).\n", encoding="utf-8"
+    )
+
+
+@pytest.fixture
+def nav_reader(qtbot, recorder, tmp_path):
+    """A reader over a two-guide tree with a cross-file anchor, disposed by pytest-qt."""
+    _write_nav_docs(tmp_path)
+    window = help_reader.HelpReader(tmp_path, opener=recorder)
+    qtbot.addWidget(window)
+    window.resize(640, 320)
+    return window
+
+
+def _go(reader, name: str, fragment: str = "") -> None:
+    url = QUrl.fromLocalFile(str(reader._docs_dir / name))  # noqa: SLF001 - test driving the reader
+    if fragment:
+        url.setFragment(fragment)
+    reader.follow_link(url)
+
+
+def test_a_cross_file_link_opens_the_target_guide(nav_reader, qtbot) -> None:
+    """Clicking a `.md` reference pages to that guide instead of blanking the view."""
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    before = nav_reader.browser.toPlainText()
+
+    _go(nav_reader, "b.md")
+    qtbot.wait(20)
+
+    page = nav_reader.browser.toPlainText()
+    assert "Guide B" in page and page != before
+    assert nav_reader._current_path.name == "b.md"  # noqa: SLF001
+
+
+def test_a_cross_file_anchor_scrolls_to_the_named_section(nav_reader, qtbot) -> None:
+    """`b.md#section-b` lands on B's *Section B* heading, not the top of the page."""
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+
+    _go(nav_reader, "b.md", "section-b")
+    qtbot.wait(30)
+
+    scrollbar = nav_reader.browser.verticalScrollBar()
+    assert scrollbar.value() > 0, "the anchor did not scroll; the section is below the fold"
+    # The heading text is on screen after the jump.
+    assert nav_reader.browser.cursorForPosition(QPoint(8, 8)).block().text() != ""
+
+
+def test_back_and_forward_move_through_the_history(nav_reader, qtbot) -> None:
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    _go(nav_reader, "b.md")
+    qtbot.wait(20)
+    assert nav_reader._current_path.name == "b.md"  # noqa: SLF001
+
+    nav_reader.go_back()
+    qtbot.wait(20)
+    assert nav_reader._current_path.name == "a.md"  # noqa: SLF001
+    assert "Guide A" in nav_reader.browser.toPlainText()
+
+    nav_reader.go_forward()
+    qtbot.wait(20)
+    assert nav_reader._current_path.name == "b.md"  # noqa: SLF001
+    assert "Guide B" in nav_reader.browser.toPlainText()
+
+
+def test_back_restores_the_scroll_position(nav_reader, qtbot) -> None:
+    """Back returns to where the reader was, not to the top of the previous guide."""
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    nav_reader.resize(640, 320)
+    qtbot.wait(30)
+    scrollbar = nav_reader.browser.verticalScrollBar()
+    assert scrollbar.maximum() > 0
+    scrollbar.setValue(scrollbar.maximum() // 2)
+    qtbot.wait(10)
+    marked = scrollbar.value()
+    assert marked > 0
+
+    _go(nav_reader, "b.md")
+    qtbot.wait(20)
+    nav_reader.go_back()
+    qtbot.wait(30)
+
+    assert nav_reader._current_path.name == "a.md"  # noqa: SLF001
+    assert abs(nav_reader.browser.verticalScrollBar().value() - marked) <= 2, (
+        f"scroll {nav_reader.browser.verticalScrollBar().value()} != restored {marked}"
+    )
+
+
+def test_home_returns_to_the_first_guide(nav_reader, qtbot) -> None:
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    _go(nav_reader, "b.md")
+    qtbot.wait(20)
+    assert nav_reader._current_path.name == "b.md"  # noqa: SLF001
+
+    nav_reader.go_home()
+    qtbot.wait(20)
+    assert nav_reader._current_path.name == "a.md"  # noqa: SLF001
+
+
+def test_a_self_referential_link_does_not_grow_the_history(nav_reader, qtbot) -> None:
+    """A link to the page already on screen scrolls in place; it must not loop the stack."""
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    depth = len(nav_reader._history)  # noqa: SLF001
+
+    for _ in range(5):
+        _go(nav_reader, "a.md", "section-a")
+        qtbot.wait(5)
+    assert len(nav_reader._history) <= depth + 1, "a self-link looped the history"
+
+
+def test_a_broken_link_is_not_followed_and_leaves_the_page(nav_reader, recorder, qtbot) -> None:
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    before = nav_reader.browser.toPlainText()
+
+    _go(nav_reader, "missing.md")
+    qtbot.wait(10)
+
+    assert nav_reader.browser.toPlainText() == before, "a broken link blanked the page"
+    assert recorder.opened == [], "a broken local link must not reach the desktop"
+
+
+def test_a_link_escaping_the_docs_directory_is_refused(nav_reader, recorder, qtbot, tmp_path) -> None:
+    """The navigation boundary matches the image loader's: nothing outside docs/."""
+    outside = tmp_path.parent / "outside.md"
+    outside.write_text("# Outside\n", encoding="utf-8")
+    assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
+    qtbot.wait(20)
+    before = nav_reader.browser.toPlainText()
+
+    _go(nav_reader, "../outside.md")
+    qtbot.wait(10)
+
+    assert nav_reader.browser.toPlainText() == before
+    assert recorder.opened == []
+    outside.unlink()
+
+
+def test_open_online_is_the_only_action_that_leaves_the_application(real_reader, recorder, qtbot) -> None:
+    """Local paging never calls the opener; the explicit Open online action does."""
+    assert real_reader.show_topic("filters")
+    qtbot.wait(10)
+    assert recorder.opened == []
+
+    real_reader.open_online()
+    topic = help_links.help_topic("filters")
+    assert topic is not None
+    assert recorder.opened == [help_links.published_url(topic)], recorder.opened

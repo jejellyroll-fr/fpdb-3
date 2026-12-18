@@ -100,14 +100,22 @@ def open_help(topic_id: str, *, opener: Any = None) -> bool:
 
     An unknown topic is logged and answered ``False`` rather than raising: a Help
     button that cannot find its document must not take the window down with it.
-    A known topic whose file is absent from this build opens the published
-    guide. ``opener`` is injectable so the behaviour can be tested without a
-    desktop.
+
+    Since #1130 a guide this build carries opens in the embedded reader when a
+    Qt application is running -- the desktop's viewer (``QDesktopServices``) is
+    *not* launched for a local guide. The desktop opener is reserved for
+    deliberate external navigation (the reader's "Open online" action and
+    external links) and for callers with no Qt application, where no reader can
+    be shown. ``opener`` keeps its string-URL contract and stays injectable so
+    the behaviour can be tested without a desktop.
     """
     topic = help_topic(topic_id)
     if topic is None:
         log.warning("No guide is installed for help topic %r", topic_id)
         return False
+    shown = _show_in_reader(topic_id, opener=opener)
+    if shown is not None:
+        return shown
     if not topic.exists():
         log.info("Help topic %r is not in this build; opening the published guide", topic_id)
     open_url = opener if opener is not None else _desktop_opener()
@@ -119,6 +127,35 @@ def open_help(topic_id: str, *, opener: Any = None) -> bool:
     except Exception:  # intentional broad catch: Help must never raise into the UI
         log.exception("Could not open the guide for help topic %r", topic_id)
         return False
+
+
+def _show_in_reader(topic_id: str, *, opener: Any = None) -> bool | None:
+    """Show *topic_id* in the embedded reader, or ``None`` when no Qt app runs.
+
+    ``None`` tells :func:`open_help` to fall back to the desktop opener: a
+    headless tool or test has no window to show a guide in and keeps the
+    desktop behaviour it always had. When a ``QApplication`` exists the reader
+    shows the guide (or its readable "not installed" page) and its answer is
+    returned. ``opener`` keeps its string-URL contract and is adapted to the
+    reader's ``QUrl`` opener, which the reader uses for external navigation
+    only -- never to display a local guide.
+    """
+    try:
+        from PySide6.QtWidgets import QApplication
+    except Exception:  # noqa: BLE001 - no Qt means no reader to show
+        return None
+    if QApplication.instance() is None:
+        return None
+    from fpdb_3_legacy import help_reader
+
+    reader_opener = None
+    if opener is not None:
+
+        def _adapted(url: Any) -> bool:
+            return bool(opener(url.toString()))
+
+        reader_opener = _adapted
+    return help_reader.show_help(topic_id, opener=reader_opener)
 
 
 def _desktop_opener() -> Any:

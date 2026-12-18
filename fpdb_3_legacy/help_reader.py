@@ -39,16 +39,28 @@ to #1130 without leaving the reader unreachable.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QCloseEvent, QDesktopServices, QImage, QKeyEvent, QTextCursor, QTextDocument
+from PySide6.QtGui import (
+    QCloseEvent,
+    QDesktopServices,
+    QImage,
+    QKeyEvent,
+    QKeySequence,
+    QShortcut,
+    QTextCursor,
+    QTextDocument,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QPushButton,
+    QStyle,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -72,6 +84,47 @@ EXTERNAL_SCHEMES: Final[frozenset[str]] = frozenset({"http", "https", "mailto"})
 #: Opening size, and the smallest window that still shows a table.
 DEFAULT_SIZE: Final[tuple[int, int]] = (900, 720)
 MINIMUM_SIZE: Final[tuple[int, int]] = (420, 300)
+
+#: How many stops the Back/Forward history keeps. A reader paging through guides
+#: must not grow the stack without bound, and a self-referential link must not
+#: spam it (#1130).
+MAX_HISTORY: Final[int] = 50
+
+
+@dataclass
+class _Location:
+    """One stop in the reader's history: a document and where within it.
+
+    ``scroll`` is the scrollbar position to restore when Back/Forward returns
+    here; ``fragment`` is the heading anchor to scroll to instead, when the
+    navigation named one.
+    """
+
+    path: Path
+    fragment: str = ""
+    topic_id: str | None = None
+    title: str = ""
+    scroll: int = 0
+
+
+def _slugify(heading: str) -> str:
+    """The anchor a Markdown reader generates for one heading.
+
+    Mirrors the rule ``tools/check_docs_links.py`` validates (#1129): lowercase,
+    drop everything that is not a letter, digit, space, hyphen or underscore,
+    then turn spaces into hyphens. Qt's Markdown importer renders headings but
+    names no anchors for them, so the reader recomputes the slug to scroll to a
+    section a cross-file link names.
+    """
+    text = heading.strip().lower()
+    kept: list[str] = []
+    for character in text:
+        category = unicodedata.category(character)
+        if character in " -_" or category[0] in ("L", "N", "M"):
+            kept.append(character)
+        elif character.isspace():
+            kept.append(" ")
+    return "".join(kept).strip().replace(" ", "-")
 
 
 class GuideBrowser(QTextBrowser):
@@ -192,6 +245,11 @@ class HelpReader(QWidget):
         self._return_focus: QWidget | None = None
         #: The topic whose guide is on screen; ``None`` when none was shown.
         self.topic_id: str | None = None
+        #: Back/Forward history of shown documents, and the current stop (#1130).
+        self._history: list[_Location] = []
+        self._history_index: int = -1
+        #: The document on screen, used to resolve a clicked relative reference.
+        self._current_path: Path | None = None
 
         self.setObjectName("helpReaderWindow")
         self.setWindowFlag(Qt.WindowType.Window, True)
@@ -208,7 +266,24 @@ class HelpReader(QWidget):
 
         buttons = QHBoxLayout()
         buttons.setContentsMargins(12, 8, 12, 12)
+        buttons.setSpacing(6)
+        # History and home are icon buttons with keyboard shortcuts rather than
+        # new translatable labels (#1130); accessible labelling is the P2 slice
+        # (#1134). "Open online" reuses the translated string the missing-guide
+        # page already offers, so the catalogues need no new entry.
+        self.back_button = self._icon_button(QStyle.StandardPixmap.SP_ArrowBack, "helpReaderBackButton", self.go_back)
+        self.forward_button = self._icon_button(
+            QStyle.StandardPixmap.SP_ArrowForward, "helpReaderForwardButton", self.go_forward
+        )
+        self.home_button = self._icon_button(QStyle.StandardPixmap.SP_DirHomeIcon, "helpReaderHomeButton", self.go_home)
+        buttons.addWidget(self.back_button)
+        buttons.addWidget(self.forward_button)
+        buttons.addWidget(self.home_button)
         buttons.addStretch(1)
+        self.open_online_button = QPushButton(_("Read the published guide"))
+        self.open_online_button.setObjectName("helpReaderOpenOnlineButton")
+        self.open_online_button.clicked.connect(self.open_online)
+        buttons.addWidget(self.open_online_button)
         self.close_button = QPushButton(_("Close"))
         self.close_button.setObjectName("helpReaderCloseButton")
         self.close_button.setToolTip(_("Close the guide and go back to the screen it explains"))
@@ -217,6 +292,17 @@ class HelpReader(QWidget):
         layout.addLayout(buttons)
 
         self.browser.anchorClicked.connect(self.follow_link)
+        self._add_shortcuts()
+        self._update_nav_buttons()
+
+    def set_opener(self, opener: Callable[[QUrl], bool]) -> None:
+        """Route external navigation through *opener* (injectable for tests).
+
+        The opener is used only for deliberate external navigation -- an
+        external link the reader clicks, or the explicit "Open online" action.
+        Displaying a local guide never touches it.
+        """
+        self._opener = opener
 
     def show_topic(self, topic_id: str) -> bool:
         """Show the guide *topic_id* names; answer whether the guide itself opened.
@@ -241,8 +327,11 @@ class HelpReader(QWidget):
             self._show_missing_guide(topic)
             self._present()
             return False
-        shown = self.show_document(path, title=topic.title)
+        self._begin_navigation()
+        shown = self._render(path)
         self.topic_id = topic.id if shown else None
+        if shown:
+            self._record(path, topic_id=topic.id, title=topic.title)
         return shown
 
     def show_document(self, path: Path, *, title: str = "") -> bool:
@@ -253,6 +342,20 @@ class HelpReader(QWidget):
         if title:
             application_name = _("FPDB Help")
             self.setWindowTitle(f"{title} — {application_name}")
+        self._begin_navigation()
+        shown = self._render(path)
+        if shown:
+            self._record(path, title=title)
+        return shown
+
+    def _render(self, path: Path, *, fragment: str = "") -> bool:
+        """Read and render *path*, scrolling to *fragment* or to the top.
+
+        The single place a document reaches the page. It records no history
+        itself, so Back/Forward re-showing a stop does not grow the stack, and
+        it remembers the path so a clicked relative reference resolves against
+        the document on screen. Answers whether the file could be read.
+        """
         try:
             markdown = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -260,27 +363,189 @@ class HelpReader(QWidget):
             self._show_unreadable_guide(path)
             self._present()
             return False
+        self._current_path = path
         self.browser.render(markdown, base_dir=path.parent)
+        if fragment:
+            self._scroll_to_fragment(fragment)
         self._present()
         return True
 
+    # -- history navigation (#1130) ----------------------------------------
+
+    def _icon_button(self, icon: QStyle.StandardPixmap, name: str, slot: Callable[[], None]) -> QPushButton:
+        """A language-neutral icon button, so navigation needs no new label."""
+        button = QPushButton(self.style().standardIcon(icon), "", self)
+        button.setObjectName(name)
+        button.setFlat(True)
+        button.clicked.connect(slot)
+        return button
+
+    def _add_shortcuts(self) -> None:
+        """Keyboard routes for Back/Forward/Home, so paging needs no mouse."""
+        for key, slot in (
+            (QKeySequence.StandardKey.Back, self.go_back),
+            (QKeySequence.StandardKey.Forward, self.go_forward),
+        ):
+            shortcut = QShortcut(QKeySequence(key), self)
+            shortcut.activated.connect(slot)
+        home = QShortcut(QKeySequence("Alt+Home"), self)
+        home.activated.connect(self.go_home)
+
+    def _begin_navigation(self) -> None:
+        """Save the current stop's scroll position before leaving it."""
+        if 0 <= self._history_index < len(self._history):
+            self._history[self._history_index].scroll = self.browser.verticalScrollBar().value()
+
+    def _record(self, path: Path, *, fragment: str = "", topic_id: str | None = None, title: str = "") -> None:
+        """Push a shown document onto the history, dropping any forward stops.
+
+        Re-showing the stop already on screen -- a self-referential link -- is
+        not stacked as a duplicate, which is what keeps a link loop from growing
+        the history without bound; the stack is also capped at MAX_HISTORY.
+        """
+        current = self._history[self._history_index] if 0 <= self._history_index < len(self._history) else None
+        if current is not None and current.path == path and current.fragment == fragment:
+            return
+        del self._history[self._history_index + 1 :]
+        self._history.append(_Location(path=path, fragment=fragment, topic_id=topic_id, title=title))
+        if len(self._history) > MAX_HISTORY:
+            del self._history[0]
+        self._history_index = len(self._history) - 1
+        self._update_nav_buttons()
+
+    def go_back(self) -> None:
+        """Return to the previous stop, restoring where the reader was."""
+        self._step(-1)
+
+    def go_forward(self) -> None:
+        """Return to the next stop, restoring where the reader was."""
+        self._step(1)
+
+    def go_home(self) -> None:
+        """Return to the first guide the reader opened."""
+        if not self._history:
+            return
+        self._begin_navigation()
+        self._history_index = 0
+        self._restore(self._history[0])
+
+    def _step(self, delta: int) -> None:
+        target = self._history_index + delta
+        if not 0 <= target < len(self._history):
+            return
+        self._begin_navigation()
+        self._history_index = target
+        self._restore(self._history[target])
+
+    def _restore(self, location: _Location) -> None:
+        """Re-show a history stop, restoring its fragment or scroll position."""
+        shown = self._render(location.path, fragment=location.fragment)
+        self.topic_id = location.topic_id if shown else None
+        if shown and location.title:
+            self.setWindowTitle(f"{location.title} — {_('FPDB Help')}")
+        if shown and not location.fragment and location.scroll:
+            self.browser.verticalScrollBar().setValue(location.scroll)
+        self._update_nav_buttons()
+
+    def open_online(self) -> None:
+        """Open the current guide's published page -- an explicit choice.
+
+        This is the one reader action that leaves the application, and it only
+        ever happens because the reader clicked it; nothing here fetches.
+        """
+        topic = help_links.help_topic(self.topic_id) if self.topic_id else None
+        if topic is None:
+            log.info("Open online: no topic is on screen")
+            return
+        self._open_external(QUrl(help_links.published_url(topic)))
+
+    def _update_nav_buttons(self) -> None:
+        """Enable Back/Forward/Home only when there is a stop to move to."""
+        self.back_button.setEnabled(self._history_index > 0)
+        self.forward_button.setEnabled(0 <= self._history_index < len(self._history) - 1)
+        self.home_button.setEnabled(bool(self._history))
+
+    def _scroll_to_fragment(self, fragment: str) -> bool:
+        """Scroll to the heading whose slug matches *fragment*; answer whether found.
+
+        Qt's Markdown importer renders headings but names no anchors for them,
+        so the reader walks the document's heading blocks and matches the slug
+        rule #1129 validates, numbering repeated headings the same way.
+        """
+        if not fragment:
+            return False
+        document = self.browser.document()
+        seen: dict[str, int] = {}
+        block = document.begin()
+        while block.isValid():
+            if block.blockFormat().headingLevel() > 0:
+                base = _slugify(block.text())
+                if base in seen:
+                    seen[base] += 1
+                    slug = f"{base}-{seen[base]}"
+                else:
+                    seen[base] = 0
+                    slug = base
+                if slug == fragment:
+                    cursor = self.browser.textCursor()
+                    cursor.setPosition(block.position())
+                    self.browser.setTextCursor(cursor)
+                    self.browser.ensureCursorVisible()
+                    return True
+            block = block.next()
+        log.info("No heading anchored %r in the current guide", fragment)
+        return False
+
+    def _resolve_local(self, url: QUrl) -> Path | None:
+        """The local Markdown file *url* names, inside the docs dir, else None."""
+        if url.isLocalFile():
+            candidate = Path(url.toLocalFile())
+        else:
+            base = self._current_path.parent if self._current_path else self._docs_dir
+            candidate = base / url.path()
+        try:
+            candidate = candidate.resolve()
+        except (OSError, RuntimeError):
+            return None
+        if not candidate.is_relative_to(self._docs_dir.resolve()):
+            return None
+        if candidate.suffix.lower() not in (".md", ".markdown"):
+            return None
+        return candidate if candidate.is_file() else None
+
+    def _navigate_to(self, path: Path, *, fragment: str = "") -> None:
+        """Follow a cross-file reference to *path*, recording the stop."""
+        self._remember_focus()
+        self._begin_navigation()
+        shown = self._render(path, fragment=fragment)
+        if shown:
+            self.topic_id = None
+            self._record(path, fragment=fragment)
+
     def follow_link(self, url: QUrl) -> None:
-        """Act on a clicked reference without ever blanking the page.
+        """Act on a clicked reference without ever blanking the page (#1130).
 
         External references are the reader's explicit choice, so they go to the
-        desktop. A fragment goes to the anchor the document defines, if any.
-        A reference into another guide is logged: paging between pages and
-        landing on a heading is #1130, and a QTextBrowser left to itself would
-        replace the guide with a blank view of a file it cannot render.
+        desktop opener. An in-page fragment scrolls to the heading it names. A
+        reference into another guide is followed locally -- the target must be a
+        Markdown file inside the docs directory, resolved against the document
+        on screen -- landing on its section when a fragment is named. Anything
+        else is logged rather than replacing the page with a blank view.
         """
         if url.scheme() in EXTERNAL_SCHEMES:
             # Nothing here fetches anything: the desktop opens it, or nothing opens.
             self._open_external(url)
             return
-        if url.hasFragment() and not url.path():
-            self.browser.scrollToAnchor(url.fragment())
+        fragment = url.fragment()
+        if not url.path():
+            if fragment:
+                self._scroll_to_fragment(fragment)
             return
-        log.info("Guide reference %s is not navigable yet; link paging arrives with #1130", url.toString())
+        target = self._resolve_local(url)
+        if target is None:
+            log.info("Guide reference %s is not a local guide", url.toString())
+            return
+        self._navigate_to(target, fragment=fragment)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Answer Escape wherever in the window the focus happens to be.
@@ -365,17 +630,23 @@ class HelpReader(QWidget):
 _READER: HelpReader | None = None
 
 
-def show_help(topic_id: str) -> bool:
+def show_help(topic_id: str, *, opener: Callable[[QUrl], bool] | None = None) -> bool:
     """Show *topic_id* in the application's one reader; answer whether it opened.
 
     The window is created on the first call and reused afterwards, so pressing
     Help on three screens leaves one window behind, not three. The answer is the
     one :meth:`HelpReader.show_topic` gives: ``False`` for an unknown topic or a
     guide this build does not carry, in both cases with the reason on screen.
+
+    ``opener`` routes the reader's external navigation (external links, "Open
+    online"); when given on a later call it replaces the opener the reused
+    window was built with, so a test can steer each call.
     """
     global _READER
     if _READER is None:
-        _READER = HelpReader()
+        _READER = HelpReader(opener=opener)
+    elif opener is not None:
+        _READER.set_opener(opener)
     return _READER.show_topic(topic_id)
 
 
@@ -411,6 +682,7 @@ __all__ = [
     "DEFAULT_SIZE",
     "EXTERNAL_SCHEMES",
     "IMAGE_SUFFIXES",
+    "MAX_HISTORY",
     "MINIMUM_SIZE",
     "GuideBrowser",
     "HelpReader",
