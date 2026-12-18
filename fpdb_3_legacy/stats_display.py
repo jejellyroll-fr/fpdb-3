@@ -149,7 +149,9 @@ def starthands(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> Displ
 
     """
     hand_instance = get_hand_instance()
-    if not hand_instance:
+    # This reads the whole history file of the hand. A replay is asking about a
+    # moment in the middle of it, so it says what it would say with no hand.
+    if not hand_instance or getattr(hand_instance, "hides_later_hands", False) is True:
         return ("", "", "", "", "", "Hands seen at this table")
 
     # summary of known starting hands+position

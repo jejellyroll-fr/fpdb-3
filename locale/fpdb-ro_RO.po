@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"POT-Creation-Date: 2026-12-18 14:56+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -1962,7 +1962,7 @@ msgstr "Pot final (BB)"
 msgid "Find hand #"
 msgstr "Mână făcută"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/replay_hud_model.py
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
 msgstr "A dat fold"
@@ -2067,7 +2067,6 @@ msgstr "Postflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/replay_hud_model.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
@@ -2487,10 +2486,20 @@ msgid "FPDB Hand Replayer"
 msgstr "Player de mâini FPDB"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "HUD closed: {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"HUD profile the dynamic panel reads. Its panels are the rules this profile "
-"has in HUD Preferences > Dynamic Panels, shown here even when they are off "
-"at the tables."
+"HUD profile shown on the replayed table. The panels it has in HUD "
+"Preferences > Dynamic Panels follow the hand here, even when they are off at "
+"the tables."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "HUD statistics as they were before this hand, {cutoff}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2542,6 +2551,13 @@ msgid "Next hand"
 msgstr "Acțiunea următoare"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid ""
+"No HUD: this hand has no start time, so the hands played before it are "
+"unknown"
+msgstr "Acest joc nu are big blind după care să se numere."
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
 
@@ -2584,6 +2600,11 @@ msgid "Previous hand"
 msgstr "Acțiunea anterioară"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Reading the hands played before this one..."
+msgstr "Doar mâinile importate înainte de acest id de mână."
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Returned %s"
 msgstr ""
@@ -2615,8 +2636,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
-"Show, next to every seat, the statistics that player had before this hand "
-"was dealt, with the cutoff and the sample they were counted over"
+"Show your HUD on the replayed table, with the statistics each player had "
+"before this hand was dealt"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2643,6 +2664,13 @@ msgstr "Început"
 #, fuzzy
 msgid "Start of the hand"
 msgstr "Nume jucator"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy, python-brace-format
+msgid "The HUD's statistics could not be read: {reason}"
+msgstr ""
+"Această mână nu a putut fi afișată:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This configuration has no HUD profile to read"
@@ -2673,17 +2701,12 @@ msgid "Won %s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "the seats that are yours could not be read, so the panel stays shut"
+msgid "the seats that are yours could not be read, so the HUD stays shut"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "this database cannot say which seats are yours, so the panel stays shut"
+msgid "this database cannot say which seats are yours, so the HUD stays shut"
 msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "this hand has no start time to anchor the cutoff on"
-msgstr "Acest joc nu are big blind după care să se numere."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -9397,154 +9420,14 @@ msgstr ""
 msgid "Click an action, or select it and press Enter, to jump to it."
 msgstr ""
 
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Core"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Flop"
-msgstr "Flop"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Folded: this seat has no decision in this frame."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Hands played before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "No hand of this population before the cutoff."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "Not read yet for this seat."
-msgstr "handList este"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Nothing computes this statistic over a point-in-time population."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "Reading the hands played before this one..."
-msgstr "Doar mâinile importate înainte de acest id de mână."
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "River"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "The next action is not a decision this hand can describe."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "This frame waits for no decision, so no seat has a spot to show."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid ""
-"This hand's variant has no positional situation model: only core statistics "
-"show."
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "This spot"
-msgstr "Acțiunea anterioară"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "Turn"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "any game"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "any limit"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "dynamic HUD off"
-msgstr "🧩 Panouri dinamice"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "every stored hand before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "kept shut while a session is in progress"
-msgstr "Session Guard: nicio sesiune în curs"
-
-#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
-#, fuzzy, python-brace-format
-msgid "n={sample}"
-msgstr "Eșantion min."
-
-#: fpdb_3_legacy/replay_hud_model.py fpdb_3_legacy/replay_inspector.py
-msgid "no cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "no hand of this population before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "no point-in-time statistic answers {name}"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "not computable before the cutoff"
-msgstr "Pot înainte de acțiune"
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "reading..."
-msgstr "Se reîncarcă..."
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy
-msgid "the read failed"
-msgstr "grila profilului"
-
-#: fpdb_3_legacy/replay_hud_model.py
-msgid "this hand has no start time, so there is no cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{blind} BB band"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{hands} hands, {decisions} decisions before the cutoff"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{label}: {sample} behind it"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, python-brace-format
-msgid "{low} to {high} seats"
-msgstr ""
-
-#: fpdb_3_legacy/replay_hud_model.py
-#, fuzzy, python-brace-format
-msgid "{street} · no panel rule"
-msgstr "Exportă regulile panourilor"
-
 #: fpdb_3_legacy/replay_hud_reader.py
 msgid "a session is in progress: this panel is a post-session reconstruction"
 msgstr ""
+
+#: fpdb_3_legacy/replay_hud_reader.py
+#, fuzzy
+msgid "the read failed"
+msgstr "grila profilului"
 
 #: fpdb_3_legacy/replay_hud_reader.py
 #, python-brace-format
@@ -9561,16 +9444,6 @@ msgid "Click an action to go back to it"
 msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
-#, fuzzy
-msgid "Dynamic HUD"
-msgstr "🧩 Panouri dinamice"
-
-#: fpdb_3_legacy/replay_inspector.py
-#, fuzzy, python-brace-format
-msgid "Dynamic HUD · {profile}"
-msgstr "🧩 Panouri dinamice"
-
-#: fpdb_3_legacy/replay_inspector.py
 msgid "Hide or show the inspector"
 msgstr ""
 
@@ -9582,15 +9455,6 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "câte acțiuni"
-
-#: fpdb_3_legacy/replay_inspector.py
-msgid "in this panel"
-msgstr ""
-
-#: fpdb_3_legacy/replay_inspector.py
-#, fuzzy
-msgid "no profile"
-msgstr "Profil HUD"
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
@@ -13462,6 +13326,14 @@ msgstr ""
 #~ msgid "Dry run (no DB insert)"
 #~ msgstr "Rulare de probă (fără inserare în BD)"
 
+#, fuzzy
+#~ msgid "Dynamic HUD"
+#~ msgstr "🧩 Panouri dinamice"
+
+#, fuzzy, python-brace-format
+#~ msgid "Dynamic HUD · {profile}"
+#~ msgstr "🧩 Panouri dinamice"
+
 #~ msgid "END TIME"
 #~ msgstr "TIMP SFIRSIT"
 
@@ -13691,6 +13563,9 @@ msgstr ""
 #, fuzzy
 #~ msgid "Finishing previous capture…"
 #~ msgstr "Se încheie captura anterioară…"
+
+#~ msgid "Flop"
+#~ msgstr "Flop"
 
 #~ msgid "For Multiple Blind Levels:"
 #~ msgstr "Pentru nivele de blind multiple:"
@@ -14309,6 +14184,10 @@ msgstr ""
 #~ msgstr ""
 #~ "Daca nu faceti asta cel mai probabil va apare un comportament gresit al "
 #~ "fpdb, blocari, date corupte, etc."
+
+#, fuzzy
+#~ msgid "Not read yet for this seat."
+#~ msgstr "handList este"
 
 #~ msgid "Not using numpy to define variance in sqlite."
 #~ msgstr "Nu se foloseste numpy pentru a defini variance in sqlite."
@@ -14960,6 +14839,10 @@ msgstr ""
 #~ "\n"
 #~ "Acest script este doar pentru windows\n"
 
+#, fuzzy
+#~ msgid "This spot"
+#~ msgstr "Acțiunea anterioară"
+
 #~ msgid "Threads: "
 #~ msgstr "Procese:"
 
@@ -15269,6 +15152,10 @@ msgstr ""
 #~ msgid "dropping pg index "
 #~ msgstr "Se renunta la index:"
 
+#, fuzzy
+#~ msgid "dynamic HUD off"
+#~ msgstr "🧩 Panouri dinamice"
+
 #~ msgid "enter table name to find: "
 #~ msgstr "introdu numele mesei pentru cautare:"
 
@@ -15339,6 +15226,10 @@ msgstr ""
 #~ msgid "join_holecards: Player '%s' appears not to have been dealt a card"
 #~ msgstr "join_holecards: Jucatorul '%s' pare a nu fi avut carti impartite"
 
+#, fuzzy
+#~ msgid "kept shut while a session is in progress"
+#~ msgstr "Session Guard: nicio sesiune în curs"
+
 #~ msgid "limit not found in self.limits(%s). hand: '%s'"
 #~ msgstr "limita nu a fost gasita in self.limits(%s). mina: '%s'"
 
@@ -15348,6 +15239,18 @@ msgstr ""
 #, fuzzy
 #~ msgid "n Days"
 #~ msgstr "  %s Zile"
+
+#, fuzzy, python-brace-format
+#~ msgid "n={sample}"
+#~ msgstr "Eșantion min."
+
+#, fuzzy
+#~ msgid "no profile"
+#~ msgstr "Profil HUD"
+
+#, fuzzy
+#~ msgid "not computable before the cutoff"
+#~ msgstr "Pot înainte de acțiune"
 
 #~ msgid "not connected but no exception"
 #~ msgstr "neconectat dar nici o abatere"
@@ -15375,6 +15278,10 @@ msgstr ""
 
 #~ msgid "readButton: not found"
 #~ msgstr "readButton: nu a fost gasit"
+
+#, fuzzy
+#~ msgid "reading..."
+#~ msgstr "Se reîncarcă..."
 
 #~ msgid "response to logging in: "
 #~ msgstr "raspuns la logare:"
@@ -15465,6 +15372,10 @@ msgstr ""
 
 #~ msgid "writers finished already"
 #~ msgstr "scrierile s-au terminat deja"
+
+#, fuzzy, python-brace-format
+#~ msgid "{street} · no panel rule"
+#~ msgstr "Exportă regulile panourilor"
 
 #, fuzzy
 #~ msgid "↑ Up"
