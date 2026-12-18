@@ -15,13 +15,17 @@ Two rules make the catalogue safe to ship against databases that differ:
   for a field the screen has no control for is still offered, saying so in the
   preview (#1089) rather than disappearing.
 * **values at use time.** A stake key carries the big blind, so it belongs to one
-  database (``"100nl"``); Hold'em is ``holdem`` in most histories and
-  ``6_holdem`` in one room's. The catalogue therefore asks for a *betting
-  structure* or a set of *canonical ids*, and :func:`resolve` keeps what the
-  report offers right now -- after the hero cascade, on this database. A
-  built-in whose values have all gone is not offered at all, so a selection can
-  never be widened to *All* to make an empty preset look applicable: the values
-  simply are not there, and a subset with nothing in it stays *None* (#951).
+  database (``"100nl"``). The catalogue therefore asks for a *betting structure*
+  or a set of *canonical ids*, and :func:`resolve` keeps what the report offers
+  right now -- after the hero cascade, on this database. A built-in whose values
+  have all gone is not offered at all, so a selection can never be widened to
+  *All* to make an empty preset look applicable: the values simply are not there,
+  and a subset with nothing in it stays *None* (#951).
+
+One canonical id is deliberately *not* in an entry: ``6_holdem`` is Six-plus
+(Six Deck) Hold'em, a different game that the rooms spell ``ShortDeck``,
+``6+ Hold'em`` and the like, so *No Limit Hold'em* asks for ``holdem`` alone and a
+database holding both keeps them apart.
 
 Periods are stored as the names of #942 (``last7``), never as dates, so a
 built-in means the last seven days whenever it is used, under the configured
@@ -75,11 +79,10 @@ _TOURNAMENT: Final[frozenset[Scope]] = frozenset({Scope.TOURNAMENT})
 class Offered:
     """The values a built-in asks for, read from what the report offers when it is used.
 
-    ``keys`` are canonical ids that only some databases hold under that name
-    (``holdem`` here, ``6_holdem`` in a room that stores its own category);
-    ``structures`` name a stake's betting structure, whose key also carries the
-    big blind and therefore belongs to one database. Either way, only the values
-    the report actually offers are kept, in the order it offers them.
+    ``keys`` are canonical ids the database may or may not hold (a game category,
+    for instance); ``structures`` name a stake's betting structure, whose key also
+    carries the big blind and therefore belongs to one database. Either way, only
+    the values the report actually offers are kept, in the order it offers them.
     """
 
     keys: tuple[str, ...] = ()
@@ -127,7 +130,7 @@ CATALOGUE: Final[tuple[BuiltinPreset, ...]] = (
         N_("Hold'em hands at the no limit stakes this database holds. Cash screens only."),
         _CASH,
         {
-            "games": Offered(keys=("holdem", "6_holdem")),
+            "games": Offered(keys=("holdem",)),
             "stakes": Offered(structures=("nl",)),
         },
     ),

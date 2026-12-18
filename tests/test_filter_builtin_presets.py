@@ -88,11 +88,20 @@ def test_the_values_are_the_ones_the_database_offers_now() -> None:
     assert keys_of(plo["games"]) == ("omahahi",)
 
 
-def test_a_room_that_stores_holdem_under_another_id_is_still_offered() -> None:
-    """One room files Hold'em as ``6_holdem``; the catalogue asks for both names."""
-    resolved = resolve(catalogue_entry(NLHE), {"games": ("6_holdem",), "stakes": ("20nl",)})
+def test_short_deck_holdem_is_not_regular_holdem() -> None:
+    """``6_holdem`` is Six-plus Hold'em, a different game: the preset keeps it apart.
 
-    assert keys_of(resolved["games"]) == ("6_holdem",)
+    The rooms spell it ``ShortDeck`` (GGPoker), ``6+ Hold'em`` (PokerStars),
+    ``Six Plus Hold'em`` (Winning, iPoker) and ``Short Deck Holdem`` (KingsClub),
+    and all of them store the category ``6_holdem``.
+    """
+    resolved = resolve(catalogue_entry(NLHE), {"games": ("holdem", "6_holdem"), "stakes": STAKES})
+
+    assert keys_of(resolved["games"]) == ("holdem",)
+    assert resolve(catalogue_entry(NLHE), {"games": ("6_holdem",), "stakes": STAKES})["games"] == {
+        "mode": "none",
+        "values": [],
+    }
 
 
 def test_heldem_is_not_read_from_a_subset_the_catalogue_did_not_ask_for() -> None:

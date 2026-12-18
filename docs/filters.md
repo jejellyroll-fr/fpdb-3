@@ -151,8 +151,10 @@ apply to the copy. A name already in use is refused rather than replaced.
 What they select is read from **your** database at the moment you choose them, never baked into the list:
 
 - A stake belongs to one database: `2nl` is a big blind of 0.02 at no limit *here*. The catalogue therefore
-  names a betting structure (no limit, pot limit) and the preset selects the stakes you actually have. Games work
-  the same way: one room files its Hold'em under a category of its own, and the preset asks for both names.
+  names a betting structure (no limit, pot limit) and the preset selects the stakes you actually have.
+- **Six-plus (short deck) Hold'em is not Hold'em here.** The rooms store it under a category of its own
+  (`ShortDeck`, `6+ Hold'em`, `Six Plus Hold'em`...), so *No Limit Hold'em* leaves it out: a database holding
+  both keeps them apart.
 - A period is a name, so **Last 7 days** means the last seven days whenever you use it, counted from your
   configured *day start* hour: at 02:00 with a 04:00 day start, **Today** is still yesterday's session.
 - The hero is not part of a preset (it belongs to the profile), and neither is the database.
