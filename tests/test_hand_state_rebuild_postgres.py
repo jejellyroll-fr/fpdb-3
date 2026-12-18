@@ -125,15 +125,12 @@ def _poison(db: Database) -> int:
     """
     current = lifecycle.EXTRACTOR_VERSIONS["hand_strength"]
     c = db.get_cursor()
-    c.execute(f"UPDATE HandStates SET madeHandLabel = {db.sql.query['placeholder']}", (STALE_LABEL,))
-    c.execute(
-        f"UPDATE HandStates SET stateVersion = {db.sql.query['placeholder']}",
-        (current - 1,),
-    )
-    c.execute(
-        f"DELETE FROM AnalyticsMeta WHERE name = {db.sql.query['placeholder']}",
-        ("hand_strength_version",),
-    )
+    # Literal markers rather than the backend's: this module only ever runs
+    # against PostgreSQL, and a statement assembled from parts reads as an
+    # injection site to the analysers even when every part is a constant.
+    c.execute("UPDATE HandStates SET madeHandLabel = %s", (STALE_LABEL,))
+    c.execute("UPDATE HandStates SET stateVersion = %s", (current - 1,))
+    c.execute("DELETE FROM AnalyticsMeta WHERE name = %s", ("hand_strength_version",))
     db.commit()
     assert lifecycle.is_stale(db, "hand_strength")
     return current
@@ -186,8 +183,5 @@ def test_the_vocabulary_fits_the_bounded_column_and_two_runs_agree(
     # fact about the backend instead of a comment about it.
     c = db.get_cursor()
     with pytest.raises(Exception):  # noqa: B017, PT011 - the driver's exception type differs per backend
-        c.execute(
-            f"UPDATE HandStates SET pairDetail = {db.sql.query['placeholder']}",
-            ("x" * 25,),
-        )
+        c.execute("UPDATE HandStates SET pairDetail = %s", ("x" * 25,))
     db.rollback()
