@@ -37,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fpdb_3_legacy import help_links, help_manifest  # noqa: E402 - path set above
+from fpdb_3_legacy import help_links, help_manifest  # noqa: E402  # pylint: disable=wrong-import-position
 
 DEFAULT_OUTPUT = ROOT / "build" / help_manifest.BUNDLE_DIRNAME
 

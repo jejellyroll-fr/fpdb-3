@@ -445,7 +445,7 @@ def test_the_repository_guides_resolve_offline_from_a_staged_bundle(tmp_path: Pa
     manifest = help_manifest.build_manifest(REPO / "docs", help_links.TOPICS, version=VERSION, revision=REVISION)
     resolver_root = _stage(manifest, tmp_path, docs=REPO / "docs")
     resolver = help_manifest.BundleResolver([resolver_root])
-    assert resolver.diagnostics() == []
+    assert not resolver.diagnostics()
     for resolution in resolver.resolve_all():
         assert resolution.ok, resolution.topic.id
 
@@ -481,7 +481,7 @@ def test_the_tool_stages_a_bundle_and_checks_it(tmp_path: Path, capsys) -> None:
     assert result == 0
     assert (output / help_manifest.MANIFEST_FILENAME).is_file()
     # The tool's own --check resolves the staged tree directly; so does .at().
-    assert help_manifest.BundleResolver.at(output).diagnostics() == []
+    assert not help_manifest.BundleResolver.at(output).diagnostics()
 
 
 def test_the_tool_check_fails_when_a_guide_is_missing_from_the_source(tmp_path: Path, capsys) -> None:  # pylint: disable=unused-argument  # capsys captures the tool's report

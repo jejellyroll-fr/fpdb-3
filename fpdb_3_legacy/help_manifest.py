@@ -74,9 +74,6 @@ KIND_DOCUMENT: Final[str] = "document"
 KIND_IMAGE: Final[str] = "image"
 KIND_ASSET: Final[str] = "asset"
 
-#: Schemes that name a page elsewhere and are never bundled or fetched.
-REMOTE_SCHEMES: Final[frozenset[str]] = frozenset({"http", "https", "mailto"})
-
 #: How long to wait for git when recording a source revision. A checkout on a
 #: slow or unreachable mount must not hang a packaging step indefinitely.
 GIT_TIMEOUT_SECONDS: Final[int] = 30
@@ -223,18 +220,18 @@ def _references_in(text: str) -> Iterator[str]:
 def _resolve_reference(source: Path, docs_dir: Path, target: str) -> Path | None:
     """The file *target* names, written in *source*, or ``None`` when not bundled.
 
-    Same-page anchors, remote references, absolute paths and anything resolving
-    outside *docs_dir* are not bundleable and answer ``None``. Percent-encoded
-    paths are decoded first, as a browser would.
+    Same-page anchors, references with a scheme, absolute paths and anything
+    resolving outside *docs_dir* are not bundleable and answer ``None``.
+    Percent-encoded paths are decoded first, as a browser would.
     """
     if target.startswith("#"):
         return None
     parts = urlsplit(target)
-    if parts.scheme and parts.scheme.lower() in REMOTE_SCHEMES:
-        return None
     if parts.scheme:
-        # An unsupported scheme (file:, ftp:, javascript:) is never bundled;
-        # #1129's validator reports it as a broken reference.
+        # Any scheme names something other than a bundleable local file: a remote
+        # one (http, https, mailto) is opened by the desktop and never fetched,
+        # and an unsupported one (file:, ftp:, javascript:) is a broken reference
+        # that #1129's validator reports. Neither is bundled.
         return None
     if target.startswith("/"):
         return None
@@ -441,7 +438,10 @@ def source_revision(root: Path | None = None) -> str:
     if git is None:
         return ""
     try:
-        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        # Fixed argv (git resolved via shutil.which), no shell: a false positive
+        # to document, not a real risk.
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        completed = subprocess.run(  # noqa: S603  # nosec B603
             [git, "describe", "--tags", "--always", "--dirty"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
