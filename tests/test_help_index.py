@@ -70,7 +70,7 @@ def test_sections_of_ignores_headings_inside_fences(tmp_path) -> None:
 
 
 def test_sections_of_a_missing_file_is_empty(tmp_path) -> None:
-    assert help_index.sections_of(tmp_path / "absent.md") == ()
+    assert not help_index.sections_of(tmp_path / "absent.md")
 
 
 # --- user guides -------------------------------------------------------------
@@ -126,7 +126,7 @@ def test_references_of_skips_remote_anchors_images_and_non_markdown(tmp_path) ->
 
 def test_references_of_does_not_follow_links_written_as_code(tmp_path) -> None:
     guide = _write(tmp_path, "g.md", "# G\n\n`[example](ghost.md)`\n\n```\n[also](ghost2.md)\n```\n")
-    assert list(help_index.references_of(guide)) == []
+    assert not list(help_index.references_of(guide))
 
 
 def test_advanced_references_finds_linked_developer_docs(tmp_path) -> None:
@@ -143,7 +143,7 @@ def test_advanced_references_excludes_the_user_guides_themselves(tmp_path) -> No
     topics = [_topic("a", "a.md"), _topic("b", "b.md")]
     _write(tmp_path, "a.md", "# A\n\n[go](b.md)\n")
     _write(tmp_path, "b.md", "# B\n")
-    assert help_index.advanced_references(tmp_path, topics) == ()
+    assert not help_index.advanced_references(tmp_path, topics)
 
 
 def test_advanced_references_walks_transitively_but_stays_inside_docs(tmp_path) -> None:
