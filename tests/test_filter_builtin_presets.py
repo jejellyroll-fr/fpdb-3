@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -258,6 +259,45 @@ def test_every_shipped_preset_says_what_it_is_in_french() -> None:
         message for preset in CATALOGUE for message in (preset.name, preset.description) if not messages.get(message)
     ]
     assert missing == []
+
+
+#: What the French catalogue must say for each shipped message id, word for word.
+#: Presence is not enough: a translation handed to the catalogue as several
+#: quoted lines is concatenated *literally*, so a line that ends without its
+#: space fuses two words ("Écrans " + "cashuniquement.") and no gate reads the
+#: result aloud. msgmerge then re-wraps the entry and hides the join inside a
+#: line, which is why this pins the text rather than the file's shape.
+FRENCH_PRESET_TEXT: Final[dict[str, str]] = {
+    "Today": "Aujourd'hui",
+    "Last 7 days": "7 derniers jours",
+    "This month": "Ce mois-ci",
+    "No Limit Hold'em": "Hold'em No Limit",
+    "Pot Limit Omaha": "Omaha Pot Limit",
+    "Knockouts this month": "Knockouts de ce mois-ci",
+    "The hands and tournaments of the poker day you are in, from your day start hour.": (
+        "Les mains et les tournois de la journée de poker où vous êtes, à partir de votre heure de début de journée."
+    ),
+    "The last seven poker days, including today.": "Les sept dernières journées de poker, aujourd'hui compris.",
+    "The poker days since the first of the month. A starting point for a review.": (
+        "Les journées de poker depuis le premier du mois. Un point de départ pour une revue."
+    ),
+    "Hold'em hands at the no limit stakes this database holds. Cash screens only.": (
+        "Les mains de Hold'em aux limites no limit que cette base contient. Écrans cash uniquement."
+    ),
+    "Omaha High hands at the pot limit stakes this database holds. Cash screens only.": (
+        "Les mains d'Omaha High aux limites pot limit que cette base contient. Écrans cash uniquement."
+    ),
+    "Knockout tournaments of the month so far, on the screens that can tell a knockout from a freezeout.": (
+        "Les tournois knockout du mois en cours, sur les écrans qui savent distinguer un knockout d'un freezeout."
+    ),
+}
+
+
+def test_the_french_wording_of_every_shipped_preset_is_pinned() -> None:
+    """The exact French text, so a fused or drifted wording fails here."""
+    messages = i18n_compile.parse_po(LOCALE_DIR / "fpdb-fr_FR.po")
+    assert {message: messages.get(message) for message in FRENCH_PRESET_TEXT} == FRENCH_PRESET_TEXT
+    assert {message for preset in CATALOGUE for message in (preset.name, preset.description)} == set(FRENCH_PRESET_TEXT)
 
 
 def test_a_scope_is_what_a_preset_is_for() -> None:
