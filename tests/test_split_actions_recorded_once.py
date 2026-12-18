@@ -60,7 +60,7 @@ def street_total(hand, street: str) -> Decimal:
     return sum((sum(amounts) for amounts in hand.bets[street].values()), Decimal(0))
 
 
-class SplitGGPoker(GGPoker):
+class SplitGGPoker(GGPoker):  # pylint: disable=abstract-method  # the test drives the streets, never the header
     """GGPoker carrying the split flag, which no GGPoker history raises."""
 
     def _parse_game_type_and_currency(self, mg: dict) -> dict[str, Any]:
@@ -69,7 +69,7 @@ class SplitGGPoker(GGPoker):
         return info
 
 
-class UnreadUnibet(Unibet):
+class UnreadUnibet(Unibet):  # pylint: disable=abstract-method  # the test drives readAction, never the header
     """Unibet that marks the streets and reads none, so a test can drive them."""
 
     def readAction(self, hand, street) -> None:
