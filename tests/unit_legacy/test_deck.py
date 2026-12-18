@@ -400,6 +400,8 @@ class TestDeckRecovery:
         monkeypatch.setattr(Deck, "scan_deck_inventory", _optimistic_scan)
         deck = Deck.Deck(_config_for(cards_root), deck_type="custom")
         assert deck.deck_type == "custom"
-        assert deck.placeholders_used
+        # rendering is on demand (#1185): the flag is set when the invalid
+        # face is first rendered and falls back to the placeholder
         assert deck.card("s", 14).toImage().pixelColor(0, 0) == QColor(Deck.UNKNOWN_FACE_FILL)
+        assert deck.placeholders_used
         assert deck.card("h", 14).toImage().pixelColor(0, 0) == QColor("#ffffff")
