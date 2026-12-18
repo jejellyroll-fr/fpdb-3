@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 07:12+0100\n"
+"POT-Creation-Date: 2026-12-18 08:14+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -4564,6 +4564,67 @@ msgid ""
 "yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Hold'em hands at the no limit stakes this database holds. Cash screens only."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Knockout tournaments of the month so far, on the screens that can tell a "
+"knockout from a freezeout."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+#, fuzzy
+msgid "Knockouts this month"
+msgstr "Tournamente"
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+#, fuzzy
+msgid "No Limit Hold'em"
+msgstr "AoF Hold'em"
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Omaha High hands at the pot limit stakes this database holds. Cash screens "
+"only."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+#, fuzzy
+#| msgid "Pot-Limit Omaha 4c"
+msgid "Pot Limit Omaha"
+msgstr "Pot-Limit Omaha 4 Karten"
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The hands and tournaments of the poker day you are in, from your day start "
+"hour."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "The last seven poker days, including today."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The poker days since the first of the month. A starting point for a review."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "This month"
+msgstr "Vorherige Aktion"
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
 #: fpdb_3_legacy/filter_chips.py
 #, fuzzy
 msgid "Nothing selected"
@@ -4718,21 +4779,8 @@ msgstr "Alle Hände"
 msgid "Custom dates"
 msgstr "Eigene Regeln"
 
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
-#: fpdb_3_legacy/filter_presentation.py
-#, fuzzy
-msgid "This month"
-msgstr "Vorherige Aktion"
-
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
-msgstr ""
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/filter_presentation.py
@@ -4747,8 +4795,18 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
+msgid "A preset named '{name}' already exists. Choose another name."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
 msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Built-in"
+msgstr "Eingebaut"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4784,6 +4842,11 @@ msgstr "Paar-Detail"
 #, python-brace-format
 msgid "Kept as saved, not shown here: {names}"
 msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "My presets"
+msgstr "Vorlage speichern"
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, fuzzy
@@ -4826,6 +4889,10 @@ msgid "Replace preset"
 msgstr "Vorlage speichern"
 
 #: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save as a custom copy…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
 msgid "Save current filters as…"
 msgstr ""
 
@@ -4833,6 +4900,16 @@ msgstr ""
 #, fuzzy
 msgid "Save filters as"
 msgstr "Warnungen zurücksetzen"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, fuzzy
+msgid "Save preset as"
+msgstr "Vorlage speichern"
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}', a copy of a built-in preset."
+msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
@@ -11959,11 +12036,6 @@ msgstr ""
 #, fuzzy
 msgid "All files"
 msgstr "Alle Dateien"
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Built-in"
-msgstr "Eingebaut"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy, python-format

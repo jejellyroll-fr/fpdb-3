@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 07:12+0100\n"
+"POT-Creation-Date: 2026-12-18 08:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3906,6 +3906,62 @@ msgid ""
 "it. Help ▸ What fpdb does while you play says what each room's page says."
 msgstr ""
 
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The hands and tournaments of the poker day you are in, from your day start "
+"hour."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "The last seven poker days, including today."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "This month"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"The poker days since the first of the month. A starting point for a review."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "No Limit Hold'em"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Hold'em hands at the no limit stakes this database holds. Cash screens only."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "Pot Limit Omaha"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Omaha High hands at the pot limit stakes this database holds. Cash screens "
+"only."
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid "Knockouts this month"
+msgstr ""
+
+#: fpdb_3_legacy/filter_builtin_presets.py
+msgid ""
+"Knockout tournaments of the month so far, on the screens that can tell a "
+"knockout from a freezeout."
+msgstr ""
+
 #: fpdb_3_legacy/filter_chips.py
 msgid "Nothing selected"
 msgstr ""
@@ -4029,18 +4085,6 @@ msgstr ""
 msgid "All history"
 msgstr ""
 
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr ""
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "This month"
-msgstr ""
-
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
 msgstr ""
@@ -4065,6 +4109,10 @@ msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Save current filters as…"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save as a custom copy…"
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
@@ -4103,6 +4151,14 @@ msgstr ""
 msgid "No preset"
 msgstr ""
 
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_packs_dialog.py
+msgid "Built-in"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "My presets"
+msgstr ""
+
 #: fpdb_3_legacy/filter_preset_bar.py
 msgid "Hide details"
 msgstr ""
@@ -4136,6 +4192,20 @@ msgstr ""
 #: fpdb_3_legacy/filter_preset_bar.py
 #, python-brace-format
 msgid "A preset named '{name}' exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+msgid "Save preset as"
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "A preset named '{name}' already exists. Choose another name."
+msgstr ""
+
+#: fpdb_3_legacy/filter_preset_bar.py
+#, python-brace-format
+msgid "Saved '{name}', a copy of a built-in preset."
 msgstr ""
 
 #: fpdb_3_legacy/filter_preset_bar.py
@@ -10199,10 +10269,6 @@ msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Not running."
-msgstr ""
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-msgid "Built-in"
 msgstr ""
 
 #: fpdb_3_legacy/stat_packs_dialog.py
