@@ -167,6 +167,7 @@ them:
 | [Research for tournaments](docs/research-tournaments.md) | the MTT pack, stack-depth bands, what fpdb cannot know |
 | [Research Browser in five minutes](docs/research-quick-start.md) | the power-user path: building a query by hand |
 | [Research export](docs/research-export.md) | opt-in, privacy-preserving, versioned aggregate exports for offline research |
+| [Longitudinal windows](docs/research-longitudinal.md) | descriptive performance over fixed windows: bb/100, EV coverage, stake exposure, uncertainty -- no causal claims |
 | [Analytics concepts](docs/analytics-concepts.md) | opportunity, sample, SPR, pot type, realized vs EV |
 | [Advanced HUD guide](docs/hud-advanced-guide.md) | the reference packages and popups |
 | [Dynamic HUD guide](docs/hud-dynamic-guide.md) | panels, thresholds, what is truly live |

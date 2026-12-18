@@ -669,6 +669,8 @@ DIMENSION_LABELS: Final[dict[str, str]] = {
     # already carry, so the template stays in sync without a locale change.
     "big_blind": N_("Big blind (chips)"),
     "format": N_("Format"),
+    # #1062: the currency a population spans; reuses the catalogue's msgid.
+    "currency": N_("Currency"),
     "tournament": N_("Tournament"),
     "knockout": N_("Knockout tournament"),
     "session": N_("Session"),

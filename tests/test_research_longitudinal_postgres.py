@@ -1,0 +1,113 @@
+"""SQLite/PostgreSQL parity of the longitudinal windows, on a live server (#1062).
+
+The window series is compiled by the engine's own pieces, and the engine's
+PostgreSQL portability is covered without a server in
+``tests/test_analytics_postgres_portability.py``. What compiling cannot show
+is whether the same window still *means* the same thing once a server plans
+it: a NUMERIC column that psycopg hands back as ``Decimal`` where SQLite hands
+back a float, a timestamp that comes back as a ``datetime`` where SQLite
+returns text -- each of those compiles identically on both backends and would
+silently change a report on one of them.
+
+So this module seeds the *same* hand-checked corpus (shared with
+``tests/test_research_longitudinal.py``) on a live PostgreSQL and on a
+throwaway SQLite, builds the same window reports on both, and compares them
+field for field. It is marked ``integration`` and skips unless
+``FPDB_TEST_DATABASES`` names ``postgresql``, exactly like the other live
+tests: the skip is on the *request*, never on the connection.
+
+Verified locally against a throwaway database on a local PostgreSQL (the
+``FPDB_POSTGRES_*`` environment variables point the harness at it); the
+default run skips, as the other live tests do.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from typing import Any
+
+import pytest
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.research_longitudinal import Window, compare_windows, window_report
+from fpdb_3_legacy.SQL import Sql
+from tests.helpers import analytics_golden as golden
+from tests.test_database_backend_integration import (
+    _connection,
+    _create_schema,
+    _enabled_backends,
+    _LiveDatabase,
+)
+from tests.test_research_longitudinal import DAY1, DAY2_PLUS, HERO, seed_longitudinal_corpus
+
+pytestmark = pytest.mark.integration
+
+#: The analytics tables the window series joins that the generic live-schema
+#: list does not create.
+EXTRA_SCHEMA_KEYS = (
+    "createHandsSituationsTable",
+    "createHandStatesTable",
+    "createBoardFeaturesTable",
+    "createActionBubbleFactorsTable",
+)
+
+
+class _LiveWindowDatabase(_LiveDatabase):
+    """A live connection as the engine's ``db``: a cursor, a backend, its catalogue."""
+
+    def __init__(self, connection: Any, backend: str) -> None:
+        super().__init__(connection, backend)
+        self.sql = Sql(db_server=backend)
+
+
+def _skip_unrequested(backend: str) -> None:
+    """Skip only when the run did not ask for this backend."""
+    if backend not in _enabled_backends():
+        pytest.skip(f"live {backend} service not requested (FPDB_TEST_DATABASES)")
+
+
+@contextmanager
+def _seeded_live_database(backend: str) -> Iterator[_LiveWindowDatabase]:
+    """An empty schema on the live server, holding the shared synthetic corpus."""
+    with _connection(backend) as connection:
+        _create_schema(connection, backend)
+        sql = Sql(db_server=backend)
+        with connection.cursor() as cursor:
+            for key in EXTRA_SCHEMA_KEYS:
+                cursor.execute(sql.query[key])
+        connection.commit()
+        with connection.cursor() as cursor:
+            seed_longitudinal_corpus(cursor, "%s")
+        connection.commit()
+        yield _LiveWindowDatabase(connection, backend)
+        connection.rollback()
+
+
+def _sqlite_database(tmp_path: Any) -> Database:
+    """A throwaway SQLite holding the same corpus."""
+    config = golden.build_config(tmp_path)
+    database = Database(config)
+    database.recreate_tables()
+    seed_longitudinal_corpus(database.get_cursor(), "?")
+    database.commit()
+    return database
+
+
+@pytest.mark.parametrize("backend", ["postgresql"])
+def test_the_window_reports_mean_the_same_on_both_backends(backend: str, tmp_path: Any) -> None:
+    _skip_unrequested(backend)
+    sqlite_db = _sqlite_database(tmp_path)
+    sqlite_day1 = window_report(sqlite_db, HERO, DAY1).as_dict()
+    sqlite_comparison = compare_windows(sqlite_db, HERO, DAY1, DAY2_PLUS).as_dict()
+    sqlite_counted = window_report(sqlite_db, HERO, Window(end=datetime(2026, 3, 4), hand_count=5)).as_dict()
+
+    with _seeded_live_database(backend) as live:
+        live_day1 = window_report(live, HERO, DAY1).as_dict()
+        live_comparison = compare_windows(live, HERO, DAY1, DAY2_PLUS).as_dict()
+        live_counted = window_report(live, HERO, Window(end=datetime(2026, 3, 4), hand_count=5)).as_dict()
+
+    assert live_day1 == sqlite_day1
+    assert live_comparison == sqlite_comparison
+    assert live_counted == sqlite_counted
