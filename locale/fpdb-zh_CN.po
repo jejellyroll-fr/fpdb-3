@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 13:24+0100\n"
+"POT-Creation-Date: 2026-12-17 21:18+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1839,6 +1839,11 @@ msgstr "所有起手牌"
 msgid "Analytics data unavailable"
 msgstr "分析数据不可用"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Annotations"
+msgstr "行动"
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
 #, fuzzy
@@ -1929,6 +1934,11 @@ msgstr ""
 msgid "Edit tags…"
 msgstr "编辑数据库"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, python-brace-format
+msgid "Edit the tags of these {n} hands…"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1983,7 +1993,7 @@ msgstr "筛选: "
 msgid "Filter: favorite hands and their review status"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "保存手牌"
@@ -2086,8 +2096,8 @@ msgid ""
 "No hands were queried, to avoid presenting an incomplete result as empty."
 msgstr "为避免将不完整的结果显示为空，手牌查询未执行。"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/tag_presentation.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/annotation_cell.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Note"
 msgstr "笔记: 0"
@@ -2222,10 +2232,32 @@ msgstr "起手牌范围"
 msgid "Tag filter"
 msgstr "手牌筛选:"
 
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Tag the hands selected here, or the hand this menu was opened on"
+msgstr "没有玩家匹配所选站点和主角。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_catalog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "Tags"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "Tags of the selected hands"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_chips.py
+#: fpdb_3_legacy/tag_picker.py
+#, fuzzy
+msgid "Tags of this hand"
+msgstr "文件名：%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2260,6 +2292,13 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "最小值不能超过最大值 {}。"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+#, fuzzy
+msgid "The tags of this hand could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -4448,6 +4487,24 @@ msgstr ""
 msgid "The filters changed since the results were loaded."
 msgstr ""
 
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Favorite"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/annotation_cell.py
+msgid "No note"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/tag_chips.py
+msgid "No tags"
+msgstr ""
+
+#: fpdb_3_legacy/annotation_cell.py
+#, python-brace-format
+msgid "{tags}, +{n} more ({rest})"
+msgstr ""
+
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "<"
 msgstr ""
@@ -5397,7 +5454,7 @@ msgstr "删除"
 msgid "Manage tags"
 msgstr "管理 HUD 站点"
 
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/tag_catalog.py
 msgid "New tag"
 msgstr ""
 
@@ -5432,12 +5489,6 @@ msgstr "文件名：%s"
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 msgid "Tags are yours: they are never set by the program."
 msgstr ""
-
-#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Tags of this hand"
-msgstr "文件名：%s"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -5608,16 +5659,6 @@ msgid ""
 "a favorite."
 msgstr ""
 
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Clear tags"
-msgstr "全部清除"
-
-#: fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Favorite"
-msgstr "保存手牌"
-
 #: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Favorite hand"
@@ -5635,10 +5676,6 @@ msgstr ""
 #, fuzzy
 msgid "Private note"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_widgets.py
-msgid "Remove every tag from this hand; the tags stay in the catalogue"
-msgstr ""
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -6918,7 +6955,7 @@ msgid "Active Profile:"
 msgstr "当前档案:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_widgets.py
+#: fpdb_3_legacy/tag_catalog.py
 #, fuzzy
 msgid "Add"
 msgstr "添加"
@@ -11949,6 +11986,74 @@ msgstr ""
 "%s\n"
 "要替换它吗?"
 
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries any one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "A hand matches when it carries every one of them"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "All of these tags"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Any of these tags"
+msgstr "来源手牌"
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Clear tags"
+msgstr "全部清除"
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Create the tag"
+msgstr "创建主题"
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Create, rename or delete tag definitions"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Manage tags…"
+msgstr "管理 HUD 站点"
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Remove every tag from this hand; the tags stay in the catalogue"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Search tags"
+msgstr "搜索站点..."
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Space applies or removes the current tag, Escape closes the list"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Type a name and press Enter to create it and tag this hand"
+msgstr ""
+
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Type to narrow the list of tags"
+msgstr "搜索站点..."
+
+#: fpdb_3_legacy/tag_chips.py
+#, fuzzy, python-brace-format
+msgid "{count} more tags"
+msgstr "面对的下注尺度"
+
+#: fpdb_3_legacy/tag_chips.py
+#, fuzzy, python-brace-format
+msgid "{count} tags: {names}"
+msgstr "已达到 {count} 个限制"
+
 #: fpdb_3_legacy/tag_presentation.py
 #, fuzzy
 msgid "Default tags"
@@ -11971,69 +12076,6 @@ msgstr ""
 #, fuzzy
 msgid "Your tags"
 msgstr "你的行动"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries any one of them"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "A hand matches when it carries every one of them"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "All of these tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Any of these tags"
-msgstr "来源手牌"
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Create the tag"
-msgstr "创建主题"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Create, rename or delete tag definitions"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Manage tags…"
-msgstr "管理 HUD 站点"
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "No tags"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Search tags"
-msgstr "搜索站点..."
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Space applies or removes the current tag, Escape closes the list"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-msgid "Type a name and press Enter to create it and tag this hand"
-msgstr ""
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy
-msgid "Type to narrow the list of tags"
-msgstr "搜索站点..."
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy, python-brace-format
-msgid "{count} more tags"
-msgstr "面对的下注尺度"
-
-#: fpdb_3_legacy/tag_widgets.py
-#, fuzzy, python-brace-format
-msgid "{count} tags: {names}"
-msgstr "已达到 {count} 个限制"
 
 #: fpdb_3_legacy/tourney_payouts.py
 msgid ""

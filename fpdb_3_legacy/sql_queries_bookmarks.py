@@ -81,6 +81,16 @@ def bookmark_queries() -> dict[str, str]:
         "bookmark_ids_for_hands": """SELECT b.id, b.handId FROM HandBookmarks b
             WHERE b.handId BETWEEN %s AND %s AND EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)""",
+        # The annotations column of #976 reads one span of hand ids: the bookmark rows
+        # with *whether* each holds a note, never the note itself, so a cell that only
+        # shows presence cannot leak the text. With tag_rows_of_bookmark_range it makes
+        # the two statements a page costs, whatever number of rows the page holds.
+        "bookmark_annotations_in_range": """SELECT b.id, b.handId,
+                   CASE WHEN b.note IS NULL OR b.note = '' THEN 0 ELSE 1 END, b.reviewStatus
+            FROM HandBookmarks b
+            WHERE b.handId BETWEEN %s AND %s AND EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
+                WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)
+            ORDER BY b.id""",
         "tag_rows_of_bookmark_range": """SELECT bt.bookmarkId, t.id, t.name, t.color, t.description, t.iconKey,
                    t.presetKey, t.origin, t.sortOrder, t.pinned, t.hidden
             FROM HandBookmarkTags bt INNER JOIN HandTags t ON (t.id = bt.tagId)

@@ -156,6 +156,42 @@ and the criterion with its value as the accessible name (`Tags of this hand: 2
 selected`). A compact row keeps one line: it spells out its first tags and folds
 the rest as `+N`, with the whole list in its tooltip.
 
+## The Annotations column
+
+The cash Hand Viewer shows what a hand *carries* in one compact column next to
+the factual **Flags** column (`fpdb_3_legacy/annotation_cell.py`): the favorite
+star, up to three tag icons with the rest folded as `+N`, a note-presence mark and
+a tick for a reviewed hand. Flags keeps the facts fpdb observed -- AI, SD, RIT,
+CO$, Bomb, 2xB -- so a reader can tell a program's observation from their own
+annotation. The column is visible by default, hides and reorders like the others,
+and its width and order are remembered with the rest of the layout.
+
+The star is shown in exactly one place: in this column while it is visible, and in
+the Flags cell when it is hidden, which is what a layout saved before this column
+existed expects. The cell draws everything and says everything: its accessible
+name and its tooltip name the favorite mark, **every** tag the hand carries -- the
+folded ones too -- whether it holds a note and where it is in the review. The note
+itself is never read by the query behind the column; it reports presence only, so
+it cannot reach a cell, a tooltip or a copy.
+
+A page of annotations is read in two statements whatever number of rows it holds:
+the bookmark rows of the hands' id span, then the tag rows of the bookmark ids
+found (`HandBookmarkRepository.annotations_for_hand_ids`). Nothing is queried per
+row and nothing is queried while painting. A copy, a CSV or a TSV carries the
+favorite mark and nothing else, so a tag name or a private note never leaves
+through a default export.
+
+Tagging works from the row: select one or several hands, then open the same tag
+picker of #1083 in the toolbar or from the context menu, which anchors it at the
+hand the menu was opened on. An explicit multi-row selection is tagged in one
+action, and a hand that carries a tag in every selected row is the only one shown
+as set. A review edit -- a tag assignment, a note, a review status, a favorite
+removal -- repaints the rows it touched and nothing else, while a change to the tag
+catalogue re-reads the page. Both honour the applied filters, and a page read
+started before an edit is dropped rather than applied: `AnnotationGeneration`
+marks the hand the edit updated, so what the row shows is never what the database
+held a moment ago.
+
 ## Archive layouts
 
 Layout 2 adds the catalogue metadata of a tag -- icon, preset identity, order and

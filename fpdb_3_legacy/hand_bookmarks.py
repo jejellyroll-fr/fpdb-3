@@ -33,6 +33,7 @@ from typing import Any, Final
 # REVIEW_REVIEWED is re-exported rather than used here: the panes and the tests
 # have always taken this status from this module, and the vocabulary itself now
 # lives in hand_annotation_model. Ruff still reports a name that nothing reads.
+from fpdb_3_legacy.hand_annotation_metadata import HandAnnotations
 from fpdb_3_legacy.hand_annotation_model import (  # noqa: F401  # pylint: disable=unused-import
     MAX_TAG_SORT_ORDER,
     REVIEW_REVIEWED,
@@ -847,6 +848,53 @@ class HandBookmarkRepository:
 
     # -- reading a page of annotations ------------------------------------
 
+    def annotations_for_hand_ids(self, hand_ids: Collection[int]) -> dict[int, HandAnnotations]:
+        """The annotations of every bookmarked hand of ``hand_ids``, in two statements.
+
+        A page of the Hand Viewer needs a favorite mark, the tags a hand carries,
+        whether it holds a note and its review state (#976). Reading those per row
+        would be one query per hand and one more while painting; this reads the
+        bookmarks of the ids' span and then the tag rows of the bookmark ids it
+        found, so a page costs two statements whatever number of rows it holds.
+
+        A hand that is not bookmarked has no entry at all, and a bookmarked hand
+        holding nothing maps to an instance with no tags, no note and the
+        unreviewed state: "not a favorite" and "a favorite holding nothing" stay
+        two different answers (#1083). The note is never read -- only whether one
+        is there -- so a surface that shows presence cannot leak the text.
+        """
+        wanted = {_valid_hand_id(hand_id) for hand_id in hand_ids}
+        if not wanted:
+            return {}
+        rows = self._run("bookmark_annotations_in_range", (min(wanted), max(wanted))).fetchall()
+        found: dict[int, tuple[int, bool, str]] = {
+            int(row[1]): (int(row[0]), bool(int(row[2] or 0)), str(row[3])) for row in rows if int(row[1]) in wanted
+        }
+        if not found:
+            return {}
+        tags = self._tags_of_bookmark_ids([bookmark_id for bookmark_id, _note, _status in found.values()])
+        return {
+            hand_id: HandAnnotations(
+                hand_id=hand_id,
+                tags=tags.get(bookmark_id, ()),
+                has_note=has_note,
+                review_status=status,
+            )
+            for hand_id, (bookmark_id, has_note, status) in found.items()
+        }
+
+    def _tags_of_bookmark_ids(self, bookmark_ids: Collection[int]) -> dict[int, tuple[HandTag, ...]]:
+        """The tags of a span of bookmark ids, in the one statement ``_tags_of_span`` uses."""
+        ids = [int(bookmark_id) for bookmark_id in bookmark_ids]
+        if not ids:
+            return {}
+        rows = self._run("tag_rows_of_bookmark_range", (min(ids), max(ids))).fetchall()
+        by_bookmark: dict[int, list[HandTag]] = {}
+        for row in rows:
+            by_bookmark.setdefault(int(row[0]), []).append(_tag_from_row(row[1:]))
+        wanted = set(ids)
+        return {bookmark_id: tuple(tags) for bookmark_id, tags in by_bookmark.items() if bookmark_id in wanted}
+
     def tags_for_hand_ids(
         self,
         hand_ids: Collection[int],
@@ -881,11 +929,8 @@ class HandBookmarkRepository:
         bookmarks = {int(row[1]): int(row[0]) for row in self._run("bookmark_ids_for_hands", (low, high)).fetchall()}
         if not bookmarks:
             return {}
-        rows = self._run("tag_rows_of_bookmark_range", (min(bookmarks.values()), max(bookmarks.values()))).fetchall()
-        by_bookmark: dict[int, list[HandTag]] = {}
-        for row in rows:
-            by_bookmark.setdefault(int(row[0]), []).append(_tag_from_row(row[1:]))
-        return {hand_id: tuple(by_bookmark.get(bookmark_id, ())) for hand_id, bookmark_id in bookmarks.items()}
+        tags = self._tags_of_bookmark_ids(bookmarks.values())
+        return {hand_id: tags.get(bookmark_id, ()) for hand_id, bookmark_id in bookmarks.items()}
 
     # -- reconciliation ---------------------------------------------------
 
