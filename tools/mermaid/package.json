@@ -1,0 +1,9 @@
+{
+  "name": "fpdb-help-diagrams-toolchain",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned Mermaid CLI toolchain for build-time help diagram rendering (#1131). Installed on demand by tools/build_help_diagrams.py with npm ci; never shipped to players.",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0"
+  }
+}
