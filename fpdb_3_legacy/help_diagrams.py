@@ -305,9 +305,11 @@ def _run(
     # can inject a command. The single nosemgrep line below lists every Semgrep
     # audit rule that flags subprocess.run with a non-literal argv: a nosemgrep
     # comment only applies to the line immediately after it, so the IDs must
-    # share one comma-separated comment directly above the call.
+    # share one comma-separated comment directly above the call. The call stays
+    # on one line (check=False explicit for pylint W1510) so that comment covers
+    # both the call line and the argv line; do not split it across lines.
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args, python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use
-    return subprocess.run(command, capture_output=True, text=True, env=merged, cwd=cwd)  # noqa: S603  # nosec B603
+    return subprocess.run(command, capture_output=True, text=True, env=merged, cwd=cwd, check=False)  # noqa: S603  # nosec B603
 
 
 def _version_output(command: list[str]) -> str:
