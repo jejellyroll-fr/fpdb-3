@@ -274,7 +274,7 @@ def test_a_tick_in_the_tag_list_is_a_draft_and_reads_the_population_once(viewer,
     _tick(viewer, "bob", True)
     _tick(viewer, "carol", True)
 
-    assert reloads == [], f"three ticks read the population {len(reloads)} times"
+    assert not reloads, f"three ticks read the population {len(reloads)} times"
     assert viewer.review_filter.pending, "the ticks are the draft the summary describes"
     assert viewer.review_filter.applied.tag_ids == (), "nothing was applied by ticking"
 

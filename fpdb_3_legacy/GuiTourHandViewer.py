@@ -181,6 +181,7 @@ class TourHandViewer(QSplitter):
         self.flag_tags.tagToggled.connect(self._tag_filter_toggled)
         self.flag_tags.modeChanged.connect(self._set_tag_mode)
         self.flag_tags.clearRequested.connect(self._clear_tag_filter)
+        self.flag_tags.manageRequested.connect(self.manage_tags)
         self.flag_tags.popupOpenChanged.connect(self._tag_filter_popup_changed)
         self.row_tags = TagPicker(mode=ASSIGN, label=_("Tags of this hand"), compact=True)
         self.row_tags.setToolTip(_("Tag the hands selected here, or the hand this menu was opened on"))
@@ -688,6 +689,9 @@ class TourHandViewer(QSplitter):
             self.replayer.hand_changed.connect(self._select_hand_row)
             self.replayer.hand_changed.connect(self._follow_chip_graph)
             self.replayer.chip_graph_requested.connect(self.open_chip_graph)
+            # A favourite, a tag, a note or a review status edited in the replayer is
+            # the same annotation this viewer draws and filters by (#1167).
+            self.replayer.annotations_changed.connect(self._on_annotations_changed)
             self._show_chip_series(self._chip_series(hand_id))
             self.replayer.play_hand(hand_index)
             self.replayer.raise_()
@@ -871,6 +875,11 @@ class TourHandViewer(QSplitter):
         self.annotation_column.refresh(hands)
         self._say_what_the_targets_carry()
 
+    def _on_annotations_changed(self, hand_id: int) -> None:
+        """The replayer's review pane changed ``hand_id``: re-read that hand's annotations."""
+        self._annotation_refreshed([int(hand_id)])
+        self._annotation_population_changed()
+
     def _annotation_population_changed(self) -> None:
         """The edit can change who matches the review filter: read the hands again."""
         if self.review_filter.applied.narrowing:
@@ -912,9 +921,40 @@ class TourHandViewer(QSplitter):
         self.annotations.clear_tags()
 
     def manage_tags(self) -> None:
-        """Open the tag list; the catalogue and the rows are read again afterwards."""
+        """Open the tag list; the catalogue, the rows and the filter follow the edit.
+
+        A rename or a deletion changes what the rows say without changing which hands
+        match, so the page's metadata is read again -- repainting the cached copy would
+        keep the old name on screen. A tag the filter still names is dropped: deleting
+        it must not leave the population query asking for a tag that is gone (#1167).
+        """
         self.annotations.manage_tags(self._refresh_tag_filter)
-        self.annotation_column.repaint_page()
+        filter_changed = self._forget_deleted_tags()
+        self._reload_page_annotations()
+        self._refresh_tag_filter()
+        if filter_changed:
+            self.loadHands(None)
+
+    def _forget_deleted_tags(self) -> bool:
+        """Drop the tags the catalogue no longer has from the applied and draft filters."""
+        known = {tag.id for tag in self._catalogue()}
+        stale = set(self.review_filter.draft.tag_ids) - known
+        if not stale:
+            return False
+        surviving = self.review_filter.draft
+        for tag_id in sorted(stale):
+            surviving = surviving.without_tag(tag_id)
+        # A deleted tag cannot narrow anything: it leaves the draft and the applied
+        # filter alike, so the rows on screen are never a subset of a filter that no
+        # longer exists.
+        self.review_filter.draft = surviving
+        self.review_filter.applied = surviving
+        self._relabel_tag_filter()
+        return True
+
+    def _reload_page_annotations(self) -> None:
+        """Read this page's annotations again and repaint it, after a catalogue edit."""
+        self.annotation_column.reload_page(self.displayed_hand_ids())
 
     def _tag_popup_changed(self, open_: bool) -> None:
         """Forget the hands a menu named once its popup leaves the screen."""

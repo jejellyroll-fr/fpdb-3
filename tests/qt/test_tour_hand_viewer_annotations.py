@@ -27,11 +27,12 @@ from tests.qt.test_table_columns_and_export import _hand, _Layouts
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
-class _FakeFilters:
+class _FakeFilters:  # pylint: disable=invalid-name  # the sidebar's own method names
     """Enough of the filter sidebar for a viewer that never queries through it."""
 
     def __init__(self) -> None:
         self.chips: list[Any] = []
+        self.chips_bar: Any = None
 
     def registerButton1Name(self, _name: str) -> None:  # noqa: N802 - the caller's name
         return None
@@ -186,7 +187,7 @@ def test_a_tag_tick_is_a_draft_and_the_list_closing_reads_the_population_once(vi
     viewer._tag_filter_toggled(4, True)
     viewer._tag_filter_toggled(5, True)
 
-    assert loads == [], f"three ticks read the population {len(loads)} times"
+    assert not loads, f"three ticks read the population {len(loads)} times"
     assert viewer.review_filter.applied.tag_ids == ()
     assert viewer.review_filter.draft.tag_ids == (3, 4, 5)
 
@@ -238,3 +239,98 @@ def test_the_menu_offers_the_shared_annotation_actions(viewer) -> None:
     assert "Edit tags…" in labels
     assert "Edit note…" in labels
     assert "Mark as to review" in labels
+
+
+def test_the_filter_picker_opens_the_tag_list(viewer, monkeypatch) -> None:
+    """The filter picker shows Manage tags, so the action must do something (#1167)."""
+    managed: list[int] = []
+    monkeypatch.setattr(viewer.annotations, "manage_tags", lambda *_a, **_k: managed.append(1))
+    # The steps the fix adds; raising=False keeps this test about the signal, not them.
+    monkeypatch.setattr(viewer, "_forget_deleted_tags", lambda: False, raising=False)
+    monkeypatch.setattr(viewer, "_reload_page_annotations", lambda: None, raising=False)
+    monkeypatch.setattr(viewer, "_refresh_tag_filter", lambda: None, raising=False)
+
+    viewer.flag_tags.manageRequested.emit()
+
+    assert managed == [1], "the filter picker's Manage tags button is not connected"
+
+
+def test_renaming_a_tag_reads_the_page_again_instead_of_repainting_it(viewer, monkeypatch) -> None:
+    """A rename changes what the rows say: the cached copy would keep the old name (#1167)."""
+    reloads: list[list[int]] = []
+    monkeypatch.setattr(viewer.annotation_column, "reload_page", lambda ids: reloads.append(list(ids)))
+    monkeypatch.setattr(viewer.annotations, "manage_tags", lambda *_a, **_k: None)
+    monkeypatch.setattr(viewer, "_forget_deleted_tags", lambda: False, raising=False)
+    monkeypatch.setattr(viewer, "_refresh_tag_filter", lambda: None, raising=False)
+    _row(viewer, 42)
+
+    viewer.manage_tags()
+
+    assert reloads == [[42]], "the page metadata was repainted, not re-read"
+
+
+def test_deleting_a_tag_the_filter_uses_drops_it_and_reads_the_population(viewer, monkeypatch) -> None:
+    """A deleted tag cannot narrow anything: the filter forgets it and the rows follow (#1167)."""
+    viewer.review_filter.edit_tags([7, 8])
+    viewer.review_filter.apply()
+    monkeypatch.setattr(viewer, "_catalogue", lambda: [HandTag(id=7, name="studied", color=None, description=None)])
+    loads: list[int] = []
+    monkeypatch.setattr(viewer, "loadHands", lambda _state: loads.append(1))
+    monkeypatch.setattr(viewer.annotations, "manage_tags", lambda *_a, **_k: None)
+    monkeypatch.setattr(viewer, "_reload_page_annotations", lambda: None, raising=False)
+    monkeypatch.setattr(viewer, "_refresh_tag_filter", lambda: None, raising=False)
+
+    viewer.manage_tags()
+
+    assert viewer.review_filter.applied.tag_ids == (7,)
+    assert viewer.review_filter.draft.tag_ids == (7,)
+    assert loads == [1], "the narrowed rows stayed on screen under a filter that lost a tag"
+
+
+def test_an_edit_in_the_replayer_refreshes_the_row_and_the_population(viewer, monkeypatch) -> None:
+    """A tag or a favourite changed in the replayer is the annotation this viewer draws (#1167)."""
+    from PySide6.QtCore import QObject, Signal
+
+    class _FakeReplayer(QObject):
+        hand_changed = Signal(int)
+        chip_graph_requested = Signal()
+        annotations_changed = Signal(int)
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.handlist: list[int] = []
+
+        def isVisible(self) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+            return True
+
+        def play_hand(self, _index: int) -> None:
+            return None
+
+        def raise_(self) -> None:
+            return None
+
+        def activateWindow(self) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+            return None
+
+    _row(viewer, 42)
+    refreshed: list[list[int]] = []
+    loads: list[int] = []
+    monkeypatch.setattr("fpdb_3_legacy.GuiTourHandViewer.GuiReplayer.GuiReplayer", lambda *_a, **_k: _FakeReplayer())
+    monkeypatch.setattr(viewer, "_annotation_refreshed", lambda hands: refreshed.append(list(hands)))
+    monkeypatch.setattr(viewer, "loadHands", lambda _state: loads.append(1))
+    monkeypatch.setattr(viewer, "_chip_series", lambda *_a, **_k: None)
+    monkeypatch.setattr(viewer, "_show_chip_series", lambda *_a, **_k: None)
+    # A modal box would hang the run: fail loudly instead.
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiTourHandViewer.QMessageBox.critical",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("the replayer did not open")),
+    )
+    viewer.review_filter.edit_state(FILTER_TO_REVIEW)
+    viewer.review_filter.apply()
+    viewer.view.selectRow(0)
+
+    viewer.row_activated(viewer.filterModel.index(0, viewer.colnum["HandId"]))
+    viewer.replayer.annotations_changed.emit(42)
+
+    assert refreshed == [[42]], "the replayer's annotation edit never reached the table"
+    assert loads == [1], "the review-filter population was not read again"
