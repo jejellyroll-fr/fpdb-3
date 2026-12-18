@@ -165,6 +165,9 @@ generate_pyinstaller_command() {
         "gevent" "gevent-websocket" "uvicorn" "requests" "numpy" "pandas" "sqlalchemy"
         "jinja2" "werkzeug" "flask" "fastapi" "orjson" "beautifulsoup4"
         "six" "pycparser" "pokereval" "fpdb_3_legacy.equity_smoke"
+        # The offline help resolver (#1128): bundling it fires its hook, which
+        # adds the staged build/help/ tree as data when the tool has run.
+        "fpdb_3_legacy.help_manifest"
     )
     for import in "${hidden_imports[@]}"; do
         command+=" --hidden-import=$import"
