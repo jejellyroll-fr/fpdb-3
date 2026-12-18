@@ -19,8 +19,8 @@ and reported a 14.1 % pixel change with three measurement shifts on the session
 viewer. That comparison was **confounded**: current development contains many PRs
 merged after #1170. The exact A/B below clears #1170 of it — see "Reports".
 
-All captures come from one harness (`/tmp/qa977/capture.py`, kept outside every
-tree and byte-identical for each), run from inside each tree so that tree's code,
+All captures come from one harness (committed in `docs/issues-977-harness/`,
+byte-identical for each tree), run from inside each tree so that tree's code,
 config and `locale/` are used. `tools/compile_translations.py` was run in every
 worktree first; without it every audit reports NOT VERIFIED for want of a French
 catalogue. Real `GuiReplayer` on real imported fixture hands in a throwaway SQLite
@@ -262,21 +262,52 @@ not a regression, and I am not claiming it as a defect — nor as clean.
 
 ## Reproducing
 
+The harness is committed in `docs/issues-977-harness/` — four scripts, a README and
+`measurements.json` (the 144 records this report cites). Nothing references a
+temporary directory: the repository path comes from `QA977_TREE` (default: the
+current directory) and every output directory is an argument.
+
 ```
-# in each tree (before = fb3f3af27, merge = 3c1f0dd61, current = 1727fb302)
-python tools/compile_translations.py
-QT_QPA_PLATFORM=offscreen QA977_THEME=dark_teal.xml QA977_LOCALE=en \
-  python /tmp/qa977/capture.py <outdir>          # 48 cases + manifest.json
-QT_QPA_PLATFORM=offscreen python /tmp/qa977/keyboard.py     # Tab order + activation
-QT_QPA_PLATFORM=offscreen python /tmp/qa977/footprint.py    # editor footprints
-QT_QPA_PLATFORM=offscreen QA977_LOCALE=fr_FR python /tmp/qa977/textfit.py
+# prepare each worktree once (before = fb3f3af27, merge = 3c1f0dd61, current = 1727fb302)
+cd <worktree> && python tools/compile_translations.py
+
+# then run the harness from anywhere, pointing QA977_TREE at that worktree;
+# each script changes into it, so its code, config and locale/ are what get measured
+QA977_TREE=<worktree> QT_QPA_PLATFORM=offscreen QA977_THEME=dark_teal.xml QA977_LOCALE=en \
+  python docs/issues-977-harness/capture.py <outdir>        # 48 cases + manifest.json
+QA977_TREE=<worktree> QT_QPA_PLATFORM=offscreen \
+  python docs/issues-977-harness/keyboard.py                # Tab order + activation
+QA977_TREE=<worktree> QT_QPA_PLATFORM=offscreen \
+  python docs/issues-977-harness/footprint.py               # editor footprints
+QA977_TREE=<worktree> QT_QPA_PLATFORM=offscreen QA977_LOCALE=fr_FR \
+  python docs/issues-977-harness/textfit.py                 # text fit + row overflow
 python <skill>/scripts/qa.py reports --theme dark_teal.xml --size 1280x800 --out <dir>
 python <skill>/scripts/qa.py audit --only replayer --out <dir>
 ```
 
-The harness lives outside the trees so that a before/after difference comes from the
-product code and not from the harness. Two harness bugs were found and fixed while
-measuring, and are recorded because they change what the evidence means:
-`Importer.__del__` closes the database connection it was given, so the harness must
-keep the importer alive; and Space activates a button on key release, so a
-press-only probe reports false negatives.
+See `docs/issues-977-harness/README.md` for every environment variable, what each
+script prints, and where the lint scope is configured.
+
+**Verified from the committed copy**, run from a neutral directory (not the harness
+directory and not the tree) against the `3c1f0dd61` worktree via `QA977_TREE`:
+`footprint.py` reproduced canvas
+1002×720 at rest, with the picker open and with the note editor open
+(`QRect(484, 635, 318, 178)`); `keyboard.py` reproduced the Tab order
+favorite(1), tags(2), note(3), reviewed(4) with all four activating;
+`textfit.py` reproduced the French clipping exactly — at 1400 px `Cotes de tous les
+joueurs` has 145 px and needs 163, `Lecture` 65/67, `0.5x` 38/41, `Revue solver...`
+96/110 with no row overflow, and at the 900 px minimum the rightmost control edge
+reaches 916 px of 900, a 16 px overflow; and `capture.py` regenerated 12 cases that
+match `measurements.json` on `canvas`, `control_sizes`, `same_row_as_streets`,
+`overflow_px`, `dpr`, `window`, `png_size` and pane geometry — 192 field comparisons
+across the 12 cases, **0 mismatches**.
+
+Three harness bugs were found and fixed while measuring, and are recorded because they
+change what the evidence means: `Importer.__del__` closes the database connection it
+was given, so the harness keeps the importer alive; `QAbstractButton` fires Space on
+key release, so a press-only probe reports false negatives; and
+`Configuration.Config(file="HUD_config.xml")` resolves the file against the current
+working directory and silently falls back to defaults when it is absent, so each
+script now changes into `QA977_TREE` itself — without that, a script run from any
+other directory would measure the wrong configuration and the before/after comparison
+would be invalid.

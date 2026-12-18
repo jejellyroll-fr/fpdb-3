@@ -1,0 +1,5864 @@
+{
+ "before_fb3f3af27": [
+  {
+   "case": "nlhe6max-compact-tags0-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-compact-tags0-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-compact-tags0-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-compact-tags3-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-compact-tags3-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-normal-tags0-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-normal-tags0-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-normal-tags3-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-normal-tags3-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    420
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     868,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 10,
+    "y": 422,
+    "w": 880,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    666
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1368,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 10,
+    "y": 702,
+    "w": 1380,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    846
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     1768,
+     38
+    ]
+   ],
+   "same_row_as_streets": false,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 10,
+    "y": 882,
+    "w": 1780,
+    "h": 50
+   }
+  }
+ ],
+ "merge_3c1f0dd61": [
+  {
+   "case": "nlhe6max-compact-tags0-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags0-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags0-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags3-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags3-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags0-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags0-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags3-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags3-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  }
+ ],
+ "current_1727fb302": [
+  {
+   "case": "nlhe6max-compact-tags0-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-open",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-compact-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-open",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-normal-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags0-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-open",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "nlhe6max-hidpi-tags3-collapsed",
+   "hand": "nlhe6max",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags0-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags0-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags3-open",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-compact-tags3-collapsed",
+   "hand": "plo",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags0-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags0-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags3-open",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-normal-tags3-collapsed",
+   "hand": "plo",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags0-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-open",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "plo-hidpi-tags3-collapsed",
+   "hand": "plo",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags0-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-open",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-compact-tags3-collapsed",
+   "hand": "mtt",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags0-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-open",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-normal-tags3-collapsed",
+   "hand": "mtt",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags0-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-open",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mtt-hidpi-tags3-collapsed",
+   "hand": "mtt",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags0-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 738,
+    "y": 529,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-open",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    560,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-compact-tags3-collapsed",
+   "hand": "mixed",
+   "size": "compact",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    900,
+    620
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    832,
+    440
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    900,
+    620
+   ],
+   "pane": {
+    "x": 710,
+    "y": 529,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags0-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1238,
+    "y": 809,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-open",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1002,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-normal-tags3-collapsed",
+   "hand": "mixed",
+   "size": "normal",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1400,
+    900
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1332,
+    720
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1400,
+    900
+   ],
+   "pane": {
+    "x": 1210,
+    "y": 809,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags0-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 0,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     56,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1638,
+    "y": 989,
+    "w": 152,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-open",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "open",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1402,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  },
+  {
+   "case": "mixed-hidpi-tags3-collapsed",
+   "hand": "mixed",
+   "size": "hidpi",
+   "tags": 3,
+   "inspector": "collapsed",
+   "theme": "dark_teal.xml",
+   "locale": "en",
+   "scale": 1.0,
+   "window": [
+    1800,
+    1080
+   ],
+   "dpr": 1.0,
+   "canvas": [
+    1732,
+    900
+   ],
+   "inspector_visible": true,
+   "control_sizes": [
+    [
+     28,
+     28
+    ],
+    [
+     84,
+     28
+    ]
+   ],
+   "same_row_as_streets": true,
+   "overflow_px": -10,
+   "png_size": [
+    1800,
+    1080
+   ],
+   "pane": {
+    "x": 1610,
+    "y": 989,
+    "w": 180,
+    "h": 28
+   }
+  }
+ ]
+}
