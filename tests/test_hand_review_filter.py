@@ -81,7 +81,7 @@ def test_an_unfiltered_view_narrows_nothing_and_a_state_narrows_something() -> N
     assert ReviewFilter(state=FILTER_FAVORITES).narrowing
     assert ReviewFilter(tag_ids=(4,)).narrowing, "tags alone narrow the population"
     clauses, params = build_bookmark_clauses(ReviewFilter().bookmark_values())
-    assert not clauses and params == ()
+    assert not clauses and not params
 
 
 def test_a_deleted_tag_leaves_the_filter_rather_than_widening_it_silently() -> None:
