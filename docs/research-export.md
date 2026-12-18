@@ -4,7 +4,10 @@ The Research/Study Explorer answers population questions over the analytics
 rows (#297): how often a spot folds, what sample stands behind the rate, which
 games and stakes it spans. `fpdb_3_legacy/research_export.py` writes those
 answers **out** -- as versioned data a researcher can re-analyse offline --
-without writing out the people behind them.
+without writing out the people behind them. The contract half (schema id and
+version, observation kinds, canonical hash, JSON Schema, readers) lives in the
+sibling module `fpdb_3_legacy/research_export_manifest.py`, so the writer
+cannot quietly change what a consumer validates against.
 
 This is an **opt-in, aggregate, local-only export**. It is not a hand-history
 format, not an upload, and not a tracking channel: nothing in the module opens
@@ -92,7 +95,8 @@ human should review the manifest before sharing the file.
 
 ## Data dictionary (schema `fpdb-3.research-export`, version 1)
 
-The machine-readable contract is `EXPORT_JSON_SCHEMA` in the module; the tests
+The machine-readable contract is `EXPORT_JSON_SCHEMA` in
+`research_export_manifest.py`; the tests
 round-trip every export through an **independent** validator built on it
 (`tests/helpers/research_export_validator.py`), so writer and checker cannot
 drift together. Top-level fields of `observations.json`:

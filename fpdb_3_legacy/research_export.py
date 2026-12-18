@@ -43,18 +43,25 @@ the query is handed here.
 
 Out of scope for this version (#1062 and later): paired/dependent-sample
 export with authorized linkage, and any automatic upload.
+
+The contract half -- schema id and version, observation kinds, canonical
+hash, JSON Schema and the readers -- lives in the sibling module
+:mod:`research_export_manifest`, so the writer cannot quietly change what a
+consumer validates against. The permission flags govern every byte of the
+export: room names, stake levels and rake appear only where the config
+permits them, in the criteria, the scope, the breakdown rows, the notes and
+the manifest description alike.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Final, NoReturn
+from typing import Any, Final
 
 from fpdb_3_legacy import __version__ as FPDB_VERSION
 
@@ -63,21 +70,30 @@ from .analytics_query import (
     DIMENSIONS,
     FILTERS,
     IMPLIED_NUMERATORS,
-    METRICS,
     Query,
     bound_value,
     run_query,
 )
 from .research_evidence import DEFAULT_RESPONSES, RESPONSE_METRICS, evidence_for_query
+from .research_export_manifest import (
+    COUNT_METRICS,
+    EXPORT_JSON_SCHEMA,
+    EXPORT_SCHEMA_ID,
+    EXPORT_SCHEMA_VERSION,
+    GENERATOR_NAME,
+    KIND_MODEL_DERIVED,
+    KIND_OBSERVED_COUNT,
+    KIND_OBSERVED_FREQUENCY,
+    KIND_OBSERVED_VALUE,
+    MODEL_DERIVED_METRICS,
+    canonical_json,
+    content_hash,
+    load_export,
+    observation_kind,
+    validate_export_document,
+    verify_manifest,
+)
 from .research_uncertainty import DEFAULT_ICC
-
-#: The schema identifier and version this module writes and reads. A document
-#: written for a newer version is refused rather than half-read.
-EXPORT_SCHEMA_ID: Final = "fpdb-3.research-export"
-EXPORT_SCHEMA_VERSION: Final = 1
-
-#: The provenance string the manifest stamps on every export.
-GENERATOR_NAME: Final = "fpdb-3 research_export"
 
 #: The marker a redacted value is replaced with. The fact that a filter was
 #: applied survives; its value does not.
@@ -100,21 +116,11 @@ IDENTITY_DIMENSIONS: Final[frozenset[str]] = frozenset({"player", "session"})
 ROOM_FILTERS: Final[frozenset[str]] = frozenset({"site"})
 ROOM_DIMENSIONS: Final[frozenset[str]] = frozenset({"site"})
 
-#: The observation kinds, and what each one claims.
-KIND_OBSERVED_COUNT: Final = "observed_count"
-KIND_OBSERVED_FREQUENCY: Final = "observed_frequency"
-KIND_OBSERVED_VALUE: Final = "observed_value"
-KIND_MODEL_DERIVED: Final = "model_derived"
-
-#: Metrics whose number comes from the equity model rather than from what
-#: was observed: all-in EV and its per-opportunity form. They are exported
-#: labeled ``model_derived`` so a consumer never reads them as frequencies.
-MODEL_DERIVED_METRICS: Final[frozenset[str]] = frozenset({"all_in_ev", "ev_per_opportunity"})
-
-#: Count metrics: the sample units themselves.
-COUNT_METRICS: Final[frozenset[str]] = frozenset(
-    {"opportunities", "hands", "players", "sessions", "action_count", "window_start", "window_end"},
-)
+#: Stake levels are aggregate game metadata, but a breakdown row or a criteria
+#: entry that names the exact big blind says more than a scope list does: they
+#: follow the same permission as the scope (include_stakes).
+STAKE_FILTERS: Final[frozenset[str]] = frozenset({"big_blind", "stake_bb", "stakes"})
+STAKE_DIMENSIONS: Final[frozenset[str]] = frozenset({"big_blind"})
 
 #: The default small-cell threshold: a cell with fewer opportunities than
 #: this is withheld. Five is the conventional minimum for a rate to be read
@@ -140,28 +146,6 @@ EXPORT_LIMITS: Final[tuple[str, ...]] = (
 OBSERVATIONS_FILE: Final = "observations.json"
 MANIFEST_FILE: Final = "manifest.json"
 CSV_FILE: Final = "observations.csv"
-
-
-def observation_kind(metric: str) -> str:
-    """What an exported number claims to be, by metric name.
-
-    The distinction the issue asks for, in one function: a frequency is
-    counted from observed actions, a money average is an observed value, an
-    all-in EV is model-derived, and a sample size is a count. An unknown
-    metric is refused rather than guessed.
-    """
-    if metric in MODEL_DERIVED_METRICS:
-        return KIND_MODEL_DERIVED
-    if metric in COUNT_METRICS:
-        return KIND_OBSERVED_COUNT
-    if metric in IMPLIED_NUMERATORS:
-        return KIND_OBSERVED_FREQUENCY
-    spec = METRICS.get(metric)
-    if spec is None:
-        raise ValueError(f"Unknown metric {metric!r}; known metrics: {sorted(set(METRICS) | set(IMPLIED_NUMERATORS))}")
-    if spec.frequency:
-        return KIND_OBSERVED_FREQUENCY
-    return KIND_OBSERVED_VALUE
 
 
 @dataclass(frozen=True)
@@ -235,22 +219,18 @@ def _jsonable(value: Any) -> Any:
     with a stable rendering -- a set is sorted, a datetime becomes the stored
     UTC form, so two runs over the same query produce the same bytes.
     """
-    if value is None or isinstance(value, (str, bool)):
-        return value
-    if isinstance(value, (int, float)):
+    if value is None or isinstance(value, (str, bool, int, float)):
         return value
     if isinstance(value, Decimal):
         return float(value)
-    if isinstance(value, datetime):
-        return bound_value(value)
-    if isinstance(value, date):
-        return value.isoformat()
+    if isinstance(value, (datetime, date)):
+        # A datetime is a date too: the stored UTC form wins for it.
+        return bound_value(value) if isinstance(value, datetime) else value.isoformat()
     if isinstance(value, Mapping):
         return {str(key): _jsonable(item) for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))}
-    if isinstance(value, (set, frozenset)):
-        return [_jsonable(item) for item in sorted(value, key=str)]
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(item) for item in value]
+    if isinstance(value, (set, frozenset, list, tuple)):
+        items = sorted(value, key=str) if isinstance(value, (set, frozenset)) else value
+        return [_jsonable(item) for item in items]
     return str(value)
 
 
@@ -288,12 +268,21 @@ def _redact_criteria(
             )
             out[name] = REDACTED
             continue
+        if name in STAKE_FILTERS and not config.include_stakes:
+            redactions.append(
+                {
+                    "field": f"{prefix}.{name}",
+                    "reason": "stake levels are exported only when permitted (include_stakes)",
+                },
+            )
+            out[name] = REDACTED
+            continue
         out[name] = _jsonable(value)
     return out
 
 
 def _check_grouping(query: Query, config: ExportConfig) -> None:
-    """Refuse a grouping that would key rows by an identity or a room."""
+    """Refuse a grouping that would key rows by an identity, a room or a stake."""
     for dimension in query.group_by:
         if dimension not in DIMENSIONS:
             raise ValueError(f"Unknown group_by dimension {dimension!r}; known: {sorted(DIMENSIONS)}")
@@ -307,8 +296,27 @@ def _check_grouping(query: Query, config: ExportConfig) -> None:
                 f"An export cannot be grouped by {dimension!r} unless include_room is permitted: "
                 "its rows would name rooms.",
             )
+        if dimension in STAKE_DIMENSIONS and not config.include_stakes:
+            raise ValueError(
+                f"An export cannot be grouped by {dimension!r} unless include_stakes is permitted: "
+                "its rows would name stakes.",
+            )
     if query.limit is not None or query.offset:
         raise ValueError("An export is a whole population, not a page: limit/offset are refused")
+
+
+def _check_metric_permissions(query: Query, config: ExportConfig) -> None:
+    """A metric the config does not permit is refused, not quietly exported.
+
+    The permission flags govern every byte of the export, so a rake query is
+    refused without include_rake -- grouped or not -- rather than exporting
+    the value while the manifest declares rake_included: false.
+    """
+    if query.metric == "total_rake" and not config.include_rake:
+        raise ValueError(
+            "Metric 'total_rake' is exported only when include_rake is permitted: "
+            "pass ExportConfig(include_rake=True) or choose another metric.",
+        )
 
 
 #: The filter and dimension names each semantic family of the manifest reads.
@@ -434,22 +442,6 @@ def _observation(
         },
     )
     return observation
-
-
-def canonical_json(document: Mapping[str, Any]) -> str:
-    """The one canonical rendering a hash is computed over.
-
-    Sorted keys, compact separators, ASCII escapes: the same document always
-    produces the same bytes on any machine, which is what makes the manifest's
-    hash checkable by a consumer who never ran the tool.
-    """
-    return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str)
-
-
-def content_hash(document: Mapping[str, Any]) -> str:
-    """The SHA-256 of a document's canonical form, as ``sha256:<hex>``."""
-    digest = hashlib.sha256(canonical_json(document).encode("utf-8")).hexdigest()
-    return f"sha256:{digest}"
 
 
 @dataclass(frozen=True)
@@ -615,17 +607,39 @@ def _describe_population(
     return "\n".join(lines)
 
 
+def _covered_response(query: Query, config: ExportConfig) -> str | None:
+    """The collected tally that already answers this query, if one exists.
+
+    A tally is collected per configured response, with the metric's implied
+    numerator and no caller numerator. The query is covered only when its
+    resolved numerator is exactly that: a custom numerator asks a different
+    question, and substituting the default tally would export an answer to a
+    question nobody asked while the criteria record the real one.
+    """
+    for response in config.responses:
+        metric = RESPONSE_METRICS[response]
+        if query.metric != metric:
+            continue
+        _spec, _filters, numerator = query.resolved()
+        if numerator == dict(IMPLIED_NUMERATORS.get(metric, {})):
+            return response
+    return None
+
+
 def _collect_observations(
     db: Any,
     query: Query,
     evidence: Any,
     config: ExportConfig,
+    redacted_numerator: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], int]:
     """The exported numbers: one tally per outcome, plus the query's own metric.
 
     Returns the observations and how many were withheld by the small-cell
-    rule. An EV export says ``model_derived`` next to its number, which is the
-    whole point of the label; the rake travels only when permitted.
+    rule. The query's own metric is exported unless a collected tally already
+    answers it with equivalent numerator semantics -- an EV export says
+    ``model_derived`` next to its number, which is the whole point of the
+    label; the rake travels only when permitted.
     """
     observations: list[dict[str, Any]] = []
     suppressed = 0
@@ -643,7 +657,7 @@ def _collect_observations(
         suppressed += int(bool(observation["suppressed"]))
         observations.append(observation)
 
-    if query.metric not in set(RESPONSE_METRICS.values()) and query.metric not in COUNT_METRICS:
+    if query.metric not in COUNT_METRICS and _covered_response(query, config) is None:
         result = run_query(
             db,
             Query(
@@ -663,6 +677,11 @@ def _collect_observations(
             unit=(row.unit if row else ""),
             config=config,
         )
+        if query.numerator:
+            # The observation carries the numerator it was computed with
+            # (redacted like the criteria), so it cannot be mistaken for the
+            # default tally of the same metric.
+            observation["numerator"] = dict(redacted_numerator)
         suppressed += int(bool(observation["suppressed"]))
         observations.append(observation)
 
@@ -764,6 +783,42 @@ def _collect_scope(
     return scope_dict
 
 
+def _export_notes(evidence: Any, scope_dict: Mapping[str, Any], config: ExportConfig) -> list[str]:
+    """The evidence notes, with the scope annotation rebuilt privacy-aware.
+
+    ``evidence.notes`` opens with ``PopulationScope.describe()``, which names
+    every room when the population spans several. Copying the notes verbatim
+    would bypass the room permission the criteria and the scope obey, so the
+    annotation is dropped and rebuilt from the already permission-filtered
+    scope dict: rooms appear only when include_room permits them.
+    """
+    notes = [note for note in evidence.notes if note != evidence.scope_note]
+    scope_note = _scope_note(scope_dict, config)
+    if scope_note:
+        notes.insert(0, scope_note)
+    return notes
+
+
+def _scope_note(scope_dict: Mapping[str, Any], config: ExportConfig) -> str:
+    """The mixture warning, built only from what the config permits."""
+    parts: list[str] = []
+    games = [str(value) for value in scope_dict.get("games", [])]
+    if len(games) > 1:
+        parts.append("games (" + ", ".join(games) + ")")
+    limits = [str(value) for value in scope_dict.get("limits", [])]
+    if len(limits) > 1:
+        parts.append("limits (" + ", ".join(limits) + ")")
+    if config.include_room:
+        rooms = [str(value) for value in scope_dict.get("rooms", [])]
+        if len(rooms) > 1:
+            parts.append("rooms (" + ", ".join(rooms) + ")")
+    if not parts:
+        return ""
+    return (
+        "This population spans " + " and ".join(parts) + "; read each split separately rather than the pooled average."
+    )
+
+
 def build_export(
     db: Any,
     query: Query,
@@ -780,6 +835,7 @@ def build_export(
     """
     config = config or ExportConfig()
     _check_grouping(query, config)
+    _check_metric_permissions(query, config)
     # The metric must be known before anything runs: an export of a question
     # the engine cannot answer is refused, not written half-empty.
     query.resolved()
@@ -798,7 +854,7 @@ def build_export(
         icc=config.icc,
     )
     scope = rb.population_scope(db, population_query)
-    observations, suppressed_observations = _collect_observations(db, query, evidence, config)
+    observations, suppressed_observations = _collect_observations(db, query, evidence, config, numerator)
     breakdown, suppressed_cells = _collect_breakdown(db, query, config)
     scope_dict = _collect_scope(db, population_query, scope, config, redactions)
 
@@ -844,7 +900,7 @@ def build_export(
             "suppressed_cells": suppressed_cells,
         },
         "redactions": redactions,
-        "notes": list(evidence.notes),
+        "notes": _export_notes(evidence, scope_dict, config),
         "limits": list(EXPORT_LIMITS),
     }
 
@@ -897,224 +953,6 @@ def build_export(
 #: contract a consumer validates against; the tests round-trip every export
 #: through an independent validator built on it, so the schema and the writer
 #: cannot drift without a test noticing.
-EXPORT_JSON_SCHEMA: Final[dict[str, Any]] = {
-    "type": "object",
-    "required": [
-        "schema",
-        "schema_version",
-        "kind",
-        "generator",
-        "population",
-        "sample",
-        "missingness",
-        "observations",
-        "suppression",
-        "redactions",
-        "notes",
-        "limits",
-        "disclosure_review",
-    ],
-    "properties": {
-        "schema": {"type": "string", "enum": [EXPORT_SCHEMA_ID]},
-        "schema_version": {"type": "integer", "minimum": 1},
-        "kind": {"type": "string", "enum": ["aggregate_population_observations"]},
-        "study_id": {"type": ["string", "null"]},
-        "generator": {
-            "type": "object",
-            "required": ["name", "version"],
-            "properties": {"name": {"type": "string"}, "version": {"type": "string"}},
-        },
-        "population": {
-            "type": "object",
-            "required": ["criteria", "numerator", "cutoff", "group_by", "semantics", "scope", "window"],
-            "properties": {
-                "criteria": {"type": "object"},
-                "numerator": {"type": "object"},
-                "cutoff": {"type": ["object", "null"]},
-                "group_by": {"type": "array", "items": {"type": "string"}},
-                "semantics": {"type": "object"},
-                "scope": {"type": "object"},
-                "window": {
-                    "type": "object",
-                    "required": ["start", "end"],
-                    "properties": {"start": {"type": ["string", "null"]}, "end": {"type": ["string", "null"]}},
-                },
-            },
-        },
-        "sample": {
-            "type": "object",
-            "required": ["decisions", "hands", "players", "sessions"],
-            "properties": {
-                "decisions": {"type": "integer", "minimum": 0},
-                "hands": {"type": "integer", "minimum": 0},
-                "players": {"type": "integer", "minimum": 0},
-                "sessions": {"type": "integer", "minimum": 0},
-            },
-        },
-        "missingness": {
-            "type": "object",
-            "required": ["decisions", "actor_states_known", "facing_states_known"],
-            "properties": {
-                "decisions": {"type": "integer", "minimum": 0},
-                "actor_states_known": {"type": "integer", "minimum": 0},
-                "facing_states_known": {"type": "integer", "minimum": 0},
-            },
-        },
-        "observations": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "required": ["metric", "kind", "unit", "opportunities", "actions", "suppressed"],
-                "properties": {
-                    "metric": {"type": "string"},
-                    "kind": {
-                        "type": "string",
-                        "enum": [
-                            KIND_OBSERVED_COUNT,
-                            KIND_OBSERVED_FREQUENCY,
-                            KIND_OBSERVED_VALUE,
-                            KIND_MODEL_DERIVED,
-                        ],
-                    },
-                    "unit": {"type": "string"},
-                    "response": {"type": "string"},
-                    "opportunities": {"type": ["integer", "null"], "minimum": 0},
-                    "actions": {"type": ["integer", "null"], "minimum": 0},
-                    "value": {"type": ["number", "null"]},
-                    "rate": {"type": ["number", "null"]},
-                    "frequency_bp": {"type": ["integer", "null"]},
-                    "interval": {"type": ["object", "null"]},
-                    "suppressed": {"type": "boolean"},
-                },
-            },
-        },
-        "breakdown": {"type": ["object", "null"]},
-        "suppression": {
-            "type": "object",
-            "required": ["small_cell_threshold", "suppressed_observations", "suppressed_cells"],
-            "properties": {
-                "small_cell_threshold": {"type": "integer", "minimum": 0},
-                "suppressed_observations": {"type": "integer", "minimum": 0},
-                "suppressed_cells": {"type": "integer", "minimum": 0},
-            },
-        },
-        "redactions": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "required": ["field", "reason"],
-                "properties": {"field": {"type": "string"}, "reason": {"type": "string"}},
-            },
-        },
-        "notes": {"type": "array", "items": {"type": "string"}},
-        "limits": {"type": "array", "items": {"type": "string"}},
-        "disclosure_review": {"type": "object"},
-    },
-}
-
-
-_OBSERVATION_KINDS: Final[frozenset[str]] = frozenset(
-    {KIND_OBSERVED_COUNT, KIND_OBSERVED_FREQUENCY, KIND_OBSERVED_VALUE, KIND_MODEL_DERIVED},
-)
-
-#: The sections every observations document carries.
-_REQUIRED_SECTIONS: Final[tuple[str, ...]] = (
-    "generator",
-    "population",
-    "sample",
-    "missingness",
-    "observations",
-    "suppression",
-    "redactions",
-    "notes",
-    "limits",
-    "disclosure_review",
-)
-
-
-def _check_version(document: Mapping[str, Any], fail: Callable[[str], NoReturn]) -> None:
-    """The schema id and version gate, refusals included."""
-    if document.get("schema") != EXPORT_SCHEMA_ID:
-        fail(f"unknown export schema {document.get('schema')!r}; expected {EXPORT_SCHEMA_ID!r}")
-    version = document.get("schema_version")
-    if not isinstance(version, int) or isinstance(version, bool):
-        fail("schema_version must be an integer")
-    if version > EXPORT_SCHEMA_VERSION:
-        fail(
-            f"export schema {version} is newer than {EXPORT_SCHEMA_VERSION}; "
-            "upgrade fpdb-3 rather than reading it half-way",
-        )
-    if version < 1:
-        fail(f"schema_version must be positive, not {version}")
-    if document.get("kind") != "aggregate_population_observations":
-        fail(f"unknown export kind {document.get('kind')!r}")
-
-
-def _check_observations(document: Mapping[str, Any], fail: Callable[[str], NoReturn]) -> None:
-    """Every observation carries a known metric kind."""
-    observations = document["observations"]
-    if not isinstance(observations, list):
-        fail("observations must be a list")
-    for observation in observations:
-        if not isinstance(observation, Mapping) or "metric" not in observation or "kind" not in observation:
-            fail("every observation needs a metric and a kind")
-        if observation["kind"] not in _OBSERVATION_KINDS:
-            fail(f"unknown observation kind {observation['kind']!r}")
-
-
-def _check_sample(document: Mapping[str, Any], fail: Callable[[str], NoReturn]) -> None:
-    """The sample units are non-negative integers."""
-    sample = document["sample"]
-    if not isinstance(sample, Mapping):
-        fail("sample must be an object")
-    for key in ("decisions", "hands", "players", "sessions"):
-        value = sample.get(key)
-        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-            fail(f"sample.{key} must be a non-negative integer")
-
-
-def validate_export_document(document: Any, *, source: str = "") -> None:
-    """The structural self-check of an observations document.
-
-    Refuses a document this module did not write or cannot read: the wrong
-    schema id, a version newer than this module understands, a missing
-    section. The independent validator in the tests checks the same document
-    against :data:`EXPORT_JSON_SCHEMA` with separate code, so the two cannot
-    drift silently.
-    """
-
-    def fail(message: str) -> NoReturn:
-        raise ValueError(f"{message} [{source}]" if source else message)
-
-    if not isinstance(document, Mapping):
-        fail(f"an export must be an object, got {type(document).__name__}")
-    _check_version(document, fail)
-    for key in _REQUIRED_SECTIONS:
-        if key not in document:
-            fail(f"the export is missing {key!r}")
-    _check_observations(document, fail)
-    _check_sample(document, fail)
-
-
-def load_export(path: str | Path) -> dict[str, Any]:
-    """Read an observations document back, refusing anything newer or unknown."""
-    source = Path(path)
-    document: dict[str, Any] = json.loads(source.read_text(encoding="utf-8"))
-    validate_export_document(document, source=str(source))
-    return document
-
-
-def verify_manifest(manifest: Mapping[str, Any], document: Mapping[str, Any]) -> bool:
-    """Whether a manifest's content hash matches the document it was handed with.
-
-    The check a consumer runs before trusting an export: recompute the hash
-    over the canonical document and compare. No secret, no network -- just the
-    two files and this function.
-    """
-    claimed = manifest.get("content_hash")
-    if not isinstance(claimed, str):
-        return False
-    return claimed == content_hash(document)
 
 
 __all__ = [
@@ -1139,6 +977,8 @@ __all__ = [
     "REDACTED",
     "ROOM_DIMENSIONS",
     "ROOM_FILTERS",
+    "STAKE_DIMENSIONS",
+    "STAKE_FILTERS",
     "ResearchExport",
     "build_export",
     "canonical_json",
