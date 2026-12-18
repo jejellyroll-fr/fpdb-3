@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 02:44+0100\n"
+"POT-Creation-Date: 2026-12-18 07:12+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -1824,7 +1824,7 @@ msgstr "添加此筛选"
 msgid "Advanced review filters"
 msgstr "高级分析筛选"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "All hands"
 msgstr "所有手牌"
@@ -1925,20 +1925,6 @@ msgstr "处理输入历史记录"
 msgid "Did not VPIP"
 msgstr "无 VPIP"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Edit note…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Edit tags…"
-msgstr "编辑数据库"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, python-brace-format
-msgid "Edit the tags of these {n} hands…"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Effective stack (BB)"
@@ -1969,31 +1955,13 @@ msgstr "面对持续下注"
 msgid "Faced open"
 msgstr "面对开局加注"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Favorite hands"
-msgstr "保存手牌"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Favorite hands filter"
-msgstr "保存手牌"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "Favorites only"
-msgstr "保存手牌"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Filter: "
 msgstr "筛选: "
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Filter: favorite hands and their review status"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Filter: favorite hands by tag"
 msgstr "保存手牌"
@@ -2071,16 +2039,6 @@ msgstr "加载手牌"
 msgid "Loading hands"
 msgstr "正在加载手牌…"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Mark as reviewed"
-msgstr "保存手牌复盘"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#, fuzzy
-msgid "Mark as to review"
-msgstr "保存手牌复盘"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Net result (BB)"
@@ -2095,12 +2053,6 @@ msgstr ""
 msgid ""
 "No hands were queried, to avoid presenting an incomplete result as empty."
 msgstr "为避免将不完整的结果显示为空，手牌查询未执行。"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/annotation_cell.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "Note"
-msgstr "笔记: 0"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2138,11 +2090,6 @@ msgstr "翻牌后"
 msgid "Preflop"
 msgstr "翻牌前"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "Private note for this hand"
-msgstr "文件名：%s"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "RFI"
@@ -2174,12 +2121,6 @@ msgstr "刷新手牌"
 #, fuzzy
 msgid "Remove from favorites"
 msgstr "删除此筛选"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "Reviewed"
-msgstr "复盘:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid ""
@@ -2227,34 +2168,31 @@ msgstr "挤压"
 msgid "Starting-hand range"
 msgstr "起手牌范围"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Tag filter"
 msgstr "手牌筛选:"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "没有玩家匹配所选站点和主角。"
 
-#: fpdb_3_legacy/GuiHandViewer.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_catalog.py
-#: fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
 msgid "Tags"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Tags of the selected hands"
 msgstr "文件名：%s"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_bookmark_dialogs.py
-#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/tag_chips.py
-#: fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
+#: fpdb_3_legacy/tag_chips.py fpdb_3_legacy/tag_picker.py
 #, fuzzy
 msgid "Tags of this hand"
 msgstr "文件名：%s"
@@ -2269,36 +2207,10 @@ msgstr ""
 "无法检查这些筛选所需分析数据的状态。查询未执行；请检查数据库并重建分析数据后"
 "再试。"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-msgid ""
-"The annotations of this hand changed in another window; nothing was deleted."
-msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The change to this hand could not be saved."
-msgstr ""
-"无法渲染此手牌:\n"
-"%s"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The favorite state of this hand could not be saved."
-msgstr ""
-"无法渲染此手牌:\n"
-"%s"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "最小值不能超过最大值 {}。"
-
-#: fpdb_3_legacy/GuiHandViewer.py
-#, fuzzy
-msgid "The tags of this hand could not be saved."
-msgstr ""
-"无法渲染此手牌:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -2313,11 +2225,6 @@ msgstr "这些筛选需要缺失或过时的分析数据: {names}。"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
 msgstr ""
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/tag_presentation.py
-#, fuzzy
-msgid "To review"
-msgstr "HUD 预览"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -4514,6 +4421,12 @@ msgstr ""
 msgid "No tags"
 msgstr ""
 
+#: fpdb_3_legacy/annotation_cell.py fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Note"
+msgstr "笔记: 0"
+
 #: fpdb_3_legacy/annotation_cell.py
 #, python-brace-format
 msgid "{tags}, +{n} more ({rest})"
@@ -5327,6 +5240,73 @@ msgstr "请在左侧“站点”部分至少勾选一个站点，然后刷新。
 msgid "Your database contains no hands yet."
 msgstr "你的数据库中还没有手牌。"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Edit note…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "Edit tags…"
+msgstr "编辑数据库"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, python-brace-format
+msgid "Edit the tags of these {n} hands…"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Favorite hands"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Mark as reviewed"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#, fuzzy
+msgid "Mark as to review"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "Private note for this hand"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
+msgstr ""
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The change to this hand could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The favorite state of this hand could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py
+#, fuzzy
+msgid "The tags of this hand could not be saved."
+msgstr ""
+"无法渲染此手牌:\n"
+"%s"
+
 #: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_review_dialog.py
 #, python-format
 msgid "%(count)d hands exported to %(path)s."
@@ -5637,7 +5617,7 @@ msgstr ""
 "\n"
 "要定位它吗?"
 
-#: fpdb_3_legacy/hand_review_dialog.py
+#: fpdb_3_legacy/hand_review_dialog.py fpdb_3_legacy/review_filter_bar.py
 #, fuzzy
 msgid "Review:"
 msgstr "复盘:"
@@ -5700,6 +5680,12 @@ msgstr "复盘:"
 #, fuzzy
 msgid "Review not saved"
 msgstr "报告问题"
+
+#: fpdb_3_legacy/hand_review_pane.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "Reviewed"
+msgstr "复盘:"
 
 #: fpdb_3_legacy/hand_review_pane.py
 #, fuzzy
@@ -11215,6 +11201,43 @@ msgstr ""
 msgid "{hands} hands"
 msgstr "手数"
 
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Every hand the filters on the left match"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Favorite hands you have already reviewed"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Favorite hands you have not reviewed yet"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Favorites"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid "Only the hands you marked as favorites"
+msgstr ""
+
+#: fpdb_3_legacy/review_filter_bar.py
+#, fuzzy
+msgid "Review filter"
+msgstr "重置提醒"
+
+#: fpdb_3_legacy/review_filter_bar.py fpdb_3_legacy/tag_presentation.py
+#, fuzzy
+msgid "To review"
+msgstr "HUD 预览"
+
+#: fpdb_3_legacy/review_filter_bar.py
+msgid ""
+"Which favorite hands to show, by where they are in your review. Not the "
+"splash-pot filter."
+msgstr ""
+
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Column Configuration"
@@ -12521,6 +12544,14 @@ msgstr ""
 #, fuzzy
 #~ msgid "Failed to identify all streets"
 #~ msgstr "无法识别的游戏类型：‘%s’"
+
+#, fuzzy
+#~ msgid "Favorite hands filter"
+#~ msgstr "保存手牌"
+
+#, fuzzy
+#~ msgid "Favorites only"
+#~ msgstr "保存手牌"
 
 #, fuzzy
 #~ msgid "File unavailable"
