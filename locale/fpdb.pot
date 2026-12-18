@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 09:07+0100\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,7 +103,7 @@ msgstr ""
 msgid "Stop the HUD on this table"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr ""
@@ -5070,6 +5070,39 @@ msgstr ""
 msgid ""
 "Could not save the hand:\n"
 "%s"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "FPDB Help"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Close the guide and go back to the screen it explains"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "This guide is not installed in this build"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+#, python-format
+msgid ""
+"The guide %(filename)s is not part of this installation, so there is nothing "
+"to read here yet."
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Read the published guide"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "This guide could not be read"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+#, python-format
+msgid ""
+"The file %(filename)s is part of this installation but could not be opened."
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py

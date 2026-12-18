@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -141,3 +142,40 @@ def test_what_fpdb_does_during_play_is_in_the_help_menu() -> None:
     assert topic is not None
     assert topic.exists()
     assert "never shows a recommended action" in topic.path.read_text(encoding="utf-8")
+
+
+def test_the_published_guide_is_named_without_asking_for_a_local_copy() -> None:
+    """The reader offers it exactly when there is no local copy to show (#1127).
+
+    ``url()`` answers "what can this build open"; the reader needs "where is this
+    guide published" whether or not a checkout happens to carry it, so the two
+    are separate and this is the one fact neither may restate.
+    """
+    topic = help_links.help_topic("filters")
+    assert topic is not None
+
+    assert help_links.published_url(topic) == f"{help_links.DOCS_URL}/{topic.filename}"
+    assert help_links.published_url(topic) == (
+        f"https://github.com/jejellyroll-fr/fpdb-3/blob/development/docs/{topic.filename}"
+    )
+
+
+def test_reading_the_help_table_does_not_pull_in_qt() -> None:
+    """The table is read by tools and tests that have no desktop (#1127).
+
+    The reader imports PySide6; this module must never do so at import time, or
+    a packaging check, a parser test or ``--help`` on a headless box starts
+    needing a display.
+    """
+    source = Path(help_links.__file__).read_text(encoding="utf-8")
+    module = ast.parse(source, filename=str(help_links.__file__))
+
+    imported: set[str] = set()
+    for node in module.body:
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module)
+
+    assert "PySide6" not in imported, "a Qt import at module level breaks the non-GUI import path"
+    assert "help_reader" not in imported, "the window must stay lazily imported"
