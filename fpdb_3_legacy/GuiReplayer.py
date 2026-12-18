@@ -28,7 +28,7 @@ from math import cos, hypot, pi, sin
 from typing import Any
 
 import defusedxml.ElementTree
-from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -44,9 +44,11 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QSlider,
     QSpacerItem,
@@ -908,6 +910,73 @@ def _with_shortcut(text: str, key: str) -> str:
     return f"{text} ({key})"
 
 
+class _RowScrollArea(QScrollArea):
+    """A control row that scrolls sideways rather than squeezing its controls (#1176).
+
+    QScrollArea's own minimum size hint is a fixed floor (88 px with these fonts,
+    whatever the policies), which would tax every row even when nothing scrolls and
+    shrink the table above it. The floor a row actually needs is its content's
+    height, plus the horizontal bar's height while the row is wider than the window
+    gives it -- so a bar that appears never eats into the row and clips the bottom
+    of the controls.
+
+    Whether the bar is needed is read from the parent's width, which a resize
+    updates *before* the layout pass runs, and not from the scroll bar's range,
+    which only settles *during* the pass: a range-read height would lag one pass
+    behind, so the table would jump by the bar's height one event after the window
+    was resized, and flows that never process events again would keep a phantom
+    height forever. The bar's height is counted only once the row has been shown,
+    so the construction-time pass -- whose viewport still has its default tiny
+    size -- cannot reserve a bar for a row that turns out to fit.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._shown = False
+
+    def showEvent(self, event) -> None:  # Qt API
+        super().showEvent(event)
+        self._shown = True
+        self.updateGeometry()
+
+    def eventFilter(self, watched, event) -> bool:  # Qt API
+        # The content's hint settles only once the style and fonts are resolved,
+        # after the first layout pass, and the events that carry that change never
+        # reach the scroll area's own filter: without this the row would keep the
+        # height of its construction-time hint until the window is next resized.
+        if event.type() in (
+            QEvent.Type.LayoutRequest,
+            QEvent.Type.FontChange,
+            QEvent.Type.StyleChange,
+            QEvent.Type.PaletteChange,
+        ):
+            self.updateGeometry()
+        return super().eventFilter(watched, event)
+
+    def _bar_needed(self) -> bool:
+        content = self.widget()
+        parent = self.parentWidget()
+        if not self._shown or content is None or parent is None:
+            return False
+        layout = parent.layout()
+        margins = layout.contentsMargins() if layout is not None else QMargins()
+        available = parent.width() - margins.left() - margins.right()
+        return content.sizeHint().width() > available
+
+    def minimumSizeHint(self) -> QSize:  # Qt API
+        content = self.widget()
+        if content is None:
+            return super().minimumSizeHint()
+        extra = self.horizontalScrollBar().sizeHint().height() if self._bar_needed() else 0
+        return QSize(1, content.sizeHint().height() + extra)
+
+    def sizeHint(self) -> QSize:  # Qt API
+        hint = super().sizeHint()
+        if self._bar_needed():
+            hint.setHeight(hint.height() + self.horizontalScrollBar().sizeHint().height())
+        return hint
+
+
 class GuiReplayer(QWidget):
     """A Replayer to replay hands."""
 
@@ -1235,9 +1304,9 @@ class GuiReplayer(QWidget):
         self._street_balance = QSpacerItem(0, 0)
         self.buttonBox.addStretch()
         self.buttonBox.addWidget(self.review_pane)
-        self.replayBox.addLayout(self.playbackBox)
+        self.replayBox.addWidget(self._scrollable_row(self.playbackBox, "replayerPlaybackScroll"))
         self.replayBox.addLayout(self.buttonBox)
-        self.replayBox.addLayout(self.buttonBox2)
+        self.replayBox.addWidget(self._scrollable_row(self.buttonBox2, "replayerOptionsScroll"))
 
         self.playing = False
 
@@ -1325,6 +1394,62 @@ class GuiReplayer(QWidget):
             self.info = self._format_hand_info(self.shared_hand)
         self._refresh_inspector()
         self.update()
+
+    def _scrollable_row(self, row: QHBoxLayout, name: str) -> QScrollArea:
+        """A control row that scrolls sideways instead of clipping its labels (#1176).
+
+        The rows are centred QHBoxLayouts, so when the window is narrower than a row
+        Qt shrinks every control below the width its text needs: at the 900 px minimum
+        five buttons were narrower than their own size hint in English ('Odds for all
+        players' had 71 px for a hint of 149) and eight in French, and the rightmost
+        control overflowed the window by 14-16 px. Shortening the labels would only
+        move the problem to the next locale, and a window minimum computed from the
+        rows' size hints is not reliable at construction time (unpolished hints asked
+        for 1493 px). So each row keeps the width its controls need and the view
+        scrolls sideways when the window is narrower -- the rule the Hand Viewer's
+        rows already follow (#976), and the one #1176 names.
+
+        The mechanism is the content's horizontal size policy, ``Minimum``: it makes
+        the content's size hint its floor, and the scroll area resizes the content
+        but never below that floor, so a control keeps the width its text needs and
+        the bar appears only when the row does not fit. The row's own size hints (see
+        ``_RowScrollArea``) are the content's height plus the bar's while it is shown,
+        so the rows cost the table nothing when nothing scrolls.
+        """
+        content = QWidget()
+        # The row nested in replayBox paid no margins of its own; wrapped in a
+        # widget it would gain the default 9 px on every side and tax the table.
+        row.setContentsMargins(0, 0, 0, 0)
+        content.setLayout(row)
+        content.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        area = _RowScrollArea()
+        area.setObjectName(name)
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        area.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Maximum)
+        area.setWidget(content)
+        # The content's hint settles after the fonts are polished, and the width the
+        # row gets changes whether the bar is needed: tell the layout either way, so
+        # it re-queries the hints above instead of redistributing cached ones.
+        content.installEventFilter(area)
+        area.horizontalScrollBar().rangeChanged.connect(area.updateGeometry)
+        return area
+
+    def event(self, event) -> bool:  # Qt API
+        # Re-query the rows' hints for the width a resize brings, before
+        # QWidget.event redistributes the layout with the cached ones: the pass a
+        # resize triggers does not re-query hints on its own, so without this the
+        # rows would keep the height of the previous width until some later pass
+        # happened to invalidate the layout (#1176). Only a width change can alter
+        # whether a row needs its bar, so height-only resizes pay nothing.
+        if event.type() == QEvent.Type.Resize and event.size().width() != event.oldSize().width():
+            layout = self.layout()
+            if layout is not None:
+                layout.invalidate()
+                layout.activate()
+        return super().event(event)
 
     def _ensure_replayer_assets(self) -> None:
         self.cardwidth = CARD_WIDTH
