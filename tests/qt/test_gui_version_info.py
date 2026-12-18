@@ -132,3 +132,36 @@ def test_a_packaged_build_says_so_instead_of_showing_an_empty_git_row() -> None:
 
     assert "Git checkout" in rows
     assert "Git commit" not in rows
+
+
+def test_a_packaged_build_shows_the_provenance_its_packaging_embedded() -> None:
+    """The tab agrees with the title: same describe string, same build (#1146)."""
+    report = version_info.VersionReport(
+        version="3.11.1",
+        packaging="PyInstaller",
+        git=version_info.GitCheckout(is_repository=False),
+        provenance={
+            "describe": "v3.11.1-4-g574e7de",
+            "commit": "574e7de",
+            "packaging": "PyInstaller",
+            "built_at": "2026-12-18T00:00:00Z",
+        },
+    )
+
+    rows = dict(GuiVersionInfo.report_rows(report))
+
+    assert rows["Built from"] == "v3.11.1-4-g574e7de"
+    assert rows["Built by"] == "PyInstaller"
+    assert rows["Built at"] == "2026-12-18T00:00:00Z"
+    # Still not a checkout, and the tab says so rather than claiming a branch.
+    assert "Git checkout" in rows
+
+
+def test_a_source_checkout_shows_no_embedded_provenance_rows() -> None:
+    """A source tree asks git; there is nothing embedded to show."""
+    report = version_info.VersionReport(version="3.11.1", packaging="Source", git=version_info.GitCheckout(False))
+
+    labels = [label for label, _value in GuiVersionInfo.report_rows(report)]
+
+    assert "Built from" not in labels
+    assert "Built by" not in labels

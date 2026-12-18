@@ -518,6 +518,8 @@ jobs:
           uv pip install --system -e ".[build]"
       - name: Compile translation catalogs
         run: python tools/compile_translations.py
+      - name: Embed build provenance
+        run: python tools/write_build_provenance.py --packaging pyinstaller
       - name: Build with PyInstaller
         shell: bash
         run: |
@@ -712,6 +714,8 @@ jobs:
           echo "$pyoxidizer_dir" >> "$GITHUB_PATH"
       - name: Compile translation catalogs
         run: python tools/compile_translations.py
+      - name: Embed build provenance
+        run: python tools/write_build_provenance.py --packaging pyoxidizer
       - name: Build with PyOxidizer
         shell: bash
         run: |

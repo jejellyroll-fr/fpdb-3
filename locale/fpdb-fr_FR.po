@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:18+0100\n"
+"POT-Creation-Date: 2026-12-18 02:44+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -548,7 +548,7 @@ msgid "Non-Showdown Winnings"
 msgstr "Gains sans abattage"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "Aucun"
 
@@ -1975,8 +1975,10 @@ msgstr "Filtre de tags"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Tag the hands selected here, or the hand this menu was opened on"
-msgstr "Taguer les mains sélectionnées ici, ou la main depuis laquelle ce menu a été ouvert"
-"Taguer les mains sélectionnées ici, ou la main sur laquelle ce menu a été ouvert"
+msgstr ""
+"Taguer les mains sélectionnées ici, ou la main depuis laquelle ce menu a été "
+"ouvertTaguer les mains sélectionnées ici, ou la main sur laquelle ce menu a "
+"été ouvert"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Tagging a hand also adds it to your favorites"
@@ -3617,6 +3619,18 @@ msgstr "non défini"
 #, python-format
 msgid "… and %d more"
 msgstr "… et %d de plus"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+msgid "Built at"
+msgstr "Compilé le"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+msgid "Built by"
+msgstr "Compilé avec"
+
+#: fpdb_3_legacy/GuiVersionInfo.py
+msgid "Built from"
+msgstr "Compilé depuis"
 
 #: fpdb_3_legacy/GuiVersionInfo.py
 msgid "Clipboard unavailable"

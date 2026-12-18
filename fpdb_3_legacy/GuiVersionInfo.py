@@ -51,6 +51,26 @@ def _git_lines(git: version_info.GitCheckout) -> list[tuple[str, str]]:
     ]
 
 
+def _provenance_lines(provenance: dict[str, str]) -> list[tuple[str, str]]:
+    """The facts the packaging embedded about itself, when it embedded any (#1146).
+
+    A packaged build has no repository to read, so without these rows the tab
+    could only say that it is not a checkout -- which is exactly the question a
+    bug report is answered with elsewhere: the window title names the build, and
+    the tab has to agree with it.
+    """
+    if not provenance:
+        return []
+    rows: list[tuple[str, str]] = []
+    if provenance.get("describe"):
+        rows.append((_("Built from"), provenance["describe"]))
+    if provenance.get("packaging"):
+        rows.append((_("Built by"), provenance["packaging"]))
+    if provenance.get("built_at"):
+        rows.append((_("Built at"), provenance["built_at"]))
+    return rows
+
+
 def report_rows(report: version_info.VersionReport) -> list[tuple[str, str]]:
     """Flatten the report into the ordered label/value rows the tab shows.
 
@@ -63,6 +83,7 @@ def report_rows(report: version_info.VersionReport) -> list[tuple[str, str]]:
         (_("FPDB version"), report.version),
         (_("Packaging"), report.packaging),
     ]
+    rows.extend(_provenance_lines(report.provenance))
     rows.extend(_git_lines(report.git))
     rows.extend(report.runtime.items())
     rows.append((_("Configuration file"), report.config_file))
