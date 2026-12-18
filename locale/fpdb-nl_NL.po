@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"POT-Creation-Date: 2026-12-18 14:20+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -2185,10 +2185,6 @@ msgstr "Handfilters:"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "Geen speler past bij de gekozen site en hero."
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2223,13 +2219,6 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Het minimum mag het maximum voor {} niet overschrijden."
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
-msgstr ""
-"De pakketstatus is niet gewijzigd:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -5410,6 +5399,10 @@ msgstr "Handreview opslaan"
 msgid "Private note for this hand"
 msgstr "Gebruikersnaam"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
@@ -5427,6 +5420,13 @@ msgstr ""
 msgid "The favorite state of this hand could not be saved."
 msgstr ""
 "Deze hand kon niet worden weergegeven:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"De pakketstatus is niet gewijzigd:\n"
 "%s"
 
 #: fpdb_3_legacy/hand_annotation_actions.py

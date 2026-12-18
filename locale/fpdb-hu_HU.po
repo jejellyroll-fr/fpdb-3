@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"POT-Creation-Date: 2026-12-18 14:20+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -2147,10 +2147,6 @@ msgstr "Terem:"
 msgid "Tag the hands selected here, or the hand this menu was opened on"
 msgstr "Egyetlen játékos sem felel meg a kiválasztott teremnek és hősnek."
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr ""
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -2185,13 +2181,6 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "A minimum nem haladhatja meg a maximumot ennél: {}."
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-#, fuzzy
-msgid "The tag was not created."
-msgstr ""
-"A csomag állapota nem változott:\n"
-"%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -5368,6 +5357,10 @@ msgstr "Leosztáselemzés mentése"
 msgid "Private note for this hand"
 msgstr "Játékosok a leosztásban"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr ""
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
@@ -5385,6 +5378,13 @@ msgstr ""
 msgid "The favorite state of this hand could not be saved."
 msgstr ""
 "A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+#, fuzzy
+msgid "The tag was not created."
+msgstr ""
+"A csomag állapota nem változott:\n"
 "%s"
 
 #: fpdb_3_legacy/hand_annotation_actions.py

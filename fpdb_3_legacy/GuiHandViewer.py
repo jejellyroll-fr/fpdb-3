@@ -71,8 +71,7 @@ from fpdb_3_legacy.hand_bookmark_filters import (
     REVIEW_ALL,
     build_bookmark_clauses,
 )
-from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
-from fpdb_3_legacy.hand_review_actions import HandReviewService
+from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_dialog import add_batch_review_action, add_review_action
 from fpdb_3_legacy.hand_review_filter import ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
@@ -1842,24 +1841,7 @@ class GuiHandViewer(QSplitter):
 
     def _create_tag_for_targets(self, name: str) -> None:
         """Create the tag typed in the picker and put it on the hands the control acts on."""
-        hands = self._tag_hands()
-        if not hands:
-            return
-        try:
-            _tag, favourited = HandReviewService(HandBookmarkRepository(self.db)).create_tag_on(name, hands)
-        except Exception as exc:  # noqa: BLE001 - tell the user, keep the viewer usable.
-            log.exception("Could not create the tag %r on %s", name, hands)
-            self.db.rollback()
-            reason = str(exc) if isinstance(exc, BookmarkError) else _("The tag was not created.")
-            QMessageBox.warning(self, _("Tags of this hand"), reason)
-            self.refresh_annotations(hands)
-            return
-        self.row_tags.view().new_tag.clear()
-        self.refresh_annotations(hands)
-        self._refresh_row_tags()
-        if favourited:
-            self._set_search_status(_("Tagging a hand also adds it to your favorites"))
-        self._refresh_filtered_population()
+        self.annotations.create_tag(name)
 
     def _clear_tags_of_targets(self) -> None:
         """Remove every tag from the hands the control acts on; the favorites stay."""

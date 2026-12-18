@@ -18,6 +18,8 @@ sorting and SQL of its own:
     The #1083 picker that tags the hands a menu or a selection names.
 ``_annotation_targets()``
     The hands that picker acts on right now.
+``_refresh_row_tags()``
+    Read the catalogue again into that picker, with what its hands carry.
 ``_annotation_refreshed(hands)``
     Re-read and repaint those hands after a save.
 ``_annotation_population_changed()``
@@ -37,7 +39,7 @@ from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox
 
 from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog, TagManagerDialog, confirm_favorite_removal
-from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, HandBookmarkRepository
+from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED, REVIEW_UNREVIEWED, BookmarkError, HandBookmarkRepository
 from fpdb_3_legacy.hand_review_actions import HandReviewService, StaleAnnotationState
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -198,6 +200,32 @@ class AnnotationActions:
             self.host._annotation_refreshed(hands)  # pylint: disable=protected-access
             return
         self.host._annotation_refreshed(hands)  # pylint: disable=protected-access
+        if favourited:
+            self.host._annotation_status(  # pylint: disable=protected-access
+                _("Tagging a hand also adds it to your favorites")
+            )
+        self.host._annotation_population_changed()  # pylint: disable=protected-access
+
+    def create_tag(self, name: str) -> None:
+        """Create the tag typed in the row picker and put it on the hands it acts on.
+
+        A refused name is explained and left in the field, so it can be corrected.
+        """
+        hands = self.targets()
+        if not hands:
+            return
+        try:
+            _tag, favourited = HandReviewService(HandBookmarkRepository(self.db)).create_tag_on(name, hands)
+        except Exception as exc:  # noqa: BLE001 - tell the user, keep the viewer usable.
+            log.exception("Could not create the tag %r on %s", name, hands)
+            self.db.rollback()
+            reason = str(exc) if isinstance(exc, BookmarkError) else _("The tag was not created.")
+            QMessageBox.warning(self.host, _("Tags of this hand"), reason)
+            self.host._annotation_refreshed(hands)  # pylint: disable=protected-access
+            return
+        self.host.row_tags.view().new_tag.clear()
+        self.host._annotation_refreshed(hands)  # pylint: disable=protected-access
+        self.host._refresh_row_tags()  # pylint: disable=protected-access
         if favourited:
             self.host._annotation_status(  # pylint: disable=protected-access
                 _("Tagging a hand also adds it to your favorites")

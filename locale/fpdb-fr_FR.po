@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:04+0100\n"
+"POT-Creation-Date: 2026-12-18 14:20+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1932,10 +1932,6 @@ msgstr ""
 "ouvertTaguer les mains sélectionnées ici, ou la main sur laquelle ce menu a "
 "été ouvert"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_annotation_actions.py
-msgid "Tagging a hand also adds it to your favorites"
-msgstr "Taguer une main l’ajoute aussi à vos favoris"
-
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/hand_bookmark_dialogs.py fpdb_3_legacy/hand_review_pane.py
 #: fpdb_3_legacy/tag_catalog.py fpdb_3_legacy/tag_picker.py
@@ -1967,10 +1963,6 @@ msgstr ""
 #, python-brace-format
 msgid "The minimum cannot exceed the maximum for {}."
 msgstr "Le minimum ne peut pas dépasser le maximum pour {}."
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/hand_review_pane.py
-msgid "The tag was not created."
-msgstr "Le tag n'a pas été créé."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, python-brace-format
@@ -4168,8 +4160,8 @@ msgid ""
 "Knockout tournaments of the month so far, on the screens that can tell a "
 "knockout from a freezeout."
 msgstr ""
-"Les tournois knockout du mois en cours, sur les écrans qui savent "
-"distinguer un knockout d'un freezeout."
+"Les tournois knockout du mois en cours, sur les écrans qui savent distinguer "
+"un knockout d'un freezeout."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "Knockouts this month"
@@ -4188,8 +4180,8 @@ msgid ""
 "Omaha High hands at the pot limit stakes this database holds. Cash screens "
 "only."
 msgstr ""
-"Les mains d'Omaha High aux limites pot limit que cette base contient. "
-"Écrans cash uniquement."
+"Les mains d'Omaha High aux limites pot limit que cette base contient. Écrans "
+"cash uniquement."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "Pot Limit Omaha"
@@ -4200,8 +4192,8 @@ msgid ""
 "The hands and tournaments of the poker day you are in, from your day start "
 "hour."
 msgstr ""
-"Les mains et les tournois de la journée de poker où vous êtes, à partir "
-"de votre heure de début de journée."
+"Les mains et les tournois de la journée de poker où vous êtes, à partir de "
+"votre heure de début de journée."
 
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "The last seven poker days, including today."
@@ -4211,8 +4203,8 @@ msgstr "Les sept dernières journées de poker, aujourd'hui compris."
 msgid ""
 "The poker days since the first of the month. A starting point for a review."
 msgstr ""
-"Les journées de poker depuis le premier du mois. Un point de départ pour "
-"une revue."
+"Les journées de poker depuis le premier du mois. Un point de départ pour une "
+"revue."
 
 #: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
 msgid "This month"
@@ -4863,6 +4855,10 @@ msgstr "Marquer à revoir"
 msgid "Private note for this hand"
 msgstr "Note privée pour cette main"
 
+#: fpdb_3_legacy/hand_annotation_actions.py
+msgid "Tagging a hand also adds it to your favorites"
+msgstr "Taguer une main l’ajoute aussi à vos favoris"
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid ""
 "The annotations of this hand changed in another window; nothing was deleted."
@@ -4877,6 +4873,10 @@ msgstr "La modification de cette main n'a pas pu être enregistrée."
 #: fpdb_3_legacy/hand_annotation_actions.py
 msgid "The favorite state of this hand could not be saved."
 msgstr "L'état favori de cette main n'a pas pu être enregistré."
+
+#: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
+msgid "The tag was not created."
+msgstr "Le tag n'a pas été créé."
 
 #: fpdb_3_legacy/hand_annotation_actions.py
 msgid "The tags of this hand could not be saved."
