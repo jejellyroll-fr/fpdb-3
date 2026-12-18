@@ -50,7 +50,7 @@ def test_opening_each_topic_uses_the_reader_not_the_desktop(qtbot, monkeypatch) 
         assert reader.topic_id == topic.id, topic.id
         qtbot.wait(5)
 
-    assert opened == [], f"a local guide must not launch the desktop: {opened}"
+    assert not opened, f"a local guide must not launch the desktop: {opened}"
 
 
 def test_the_injected_opener_is_used_for_deliberate_external_navigation_only(qtbot) -> None:
@@ -60,7 +60,7 @@ def test_the_injected_opener_is_used_for_deliberate_external_navigation_only(qtb
     reader = help_reader.help_reader()
     assert reader is not None and reader.topic_id == "filters"
     qtbot.wait(5)
-    assert recorder.opened == [], "displaying a local guide must not use the opener"
+    assert not recorder.opened, "displaying a local guide must not use the opener"
 
     reader.open_online()
     topic = help_links.help_topic("filters")
@@ -68,7 +68,7 @@ def test_the_injected_opener_is_used_for_deliberate_external_navigation_only(qtb
     assert recorder.opened == [help_links.published_url(topic)], recorder.opened
 
 
-def test_an_unknown_topic_returns_false_without_opening_a_window(qtbot) -> None:
+def test_an_unknown_topic_returns_false_without_opening_a_window() -> None:
     """An invalid id is a caller's mistake: no crash, no window, a logged warning."""
     assert help_links.open_help("no-such-topic") is False
     reader = help_reader.help_reader()

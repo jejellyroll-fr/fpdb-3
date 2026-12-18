@@ -6,7 +6,7 @@ import ast
 import re
 from pathlib import Path
 
-from fpdb_3_legacy import help_links
+from fpdb_3_legacy import help_links, help_topics
 
 PACKAGE = Path(help_links.__file__).resolve().parent
 
@@ -85,7 +85,10 @@ def test_a_build_without_the_docs_opens_the_published_guide(monkeypatch, tmp_pat
     and log, which is a Help button that helps nobody in the build a new user
     installs first.
     """
-    monkeypatch.setattr(help_links, "DOCS_DIR", tmp_path)  # empty on purpose
+    # Patch the constant where HelpTopic.path reads it (help_topics), not the
+    # help_links re-export: the two module namespaces are separate, so patching
+    # help_links.DOCS_DIR would not move the path the topic resolves.
+    monkeypatch.setattr(help_topics, "DOCS_DIR", tmp_path)  # empty on purpose
     topic = help_links.help_topic("research")
     assert topic is not None and not topic.exists()
     opened: list[str] = []

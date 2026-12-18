@@ -1,9 +1,11 @@
 """Read a user guide in a window beside the screen it explains (#1127).
 
-``help_links`` says *which* guide belongs to a screen; this module is the thing
+``help_topics`` says *which* guide belongs to a screen; this module is the thing
 that shows it. The two are kept apart on purpose: the table stays importable
 without Qt (a parser, a tool or a test reads it), and the window is only built
-when somebody presses Help.
+when somebody presses Help. Reading the table from ``help_topics`` rather than
+from the routing module ``help_links`` is also what keeps the two from
+importing each other.
 
 What a reader gets:
 
@@ -66,7 +68,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import help_links
+from fpdb_3_legacy import help_topics
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -237,8 +239,8 @@ class HelpReader(QWidget):
         opener: Callable[[QUrl], bool] | None = None,
     ) -> None:
         super().__init__(parent)
-        #: Where guides are read from; ``help_links.DOCS_DIR`` unless injected.
-        self._docs_dir = Path(docs_dir) if docs_dir is not None else help_links.DOCS_DIR
+        #: Where guides are read from; ``help_topics.DOCS_DIR`` unless injected.
+        self._docs_dir = Path(docs_dir) if docs_dir is not None else help_topics.DOCS_DIR
         #: How an external link is opened; injectable so a test never needs a desktop.
         self._opener: Callable[[QUrl], bool] = opener if opener is not None else QDesktopServices.openUrl
         #: The widget that had the keyboard when the guide opened, to give it back.
@@ -313,7 +315,7 @@ class HelpReader(QWidget):
         ``False``, so a caller can still tell the two apart while the reader
         always sees why nothing was read.
         """
-        topic = help_links.help_topic(topic_id)
+        topic = help_topics.help_topic(topic_id)
         if topic is None:
             log.warning("No guide is installed for help topic %r", topic_id)
             return False
@@ -442,7 +444,8 @@ class HelpReader(QWidget):
         shown = self._render(location.path, fragment=location.fragment)
         self.topic_id = location.topic_id if shown else None
         if shown and location.title:
-            self.setWindowTitle(f"{location.title} — {_('FPDB Help')}")
+            application_name = _("FPDB Help")
+            self.setWindowTitle(f"{location.title} — {application_name}")
         if shown and not location.fragment and location.scroll:
             self.browser.verticalScrollBar().setValue(location.scroll)
         self._update_nav_buttons()
@@ -453,11 +456,11 @@ class HelpReader(QWidget):
         This is the one reader action that leaves the application, and it only
         ever happens because the reader clicked it; nothing here fetches.
         """
-        topic = help_links.help_topic(self.topic_id) if self.topic_id else None
+        topic = help_topics.help_topic(self.topic_id) if self.topic_id else None
         if topic is None:
             log.info("Open online: no topic is on screen")
             return
-        self._open_external(QUrl(help_links.published_url(topic)))
+        self._open_external(QUrl(help_topics.published_url(topic)))
 
     def _update_nav_buttons(self) -> None:
         """Enable Back/Forward/Home only when there is a stop to move to."""
@@ -607,14 +610,14 @@ class HelpReader(QWidget):
         except Exception:  # intentional broad catch: Help must never raise into the UI
             log.exception("Could not open %s from the guide", url.toString())
 
-    def _show_missing_guide(self, topic: help_links.HelpTopic) -> None:
+    def _show_missing_guide(self, topic: help_topics.HelpTopic) -> None:
         """A page that says why there is nothing to read, and where the guide is."""
         heading = _("This guide is not installed in this build")
         body = _("The guide %(filename)s is not part of this installation, so there is nothing to read here yet.") % {
             "filename": topic.filename
         }
         link = _("Read the published guide")
-        markdown = f"# {heading}\n\n{body}\n\n[{link}]({help_links.published_url(topic)})\n"
+        markdown = f"# {heading}\n\n{body}\n\n[{link}]({help_topics.published_url(topic)})\n"
         self.browser.render(markdown, base_dir=self._docs_dir)
 
     def _show_unreadable_guide(self, path: Path) -> None:
