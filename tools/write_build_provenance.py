@@ -57,7 +57,8 @@ def describe(root: Path = REPO_ROOT) -> str:
     if git is None:
         return ""
     try:
-        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        completed = subprocess.run(  # nosec B603 - fixed argv, no shell
             [git, *DESCRIBE_ARGS],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

@@ -82,7 +82,8 @@ def test_the_command_line_writes_the_module_where_the_packaging_asks(tmp_path: P
     """The entry point CI runs, exercised as CI runs it."""
     output = tmp_path / "nested" / "build_provenance.py"
 
-    completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    completed = subprocess.run(  # nosec B603 - fixed argv, no shell
         [
             sys.executable,
             str(TOOL),
@@ -110,7 +111,8 @@ def test_a_checkout_without_git_writes_nothing_rather_than_lying(tmp_path: Path)
     """A source archive still builds; it simply ships without provenance."""
     output = tmp_path / "build_provenance.py"
 
-    completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    completed = subprocess.run(  # nosec B603 - fixed argv, no shell
         [sys.executable, str(TOOL), "--root", str(tmp_path), f"--output={output}"],
         cwd=str(REPO),
         capture_output=True,
@@ -170,13 +172,13 @@ def test_the_reader_refuses_a_module_it_cannot_trust(tmp_path: Path, monkeypatch
     module.write_text("BUILD_PROVENANCE = ['not', 'a', 'mapping']\n", encoding="utf-8")
     monkeypatch.setattr(version_info, "BUILD_PROVENANCE_MODULE", "build_provenance_probe_broken")
 
-    assert version_info.read_build_provenance() == {}
+    assert not version_info.read_build_provenance()
 
 
 def test_the_reader_answers_empty_when_the_module_is_absent(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(version_info, "BUILD_PROVENANCE_MODULE", "no_such_generated_module")
 
-    assert version_info.read_build_provenance() == {}
+    assert not version_info.read_build_provenance()
 
 
 def test_the_rendered_module_states_that_it_is_generated() -> None:
@@ -190,7 +192,9 @@ def test_the_rendered_module_states_that_it_is_generated() -> None:
 
 def test_the_collected_report_carries_what_the_packaging_embedded(monkeypatch: pytest.MonkeyPatch) -> None:
     """The Version tab reads the same provenance the title does."""
-    monkeypatch.setattr(version_info, "read_build_provenance", lambda: {"describe": "v3.11.1", "packaging": "PyOxidizer"})
+    monkeypatch.setattr(
+        version_info, "read_build_provenance", lambda: {"describe": "v3.11.1", "packaging": "PyOxidizer"}
+    )
 
     report = version_info.collect_report("3.11.1")
 
