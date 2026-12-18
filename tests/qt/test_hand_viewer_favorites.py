@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QMenu
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+from fpdb_3_legacy.hand_review_filter import FILTER_ALL, FILTER_FAVORITES, FILTER_REVIEWED, FILTER_TO_REVIEW
 from fpdb_3_legacy.Importer import Importer
 from tests.bookmark_db import user_tags
 
@@ -175,19 +176,30 @@ def _query_ids(widget: Any) -> list[int]:
     return sorted(int(i) for i in widget.get_hand_ids_from_date_range(*widget.filters.getDates()))
 
 
+def _choose_state(viewer, state: str) -> None:
+    """Choose one of the four review states, as a person clicking the bar does."""
+    viewer.review_bar.buttons[state].click()
+
+
+def _close_filter_list(viewer) -> None:
+    """Close the tag list, which is what applies what was ticked in it (#951)."""
+    viewer.flag_tags.show_popup()
+    viewer.flag_tags.close_popup()
+
+
 def test_the_favorites_selector_narrows_the_query_before_paging(viewer) -> None:
     first, second = viewer.hand_ids
     repo = HandBookmarkRepository(viewer.db)
     all_ids = _query_ids(viewer)
     repo.mark(second)
 
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("marked"))
+    _choose_state(viewer, FILTER_FAVORITES)
     assert _query_ids(viewer) == [second]
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
+    _choose_state(viewer, FILTER_TO_REVIEW)
     assert _query_ids(viewer) == [second]
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("reviewed"))
+    _choose_state(viewer, FILTER_REVIEWED)
     assert _query_ids(viewer) == []
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("all"))
+    _choose_state(viewer, FILTER_ALL)
     assert _query_ids(viewer) == all_ids
     assert first in all_ids
 
@@ -219,6 +231,9 @@ def test_the_tag_filter_filters_with_any_or_all_from_the_shared_picker(viewer) -
 
     _tick(viewer, "alice", True)
     _tick(viewer, "bob", True)
+    assert _query_ids(viewer) == everything, "two ticks are a draft: the population is not read yet"
+    assert viewer.review_filter.pending
+    _close_filter_list(viewer)
     assert _query_ids(viewer) == sorted([first, second])
     # This viewer is never shown, so no layout pass widens the closed control: it is
     # given room here and its summary drawn again at that width. The floor that keeps
@@ -229,12 +244,57 @@ def test_the_tag_filter_filters_with_any_or_all_from_the_shared_picker(viewer) -
     assert viewer.flag_tags.accessibleName() == "Tag filter: 2 selected"
 
     viewer._set_tag_mode("all")
+    _close_filter_list(viewer)
     assert _query_ids(viewer) == [second]
 
     viewer._clear_tag_filter()
     assert _query_ids(viewer) == everything, "clearing the filter shows every hand again"
     assert viewer.flag_tags.text() == "Tags: None"
-    assert not viewer._filter_tag_ids  # pylint: disable=protected-access
+    assert not viewer.review_filter.applied.tag_ids
+
+
+def test_a_tick_in_the_tag_list_is_a_draft_and_reads_the_population_once(viewer, monkeypatch) -> None:
+    """Editing a draft must not fire a reload for every tick (#951, #976)."""
+    first, second = viewer.hand_ids
+    repo = HandBookmarkRepository(viewer.db)
+    for hand_id in (first, second):
+        repo.mark(hand_id)
+    for name in ("alice", "bob", "carol"):
+        repo.create_tag(name)
+    repo.assign_tag(first, "alice")
+    repo.assign_tag(first, "bob")
+    repo.assign_tag(second, "carol")
+    viewer.review_filter.edit_tags(())
+    viewer._refresh_tag_filter()  # pylint: disable=protected-access
+    reloads: list[int] = []
+    real_load = viewer.loadHands
+    monkeypatch.setattr(viewer, "loadHands", lambda state: (reloads.append(1), real_load(state)))
+
+    _tick(viewer, "alice", True)
+    _tick(viewer, "bob", True)
+    _tick(viewer, "carol", True)
+
+    assert reloads == [], f"three ticks read the population {len(reloads)} times"
+    assert viewer.review_filter.pending, "the ticks are the draft the summary describes"
+    assert viewer.review_filter.applied.tag_ids == (), "nothing was applied by ticking"
+
+    viewer.flag_tags.show_popup()
+    viewer.flag_tags.close_popup()
+
+    assert len(reloads) == 1, f"closing the list read the population {len(reloads)} times"
+    assert viewer.review_filter.applied.tag_ids == tuple(sorted(viewer.review_filter.draft.tag_ids))
+
+
+def test_choosing_a_review_state_reads_the_population_once(viewer, monkeypatch) -> None:
+    """A state is one choice, not a list of ticks: it applies and reads at once."""
+    reloads: list[int] = []
+    real_load = viewer.loadHands
+    monkeypatch.setattr(viewer, "loadHands", lambda state: (reloads.append(1), real_load(state)))
+
+    _choose_state(viewer, FILTER_TO_REVIEW)
+
+    assert len(reloads) == 1
+    assert viewer.review_filter.applied.state == FILTER_TO_REVIEW
 
 
 def test_the_tag_filter_shows_the_icon_and_the_group_of_every_tag(viewer) -> None:
@@ -254,7 +314,8 @@ def test_note_and_review_status_are_saved_from_the_viewer(viewer, monkeypatch) -
     repo = HandBookmarkRepository(viewer.db)
     repo.mark(first)
     monkeypatch.setattr(
-        "fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("check the river", True)
+        "fpdb_3_legacy.hand_annotation_actions.QInputDialog.getMultiLineText",
+        lambda *_a, **_k: ("check the river", True),
     )
 
     assert viewer.edit_hand_note(first)
@@ -386,6 +447,7 @@ def test_removing_a_filtered_tag_and_closing_with_the_x_refreshes_the_population
     repo.assign_tag(first, "alice")
     viewer._refresh_tag_filter()  # pylint: disable=protected-access
     _tick(viewer, "alice", True)
+    _close_filter_list(viewer)
     assert _query_ids(viewer) == [first]
 
     from fpdb_3_legacy.hand_bookmark_dialogs import HandTagsDialog
@@ -412,7 +474,7 @@ def test_a_change_that_leaves_the_filter_removes_the_hand_from_the_population(vi
     repo = HandBookmarkRepository(viewer.db)
     repo.mark(first)
     repo.mark(second)
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
+    _choose_state(viewer, FILTER_TO_REVIEW)
     assert sorted(viewer.all_handids) == sorted([first, second])
 
     assert viewer.set_hand_review(first, "reviewed")
@@ -426,10 +488,12 @@ def test_a_change_that_leaves_the_filter_removes_the_hand_from_the_population(vi
 def test_a_note_edit_does_not_reload_the_hands(viewer, monkeypatch) -> None:
     first, _second = viewer.hand_ids
     HandBookmarkRepository(viewer.db).mark(first)
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("marked"))
+    _choose_state(viewer, FILTER_FAVORITES)
     reloads: list[int] = []
     monkeypatch.setattr(viewer, "loadHands", lambda *_a: reloads.append(1))
-    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.QInputDialog.getMultiLineText", lambda *_a, **_k: ("seen", True))
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_annotation_actions.QInputDialog.getMultiLineText", lambda *_a, **_k: ("seen", True)
+    )
 
     assert viewer.edit_hand_note(first)
     assert not reloads
@@ -439,7 +503,7 @@ def test_a_selection_sent_by_another_tab_is_not_replaced_by_the_viewer_query(vie
     first, second = viewer.hand_ids
     repo = HandBookmarkRepository(viewer.db)
     repo.mark(first)
-    viewer.flag_favorites.setCurrentIndex(viewer.flag_favorites.findData("unreviewed"))
+    _choose_state(viewer, FILTER_TO_REVIEW)
     assert viewer.reload_hands([second], heroes={second: "alice"})
 
     assert viewer.set_hand_review(first, "reviewed")
@@ -486,17 +550,18 @@ def test_deleting_a_filtered_tag_keeps_a_selection_sent_by_another_tab(viewer, m
     repo = HandBookmarkRepository(viewer.db)
     repo.mark(first)
     tag = repo.create_tag("alice")
-    viewer._filter_tag_ids = {tag.id}
+    viewer.review_filter.edit_tags([tag.id])
+    viewer.review_filter.apply()
     assert viewer.reload_hands([second], heroes={second: "alice"})
 
     def delete_the_tag(*_args: Any) -> int:
         repo.delete_tag("alice")
         return 0
 
-    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.TagManagerDialog.exec", delete_the_tag)
+    monkeypatch.setattr("fpdb_3_legacy.hand_annotation_actions.TagManagerDialog.exec", delete_the_tag)
     viewer.manage_tags()
 
-    assert viewer._filter_tag_ids == set()
+    assert not viewer.review_filter.applied.tag_ids
     assert viewer.all_handids == [second]
     assert viewer.sent_heroes == {second: "alice"}
 
@@ -507,7 +572,8 @@ def test_deleting_the_last_filtered_tag_reloads_the_viewer_population(viewer, mo
     repo.mark(first)
     tag = repo.create_tag("alice")
     repo.assign_tag(first, "alice")
-    viewer._filter_tag_ids = {tag.id}
+    viewer.review_filter.edit_tags([tag.id])
+    viewer.review_filter.apply()
     viewer.loadHands(None)
     assert viewer.all_handids == [first]
 
@@ -515,10 +581,10 @@ def test_deleting_the_last_filtered_tag_reloads_the_viewer_population(viewer, mo
         repo.delete_tag("alice")
         return 0
 
-    monkeypatch.setattr("fpdb_3_legacy.GuiHandViewer.TagManagerDialog.exec", delete_the_tag)
+    monkeypatch.setattr("fpdb_3_legacy.hand_annotation_actions.TagManagerDialog.exec", delete_the_tag)
     viewer.manage_tags()
 
-    assert viewer._filter_tag_ids == set()
+    assert not viewer.review_filter.applied.tag_ids
     assert set(viewer.all_handids) >= {first, second}
 
 
@@ -637,3 +703,39 @@ def test_an_annotation_saved_while_the_question_was_open_is_not_destroyed(viewer
     assert bookmark.note == "saved in the replayer meanwhile", "the other window's edit survives"
     assert warned, "the user is told nothing was deleted"
     assert _flags(viewer) == ["★ AI SD"], "the star stays as it was"
+
+
+def test_the_review_filter_keeps_its_own_row_above_the_paging(viewer) -> None:
+    """The four states and the two pickers are a row of their own, above the paging (#976).
+
+    Appended to the paging row they made it wider than the row #976 replaced, and in
+    French they pushed the flag checkboxes past the right edge of a 1400px window.
+    """
+    row = viewer.review_bar.parentWidget()
+
+    assert row is not None
+    assert row.objectName() == "handViewerAnnotationRow"
+    stack = row.parentWidget().layout()
+    assert stack is not None
+    assert [stack.itemAt(index).widget().objectName() for index in range(stack.count())] == [
+        "handViewerAnnotationRow",
+        "handViewerPagerRow",
+    ]
+    assert viewer.pagerBox.indexOf(viewer.review_bar) == -1, "the review filter left the paging row"
+    assert viewer.pagerBox.indexOf(viewer.flag_tags) == -1
+    assert viewer.pagerBox.indexOf(viewer.row_tags) == -1
+
+
+def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
+    """At the audit's 1400px the whole row is in view: no control is pushed out (#976)."""
+    qtbot.addWidget(viewer)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    row = viewer.review_bar.parentWidget()
+
+    assert row is not None
+    assert row.width() <= viewer.pager_scroll.viewport().width(), "the annotation row is wider than the window"
+    assert not viewer.pager_scroll.horizontalScrollBar().isVisible(), "the row had to scroll at 1400px"
+    for control in (viewer.review_bar, viewer.flag_tags, viewer.row_tags):
+        assert control.x() + control.width() <= row.width(), f"{type(control).__name__} hangs out of the annotation row"

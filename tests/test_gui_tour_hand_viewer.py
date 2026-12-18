@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 from fpdb_3_legacy.localized_formats import format_number
@@ -37,6 +37,8 @@ def test_add_hand_row_sorts_using_raw_numeric_values() -> None:
         filters=SimpleNamespace(get_hero_for_site=lambda *_args: "Hero"),
         model=QStandardItemModel(),
         render_cards=lambda _cards: None,
+        # The row carries the shared Annotations cell, built from the page metadata (#976).
+        annotation_column=SimpleNamespace(item=lambda _hand_id: QStandardItem("")),
     )
     hand = SimpleNamespace(
         hero="Hero",
@@ -88,7 +90,12 @@ def test_every_game_family_fills_the_site_hand_id(base) -> None:
             )
         )
     }
-    viewer = SimpleNamespace(colnum=colnum, model=QStandardItemModel(), render_cards=lambda _cards: None)
+    viewer = SimpleNamespace(
+        colnum=colnum,
+        model=QStandardItemModel(),
+        render_cards=lambda _cards: None,
+        annotation_column=SimpleNamespace(item=lambda _hand_id: QStandardItem("")),
+    )
     cards = {street: {"Hero": [["As"], ["Kd"]]} for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")}
     hand = SimpleNamespace(
         hero="Hero",
@@ -176,6 +183,8 @@ def _hand_ids(*, categories=(), limits=(), buyins=()):
 
     viewer = SimpleNamespace(
         db=SimpleNamespace(sql=SimpleNamespace(query=replayer_queries()), get_cursor=conn.cursor),
+        # No review filter applied: the population is what the sidebar alone describes (#976).
+        _favorite_filter_values=dict,
         filters=SimpleNamespace(
             replace_placeholders_with_filter_values=no_other_filter,
             getTourneyCat=lambda: list(categories),
@@ -295,6 +304,8 @@ def _row_for(player: str, hand) -> dict:
         filters=SimpleNamespace(get_hero_for_site=lambda *_args: player),
         model=QStandardItemModel(),
         render_cards=lambda _cards: None,
+        # The row carries the shared Annotations cell, built from the page metadata (#976).
+        annotation_column=SimpleNamespace(item=lambda _hand_id: QStandardItem("")),
     )
     hand.hero = player
     TourHandViewer.addHandRow(viewer, 7, hand)
