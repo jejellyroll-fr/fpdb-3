@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 09:07+0100\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -81,7 +81,7 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -5951,6 +5951,45 @@ msgid ""
 msgstr ""
 "Nie udało się wyświetlić tego rozdania:\n"
 "%s"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Close the guide and go back to the screen it explains"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+#, fuzzy
+msgid "FPDB Help"
+msgstr "Odtwarzacz FPDB"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Read the published guide"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+#, fuzzy, python-format
+msgid ""
+"The file %(filename)s is part of this installation but could not be opened."
+msgstr ""
+"Nie udało się wyświetlić tego rozdania:\n"
+"%s"
+
+#: fpdb_3_legacy/help_reader.py
+#, python-format
+msgid ""
+"The guide %(filename)s is not part of this installation, so there is nothing "
+"to read here yet."
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+#, fuzzy
+msgid "This guide could not be read"
+msgstr ""
+"Nie udało się wyświetlić tego rozdania:\n"
+"%s"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "This guide is not installed in this build"
+msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"

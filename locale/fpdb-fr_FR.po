@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 09:07+0100\n"
+"POT-Creation-Date: 2026-12-18 10:04+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -81,7 +81,7 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 
-#: fpdb_3_legacy/Aux_Hud.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "Fermer"
@@ -5373,6 +5373,44 @@ msgid ""
 msgstr ""
 "Impossible de mettre en forme cette main :\n"
 "%s"
+
+# --- Help Center: le lecteur de guides (#1127) ---
+#: fpdb_3_legacy/help_reader.py
+msgid "Close the guide and go back to the screen it explains"
+msgstr "Fermer le guide et revenir à l'écran qu'il explique"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "FPDB Help"
+msgstr "Aide FPDB"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Read the published guide"
+msgstr "Lire le guide publié"
+
+#: fpdb_3_legacy/help_reader.py
+#, python-format
+msgid ""
+"The file %(filename)s is part of this installation but could not be opened."
+msgstr ""
+"Le fichier %(filename)s fait partie de cette installation mais n'a pas pu "
+"être ouvert."
+
+#: fpdb_3_legacy/help_reader.py
+#, python-format
+msgid ""
+"The guide %(filename)s is not part of this installation, so there is nothing "
+"to read here yet."
+msgstr ""
+"Le guide %(filename)s ne fait pas partie de cette installation : il n'y a "
+"encore rien à lire ici."
+
+#: fpdb_3_legacy/help_reader.py
+msgid "This guide could not be read"
+msgstr "Ce guide n'a pas pu être lu"
+
+#: fpdb_3_legacy/help_reader.py
+msgid "This guide is not installed in this build"
+msgstr "Ce guide n'est pas installé dans cette version"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
