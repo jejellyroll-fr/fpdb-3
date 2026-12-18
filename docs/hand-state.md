@@ -201,8 +201,8 @@ validates first and never reaches it with a hand it cannot read. poker-eval's
 typed Omaha features (`pe_hand_features.h`) are exposed in Python since 1.3.5
 (`hand_features`, `hand_features_board`, `hand_features_batch`); this module
 reads them through `hand_state_native.py` wherever the engine answers the
-question, and still derives the four things it cannot
-([below](#where-fpdb-differs-from-the-native-features)). The draws and blockers
+question, and still derives the answers for which the engine has no unique
+stored mapping ([below](#where-fpdb-differs-from-the-native-features)). The draws and blockers
 below follow the definitions of `hand_features.c`, checked field by field
 against the 1.3.6 this tree pins (`tests/test_hand_state_native.py`), so the
 differences are a list the tests assert rather than a note. Details and timings:
@@ -255,8 +255,8 @@ Counted under the same rule, on the flop and turn only:
 
 | Draw | Omaha definition |
 | --- | --- |
-| `flush_draw` | two hole and two board cards of one suit |
-| `nut_flush_draw` | that draw holding the suit's **nut card**: its highest card not on the board (the king when the ace is on the board) |
+| `flush_draw` | a **non-nut** flush draw: two hole and two board cards of one suit, without that suit's nut card |
+| `nut_flush_draw` | a flush draw holding the suit's **nut card**: its highest card not on the board (the king when the ace is on the board) |
 | `double_flush_draw` | flush draws in two suits at once |
 | `backdoor_flush_draw` | on the flop, two hole cards and one board card of a suit, with no flush draw |
 | `gutshot` | one rank completes a straight with some two hole and three board cards |
@@ -338,28 +338,63 @@ corpus, and **asserts the list of differences**: a difference that appears and
 is not written here fails, and so does one written here that stops happening.
 
 The classifier **reads** the engine for what the engine answers unambiguously:
-the made hand and its value, the straight draws, `combo_draw`, `redraw` and
-three of the four blockers. `tests/test_hand_state_omaha_golden.py` records what
-it answered while it still derived all of it, and asserts the same values come
-out hand for hand — a provenance change, with no row and no version behind it.
+the made hand and its value, the straight draws, `combo_draw`, `redraw`, three
+of the four blockers, and the flush-draw states with a unique stored mapping.
+`tests/test_hand_state_omaha_golden.py` records what it answered while it still
+derived all of it, and asserts the same values come out hand for hand — a
+provenance change, with no row and no version behind it.
 
-Four things stay this module's, and each for a reason the engine cannot meet:
+The remaining derivations stay this module's, and each for a reason the engine
+cannot meet:
 
 | Kept here | Why |
 | --- | --- |
-| the flush-draw bits | the engine reports **one** state, the best over the four suits, while a bit is stored per kind of draw: a hand drawing in two suits, one of them to the nut, is `flush_draw` *and* `nut_flush_draw` here and the single state `nut` plus `double_flush_draw` there. Which suits those are is not in the answer |
+| the `nut + double_flush_draw` flush-draw case | the engine reports **one** state, the best over the four suits, while a bit is stored per kind of draw. That aggregate state has two different stored answers, detailed below |
 | `backdoor_straight_draw` | the engine has no flag for it |
 | `overcard_blocker` | the engine's `top_card` bit is a card of the *top board rank*, a different rule |
 | the pair detail and the nutness count | the engine's two-pair vocabulary and its `is_nuts` denominator are different questions ([above](#the-stored-vocabulary-and-which-names-are-fpdbs)) |
 
-The flush draw is therefore the one place the two count differently, and it is
-the reason that bit is still derived: measured on four thousand random deals,
-no hand reached the state `nut` with `double_flush_draw` set — it takes a nut
-draw in one suit beside a plain draw in the other — and no random sample can be
-shown to cover it, but it is reachable and a hand of `Kh 7s 2h 5s` against
-`Ah 9h Ts 3s` is one. Adopting the engine's single state there would have
-silently dropped `flush_draw` from that hand's row. Two cards of a suit on the
-board are needed for a flush draw, so a flop can hold only one.
+#### The flush-draw mapping and its explicit unsupported state
+
+`hand_state_omaha.NATIVE_FLUSH_DRAW_BITS` covers every engine state with both
+values of `double_flush_draw`. `native_flush_draws(features)` returns the
+flush-related stored bits when that pair determines them, and raises
+`UnsupportedFlushDraw` otherwise. It is a PLO4 mapping: five- and six-card
+features are refused rather than presented as verified. The classifier applies
+the usual river and made-hand gates around these bits.
+
+| engine `flush_draw` | `double_flush_draw` | stored flush-related bits |
+| --- | --- | --- |
+| `none` | false | no bits |
+| `none` | true | **unsupported** — refused, not read as “no draw” |
+| `backdoor` | false | `backdoor_flush_draw` |
+| `backdoor` | true | **unsupported** — refused, not read as a backdoor bit |
+| `regular` | false | `flush_draw` |
+| `regular` | true | `flush_draw`, `double_flush_draw` |
+| `nut` | false | `nut_flush_draw` |
+| `nut` | true | **unsupported** — the second suit's nutness is unknown |
+
+`regular + double` is total: if the best state is `regular`, neither drawing
+suit is a nut draw. `nut + double` is not: the engine says that one suit draws
+to the nut and that another suit draws too, but not whether that second draw is
+also to the nut. The following two hands make the difference concrete. Both
+are on board `Kh 7s 2h 5s`, and both produce engine state `nut` with
+`double_flush_draw=true`:
+
+* `Ah 9h As Ts`: hearts and spades both hold their nut card, so fpdb stores
+  `nut_flush_draw` and `double_flush_draw`.
+* `Ah 9h Ts 3s`: hearts holds its nut card, but spades is an ordinary draw, so
+  fpdb stores `flush_draw`, `nut_flush_draw` and `double_flush_draw`.
+
+`tests/test_hand_state_flush_draw_mapping.py` asserts those literal Omaha
+answers, the identical engine state, and the explicit refusal. The classifier
+uses the mapping for every supported state and keeps `_suit_draws` as the
+independent reference **only** for this reachable ambiguous state; it does not
+invent a bit or silently drop `flush_draw`. The other unsupported flag
+combinations are refused as well. This is a provenance and contract change, not
+a draw-vocabulary migration: stored meanings and `EXTRACTOR_VERSIONS` stay
+unchanged. Adopting the engine's “any flush draw” meaning instead would be a
+separate versioned decision, because it changes every consumer of the bitmask.
 
 **Version 4 moved the stored names onto the native ones.** Until then the two
 vocabularies were different words for the same claim, and this table said so:

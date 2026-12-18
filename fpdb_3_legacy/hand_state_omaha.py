@@ -161,6 +161,32 @@ _NATIVE_BLOCKERS: Final[dict[hand_state_native.Blocker, str]] = {
 }
 
 
+class UnsupportedFlushDraw(HandStateError):
+    """The engine's aggregate flush-draw answer cannot determine fpdb's bits."""
+
+
+#: The engine's one aggregate state and its multiplicity flag onto the stored
+#: flush-related bits. ``None`` is an explicit unsupported state, not an empty
+#: answer: the engine can report a valid hand for which fpdb has more than one
+#: possible per-kind answer. The table covers every enum value and both flags so
+#: a new state cannot silently fall through to a guessed bit.
+NATIVE_FLUSH_DRAW_BITS: Final[dict[tuple[hand_state_native.FlushDraw, bool], frozenset[str] | None]] = {
+    (hand_state_native.FlushDraw.NONE, False): frozenset(),
+    (hand_state_native.FlushDraw.NONE, True): None,
+    (hand_state_native.FlushDraw.BACKDOOR, False): frozenset({"backdoor_flush_draw"}),
+    (hand_state_native.FlushDraw.BACKDOOR, True): None,
+    (hand_state_native.FlushDraw.REGULAR, False): frozenset({"flush_draw"}),
+    (hand_state_native.FlushDraw.REGULAR, True): frozenset({"flush_draw", "double_flush_draw"}),
+    (hand_state_native.FlushDraw.NUT, False): frozenset({"nut_flush_draw"}),
+    (hand_state_native.FlushDraw.NUT, True): None,
+}
+
+#: The valid aggregate state that has two different stored answers. ``NUT`` says
+#: that at least one suit draws to the nut and ``double_flush_draw`` says that a
+#: second suit draws too; it does not say whether that second draw is to the nut.
+_AMBIGUOUS_NATIVE_FLUSH_DRAW: Final = (hand_state_native.FlushDraw.NUT, True)
+
+
 # --------------------------------------------------------------------------- #
 # Cards.
 # --------------------------------------------------------------------------- #
@@ -347,6 +373,33 @@ def _suit_draws(hole: Sequence[str], board: Sequence[str], street: str) -> set[s
     return draws
 
 
+def native_flush_draws(features: hand_state_native.HandFeatures) -> frozenset[str]:
+    """Map the engine's aggregate flush draw onto fpdb's stored flush bits.
+
+    The returned set contains only ``flush_draw``, ``nut_flush_draw``,
+    ``backdoor_flush_draw`` and ``double_flush_draw``; the caller still applies
+    the street and made-hand rules that suppress every draw. A ``None`` entry in
+    :data:`NATIVE_FLUSH_DRAW_BITS` is refused with :class:`UnsupportedFlushDraw`:
+    in particular, ``nut`` plus ``double_flush_draw`` cannot say whether the
+    second suit is also a nut draw. Five- and six-card hands are refused too,
+    because this mapping is verified for PLO4 only.
+    """
+    if features.hole_count != HOLE_CARDS:
+        raise UnsupportedFlushDraw(
+            f"Native flush-draw mapping is verified for four-card Omaha only, not {features.hole_count} hole cards",
+        )
+    key = (features.flush_draw, features.double_flush_draw)
+    if key not in NATIVE_FLUSH_DRAW_BITS:  # pragma: no cover - the adapter reads a closed enum
+        raise HandStateError(f"The engine reported an unknown flush-draw state: {key!r}")
+    draws = NATIVE_FLUSH_DRAW_BITS[key]
+    if draws is None:
+        raise UnsupportedFlushDraw(
+            f"The engine's {features.flush_draw_name!r} flush draw with double_flush_draw="
+            f"{features.double_flush_draw} does not determine fpdb's per-kind flush bits",
+        )
+    return draws
+
+
 def _draws(
     features: hand_state_native.HandFeatures,
     made_hand: str,
@@ -359,17 +412,21 @@ def _draws(
     Nothing draws on the river, and nothing draws once the hand is past a
     straight: a flush, a full house or better is not improved by one.
 
-    The straight draws, ``combo_draw`` and ``redraw`` are the engine's. The flush
-    draws are not: it reports **one** state, the best over the four suits, while
-    this project stores a bit per kind of draw, so a hand drawing in two suits --
-    one of them to the nut -- is ``flush_draw`` *and* ``nut_flush_draw`` here and
-    the single state ``nut`` there. Which suits those are is what the engine's
-    state cannot say, so :func:`_suit_draws` keeps its job. ``backdoor_straight_
-    draw`` is this project's own: the engine has no flag for it.
+    The straight draws, ``combo_draw`` and ``redraw`` are the engine's. Flush
+    draws use :func:`native_flush_draws` wherever its one aggregate state and
+    multiplicity flag determine the stored bits. ``nut`` plus
+    ``double_flush_draw`` is the explicit exception: two different per-suit
+    answers share that engine state, so the mapper refuses it and this
+    classifier keeps :func:`_suit_draws` as the independent reference for that
+    valid hand rather than guessing which bit to drop. ``backdoor_straight_draw``
+    is this project's own: the engine has no flag for it.
     """
     if street == "river" or made_hand in _PAST_STRAIGHT:
         return frozenset()
-    draws = _suit_draws(hole, board, street)
+    if (features.flush_draw, features.double_flush_draw) == _AMBIGUOUS_NATIVE_FLUSH_DRAW:
+        draws = _suit_draws(hole, board, street)
+    else:
+        draws = set(native_flush_draws(features))
     straight = _NATIVE_STRAIGHT_DRAWS.get(features.straight_draw)
     if straight is not None:
         draws.add(straight)
@@ -553,8 +610,11 @@ __all__ = [
     "GAME",
     "HOLE_CARDS",
     "NATIVE_DETAIL_TO_STORED",
+    "NATIVE_FLUSH_DRAW_BITS",
     "STORED_PAIR_DETAILS",
+    "UnsupportedFlushDraw",
     "classify_omaha_high",
+    "native_flush_draws",
     "nut_flush_card",
     "nut_straight_needs",
     "nutness",
