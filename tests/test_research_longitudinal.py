@@ -305,7 +305,7 @@ def test_an_empty_window_reports_zero_and_unsupported(longitudinal_db: Database)
     assert report.profit_minor is None
     assert report.ev.status == STATUS_UNSUPPORTED
     assert report.uncertainty.status == STATUS_UNSUPPORTED
-    assert report.hand_ids == ()
+    assert not report.hand_ids
     assert any("empty" in note for note in report.notes)
 
 
@@ -461,7 +461,7 @@ def test_the_currency_dimension_groups_the_population(longitudinal_db: Database)
     assert rows == {"USD": 14, "EUR": 1}
 
 
-def test_the_series_compiles_for_postgresql(longitudinal_db: Database) -> None:
+def test_the_series_compiles_for_postgresql() -> None:
     from fpdb_3_legacy.research_longitudinal import _compile_series, _window_query
 
     sql, params = _compile_series(_window_query(HERO, DAY1), "%s", "postgresql")

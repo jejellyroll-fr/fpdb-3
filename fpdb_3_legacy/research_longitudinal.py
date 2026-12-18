@@ -161,7 +161,7 @@ def _window_query(filters: Mapping[str, Any], window: Window) -> Query:
 
 
 @dataclass(frozen=True)
-class HandRow:
+class HandRow:  # pylint: disable=too-many-instance-attributes  # one recorded field per series column, read together per hand
     """One hand-player row of the series: the money of a hand, once."""
 
     hand_id: int
@@ -500,7 +500,7 @@ def _bootstrap(sessions: Sequence[SessionMetrics], replicates: int = BOOTSTRAP_R
                 "the session unit cannot be established"
             ),
         )
-    rng = random.Random(BOOTSTRAP_SEED)
+    rng = random.Random(BOOTSTRAP_SEED)  # nosec B311  # seeded statistical resampling for reproducibility, not a security use
     estimates: list[float] = []
     for _ in range(replicates):
         sampled = [usable[rng.randrange(len(usable))] for _ in range(len(usable))]
