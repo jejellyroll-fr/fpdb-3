@@ -428,7 +428,7 @@ def test_the_stages_run_to_the_same_bytes_twice(config):
     assert runner.dumps(first) == runner.dumps(second)
 
 
-def test_the_stages_leave_no_temporary_database_behind(config, tmp_path):
+def test_the_stages_leave_no_temporary_database_behind(config):
     import tempfile  # noqa: PLC0415
 
     before = set(Path(tempfile.gettempdir()).glob("fpdb-corpus-*"))
