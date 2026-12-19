@@ -400,7 +400,43 @@ class IPokerStreetsActionsMixin:
         ):
             self._process_second_street_hero(hand, street, player, newcards)
         else:
-            self._process_standard_hole_cards(hand, street, player, newcards, oldcards)
+            self._process_standard_hole_cards(
+                hand,
+                street,
+                player,
+                newcards,
+                oldcards,
+                shown=self._tables_a_down_card(hand, street, cards),
+            )
+
+    def _face_down_cards(self, hand: Any, street: str) -> int:
+        """How many of the cards this street deals are face down.
+
+        Third street deals two down and one up in seven-card stud, second street
+        one down and one up in five-card stud, and seventh street its single
+        card face down; every other street deals its card face up. The hero
+        readers encode the same structure when they split a street's cards into
+        closed and open.
+        """
+        if hand.gametype.get("category") == "5_studhi":
+            return 1 if street == "SECOND" else 0
+        return {"THIRD": 2, "SEVENTH": 1}.get(street, 0)
+
+    def _tables_a_down_card(self, hand: Any, street: str, cards: list[str]) -> bool:
+        """Whether the history reveals a card this street deals face down.
+
+        An iPoker export masks the cards a player was not seen to table, so an
+        unmasked card in a face-down position is a showdown revelation and sets
+        ``Hand.shown``. An up card is public by the rules of stud and says
+        nothing about a showdown, which is why the flag must not be set for
+        every dealt street (#1206). The entry lists the street's cards in deal
+        order, hidden ones masked, so the face-down positions come first; an
+        entry too short to hold them cannot show a revelation.
+        """
+        down = self._face_down_cards(hand, street)
+        if len(cards) < down:
+            return False
+        return any(card[0].lower() != "x" for card in cards[:down])
 
     def _normalize_cards(self, cards: list[str]) -> list[str]:
         """Normalize card format."""
@@ -453,18 +489,24 @@ class IPokerStreetsActionsMixin:
         player: str,
         newcards: list[str],
         oldcards: list[str],
+        shown: bool = False,
     ) -> None:
-        """Process standard hole cards."""
+        """Process standard hole cards.
+
+        ``shown`` records a showdown revelation, not the slot a card sits in: it
+        is set only when the history reveals a card the street deals face down,
+        never for an up card that is public by the rules of stud (#1206).
+        """
         hand.addHoleCards(
             street,
             player,
             open=newcards,
             closed=oldcards,
-            shown=True,
+            shown=shown,
             mucked=False,
             dealt=False,
         )
-        log.debug("Player %s cards on %s: %s (open), %s (closed)", player, street, newcards, oldcards)
+        log.debug("Player %s cards on %s: %s (open), %s (closed), shown=%s", player, street, newcards, oldcards, shown)
 
     def _process_action(self, hand: Any, street: str, action: dict) -> None:
         """Process a single action and add it to the hand."""
