@@ -1,6 +1,6 @@
 """Deterministic manifest of the guides a build carries offline (#1128).
 
-``help_links`` says *which* guide belongs to a screen and ``help_reader`` shows
+``help_topics`` says *which* guide belongs to a screen and ``help_reader`` shows
 one; this module says *what a build must carry* for those guides to open with no
 checkout and no network, and lets a running build find them again. It is the
 packaging half of the offline Help Center (#1126): #1127 rendered a guide, #1129
@@ -28,7 +28,7 @@ Three ideas, kept apart on purpose:
 
 The manifest is deterministic: entries are sorted by relative path, keys are
 sorted, and no wall-clock timestamp is recorded, so two runs over the same
-source produce byte-identical output. Like ``help_links``, this module never
+source produce byte-identical output. Like ``help_topics``, this module never
 imports Qt itself, so a packaging check or a tool reads it on a headless box.
 """
 
@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import Any, Final
 from urllib.parse import unquote, urlsplit
 
-from . import help_links
+from . import help_topics
 
 log = logging.getLogger("help_manifest")
 
@@ -142,7 +142,7 @@ class HelpManifest:
     ``version`` is the application version and ``revision`` the source revision
     (a ``git describe`` string) the manifest was built from; together they pin
     the online fallback to the release the bundle was cut from. ``topics`` are
-    the landing-page topic ids, in :data:`help_links.TOPICS` order.
+    the landing-page topic ids, in :data:`help_topics.TOPICS` order.
     """
 
     version: str
@@ -267,7 +267,7 @@ def _kind_of(path: Path) -> str:
 
 def build_manifest(
     docs_dir: Path,
-    topics: Iterable[help_links.HelpTopic],
+    topics: Iterable[help_topics.HelpTopic],
     *,
     version: str = "",
     revision: str = "",
@@ -483,10 +483,10 @@ def pinned_ref(revision: str) -> str:
     return cleaned
 
 
-def pinned_published_url(topic: help_links.HelpTopic, revision: str) -> str:
+def pinned_published_url(topic: help_topics.HelpTopic, revision: str) -> str:
     """The published guide URL pinned to *revision*, the explicit online fallback.
 
-    :func:`help_links.published_url` names the moving ``development`` branch; a
+    :func:`help_topics.published_url` names the moving ``development`` branch; a
     reader falling back online from a packaged build wants the guide *as it was
     when the build was cut*, so the URL pins the release tag or commit the
     manifest recorded. With no revision to pin it answers the moving URL, which
@@ -494,8 +494,8 @@ def pinned_published_url(topic: help_links.HelpTopic, revision: str) -> str:
     """
     ref = pinned_ref(revision)
     if not ref:
-        return help_links.published_url(topic)
-    repository = help_links.DOCS_URL.rsplit("/blob/", 1)[0]
+        return help_topics.published_url(topic)
+    repository = help_topics.DOCS_URL.rsplit("/blob/", 1)[0]
     return f"{repository}/blob/{ref}/docs/{topic.filename}"
 
 
@@ -574,7 +574,7 @@ class TopicResolution:
     opened only when the reader chooses it, never fetched by the resolver.
     """
 
-    topic: help_links.HelpTopic
+    topic: help_topics.HelpTopic
     document: Path | None
     dependencies: tuple[Path, ...]
     diagnostics: tuple[Diagnostic, ...]
@@ -640,7 +640,7 @@ class BundleResolver:
                 self._packaged = True
                 return
             source_docs = root / "docs"
-            if source_docs.is_dir() and any((source_docs / topic.filename).is_file() for topic in help_links.TOPICS):
+            if source_docs.is_dir() and any((source_docs / topic.filename).is_file() for topic in help_topics.TOPICS):
                 self.docs_dir = source_docs
                 self._packaged = False
                 return
@@ -661,7 +661,7 @@ class BundleResolver:
         if self._manifest is None and self.docs_dir is not None:
             self._manifest = build_manifest(
                 self.docs_dir,
-                help_links.TOPICS,
+                help_topics.TOPICS,
                 version=application_version(),
                 revision=source_revision(),
             )
@@ -674,7 +674,7 @@ class BundleResolver:
         file that is absent, or whose bytes no longer match the manifest's hash,
         becomes a :class:`Diagnostic` rather than a silent gap in the page.
         """
-        topic = help_links.help_topic(topic_id)
+        topic = help_topics.help_topic(topic_id)
         if topic is None:
             log.warning("No guide is installed for help topic %r", topic_id)
             return None
@@ -705,9 +705,9 @@ class BundleResolver:
         return TopicResolution(topic, document, tuple(dependencies), tuple(diagnostics), fallback)
 
     def resolve_all(self) -> list[TopicResolution]:
-        """Resolve every landing topic, in :data:`help_links.TOPICS` order."""
+        """Resolve every landing topic, in :data:`help_topics.TOPICS` order."""
         resolutions: list[TopicResolution] = []
-        for topic in help_links.help_topics():
+        for topic in help_topics.help_topics():
             resolution = self.resolve_topic(topic.id)
             if resolution is not None:
                 resolutions.append(resolution)
