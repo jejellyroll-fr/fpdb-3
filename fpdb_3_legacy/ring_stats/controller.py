@@ -48,6 +48,38 @@ def running_under_test() -> bool:
     """
     return "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 
+
+def _format_game_summary(sqlrow: tuple | list, colnames: list[str]) -> str:
+    """Format the summary's game label without inventing unknown stakes."""
+    minbb = sqlrow[colnames.index("minbigblind")]
+    maxbb = sqlrow[colnames.index("maxbigblind")]
+    name = sqlrow[colnames.index("name")]
+    value = (
+        sqlrow[colnames.index("limittype")] + " " +
+        sqlrow[colnames.index("category")].title() + " " +
+        name + " " +
+        sqlrow[colnames.index("currency")] + " "
+    )
+    if minbb is None or maxbb is None:
+        value += _("Unknown stakes")
+    else:
+        if 100 * int(minbb // 100.0) != minbb:
+            value += f"{minbb // 100.0:.2f}"
+        else:
+            value += f"{minbb // 100.0:.0f}"
+        if minbb != maxbb:
+            if 100 * int(maxbb // 100.0) != maxbb:
+                value += f" - {maxbb // 100.0:.2f}"
+            else:
+                value += f" - {maxbb // 100.0:.0f}"
+
+    ante = sqlrow[colnames.index("ante")]
+    if ante is not None and ante > 0:
+        value += f" ante: {ante // 100.0:.2f}"
+    if sqlrow[colnames.index("fast")] == 1:
+        value += " " + fast_names.get(name, "Fast")
+    return value
+
 colalias, colheading, colshowsumm, colshowposn, colformat, coltype, colxalign = (
     0, 1, 2, 3, 4, 5, 6
 )
@@ -586,29 +618,7 @@ class RingStatsController(QObject):
                             cat_idx = colnames.index("category")
                             value = Card.decodeStartHandValue(result[sqlrow][cat_idx], result[sqlrow][hgametypeid_idx])
                         else:
-                            # Formatage d'une ligne de limite de jeu
-                            minbb = result[sqlrow][colnames.index("minbigblind")]
-                            maxbb = result[sqlrow][colnames.index("maxbigblind")]
-                            value = (
-                                result[sqlrow][colnames.index("limittype")] + " " +
-                                result[sqlrow][colnames.index("category")].title() + " " +
-                                result[sqlrow][colnames.index("name")] + " " +
-                                result[sqlrow][colnames.index("currency")] + " "
-                            )
-                            if 100 * int(minbb // 100.0) != minbb:
-                                value += f"{minbb // 100.0:.2f}"
-                            else:
-                                value += f"{minbb // 100.0:.0f}"
-                            if minbb != maxbb:
-                                if 100 * int(maxbb // 100.0) != maxbb:
-                                    value += f" - {maxbb // 100.0:.2f}"
-                                else:
-                                    value += f" - {maxbb // 100.0:.0f}"
-                            ante = result[sqlrow][colnames.index("ante")]
-                            if ante > 0:
-                                value += f" ante: {ante // 100.0:.2f}"
-                            if result[sqlrow][colnames.index("fast")] == 1:
-                                value += " " + fast_names.get(result[sqlrow][colnames.index("name")], "Fast")
+                            value = _format_game_summary(result[sqlrow], colnames)
 
                     # Valeur par défaut
                     item = QStandardItem("")
