@@ -152,6 +152,18 @@ def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str |
             antes[name] += amount
         elif kind in {"small blind", "big blind", "straddle", "button blind"}:
             blinds[name] += amount
+        elif kind == "secondsb":
+            # Dead common money: the exporter carries it as a pooled ante, which
+            # never enters the street's committed bets or level -- mirror that.
+            antes[name] += amount
+        elif kind == "both":
+            # Posting both blinds to rejoin: the exporter splits the post into its
+            # dead part (a pooled ante) and its live part (a blind), by the game's
+            # big blind. The walk must read the same split or it would refuse hands
+            # the export now carries faithfully.
+            big = _decimal(game.get("bb") or amount)
+            antes[name] += amount - min(amount, big)
+            blinds[name] += min(amount, big)
     # The importer posts antes and blinds capped by what each player has behind, and
     # never credits an uncalled bet back: mirror both exactly.
     behind = {name: stacks[name] - min(antes[name], stacks[name]) for name in names}
