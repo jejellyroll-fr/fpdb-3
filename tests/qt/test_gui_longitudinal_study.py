@@ -17,6 +17,7 @@ from PySide6.QtCore import QDate, QDateTime, QTime
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor
+from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote
@@ -184,7 +185,13 @@ def test_compute_renders_the_hand_checked_report(qtbot, study_db: Database) -> N
     assert "8 hands in 2 sessions" in panel.status_label.text()
     assert panel.report_values["hands"].text() == "8"
     assert "43.75" in panel.report_values["bb_per_100"].text()
-    assert "350" in panel.report_values["profit"].text()
+    # Money is stored in minor units and the panel converts before displaying,
+    # the Session Viewer's own conversion: 350 minor is $3.50, not $350.
+    profit_text = panel.report_values["profit"].text()
+    assert format_currency(3.5, "USD", show_plus=True) in profit_text
+    assert "350" not in profit_text
+    assert format_currency(0.4, "USD") in panel.report_values["rake"].text()
+    assert format_currency(2.0, "USD") in panel.report_values["drawdown"].text()
     # The hand-derived day-1 interval from the first tranche, rendered.
     uncertainty = panel.report_values["uncertainty"].text()
     assert "[-50.0, 100.0]" in uncertainty
@@ -193,9 +200,30 @@ def test_compute_renders_the_hand_checked_report(qtbot, study_db: Database) -> N
     assert panel.report_values["rewards"].text() == "not_recorded"
     assert panel.exposure_table.rowCount() == 1
     assert panel.exposure_table.item(0, 1).text() == "8"
+    # The stake column is converted too, not left in raw minor units.
+    assert format_currency(1.0, "USD") in panel.exposure_table.item(0, 0).text()
+    assert panel.exposure_table.horizontalHeaderItem(0).text() == "Big blind"
     assert panel.notes_list.count() > 0
     assert panel.transitions_list.count() == 1  # the "no change" placeholder
     assert len(panel.quotes_chart.candle_geometry()) == 2  # day 1's two sessions
+
+
+def test_compute_converts_the_transition_stakes_before_displaying(qtbot, study_db: Database) -> None:
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.window_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+
+    panel.compute_button.click()
+
+    # The corpus moves Hero from bb 200 to bb 100 (minor units) on March 3.
+    assert panel.transitions_list.count() == 1
+    text = panel.transitions_list.item(0).text()
+    assert "2026-03-03" in text  # date-only, coarsened
+    assert "down" in text
+    assert format_currency(2.0, "USD") in text
+    assert format_currency(1.0, "USD") in text
+    assert "200" not in text
+    assert "100" not in text
 
 
 def test_compute_surfaces_a_refusal_in_the_status_line(qtbot, study_db: Database) -> None:
@@ -247,7 +275,23 @@ def test_paired_compare_plants_the_grant_and_shows_the_refusal(qtbot, study_db: 
 
     assert "-27.0833" in panel.paired_result_label.text()
     assert "session" in panel.paired_result_label.text()
-    assert "Computed under recorded consent" in panel.paired_status_label.text()
+    # The success message must not erase the computed diagnostics: the
+    # composition warning stays in the status line and the comparison's own
+    # notes stay visible.
+    status = panel.paired_status_label.text()
+    assert "Computed under recorded consent" in status
+    assert "composition changed: True" in status
+    assert "hands -2" in status
+    notes = [panel.paired_notes_list.item(row).text() for row in range(panel.paired_notes_list.count())]
+    assert any("Unequal volume" in note for note in notes)
+    assert any("composition" in note for note in notes)
+
+    # A later refusal must not leave a stale delta or stale notes on screen.
+    panel.consent_checkbox.setChecked(False)
+    panel.compare_button.click()
+    assert panel.paired_result_label.text() == "—"
+    assert panel.paired_notes_list.count() == 0
+    assert "PairedConsent" in panel.paired_status_label.text()
 
 
 def test_paired_compare_surfaces_the_identity_refusal(qtbot, study_db: Database) -> None:

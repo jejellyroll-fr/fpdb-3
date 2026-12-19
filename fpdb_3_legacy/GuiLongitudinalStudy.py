@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired
@@ -78,6 +79,19 @@ REPORT_ROWS: Final = (
 def _fmt(value: float | None, digits: int = 2, suffix: str = "") -> str:
     """One number for a label; a withheld or absent figure reads as a dash."""
     return "—" if value is None else f"{value:.{digits}f}{suffix}"
+
+
+def _money(minor: float | None, currency: str | None, *, show_plus: bool = False) -> str:
+    """Minor units converted for display, the Session Viewer's own conversion.
+
+    A withheld figure reads as a dash; a figure whose currency is unknown
+    keeps its minor units with an explicit label rather than guessing one.
+    """
+    if minor is None:
+        return "—"
+    if currency is None:
+        return f"{_fmt(minor, 0)} (minor units)"
+    return format_currency(minor / 100, currency, show_plus=show_plus)
 
 
 @dataclass(frozen=True)
@@ -347,7 +361,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             form.addRow(label, value)
             self.report_values[key] = value
         self.exposure_table = QTableWidget(0, 4)
-        self.exposure_table.setHorizontalHeaderLabels(["Stake (minor)", "Hands", "Profit (bb)", "bb/100"])
+        self.exposure_table.setHorizontalHeaderLabels(["Big blind", "Hands", "Profit (bb)", "bb/100"])
         self.exposure_table.verticalHeader().setVisible(False)
         self.exposure_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         form.addRow("Stake exposure", self.exposure_table)
@@ -408,6 +422,10 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.paired_status_label = QLabel("")
         self.paired_status_label.setWordWrap(True)
         layout.addWidget(self.paired_status_label)
+        layout.addWidget(QLabel("Comparison notes"))
+        self.paired_notes_list = QListWidget()
+        self.paired_notes_list.setMaximumHeight(110)
+        layout.addWidget(self.paired_notes_list)
         return group
 
     # -- actions ----------------------------------------------------------
@@ -458,10 +476,12 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 consent=self._consent(),
             )
         except Exception as error:
+            # A refusal must not leave a stale delta or stale notes on screen.
+            self.paired_result_label.setText("—")
+            self.paired_notes_list.clear()
             self._show_error(self.paired_status_label, error)
             return
         self._render_paired(comparison)
-        self.paired_status_label.setText("Computed under recorded consent. Descriptive only.")
 
     # -- rendering --------------------------------------------------------
 
@@ -475,13 +495,18 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         values["hands"].setText(str(report.hands))
         values["sessions"].setText(str(report.sessions))
         values["days"].setText(str(report.distinct_days))
-        profit = _fmt(report.profit_minor, 0, f" {report.currency or ''}".rstrip())
+        profit = _money(report.profit_minor, report.currency, show_plus=True)
         values["profit"].setText(profit if report.profit_minor is not None else "withheld (multiple currencies)")
         values["bb_per_100"].setText(_fmt(report.bb_per_100, 2, " bb/100"))
         values["ev"].setText(self._ev_text(report))
         values["uncertainty"].setText(self._uncertainty_text(report))
-        values["drawdown"].setText(f"{_fmt(report.max_drawdown_minor, 0)} · {_fmt(report.max_drawdown_bb, 2, ' bb')}")
-        values["rake"].setText(_fmt(report.rake_minor, 0) if report.rake_minor else "withheld")
+        values["drawdown"].setText(
+            f"{_money(report.max_drawdown_minor, report.currency)} · {_fmt(report.max_drawdown_bb, 2, ' bb')}"
+        )
+        if len(report.currencies) > 1:
+            values["rake"].setText("withheld (multiple currencies)")
+        else:
+            values["rake"].setText(_money(report.rake_minor, report.currency))
         values["rewards"].setText(report.rewards_status)
 
     def _ev_text(self, report: WindowReport) -> str:
@@ -501,7 +526,12 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _render_exposure(self, report: WindowReport) -> None:
         self.exposure_table.setRowCount(len(report.stake_exposure))
         for row, stake in enumerate(report.stake_exposure):
-            values = (_fmt(stake.big_blind_minor, 0), str(stake.hands), _fmt(stake.profit_bb), _fmt(stake.bb_per_100))
+            values = (
+                _money(stake.big_blind_minor, report.currency),
+                str(stake.hands),
+                _fmt(stake.profit_bb),
+                _fmt(stake.bb_per_100),
+            )
             for column, text in enumerate(values):
                 self.exposure_table.setItem(row, column, QTableWidgetItem(text))
 
@@ -517,10 +547,16 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.transitions_list.clear()
         events = stake_transitions(rows)
         for event in events:
+            # Each side keeps its own currency: a currency change is a
+            # transition too, and the ISO arrow stays when it happens.
+            currency_note = (
+                f" {event.from_currency}→{event.to_currency}" if event.from_currency != event.to_currency else ""
+            )
             text = (
                 f"{event.at.date().isoformat()} · {event.direction} · "
-                f"{_fmt(event.from_big_blind_minor, 0)} → {_fmt(event.to_big_blind_minor, 0)} "
-                f"{event.from_currency}→{event.to_currency} · {event.from_game}→{event.to_game}"
+                f"{_money(event.from_big_blind_minor, event.from_currency)} → "
+                f"{_money(event.to_big_blind_minor, event.to_currency)}{currency_note} "
+                f"· {event.from_game}→{event.to_game}"
             )
             self.transitions_list.addItem(text)
         if not events:
@@ -541,10 +577,16 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         else:
             interval_text = f"[{interval.low}, {interval.high}] bb/100 · unit {interval.unit}"
         self.paired_result_label.setText(f"Delta {delta_text} · interval {interval_text}")
-        self.paired_status_label.setText(
+        diagnostics = (
             f"hands {comparison.delta_hands:+d} · sessions {comparison.delta_sessions:+d} · "
             f"composition changed: {comparison.composition_changed}"
         )
+        # The success message and the computed diagnostics share the status
+        # line: the composition warning is part of the result, not noise to
+        # overwrite, and the comparison's own notes stay visible below it.
+        self.paired_status_label.setText(f"Computed under recorded consent. Descriptive only. {diagnostics}")
+        self.paired_notes_list.clear()
+        self.paired_notes_list.addItems(list(comparison.notes))
 
     # -- lifecycle --------------------------------------------------------
 
