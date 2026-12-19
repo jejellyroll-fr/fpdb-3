@@ -1,12 +1,25 @@
 """Run registered hand-history corpora through fpdb's parsers, hand by hand (#384).
 
 Every hand of a selected corpus goes through the parser its kind calls for: a native
-room history through that room's converter, a PHH record through the PHH adapter. No
-database is opened. Each hand ends as one case of the report:
+room history through that room's converter, a PHH record through the PHH adapter. Each
+hand ends as one case of the report:
 
 * ``read``: the parser built a hand (its semantic digest is recorded);
 * ``skipped``: the parser deliberately leaves it out (an unsupported game, a summary file);
 * ``rejected``: the parser refused it, or crashed on it.
+
+Two optional stages deepen each read case, and record their outcome on it:
+
+* ``--import-db`` imports every file into one throwaway SQLite database through the
+  real Importer and verifies each read hand is stored with the players and actions
+  the parser saw (``import``: ``ok``, ``duplicate``, ``missing``, ``count-mismatch``
+  or ``error``). Duplicates are detected on the (site, hand id) key across files.
+* ``--round-trip`` exports each read hand to PHH, re-imports it and compares
+  semantically (``roundtrip``: ``match``, ``divergence``, ``unsupported``, ``refused``
+  or ``error``, with the first difference or the refusal reason in ``roundtrip_detail``).
+
+No user database is ever opened: the import stage uses a temporary SQLite file under a
+temporary directory, removed when the run ends.
 
 A case id names exactly one hand, ``CORPUS:FILE#INDEX`` (INDEX counts from 1 in the
 order the parser splits the file), and doubles as the selection that replays it:
@@ -37,12 +50,26 @@ from typing import Any
 
 from tools.corpus import fetch
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+#: Reports of every schema this runner can still read and compare.
+REPORT_SCHEMAS = (1, 2)
 READ = "read"
 SKIPPED = "skipped"
 REJECTED = "rejected"
 # How bad each outcome is: a case that moves up this scale is a regression.
 STATUS_RANK = {READ: 0, SKIPPED: 1, REJECTED: 2}
+# Import stage outcomes ("import" on a case).
+IMPORT_OK = "ok"
+IMPORT_DUPLICATE = "duplicate"
+IMPORT_MISSING = "missing"
+IMPORT_MISMATCH = "count-mismatch"
+IMPORT_ERROR = "error"
+# Round-trip stage outcomes ("roundtrip" on a case).
+RT_MATCH = "match"
+RT_DIVERGENCE = "divergence"
+RT_UNSUPPORTED = "unsupported"
+RT_REFUSED = "refused"
+RT_ERROR = "error"
 NATIVE_SUFFIXES = frozenset({".txt", ".xml"})
 PHH_SUFFIXES = frozenset({".phh", ".phhs"})
 MAX_REASON = 300
@@ -144,6 +171,15 @@ class Case:  # pylint: disable=too-many-instance-attributes
     hand: str = ""
     parser: str = ""
     digest: str = ""
+    import_outcome: str = ""
+    import_detail: str = ""
+    roundtrip_outcome: str = ""
+    roundtrip_detail: str = ""
+    # Captured at parse time for the import stage; never serialized.
+    site: str = ""
+    store_id: str = ""
+    player_count: int = 0
+    action_count: int = 0
 
     @property
     def id(self) -> str:
@@ -154,7 +190,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
         return (self.corpus, self.file, self.index or 0)
 
     def record(self) -> dict[str, Any]:
-        return {
+        record = {
             "case": self.id,
             "status": self.status,
             "category": self.category,
@@ -163,6 +199,13 @@ class Case:  # pylint: disable=too-many-instance-attributes
             "parser": self.parser,
             "digest": self.digest,
         }
+        if self.import_outcome:
+            record["import"] = self.import_outcome
+            record["import_detail"] = self.import_detail
+        if self.roundtrip_outcome:
+            record["roundtrip"] = self.roundtrip_outcome
+            record["roundtrip_detail"] = self.roundtrip_detail
+        return record
 
 
 @dataclass
@@ -284,7 +327,66 @@ def _reason(error: BaseException) -> str:
     return text if text else type(error).__name__
 
 
-def _run_native(config: Any, corpus: str, name: str, path: Path, room: str, scrub: _Scrubber) -> list[Case]:
+def _capture(case: Case, hand: Any) -> None:
+    """Record what the import stage will verify the stored hand against."""
+    case.site = str(getattr(hand, "sitename", "") or "")
+    case.store_id = str(getattr(hand, "handid", "") or "")
+    case.player_count = len(getattr(hand, "players", []) or [])
+    case.action_count = sum(len(rows) for rows in getattr(hand, "actions", {}).values())
+
+
+def _reimport_export(exported: str, path: Path, scrub: _Scrubber) -> tuple[Any, str, str]:
+    """Re-import an exported PHH hand; (hand or None, outcome, detail)."""
+    from fpdb_3_legacy import phh_import  # noqa: PLC0415
+
+    path.write_text(exported, encoding="utf-8")
+    try:
+        items = list(phh_import.iter_documents(path))
+        document = next((item for item in items if isinstance(item, phh_import.PHHDocument)), None)
+        if document is None:
+            error = next(item for item in items if isinstance(item, phh_import.PHHImportError))
+            return None, RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
+        return phh_import.build_hand(document), "", ""
+    except phh_import.PHHImportError as error:
+        return None, RT_REFUSED, scrub(f"{error.kind}: {error.reason}")
+    except Exception as error:  # noqa: BLE001 - a re-importer crash is a finding
+        return None, RT_ERROR, scrub(_reason(error))
+
+
+def _round_trip(hand: Any, adapter: str, path: Path, scrub: _Scrubber) -> tuple[str, str]:
+    """Export one read hand to PHH, re-import it and compare; outcome and detail.
+
+    A native hand is compared with the representation-aware comparison (seats,
+    button, timezone and payment order are PHH representation); a PHH hand with
+    the strict one, both hands coming from the same adapter.
+    """
+    from fpdb_3_legacy import phh_export, phh_import  # noqa: PLC0415
+
+    try:
+        exported = phh_export.export_hand_to_phh(hand)
+    except phh_import.PHHImportError as error:
+        return RT_UNSUPPORTED, scrub(error.reason)
+    except Exception as error:  # noqa: BLE001 - an exporter crash is a finding
+        return RT_ERROR, scrub(_reason(error))
+    rebuilt, outcome, detail = _reimport_export(exported, path, scrub)
+    if rebuilt is None:
+        return outcome, detail
+    compare = phh_export.compare_hand_semantics if adapter == "phh" else phh_export.compare_native_round_trip
+    difference = compare(hand, rebuilt)
+    if difference is None:
+        return RT_MATCH, ""
+    return RT_DIVERGENCE, scrub(json.dumps(difference, sort_keys=True, default=str))
+
+
+def _run_native(  # noqa: C901 - the recording closure carries the per-hand outcomes
+    config: Any,
+    corpus: str,
+    name: str,
+    path: Path,
+    room: str,
+    scrub: _Scrubber,
+    round_trip_path: Path | None = None,
+) -> list[Case]:
     from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path  # noqa: PLC0415
     from fpdb_3_legacy.parser_registry import get_parser_class  # noqa: PLC0415
 
@@ -314,6 +416,9 @@ def _run_native(config: Any, corpus: str, name: str, path: Path, room: str, scru
             raise
         read = case(index, READ, hand=getattr(hand, "handid", ""))
         read.digest = hand_digest(hand)
+        _capture(read, hand)
+        if round_trip_path is not None:
+            read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "native", round_trip_path, scrub)
         cases.append(read)
         return hand
 
@@ -334,7 +439,7 @@ def _run_native(config: Any, corpus: str, name: str, path: Path, room: str, scru
     return cases
 
 
-def _run_phh(corpus: str, name: str, path: Path, scrub: _Scrubber) -> list[Case]:
+def _run_phh(corpus: str, name: str, path: Path, scrub: _Scrubber, round_trip_path: Path | None = None) -> list[Case]:
     from fpdb_3_legacy import phh_import  # noqa: PLC0415
 
     parser = "PHH"
@@ -358,7 +463,11 @@ def _run_phh(corpus: str, name: str, path: Path, scrub: _Scrubber) -> list[Case]
                 status = status_of[error.kind]
                 cases.append(Case(corpus, name, index, status, error.kind, scrub(error.reason), item.label, parser))
                 continue
-            cases.append(Case(corpus, name, index, READ, hand=item.label, parser=parser, digest=hand_digest(hand)))
+            read = Case(corpus, name, index, READ, hand=item.label, parser=parser, digest=hand_digest(hand))
+            _capture(read, hand)
+            if round_trip_path is not None:
+                read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
+            cases.append(read)
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)
         cases.append(Case(corpus, name, None, REJECTED, "crash", scrub(_reason(error)), parser=parser))
@@ -380,6 +489,45 @@ def parser_config(repository: Path) -> Iterator[Any]:
         copy = Path(folder) / "HUD_config.xml"
         shutil.copyfile(repository / "HUD_config.xml", copy)
         yield Config(file=str(copy))
+
+
+@contextlib.contextmanager
+def import_database(repository: Path) -> Iterator[tuple[Any, Any, Path]]:
+    """A throwaway SQLite database, its configuration and its temporary directory.
+
+    The configuration is the repository's own, copied like :func:`parser_config`
+    does, with its database parameters pointed at a temporary SQLite file. The
+    user's database is never opened, and the directory is removed on exit.
+    """
+    from fpdb_3_legacy.Configuration import Config  # noqa: PLC0415
+    from fpdb_3_legacy.Database import Database  # noqa: PLC0415
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-corpus-db-") as folder:
+        copy = Path(folder) / "HUD_config.xml"
+        shutil.copyfile(repository / "HUD_config.xml", copy)
+        config = Config(file=str(copy))
+        params = config.get_db_parameters()
+        params.update(
+            {
+                "db-host": "localhost",
+                "db-server": "sqlite",
+                "db-port": 5432,
+                "db-user": "corpus",
+                "db-password": "corpus",
+                "db-backend": 4,
+                "db-databaseName": str(Path(folder) / "corpus.sqlite3"),
+                "db-path": "",
+            }
+        )
+        config.get_db_parameters = lambda: params
+        db = Database(config)
+        db.recreate_tables()
+        try:
+            yield config, db, Path(folder)
+        finally:
+            # Windows refuses to remove the directory while the SQLite file is
+            # still open (WinError 32), where POSIX unlinks it happily.
+            db.close_connection()
 
 
 @contextlib.contextmanager
@@ -427,16 +575,131 @@ def _plan(
     return _Plan(selection, corpus, adapter, base, files[:limit] if limit else files)
 
 
-def _run_file(plan: _Plan, name: str, path: Path, scrub: _Scrubber, config: Any) -> list[Case]:
+def _run_file(
+    plan: _Plan,
+    name: str,
+    path: Path,
+    scrub: _Scrubber,
+    config: Any,
+    round_trip_path: Path | None = None,
+) -> list[Case]:
     if plan.adapter == "phh":
-        return _run_phh(plan.corpus.id, name, path, scrub)
+        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path)
     room = room_for(name, plan.corpus)
     if room is None:
         return [Case(plan.corpus.id, name, None, SKIPPED, "unknown-room", "no room directory in its path")]
-    return _run_native(config(), plan.corpus.id, name, path, room, scrub)
+    return _run_native(config(), plan.corpus.id, name, path, room, scrub, round_trip_path)
 
 
-def run(
+def _verify_import(cursor: Any, case: Case, name: str, seen: dict[tuple[str, str], str]) -> None:
+    """Set the import outcome of one read case against the throwaway database.
+
+    *seen* maps the (site, hand id) keys already verified to the file that first
+    stored them, so a hand present in two files of the run is a duplicate.
+    """
+    key = (case.site, case.store_id)
+    if key in seen:
+        case.import_outcome, case.import_detail = IMPORT_DUPLICATE, f"already stored from {seen[key]}"
+        return
+    seen[key] = name
+    store_id: Any = int(case.store_id) if case.store_id.isdigit() else case.store_id
+    join = (
+        "SELECT H.id, S.name FROM Hands H JOIN Gametypes G ON H.gametypeId = G.id "
+        "JOIN Sites S ON G.siteId = S.id WHERE H.siteHandNo = ?"
+    )
+    # Both SQL fragments are static literals and every value stays bound through
+    # the ? placeholders, so the concatenation cannot carry untrusted input.
+    cursor.execute(join + " AND S.name = ?", (store_id, case.site))  # nosec B608  # nosemgrep
+    row = cursor.fetchone()
+    site_note = ""
+    if row is None:
+        # The Importer detects the site from the content and may file the hand
+        # under another name than the parser declared; that is worth noting.
+        cursor.execute(join, (store_id,))
+        rows = cursor.fetchall()
+        if not rows:
+            case.import_outcome, case.import_detail = IMPORT_MISSING, f"no Hands row for hand {case.store_id}"
+            return
+        row = rows[0]
+        site_note = f"stored under {row[1]}"
+    hand_id = row[0]
+    cursor.execute("SELECT COUNT(*) FROM HandsPlayers WHERE handId = ?", (hand_id,))
+    players = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM HandsActions WHERE handId = ?", (hand_id,))
+    actions = cursor.fetchone()[0]
+    if players != case.player_count or actions != case.action_count:
+        case.import_outcome = IMPORT_MISMATCH
+        case.import_detail = (
+            f"stored {players} players and {actions} actions, parser saw {case.player_count} and {case.action_count}"
+        )
+        if site_note:
+            case.import_detail += f"; {site_note}"
+    else:
+        case.import_outcome, case.import_detail = IMPORT_OK, site_note
+
+
+def _open_importer(stack: contextlib.ExitStack, repository: Path) -> tuple[Any, Any, Path]:
+    """The run's shared Importer on a throwaway database, its configuration and directory.
+
+    One Importer for the whole run, as Bulk Import does: a shared database is what
+    makes duplicates across files detectable. CLI_NO_PROGRESS keeps its progress
+    bar out of the report output.
+    """
+    from fpdb_3_legacy.Importer import Importer  # noqa: PLC0415
+
+    db_config, db, db_folder = stack.enter_context(import_database(repository))
+    importer = Importer(
+        caller=None,
+        settings={"testData": False, "threads": 1},
+        config=db_config,
+        sql=None,
+        parent="CLI_NO_PROGRESS",
+    )
+    # The constructor opened its own connection on the same file; the run
+    # shares `db` instead, so release the constructor's before replacing it.
+    importer.database.close_connection()
+    importer.database = db
+    # LIFO: this runs before import_database's exit, so every connection is
+    # closed before the temporary directory is removed (WinError 32 otherwise).
+    stack.callback(importer.close)
+    return importer, db_config, db_folder
+
+
+def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[Case], bool]]) -> None:
+    """Run the collected files through the Importer, then verify every read case.
+
+    One ``runImport`` for the whole run. The verification reads through a fresh
+    Database, closed before the temporary directory goes away: Windows refuses
+    to remove the SQLite file while a connection holds it open. A file the
+    Importer refused, or a run that crashed, marks its read cases as errors.
+    """
+    from fpdb_3_legacy.Database import Database  # noqa: PLC0415
+
+    read_cases = [case for _, cases, _ in pending for case in cases if case.status == READ]
+    try:
+        importer.runImport()
+    except Exception as error:  # noqa: BLE001 - anything escaping the Importer is a finding
+        log.error("the corpus import crashed", exc_info=error)
+        for case in read_cases:
+            case.import_outcome, case.import_detail = IMPORT_ERROR, _reason(error)
+        return
+    reader = Database(db_config)
+    try:
+        cursor = reader.get_cursor()
+        seen: dict[tuple[str, str], str] = {}
+        for name, cases, added in pending:
+            for case in cases:
+                if case.status != READ:
+                    continue
+                if not added:
+                    case.import_outcome, case.import_detail = IMPORT_ERROR, "the importer refused the file"
+                    continue
+                _verify_import(cursor, case, name, seen)
+    finally:
+        reader.close_connection()
+
+
+def run(  # noqa: C901 - the orchestration of selections, stages and files
     selections: Sequence[Selection],
     *,
     registry: Mapping[str, fetch.Corpus] | None = None,
@@ -445,6 +708,8 @@ def run(
     limit: int | None = None,
     config: Any = None,
     quiet: bool = True,
+    import_db: bool = False,
+    round_trip: bool = False,
 ) -> dict[str, Any]:
     """Run the selected corpora and return the report (see :func:`dumps`)."""
     registry = fetch.load_registry() if registry is None else registry
@@ -465,17 +730,43 @@ def run(
                 loaded[0] = stack.enter_context(parser_config(repository))
             return loaded[0]
 
+        round_trip_path = None
+        if round_trip:
+            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-corpus-roundtrip-"))
+            round_trip_path = Path(folder) / "hand.phh"
+
+        importer = None
+        db_config = None
+        db_folder = None
+        pending: list[tuple[str, list[Case], bool]] = []
+        if import_db:
+            importer, db_config, db_folder = _open_importer(stack, repository)
+
         for plan in plans:
             scrub = _Scrubber()
             scrub.add(plan.base)
             scrub.add(repository)
+            if round_trip_path is not None:
+                scrub.add(round_trip_path.parent)
+            if db_folder is not None:
+                scrub.add(db_folder)
             for name, path in plan.files:
-                found = _run_file(plan, name, path, scrub, native_config)
+                found = _run_file(plan, name, path, scrub, native_config, round_trip_path)
                 if plan.selection.index is not None:
                     found = [case for case in found if case.index == plan.selection.index]
                     if not found:
                         raise fetch.CorpusError(f"{plan.selection}: the file has no hand {plan.selection.index}")
-                cases.update((case.id, case) for case in found)
+                # Keep the first object of a case: a file selected twice is parsed
+                # twice, and the first pass is the one the import stage verifies.
+                fresh = [case for case in found if case.id not in cases]
+                cases.update((case.id, case) for case in fresh)
+                if importer is not None and any(case.status == READ for case in fresh):
+                    added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
+                    pending.append((name, fresh, added))
+
+        if importer is not None:
+            _finish_import(importer, db_config, pending)
+
     return build_report(selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, cases.values())
 
 
@@ -530,16 +821,16 @@ def load_report(path: Path) -> dict[str, Any]:
         raise fetch.CorpusError(f"Cannot read corpus report {path}: {exc}") from exc
     if (
         not isinstance(report, dict)
-        or report.get("schema") != SCHEMA_VERSION
+        or report.get("schema") not in REPORT_SCHEMAS
         or not isinstance(report.get("cases"), list)
     ):
-        raise fetch.CorpusError(f"{path} is not a schema {SCHEMA_VERSION} corpus report")
+        raise fetch.CorpusError(f"{path} is not a schema {' or '.join(map(str, REPORT_SCHEMAS))} corpus report")
     return report
 
 
 # -- comparing with a baseline ----------------------------------------------------------
 
-COMPARED_FIELDS = ("status", "category", "hand", "parser", "digest")
+COMPARED_FIELDS = ("status", "category", "hand", "parser", "digest", "import", "roundtrip", "roundtrip_detail")
 
 
 @dataclass
@@ -622,6 +913,12 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
         f"{totals[READ]} read, {totals[SKIPPED]} skipped, {totals[REJECTED]} rejected"
     ]
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
+    for key, label in (("import", "import"), ("roundtrip", "round-trip")):
+        outcomes = Counter(record.get(key) for record in report["cases"] if record.get(key))
+        if outcomes:
+            lines.append(
+                f"  {label}: " + ", ".join(f"{outcome} {count}" for outcome, count in sorted(outcomes.items()))
+            )
     rejected = [record for record in report["cases"] if record["status"] == REJECTED]
     for record in rejected[:shown]:
         lines.append(f"REJECTED {record['case']} [{record['category']}] {record['reason']}")
@@ -648,6 +945,17 @@ def _parser() -> argparse.ArgumentParser:
         help="compare with this stored report and exit 1 on a regression; without --corpus, rerun its selection",
     )
     parser.add_argument("--cache", type=Path, default=fetch.cache_root(), help="the corpus cache of tools.corpus.fetch")
+    parser.add_argument(
+        "--import-db",
+        action="store_true",
+        help="import every file into one throwaway SQLite database and verify each read hand is stored "
+        "with the players and actions the parser saw; duplicates across files are detected",
+    )
+    parser.add_argument(
+        "--round-trip",
+        action="store_true",
+        help="export each read hand to PHH, re-import it and compare semantically",
+    )
     parser.add_argument("--verbose", action="store_true", help="keep the converters' logging")
     return parser
 
@@ -660,7 +968,14 @@ def main(argv: list[str] | None = None) -> int:
         limit = args.limit if args.limit is not None or baseline is None or args.corpus else baseline.get("limit")
         if limit is not None and limit < 1:
             raise fetch.CorpusError("--limit must be at least 1")
-        report = run([Selection.parse(spec) for spec in specs], cache=args.cache, limit=limit, quiet=not args.verbose)
+        report = run(
+            [Selection.parse(spec) for spec in specs],
+            cache=args.cache,
+            limit=limit,
+            quiet=not args.verbose,
+            import_db=args.import_db,
+            round_trip=args.round_trip,
+        )
     except fetch.CorpusError as exc:
         print(f"corpus: error: {exc}", file=sys.stderr)
         return 2
