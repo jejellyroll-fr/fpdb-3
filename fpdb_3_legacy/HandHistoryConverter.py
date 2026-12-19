@@ -528,6 +528,36 @@ HandHistoryConverter: '{sitename}'
             count += 1
         return count != 1
 
+    def _derive_stakes_from_blind_posts(self, hand) -> None:
+        """Derive ``hand.sb``/``hand.bb`` from the hand's own blind-post actions (#1299).
+
+        Some converters (PokerTracker, iPoker) parse small/big blind posts into
+        the hand's actions but never copy the amounts into ``hand.sb``/``hand.bb``,
+        so the exported game line carries no stakes parenthetical (post-#1301
+        rendering) even though the amounts are on file. When BOTH posts are
+        present, derive both amounts from them; when either post is missing,
+        derive nothing rather than inventing a value (those hands keep the
+        honest no-parenthetical rendering). Only attributes that are currently
+        ``None`` are filled -- existing values are never overwritten, so hands
+        that parsed with stakes keep byte-identical output.
+
+        Called by the converters that opt in, after ``processHand`` returns,
+        i.e. after the hand is fully parsed: parsing behavior is unchanged.
+        """
+        if hand.sb is not None and hand.bb is not None:
+            return
+        posts = {}
+        for action in hand.actions.get("BLINDSANTES", []):
+            player, blindtype, amount = action[0], action[1], action[2]
+            if player is not None and blindtype in ("small blind", "big blind"):
+                posts[blindtype] = amount
+        if "small blind" not in posts or "big blind" not in posts:
+            return
+        if hand.sb is None:
+            hand.sb = posts["small blind"]
+        if hand.bb is None:
+            hand.bb = posts["big blind"]
+
     # These functions are parse actions that may be overridden by the inheriting class
     # This function should return a list of lists looking like:
     # return [["ring", "hold", "nl"], ["tour", "hold", "nl"]]

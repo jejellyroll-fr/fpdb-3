@@ -29,6 +29,12 @@ byte-identically (pinned below and proven corpus-wide by the per-hand sweep:
 ok->ok byte-identical except the game line of stakes-None hands, where only
 the stakes parenthetical is removed; ok->crash forbidden).
 
+Note (post-#1299): parser-side sb/bb derivation from blind-post actions
+subsequently shrank the unparsed population -- of the 292 hands measured
+above, 266 tournament hands with both blind posts on file gained derived
+stakes; the remaining 26 (5 one-post tournament hands + 21 stud hands) still
+render without a parenthetical and are pinned below.
+
 Out of scope here: the GUI hand viewers' stakes display (they call
 ``getStakesAsString()`` directly), the Bovada Stud sub-cause (stud games
 carry antes/bring-in; ``StudHand`` snapshots ``sb``/``bb`` from the gametype
@@ -151,12 +157,26 @@ def assert_no_stakes_parenthetical(line: str) -> None:
     assert "/None" not in line
 
 
-@pytest.mark.parametrize("key", [IPOKER_5R, POKERTRACKER_IPOKER])
-def test_tournament_unparsed_stakes_parenthetical_is_dropped(key: str, legacy_config: Any) -> None:
+@pytest.mark.parametrize(
+    ("key", "expected_none"),
+    [
+        # #1299 (sb/bb derivation from blind-post actions) derives this file's
+        # last stakes-None hand (3869341870) from its own posts, so no hand
+        # remains unparsed and every game line must render a parenthetical.
+        (IPOKER_5R, 0),
+        # The 5 one-post hands stay unparsed (the both-posts-or-neither rule
+        # derives nothing for them); the other 235 hands are derived and must
+        # render a parenthetical.
+        (POKERTRACKER_IPOKER, 5),
+    ],
+)
+def test_tournament_unparsed_stakes_parenthetical_is_dropped(key: str, expected_none: int, legacy_config: Any) -> None:
     """Tournament hands with sb/bb None must not render a stakes parenthetical.
 
-    Files may mix stakes-None and real-stakes hands (iPoker 5r: 1 vs 288);
-    the real-stakes hands must keep their parenthetical untouched.
+    The expected remaining-None counts are the post-#1299 populations,
+    measured on the parser corpus: hands with both blind posts on file now
+    carry derived stakes, hands with only one post on file stay unparsed and
+    must still render without a parenthetical.
     """
     hands = parse_case(key, legacy_config)
     assert hands
@@ -170,7 +190,7 @@ def test_tournament_unparsed_stakes_parenthetical_is_dropped(key: str, legacy_co
             assert f"Tournament #{hand.tourNo}, " in line
         else:
             assert "(" in line
-    assert none_count > 0
+    assert none_count == expected_none
 
 
 @pytest.mark.parametrize("key", sorted(BOVADA_STUD_LINES))

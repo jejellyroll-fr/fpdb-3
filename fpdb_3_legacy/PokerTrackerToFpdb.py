@@ -39,6 +39,20 @@ log = get_logger("pokertracker_parser")
 class PokerTracker(HandHistoryConverter):
     # Class Variables
     Structures = None
+
+    def processHand(self, handText):
+        """Parse one hand, then derive sb/bb from its blind posts when missing (#1299).
+
+        PokerTracker hands parse small/big blind posts into actions but leave
+        hand.sb/hand.bb None, so the game line shows no stakes parenthetical
+        even though the amounts are on file. Derivation runs after the hand is
+        fully parsed (parsing behavior unchanged) and only fills None
+        attributes from posts that are both present.
+        """
+        hand = super().processHand(handText)
+        self._derive_stakes_from_blind_posts(hand)
+        return hand
+
     # Placeholders only: determineGameType reads each hand's room from its header
     # (the ``sites`` table below) and raises FpdbParseError when it knows none,
     # so no hand is ever filed under these (#617, tests/test_pokertracker_rooms.py).

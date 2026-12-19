@@ -76,6 +76,18 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
 
     tinfo: dict[str, Any]
 
+    def processHand(self, handText):
+        """Parse one hand, then derive sb/bb from its blind posts when missing (#1299).
+
+        Same rationale as the PokerTracker converter: blind posts are parsed
+        into actions but hand.sb/hand.bb stay None, so the game line shows no
+        stakes parenthetical. Derivation runs post-parse and only fills None
+        attributes from posts that are both present.
+        """
+        hand = super().processHand(handText)
+        self._derive_stakes_from_blind_posts(hand)
+        return hand
+
     # Constants
     DECIMAL_PARTS_COUNT = 2
     MIN_CLIENT_VERSION_FOR_UNCALLED_BETS = 20
