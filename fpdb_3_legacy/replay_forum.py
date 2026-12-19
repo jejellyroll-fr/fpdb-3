@@ -98,7 +98,7 @@ class ForumCopy:
         return {"text": self.text, "markdown": self.markdown, "bbcode": self.bbcode}.get(format, self.text)
 
 
-def _public_url(value: Any, field: str, reasons: list[str]) -> str | None:
+def _public_url(value: Any, field: str, reasons: list[str]) -> str | None:  # pylint: disable=too-many-return-statements  # fail-fast validation chain: each return is one distinct refusal reason, nesting would hide them
     """Validate a user-supplied public URL; append a reason and return None when unusable."""
     if not isinstance(value, str) or not value:
         reasons.append(f"the {field} must be a non-empty string")
