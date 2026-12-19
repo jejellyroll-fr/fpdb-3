@@ -62,11 +62,14 @@ from typing import Any
 
 from tools.corpus import fetch
 
-#: Schema 3 adds the "sampling" and "environment" header keys; case records and
+#: Schema 4 adds the optional "resumed" provenance header key; case records and
 #: the compared fields are unchanged, so older reports still load and compare.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 #: Reports of every schema this runner can still read and compare.
-REPORT_SCHEMAS = (1, 2, 3)
+REPORT_SCHEMAS = (1, 2, 3, 4)
+#: Line-delimited checkpoint format written incrementally to the --output file
+#: while a run is in flight, so an interrupted run leaves a resumable partial.
+CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
 READ = "read"
 SKIPPED = "skipped"
 REJECTED = "rejected"
@@ -225,6 +228,64 @@ class Case:  # pylint: disable=too-many-instance-attributes
             record["pokerkit"] = self.pokerkit_outcome
             record["pokerkit_detail"] = self.pokerkit_detail
         return record
+
+    @classmethod
+    def from_record(cls, record: Mapping[str, Any]) -> Case:
+        """Rebuild a case from its serialized record, as a checkpoint reader produces.
+
+        The stage outcomes live under their serialized names (``import``,
+        ``roundtrip``, ``pokerkit``); absent keys mean the stage never ran.
+        Fields captured at parse time for the import stage (site, store id,
+        counts) are never serialized and stay at their defaults.
+        """
+
+        def text(key: str) -> str:
+            value = record.get(key)
+            return "" if value is None else str(value)
+
+        selection = Selection.parse(text("case"))
+        return cls(
+            corpus=selection.corpus,
+            file=selection.path,
+            index=selection.index,
+            status=text("status"),
+            category=text("category"),
+            reason=text("reason"),
+            hand=text("hand"),
+            parser=text("parser"),
+            digest=text("digest"),
+            import_outcome=text("import"),
+            import_detail=text("import_detail"),
+            roundtrip_outcome=text("roundtrip"),
+            roundtrip_detail=text("roundtrip_detail"),
+            pokerkit_outcome=text("pokerkit"),
+            pokerkit_detail=text("pokerkit_detail"),
+        )
+
+
+@dataclass
+class Resume:
+    """A partial report loaded to continue an interrupted run (see :func:`load_checkpoint`).
+
+    ``header`` carries the static report keys (selection, limit, sampling) the
+    command line re-uses when no ``--corpus`` is given; ``records`` are the case
+    records already written, one per completed file.
+    """
+
+    source: Path
+    header: Mapping[str, Any]
+    records: list[Mapping[str, Any]]
+
+    @property
+    def completed_files(self) -> set[tuple[str, str]]:
+        """The (corpus, file) pairs already recorded — writes happen per completed
+        file, so a file with any record present was finished; files with none are
+        re-processed whole (a zero-case file is simply re-read, harmlessly)."""
+        completed: set[tuple[str, str]] = set()
+        for record in self.records:
+            selection = Selection.parse(str(record.get("case", "")))
+            completed.add((selection.corpus, selection.path))
+        return completed
 
 
 @dataclass
@@ -822,6 +883,66 @@ def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[
         reader.close_connection()
 
 
+def _seed_cases(resume: Resume | None) -> tuple[dict[str, Case], set[tuple[str, str]]]:
+    """Carry a partial report's cases into the run; return them with the completed files.
+
+    The first object of a case wins, as in the file loop, so a file re-processed
+    after a mid-write crash cannot duplicate the cases already recorded.
+    """
+    cases: dict[str, Case] = {}
+    completed: set[tuple[str, str]] = set()
+    if resume is not None:
+        completed = resume.completed_files
+        for record in resume.records:
+            case = Case.from_record(record)
+            if case.id not in cases:
+                cases[case.id] = case
+    return cases, completed
+
+
+def _open_checkpoint(
+    stack: contextlib.ExitStack,
+    checkpoint: Path | None,
+    selections: Sequence[Selection],
+    limit: int | None,
+    plans: Sequence[_Plan],
+    *,
+    seed: int | None,
+    commit: str | None,
+    resume: Resume | None = None,
+) -> Any:
+    """Open the incremental checkpoint file and write its header line, or None.
+
+    The header line carries the static report keys, so a partial report's
+    header matches the final report the completed run will rewrite. When
+    resuming, the records already loaded are written back first, so the
+    checkpoint always mirrors every case the run knows about — an in-place
+    resume that is interrupted again still leaves the full history.
+    """
+    if checkpoint is None:
+        return None
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    handle = stack.enter_context(checkpoint.open("w", encoding="utf-8"))
+    header = _static_header(
+        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, seed=seed, commit=commit
+    )
+    handle.write(json.dumps({"format": CHECKPOINT_FORMAT, "header": header}, sort_keys=True) + "\n")
+    if resume is not None:
+        for record in resume.records:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+    handle.flush()
+    return handle
+
+
+def _write_checkpoint(handle: Any, cases: list[Case]) -> None:
+    """Append one file's fresh case records to the checkpoint and flush them to disk."""
+    if handle is None:
+        return
+    for case in cases:
+        handle.write(json.dumps(case.record(), sort_keys=True) + "\n")
+    handle.flush()
+
+
 def run(  # noqa: C901 - the orchestration of selections, stages and files
     selections: Sequence[Selection],
     *,
@@ -835,6 +956,8 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     import_db: bool = False,
     round_trip: bool = False,
     pokerkit: bool = False,
+    checkpoint: Path | None = None,
+    resume: Resume | None = None,
 ) -> dict[str, Any]:
     """Run the selected corpora and return the report (see :func:`dumps`).
 
@@ -842,6 +965,11 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     :mod:`fpdb_3_legacy.pokerkit_diff` and the case records its outcome.
     With ``limit`` and ``seed``, each selection samples that many files
     deterministically instead of taking the first ones.
+    With ``checkpoint``, the file is written incrementally — a header line,
+    then one case record per line as each file completes — so an interrupted
+    run leaves a partial report :func:`load_checkpoint` can continue.
+    With ``resume``, files already recorded in that partial report are
+    skipped and their cases carried into the report.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
@@ -849,8 +977,10 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     if not selections:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
     plans = [_plan(selection, registry, repository, cache, limit, seed) for selection in selections]
+    commit = _git_commit(repository)
 
-    cases: dict[str, Case] = {}
+    cases, resumed_files = _seed_cases(resume)
+    skipped_files = 0
     with contextlib.ExitStack() as stack:
         stack.enter_context(_quiet(quiet))
         loaded = [config]
@@ -873,6 +1003,10 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
         if import_db:
             importer, db_config, db_folder = _open_importer(stack, repository)
 
+        checkpoint_handle = _open_checkpoint(
+            stack, checkpoint, selections, limit, plans, seed=seed, commit=commit, resume=resume
+        )
+
         for plan in plans:
             scrub = _Scrubber()
             scrub.add(plan.base)
@@ -882,6 +1016,9 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
             if db_folder is not None:
                 scrub.add(db_folder)
             for name, path in plan.files:
+                if (plan.corpus.id, name) in resumed_files:
+                    skipped_files += 1
+                    continue
                 found = _run_file(
                     plan, name, path, scrub, native_config, round_trip_path=round_trip_path, pokerkit=pokerkit
                 )
@@ -893,6 +1030,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
                 # twice, and the first pass is the one the import stage verifies.
                 fresh = [case for case in found if case.id not in cases]
                 cases.update((case.id, case) for case in fresh)
+                _write_checkpoint(checkpoint_handle, fresh)
                 if importer is not None and any(case.status == READ for case in fresh):
                     added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
                     pending.append((name, fresh, added))
@@ -901,7 +1039,13 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
             _finish_import(importer, db_config, pending)
 
     return build_report(
-        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, cases.values(), seed=seed, commit=_git_commit(repository)
+        selections,
+        limit,
+        {plan.corpus.id: plan.corpus for plan in plans},
+        cases.values(),
+        seed=seed,
+        commit=commit,
+        resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
     )
 
 
@@ -926,18 +1070,20 @@ def _git_commit(repository: Path) -> str | None:
     return completed.stdout.strip() or None
 
 
-def build_report(
+def _static_header(
     selections: Iterable[Selection],
     limit: int | None,
     corpora: Mapping[str, fetch.Corpus],
-    cases: Iterable[Case],
     *,
     seed: int | None = None,
     commit: str | None = None,
 ) -> dict[str, Any]:
-    ordered = sorted(cases, key=lambda case: case.sort_key)
-    statuses = Counter(case.status for case in ordered)
-    categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
+    """The report header keys that do not depend on the run's cases.
+
+    Shared by :func:`build_report` and the incremental checkpoint writer, so a
+    partial report's header line carries the same static keys the final report
+    will have.
+    """
     return {
         "schema": SCHEMA_VERSION,
         "selection": [str(selection) for selection in sorted(selections, key=lambda selection: selection.sort_key)],
@@ -960,14 +1106,36 @@ def build_report(
             }
             for corpus_id, corpus in sorted(corpora.items())
         },
-        "totals": {
-            "files": len({(case.corpus, case.file) for case in ordered}),
-            "cases": len(ordered),
-            **{status: statuses.get(status, 0) for status in STATUS_RANK},
-        },
-        "categories": dict(sorted(categories.items())),
-        "cases": [case.record() for case in ordered],
     }
+
+
+def build_report(
+    selections: Iterable[Selection],
+    limit: int | None,
+    corpora: Mapping[str, fetch.Corpus],
+    cases: Iterable[Case],
+    *,
+    seed: int | None = None,
+    commit: str | None = None,
+    resumed: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    ordered = sorted(cases, key=lambda case: case.sort_key)
+    statuses = Counter(case.status for case in ordered)
+    categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
+    report = _static_header(selections, limit, corpora, seed=seed, commit=commit)
+    if resumed is not None:
+        # Provenance only: a resumed report is distinguishable from an
+        # uninterrupted one, while its cases and every other header key stay
+        # byte-identical to what an uninterrupted run would have produced.
+        report["resumed"] = dict(resumed)
+    report["totals"] = {
+        "files": len({(case.corpus, case.file) for case in ordered}),
+        "cases": len(ordered),
+        **{status: statuses.get(status, 0) for status in STATUS_RANK},
+    }
+    report["categories"] = dict(sorted(categories.items()))
+    report["cases"] = [case.record() for case in ordered]
+    return report
 
 
 def dumps(report: Mapping[str, Any]) -> str:
@@ -984,8 +1152,21 @@ def dumps(report: Mapping[str, Any]) -> str:
 
 def load_report(path: Path) -> dict[str, Any]:
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise fetch.CorpusError(f"Cannot read corpus report {path}: {exc}") from exc
+    try:
+        report = json.loads(text)
+    except json.JSONDecodeError as exc:
+        # A checkpoint file is line-delimited, not one JSON document: say so
+        # instead of reporting a confusing parse error.
+        first = text.splitlines()[0] if text.splitlines() else ""
+        try:
+            marker = json.loads(first)
+        except json.JSONDecodeError:
+            marker = None
+        if isinstance(marker, dict) and marker.get("format") == CHECKPOINT_FORMAT:
+            raise fetch.CorpusError(f"{path} is an interrupted run's checkpoint; continue it with --resume {path}") from exc
         raise fetch.CorpusError(f"Cannot read corpus report {path}: {exc}") from exc
     if (
         not isinstance(report, dict)
@@ -994,6 +1175,45 @@ def load_report(path: Path) -> dict[str, Any]:
     ):
         raise fetch.CorpusError(f"{path} is not a schema {' or '.join(map(str, REPORT_SCHEMAS))} corpus report")
     return report
+
+
+def load_checkpoint(path: Path) -> Resume:
+    """Load a file to continue an interrupted run from.
+
+    Accepts both the incremental checkpoint format (a header line, then one
+    case record per line) and a completed report (every file it recorded counts
+    as complete, so resuming one simply rewrites it with provenance).
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise fetch.CorpusError(f"Cannot read checkpoint {path}: {exc}") from exc
+    try:
+        whole = json.loads(text)
+    except json.JSONDecodeError:
+        whole = None
+    if isinstance(whole, dict) and isinstance(whole.get("cases"), list):
+        header = {key: whole[key] for key in ("schema", "selection", "limit", "sampling", "environment", "corpora") if key in whole}
+        return Resume(source=path, header=header, records=list(whole["cases"]))
+    lines = [line for line in text.splitlines() if line.strip()]
+    if not lines:
+        raise fetch.CorpusError(f"{path} is empty")
+    try:
+        first = json.loads(lines[0])
+    except json.JSONDecodeError as exc:
+        raise fetch.CorpusError(f"{path} is not a corpus checkpoint or report: {exc}") from exc
+    if not isinstance(first, dict) or first.get("format") != CHECKPOINT_FORMAT:
+        raise fetch.CorpusError(f"{path} is not a corpus checkpoint or report")
+    header = first.get("header")
+    if not isinstance(header, dict):
+        raise fetch.CorpusError(f"{path} checkpoint header line carries no header object")
+    records = []
+    for line in lines[1:]:
+        try:
+            records.append(json.loads(line))
+        except json.JSONDecodeError as exc:
+            raise fetch.CorpusError(f"{path} checkpoint line is not a case record: {exc}") from exc
+    return Resume(source=path, header=header, records=records)
 
 
 # -- comparing with a baseline ----------------------------------------------------------
@@ -1091,6 +1311,9 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
         f"{totals['files']} files, {totals['cases']} cases: "
         f"{totals[READ]} read, {totals[SKIPPED]} skipped, {totals[REJECTED]} rejected"
     ]
+    resumed = report.get("resumed")
+    if resumed:
+        lines.append(f"  resumed from {resumed['from']} ({resumed['skipped_files']} files already recorded)")
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
     for key, label in (("import", "import"), ("roundtrip", "round-trip"), ("pokerkit", "pokerkit")):
         outcomes = Counter(record.get(key) for record in report["cases"] if record.get(key))
@@ -1123,6 +1346,15 @@ def _parser() -> argparse.ArgumentParser:
         help="with --limit, sample that many files of each selection deterministically with this seed "
         "instead of taking the first ones; the method and seed are recorded in every report",
     )
+    parser.add_argument(
+        "--resume",
+        type=Path,
+        metavar="PATH",
+        help="continue a partial report left by an interrupted run: the --output file is written "
+        "incrementally (a header line, then one case record per line as each file completes), and "
+        "--resume loads it, skips the files already recorded and rewrites the full report; "
+        "cannot be combined with --import-db (the import stage is one batch run over all files)",
+    )
     parser.add_argument("--output", type=Path, help="write the JSON report there")
     parser.add_argument(
         "--baseline",
@@ -1153,13 +1385,22 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.resume is not None and args.import_db:
+            raise fetch.CorpusError(
+                "--resume cannot be combined with --import-db: the import stage is one batch run over "
+                "all files, so a partial import cannot be resumed honestly — re-run the import whole"
+            )
         baseline = load_report(args.baseline) if args.baseline else None
-        specs = args.corpus or (baseline["selection"] if baseline else [])
-        limit = args.limit if args.limit is not None or baseline is None or args.corpus else baseline.get("limit")
+        resumed = load_checkpoint(args.resume) if args.resume is not None else None
+        # The stored header a bare invocation re-uses: the resumed run's own
+        # header wins (you are continuing that run), else the baseline's.
+        stored = resumed.header if resumed is not None else baseline
+        specs = args.corpus or (stored["selection"] if stored else [])
+        limit = args.limit if args.limit is not None or stored is None or args.corpus else stored.get("limit")
         seed = (
             args.seed
-            if args.seed is not None or baseline is None or args.corpus
-            else (baseline.get("sampling") or {}).get("seed")
+            if args.seed is not None or stored is None or args.corpus
+            else (stored.get("sampling") or {}).get("seed")
         )
         if limit is not None and limit < 1:
             raise fetch.CorpusError("--limit must be at least 1")
@@ -1175,6 +1416,8 @@ def main(argv: list[str] | None = None) -> int:
             import_db=args.import_db,
             round_trip=args.round_trip,
             pokerkit=args.pokerkit,
+            checkpoint=args.output,
+            resume=resumed,
         )
         elapsed = time.monotonic() - started
     except fetch.CorpusError as exc:

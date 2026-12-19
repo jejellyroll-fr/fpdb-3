@@ -163,6 +163,137 @@ def test_the_report_header_records_the_environment(tmp_path, registry):
     assert environment["platform"]
 
 
+# -- resume ---------------------------------------------------------------------------------
+
+
+def _crash_after(monkeypatch, count):
+    """Patch the runner's _run_file to raise RuntimeError after `count` calls."""
+    original = runner._run_file
+    calls = {"n": 0}
+
+    def crashing(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] > count:
+            raise RuntimeError("simulated crash")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "_run_file", crashing)
+
+
+def test_case_from_record_round_trips():
+    case = runner.Case(
+        "fpdb-phh-fixtures",
+        "tests/fixtures/phh/a.phh",
+        3,
+        runner.READ,
+        hand="42",
+        parser="PHH",
+        digest="abc",
+        import_outcome="ok",
+        roundtrip_outcome="match",
+        pokerkit_outcome="divergence",
+        pokerkit_detail="{}",
+    )
+    assert runner.Case.from_record(case.record()) == case
+
+    minimal = runner.Case("c", "f.phh", None, runner.SKIPPED, "unsupported", "variant 'X'")
+    assert runner.Case.from_record(minimal.record()).record() == minimal.record()
+
+
+def test_checkpoint_survives_a_simulated_crash(tmp_path, registry, monkeypatch):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    checkpoint = tmp_path / "partial.json"
+    _crash_after(monkeypatch, 2)
+
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        runner.run(selections, registry=entries, repository=tmp_path, checkpoint=checkpoint)
+
+    resumed = runner.load_checkpoint(checkpoint)
+    assert [record["case"] for record in resumed.records] == [
+        "fpdb-phh-fixtures:phh/a.phh#1",
+        "fpdb-phh-fixtures:phh/b.phh#1",
+    ]
+    assert resumed.completed_files == {("fpdb-phh-fixtures", "phh/a.phh"), ("fpdb-phh-fixtures", "phh/b.phh")}
+    assert resumed.header["selection"] == ["fpdb-phh-fixtures:phh"]
+
+
+def test_resume_completes_the_run_with_provenance(tmp_path, registry, monkeypatch):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    whole = runner.run(selections, registry=entries, repository=tmp_path)
+
+    checkpoint = tmp_path / "partial.json"
+    _crash_after(monkeypatch, 2)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        runner.run(selections, registry=entries, repository=tmp_path, checkpoint=checkpoint)
+    monkeypatch.undo()
+
+    resumed = runner.load_checkpoint(checkpoint)
+    final_checkpoint = tmp_path / "final.json"
+    report = runner.run(selections, registry=entries, repository=tmp_path, checkpoint=final_checkpoint, resume=resumed)
+
+    # Cases and every pre-existing header key are byte-identical to an
+    # uninterrupted run; the "resumed" key is the only difference.
+    assert report["cases"] == whole["cases"]
+    assert report["resumed"] == {"from": str(checkpoint), "skipped_files": 2}
+    assert {key: value for key, value in report.items() if key != "resumed"} == whole
+    assert runner.dumps({key: value for key, value in report.items() if key != "resumed"}) == runner.dumps(whole)
+    assert not runner.compare(report, whole).failed
+    # The new checkpoint mirrors every case the run knows about.
+    assert len(runner.load_checkpoint(final_checkpoint).records) == 5
+
+
+def test_resume_refuses_import_db(tmp_path, capsys):
+    partial = tmp_path / "partial.json"
+    partial.write_text('{"format": "fpdb-corpus-checkpoint", "header": {}}\n', encoding="utf-8")
+
+    assert runner.main(["--resume", str(partial), "--import-db"]) == 2
+    assert "--resume cannot be combined with --import-db" in capsys.readouterr().err
+
+
+def test_load_checkpoint_accepts_a_completed_report(tmp_path, registry):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+    report = runner.run(selections, registry=entries, repository=tmp_path)
+    path = tmp_path / "report.json"
+    path.write_text(runner.dumps(report), encoding="utf-8")
+
+    resumed = runner.load_checkpoint(path)
+    assert len(resumed.records) == 5
+    assert resumed.header["selection"] == ["fpdb-phh-fixtures:phh"]
+
+    again = runner.run(selections, registry=entries, repository=tmp_path, resume=resumed)
+    assert again["cases"] == report["cases"]
+    assert again["resumed"]["skipped_files"] == 5
+
+
+def test_load_report_points_at_resume_for_a_checkpoint(tmp_path):
+    path = tmp_path / "partial.json"
+    path.write_text('{"format": "fpdb-corpus-checkpoint", "header": {}}\n{"case": "c:f.phh#1"}\n', encoding="utf-8")
+    with pytest.raises(fetch.CorpusError, match="--resume"):
+        runner.load_report(path)
+
+
+def test_main_resumes_in_place_from_the_checkpoint_header(tmp_path, capsys, monkeypatch):
+    output = tmp_path / "report.json"
+    assert runner.main(["--corpus", "fpdb-phh-fixtures", "--limit", "5", "--output", str(output)]) == 0
+    whole = json.loads(output.read_text(encoding="utf-8"))
+    capsys.readouterr()
+
+    _crash_after(monkeypatch, 2)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        runner.main(["--corpus", "fpdb-phh-fixtures", "--limit", "5", "--output", str(output)])
+    monkeypatch.undo()
+    capsys.readouterr()
+
+    # No --corpus: the selection and limit come back from the checkpoint header.
+    assert runner.main(["--resume", str(output), "--output", str(output)]) == 0
+    out = capsys.readouterr().out
+    assert "resumed from" in out
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["cases"] == whole["cases"]
+    assert report["resumed"]["skipped_files"] == 2
+    assert report["limit"] == 5
+
+
 def test_reasons_lose_machine_specific_text(tmp_path):
     scrub = runner._Scrubber()
     scrub.add(tmp_path)
@@ -537,13 +668,13 @@ def test_the_baseline_comparison_includes_the_stage_outcomes(config):
 
 
 def test_load_report_accepts_every_readable_schema(tmp_path):
-    for schema in (1, 2, 3):
+    for schema in (1, 2, 3, 4):
         path = tmp_path / f"v{schema}.json"
         path.write_text(json.dumps({"schema": schema, "cases": []}), encoding="utf-8")
         assert runner.load_report(path)["schema"] == schema
 
-    future = tmp_path / "v4.json"
-    future.write_text(json.dumps({"schema": 4, "cases": []}), encoding="utf-8")
+    future = tmp_path / "v5.json"
+    future.write_text(json.dumps({"schema": 5, "cases": []}), encoding="utf-8")
     with pytest.raises(fetch.CorpusError):
         runner.load_report(future)
 
