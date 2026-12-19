@@ -20,9 +20,25 @@ runs after the hand is fully parsed. Rules (all pinned below):
 - derive from the posts, not from gametype (measured: gametype sb mismatches
   the actual small-blind post in 3 of 40 sampled PokerTracker hands).
 
-Expected effect: exactly the 266 both-posts hands gain a stakes parenthetical
-built from their own posts; every other hand stays byte-identical (proven by
-the corpus digest sweep). Note the GUI hand viewers read ``hand.sb``/``hand.bb``
+Review follow-up (short all-in posts): a blind post can be SHORT -- an
+all-in for less than the full blind -- and the action's all-in flag is not a
+reliable detector (parsers deduct blinds before antes, so a short post can
+carry allin=False; measured on hand 3616780470). The gametype stakes are the
+codebase's level source of truth -- the parsers rebuild them from the big
+blind precisely because posts can be short (pinned by
+``tests/test_pokertracker_parser_debt.py::test_short_blind_post_does_not_become_the_level``).
+The helper therefore derives ONLY when the posts agree with the gametype
+stakes; on conflict it retains the missing-stakes representation rather than
+publishing a partial post as the level. Measured on the parser corpus: of
+the 266 both-posts hands with unset sb/bb, 9 conflict (all short posts, the
+gametype carrying the real level -- raw hand texts verified) and keep
+missing-stakes; 257 derive.
+
+Expected effect: exactly the 257 agreeing both-posts hands gain a stakes
+parenthetical built from their own posts; the 9 conflicting hands, the 5
+one-post hands and the 21 stud hands keep the honest no-parenthetical
+rendering; every other hand stays byte-identical (proven by the corpus
+digest sweep). Note the GUI hand viewers read ``hand.sb``/``hand.bb``
 directly, so their Stakes field also shows the derived values for these hands
 -- same data source, honest improvement, flagged in the PR body.
 """
@@ -31,7 +47,7 @@ from __future__ import annotations
 
 import io
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import pytest
@@ -42,17 +58,17 @@ from tests.test_live_parser_regression import CASES
 
 CASE_MAP = {key: (parser_class, path) for key, parser_class, path in CASES}
 
-# The 16 files containing stakes-None hands with both blind posts present.
+# The 15 files containing stakes-None hands with both blind posts present
+# whose posts agree with the gametype stakes (the derivable population).
 # fixed_P = hands with both posts whose sb/bb are set and equal the posts
 # (pre-existing matches + newly derived); both_posts_none = hands with both
-# posts still None (must be 0 after the fix; measured on base).
+# posts still None (measured on base).
 FILE_EXPECTATIONS = {
     "regression-tour/PokerTracker/Flop/NLHE-10max-MTT-USD-5.00-202104.iPoker.txt": (1, 1),
     "regression-tour/PokerTracker/Flop/NLHE-EUR-200-MTT-201901.iPoker.txt": (1, 1),
     "regression-tour/PokerTracker/Flop/NLHE-MTT-EUR-22.25-22.25-202104.KO.iPoker.txt": (1, 1),
-    "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt": (235, 235),
+    "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt": (227, 235),
     "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201111.Merge.txt": (17, 17),
-    "regression-tour/PokerTracker/Flop/PLO-USD-5-201202.Merge.all.in.blind.txt": (1, 1),
     "regression-tour/iPoker/Flop/NLHE-10max-MTT-10-1-201901.Bovada.converted.txt": (1, 1),
     "regression-tour/iPoker/Flop/NLHE-2max-USD-SNG-2000-201210.txt": (9, 1),
     "regression-tour/iPoker/Flop/NLHE-3max-USD-SNG-1.00.Twister.txt": (4, 1),
@@ -65,6 +81,58 @@ FILE_EXPECTATIONS = {
     "regression-tour/iPoker/Flop/NLHE-USD-SNG-100-5-201610.new.tourno.format.xml": (1, 1),
 }
 # file -> (expected fixed_P count, both_posts_none measured on base)
+# The PokerTracker SNG file's fixed_P is 227, not 235: 8 of its 235 derivable
+# hands have posts conflicting with the gametype stakes (short all-in posts)
+# and keep missing-stakes -- pinned in CONFLICT_LINES below. The Merge
+# all-in-blind file's single derivable hand conflicts too, so the file left
+# FILE_EXPECTATIONS and is pinned only there.
+
+# Review follow-up: the 9 both-posts hands whose posts CONFLICT with the
+# gametype stakes (short all-in posts; raw hand texts verified -- e.g. hand
+# 3616964206: Player48 holds $185, the $120 ante leaves $65, and the $65 big
+# blind post is all he can post against the 600/1200 level). They must keep
+# the missing-stakes representation and render byte-identically to the base
+# (timestamps normalized). Red on the pre-fix head: the helper derived the
+# short post as the level (e.g. 3616780470 rendered (5.00/400.00) instead of
+# the 200/400 level).
+CONFLICT_LINES = {
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616780470",
+    ): "PokerStars Game #3616780470: Tournament #4730275101, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616781403",
+    ): "PokerStars Game #3616781403: Tournament #4730275101, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616820923",
+    ): "PokerStars Game #3616820923: Tournament #4730333891, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616842511",
+    ): "PokerStars Game #3616842511: Tournament #4730362271, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616859760",
+    ): "PokerStars Game #3616859760: Tournament #4730388621, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616869506",
+    ): "PokerStars Game #3616869506: Tournament #4730388941, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616956593",
+    ): "PokerStars Game #3616956593: Tournament #4730511881, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/NLHE-USD-SNG-2-201106.iPoker.txt",
+        "3616964206",
+    ): "PokerStars Game #3616964206: Tournament #4730511881, 200 Hold'em No Limit - <TIMESTAMP>",
+    (
+        "regression-tour/PokerTracker/Flop/PLO-USD-5-201202.Merge.all.in.blind.txt",
+        "492716940080",
+    ): "PokerStars Game #492716940080: Tournament #49271005, 500 Omaha Pot Limit - <TIMESTAMP>",
+}
 
 # Pop-B / opt-in-scope controls: representative hands whose game lines must
 # stay byte-identical (timestamps normalized). Includes the iPoker stud
@@ -128,9 +196,24 @@ def blind_posts(hand: Any) -> dict[str, Any]:
     return posts
 
 
+def posts_agree_with_gametype(hand: Any) -> bool:
+    """Independent re-implementation of the helper's cross-check rule."""
+    posts = blind_posts(hand)
+    if len(posts) != 2:
+        return False
+    try:
+        gametype_sb = Decimal(str(hand.gametype.get("sb")))
+        gametype_bb = Decimal(str(hand.gametype.get("bb")))
+    except (InvalidOperation, ValueError):
+        return False
+    return posts["small blind"] == gametype_sb and posts["big blind"] == gametype_bb
+
+
 @pytest.mark.parametrize("key", sorted(FILE_EXPECTATIONS))
-def test_no_both_posts_hand_remains_without_stakes(key: str, legacy_config: Any) -> None:
-    """After the fix, every both-posts hand in these files has sb/bb set.
+def test_no_agreeing_both_posts_hand_remains_without_stakes(key: str, legacy_config: Any) -> None:
+    """After the fix, every both-posts hand whose posts AGREE with the
+    gametype stakes has sb/bb set. (Conflicting hands legitimately keep
+    missing-stakes -- pinned in test_conflicting_posts_keep_missing_stakes.)
 
     Red on base: the derivable hands (second element of FILE_EXPECTATIONS)
     are None there.
@@ -138,7 +221,11 @@ def test_no_both_posts_hand_remains_without_stakes(key: str, legacy_config: Any)
     _, derivable_on_base = FILE_EXPECTATIONS[key]
     assert derivable_on_base > 0  # the file really contains derivable hands
     hands = parse_case(key, legacy_config)
-    remaining = [h.handid for h in hands if h.sb is None and h.bb is None and len(blind_posts(h)) == 2]
+    remaining = [
+        h.handid
+        for h in hands
+        if h.sb is None and h.bb is None and len(blind_posts(h)) == 2 and posts_agree_with_gametype(h)
+    ]
     assert remaining == []
 
 
@@ -174,6 +261,19 @@ def test_derived_hands_render_the_stakes_parenthetical(key: str, legacy_config: 
                 assert parenthetical in line, f"{h.handid}: {line}"
                 checked += 1
     assert checked == FILE_EXPECTATIONS[key][0]
+
+
+@pytest.mark.parametrize(("key", "handid"), sorted(CONFLICT_LINES))
+def test_conflicting_posts_keep_missing_stakes(key: str, handid: str, legacy_config: Any) -> None:
+    """Review follow-up: a short all-in post is not the table level. These
+    hands' posts conflict with the gametype stakes, so the derivation must
+    skip them: sb/bb stay None and the game line renders byte-identically to
+    the base (missing-stakes representation retained). Red on the pre-fix
+    head, where the helper published the short post as the level."""
+    hands = parse_case(key, legacy_config)
+    (hand,) = [h for h in hands if str(h.handid) == handid]
+    assert hand.sb is None and hand.bb is None
+    assert normalize_game_line(export(hand).splitlines()[0]) == CONFLICT_LINES[(key, handid)]
 
 
 @pytest.mark.parametrize(("key", "handid"), sorted(CONTROL_LINES))
@@ -217,12 +317,13 @@ def test_real_stakes_hands_stay_byte_identical(legacy_config: Any) -> None:
         assert normalize_game_line(export(hand).splitlines()[0]) == expected_line
 
 
-def make_synthetic_hand(actions: list[tuple], sb: Any = None, bb: Any = None) -> Any:
+def make_synthetic_hand(actions: list[tuple], sb: Any = None, bb: Any = None, gametype: dict | None = None) -> Any:
     """A bare Hand for helper unit tests."""
     hand = Hand.__new__(Hand)
     hand.sb = sb
     hand.bb = bb
     hand.actions = {"BLINDSANTES": actions}
+    hand.gametype = gametype if gametype is not None else {}
     return hand
 
 
@@ -232,7 +333,10 @@ def derive(hand: Any) -> None:
 
 
 def test_helper_derives_when_both_posts_present() -> None:
-    hand = make_synthetic_hand([("alice", "small blind", Decimal("0.50")), ("bob", "big blind", Decimal("1"))])
+    hand = make_synthetic_hand(
+        [("alice", "small blind", Decimal("0.50")), ("bob", "big blind", Decimal("1"))],
+        gametype={"sb": "0.50", "bb": "1"},
+    )
     derive(hand)
     assert hand.sb == Decimal("0.50") and hand.bb == Decimal("1")
 
@@ -271,6 +375,42 @@ def test_helper_fills_only_the_none_attribute_when_posts_complete() -> None:
         [("alice", "small blind", Decimal("0.50")), ("bob", "big blind", Decimal("1"))],
         sb=None,
         bb="2",
+        gametype={"sb": "0.50", "bb": "1"},
     )
     derive(hand)
     assert hand.sb == Decimal("0.50") and hand.bb == "2"
+
+
+def test_helper_skips_when_posts_conflict_with_gametype() -> None:
+    """Review follow-up: a short post (5.00 against the 200/400 level) must
+    not be published as the stakes -- the conflict keeps missing-stakes."""
+    hand = make_synthetic_hand(
+        [("alice", "small blind", Decimal("5.00")), ("bob", "big blind", Decimal("400.00"))],
+        gametype={"sb": "200", "bb": "400.00"},
+    )
+    derive(hand)
+    assert hand.sb is None and hand.bb is None
+
+
+def test_helper_skips_when_gametype_stakes_absent() -> None:
+    """Without gametype stakes there is no reference to establish the full
+    blind reliably -- retain missing-stakes rather than trusting the posts."""
+    hand = make_synthetic_hand(
+        [("alice", "small blind", Decimal("0.50")), ("bob", "big blind", Decimal("1"))],
+        gametype={},
+    )
+    derive(hand)
+    assert hand.sb is None and hand.bb is None
+
+
+def test_helper_skips_when_gametype_stakes_unparseable() -> None:
+    hand = make_synthetic_hand(
+        [("alice", "small blind", Decimal("0.50")), ("bob", "big blind", Decimal("1"))],
+        gametype={"sb": "not-a-number", "bb": "1"},
+    )
+    derive(hand)
+    assert hand.sb is None and hand.bb is None
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-q"])

@@ -31,8 +31,9 @@ the stakes parenthetical is removed; ok->crash forbidden).
 
 Note (post-#1299): parser-side sb/bb derivation from blind-post actions
 subsequently shrank the unparsed population -- of the 292 hands measured
-above, 266 tournament hands with both blind posts on file gained derived
-stakes; the remaining 26 (5 one-post tournament hands + 21 stud hands) still
+above, 257 tournament hands with both blind posts on file AND agreeing with
+the gametype stakes gained derived stakes; the remaining 35 (5 one-post
+tournament hands + 9 short-all-in conflict hands + 21 stud hands) still
 render without a parenthetical and are pinned below.
 
 Out of scope here: the GUI hand viewers' stakes display (they call
@@ -164,10 +165,11 @@ def assert_no_stakes_parenthetical(line: str) -> None:
         # last stakes-None hand (3869341870) from its own posts, so no hand
         # remains unparsed and every game line must render a parenthetical.
         (IPOKER_5R, 0),
-        # The 5 one-post hands stay unparsed (the both-posts-or-neither rule
-        # derives nothing for them); the other 235 hands are derived and must
-        # render a parenthetical.
-        (POKERTRACKER_IPOKER, 5),
+        # The 5 one-post hands plus the 8 short-all-in conflict hands stay
+        # unparsed (the both-posts-or-neither rule and the #1299 review
+        # follow-up's gametype cross-check derive nothing for them); the
+        # other 227 hands are derived and must render a parenthetical.
+        (POKERTRACKER_IPOKER, 13),
     ],
 )
 def test_tournament_unparsed_stakes_parenthetical_is_dropped(key: str, expected_none: int, legacy_config: Any) -> None:
