@@ -223,8 +223,7 @@ class HudMainDbMixin(HudMainBase):
             self._hand_players[("positions", prepared.hand_id)] = prepared.positions
 
         if snapshot.identity_only:
-            for hand_id in snapshot.primary_order:
-                self._show_loading_hud(hand_id)
+            self._apply_identity_snapshot(snapshot)
             return
 
         refreshed = set(self._db_progress_refreshed)
@@ -268,6 +267,21 @@ class HudMainDbMixin(HudMainBase):
         if self._pending_hands and self._db_available and not self._hand_batch_timer.isActive():
             self._hand_batch_timer.start()
         self._db_progress_refreshed = set()
+
+    def _apply_identity_snapshot(self, snapshot: HudBatchSnapshot) -> None:
+        """Place the loading HUD of each hand of an identity-only snapshot.
+
+        The same per-hand guard as the full snapshots in
+        :meth:`_apply_db_snapshot`: one hand whose loading HUD fails is logged
+        and skipped. It must not escape as an uncaught exception on the Qt
+        thread, which would also drop the remaining hands of the snapshot
+        (#990).
+        """
+        for hand_id in snapshot.primary_order:
+            try:
+                self._show_loading_hud(hand_id)
+            except Exception:
+                log.exception("Error applying prepared HUD hand %s", hand_id)
 
     def _stop_db_recovery(self) -> None:
         """Stop the recovery thread, if one is running."""
