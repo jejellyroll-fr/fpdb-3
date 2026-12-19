@@ -29,7 +29,10 @@ from fpdb_3_legacy.replay_render import (
     render_frame_image,
 )
 
-pytestmark = pytest.mark.qt
+pytestmark = [
+    pytest.mark.qt,
+    pytest.mark.usefixtures("qapp"),
+]  # qapp via qtbot; declared here so no test carries an unused parameter
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars" / "holdem"
 GFX = str(Path(__file__).resolve().parents[2] / "gfx")
@@ -70,7 +73,7 @@ def _pixels(image: QImage) -> np.ndarray:
     return arr.reshape(height, converted.bytesPerLine())[:, : width * 4].reshape(height, width, 4)
 
 
-def test_renders_a_frame_offscreen_non_empty(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_renders_a_frame_offscreen_non_empty(qtbot, config, importer, fresh_db, tmp_path) -> None:
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     result = render_frame_image(hand, len(states) - 1, _options())
 
@@ -81,7 +84,7 @@ def test_renders_a_frame_offscreen_non_empty(qtbot, config, importer, fresh_db, 
     assert int((_pixels(result.image)[:, :, 3] > 0).sum()) > 0  # the scene actually painted
 
 
-def test_equal_inputs_render_byte_identical(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_equal_inputs_render_byte_identical(qtbot, config, importer, fresh_db, tmp_path) -> None:
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     options = _options()
     first = render_frame_image(hand, len(states) - 1, options)
@@ -89,7 +92,7 @@ def test_equal_inputs_render_byte_identical(qtbot, config, importer, fresh_db, t
     assert np.array_equal(_pixels(first.image), _pixels(second.image))
 
 
-def test_dpr_two_doubles_dimensions_and_stays_deterministic(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_dpr_two_doubles_dimensions_and_stays_deterministic(qtbot, config, importer, fresh_db, tmp_path) -> None:
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     last = len(states) - 1
     one = render_frame_image(hand, last, _options(dpr=1.0))
@@ -104,7 +107,7 @@ def test_dpr_two_doubles_dimensions_and_stays_deterministic(qtbot, config, impor
     assert int((_pixels(two.image)[:, :, 3] > 0).sum()) > int((_pixels(one.image)[:, :, 3] > 0).sum())
 
 
-def test_preparation_matches_the_desktop_widget(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_preparation_matches_the_desktop_widget(qtbot, config, importer, fresh_db, tmp_path) -> None:
     """Desktop parity: the headless preparation is identical to the widget's own."""
     for name in ("cash_nl_6max.txt", "run_it_twice.txt", "multi_pot.txt"):
         replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, name)
@@ -114,19 +117,19 @@ def test_preparation_matches_the_desktop_widget(qtbot, config, importer, fresh_d
             assert frame_from_state(hand, state) == replayer._frame_from_state(state), f"{name} frame {index}"
 
 
-def test_size_bound_rejects_oversized_target(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
-    _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+def test_size_bound_rejects_oversized_target(qtbot, config, importer, fresh_db, tmp_path) -> None:
+    _replayer, hand, _states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     with pytest.raises(RenderError):
         render_frame_image(hand, 0, _options(logical_width=100_000, logical_height=100_000))
 
 
-def test_cancellation_aborts_the_render(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
-    _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+def test_cancellation_aborts_the_render(qtbot, config, importer, fresh_db, tmp_path) -> None:
+    _replayer, hand, _states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     with pytest.raises(RenderCancelled):
         render_frame_image(hand, 0, _options(), cancel=lambda: True)
 
 
-def test_invalid_frame_index_rejected(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_invalid_frame_index_rejected(qtbot, config, importer, fresh_db, tmp_path) -> None:
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     with pytest.raises(RenderError):
         render_frame_image(hand, len(states), _options())  # one past the last frame
@@ -134,7 +137,7 @@ def test_invalid_frame_index_rejected(qtbot, config, importer, fresh_db, tmp_pat
         render_frame_image(hand, -1, _options())
 
 
-def test_records_time_and_memory(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_records_time_and_memory(qtbot, config, importer, fresh_db, tmp_path) -> None:
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     result = render_frame_image(hand, len(states) - 1, _options(dpr=2.0))
     assert result.elapsed_ms > 0
@@ -142,7 +145,7 @@ def test_records_time_and_memory(qtbot, config, importer, fresh_db, tmp_path, qa
     assert result.memory_bytes == 1600 * 1200 * 4  # ARGB32 premultiplied at 2x
 
 
-def test_locale_is_scoped_and_restored(qtbot, config, importer, fresh_db, tmp_path, qapp) -> None:
+def test_locale_is_scoped_and_restored(qtbot, config, importer, fresh_db, tmp_path) -> None:
     import builtins
 
     _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
