@@ -152,6 +152,26 @@ def test_the_document_is_well_formed() -> None:
     assert not parser.stack
 
 
+def test_save_to_wraps_tempfile_creation_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unwritable directory or full filesystem fails inside mkstemp: HtmlRefused, never a raw OSError."""
+    document = HtmlDocument(
+        html="<!DOCTYPE html>\n<html></html>\n",
+        filename="replay.html",
+        page_count=1,
+        byte_count=30,
+        image_bytes=4,
+        elapsed_ms=1.0,
+    )
+
+    def fail_mkstemp(*args: object, **kwargs: object) -> object:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("fpdb_3_legacy.replay_html.tempfile.mkstemp", fail_mkstemp)
+    with pytest.raises(HtmlRefused, match="disk full"):
+        document.save_to(tmp_path / "replay.html")
+    assert not list(tmp_path.glob("*.part"))  # no temporary file was ever created
+
+
 def test_save_to_writes_atomically_and_reports_failures(tmp_path: Path) -> None:
     document = HtmlDocument(
         html="<!DOCTYPE html>\n<html></html>\n",

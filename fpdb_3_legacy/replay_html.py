@@ -153,8 +153,9 @@ class HtmlDocument:
 
         The bytes go to a temporary file in the same directory and are moved
         into place with ``os.replace``, so a reader never sees a partial file.
-        A write failure is reported as :class:`HtmlRefused` and cancellation
-        leaves no partial file.
+        Any write failure -- including the temporary file's creation on an
+        unwritable directory or a full filesystem -- is reported as
+        :class:`HtmlRefused`, and cancellation leaves no partial file.
         """
         target = Path(path)
         if not target.parent.is_dir():
@@ -162,16 +163,18 @@ class HtmlDocument:
         if cancel is not None and cancel():
             raise HtmlRefused(["the export was cancelled before the file was written"])
         data = self.html.encode("utf-8")
-        handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".part")
+        try:
+            handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".part")
+        except OSError as exc:
+            # An unwritable directory or a full filesystem fails here, before
+            # any temporary file exists -- nothing to clean up.
+            raise HtmlRefused([f"could not write {target}: {exc}"]) from exc
         try:
             with os.fdopen(handle, "wb") as stream:
                 stream.write(data)
             os.replace(temporary, target)
         except OSError as exc:
-            try:
-                os.unlink(temporary)
-            except OSError:
-                pass
+            Path(temporary).unlink(missing_ok=True)  # best-effort: no partial file is left behind
             raise HtmlRefused([f"could not write {target}: {exc}"]) from exc
         return target
 
