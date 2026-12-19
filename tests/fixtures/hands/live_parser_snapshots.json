@@ -645,7 +645,7 @@
   },
   "regression-tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml": {
     "hand_count": 28,
-    "sha256": "9f42231f8530e8f476cde2f83061ba710fa1442de33e3e27115518789d984955"
+    "sha256": "46c2d6a00fdfe415643c5bd3e6ee1f0e4effce71ec3a1c733773d1e5320d1e4d"
   },
   "regression-tour/Microgaming/Flop/NLHE-Freeroll-MTT-201112.txt": {
     "hand_count": 1,
@@ -1265,7 +1265,7 @@
   },
   "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt": {
     "hand_count": 117,
-    "sha256": "956f359efc10216915c45f462c4fd2482af4df9e27276da56b6c4d47ac70aede"
+    "sha256": "7d48f97e20b2be6fa7bd866f2ca536fc0525727af69c255dfaa4fe42b8a87bd0"
   },
   "regression/Absolute/Flop/IHH20090610 Chile Way - Hold'em No Limit $0.02(Real Money) Table 9339866.txt": {
     "hand_count": 1,
@@ -1525,15 +1525,15 @@
   },
   "regression/Bovada/Stud/7-Stud-USD-2.00-4.00-201205.txt": {
     "hand_count": 4,
-    "sha256": "a675321f08f0566838aa3b348431a485da253d164915fd21e620ace9aaf2bbed"
+    "sha256": "c4a74aaae81b13544075fd8b30c1cccbad4139a3cccae15739fc1dd56a9efda1"
   },
   "regression/Bovada/Stud/7-StudHL-USD-0.25-0.50-201209.txt": {
     "hand_count": 1,
-    "sha256": "67f45d3066e579597b29148d8d9147e5a6bc49af5f71d64272f95d14efaa6bd6"
+    "sha256": "ab91808692a71cc0e9bf0a86a94a9e51c58cb954ad71787fcd04ba1d0bdb273d"
   },
   "regression/Bovada/Stud/7-StudHL-USD-RING-$5-$10,$1.25Ante-201404.txt": {
     "hand_count": 1,
-    "sha256": "42bae79c2cbb19ce48f85e0724c37e5cf3b014a7f3e2849f53b9395e5af8bfb1"
+    "sha256": "8be98033d8dc65021adbb11e637f3cea245f294791fec7096648118b78a6d208"
   },
   "regression/Cake/Flop/LHE-6max-USD-3.00-6.00-201207.datetime.dashes.txt": {
     "hand_count": 1,

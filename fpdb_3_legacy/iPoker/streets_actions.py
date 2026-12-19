@@ -174,10 +174,8 @@ class IPokerStreetsActionsMixin:
             None
         """
         log.debug("Entering readBringIn for hand: %s", hand.handid)
-        if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-            hand.gametype["sb"] = "1"  # default small blind value
-            hand.gametype["bb"] = "2"  # default big blind value
-            log.debug("Small blind and big blind not set. Default values assigned: sb=1, bb=2.")
+        # Stud hand texts state no blind level: the stakes stay unknown (None)
+        # instead of an invented placeholder (#1311).
         log.debug("Exiting readBringIn for hand: %s", hand.handid)
 
     def _hand_big_blind(self, hand: Any) -> Decimal:
@@ -283,10 +281,11 @@ class IPokerStreetsActionsMixin:
 
         log.debug("Initial gametype blinds: sb=%s, bb=%s", hand.gametype["sb"], hand.gametype["bb"])
         if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-            hand.gametype["sb"] = "1"
-            hand.gametype["bb"] = "2"
-            log.debug("Blinds missing. Default values assigned: sb=1, bb=2.")
-        elif hand.gametype["sb"] is None:
+            # No blind level is stated for this tournament hand: leave the
+            # stakes unknown (None) instead of an invented placeholder (#1311).
+            log.debug("Exiting fixTourBlinds for hand: %s", hand.handid)
+            return
+        if hand.gametype["sb"] is None:
             hand.gametype["sb"] = str(int(int(hand.gametype["bb"]) // 2))
             log.debug("Small blind missing. Calculated and set to: sb=%s", hand.gametype["sb"])
         elif hand.gametype["bb"] is None:

@@ -477,6 +477,11 @@ class Hand:
     def gametypeRow(self) -> tuple:
         """The GameTypes row of this hand, without asking the database for its id."""
         hilo = Card.games[self.gametype["category"]][2]
+        # Stakes may be honestly unknown (None) (#1311): NULL in the nullable
+        # smallBlind/bigBlind columns, 0 in the NOT NULL smallBet/bigBet columns
+        # (mirroring Database.getSqlGameTypeId).
+        sb_cents = None if self.gametype["sb"] is None else int(Decimal(self.gametype["sb"]) * 100)
+        bb_cents = None if self.gametype["bb"] is None else int(Decimal(self.gametype["bb"]) * 100)
         return (
             self.siteId,
             self.gametype["currency"],
@@ -486,10 +491,10 @@ class Hand:
             self.gametype["limitType"],
             hilo,
             self.gametype["mix"],
-            int(Decimal(self.gametype["sb"]) * 100),
-            int(Decimal(self.gametype["bb"]) * 100),
-            int(Decimal(self.gametype["bb"]) * 100),
-            int(Decimal(self.gametype["bb"]) * 200),
+            sb_cents,
+            bb_cents,
+            bb_cents if bb_cents is not None else 0,
+            bb_cents * 2 if bb_cents is not None else 0,
             int(self.gametype["maxSeats"]),
             int(self.gametype["ante"] * 100),
             self.gametype["buyinType"],

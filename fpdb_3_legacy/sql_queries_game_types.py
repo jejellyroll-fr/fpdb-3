@@ -31,8 +31,8 @@ def game_type_queries(db_server: str) -> dict[str, str]:
                                        AND   limitType=%s
                                        AND   currency=%s
                                        AND   mix=%s
-                                       AND   smallBlind=%s
-                                       AND   bigBlind=%s
+                                       AND   (smallBlind=%s OR (smallBlind IS NULL AND %s IS NULL))
+                                       AND   (bigBlind=%s OR (bigBlind IS NULL AND %s IS NULL))
                                        AND   maxSeats=%s
                                        AND   ante=%s
                                        AND   buyinType=%s
