@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+import shiboken6
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
@@ -42,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
 __all__ = [
@@ -487,6 +489,59 @@ def _muted_ink() -> str:
     last resort rather than the value a light theme gets.
     """
     return ThemeManager().get_legacy_palette().get("muted_text", "#a0aec0")
+
+
+def apply_theme_ink(label: QLabel, palette: dict[str, str], key: str, extra: str = "", derived: bool = True) -> None:
+    """Write one theme-derived ink into a label's widget-local stylesheet (Review P2, #1316).
+
+    ``derived`` selects the derivation so a refresh reproduces what the build did:
+    :func:`fpdb_3_legacy.color_contrast.theme_ink` moves the palette value toward
+    black or white until it clears every pane ground, while a raw capture takes the
+    palette value as-is, with the same fallback literal the build-time code used.
+    """
+
+    ink = theme_ink(palette, key) if derived else palette.get(key, "#a0aec0")
+    label.setStyleSheet(f"color: {ink}; {extra}".rstrip())
+
+
+def set_theme_ink(
+    sites: list[tuple[QLabel, str, str, bool]],
+    label: QLabel,
+    key: str,
+    extra: str = "",
+    derived: bool = True,
+    palette: dict[str, str] | None = None,
+) -> None:
+    """Apply a theme-derived ink now and register the site for the next theme switch.
+
+    The registry is the owning widget's ``_ink_sites`` list, declared in its
+    ``__init__``; registering upserts by label so a re-styled label (the study
+    explorer's availability line changes weight with its state) keeps one entry,
+    and prunes entries whose label has been disposed since.
+    """
+
+    if palette is None:
+        palette = ThemeManager().get_legacy_palette()
+    sites[:] = [site for site in sites if site[0] is not label and shiboken6.isValid(site[0])]
+    apply_theme_ink(label, palette, key, extra, derived)
+    sites.append((label, key, extra, derived))
+
+
+def refresh_theme_inks(sites: list[tuple[QLabel, str, str, bool]], colors: dict[str, str] | None = None) -> None:
+    """Re-derive every registered ink site on a theme switch (Review P2, #1316).
+
+    fpdb.pyw::change_theme never rebuilds widgets: ThemeManager.apply_legacy_polish
+    applies the new theme and calls each live widget's ``refresh_theme`` hook, so an
+    ink written into a widget-local stylesheet at build time must be re-derived here
+    or it keeps the old theme's colour on the new theme's grounds (Run kept
+    light_blue's #555555 = 1.64:1 on dark_teal's #31363b). Labels disposed since they
+    were registered (rebuilt chips, refreshed example links) are pruned first.
+    """
+
+    palette = colors if colors else ThemeManager().get_legacy_palette()
+    sites[:] = [site for site in sites if shiboken6.isValid(site[0])]
+    for label, key, extra, derived in sites:
+        apply_theme_ink(label, palette, key, extra, derived)
 
 
 class CollapsibleSection(QWidget):

@@ -29,6 +29,8 @@ from fpdb_3_legacy.responsive_layout import (
     cap_context_block,
     column_count,
     labelled_field,
+    refresh_theme_inks,
+    set_theme_ink,
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
@@ -105,6 +107,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self._category_id: str | None = None
         self._selected: StudySpec | None = None
         self.opened_selection: StudySelection | None = None
+        # Widget-local inks derived from the theme, registered as they are written
+        # so refresh_theme can re-derive them when the theme changes (Review P2, #1316).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._build_ui()
         self._refresh_categories()
         self._refresh_studies()
@@ -568,13 +573,21 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         )
         if selection is not None and not selection.available:
             self.availability_label.setText(f"Unavailable: {selection.unavailable_reason}")
-            self.availability_label.setStyleSheet("color: #e06c75; font-weight: bold;")
+            set_theme_ink(self._ink_sites, self.availability_label, "muted_text", "font-weight: bold;")
             self.open_button.setEnabled(False)
         else:
             self.availability_label.setText("Ready. The selected context will be inherited by every panel.")
-            self.availability_label.setStyleSheet("color: #98c379;")
+            set_theme_ink(self._ink_sites, self.availability_label, "muted_text")
             self.open_button.setEnabled(True)
         self.favorite_button.setText("★ Favorite" if self.model.is_favorite(study.id) else "☆ Favorite")
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this page's widget-local inks on a theme switch (Review P2, #1316).
+
+        ThemeManager.apply_legacy_polish calls this on every live widget after
+        fpdb.pyw::change_theme applies the new theme; the page is never rebuilt.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
 
     def _open_selected(self) -> None:
         if self._selected is None:

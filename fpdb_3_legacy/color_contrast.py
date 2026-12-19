@@ -11,7 +11,9 @@ secondary text could fail the same way. This module holds:
   :func:`text_on` picks a near-white or near-black text for a background;
 * :func:`theme_contrast_pairs`, the pairs of a theme palette that carry
   information, and :func:`contrast_failures`, which names each failing pair with
-  its ratio. The theme test runs them on every built-in theme.
+  its ratio. The theme test runs them on every built-in theme;
+* :func:`theme_ink`, the theme's own text or muted ink moved only as far as the
+  pane grounds require, for widgets that used to carry a hardcoded colour (#1151).
 
 Targets: 4.5:1 for text (WCAG AA, normal size) and 3:1 for graph lines and
 focus or selection indicators (WCAG 1.4.11, non-text contrast).
@@ -104,6 +106,34 @@ def text_on(backgrounds: str | Sequence[str], min_ratio: float = TEXT_MIN) -> st
         if _worst(best, grounds) >= min_ratio:
             return best
     return best
+
+
+#: The margin above the WCAG floor a theme-derived ink aims at (#1151): small
+#: rendered text antialiases and can measure under its declared pair, so a pair
+#: sitting exactly on the floor reads under it once painted (measured in #1180
+#: and #1197). Half a point keeps the declared pair clear of that drift.
+INK_MARGIN = 0.5
+
+#: The palette roles whose grounds a pane label can sit on (#1151): the window,
+#: the panels and sidebars laid over it, and the base a scroll viewport paints.
+PANE_GROUND_ROLES = ("window", "panel", "surface", "sidebar", "base")
+
+#: The fallback ink per role when a palette lacks the key, the literals
+#: ``ring_stats.styles`` has always assumed.
+_ROLE_FALLBACKS = {"text": "#edf2f7", "muted_text": "#a0aec0"}
+
+
+def theme_ink(palette: Mapping[str, str], role: str, min_ratio: float = TEXT_MIN + INK_MARGIN) -> str:
+    """The theme's ``role`` ink, readable on every pane ground (#1151).
+
+    Hardcoded inks ignored the theme and failed the floor on the light theme's
+    grounds. The theme's own text and muted values carry the ink instead, and
+    :func:`readable_on` moves them toward black or white only as far as the pane
+    grounds require, so one widget reads on any pane it is laid into. A pure
+    function of the palette: no Qt, no widget, renderer-independent.
+    """
+    grounds = [palette[key] for key in PANE_GROUND_ROLES if palette.get(key)]
+    return readable_on(palette.get(role, _ROLE_FALLBACKS.get(role, "#edf2f7")), grounds, min_ratio=min_ratio)
 
 
 class ContrastPair(NamedTuple):

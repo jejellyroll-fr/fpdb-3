@@ -68,6 +68,7 @@ from fpdb_3_legacy import research_labels as rlabels
 from fpdb_3_legacy import research_presets as presets_lib
 from fpdb_3_legacy import research_views as rviews
 from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -78,7 +79,13 @@ from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, Range
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
-from fpdb_3_legacy.responsive_layout import PaneSwitcher, ResponsiveSplitter, wrap_in_scroll
+from fpdb_3_legacy.responsive_layout import (
+    PaneSwitcher,
+    ResponsiveSplitter,
+    refresh_theme_inks,
+    set_theme_ink,
+    wrap_in_scroll,
+)
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.work_priority import interactive_work
@@ -326,6 +333,7 @@ class _FilterRow(QWidget):
 
     def __init__(self, spec: rb.FilterSpec, expert: bool = False, parent=None) -> None:
         super().__init__(parent)
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self.spec = spec
         self._expert = expert
         layout = QHBoxLayout(self)
@@ -354,10 +362,14 @@ class _FilterRow(QWidget):
 
         self.remove_button = QLabel("✕")
         self.remove_button.setToolTip(_("Remove this filter"))
-        self.remove_button.setStyleSheet("color: #e06c75; font-weight: bold;")
+        set_theme_ink(self._ink_sites, self.remove_button, "muted_text", "font-weight: bold;")
         self.remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.remove_button.mousePressEvent = lambda _event: self.removed.emit(self)  # type: ignore[assignment,misc]
         layout.addWidget(self.remove_button)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this row's ink on a theme switch; apply_legacy_polish calls this (Review P2, #1316)."""
+        refresh_theme_inks(self._ink_sites, colors)
 
     # -- widget construction -------------------------------------------------
 
@@ -500,6 +512,7 @@ class _BreakdownPicker(QWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._dimensions: list[str] = []
         self._expert = False
         self._rows = QVBoxLayout()
@@ -509,7 +522,7 @@ class _BreakdownPicker(QWidget):
         self.add_combo = QComboBox()
         self.add_combo.setToolTip(_("Choose a dimension to split the result by."))
         self.add_button = QLabel(_("＋ Add breakdown"))
-        self.add_button.setStyleSheet("font-weight: bold; color: #98c379;")
+        set_theme_ink(self._ink_sites, self.add_button, "text", "font-weight: bold;")
         self.add_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_button.setToolTip(_("Add the selected dimension to the breakdown."))
         self.add_button.mousePressEvent = lambda _event: self._add_current()  # type: ignore[assignment]
@@ -573,22 +586,26 @@ class _BreakdownPicker(QWidget):
             self._render()
             self.changed.emit()
 
-    def _render(self) -> None:
+    def _render(self, palette=None) -> None:
         while self._rows.count():
             item = self._rows.takeAt(0)
             widget = item.widget()
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
+        if palette is None:
+            palette = get_theme_palette()
+        chip_ink = theme_ink(palette, "text")
+        close_ink = theme_ink(palette, "muted_text")
         for name in self._dimensions:
             chip = QWidget()
             chip_layout = QHBoxLayout(chip)
             chip_layout.setContentsMargins(0, 0, 0, 0)
             chip_layout.setSpacing(4)
             label = QLabel(f"[ {rlabels.dimension_label(name)} ]")
-            label.setStyleSheet("color: #61afef;")
+            label.setStyleSheet(f"color: {chip_ink};")
             close = QLabel("✕")
-            close.setStyleSheet("color: #e06c75; font-weight: bold;")
+            close.setStyleSheet(f"color: {close_ink}; font-weight: bold;")
             close.setCursor(Qt.CursorShape.PointingHandCursor)
             close.setToolTip(_("Remove this breakdown"))
             close.mousePressEvent = lambda _event, name=name: self._remove(name)  # type: ignore[assignment,misc]
@@ -598,6 +615,15 @@ class _BreakdownPicker(QWidget):
             self._rows.addWidget(chip)
         self._rows_container.setVisible(bool(self._dimensions))
         self.refresh_choices()
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this picker's inks on a theme switch; apply_legacy_polish calls this (Review P2, #1316).
+
+        The chips are rebuilt from the current dimensions rather than registered,
+        so their inks come from the same palette pass as any other re-render.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
+        self._render(colors)
 
 
 class GuiResearchBrowser(QWidget):
@@ -641,6 +667,9 @@ class GuiResearchBrowser(QWidget):
         # what a query returns, which is exactly what the tab did before views
         # existed.
         self._active_view: rviews.ViewSpec | None = None
+        # Widget-local inks derived from the theme, registered as they are written
+        # so refresh_theme can re-derive them when the theme changes (Review P2, #1316).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
 
         self._build_ui()
         self._refresh_presets()
@@ -727,6 +756,17 @@ class GuiResearchBrowser(QWidget):
     def _on_stacked_changed(self, stacked: bool) -> None:
         """One pane at a time once the panes are stacked, all three when not."""
         self.pane_switcher.set_switching(stacked)
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this browser's widget-local inks on a theme switch (Review P2, #1316).
+
+        ThemeManager.apply_legacy_polish calls this on every live widget after
+        fpdb.pyw::change_theme applies the new theme; the browser is never rebuilt,
+        so the inks written into its widget-local stylesheets at build time are
+        re-derived here from the fresh palette. The filter rows and the breakdown
+        picker are widgets of their own and get their own hook call.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
 
     def _build_view_row(self, filters_layout: QVBoxLayout, muted: str) -> None:
         """Which question the workbench is answering (#331).
@@ -837,7 +877,7 @@ class GuiResearchBrowser(QWidget):
         add_layout.addWidget(self.filter_picker, 1)
         self.add_filter_button = QLabel("+")
         self.add_filter_button.setToolTip(_("Add this filter"))
-        self.add_filter_button.setStyleSheet("font-weight: bold; color: #98c379; font-size: 16px;")
+        set_theme_ink(self._ink_sites, self.add_filter_button, "text", "font-weight: bold; font-size: 16px;")
         self.add_filter_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_filter_button.mousePressEvent = lambda _event: self._add_picked_filter()  # type: ignore[assignment]
         add_layout.addWidget(self.add_filter_button)
@@ -871,7 +911,7 @@ class GuiResearchBrowser(QWidget):
     def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:
         """Run and Cancel: the two controls over the query's lifetime."""
         self.run_button = QLabel(_("▶ Run"))
-        self.run_button.setStyleSheet("font-weight: bold; color: #98c379; font-size: 14px;")
+        set_theme_ink(self._ink_sites, self.run_button, "text", "font-weight: bold; font-size: 14px;")
         self.run_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.run_button.mousePressEvent = lambda _event: self.run_query()  # type: ignore[assignment]
         self.cancel_button = QLabel(_("■ Cancel"))
@@ -1003,9 +1043,10 @@ class GuiResearchBrowser(QWidget):
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
 
+        palette = get_theme_palette()
         self.stale_note = QLabel("")
         self.stale_note.setWordWrap(True)
-        self.stale_note.setStyleSheet("color: #e5c07b; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.stale_note, "muted_text", "font-size: 11px;", palette=palette)
         self.stale_note.setVisible(False)
         layout.addWidget(self.stale_note)
 
@@ -1017,7 +1058,7 @@ class GuiResearchBrowser(QWidget):
         layout.addWidget(self.example_container)
 
         self.advanced_link = QLabel(_("Show technical query controls"))
-        self.advanced_link.setStyleSheet("color: #61afef; text-decoration: underline;")
+        set_theme_ink(self._ink_sites, self.advanced_link, "text", "text-decoration: underline;", palette=palette)
         self.advanced_link.setCursor(Qt.CursorShape.PointingHandCursor)
         self.advanced_link.setToolTip(_("Show the engine's own filter names and free-text values."))
         self.advanced_link.mousePressEvent = lambda _event: self._open_advanced_mode()  # type: ignore[assignment]
@@ -1989,9 +2030,10 @@ texture*. The label already existed; nothing called it. Technical names
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
+        palette = get_theme_palette()
         for question in rb.example_questions():
             link = QLabel(f"• {question.name}")
-            link.setStyleSheet("color: #61afef;")
+            set_theme_ink(self._ink_sites, link, "text", palette=palette)
             link.setCursor(Qt.CursorShape.PointingHandCursor)
             link.setToolTip(question.description)
             link.mousePressEvent = lambda _event, preset=question.preset: self._load_example(preset)  # type: ignore[assignment,misc]
