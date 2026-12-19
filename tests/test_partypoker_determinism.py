@@ -67,7 +67,11 @@ def test_the_tournament_hands_collect_what_the_history_says() -> None:
 
 
 def test_the_parse_is_deterministic_across_hash_seeds() -> None:
-    """The file's digest must be identical under different PYTHONHASHSEED values."""
+    """The file's digest must be identical under different PYTHONHASHSEED values.
+
+    Each subprocess re-parse must also collect the prefix-colliding hand
+    correctly: one digest is not enough if every seed mis-parses the same way.
+    """
     code = (
         "import sys; sys.path.insert(0, '.')\n"
         "from fpdb_3_legacy.Configuration import Config\n"
@@ -76,9 +80,13 @@ def test_the_parse_is_deterministic_across_hash_seeds() -> None:
         f"p = PartyPoker(config=Config(), in_path={TOUR_FILE!r}, autostart=True)\n"
         "hands = list(p.getProcessedHands())\n"
         "print('DIGEST:' + snapshot_digest([hand_fingerprint(h) for h in hands]))\n"
+        "h = {hand.handid: hand for hand in hands}['10315745714']\n"
+        "print('COLLECT:' + repr(sorted((k, str(v)) for k, v in h.collectees.items())))\n"
+        "print('POT:' + str(h.totalpot))\n"
     )
     digests = set()
-    for seed in ("0", "42", "12345"):
+    collects = set()
+    for seed in ("0", "1", "2", "3", "42"):
         env = {**os.environ, "PYTHONHASHSEED": seed}
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         out = subprocess.run(  # nosec B603 - fixed argv, no shell
@@ -91,6 +99,12 @@ def test_the_parse_is_deterministic_across_hash_seeds() -> None:
             check=False,
         )
         assert out.returncode == 0, out.stderr
-        line = next(line for line in out.stdout.splitlines() if line.startswith("DIGEST:"))
-        digests.add(line)
+        lines = out.stdout.splitlines()
+        digests.add(next(line for line in lines if line.startswith("DIGEST:")))
+        collects.add(next(line for line in lines if line.startswith("COLLECT:")))
+        collects.add(next(line for line in lines if line.startswith("POT:")))
     assert len(digests) == 1, f"parse depends on the hash seed: {digests}"
+    assert collects == {
+        "COLLECT:[('Player10', '1050')]",
+        "POT:1050.00",
+    }, f"prefix-colliding hand mis-parsed under some seed: {collects}"
