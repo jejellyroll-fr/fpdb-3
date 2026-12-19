@@ -78,9 +78,11 @@ from tools.corpus import fetch
 #: Schema 5 adds the optional "stats" header key (the --stats battery outcome);
 #: schema 4 added the optional "resumed" provenance key. Case records and the
 #: compared fields are unchanged, so older reports still load and compare.
-SCHEMA_VERSION = 5
+#: Schema 6 adds the optional "strata" sampling header key that --stratified
+#: records; case records and the compared fields are unchanged.
+SCHEMA_VERSION = 6
 #: Reports of every schema this runner can still read and compare.
-REPORT_SCHEMAS = (1, 2, 3, 4, 5)
+REPORT_SCHEMAS = (1, 2, 3, 4, 5, 6)
 #: Line-delimited checkpoint format written incrementally to the --output file
 #: while a run is in flight, so an interrupted run leaves a resumable partial.
 CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
@@ -797,6 +799,9 @@ class _Plan:
     adapter: str
     base: Path
     files: list[tuple[str, Path]]
+    #: Per-stratum {"files": total, "sampled": taken} counts, only when the
+    #: selection was sampled with --stratified; None otherwise.
+    strata: dict[str, dict[str, int]] | None = None
 
 
 def _plan(
@@ -806,6 +811,7 @@ def _plan(
     cache: Path,
     limit: int | None,
     seed: int | None = None,
+    stratified: bool = False,
 ) -> _Plan:
     try:
         corpus = registry[selection.corpus]
@@ -823,8 +829,11 @@ def _plan(
             files = [(name, path) for name, path in files if name in tracked]
     if selection.path and not files:
         raise fetch.CorpusError(f"{selection} selects no {adapter} file")
+    strata = None
     if limit:
-        if seed is not None:
+        if stratified:
+            files, strata = _stratified_sample(files, limit, seed)
+        elif seed is not None:
             # A seeded sample is drawn from the name-ordered files and kept in
             # name order, so the selection is deterministic and independent of
             # the walk; the same seed applies to every selection of the run.
@@ -832,7 +841,79 @@ def _plan(
             files = sorted(rng.sample(files, min(limit, len(files))))
         else:
             files = files[:limit]
-    return _Plan(selection, corpus, adapter, base, files)
+    return _Plan(selection, corpus, adapter, base, files, strata)
+
+
+def _common_prefix(names: list[str]) -> list[str]:
+    """The longest leading path-component prefix shared by every name."""
+    if not names:
+        return []
+    common = names[0].split("/")
+    for name in names[1:]:
+        parts = name.split("/")
+        index = 0
+        while index < len(common) and index < len(parts) and common[index] == parts[index]:
+            index += 1
+        del common[index:]
+    return common
+
+
+def _stratified_sample(
+    files: list[tuple[str, Path]], limit: int, seed: int | None
+) -> tuple[list[tuple[str, Path]], dict[str, dict[str, int]]]:
+    """Sample ``limit`` files proportionally to their stratum.
+
+    The stratum is the first path component below the longest leading prefix
+    common to every file of the selection: archive wrapper directories (a
+    dataset's ``name/data/`` root, say) would otherwise absorb the whole corpus
+    into one stratum and hide the minorities a sample must stay comparable to.
+    Files sitting directly at the common prefix form the "(root)" stratum; with
+    no common prefix the rule reduces to the first component. The allocation
+    mirrors the corpus composition — largest remainder, capped at each
+    stratum's size, ties broken by stratum name. With a seed, one Random stream
+    draws within each stratum in sorted stratum order; without one, the first
+    files of each stratum are kept. The result stays name-ordered, and the
+    per-stratum counts go to the report header.
+    """
+    total = len(files)
+    count = min(limit, total)
+    common = _common_prefix([name for name, _ in files])
+    groups: dict[str, list[tuple[str, Path]]] = {}
+    for name, path in files:
+        rest = name.split("/")[len(common) :]
+        stratum = rest[0] if len(rest) > 1 else "(root)"
+        groups.setdefault(stratum, []).append((name, path))
+    ideal = {stratum: count * len(members) / total for stratum, members in groups.items()}
+    allocated = {stratum: min(int(ideal[stratum]), len(members)) for stratum, members in groups.items()}
+    remaining = count - sum(allocated.values())
+    while remaining:
+        # The largest unmet demand first; ties broken by stratum name.
+        neediest = min(
+            (stratum for stratum, members in groups.items() if allocated[stratum] < len(members)),
+            key=lambda stratum: (allocated[stratum] - ideal[stratum], stratum),
+        )
+        allocated[neediest] += 1
+        remaining -= 1
+    rng = (
+        random.Random(seed)  # nosec B311 - seeded sampling for reproducible reports, not security
+        if seed is not None
+        else None
+    )
+    sampled: list[tuple[str, Path]] = []
+    for stratum in sorted(groups):
+        members = groups[stratum]
+        if rng is not None:
+            sampled.extend(rng.sample(members, allocated[stratum]))
+        else:
+            sampled.extend(members[: allocated[stratum]])
+    counts = {stratum: {"files": len(groups[stratum]), "sampled": allocated[stratum]} for stratum in sorted(groups)}
+    return sorted(sampled), counts
+
+
+def _plan_strata(plans: Sequence[_Plan]) -> dict[str, dict[str, dict[str, int]]] | None:
+    """The header's per-selection stratum counts, or None when the run is not stratified."""
+    strata = {str(plan.selection): plan.strata for plan in plans if plan.strata is not None}
+    return strata or None
 
 
 def _run_file(
@@ -1109,6 +1190,7 @@ def _open_checkpoint(
     *,
     seed: int | None,
     commit: str | None,
+    strata: Mapping[str, Any] | None = None,
     resume: Resume | None = None,
 ) -> Any:
     """Open the incremental checkpoint file and write its header line, or None.
@@ -1124,7 +1206,7 @@ def _open_checkpoint(
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     handle = stack.enter_context(checkpoint.open("w", encoding="utf-8"))
     header = _static_header(
-        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, seed=seed, commit=commit
+        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, seed=seed, commit=commit, strata=strata
     )
     handle.write(json.dumps({"format": CHECKPOINT_FORMAT, "header": header}, sort_keys=True) + "\n")
     if resume is not None:
@@ -1160,6 +1242,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     cache: Path | None = None,
     limit: int | None = None,
     seed: int | None = None,
+    stratified: bool = False,
     config: Any = None,
     quiet: bool = True,
     import_db: bool = False,
@@ -1180,7 +1263,10 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     also answers a curated analytics-query battery and the report header
     records the per-query outcomes under ``stats``.
     With ``limit`` and ``seed``, each selection samples that many files
-    deterministically instead of taking the first ones.
+    deterministically instead of taking the first ones. With ``stratified``,
+    the sample is allocated proportionally to each stratum below the
+    selection's common leading directory (drawn with ``seed`` when given) and
+    the per-stratum counts are recorded in the report header.
     With ``checkpoint``, the file is written incrementally — a header line,
     then one case record per line as each file completes, then a done marker
     per completed (selection, file) unit — so an interrupted run leaves a
@@ -1193,7 +1279,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
     if not selections:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
-    plans = [_plan(selection, registry, repository, cache, limit, seed) for selection in selections]
+    plans = [_plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections]
     commit = _git_commit(repository)
 
     cases = _seed_cases(resume)
@@ -1221,7 +1307,15 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
             importer, db_config, db_folder = _open_importer(stack, repository)
 
         checkpoint_handle = _open_checkpoint(
-            stack, checkpoint, selections, limit, plans, seed=seed, commit=commit, resume=resume
+            stack,
+            checkpoint,
+            selections,
+            limit,
+            plans,
+            seed=seed,
+            commit=commit,
+            strata=_plan_strata(plans),
+            resume=resume,
         )
 
         for plan in plans:
@@ -1261,6 +1355,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
         cases.values(),
         seed=seed,
         commit=commit,
+        strata=_plan_strata(plans),
         resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
         stats=stats_outcome,
     )
@@ -1294,6 +1389,7 @@ def _static_header(
     *,
     seed: int | None = None,
     commit: str | None = None,
+    strata: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The report header keys that do not depend on the run's cases.
 
@@ -1306,8 +1402,11 @@ def _static_header(
         "selection": [str(selection) for selection in sorted(selections, key=lambda selection: selection.sort_key)],
         "limit": limit,
         "sampling": {
-            "method": "seeded" if seed is not None else ("first-n" if limit else "all"),
+            "method": "stratified"
+            if strata is not None
+            else ("seeded" if seed is not None else ("first-n" if limit else "all")),
             "seed": seed,
+            **({"strata": strata} if strata is not None else {}),
         },
         "environment": {
             "fpdb_commit": commit,
@@ -1334,13 +1433,14 @@ def build_report(
     *,
     seed: int | None = None,
     commit: str | None = None,
+    strata: Mapping[str, Any] | None = None,
     resumed: Mapping[str, Any] | None = None,
     stats: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     ordered = sorted(cases, key=lambda case: case.sort_key)
     statuses = Counter(case.status for case in ordered)
     categories = Counter(f"{case.status}/{case.category}" for case in ordered if case.category)
-    report = _static_header(selections, limit, corpora, seed=seed, commit=commit)
+    report = _static_header(selections, limit, corpora, seed=seed, commit=commit, strata=strata)
     if resumed is not None:
         # Provenance only: a resumed report is distinguishable from an
         # uninterrupted one, while its cases and every other header key stay
@@ -1597,6 +1697,13 @@ def _parser() -> argparse.ArgumentParser:
         "instead of taking the first ones; the method and seed are recorded in every report",
     )
     parser.add_argument(
+        "--stratified",
+        action="store_true",
+        help="with --limit, allocate the sample proportionally to each stratum below the selection's "
+        "common leading directory (drawn with --seed, first files otherwise); the per-stratum counts "
+        "are recorded in every report",
+    )
+    parser.add_argument(
         "--resume",
         type=Path,
         metavar="PATH",
@@ -1643,6 +1750,23 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _peak_memory_text() -> str:
+    """The process peak RSS for the human summary only — never the report bytes.
+
+    ru_maxrss is bytes on macOS and kibibytes on Linux; normalize to MiB and tag
+    the platform so the figure is interpretable. Machine-dependent by nature,
+    which is exactly why it stays out of the deterministic report. Windows has
+    no getrusage, and the summary says so instead of guessing.
+    """
+    try:
+        import resource  # noqa: PLC0415
+    except ImportError:
+        return "unavailable on this platform"
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    mib = rss / (1024 * 1024) if sys.platform == "darwin" else rss / 1024
+    return f"{mib:.1f} MiB ({sys.platform} ru_maxrss)"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -1668,16 +1792,24 @@ def main(argv: list[str] | None = None) -> int:
             if args.seed is not None or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("seed")
         )
+        stratified = (
+            args.stratified
+            if args.stratified or stored is None or args.corpus
+            else (stored.get("sampling") or {}).get("method") == "stratified"
+        )
         if limit is not None and limit < 1:
             raise fetch.CorpusError("--limit must be at least 1")
         if seed is not None and limit is None:
             raise fetch.CorpusError("--seed requires --limit (the sample size)")
+        if stratified and limit is None:
+            raise fetch.CorpusError("--stratified requires --limit (the sample size)")
         started = time.monotonic()
         report = run(
             [Selection.parse(spec) for spec in specs],
             cache=args.cache,
             limit=limit,
             seed=seed,
+            stratified=stratified,
             quiet=not args.verbose,
             import_db=args.import_db,
             round_trip=args.round_trip,
@@ -1698,6 +1830,7 @@ def main(argv: list[str] | None = None) -> int:
     cases = report["totals"]["cases"]
     rate = cases / elapsed if elapsed > 0 else 0.0
     print(f"elapsed {elapsed:.1f}s, {cases} cases, {rate:.1f} cases/s")
+    print(f"peak memory {_peak_memory_text()}")
     if baseline is None:
         return 0
     comparison = compare(baseline, report)
