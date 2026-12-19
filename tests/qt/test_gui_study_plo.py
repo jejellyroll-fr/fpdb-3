@@ -19,12 +19,13 @@ _STATE: list[object] = []
 
 @pytest.fixture(scope="module")
 def plo_db(tmp_path_factory) -> Database:
-    config = plo.build_config(tmp_path_factory.mktemp("plo-dashboard-gui"))
+    directory = tmp_path_factory.mktemp("plo-dashboard-gui")
+    config = plo.build_config(directory)
     db = Database(config)
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    for path in plo.plo_files():
+    for path in [*plo.plo_files(), *plo.five_card_files(directory / "five-card")]:
         importer.addImportFile(str(path), "PokerStars")
     importer.runImport()
     _STATE.append(importer)
@@ -32,7 +33,7 @@ def plo_db(tmp_path_factory) -> Database:
 
 
 def test_a_plo_dashboard_runs_on_omaha_and_never_offers_a_holdem_panel(qtbot, plo_db: Database, tmp_path) -> None:
-    """A PLO study is a PLO study: no 13x13 grid, no hand-state panel (#368)."""
+    """A PLO study has no 13x13 grid, but does have known-card hand strength (#1059)."""
     explorer = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
     selection = explorer.open_study("plo_srp_pfr_ip_flop", remember=False)
     dashboard = GuiStudyDashboard(db=plo_db, selection=selection)
@@ -45,7 +46,7 @@ def test_a_plo_dashboard_runs_on_omaha_and_never_offers_a_holdem_panel(qtbot, pl
 
     kinds = {panel.kind for panel in dashboard.model.study.panels}
     assert "range_grid" not in kinds
-    assert "hand_strength" not in kinds
+    assert "hand_strength" in kinds
     assert all(
         dashboard.panel_list.item(index).flags() & Qt.ItemFlag.ItemIsEnabled
         for index in range(dashboard.panel_list.count())
@@ -57,6 +58,19 @@ def test_a_plo_dashboard_runs_on_omaha_and_never_offers_a_holdem_panel(qtbot, pl
     dashboard.model.set_active_panel("spr")
     dashboard._load_active_panel()
     qtbot.waitUntil(lambda: dashboard._pages["spr"][1].rowCount() > 0, timeout=15000)
+
+    dashboard.model.set_active_panel("strength")
+    dashboard._load_active_panel()
+    qtbot.waitUntil(lambda: dashboard._pages["strength"][1].rowCount() > 0, timeout=15000)
+    chart = dashboard._hand_strength_widgets["strength"]
+    assert "category shares use those" in chart.coverage_label.text()
+    assert chart.plot.listDataItems()
+    status = dashboard._pages["strength"][0].text()
+    assert "without hand state" in status
+    assert "unknown)" not in status
+    assert "Bars use classified decisions only" in status
+    assert "omahahi hands only" in status
+    assert "category shares use" in status
     dashboard.close()
 
 

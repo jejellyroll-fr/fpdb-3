@@ -82,6 +82,13 @@ the barrels, the big blind's first action) read bet and check frequencies over
 their one denominator instead. Every panel shows the denominator beside the
 rate, and the source hands panel opens exactly the hands behind it.
 
+Every river study also ships **Hand strength (known cards)**. Its category
+shares use classified decisions only; its coverage uses the study's whole
+population, including unshown cards. A zero-classified side has no category
+shares and no bars, rather than a misleading 0% distribution. The panel and its
+source-hand drill-down use the same classified rows as
+[the hand-state composition](hand-state.md#composition).
+
 Reaching a river this way needs all of it: a raise that the big blind called,
 a bet and a call on the flop, and — depending on the study — a bet, a check or a
 call on the turn. That is a narrow population, and a narrow population is

@@ -106,8 +106,13 @@ class HandStrengthChartWidget(QWidget):
 
     def _render(self) -> None:
         self.plot.clear()
-        if self._hero is None or not self._categories:
-            self.coverage_label.setText("No classified hand-state decisions for this context.")
+        if self._hero is None:
+            self.coverage_label.setText("No hand-state composition loaded")
+            return
+        if not self._categories:
+            self.coverage_label.setText(
+                f"{self._coverage_text()} No classified hand-state decisions for this context.",
+            )
             return
 
         palette = get_theme_palette()
@@ -132,28 +137,32 @@ class HandStrengthChartWidget(QWidget):
             self.plot.addItem(hero_bars)
         else:
             width = 0.34
-            hero_bars = pg.BarGraphItem(
-                x0=0,
-                x1=hero_values,
-                y=[value - width / 2 for value in y],
-                height=width,
-                brush=pg.mkBrush(color=hero_color),
-                pen=pg.mkPen(color=hero_color),
-                name="Hero",
-            )
-            field_bars = pg.BarGraphItem(
-                x0=0,
-                x1=field_values,
-                y=[value + width / 2 for value in y],
-                height=width,
-                brush=pg.mkBrush(color=field_color),
-                pen=pg.mkPen(color=field_color),
-                name="Field",
-            )
-            self.plot.addItem(hero_bars)
-            self.plot.addItem(field_bars)
+            if self._hero.classified:
+                hero_bars = pg.BarGraphItem(
+                    x0=0,
+                    x1=hero_values,
+                    y=[value - width / 2 for value in y],
+                    height=width,
+                    brush=pg.mkBrush(color=hero_color),
+                    pen=pg.mkPen(color=hero_color),
+                    name="Hero",
+                )
+                self.plot.addItem(hero_bars)
+            if self._field is not None and self._field.classified:
+                field_bars = pg.BarGraphItem(
+                    x0=0,
+                    x1=field_values,
+                    y=[value + width / 2 for value in y],
+                    height=width,
+                    brush=pg.mkBrush(color=field_color),
+                    pen=pg.mkPen(color=field_color),
+                    name="Field",
+                )
+                self.plot.addItem(field_bars)
 
-        self.plot.getAxis("left").setTicks([[(index, category.label) for index, category in enumerate(self._categories)]])
+        self.plot.getAxis("left").setTicks(
+            [[(index, category.label) for index, category in enumerate(self._categories)]]
+        )
         self.plot.setXRange(0, max(100.0, max_value * 1.15), padding=0)
         self.plot.setYRange(-0.75, len(self._categories) - 0.25, padding=0)
         self.coverage_label.setText(self._coverage_text())
@@ -171,14 +180,18 @@ class HandStrengthChartWidget(QWidget):
             parts.append(self._side_coverage("Field", self._field))
         overlap = " Categories overlap; shares do not sum to 100%." if hero.overlapping else ""
         warning = " Low known-card sample." if hero.known_sample_warning else ""
-        return " · ".join(parts) + overlap + warning + " Click a category to filter the study."
+        action = " Click a category to filter the study." if self._categories else ""
+        return " · ".join(parts) + overlap + warning + action
 
     @staticmethod
     def _side_coverage(label: str, distribution: HandStrengthDistribution) -> str:
-        return (
+        coverage = (
             f"{label}: {distribution.classified}/{distribution.total} classified "
-            f"({distribution.coverage:.1f}% coverage), {distribution.unclassified} unknown"
+            f"({distribution.coverage:.1f}% coverage), {distribution.unclassified} without hand state"
         )
+        if not distribution.classified:
+            return f"{coverage}; no category shares (no classified decisions)"
+        return f"{coverage}; category shares use those {distribution.classified} classified decisions"
 
     def _scene_clicked(self, event: Any) -> None:
         if event.button() != Qt.MouseButton.LeftButton or not self._categories:

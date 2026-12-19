@@ -16,10 +16,10 @@ figure and the drill-down under it are the same rows by construction:
 * **compose(db, query, "draw")** counts one engine filter per draw name, because
   a decision can have several draws at once: those rows *overlap*, and the
   report says so instead of letting them be added up;
-* the decisions that were **not classified** -- no board yet, or cards that were
-  never shown -- are reported as their own number, never spread across the
-  categories. A population of 300 decisions whose composition is 35 is a
-  statement about 35 decisions, and the report says which.
+* the decisions that were **not classified** -- no board yet, cards that were
+  never shown, or a game the classifier does not read -- are reported as their
+  own number, never spread across the categories. A population of 300 decisions
+  whose composition is 35 is a statement about 35 decisions, and the report says which.
 
 Shares are in basis points of the classified population (the unit the rest of
 the analytics layers use), rows below ``min_sample`` are flagged rather than
@@ -339,7 +339,7 @@ def compose(
             f"A composition groups by its dimension, not by {query.group_by}; "
             "pass filters only, or call it once per group",
         )
-    _refuse_mixed_variants(db, query)
+    games = _refuse_mixed_variants(db, query)
     total = _opportunities(db, query)
     classified = _count(db, query)
     unclassified = max(total - classified, 0)
@@ -347,7 +347,7 @@ def compose(
         rows, compiled = _multi_rows(db, spec, query, classified, min_sample)
     else:
         rows, compiled = _partition_rows(db, spec, query, classified, min_sample)
-    notes = tuple(_notes(spec, classified, unclassified))
+    notes = tuple(_notes(spec, total, classified, unclassified, games))
     return Composition(
         dimension=spec.name,
         label=spec.label,
@@ -375,22 +375,39 @@ def classified_games(db: Any, query: Query | None = None) -> tuple[str, ...]:
     return tuple(sorted(str(row.group.get("game")) for row in result.rows if int(row.opportunities)))
 
 
-def _refuse_mixed_variants(db: Any, query: Query) -> None:
+def _refuse_mixed_variants(db: Any, query: Query) -> tuple[str, ...]:
     games = classified_games(db, query)
     if len(games) > 1:
         raise MixedVariants(
             f"This population holds classified hands from {len(games)} games ({', '.join(games)}); "
             "a hand-state composition describes one game's hands, so filter on one game",
         )
+    return games
 
 
-def _notes(spec: DimensionSpec, classified: int, unclassified: int) -> list[str]:
+def _notes(
+    spec: DimensionSpec,
+    total: int,
+    classified: int,
+    unclassified: int,
+    games: tuple[str, ...],
+) -> list[str]:
     """The caveats a reader has to know to use the numbers above."""
     notes: list[str] = []
     if unclassified:
         notes.append(
-            f"{unclassified} decisions carry no hand state (no postflop board, or cards never shown) "
-            "and are counted nowhere above",
+            f"{unclassified} decisions carry no hand state (no postflop board, cards never shown, "
+            "or a game the classifier does not read) and are counted nowhere above",
+        )
+    if games and unclassified:
+        notes.append(
+            f"the categories above describe {', '.join(games)} hands only; "
+            "unclassified decisions are not reassigned to another game",
+        )
+    if classified:
+        notes.append(
+            f"category shares use the {classified} classified decisions as their denominator, "
+            f"not all {total} decisions",
         )
     if not classified:
         notes.append("no decision in this population has a stored hand state")

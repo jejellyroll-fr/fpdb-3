@@ -39,7 +39,11 @@ written. An Omaha hand needs **all four** of its cards: a player who showed two
 of them (PokerStars' `shows [Ah As]` on a four-card hand) has no row. Two
 cards of four are not a hand, and an overpair read off them would be invented. A preflop decision has no row either — a hand state needs a board.
 That is also why the `hand_state_known` filter is a `NULL` check and why a
-composition of 26 flop decisions out of 56 says so.
+composition of 26 flop decisions out of 56 says so. A decision in five- or
+six-card Omaha or Hi/Lo has no row for the same structural reason: the
+classifier does not read that game. "Without hand state" therefore means no
+postflop board, unknown or partial cards, **or an unsupported game**; it is not
+synonymous with "unknown cards".
 
 ## The classifier
 
@@ -504,6 +508,15 @@ is counted over different holdings. So `compose` and `compose_hands` **refuse**
 game, and say which games. Filter on `game` to answer. The research browser
 and the Study Explorer show the refusal as the view's unavailable reason.
 
+One classified game may be reported beside **unclassified** decisions from
+other games, provided the report keeps the two populations distinct. Thus a
+shared PLO4 + PLO5 study can show PLO4 categories while its coverage counts
+every 4c and 5c decision: `classified` is the PLO4 subset, `total` is the whole
+effective population, and the notes name the classified game and say that
+unsupported variants are not reassigned. This is not cross-variant aggregation.
+A population with two *classified* games is still refused, and a population
+narrowed to PLO5/PLO6 alone has no available hand-strength panel.
+
 ### Version
 
 `EXTRACTOR_VERSIONS["hand_strength"]` is **4**:
@@ -584,10 +597,21 @@ Every count comes from `run_query` with the engine's own filter, one per flag fo
 a multi dimension — so a category's drill-down hands are the decisions the row
 counted, by construction. `compose_hands(db, dimension, key)` returns them.
 
+The two denominators are deliberately different. A category's `share_bp` is its
+decisions divided by **`classified`**; `coverage_bp` is `classified` divided by
+**`total`**, the whole query population. The report states both counts and names
+the classified game when unclassified decisions belong to another variant. If
+`classified` is zero there are no category shares — an empty composition with
+`0/N` coverage, never a set of invented 0% categories. The Study Explorer chart
+likewise draws no bars for a zero-coverage comparison side.
+
 ## Consumers
 
 * the research browser (#303) groups a population by these dimensions and drills
   into the hands;
+* every shipped PLO postflop study has a **Hand strength (known cards)** panel
+  with the same composition, coverage and source-hand drill-down; PLO5/PLO6-only
+  populations remain explicitly unavailable (#1059);
 * `tools/hand_composition.py` is the same answer from a shell;
 * the classifier's API (`classify`, `classify_known_cards`, `categories()`,
   `draw_definitions()`) is what AutoNotes and hand review call — it is a pure

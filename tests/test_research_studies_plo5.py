@@ -8,10 +8,17 @@ import pytest
 
 from fpdb_3_legacy.analytics_query import run_query
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_state_composition import compose_hands
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_browser import run_drill_down
 from fpdb_3_legacy.research_drilldown import run_side_drill
-from fpdb_3_legacy.research_studies import StudySpec, StudyValidationError, builtin_studies, execute_panel
+from fpdb_3_legacy.research_studies import (
+    StudySpec,
+    StudyUnavailable,
+    StudyValidationError,
+    builtin_studies,
+    execute_panel,
+)
 from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from tests.helpers import analytics_golden as holdem
@@ -60,9 +67,7 @@ def test_both_variants_offer_the_same_studies_without_duplicating_the_library(tm
     assert games[GAMES[0]].study_count == len(shared) + len(four_only)
     assert games[GAMES[1]].study_count == len(shared)
     assert not {study.id for study in explorer.studies_for_game("holdem")} & {study.id for study in five}
-    assert {study.id for study in explorer.search("PLO5", game=GAMES[1])} == {
-        study.id for study in shared
-    }
+    assert {study.id for study in explorer.search("PLO5", game=GAMES[1])} == {study.id for study in shared}
 
 
 @pytest.mark.parametrize("game", [None, "any", *GAMES])
@@ -107,14 +112,18 @@ def test_supported_games_round_trip_and_population_validation() -> None:
         replace(restored, game="holdem")
 
 
-def test_holdem_panels_stay_unavailable_for_both_omaha_variants() -> None:
+def test_holdem_study_panels_keep_their_existing_omaha_refusals() -> None:
     for study in PLO_STUDIES:
         for panel in study.panels:
-            assert panel.kind not in {"range_grid", "hand_strength"}
+            assert panel.kind != "range_grid"
             assert not panel.holdem_only
     holdem_study = builtin_studies().get("srp_pfr_ip_flop")
-    # Checking every supported game also protects future mixed study packs.
-    mixed = replace(holdem_study, supported_games=("holdem", "5_omahahi"))
+    # The PLO4 mixed-population exception must not leak into other games.
+    mixed = replace(
+        holdem_study,
+        supported_games=("holdem", "5_omahahi"),
+        base_filters={**holdem_study.base_filters, "game": ["holdem", "5_omahahi"]},
+    )
     for panel in mixed.panels:
         if panel.kind in {"range_grid", "hand_strength"}:
             assert not mixed.panel(panel.id).available
@@ -122,7 +131,9 @@ def test_holdem_panels_stay_unavailable_for_both_omaha_variants() -> None:
 
 def test_mixed_corpus_imports_all_hands_under_their_actual_variants(mixed_db) -> None:
     cursor = mixed_db.get_cursor()
-    cursor.execute("SELECT G.category, COUNT(*) FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId GROUP BY G.category")
+    cursor.execute(
+        "SELECT G.category, COUNT(*) FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId GROUP BY G.category"
+    )
     assert dict(cursor.fetchall()) == {"holdem": 1, "omahahi": len(plo.plo_files()), "5_omahahi": len(plo.plo_files())}
 
 
@@ -149,6 +160,11 @@ def test_each_study_combines_both_variants_and_each_explicit_filter_isolates_one
             populations.append(sum(counts.values()))
             for panel_id in dashboard.panel_ids():
                 panel = dashboard.panel(panel_id)
+                if game == GAMES[1] and panel.kind == "hand_strength":
+                    assert not panel.available
+                    with pytest.raises(StudyUnavailable, match="classifier"):
+                        execute_panel(mixed_db, panel, min_sample=0)
+                    continue
                 assert panel.available
                 execute_panel(mixed_db, panel, min_sample=0)
         assert populations[0] == populations[1] + populations[2], study.id
@@ -170,3 +186,93 @@ def test_source_hands_show_all_cards_for_hero_field_and_legacy_drill(mixed_db, t
     legacy = run_drill_down(mixed_db, dashboard.panel_query("overview"), limit=200)
     assert legacy.rows
     assert all(len(row["heroCards"]) == card_count * 2 for row in legacy.rows)
+
+
+def test_postflop_studies_expose_a_known_card_hand_strength_panel() -> None:
+    for study in PLO_STUDIES:
+        strength = [panel for panel in study.panels if panel.kind == "hand_strength"]
+        if study.path[0] == "postflop":
+            assert len(strength) == 1, study.id
+            assert strength[0].dimension == "made_hand"
+            assert strength[0].requires == ()
+        else:
+            assert not strength, study.id
+
+
+@pytest.mark.parametrize("game,available", [("omahahi", True), ("5_omahahi", False), (None, True)])
+def test_hand_strength_availability_uses_the_effective_game_filter(mixed_db, tmp_path, game, available) -> None:
+    explorer = StudyExplorerModel(state_path=tmp_path / "history.json")
+    selection = explorer.open_study("plo_srp_pfr_ip_flop", context_filters={"game": game}, remember=False)
+    dashboard = StudyDashboardModel(selection)
+    compiled = dashboard.panel("strength")
+
+    assert compiled.available is available
+    if not available:
+        assert compiled.unavailable_reason is not None
+        assert "classifier" in compiled.unavailable_reason
+        assert "best two cards" in compiled.unavailable_reason
+        with pytest.raises(StudyUnavailable):
+            dashboard.execute_panel(mixed_db, "strength")
+
+
+def test_hand_strength_refuses_an_effective_plo6_population(mixed_db) -> None:
+    study = builtin_studies().get("plo_srp_pfr_ip_flop")
+    plo6 = replace(
+        study,
+        supported_games=(*study.games, "6_omahahi"),
+        base_filters={**study.base_filters, "game": "6_omahahi"},
+    )
+
+    compiled = plo6.panel("strength")
+
+    assert not compiled.available
+    assert compiled.unavailable_reason is not None
+    assert "6_omahahi" in compiled.unavailable_reason
+    with pytest.raises(StudyUnavailable, match="classifier"):
+        execute_panel(mixed_db, compiled)
+
+
+def test_mixed_plo_hand_strength_reports_exact_coverage_and_drills_only_classified_hands(mixed_db, tmp_path) -> None:
+    explorer = StudyExplorerModel(state_path=tmp_path / "history.json")
+    selection = explorer.open_study("plo_srp_pfr_ip_flop", remember=False)
+    dashboard = StudyDashboardModel(selection)
+    dashboard.set_comparison("hero")
+    query = dashboard.side_query("strength", True)
+
+    result = dashboard.execute_panel(mixed_db, "strength")
+    population = run_query(mixed_db, replace(query, group_by=("game",)))
+    known = run_query(
+        mixed_db,
+        replace(
+            query,
+            filters={**query.filters, "hand_state_known": True},
+            group_by=("game",),
+        ),
+    )
+
+    # Hand 04 is one Hero c-bet: Qs on Qh 7c 2s from Ad Kc Qs Jd is one
+    # pair. Its PLO5 twin is the second opportunity but has no HandStates row.
+    assert {row.group["game"]: row.opportunities for row in population.rows} == {
+        "omahahi": 1,
+        "5_omahahi": 1,
+    }
+    assert {row.group["game"]: row.opportunities for row in known.rows} == {"omahahi": 1}
+    assert (result.total, result.classified, result.unclassified, result.coverage_bp) == (2, 1, 1, 5000)
+    assert [(row.key, row.decisions, row.share_bp) for row in result.rows] == [("one_pair", 1, 10000)]
+    assert any("omahahi hands only" in note for note in result.notes)
+    assert any("game the classifier does not read" in note for note in result.notes)
+    assert any("category shares use" in note and "not all 2 decisions" in note for note in result.notes)
+
+    category = next(row for row in result.rows if row.key is not None and row.decisions)
+    hand_ids = compose_hands(mixed_db, result.dimension, category.key, query)
+    assert hand_ids
+    assert len(hand_ids) <= category.decisions
+    cursor = mixed_db.get_cursor()
+    categories = set()
+    for hand_id in hand_ids:
+        cursor.execute(
+            "SELECT G.category FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId WHERE H.id = ?",
+            (hand_id,),
+        )
+        categories.add(cursor.fetchone()[0])
+    assert categories == {"omahahi"}

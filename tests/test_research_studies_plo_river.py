@@ -11,6 +11,7 @@ flop that was checked through, a second stake, and one hand recorded no-limit.
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import cast
 
 import pytest
 
@@ -53,11 +54,7 @@ from tests.helpers import plo_river_golden as river
 
 _MODULE_STATE: list[object] = []
 
-RIVER_STUDIES = {
-    study.id: study
-    for study in builtin_studies().studies
-    if study.id.startswith("plo_river_")
-}
+RIVER_STUDIES = {study.id: study for study in builtin_studies().studies if study.id.startswith("plo_river_")}
 
 BTN_AFTER_BARRELS = "plo_river_srp_btn_after_barrels"
 BB_FACING_BARREL = "plo_river_srp_bb_facing_barrel"
@@ -159,8 +156,7 @@ def test_every_hand_is_classified_on_the_river_including_the_missing_cards(river
     """The classifier reads the four known cards and leaves the rest unknown."""
     cursor = river_db.get_cursor()
     cursor.execute(
-        "SELECT HS.handId, HS.streetName FROM HandStates HS"
-        " WHERE HS.streetName = 'river' ORDER BY HS.handId",
+        "SELECT HS.handId, HS.streetName FROM HandStates HS WHERE HS.streetName = 'river' ORDER BY HS.handId",
     )
     classified = {row[0] for row in cursor.fetchall()}
 
@@ -369,7 +365,7 @@ def test_the_button_bet_sizes_land_in_the_buckets_the_histories_use(river_db: Da
             group_by=("sizing_bucket",),
         ),
     )
-    bps = {str(row.group["sizing_bucket"]): round(float(row.value)) for row in sizings.rows}
+    bps = {str(row.group["sizing_bucket"]): round(float(cast(float, row.value))) for row in sizings.rows}
     assert bps == {"40-50": 4000, "50-66": 5000, "100-125": 10000}
 
 
@@ -453,10 +449,7 @@ def test_the_checked_back_turn_and_the_probe_are_separate_populations(river_db: 
         river.BUTTON_FACING_RIVER_LEAD_AFTER_BARRELS["opportunities"],
     )
     # The three lines are disjoint, which is what makes them separate spots.
-    assert not (
-        set(run_hand_ids(river_db, after_checkback))
-        & set(run_hand_ids(river_db, facing_probe))
-    )
+    assert not set(run_hand_ids(river_db, after_checkback)) & set(run_hand_ids(river_db, facing_probe))
 
 
 # ---------------------------------------------------------------------------
@@ -467,8 +460,7 @@ def test_the_checked_back_turn_and_the_probe_are_separate_populations(river_db: 
 def test_five_card_hands_do_not_enter_the_four_card_population(mixed_db: Database) -> None:
     cursor = mixed_db.get_cursor()
     cursor.execute(
-        "SELECT G.category, COUNT(*) FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId"
-        " GROUP BY G.category",
+        "SELECT G.category, COUNT(*) FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId GROUP BY G.category",
     )
     by_game = dict(cursor.fetchall())
     # Ten five-card twins: the no-limit hand is the limit-isolation fixture and
@@ -578,7 +570,9 @@ def test_a_feature_panel_is_gated_by_the_game_the_classifier_reads() -> None:
 def test_a_feature_panel_is_gated_by_the_population_when_no_bettor_state_is_known(river_db: Database) -> None:
     """Hand 3 alone: the button bet and folded, so the bettor has no known cards."""
     compiled = RIVER_STUDIES[BB_FACING_BARREL].panel("bettor_blockers")
-    narrowed = replace(compiled, query=Query(metric=compiled.query.metric, filters={**compiled.query.filters, "hand_id": [3]}))
+    narrowed = replace(
+        compiled, query=Query(metric=compiled.query.metric, filters={**compiled.query.filters, "hand_id": [3]})
+    )
 
     coverage = requirement_coverage(river_db, narrowed)
     assert coverage.decisions == 1
@@ -847,3 +841,16 @@ def test_every_river_panel_answers_or_says_which_feature_is_missing(river_db: Da
             if compiled.requires:
                 assert requirement_coverage(river_db, compiled).missing is None, compiled.panel_id
             execute_panel(river_db, compiled, min_sample=0)
+
+
+def test_hand_strength_reports_zero_known_card_coverage_without_inventing_categories(river_db: Database) -> None:
+    compiled = RIVER_STUDIES[BTN_FACING_PROBE].panel("strength")
+
+    result = execute_panel(river_db, compiled, min_sample=0)
+
+    assert result.total == 1
+    assert result.classified == 0
+    assert result.unclassified == 1
+    assert result.coverage_bp == 0
+    assert not result.rows
+    assert any("no decision in this population has a stored hand state" in note for note in result.notes)
