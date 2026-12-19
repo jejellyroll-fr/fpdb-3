@@ -76,7 +76,7 @@ def clone_file(source: Path, destination: Path) -> str:
 
 
 def _columns(connection: sqlite3.Connection, table: str) -> list[str]:
-    return [str(row[1]) for row in connection.execute(f'PRAGMA table_info("{table}")')]
+    return [str(row[1]) for row in connection.execute(f'PRAGMA table_info("{table}")')]  # nosec B608  # nosemgrep  # fixture schema identifier only
 
 
 def _rows(connection: sqlite3.Connection, table: str, hand_id: int) -> tuple[list[str], list[tuple[Any, ...]]]:
@@ -84,10 +84,8 @@ def _rows(connection: sqlite3.Connection, table: str, hand_id: int) -> tuple[lis
     if not columns:
         return [], []
     selected = ", ".join(f'"{column}"' for column in columns)
-    rows = connection.execute(
-        f'SELECT {selected} FROM "{table}" WHERE handId = ? ORDER BY id',  # nosec B608  # PRAGMA identifiers; values bound  # nosemgrep
-        (hand_id,),
-    ).fetchall()
+    select_rows = f'SELECT {selected} FROM "{table}" WHERE handId = ? ORDER BY id'  # nosec B608  # nosemgrep  # fixture schema identifiers only
+    rows = connection.execute(select_rows, (hand_id,)).fetchall()  # nosec B608  # nosemgrep  # hand_id is bound
     return columns, [tuple(row) for row in rows]
 
 
@@ -333,7 +331,7 @@ def build_fixture(
         for kind, hand_id in (("cash", cash_id), ("tournament", tournament_id)):
             root_columns, root = _root_row(connection, hand_id)
             gametype_id = root[root_columns.index("gametypeId")]
-            site_id = connection.execute("SELECT siteId FROM Gametypes WHERE id = ?", (gametype_id,)).fetchone()[0]
+            site_id = connection.execute("SELECT siteId FROM Gametypes WHERE id = ?", (gametype_id,)).fetchone()[0]  # nosec B608  # nosemgrep  # gametype_id is bound
             related = {}
             for table in RELATED_TABLES:
                 columns, rows = _rows(connection, table, hand_id)
