@@ -21,6 +21,8 @@ WALK = "tests/fixtures/hands/pokerstars/holdem/walk.txt"
 IPOKER = "tests/fixtures/hands/ipoker"
 CANCELLED = "regression-test-files/cash/Stars/Flop/LO8-6max-USD-0.05-0.10-20090315.Hand-cancelled.txt"
 GOOD_HAND = (PHH_FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
+TOURNEY_HAND = GOOD_HAND + "level = 4\n"
+TOURNEY_SIDECAR = '[tournament]\nnumber = "WSOP-2024-ME"\nname = "Main Event"\nbuyin = 100\nfee = 0\ncurrency = "USD"\n'
 
 
 @pytest.fixture(scope="module")
@@ -597,3 +599,22 @@ def test_the_pokerkit_outcome_is_baseline_compared(tmp_path, registry, monkeypat
     comparison = runner.compare(baseline, current)
     assert comparison.failed
     assert any("pokerkit" in line for line in comparison.changes)
+
+
+def test_the_pokerkit_stage_keeps_the_tournament_context(tmp_path, registry):
+    """A tournament hand reads with its sidecar's context; the differential
+    stage must pass that context through too, or rebuilding the hand from
+    the text alone refuses it for want of tournament identity."""
+    pytest.importorskip("pokerkit", reason="PokerKit is an optional tool, not a dependency")
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    hands = tmp_path / "phh"
+    hands.mkdir()
+    (hands / "wsop.phh").write_text(TOURNEY_HAND, encoding="utf-8")
+    (hands / "wsop.tournament.toml").write_text(TOURNEY_SIDECAR, encoding="utf-8")
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, pokerkit=True)
+
+    (record,) = report["cases"]
+    assert record["status"] == runner.READ
+    assert record["pokerkit"] == "match"
+    assert record["pokerkit_detail"] == ""

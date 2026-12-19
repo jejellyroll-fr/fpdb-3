@@ -501,11 +501,17 @@ def _pokerkit_native(hand: Any, scrub: _Scrubber) -> tuple[str, str]:
     return _pokerkit(exported, scrub)
 
 
-def _pokerkit(text: str, scrub: _Scrubber) -> tuple[str, str]:
-    """Play one PHH text with both engines and classify the outcome for a case."""
+def _pokerkit(text: str, scrub: _Scrubber, tournament: Any = None) -> tuple[str, str]:
+    """Play one PHH text with both engines and classify the outcome for a case.
+
+    *tournament* is the sidecar context the read stage loaded for the file,
+    passed through so the fpdb side of the comparison is built with the same
+    input context the reader used -- a tournament hand whose identity lives
+    in the sidecar rather than in the text is refused without it.
+    """
     from fpdb_3_legacy import pokerkit_diff  # noqa: PLC0415
 
-    result = pokerkit_diff.diff_hand(text)
+    result = pokerkit_diff.diff_hand(text, tournament=tournament)
     detail = result["detail"]
     if isinstance(detail, dict):
         detail = json.dumps(detail, sort_keys=True, default=str)
@@ -559,7 +565,7 @@ def _run_phh(
             if round_trip_path is not None:
                 read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
             if pokerkit:
-                read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub)
+                read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub, tournament)
             cases.append(read)
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)

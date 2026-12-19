@@ -49,7 +49,10 @@ from __future__ import annotations
 
 import importlib.util
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from fpdb_3_legacy.phh_import import PHHTournamentContext
 
 
 def available() -> bool:
@@ -274,13 +277,19 @@ def pokerkit_snapshot(text: str) -> dict[str, Any]:
     }
 
 
-def _fpdb_hand(text: str) -> Any:
-    """Build the fpdb hand of a PHH document; raises on a hand fpdb refuses."""
+def _fpdb_hand(text: str, tournament: PHHTournamentContext | None = None) -> Any:
+    """Build the fpdb hand of a PHH document; raises on a hand fpdb refuses.
+
+    *tournament* is the context the document's ``.tournament.toml`` sidecar
+    carries: a hand that marks a ``level`` is refused without it, exactly as
+    the reader refuses it, so the caller that read the hand passes the same
+    context the reader used.
+    """
     import tomllib
 
     from fpdb_3_legacy.phh_import import PHHDocument, build_hand
 
-    return build_hand(PHHDocument("memory.phh", "hand", 1, tomllib.loads(text)))
+    return build_hand(PHHDocument("memory.phh", "hand", 1, tomllib.loads(text)), None, None, tournament)
 
 
 def _fpdb_snapshot_of(hand: Any) -> dict[str, Any]:
@@ -349,13 +358,18 @@ def _action_difference(text: str, hand: Any) -> dict[str, Any] | None:
     return compare_action_streams(pokerkit_action_stream(text), fpdb_action_stream(hand))
 
 
-def diff_hand(text: str) -> dict[str, Any]:
+def diff_hand(text: str, tournament: PHHTournamentContext | None = None) -> dict[str, Any]:
     """Play a PHH hand with both engines and classify the outcome.
 
     Returns ``outcome`` -- ``match``, ``divergence``, ``fpdb-refused`` (the
     importer refused the hand, with ``detail``), ``pokerkit-error`` (PokerKit
     could not play it) or ``pokerkit-missing`` -- plus the first difference
     for a divergence: the money snapshot first, then the action stream.
+
+    *tournament* is the sidecar context of the document the text comes from,
+    passed through so the fpdb side is built with the same input context the
+    reader used: a tournament hand whose identity lives in a sidecar rather
+    than in the text is refused without it.
     """
     if not available():
         return {"outcome": "pokerkit-missing", "detail": "pokerkit is not installed"}
@@ -364,7 +378,7 @@ def diff_hand(text: str) -> dict[str, Any]:
     except Exception as error:  # noqa: BLE001 - any PokerKit failure is a finding
         return {"outcome": "pokerkit-error", "detail": f"{type(error).__name__}: {error}"}
     try:
-        hand = _fpdb_hand(text)
+        hand = _fpdb_hand(text, tournament)
     except Exception as error:  # noqa: BLE001 - the importer's refusal is a finding
         return {"outcome": "fpdb-refused", "detail": f"{type(error).__name__}: {error}"}
     right = _fpdb_snapshot_of(hand)
