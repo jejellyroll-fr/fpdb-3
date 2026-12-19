@@ -7,6 +7,12 @@ GUITourStats). This drives a large share of Configuration.py without a DB.
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from fpdb_3_legacy import Configuration
@@ -233,3 +239,176 @@ def test_get_config_bootstraps_user_file_from_source_example(tmp_path, monkeypat
     assert example_path == example.as_posix()
     assert example_copy is True
     assert (config_dir / "isolated-config.xml").read_text(encoding="utf-8") == "<config/>"
+
+
+# --- Frozen/source path resolution (#1296) -------------------------------------
+#
+# Configuration computes its path constants at import time, so each simulated
+# platform/frozen context below runs in a fresh subprocess: the probe patches
+# platform.system / sys.frozen / sys._MEIPASS / APPDIR *before* importing
+# Configuration, which exercises the real resolution chain end to end.
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+_RESOLUTION_PROBE = """
+import json
+import os
+import platform
+import sys
+
+system = os.environ.get("FPDB_SIM_SYSTEM")
+if system:
+    platform.system = lambda: system
+if os.environ.get("FPDB_SIM_FROZEN"):
+    sys.frozen = True
+meipass = os.environ.get("FPDB_SIM_MEIPASS")
+if meipass:
+    sys._MEIPASS = meipass
+if os.environ.get("FPDB_SIM_NO_APPDIR"):
+    os.environ.pop("APPDIR", None)
+
+from fpdb_3_legacy import Configuration as C
+
+print(json.dumps({
+    "install_method": C.INSTALL_METHOD,
+    "os_family": C.OS_FAMILY,
+    "fpdb_root_path": C.FPDB_ROOT_PATH,
+    "graphics_path": C.GRAPHICS_PATH,
+    "pyfpdb_path": C.PYFPDB_PATH,
+    "source_root_path": str(C.SOURCE_ROOT_PATH),
+}))
+"""
+
+
+def _same_path(actual: str, expected: Path) -> bool:
+    """Compare a resolved path with an expected one, ignoring separator style.
+
+    Configuration normalizes separators to "/" on Windows (the Win7 branch
+    applies .replace("\\\\", "/") to GRAPHICS_PATH), while str(Path) emits the
+    platform separator — a plain string comparison is therefore
+    platform-dependent and failed on the Windows runner (#1303). Path equality
+    parses both separator styles on Windows and is exact on POSIX, so the
+    assertion checks the resolved location, not the separator bytes.
+    """
+    return Path(actual) == expected
+
+
+def _resolve_paths_in_subprocess(
+    tmp_path: Path,
+    *,
+    system: str | None = None,
+    frozen: bool = False,
+    meipass: Path | None = None,
+    appdir: Path | None = None,
+    cwd: Path | None = None,
+) -> dict[str, str]:
+    """Import Configuration in a subprocess under a simulated platform context."""
+    env = os.environ.copy()
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env["HOME"] = str(home)
+    env["PYTHONPATH"] = str(REPO_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env.pop("APPDIR", None)
+    if system:
+        env["FPDB_SIM_SYSTEM"] = system
+    if frozen:
+        env["FPDB_SIM_FROZEN"] = "1"
+        env["FPDB_SIM_NO_APPDIR"] = "1"
+    if meipass:
+        env["FPDB_SIM_MEIPASS"] = str(meipass)
+    if appdir:
+        env["APPDIR"] = str(appdir)
+        env.pop("FPDB_SIM_NO_APPDIR", None)
+    # Fixed argv: sys.executable is already an absolute interpreter path (no
+    # shutil.which needed), "-c" runs the committed probe constant above, and
+    # env is a copy of os.environ with test-controlled overrides — no shell,
+    # so no value can inject a command. Documented false positive for the audit
+    # rule that flags subprocess.run with a non-literal argv; the nosemgrep
+    # comment must sit directly above the call line (#1303 Codacy leg).
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    proc = subprocess.run(  # nosec B603 - fixed argv, no shell
+        [sys.executable, "-c", _RESOLUTION_PROBE],
+        capture_output=True,
+        text=True,
+        cwd=cwd or tmp_path,
+        env=env,
+        timeout=120,
+        check=False,  # the return code is asserted below with stderr context
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def test_linux_frozen_without_appdir_resolves_paths_inside_bundle(tmp_path: Path) -> None:
+    """#1296: frozen Linux without APPDIR must resolve from the bundle, not the cwd.
+
+    The PyInstaller onedir tarball sets sys._MEIPASS to its _internal directory,
+    which holds the bundled gfx/; the process cwd can be anywhere.
+    """
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+    cwd = tmp_path / "cwd"  # deliberately no gfx/ here
+    cwd.mkdir()
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
+
+    assert resolved["install_method"] == "unknown"
+    assert _same_path(resolved["fpdb_root_path"], bundle)
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
+
+
+def test_linux_frozen_ignores_cwd_gfx_when_bundle_has_artwork(tmp_path: Path) -> None:
+    """#1296: a cwd containing gfx/ must not shadow the bundled artwork."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+    cwd = tmp_path / "cwd"
+    (cwd / "gfx" / "cards").mkdir(parents=True)  # decoy artwork in the cwd
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
+
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
+    assert not _same_path(resolved["graphics_path"], cwd / "gfx")
+
+
+def test_source_resolution_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): source checkouts resolve exactly as before."""
+    resolved = _resolve_paths_in_subprocess(tmp_path)
+
+    assert resolved["install_method"] == "source"
+    assert _same_path(resolved["fpdb_root_path"], Path(resolved["source_root_path"]))
+    assert _same_path(resolved["graphics_path"], Path(resolved["source_root_path"]) / "gfx")
+
+
+def test_appimage_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the APPDIR branch keeps resolving from APPDIR."""
+    appdir = tmp_path / "appdir"
+    (appdir / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, appdir=appdir)
+
+    assert resolved["install_method"] == "appimage"
+    assert _same_path(resolved["fpdb_root_path"], appdir)
+    assert _same_path(resolved["graphics_path"], appdir / "gfx")
+
+
+def test_windows_exe_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the Windows frozen branch still uses _frozen_resource_root."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Windows", frozen=True, meipass=bundle)
+
+    assert resolved["install_method"] == "exe"
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
+
+
+def test_macos_app_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the macOS frozen branch still uses _frozen_resource_root."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Darwin", frozen=True, meipass=bundle)
+
+    assert resolved["install_method"] == "app"
+    assert _same_path(resolved["fpdb_root_path"], bundle)
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
