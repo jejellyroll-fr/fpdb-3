@@ -89,7 +89,8 @@ def _load_operation(session: ViewerSession) -> dict[str, Any]:
     ids = [int(hand_id) for hand_id in getattr(session.viewer, "all_handids", [])]
     if not ids:
         ids = [int(hand_id) for hand_id in session.viewer.displayed_hand_ids()]
-    return {"ids": ids, "page_ids": ids[: session.viewer.model.rowCount()]}
+    page_size = int(getattr(session.viewer, "page_size", len(ids)))
+    return {"ids": ids, "page_ids": ids[:page_size]}
 
 
 def run_full_loads(  # pylint: disable=too-many-nested-blocks  # cold/warm session ownership stays explicit
@@ -167,8 +168,8 @@ def run_tournament_reloads(runner: Runner, page_sizes: list[int]) -> None:
                 capped = ids[:100]
 
                 def operation() -> dict[str, Any]:
-                    session.viewer.reload_hands(capped)
-                    return {"ids": ids, "page_ids": capped, "paging_available": False}
+                    render_ok = session.viewer.reload_hands(capped)
+                    return {"ids": ids, "page_ids": capped, "paging_available": False, "render_ok": render_ok}
 
                 runner.record(
                     session,
@@ -202,8 +203,8 @@ def run_tournament_reloads(runner: Runner, page_sizes: list[int]) -> None:
                         capped = ids[:page_size]
 
                         def capped_operation() -> dict[str, Any]:
-                            session.viewer.reload_hands(capped)
-                            return {"ids": ids, "page_ids": capped, "paging_available": False}
+                            render_ok = session.viewer.reload_hands(capped)
+                            return {"ids": ids, "page_ids": capped, "paging_available": False, "render_ok": render_ok}
 
                         runner.record(
                             session,
@@ -242,8 +243,8 @@ def run_cached_pages(runner: Runner, page_sizes: list[int]) -> None:
                 for repeat in range(runner.repeats):
 
                     def operation() -> dict[str, Any]:
-                        session.viewer.render_page(page)
-                        return {"ids": ids, "page_ids": page_ids, "page_index": page}
+                        render_ok = session.viewer.render_page(page)
+                        return {"ids": ids, "page_ids": page_ids, "page_index": page, "render_ok": render_ok}
 
                     runner.record(
                         session,
@@ -261,8 +262,8 @@ def run_cached_pages(runner: Runner, page_sizes: list[int]) -> None:
 
 
 def _render_operation(session: ViewerSession, ids: list[int]) -> dict[str, Any]:
-    session.viewer.render_page(0)
-    return {"ids": ids, "page_ids": ids}
+    render_ok = session.viewer.render_page(0)
+    return {"ids": ids, "page_ids": ids, "render_ok": render_ok}
 
 
 def run_exports_and_columns(runner: Runner) -> None:
@@ -342,12 +343,44 @@ def _apply_edit(name: str, session: ViewerSession, repo: Any, hand_id: int, stat
         repo.rename_tag(old, new)
         session.viewer._reload_page_annotations()  # pylint: disable=protected-access
     else:
-        if state["value"]:
-            repo.assign_tag(hand_id, "follow up")
-        else:
-            repo.delete_tag("follow up")
-        session.viewer._reload_page_annotations()  # pylint: disable=protected-access
+        raise ValueError(f"Unknown alternating edit: {name}")
     state["value"] = not state["value"]
+
+
+def run_delete_edits(runner: Runner) -> None:
+    """Delete the same original assignment population from a fresh clone each time."""
+    from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+
+    spec = FILTER_SPECS[0]
+    hand_id = 5
+    for repeat in range(runner.repeats):
+        session = runner.session("cash", 1)
+        try:
+            repo = HandBookmarkRepository(session.database)
+            repo.mark(hand_id)
+            repo.assign_tag(hand_id, "review")
+            repo.assign_tag(hand_id, "follow up")
+            session.viewer.reload_hands([hand_id])
+
+            def operation() -> dict[str, Any]:
+                with session.recorder.scope("edit"):
+                    repo.delete_tag("follow up")
+                    session.viewer._reload_page_annotations()  # pylint: disable=protected-access
+                return {"ids": [hand_id], "page_ids": [hand_id], "edit": "delete"}
+
+            runner.record(
+                session,
+                "edit_delete",
+                operation,
+                repeat=repeat,
+                spec=spec,
+                connection="warm",
+                cache="primed",
+                page_size=1,
+                page="first",
+            )
+        finally:
+            session.close(runner.app)
 
 
 def run_edits(runner: Runner) -> None:
@@ -357,7 +390,7 @@ def run_edits(runner: Runner) -> None:
     probe = runner.session("cash", 1)
     extended = hasattr(probe.viewer, "annotation_column")
     probe.close(runner.app)
-    names = ("favorite", "note", "review", "tag", "rename", "delete") if extended else ("favorite",)
+    names = ("favorite", "note", "review", "tag", "rename") if extended else ("favorite",)
     spec = FILTER_SPECS[0]
     for name in names:
         session = runner.session("cash", 1)
@@ -390,6 +423,8 @@ def run_edits(runner: Runner) -> None:
                 )
         finally:
             session.close(runner.app)
+    if extended:
+        run_delete_edits(runner)
 
 
 SUITES = frozenset({"full", "core", "cash_population", "cash_loads", "cash_pages", "tournament"})

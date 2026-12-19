@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 
 from tools.hand_review_certification.fixture import build_fixture, sha256_file
 from tools.hand_review_certification.harness import no_dialogs, no_empty_state
-from tools.hand_review_certification.measure import run_full_loads
+from tools.hand_review_certification.measure import run_edits, run_full_loads
 from tools.hand_review_certification.operations import (
     FILTER_SPECS,
     Runner,
@@ -109,6 +109,72 @@ def test_load_matrix_never_repeats_a_workload_cell(fixture_dir: Path, tmp_path: 
             assert len(keys) == len(set(keys)), f"{kind} measured one workload cell twice"
         finally:
             shutil.rmtree(measured.work_root, ignore_errors=True)
+
+
+def test_delete_repeats_start_with_the_same_assignment_population(
+    fixture_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
+
+    original_delete = HandBookmarkRepository.delete_tag
+    populations: list[int] = []
+
+    def checked_delete(repo: Any, name: str) -> bool:
+        if name == "follow up":
+            cursor = repo.db.get_cursor()
+            row = cursor.execute(
+                "SELECT COUNT(*) FROM HandBookmarkTags bt JOIN HandTags t ON t.id = bt.tagId WHERE t.name = ?",
+                (name,),
+            ).fetchone()
+            populations.append(int(row[0]))
+        return original_delete(repo, name)
+
+    monkeypatch.setattr(HandBookmarkRepository, "delete_tag", checked_delete)
+    measured = Runner(REPO, fixture_dir / "fixture.sqlite3", tmp_path / "delete-population", "delete-test", 3)
+    try:
+        run_edits(measured)
+    finally:
+        shutil.rmtree(measured.work_root, ignore_errors=True)
+
+    assert len(populations) == 3
+    assert populations[0] > 1
+    assert len(set(populations)) == 1, populations
+
+
+def test_recorder_detects_a_hand_that_did_not_render(
+    runner: Runner, session: ViewerSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    viewer = session.viewer
+    ids = [int(hand_id) for hand_id in viewer.get_hand_ids_from_date_range(*viewer.filters.getDates())][:5]
+    viewer.reload_hands(ids)
+
+    def render() -> dict[str, Any]:
+        viewer.render_page(0)
+        return {"ids": ids, "page_ids": ids}
+
+    def record(repeat: int) -> dict[str, Any]:
+        return runner.record(
+            session,
+            "cash_cached_page",
+            render,
+            repeat=repeat,
+            spec=FILTER_SPECS[0],
+            connection="warm",
+            cache="primed",
+            page_size=5,
+            page="first",
+        )
+
+    assert record(0)["rendered_ids_match"] is True
+    original_add = viewer.addHandRow
+
+    def skip_second(hand_id: Any, hand: Any) -> Any:
+        if int(hand_id) == ids[1]:
+            return None
+        return original_add(hand_id, hand)
+
+    monkeypatch.setattr(viewer, "addHandRow", skip_second)
+    assert record(1)["rendered_ids_match"] is False
 
 
 def test_an_edit_session_never_modifies_the_source_fixture(runner: Runner, fixture_dir: Path) -> None:

@@ -140,6 +140,9 @@ def _result(label: str, wall: float, *, workload: str = "cash_full_load", ids: s
         "paint_ms": 1.0,
         "wall_ms": wall,
         "model_rows": 100,
+        "rendered_ids_match": True,
+        "rendered_row_count": 100,
+        "expected_row_count": 100,
         "population_count": 100,
         "ids_sha256": ids,
         "private_leaks": [],
@@ -297,6 +300,35 @@ def test_comparison_rejects_budget_and_id_regressions(tmp_path: Path) -> None:
     assert not result["pass"]
     assert not result["hard_gates"]["latency_budget"]
     assert not result["hard_gates"]["equivalent_ids_match"]
+
+
+def test_comparison_rejects_failed_rendered_rows(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline"
+    candidate = tmp_path / "candidate"
+    _write_summary(baseline, "baseline", [_result("baseline", 100.0)])
+    failed = _result("candidate", 100.0)
+    failed["rendered_ids_match"] = False
+    failed["rendered_row_count"] = 99
+    _write_summary(candidate, "candidate", [failed])
+
+    result = compare_runs({"baseline": baseline, "candidate": candidate}, tmp_path / "out")
+
+    assert not result["pass"]
+    assert not result["hard_gates"]["rendered_rows_match"]
+
+
+def test_comparison_fails_closed_when_rendering_evidence_is_missing(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline"
+    candidate = tmp_path / "candidate"
+    missing = _result("candidate", 100.0)
+    del missing["rendered_ids_match"]
+    _write_summary(baseline, "baseline", [_result("baseline", 100.0)])
+    _write_summary(candidate, "candidate", [missing])
+
+    result = compare_runs({"baseline": baseline, "candidate": candidate}, tmp_path / "out")
+
+    assert not result["pass"]
+    assert not result["hard_gates"]["rendered_rows_match"]
 
 
 def test_non_plain_workload_is_reported_without_applying_the_page_budget(tmp_path: Path) -> None:

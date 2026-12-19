@@ -49,6 +49,7 @@ class StubFilters:
     def __init__(self, kind: str) -> None:
         self.kind = kind
         self.dates = ("2000-01-01 00:00:00", "2100-01-01 00:00:00")
+        self.certification_request_status = ""
 
     def registerButton1Name(self, _name: str) -> None:  # noqa: N802  # pylint: disable=invalid-name
         return None
@@ -70,16 +71,17 @@ class StubFilters:
         return QWidget()
 
     def mark_applied(self) -> object:  # noqa: N802  # pylint: disable=invalid-name
+        self.certification_request_status = "applied"
         return object()
 
     def mark_displayed(self, _request: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name
-        return None
+        self.certification_request_status = "displayed"
 
     def mark_cancelled(self, _request: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name
-        return None
+        self.certification_request_status = "cancelled"
 
     def mark_failed(self, _request: Any) -> None:  # noqa: N802  # pylint: disable=invalid-name
-        return None
+        self.certification_request_status = "failed"
 
     def clear_applied(self) -> None:  # noqa: N802  # pylint: disable=invalid-name
         return None

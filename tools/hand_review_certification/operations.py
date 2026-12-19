@@ -37,6 +37,25 @@ FILTER_SPECS = (
     {"name": "combined", "state": "to_review", "tags": (1, 2), "mode": "all"},
 )
 PRIVATE_MARKERS = ("private synthetic note", "unicode-√", "\ufeffBOM tag", "é tude", "thin value")
+RENDERED_WORKLOADS = frozenset({"cash_full_load", "cash_cached_page", "tournament_capped_reload"})
+RENDERED_PREFIXES = ("column_", "export_", "edit_")
+
+
+def expects_rendered(workload: str) -> bool:
+    """Whether this workload must prove a nonempty, completely rendered page."""
+    return workload in RENDERED_WORKLOADS or workload.startswith(RENDERED_PREFIXES)
+
+
+def rendered_hand_ids(viewer: Any) -> list[int]:
+    """Read the IDs actually present in the displayed model, in display order."""
+    model = getattr(viewer, "filterModel", None) or viewer.model
+    column = viewer.colnum["HandId"]
+    ids: list[int] = []
+    for row in range(model.rowCount()):
+        value = model.index(row, column).data()
+        if value is not None:
+            ids.append(int(value))
+    return ids
 
 
 @dataclass
@@ -232,6 +251,20 @@ class Runner:  # pylint: disable=too-many-instance-attributes  # revision, fixtu
             wall_ms = (perf_counter() - started) * 1000
         ids = value.get("ids", []) if isinstance(value, dict) else []
         exported = value.get("text", "") if isinstance(value, dict) else ""
+        page_ids = [int(hand_id) for hand_id in value.get("page_ids", [])] if isinstance(value, dict) else []
+        render_expected = expects_rendered(workload)
+        rendered_ids = rendered_hand_ids(viewer) if render_expected else []
+        render_ok = value.get("render_ok", True) if isinstance(value, dict) else False
+        request_status = str(getattr(viewer.filters, "certification_request_status", ""))
+        rendered_match = None
+        if render_expected:
+            rendered_match = (
+                bool(page_ids)
+                and render_ok is True
+                and len(rendered_ids) == len(page_ids)
+                and set(rendered_ids) == set(page_ids)
+                and (workload != "cash_full_load" or request_status == "displayed")
+            )
         result = {
             "revision": self.revision,
             "label": self.label,
@@ -251,6 +284,13 @@ class Runner:  # pylint: disable=too-many-instance-attributes  # revision, fixtu
             "paint_ms": paint_ms,
             "wall_ms": wall_ms,
             "model_rows": viewer.model.rowCount(),
+            "rendered_ids_match": rendered_match,
+            "rendered_row_count": len(rendered_ids) if render_expected else None,
+            "expected_row_count": len(page_ids) if render_expected else None,
+            "rendered_ids_sha256": ids_digest(sorted(rendered_ids)) if render_expected else "",
+            "expected_page_ids_sha256": ids_digest(sorted(page_ids)) if render_expected else "",
+            "render_ok": render_ok if render_expected else None,
+            "filter_request_status": request_status,
             "population_count": len(ids),
             "ids_sha256": ids_digest(ids) if ids else "",
             "private_leaks": [marker for marker in PRIVATE_MARKERS if marker in exported],

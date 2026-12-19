@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from tools.hand_review_certification.operations import Runner
+from tools.hand_review_certification.operations import Runner, expects_rendered
 
 KEY_FIELDS = (
     "workload",
@@ -74,6 +74,12 @@ def summarize(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     summaries = []
     for _key, samples in sorted(grouped.items(), key=lambda item: str(item[0])):
         first = samples[0]
+        render_checks = [sample.get("rendered_ids_match") for sample in samples]
+        rendered_match: bool | None
+        if expects_rendered(first["workload"]):
+            rendered_match = all(check is True for check in render_checks)
+        else:
+            rendered_match = False if any(check is False for check in render_checks) else None
         summary = {field: first[field] for field in KEY_FIELDS}
         summary.update(
             {
@@ -91,6 +97,25 @@ def summarize(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "population_statements": timing(_phase_count(sample, "population") for sample in samples),
                 "paint_statements": timing(_phase_count(sample, "paint") for sample in samples),
                 "model_rows": sorted({sample["model_rows"] for sample in samples}),
+                "rendered_ids_match": rendered_match,
+                "rendered_row_counts": sorted(
+                    {
+                        int(sample["rendered_row_count"])
+                        for sample in samples
+                        if sample.get("rendered_row_count") is not None
+                    }
+                ),
+                "expected_row_counts": sorted(
+                    {
+                        int(sample["expected_row_count"])
+                        for sample in samples
+                        if sample.get("expected_row_count") is not None
+                    }
+                ),
+                "render_ok": all(sample.get("render_ok", True) is True for sample in samples)
+                if expects_rendered(first["workload"])
+                else None,
+                "filter_request_statuses": sorted({str(sample.get("filter_request_status", "")) for sample in samples}),
                 "population_counts": sorted({sample["population_count"] for sample in samples}),
                 "ids_sha256": sorted({sample["ids_sha256"] for sample in samples}),
                 "private_leaks": sorted({marker for sample in samples for marker in sample["private_leaks"]}),
@@ -175,6 +200,13 @@ def write_run(runner: Runner | _CombinedRunner) -> dict[str, Any]:
         "paint_ms",
         "wall_ms",
         "model_rows",
+        "rendered_ids_match",
+        "rendered_row_count",
+        "expected_row_count",
+        "rendered_ids_sha256",
+        "expected_page_ids_sha256",
+        "render_ok",
+        "filter_request_status",
         "population_count",
         "ids_sha256",
         "private_leaks",
@@ -349,8 +381,18 @@ def _available_measurements(row: dict[str, Any], before: dict[str, Any] | None, 
         row[f"{prefix}_wall_p50_ms"] = summary["wall_ms"]["p50"]
         row[f"{prefix}_wall_p95_ms"] = summary["wall_ms"]["p95"]
         row[f"{prefix}_statements_p50"] = summary["statement_count"]["p50"]
+        row[f"{prefix}_rendered_ids_match"] = summary.get("rendered_ids_match")
+        row[f"{prefix}_rendered_row_counts"] = summary.get("rendered_row_counts", [])
+        row[f"{prefix}_expected_row_counts"] = summary.get("expected_row_counts", [])
     if after is not None:
         row["private_leaks"] = after["private_leaks"]
+
+
+def _rendering_passed(summary: dict[str, Any]) -> bool:
+    """Fail closed when a rendering workload lacks positive ID evidence."""
+    if expects_rendered(summary["workload"]):
+        return summary.get("rendered_ids_match") is True
+    return summary.get("rendered_ids_match") is not False
 
 
 def compare_runs(
@@ -413,6 +455,9 @@ def compare_runs(
         "no_private_leaks": all(not summary["private_leaks"] for summary in candidate_summaries),
         "bounded_metadata": all(summary["metadata_statements"]["max"] <= 2 for summary in candidate_summaries),
         "equivalent_ids_match": all(row["ids_match"] for row in comparisons if row["status"] == "compared"),
+        "rendered_rows_match": all(
+            _rendering_passed(summary) for payload in payloads.values() for summary in payload["summaries"]
+        ),
         "latency_budget": all(
             row["budget_pass"] for row in comparisons if row["status"] == "compared" and row["budget_applicable"]
         ),
