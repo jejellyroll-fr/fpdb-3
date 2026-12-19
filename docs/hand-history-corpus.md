@@ -246,3 +246,94 @@ the full selection yet, so divergences and refusals are recorded, not failed —
 triage them from the artifact. Does not validate downloaded external corpora
 (the job uses no network), stats or replayer stages, and regression gating
 until a full-corpus baseline exists (phase 2).
+
+## Parser coverage matrix
+
+`tools.corpus.coverage` (#386) inventories what the registered local
+`raw-room-hh` corpora actually exercise. It parses every hand with its room's
+converter — the same selection, file-walking and error classification as the
+runner — and aggregates a per-parser matrix: files, hands, accepted and
+rejected counts, variants, bases, limits, ring/tournament kinds, currencies,
+and the first and last hand dates, plus a per-year histogram. Registered
+parsers with no fixture at all are listed separately.
+
+```bash
+uv run python -m tools.corpus.coverage --output reports/coverage.json
+uv run python -m tools.corpus.coverage --markdown docs/parser-coverage.md
+uv run python -m tools.corpus.coverage --site iPoker --limit 50
+uv run python -m tools.corpus.coverage --parser PokerStarsToFpdb
+```
+
+`--parser` accepts the converter's class name (`PokerStars`) or its module
+name (`PokerStarsToFpdb`). `--min-hands N` sets the threshold below which a
+parser is reported as weak (default 20). The gap report answers the coverage
+questions of #386: parsers with no local fixture, weak coverage, no tournament
+hand, Hold'em only. Files whose path names no known room directory are listed
+as unattributed — currently the televised `TheBigGame` hands and the
+`unsupported-sites` samples, which no parser claims.
+
+The generated [parser coverage matrix](parser-coverage.md) is committed and
+must be regenerated whenever fixtures change; its header carries the exact
+command. The JSON output is the machine-readable form of the same matrix.
+
+## Selecting corpus data by site or parser
+
+The coverage tool emits runner selections for the files of one site or parser,
+so a regression run can target exactly that slice without new runner flags:
+
+```bash
+uv run python -m tools.corpus.coverage --emit-selections --parser PokerStarsToFpdb
+uv run python -m tools.corpus.coverage --emit-selections --site iPoker
+```
+
+Each printed line is a `CORPUS:PATH` selection that `--corpus` accepts, so the
+output pipes straight into a run:
+
+```bash
+uv run python -m tools.corpus.run $(uv run python -m tools.corpus.coverage --emit-selections --site iPoker | sed 's/^/--corpus /')
+```
+
+## Format eras and parser mapping (manifest schema v2)
+
+Schema v2 of `tools/corpus/manifest.toml` adds three optional fields to a
+`[[corpus]]` entry; schema v1 entries keep loading unchanged.
+
+- `expected_parser` names the converter class a raw archive feeds, for
+  example `PokerStarsToFpdb`. Multi-site local entries describe their mapping
+  in the coverage matrix instead.
+- `languages` lists the languages the histories are written in.
+- `eras` models a room's historical format eras independently, each with an
+  `id`, a `label`, an optional `date_range` and `notes`:
+
+```toml
+[[corpus.eras]]
+id = "legacy-2008-2012"
+label = "Legacy client"
+date_range = "2008-2012"
+notes = "pre-rebrand format; summary lines differ"
+```
+
+Era boundaries must follow observed format changes of the room's client, not
+arbitrary dates. Era ids are unique within an entry and match
+`[a-z0-9][a-z0-9-]*`. The coverage matrix reports the observed hand-date range
+and per-year histogram per parser, which is the evidence for where era
+boundaries actually lie and which eras are untested.
+
+## Promoting a corpus failure into a regression fixture
+
+When a corpus run discovers a genuine fpdb bug:
+
+1. Reproduce the specific failing hand with its case id
+   (`--corpus 'CORPUS:FILE#INDEX'`).
+2. Determine whether the source hand is valid; a malformed source is not an
+   fpdb bug.
+3. Minimize and redact the hand where appropriate — remove player names and
+   identifying details the parser does not need.
+4. Add a focused regression fixture if redistribution and project policy
+   permit, under the room's fixture directory.
+5. Reference the source corpus id and the bug or PR in the fixture metadata or
+   nearby documentation, so the fixture's provenance stays traceable.
+
+Large or player-identifiable archives are never committed to the repository
+blindly: external archives stay registry entries downloaded on demand, and
+only small reviewed fixtures enter Git.

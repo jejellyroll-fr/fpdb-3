@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 
 [[corpus]]
 id = "phh-dataset-v4"
@@ -24,6 +24,7 @@ extract = "Only PHH, text, and Markdown data files are exposed by the downloader
 caveats = "Includes 10,000 Pluribus hands, 83 televised WSOP hands, and small historical examples; not a raw room-parser corpus."
 tags = ["extended", "manual", "normalized"]
 archive_format = "zip"
+languages = ["en"]
 
 [[corpus]]
 id = "fpdb-native-fixtures"
@@ -49,6 +50,7 @@ extract = "Already checked out; no download or extraction."
 caveats = "This reference class validates native parsers; it is not downloaded by this tool. Fixture inventory is maintained with the tests."
 tags = ["local", "reference", "raw-room-hh"]
 archive_format = "none"
+expected_parser = "multiple: one room parser per fixture directory, inventoried in docs/parser-coverage.md"
 
 [[corpus]]
 id = "fpdb-phh-fixtures"
@@ -74,3 +76,4 @@ extract = "Already checked out; no download or extraction."
 caveats = "A tiny reference set for the corpus runner (#384); it exercises the PHH adapter, not a room parser."
 tags = ["tiny", "local", "reference", "normalized"]
 archive_format = "none"
+languages = ["en"]
