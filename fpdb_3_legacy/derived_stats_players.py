@@ -30,9 +30,25 @@ from fpdb_3_legacy.derived_stats_base import (
     _pot_stp,
     _to_decimal,
 )
+from fpdb_3_legacy.Exceptions import FpdbHandNotDerivedError
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("derived_stats")
+
+
+def _require_totalpot(hand: Any) -> Decimal:
+    """The pot total the winnings split reads, or a clear error naming the missed step (#1322).
+
+    The derivation order is an invariant, not a preference: every production
+    path calls Hand.totalPot() before getStats() (native parsers during
+    parsing; import_fpdb_hand at http_capture_hand_builder.py:674). A hand
+    that skipped the step used to die on the division with a bare TypeError.
+    """
+    if hand.totalpot is None:
+        raise FpdbHandNotDerivedError(
+            "hand.totalpot is None: call hand.totalPot() before DerivedStats.getStats()/assembleHand()"
+        )
+    return hand.totalpot
 
 
 class DerivedStatsPlayersMixin(DerivedStatsBase):
@@ -89,10 +105,11 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
 
     def _assemblePlayerWinnings(self, hand: Any) -> None:
         """Money collected from the pot, and the rake taken out of it."""
+        totalpot = _require_totalpot(hand)
         # Winnings is a non-negative value of money collected from the pot, which already includes the
         # rake taken out. hand.collectees is Decimal, database requires cents
         num_collectees, i = len(hand.collectees), 0
-        even_split = hand.totalpot / num_collectees if num_collectees > 0 else 0
+        even_split = totalpot / num_collectees if num_collectees > 0 else 0
         unraked = [c for c in hand.collectees.values() if even_split == c]
         for player, winnings in hand.collectees.items():
             collectee_stats = self.handsplayers[player]
