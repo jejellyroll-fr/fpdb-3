@@ -1520,19 +1520,34 @@ class GuiReplayer(QWidget):
         share-all branch requires a writable shared path (``set_deck_type``
         or ``set_hud_ui_parameters``), otherwise the choice falls back to the
         local override like an unchecked box.
+
+        The Replayer's face reads the shared node natively (level 3 of
+        ``deck_preferences``), but its back does not: a shared back reaches
+        this screen only through the opt-in token (level 2) or a kept local
+        override (level 1). The share-all dialog path therefore opts this
+        screen into the shared back when it can, and otherwise keeps the
+        back as a local override — never clearing it into thin air, which
+        would silently lose the applied back on reload (Codex P2 on #1278).
         """
         share_all = getattr(self, "deckShareAll", None)
         share_all = bool(share_all is not None and share_all.isChecked())
         override = getattr(self.conf, "set_deck_override", None)
         shared = getattr(self.conf, "set_deck_type", None)
         merge = getattr(self.conf, "set_hud_ui_parameters", None)
+        share_setter = getattr(self.conf, "set_deck_share", None)
+        share_getter = getattr(self.conf, "get_deck_share", None)
         try:
             if share_all and (callable(shared) or callable(merge)):
+                can_inherit_back = callable(share_setter) and callable(share_getter)
+                back_reaches_shared = back is not None and callable(merge) and can_inherit_back
                 if callable(override):
                     if back is None:
                         override(deck_preferences.REPLAYER, face=None)
                     else:
-                        override(deck_preferences.REPLAYER, face=None, back=None)
+                        # Keep the back locally whenever it cannot reach this
+                        # screen through the shared node, so it is never lost.
+                        keep_back = None if back_reaches_shared else back
+                        override(deck_preferences.REPLAYER, face=None, back=keep_back)
                 if back is None and callable(shared):
                     shared(face)  # the #1186 setter: hud_ui deck_type + save
                 elif callable(merge):
@@ -1543,8 +1558,15 @@ class GuiReplayer(QWidget):
                     save = getattr(self.conf, "save", None)
                     if callable(save):
                         save()
+                    if back_reaches_shared and callable(share_setter) and callable(share_getter):
+                        # Opt this screen into the shared back so the applied
+                        # choice survives a reload. The face needs no token:
+                        # level 3 already reads the shared node for it.
+                        tokens = set(share_getter())
+                        tokens.add(f"{deck_preferences.REPLAYER}.{deck_preferences.BACK}")
+                        share_setter(tokens)
                 elif callable(shared):
-                    shared(face)  # no merge setter: the back aspect is dropped
+                    shared(face)  # no merge setter: the back stays local (kept above)
             elif callable(override):
                 if back is None:
                     override(deck_preferences.REPLAYER, face=face)

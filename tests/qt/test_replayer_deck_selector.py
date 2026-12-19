@@ -150,7 +150,15 @@ UNSET = "<unset>"  # records an omitted aspect, distinct from an explicit None (
 
 
 class _SwitchFake:  # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's
-    """A stand-in carrying what the switch and its persistence touch."""
+    """A stand-in carrying what the switch and its persistence touch.
+
+    The setters model the real Configuration's *state* effects (the
+    ``general`` overrides, the shared ``hud_ui`` store, the ``deck_share``
+    tokens) so the real ``deck_preferences`` resolver can be run against
+    the persisted state, as after a reload. Save counting tracks the
+    replayer's explicit ``save()`` calls only; the real setters save
+    internally too, which this stand-in does not model.
+    """
 
     _deck_type_changed = GuiReplayer._deck_type_changed
     _persist_deck_choice = GuiReplayer._persist_deck_choice
@@ -159,7 +167,9 @@ class _SwitchFake:  # pylint: disable=invalid-name,too-many-instance-attributes 
     _reset_deck_preferences = GuiReplayer._reset_deck_preferences
     _open_deck_preferences = GuiReplayer._open_deck_preferences
 
-    def __init__(self, graphics_path: Path, deck_type: str, with_override_setter: bool = True) -> None:
+    def __init__(
+        self, graphics_path: Path, deck_type: str, with_override_setter: bool = True, with_share_setter: bool = True
+    ) -> None:
         self.conf = SimpleNamespace(graphics_path=str(graphics_path), general={})
         self.deckType = deck_type
         self.deckBack = deck_preferences.DEFAULT_BACK
@@ -167,23 +177,14 @@ class _SwitchFake:  # pylint: disable=invalid-name,too-many-instance-attributes 
         self.overrides: list[tuple[str, str, str]] = []
         self.shared: list[str] = []
         self.merged: list[dict] = []
+        self.shares: list[frozenset[str]] = []
+        self.hud_ui: dict[str, str] = {}  # the shared node's stored state
         self.saves = 0
         if with_override_setter:
-
-            def record_override(screen, face=UNSET, back=UNSET):
-                """Record the call and model the real setter's effect on ``general``."""
-                self.overrides.append((screen, face, back))
-                for attr, value in ((f"{screen}_deck_type", face), (f"{screen}_card_back", back)):
-                    if value is UNSET:
-                        continue
-                    if value is None:
-                        self.conf.general.pop(attr, None)
-                    else:
-                        self.conf.general[attr] = value
-
-            self.conf.set_deck_override = record_override
-        self.conf.set_deck_type = self.shared.append
-        self.conf.set_hud_ui_parameters = lambda params: self.merged.append(dict(params))
+            self._wire_override_setter()
+        self._wire_shared_node_setters()
+        if with_share_setter:
+            self._wire_share_setter()
 
         def record_save():
             self.saves += 1
@@ -193,6 +194,54 @@ class _SwitchFake:  # pylint: disable=invalid-name,too-many-instance-attributes 
         self.deck_inst = None  # built by _deck_type_changed
         self.canvas = SimpleNamespace(update=_noop)
         self.window_updates = 0
+
+    def _wire_override_setter(self) -> None:
+        """Model set_deck_override: the call is recorded and lands in ``general``."""
+
+        def record_override(screen, face=UNSET, back=UNSET):
+            self.overrides.append((screen, face, back))
+            for attr, value in ((f"{screen}_deck_type", face), (f"{screen}_card_back", back)):
+                if value is UNSET:
+                    continue
+                if value is None:
+                    self.conf.general.pop(attr, None)
+                else:
+                    self.conf.general[attr] = value
+
+        self.conf.set_deck_override = record_override
+
+    def _wire_shared_node_setters(self) -> None:
+        """Model the shared-node setters: calls recorded, state merged into ``hud_ui``."""
+
+        def record_shared(face):
+            """Model set_deck_type: the shared node's deck_type, then a save."""
+            self.shared.append(face)
+            self.hud_ui["deck_type"] = face
+
+        def record_merge(params):
+            """Model set_hud_ui_parameters: a merge into the shared node."""
+            self.merged.append(dict(params))
+            self.hud_ui.update(params)
+
+        self.conf.set_deck_type = record_shared
+        self.conf.set_hud_ui_parameters = record_merge
+        self.conf.get_hud_ui_parameters = lambda: dict(self.hud_ui)
+
+    def _wire_share_setter(self) -> None:
+        """Model set_deck_share/get_deck_share: the tokens land in ``general``."""
+
+        def record_share(tokens):
+            names = ",".join(sorted(token.strip() for token in tokens if isinstance(token, str) and token.strip()))
+            self.shares.append(frozenset(name for name in names.split(",") if name))
+            if names:
+                self.conf.general[deck_preferences.SHARE_ATTR] = names
+            else:
+                self.conf.general.pop(deck_preferences.SHARE_ATTR, None)
+
+        self.conf.set_deck_share = record_share
+        self.conf.get_deck_share = lambda: deck_preferences.parse_share(
+            self.conf.general.get(deck_preferences.SHARE_ATTR)
+        )
 
     def update(self) -> None:
         self.window_updates += 1
@@ -292,8 +341,57 @@ class TestDeckPreferencesDialogWiring:
         assert fake.merged == [{"deck_type": "bordered", "card_back": "back03"}]  # shared node, both aspects
         assert fake.saves == 1
         assert not fake.shared  # the two-aspect path merges rather than using set_deck_type
+        # the back has no native shared inheritance on this screen (unlike
+        # the face): the opt-in token is what carries it across a reload
+        assert fake.shares == [frozenset({f"{deck_preferences.REPLAYER}.{deck_preferences.BACK}"})]
         assert fake.deck_inst.deck_type == "bordered"
         assert fake.deck_inst.card_back == "back03"
+
+    def test_share_all_dialog_choice_survives_reload_for_the_back(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        """Codex P2 on #1278: the applied back must still resolve after a reload.
+
+        Default configuration (no override, no sharing token), « apply to
+        all screens » checked, a back picked in the dialog: re-resolving
+        from the persisted state alone — what a reopened Replayer does —
+        must give the selected back, not the built-in default.
+        """
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake.deckShareAll.setChecked(True)
+        fake._apply_deck_dialog_choice("bordered", "back03")
+        choice = deck_preferences.resolve_deck_choice(fake.conf, deck_preferences.REPLAYER)
+        assert choice.face == "bordered"
+        assert choice.back == "back03"  # not deck_preferences.DEFAULT_BACK
+
+    def test_share_all_then_quick_face_switch_keeps_the_shared_back(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        """Codex P2 on #1278: the quick face selector must not revert the back.
+
+        After a share-all dialog apply, switching the face through the
+        combo re-resolves the back from the persisted state: it must stay
+        the applied back, not fall back to the default.
+        """
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake.deckShareAll.setChecked(True)
+        fake._apply_deck_dialog_choice("bordered", "back03")
+        fake._deck_type_changed("simple")  # the quick combo, share-all still checked
+        assert fake.deckBack == "back03"
+        assert fake.deck_inst.card_back == "back03"
+        choice = deck_preferences.resolve_deck_choice(fake.conf, deck_preferences.REPLAYER)
+        assert choice.back == "back03"
+
+    def test_share_all_without_share_setters_keeps_the_back_locally(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        """A duck-typed config without the share setters must not lose the back.
+
+        The shared node alone does not reach this screen's back (no
+        inheritance token can be written), so the applied back stays as a
+        local override instead of being cleared and dropped.
+        """
+        fake = _SwitchFake(_two_decks(tmp_path), "simple", with_share_setter=False)
+        fake.deckShareAll.setChecked(True)
+        fake._apply_deck_dialog_choice("bordered", "back03")
+        assert fake.overrides == [(deck_preferences.REPLAYER, None, "back03")]  # face cleared, back kept
+        assert fake.merged == [{"deck_type": "bordered", "card_back": "back03"}]  # still shared for the others
+        choice = deck_preferences.resolve_deck_choice(fake.conf, deck_preferences.REPLAYER)
+        assert choice.back == "back03"  # resolved from the kept local override
 
     def test_reset_clears_the_overrides_and_reresolves(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(_two_decks(tmp_path), "simple")
