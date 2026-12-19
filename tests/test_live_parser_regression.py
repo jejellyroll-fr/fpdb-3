@@ -124,11 +124,36 @@ CASES += [
     )
 ]
 
-# Tournament hands, so far for the converters whose support claim depends on
-# them. PokerTracker's own export format carries Everest, iPoker, Merge and
-# Microgaming tournaments as well as cash games (#617).
+# Tournament hands, for every converter whose regression corpus ships a tour
+# directory. PokerTracker's own export format carries Everest, iPoker, Merge
+# and Microgaming tournaments as well as cash games (#617); the room-native
+# directories were measured before wiring: every file parses without a crash,
+# the seven that yield no hand are listed in KNOWN_EMPTY below with their
+# reason, and four source summaries that award no pot are in
+# POT_EQUATION_EXCEPTIONS.
 TOUR_REGRESSION_SITES = {
+    "Absolute": Absolute,
+    "BetOnline": BetOnline,
+    "Boss": Boss,
+    "Bovada": Bovada,
+    "Cake": Cake,
+    "Entraction": Entraction,
+    "Everest": Everest,
+    "Everleaf": Everleaf,
+    "FTP": Fulltilt,
+    "GGPoker": GGPoker,
+    "Merge": Merge,
+    "Microgaming": Microgaming,
+    "OnGame": OnGame,
+    "PKR": Pkr,
+    "PacificPoker": PacificPoker,
+    "PartyPoker": PartyPoker,
     "PokerTracker": PokerTracker,
+    "SealsWithClubs": SealsWithClubs,
+    "Stars": PokerStars,
+    "Winamax": Winamax,
+    "Winning": Winning,
+    "iPoker": iPoker,
 }
 CASES += [
     (f"regression-tour/{site}/{path.relative_to(TOUR_REGRESSION_FILES / site).as_posix()}", parser_class, path)
@@ -178,6 +203,18 @@ KNOWN_EMPTY = {
     "regression/PartyPoker/Flop/PLO8-6max-USD-1.00-2.00-201601.preamble.fatal.txt",
     "regression/Stars/Draw/3-Draw-Limit-USD-1-2-200809.Hand.cancelled.txt",
     "regression/Stars/Flop/LO8-6max-USD-0.05-0.10-20090315.Hand-cancelled.txt",
+    # Tournament files, each refused for the reason its content states:
+    # two players seated on one seat, an unrecognised heads-up export header,
+    # a freeroll and a left-the-table hand the Cake converter refuses, a
+    # tournament summary rather than hands, an empty tournament header field,
+    # and an action by a player the anonymised preamble never seated.
+    "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201603.two.players.one.seat.txt",
+    "regression-tour/Bovada/Flop/NLHE-HU-USD-STT - $20-$1 - 201509.partial.hand.txt",
+    "regression-tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt",
+    "regression-tour/Cake/Flop/NLHE-2max-USD-STT-0.75-201212.player.left.the.table.txt",
+    "regression-tour/FTP/Flop/NLHE-9max-STT-USD-8.30-201211.step.txt",
+    "regression-tour/OnGame/NLHE-9max-200906.missing.tourno.txt",
+    "regression-tour/PartyPoker/Flop/NLHE-1-EUR-STT-201211.tourno.missing.txt",
 }
 
 # The pot equation -- collected + rake == total pot -- holds everywhere except
@@ -218,6 +255,16 @@ POT_EQUATION_EXCEPTIONS = {
     "regression/Stars/Flop/NLHE-6-max-USD-10-20-201701.pot1.converted.walk.txt",
     "regression/Stars/Flop/NLHE-6-max-USD-10-20-201701.pot2.converted.walk.txt",
     "regression/Stars/Flop/NLHE-6max-USD-3.00-6.00-201310.old.converted.walk.txt",
+    # Tournament files whose source summary itself does not award the pot:
+    # a fold-out win the PacificPoker summary records as "did not show his
+    # hand" with no collected line, two third-party "converted" re-exports
+    # whose summary lines are already a lossy rendering (the same class as
+    # the cash conversions above), and a Winning export whose anonymised
+    # summary records Collects: 0 for every player.
+    "regression-tour/PacificPoker/Flop/PLO8-USD-STT-10-1-201308.no.pot.awarded.txt",
+    "regression-tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.tourney.txt",
+    "regression-tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.walk.no.sb.txt",
+    "regression-tour/Winning/NLHE-NA-0-0 HH00000000 T1-G0-201601.unknown.player.acts.txt",
 }
 
 
