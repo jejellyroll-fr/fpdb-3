@@ -25,7 +25,7 @@
   },
   "cake/cash_nlhe.txt": {
     "hand_count": 20,
-    "sha256": "9fdae6c773516a76a018c9fac1b76a138aa82693534dadd5797307490a42c072"
+    "sha256": "d42fdbc32ffa8c4209113639f928f29d884a96e3fcf9b8ca9ca51ac04fd334b5"
   },
   "ggpoker/aof_omaha.txt": {
     "hand_count": 1,
@@ -497,15 +497,15 @@
   },
   "regression/Cake/Flop/LHE-FR-0.02-0.04-201105.All-in.txt": {
     "hand_count": 1,
-    "sha256": "75abe1bba6ac9bd0fb4b36290c2289bd853f65381a6865c1e58c4359c85dd148"
+    "sha256": "56eba740fb8080e69361dffbbf5d051ccfa24721b7f9a444fb9088f90b02ac94"
   },
   "regression/Cake/Flop/LHE-FR-0.02-0.04-201105.All.streets.with.mucked.txt": {
     "hand_count": 1,
-    "sha256": "4de6b0ab565982707d5e4902a93c6e2190218d703d8243b14c01b87e6f9d1ee4"
+    "sha256": "4bf7b07a02f6025b08bba3b65f2f6f6a396a9e7ede7013682b7e4d8fa359e810"
   },
   "regression/Cake/Flop/LHE-FR-0.02-0.04-201108.Sample.with.no.table.max.txt": {
     "hand_count": 1,
-    "sha256": "e9f31967f858517dbca2d9a637be6d66c333231f12bf46b10b4a15b5b458cb97"
+    "sha256": "b8664e9e334bf75d5a681ef99c53655822914b014d12da5eefbba815d094e39b"
   },
   "regression/Cake/Flop/NLHE-2-max-0.10-0.20-201205.max.uppercase.txt": {
     "hand_count": 1,
@@ -513,11 +513,11 @@
   },
   "regression/Cake/Flop/NLHE-6-max-0.05-0.10-201108.Sample.txt": {
     "hand_count": 20,
-    "sha256": "9fdae6c773516a76a018c9fac1b76a138aa82693534dadd5797307490a42c072"
+    "sha256": "d42fdbc32ffa8c4209113639f928f29d884a96e3fcf9b8ca9ca51ac04fd334b5"
   },
   "regression/Cake/Flop/NLHE-6max-USD-0.25-0.50-201004.new.showdown.formats.txt": {
     "hand_count": 1,
-    "sha256": "3f02829f8555da8f5827eae6c79433e4f6575fee971d2e46ef05e88467ecaa7d"
+    "sha256": "df18ed6bedfa1ee01c1e06fce2f38c5ae686a895b4bc5cf7c8ea0cf538312845"
   },
   "regression/Cake/Flop/NLHE-USD-0.05-0.10-201205.dead.blind.txt": {
     "hand_count": 1,

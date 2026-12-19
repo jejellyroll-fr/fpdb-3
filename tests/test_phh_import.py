@@ -344,6 +344,93 @@ def test_a_straddle_and_a_button_blind_are_posted_as_such() -> None:
     assert ("BLINDSANTES", "p3", "button blind", 2) in actions_of(button)
 
 
+def test_everyone_folding_to_the_big_blind_leaves_no_uncalled_bet() -> None:
+    """The blind difference is pot the big blind wins, not a bet returned to him.
+
+    A forced post is not a bet nobody called: when p3 and p1 fold preflop, p2 wins the
+    whole 3 -- reading his big blind's excess over the small blind as an uncalled bet
+    would shrink the pot to 2 and refuse the winnings.
+    """
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0, 0]
+blinds_or_straddles = [1, 2, 0]
+min_bet = 2
+starting_stacks = [100, 100, 100]
+actions = [
+  "d dh p1 ????",
+  "d dh p2 ????",
+  "d dh p3 ????",
+  "p3 f",
+  "p1 f",
+]
+winnings = [0, 3, 0]
+"""
+        )
+    )
+
+    assert dict(hand.collectees) == {"p2": 3}
+
+
+def test_heads_up_the_small_blind_folding_leaves_no_uncalled_bet() -> None:
+    """Heads-up, the button folds preflop: the big blind wins small blind + big blind."""
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [100, 100]
+actions = [
+  "d dh p1 ????",
+  "d dh p2 ????",
+  "p2 f",
+]
+winnings = [3, 0]
+"""
+        )
+    )
+
+    assert dict(hand.collectees) == {"p1": 3}
+
+
+def test_a_short_small_blind_all_in_runout_returns_the_unmatched_big_blind() -> None:
+    """Heads-up, the small blind is all in for less: the big blind's excess is returned.
+
+    Only a fold-out turns the blind difference into pot. Here nobody folds -- p2 is
+    all in for 0.5 against p1's big blind of 2 -- so the runout deals on and p1's
+    unmatched 1.5 comes back to him as a return, not as winnings: reading it as
+    winnings would have p1, who mucked, collect 1.5 and refuse the valid hand.
+    """
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [100, 0.5]
+actions = [
+  "d dh p1 ????",
+  "d dh p2 ????",
+  "d db AsKsQs",
+  "d db 2c",
+  "d db 3c",
+  "p1 sm",
+]
+finishing_stacks = [99.5, 1]
+"""
+        )
+    )
+    hand.totalPot()
+
+    assert dict(hand.pot.returned) == {"p1": Decimal("1.5")}
+    assert dict(hand.collectees) == {"p2": Decimal("1")}
+
+
 def test_stud_brings_in_completes_and_deals_by_street() -> None:
     hand = build_hand(next(iter_documents(FIXTURES / "stud_hi.phh")))
 

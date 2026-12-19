@@ -151,7 +151,7 @@ class Cake(HandHistoryConverter):
     )
 
     re_player_info = re.compile(
-        r"^Seat\s(?P<SEAT>[0-9]+):\s(?P<PNAME>.+?)\s\([$]?(?P<CASH>[0-9,\.\s]+)\sin\schips\)\s*(DEALER)?",
+        r"^Seat\s(?P<SEAT>[0-9]+):\s(?P<PNAME>.+?)\s\([$]?(?P<CASH>[0-9,\.\s]+)\sin\schips\)\s*(?P<DEALER>DEALER)?",
         re.MULTILINE,
     )
 
@@ -511,9 +511,14 @@ class Cake(HandHistoryConverter):
         if m := self.re_button.search(hand.handText):
             # If found, update the button position in the hand object
             hand.buttonpos = int(m.group("BUTTON"))
-        else:
-            # If not found, log an info message
-            log.info("readButton: not found")
+            return
+        # Cash hands mark the dealer on the seat line instead: "Seat 3: Hero ($10 in chips) DEALER"
+        for m in self.re_player_info.finditer(hand.handText):
+            if m.group("DEALER"):
+                hand.buttonpos = int(m.group("SEAT"))
+                return
+        # If not found, log an info message
+        log.info("readButton: not found")
 
     def readPlayerStacks(self, hand: "Hand") -> None:
         """Reads player stacks from the given `hand` object and adds them to the `hand` object.
