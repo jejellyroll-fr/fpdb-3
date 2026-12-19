@@ -10,8 +10,10 @@ only the forum packaging around that body:
 
 * an optional user-supplied **note** and **public link**, validated and
   escaped per format -- markup in a note can never open a forum tag, and a
-  link must be an absolute http(s) URL with a public host: no local paths,
-  no loopback or private hosts, no credentials, no markup breakers;
+  link must be an absolute http(s) URL with a public host and a valid port:
+  no local paths, no loopback or private hosts **in any browser-accepted
+  spelling** (abbreviated, integer, hex, octal or trailing-dot forms), no
+  credentials, no markup breakers;
 * an optional user-supplied public **image** URL; without one, the copy
   explains how to attach the exported PNG manually, because classic forums
   do not host HTML. No automatic upload ever happens -- this module performs
@@ -98,6 +100,82 @@ class ForumCopy:
         return {"text": self.text, "markdown": self.markdown, "bbcode": self.bbcode}.get(format, self.text)
 
 
+def _ipv4_number(part: str) -> int | None:
+    """One IPv4 part in a browser-accepted spelling: decimal, 0x-hex or leading-0 octal."""
+    if part.lower().startswith("0x"):
+        digits = part[2:]
+        if not digits or any(char not in "0123456789abcdefABCDEF" for char in digits):
+            return None
+        return int(digits, 16)
+    if not part or any(char not in "0123456789" for char in part):
+        return None
+    base = 8 if len(part) > 1 and part.startswith("0") else 10
+    if base == 8 and any(char not in "01234567" for char in part):
+        return None
+    return int(part, base)
+
+
+def _alternate_ipv4(host: str) -> ipaddress.IPv4Address | None:
+    """The address behind an alternate IPv4 spelling (127.1, 2130706433, 0x7f.1, 0177.0.0.1).
+
+    Browsers navigate to these spellings as the IPv4 address they encode, so a
+    public-URL validator must judge that address, not mistake the spelling for
+    a domain name. Returns None when *host* is no IPv4 spelling at all.
+    """
+    parts = host.split(".")
+    if not 1 <= len(parts) <= 4:
+        return None
+    numbers: list[int] = []
+    for part in parts:
+        number = _ipv4_number(part)
+        if number is None:
+            return None
+        numbers.append(number)
+    if any(number > 0xFF for number in numbers[:-1]):
+        return None
+    if numbers[-1] >= 256 ** (5 - len(numbers)):
+        return None
+    value = numbers[-1]
+    for index, number in enumerate(numbers[:-1]):
+        value += number << (8 * (3 - index))
+    return ipaddress.IPv4Address(value)
+
+
+def _host_refusal_reason(host: str) -> str | None:
+    """Why *host* may not appear in a public post, or None when it is public.
+
+    A trailing dot is the DNS root, not part of the name. Alternate IPv4
+    spellings (127.1, 2130706433, 0x7f.1, 0177.0.0.1) are read the way
+    browsers read them, so the address they encode is judged rather than
+    mistaking the spelling for a domain name.
+    """
+    lowered = host.lower()
+    if lowered.endswith("."):
+        lowered = lowered[:-1]
+    if not lowered:
+        return "has no host"
+    if lowered == "localhost" or lowered.endswith(_LOCAL_HOST_SUFFIXES):
+        return f"points at a local host ({host!r})"
+    address: ipaddress.IPv4Address | ipaddress.IPv6Address | None
+    try:
+        address = ipaddress.ip_address(lowered)
+    except ValueError:
+        address = _alternate_ipv4(lowered)
+        if address is None:
+            if all(char in "0123456789." for char in lowered):
+                return f"has a malformed numeric host ({host!r})"
+            return None  # a public domain name
+    if (
+        address.is_private
+        or address.is_loopback
+        or address.is_link_local
+        or address.is_reserved
+        or address.is_unspecified
+    ):
+        return f"points at a private or local address ({host!r})"
+    return None
+
+
 def _public_url(value: Any, field: str, reasons: list[str]) -> str | None:  # pylint: disable=too-many-return-statements  # fail-fast validation chain: each return is one distinct refusal reason, nesting would hide them
     """Validate a user-supplied public URL; append a reason and return None when unusable."""
     if not isinstance(value, str) or not value:
@@ -106,9 +184,18 @@ def _public_url(value: Any, field: str, reasons: list[str]) -> str | None:  # py
     if any(ord(char) < 0x21 or ord(char) == 0x7F or char in _URL_BREAKERS for char in value):
         reasons.append(f"the {field} contains whitespace, controls or markup characters")
         return None
-    parts = urlsplit(value)
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        reasons.append(f"the {field} is not a parseable URL, not {value!r}")
+        return None
     if parts.scheme not in ("http", "https"):
         reasons.append(f"the {field} must be an absolute http(s) URL, not {value!r}")
+        return None
+    try:
+        parts.port
+    except ValueError:
+        reasons.append(f"the {field} has an invalid port, not {value!r}")
         return None
     host = parts.hostname
     if not host:
@@ -117,22 +204,9 @@ def _public_url(value: Any, field: str, reasons: list[str]) -> str | None:  # py
     if parts.username or parts.password:
         reasons.append(f"the {field} carries credentials, which are private identifiers")
         return None
-    lowered = host.lower()
-    if lowered == "localhost" or lowered.endswith(_LOCAL_HOST_SUFFIXES):
-        reasons.append(f"the {field} points at a local host ({host!r})")
-        return None
-    try:
-        address = ipaddress.ip_address(lowered)
-    except ValueError:
-        return value  # a public domain name
-    if (
-        address.is_private
-        or address.is_loopback
-        or address.is_link_local
-        or address.is_reserved
-        or address.is_unspecified
-    ):
-        reasons.append(f"the {field} points at a private or local address ({host!r})")
+    reason = _host_refusal_reason(host)
+    if reason is not None:
+        reasons.append(f"the {field} {reason}")
         return None
     return value
 

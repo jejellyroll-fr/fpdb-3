@@ -176,8 +176,19 @@ def test_no_image_means_attach_note_and_no_image_tag(spot: tuple[Any, Any, Any])
         "https://localhost/x",  # a local host
         "https://printer.local/x",  # a local network name
         "https://127.0.0.1/x",  # loopback
+        "https://127.1/x",  # abbreviated loopback spelling
+        "https://2130706433/x",  # integer-form loopback spelling
+        "https://0x7f.1/x",  # hexadecimal loopback spelling
+        "https://0177.0.0.1/x",  # octal loopback spelling
+        "https://localhost./x",  # a trailing-dot local host
+        "https://127.0.0.1./x",  # a trailing-dot loopback address
+        "https://256.1.1.1/x",  # a malformed numeric host
         "https://192.168.1.5/x",  # a private address
         "https://10.0.0.1/x",  # a private address
+        "https://example.com:bad/x",  # a non-numeric port
+        "https://example.com:99999/x",  # an out-of-range port
+        "https://[::1/x",  # an unparseable URL
+        "https://example.com／x",  # a fullwidth solidus: urlsplit itself refuses it
         "https://example.com/a]b",  # a markup breaker
         "https://example.com/a b",  # whitespace
         "",
@@ -189,6 +200,13 @@ def test_unusable_links_are_refused(spot: tuple[Any, Any, Any], bad: str) -> Non
         spot_forum_copy(hand, cutoff, ForumOptions(link=bad))
     with pytest.raises(ForumRefused):
         spot_forum_copy(hand, cutoff, ForumOptions(image=bad))
+
+
+def test_a_valid_explicit_port_is_accepted(spot: tuple[Any, Any, Any]) -> None:
+    hand, _model, cutoff = spot
+    post = spot_forum_copy(hand, cutoff, ForumOptions(link="https://example.com:8443/spot"))
+    assert "https://example.com:8443/spot" in post.text
+    assert "https://example.com:8443/spot" in post.bbcode
 
 
 def test_options_types_are_checked() -> None:

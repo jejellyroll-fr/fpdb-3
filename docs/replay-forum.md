@@ -41,7 +41,7 @@ escapes:
 | Input | Rule |
 | --- | --- |
 | `note` | free text, escaped per format (bbcode brackets become entities, markdown metacharacters are backslash-escaped); control characters are refused |
-| `link` | an absolute `http(s)` URL with a public host: no local paths, no `file:`/`ftp:`/`javascript:`, no scheme-less strings, no whitespace or markup breakers, no credentials, no loopback/private/link-local hosts |
+| `link` | an absolute `http(s)` URL with a public host and a valid port (0-65535): no local paths, no `file:`/`ftp:`/`javascript:`, no scheme-less strings, no whitespace or markup breakers, no credentials, no loopback/private/link-local hosts **in any spelling** (dotted quad, abbreviated `127.1`, integer `2130706433`, hex `0x7f.1`, octal `0177.0.0.1`, trailing-dot names) |
 | `image` | the same URL rules; without one, **no image tag is emitted** and the copy instead explains how to attach the exported PNG manually |
 
 The module performs **no network I/O**: nothing is ever uploaded, and a raw
@@ -161,8 +161,9 @@ the emitted subset):
   entity escaping that keeps user text from opening a tag;
 - the markdown subset emitted -- bold, lists, `[label](<url>)` links,
   `![alt](<url>)` images -- and the backslash escaping of user text;
-- URL validation: local paths, non-web schemes, credentials, loopback and
-  private hosts, and markup breakers are all refused;
+- URL validation: local paths, non-web schemes, credentials, invalid ports,
+  loopback and private hosts in every browser-accepted spelling, and markup
+  breakers are all refused;
 - the plain-text fallback for destinations that render no markup;
 - that no private identifier from the source hand reaches any output.
 
