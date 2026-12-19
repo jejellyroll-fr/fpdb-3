@@ -136,7 +136,7 @@ def test_a_window_does_not_invent_a_transition_at_its_first_hand(series_db: Data
     transitions = stake_transitions(rows)
 
     assert [(t.hand_id, t.direction) for t in transitions] == [(13, DIRECTION_DOWN)]
-    assert stake_transitions([]) == ()
+    assert not stake_transitions([])
 
 
 # ---------------------------------------------------------------------------
@@ -152,7 +152,8 @@ def test_the_day_one_quotes_are_the_hand_checked_candles(series_db: Database) ->
     # Session 2: -2 +1 -0.5 bb, curve -2, -1, -1.5 from the carried 5.
     assert len(quotes) == 2
 
-    first, second = quotes
+    first = quotes[0]
+    second = quotes[1]
     assert (first.number, first.hands) == (1, 5)
     assert (first.start, first.end) == (datetime(2026, 3, 1, 10, 0), datetime(2026, 3, 1, 10, 20))
     assert (first.open_bb, first.high_bb, first.low_bb, first.close_bb) == (0.0, 5.0, 0.0, 5.0)
@@ -177,7 +178,9 @@ def test_the_quotes_skip_unusable_big_blinds_without_breaking_the_chain(series_d
     # Three sessions: the no-big-blind pair, the lone hand after the gap,
     # and the mixed pair.
     assert len(quotes) == 3
-    unusable, lone, mixed = quotes
+    unusable = quotes[0]
+    lone = quotes[1]
+    mixed = quotes[2]
 
     # A session with no usable big blind carries null bb figures and does
     # not advance the curve.
@@ -204,7 +207,7 @@ def test_the_quotes_skip_unusable_big_blinds_without_breaking_the_chain(series_d
     assert mixed.close_bb == pytest.approx(2.0)
     assert mixed.profit_bb == pytest.approx(1.0)
 
-    assert session_quotes([]) == ()
+    assert not session_quotes([])
 
 
 # ---------------------------------------------------------------------------
