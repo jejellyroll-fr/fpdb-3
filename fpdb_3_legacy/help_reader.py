@@ -41,7 +41,6 @@ to #1130 without leaving the reader unreachable.
 
 from __future__ import annotations
 
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,13 +61,16 @@ from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
     QPushButton,
+    QSplitter,
     QStyle,
     QTextBrowser,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
-from fpdb_3_legacy import help_topics
+from fpdb_3_legacy import help_index, help_topics
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -107,26 +109,6 @@ class _Location:
     topic_id: str | None = None
     title: str = ""
     scroll: int = 0
-
-
-def _slugify(heading: str) -> str:
-    """The anchor a Markdown reader generates for one heading.
-
-    Mirrors the rule ``tools/check_docs_links.py`` validates (#1129): lowercase,
-    drop everything that is not a letter, digit, space, hyphen or underscore,
-    then turn spaces into hyphens. Qt's Markdown importer renders headings but
-    names no anchors for them, so the reader recomputes the slug to scroll to a
-    section a cross-file link names.
-    """
-    text = heading.strip().lower()
-    kept: list[str] = []
-    for character in text:
-        category = unicodedata.category(character)
-        if character in " -_" or category[0] in ("L", "N", "M"):
-            kept.append(character)
-        elif character.isspace():
-            kept.append(" ")
-    return "".join(kept).strip().replace(" ", "-")
 
 
 class GuideBrowser(QTextBrowser):
@@ -252,6 +234,12 @@ class HelpReader(QWidget):
         self._history_index: int = -1
         #: The document on screen, used to resolve a clicked relative reference.
         self._current_path: Path | None = None
+        #: The section anchor of the page on screen, "" when none was named.
+        self._current_anchor: str = ""
+        #: Guard so syncing the tree selection to the page never recurses (#1132).
+        self._tree_syncing: bool = False
+        #: Tree items keyed by document path, to select the page on screen.
+        self._tree_items: dict[Path, QTreeWidgetItem] = {}
 
         self.setObjectName("helpReaderWindow")
         self.setWindowFlag(Qt.WindowType.Window, True)
@@ -263,8 +251,10 @@ class HelpReader(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        self.browser = GuideBrowser(self._docs_dir, self)
-        layout.addWidget(self.browser, 1)
+        # A navigation tree beside the page (#1132): the guide index on the
+        # left, the document on the right, in a splitter so a narrow window can
+        # collapse the tree. The footer buttons stay below both.
+        layout.addWidget(self._build_body(), 1)
 
         buttons = QHBoxLayout()
         buttons.setContentsMargins(12, 8, 12, 12)
@@ -366,11 +356,134 @@ class HelpReader(QWidget):
             self._present()
             return False
         self._current_path = path
+        self._current_anchor = fragment
         self.browser.render(markdown, base_dir=path.parent)
         if fragment:
             self._scroll_to_fragment(fragment)
         self._present()
+        self._sync_tree_selection()
         return True
+
+    # -- navigation tree (#1132) ---------------------------------------------
+
+    def _build_body(self) -> QSplitter:
+        """The navigation tree beside the page, in a splitter (#1132).
+
+        Builds the sidebar and the browser and wires the tree's activation
+        signals; the caller adds the returned splitter to the layout. Kept out
+        of ``__init__`` so the constructor stays within its statement budget.
+        """
+        self.sidebar = QTreeWidget(self)
+        self.sidebar.setObjectName("helpReaderSidebar")
+        self.sidebar.setHeaderHidden(True)
+        self.browser = GuideBrowser(self._docs_dir, self)
+        splitter = QSplitter(Qt.Orientation.Horizontal, self)
+        splitter.addWidget(self.sidebar)
+        splitter.addWidget(self.browser)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setCollapsible(0, True)  # a narrow window can hide the tree (#1132)
+        splitter.setSizes([240, 660])
+        self._build_tree()
+        self.sidebar.itemClicked.connect(self._on_tree_clicked)
+        self.sidebar.itemActivated.connect(self._on_tree_clicked)  # keyboard Enter
+        return splitter
+
+    def _build_tree(self) -> None:
+        """Populate the navigation tree from the registry and the documents.
+
+        The five user guides come first, each expandable to its sections; the
+        advanced references reachable from them sit under a collapsible
+        Reference group, which is what distinguishes them from the user guides.
+        A guide whose file is absent is shown disabled, so an incomplete build
+        still shows the shape of the catalog.
+        """
+        self.sidebar.clear()
+        self._tree_items = {}
+        topics = help_topics.help_topics()
+        for guide in help_index.user_guides(self._docs_dir, topics):
+            self._add_guide_item(guide, parent=None, topic_id=guide.topic_id)
+        references = help_index.advanced_references(self._docs_dir, topics)
+        if references:
+            group = QTreeWidgetItem(self.sidebar, [_("Reference")])
+            group.setFlags(group.flags() & ~Qt.ItemFlag.ItemIsSelectable)
+            for guide in references:
+                self._add_guide_item(guide, parent=group, topic_id=None)
+            group.setExpanded(False)
+
+    def _add_guide_item(self, guide: help_index.Guide, parent: QTreeWidgetItem | None, topic_id: str | None) -> None:
+        """Add one guide and its sections to the tree, remembering the items."""
+        item = QTreeWidgetItem(parent if parent is not None else self.sidebar, [guide.title])
+        item.setData(0, Qt.ItemDataRole.UserRole, {"path": guide.path, "anchor": "", "topic_id": topic_id})
+        if not guide.installed:
+            item.setDisabled(True)
+        self._tree_items[guide.path] = item
+        for section in guide.sections:
+            if section.level < 2:
+                continue  # the level-1 heading is the guide's own title
+            child = QTreeWidgetItem(item, [section.title])
+            child.setData(
+                0, Qt.ItemDataRole.UserRole, {"path": guide.path, "anchor": section.anchor, "topic_id": topic_id}
+            )
+
+    def _on_tree_clicked(self, item: QTreeWidgetItem) -> None:
+        """Navigate to the guide or section a tree item names."""
+        if self._tree_syncing:
+            return
+        data = item.data(0, Qt.ItemDataRole.UserRole)
+        if not data:
+            return  # the Reference group header, which names no page
+        self._open_tree_target(data["path"], data["anchor"], data["topic_id"])
+
+    def _open_tree_target(self, path: Path, anchor: str, topic_id: str | None) -> None:
+        """Show the document a tree item names, scrolling to its section."""
+        topic = help_topics.help_topic(topic_id) if topic_id else None
+        title = topic.title if topic is not None else help_index.title_of(path)
+        if path == self._current_path:
+            if anchor:
+                if anchor != self._current_anchor:
+                    # Changing section inside the current document is a real
+                    # stop: record it, so Back/Forward restore the section the
+                    # reader actually left instead of the stale first anchor.
+                    self._begin_navigation()
+                    self._record(path, fragment=anchor, topic_id=topic_id, title=title)
+                self._current_anchor = anchor
+                self._scroll_to_fragment(anchor)
+                self._sync_tree_selection()
+            return
+        self._remember_focus()
+        self._begin_navigation()
+        shown = self._render(path, fragment=anchor)
+        if shown:
+            self.topic_id = topic_id
+            application_name = _("FPDB Help")
+            self.setWindowTitle(f"{title} — {application_name}")
+            self._record(path, fragment=anchor, topic_id=topic_id, title=title)
+
+    def _sync_tree_selection(self) -> None:
+        """Highlight the page on screen in the tree, without recursion.
+
+        ``setCurrentItem`` emits ``currentItemChanged``, not ``itemClicked``, so
+        programmatic selection never re-enters the click handler; the flag is a
+        second guard for any handler wired to selection changes later.
+        """
+        if self._tree_syncing:
+            return
+        self._tree_syncing = True
+        try:
+            self.sidebar.blockSignals(True)
+            item = self._tree_items.get(self._current_path) if self._current_path else None
+            if item is not None and self._current_anchor:
+                for row in range(item.childCount()):
+                    child = item.child(row)
+                    data = child.data(0, Qt.ItemDataRole.UserRole)
+                    if data and data["anchor"] == self._current_anchor:
+                        item = child
+                        break
+            self.sidebar.setCurrentItem(item)
+        finally:
+            self.sidebar.blockSignals(False)
+            self._tree_syncing = False
 
     # -- history navigation (#1130) ----------------------------------------
 
@@ -482,7 +595,7 @@ class HelpReader(QWidget):
         block = document.begin()
         while block.isValid():
             if block.blockFormat().headingLevel() > 0:
-                base = _slugify(block.text())
+                base = help_index.slugify(block.text())
                 if base in seen:
                     seen[base] += 1
                     slug = f"{base}-{seen[base]}"
