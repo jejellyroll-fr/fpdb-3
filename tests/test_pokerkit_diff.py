@@ -13,8 +13,6 @@ from pathlib import Path
 
 import pytest
 
-pokerkit = pytest.importorskip("pokerkit", reason="PokerKit is an optional tool, not a dependency")
-
 from fpdb_3_legacy import pokerkit_diff
 from fpdb_3_legacy.pokerkit_diff import (
     available,
@@ -23,6 +21,8 @@ from fpdb_3_legacy.pokerkit_diff import (
     fpdb_snapshot,
     pokerkit_snapshot,
 )
+
+pokerkit = pytest.importorskip("pokerkit", reason="PokerKit is an optional tool, not a dependency")
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "phh"
 PHH_FIXTURES = tuple(sorted(FIXTURES.glob("*.phh")))

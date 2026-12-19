@@ -35,17 +35,14 @@ Run the tests with PokerKit installed, from the repository root:
 
 from __future__ import annotations
 
+import importlib.util
 from decimal import Decimal
 from typing import Any
 
 
 def available() -> bool:
     """Whether PokerKit can be imported in this environment."""
-    try:
-        import pokerkit  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    return importlib.util.find_spec("pokerkit") is not None
 
 
 def _money(value: Any) -> Decimal:
