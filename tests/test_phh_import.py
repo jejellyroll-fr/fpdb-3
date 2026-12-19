@@ -1069,6 +1069,86 @@ def test_winnings_larger_than_the_pot_are_refused() -> None:
     assert "collected from a pot of 5" in str(error)
 
 
+def test_a_win_announced_gross_of_the_winners_own_uncalled_bet_is_accepted() -> None:
+    # p3 raises to 6, both blinds fold: 4 of his 6 comes back uncalled. Some rooms
+    # announce the win gross -- the 5 pot plus his own 4 -- and the import accepts it.
+    hand = build_hand(document(NT_HAND + "winnings = [0, 0, 9]\n"))
+    assert hand is not None
+    assert hand.collectees == {"p3": Decimal(9)}
+
+
+def test_a_win_including_more_than_the_winners_own_return_is_still_refused() -> None:
+    # 10 announced against a pot of 5: only 4 is the winner's own uncalled bet, the
+    # extra 1 is money nobody paid in.
+    error = refusal(NT_HAND + "winnings = [0, 0, 10]\n")
+    assert error.kind == MALFORMED
+    assert "10 is collected from a pot of 5" in str(error)
+
+
+GROSS_SHARED_POT = """
+variant = "NT"
+antes = [0, 0, 0]
+blinds_or_straddles = [0.50, 1.00, 0]
+min_bet = 1.00
+starting_stacks = [50, 25, 100]
+actions = [
+  "d dh p1 AhKh",
+  "d dh p2 AcKc",
+  "d dh p3 AdKd",
+  "p3 cbr 100",
+  "p1 cc",
+  "p2 cc",
+  "d db AsKsQs",
+  "d db Js",
+  "d db Ts",
+  "p1 sm -",
+  "p2 sm -",
+  "p3 sm -",
+]
+"""
+
+
+def test_a_gross_win_shared_with_other_collectors_is_checked_net_of_the_return() -> None:
+    # p3's 100 is matched by 50 and 25 only: 50 comes back to him uncalled. A room that
+    # books that return as a pot he "wins" announces winnings of 50 + 75 + 50 = 175
+    # against a pot of 125; each collector's share is checked without his own return.
+    hand = build_hand(document(GROSS_SHARED_POT + "winnings = [50, 75, 50]\n"))
+    assert hand is not None
+    assert hand.collectees == {"p1": Decimal(50), "p2": Decimal(75), "p3": Decimal(50)}
+
+
+def test_a_shared_win_including_more_than_the_returns_is_still_refused() -> None:
+    # p3 announces 60 where only his own 50 uncalled explains an excess: the extra 10
+    # would come out of the other collectors' shares.
+    error = refusal(GROSS_SHARED_POT + "winnings = [50, 75, 60]\n")
+    assert error.kind == MALFORMED
+    assert "185 is collected from a pot of 125" in str(error)
+
+
+def test_inflated_finishing_stacks_are_refused_even_when_the_excess_is_a_return() -> None:
+    # Stack-derived collections are already net of the derived returns, so an excess
+    # over the pot means the finishing stacks create chips whatever its size: p3's
+    # final 107 is 4 more than his 100 - 6 + 4 return + 5 pot allows.
+    error = refusal(NT_HAND + "finishing_stacks = [99, 98, 107]\n")
+    assert error.kind == MALFORMED
+    assert "9 is collected from a pot of 5" in str(error)
+
+
+def test_a_gross_win_with_layered_antes_does_not_return_the_winners_chips_twice() -> None:
+    # p3 announces 18 gross: his 14 net win plus the 4 uncalled raise coming back.
+    # The 4 is inside the announced winnings, so it must not also be booked as an
+    # uncalled return -- commitments and collections both stay at 33 and p3's
+    # profit is his net 2, not 6.
+    hand = build_hand(document(TRIMMED_SHORT_ANTE + "winnings = [15, 0, 18]\n"))
+    assert hand is not None
+    assert hand.collectees == {"p1": Decimal(15), "p3": Decimal(18)}
+    hand.totalPot()
+    assert sum(hand.pot.committed.values()) == Decimal(33)
+    assert sum(hand.collectees.values()) == Decimal(33)
+    assert hand.pot.returned == {}
+    assert hand.totalpot == Decimal(33)
+
+
 def test_a_board_dealt_before_the_big_blind_has_acted_is_refused() -> None:
     skipped_option = NT_HAND.replace('"p3 cbr 6",\n  "p1 f",\n  "p2 f",', '"p3 f",\n  "p1 cc",\n  "d db AsKsQs",')
     error = refusal(skipped_option)
