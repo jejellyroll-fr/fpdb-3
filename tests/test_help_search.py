@@ -80,9 +80,9 @@ def test_find_matches_returns_spans_in_order_for_next_previous() -> None:
 
 
 def test_find_matches_empty_query_and_no_match() -> None:
-    assert help_search.find_matches("anything", "") == []
-    assert help_search.find_matches("anything", "   ") == []
-    assert help_search.find_matches("anything", "zzz") == []
+    assert not help_search.find_matches("anything", "")
+    assert not help_search.find_matches("anything", "   ")
+    assert not help_search.find_matches("anything", "zzz")
 
 
 def test_find_matches_spans_point_at_the_source_words() -> None:
@@ -138,7 +138,7 @@ def test_search_is_case_and_accent_insensitive(index) -> None:
     assert [r.doc_id for r in index.search("filtres")] == ["ref"]
 
 
-def test_search_matches_punctuation_in_the_body(index) -> None:
+def test_search_matches_punctuation_in_the_body() -> None:
     mixed = SearchIndex([_doc("d", "D", "cash-flow planning")])
     assert [r.doc_id for r in mixed.search("cash flow")] == ["d"]
 
@@ -165,7 +165,7 @@ def test_search_empty_query_and_no_match(index) -> None:
     assert index.search("nonexistentterm") == []
 
 
-def test_search_respects_the_limit(index) -> None:
+def test_search_respects_the_limit() -> None:
     many = SearchIndex([_doc(str(i), "Filters", "filters body") for i in range(30)])
     assert len(many.search("filters", limit=5)) == 5
     assert len(many.search("filters")) == 20  # default limit
@@ -187,4 +187,4 @@ def test_search_ties_keep_index_order() -> None:
 def test_index_len_and_blank_documents() -> None:
     empty = SearchIndex([])
     assert len(empty) == 0
-    assert empty.search("anything") == []
+    assert not empty.search("anything")
