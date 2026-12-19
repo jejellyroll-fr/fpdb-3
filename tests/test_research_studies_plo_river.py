@@ -449,7 +449,7 @@ def test_the_checked_back_turn_and_the_probe_are_separate_populations(river_db: 
         river.BUTTON_FACING_RIVER_LEAD_AFTER_BARRELS["opportunities"],
     )
     # The three lines are disjoint, which is what makes them separate spots.
-    assert not (set(run_hand_ids(river_db, after_checkback)) & set(run_hand_ids(river_db, facing_probe)))
+    assert not set(run_hand_ids(river_db, after_checkback)) & set(run_hand_ids(river_db, facing_probe))
 
 
 # ---------------------------------------------------------------------------
