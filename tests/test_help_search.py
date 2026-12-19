@@ -38,6 +38,28 @@ def test_normalize_empty_and_blank() -> None:
     assert help_search.normalize("   ---  ") == ""
 
 
+def test_normalize_ignores_standalone_combining_marks() -> None:
+    """Decomposed accents fold exactly like their precomposed equivalents.
+
+    A standalone combining mark strips to nothing under accent folding: it must
+    be skipped without marking a word separator, so ``Re\\u0301fe\\u0301rence``
+    folds to the same ``reference`` as the precomposed ``Référence`` (review
+    thread on #1256).
+    """
+    decomposed = "Re\u0301fe\u0301rence"
+    assert help_search.normalize(decomposed) == "reference"
+    assert help_search.normalize(decomposed) == help_search.normalize("Référence")
+
+
+def test_find_matches_maps_decomposed_accents_back_to_the_source() -> None:
+    """A match on decomposed text spans the source word with its combining marks."""
+    text = "La Re\u0301fe\u0301rence des filtres"
+    spans = help_search.find_matches(text, "reference")
+    assert len(spans) == 1
+    start, end = spans[0]
+    assert help_search.normalize(text[start:end]) == "reference"
+
+
 # --- find_in_page (next/previous matches) ------------------------------------
 
 

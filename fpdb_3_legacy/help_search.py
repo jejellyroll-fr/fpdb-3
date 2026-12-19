@@ -28,11 +28,19 @@ def _fold_with_map(text: str) -> tuple[str, list[int]]:
     Case and accents are folded and every run of non-alphanumerics collapses to
     one space, so matching ignores case, accents and punctuation. Leading and
     trailing separators emit nothing, so the result needs no stripping.
+    Standalone combining marks -- decomposed accents -- are skipped rather than
+    treated as separators, so decomposed text folds like its precomposed
+    equivalent and the source-offset map stays aligned.
     """
     chars: list[str] = []
     index_map: list[int] = []
     pending_separator = False
     for index, char in enumerate(text):
+        if unicodedata.category(char) == "Mn":
+            # A standalone combining mark strips to nothing under the accent
+            # folding below; skipping it must not mark a word separator, or a
+            # decomposed accent would split the word it belongs to.
+            continue
         decomposed = unicodedata.normalize("NFD", char)
         folded = "".join(c for c in decomposed if unicodedata.category(c) != "Mn").casefold()
         word_chars = [c for c in folded if c.isalnum()]
