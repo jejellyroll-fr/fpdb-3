@@ -305,7 +305,8 @@ def test_a_hidpi_screen_renders_the_preview_at_double_density(  # pylint: disabl
         " dlg.image_label.pixmap().devicePixelRatio())"
     )
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_SCALE_FACTOR="2")
-    result = subprocess.run(
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    result = subprocess.run(  # nosec B603 - fixed argv (sys.executable full path), no shell
         [sys.executable, "-c", script], capture_output=True, text=True, env=env, timeout=120, check=False
     )
     assert result.returncode == 0, result.stderr
