@@ -179,6 +179,682 @@
     "hand_count": 1,
     "sha256": "89b2605946a824697fc08ca99f1ea5e8ce06ff0c16c8ca7426618a3935ecffe3"
   },
+  "regression-tour/Absolute/Flop/IHH20110116 $1K Special Sunday FR 3 Tourney ID 5945889 No Limit Hold'em Freeroll(Real Money).txt": {
+    "hand_count": 87,
+    "sha256": "55f3cf2cb9dd6f1dddbff4c183936c79f2f88f98eee26da2fea257b2db5ec072"
+  },
+  "regression-tour/Absolute/Stud/7-StudHL-8Game-MTT-201001.txt": {
+    "hand_count": 1,
+    "sha256": "fc200422a833bda57140fb9ae1a0b87ded934b63f1438f3b4b321b5d4ef9a590"
+  },
+  "regression-tour/Absolute/Stud/Razz-8Game-MTT-201001.a.txt": {
+    "hand_count": 1,
+    "sha256": "f9baae9ff6a3b4372a79bbd9b41931dfef440565254b5b9f437d8291991a61dd"
+  },
+  "regression-tour/Absolute/Stud/Razz-8Game-MTT-201001.b.txt": {
+    "hand_count": 1,
+    "sha256": "7a10b875f40b12a022938023a32b54c4414354c3c37d332c91ec1d210169101e"
+  },
+  "regression-tour/Absolute/Stud/Razz-8Game-MTT-201001.c.txt": {
+    "hand_count": 1,
+    "sha256": "2e9e2ac964d0dd61eedc238fa7c4019140dde221e317550978a8a238877ccd94"
+  },
+  "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-2011-08.nobuyinfee.txt": {
+    "hand_count": 17,
+    "sha256": "192bc0e277f8c966321eee7a5ec53325331e5cf3a1e7c932fc696ad5050730e3"
+  },
+  "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201210.dead.stack.txt": {
+    "hand_count": 1,
+    "sha256": "189919277fcbc9b61c6684b0a0d8d642becf72470247c1d627b3bafb654414eb"
+  },
+  "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201603.post.ante.txt": {
+    "hand_count": 1,
+    "sha256": "ece32042ed739bfaf61e744cbe7f91a9e7af7be0bbf6a6b164adccb3115b851b"
+  },
+  "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201603.two.players.one.seat.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/Boss/Flop/NLHE-CAD-MTT-201101.multi.pot.no.show.txt": {
+    "hand_count": 1,
+    "sha256": "1d457b1d09a7267411287d5a30936fc4a29862c1382fb6664cff278b97d135ba"
+  },
+  "regression-tour/Boss/Flop/NLHE-CAD-MTT-201101.txt": {
+    "hand_count": 89,
+    "sha256": "a890db2d4c08e0019c0352a2dfc2f49e43d61cb6f1372e078f0c5e2d7c62a3ae"
+  },
+  "regression-tour/Boss/Flop/NLHE-CAD-MTT-201708.CAD.buyin.txt": {
+    "hand_count": 1,
+    "sha256": "e8db2d5aaae6b76833d70fe03102f1a2fb7f4d07bb8cd304e894d13cc5798016"
+  },
+  "regression-tour/Boss/Flop/NLHE-EUR-MTT-201202.new.street.tags.txt": {
+    "hand_count": 1,
+    "sha256": "a8539f5d7f295329710dda1543b24ccfa298d9bd6c5d814162412fa82b1779b0"
+  },
+  "regression-tour/Boss/Flop/NLHE-SEK-25-STT-201205.sitting-out.dealt.in.txt": {
+    "hand_count": 1,
+    "sha256": "a9967facbe2b25c010ceb31d510372fe6337726af547447ce02325be2a4a84de"
+  },
+  "regression-tour/Boss/Flop/NLHE-SEK-STT-201301.ante.txt": {
+    "hand_count": 1,
+    "sha256": "9662f3ded222678d89c823d5ad02c187a593aad594c458eeaff91717562aecb9"
+  },
+  "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Holdem (Double-Up Turbo) - $10-$0.50 - 201502.txt": {
+    "hand_count": 46,
+    "sha256": "cc6f16c890a11a9f0933ae152fb84f73484937d7651db19b6a3666ab84179355"
+  },
+  "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Hyper Turbo (500 Chips) - $25-$1.25 - 201706.txt": {
+    "hand_count": 11,
+    "sha256": "e998f010443a2d5ad41e00a82a272b5a12cb0387bc8cc5fe0ce3693667dfb198"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-Freeroll-201207.disconnect.timeout.txt": {
+    "hand_count": 1,
+    "sha256": "e87a96df8974e12c68d193e52bab7c88b564155589a9e1aefce669ae49898f85"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD - $10-$0.60 - 201212.all.in.blind.antes.txt": {
+    "hand_count": 1,
+    "sha256": "5b189a7bcb2d34b454b103e9e5b326e10785f7bf7106cf142ef9a304b77dd8e2"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-10-201211.ante.all.in.txt": {
+    "hand_count": 1,
+    "sha256": "3b8b675c9a0a79768119a0525c77a6ddeb16a5aafd3e5991621189fd55163c57"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-15-201207.allin.raise.timeout.txt": {
+    "hand_count": 1,
+    "sha256": "49dffe4b94690c6030de314981364c8e580ed7eff227c7ebe45f98823b33817a"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-3-201204.missing.limit.info.txt": {
+    "hand_count": 1,
+    "sha256": "f5015ea71373de387d20907d75f12b5b86707e578c84e657ffb4174a89f3cdba"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-3-201208.raises.timout.txt": {
+    "hand_count": 1,
+    "sha256": "bb55c0f95a02347998af2cefc0d8ff6f26a8a0e388578e7fa22721a1151db042"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT (Rebuy) - $3-$0.30 - 201211.txt": {
+    "hand_count": 157,
+    "sha256": "92ddc5f3c4f680931c26fa91eda483a893a5e880eb5112a396a29fade8aa4905"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $1.000 Guaranteed (Rebuy) - $3-$0.30 - 201211.txt": {
+    "hand_count": 157,
+    "sha256": "92ddc5f3c4f680931c26fa91eda483a893a5e880eb5112a396a29fade8aa4905"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $2.000 Guaranteed (10.000 Chips) - $3-$0.30 - 201606.MTT.max.seats.txt": {
+    "hand_count": 172,
+    "sha256": "496d036b5f4ed6d907e08dd03cf66bedce356811eb4df1123ca78f821e64710d"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $25-$2.50 - 202104.Ignititon.MVS.txt": {
+    "hand_count": 1,
+    "sha256": "467bc558d663ccbe89aff227f0b52061b68e59ef42a4f478aaff404aabe79a2e"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $9.000 Guaranteed (DS) - $20-$2 - 201408.corrupted.lines.txt": {
+    "hand_count": 87,
+    "sha256": "8a88275178d1aa447389404d3355db3059f28d0173dec298f62816f8b027420a"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - GSPO9 High Roller Tune-Up - $50.000 Gtd - $300-$25 - 202110.txt": {
+    "hand_count": 84,
+    "sha256": "050ae80beed30fb474eb1269847ef3f21abefdd7fea783e33b8d44f62dd92deb"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly - $1.000.000 Guaranteed - TT$500-$35 - 202106.txt": {
+    "hand_count": 164,
+    "sha256": "a5798046b1022023d967077ec0ba83d35581561068e915cf29929d5b1ce342b8"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly Satellite 10 Seats Gtd (Turbo) - $55-$5 - 202105.txt": {
+    "hand_count": 94,
+    "sha256": "3bece0c0d2502b61d70f838d5f68c8253969ebaa66c84dd26283f611559818ad"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - No Limit Holdem (Rebuy) - $2-$0.25 - 201301.allin.ante.txt": {
+    "hand_count": 1,
+    "sha256": "db4150670ff8d28781a2d98b3ca83e07d415795f1d1ac8b382eaa854a3e0b5e5"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - SMPO Super Duper High Roller No.145 - $150.000 Gtd - $1,000-$55 - 202108.txt": {
+    "hand_count": 4,
+    "sha256": "21f07ddd7a42082f8733f7746716aa73a53bb9a639d194973b8fa933f31793ee"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT-201301.all.in.blind.txt": {
+    "hand_count": 1,
+    "sha256": "9d1b7f4c46262659ebd28ee2335c3cb52a30ac7021f4cedb5a6c88cf980d8ce2"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-STT - $3-$0.30 - 201601.out.of.order.seats.txt": {
+    "hand_count": 1,
+    "sha256": "5347787214452347667b76909f1bda972f5d4dc00e9da4676790a71500055e80"
+  },
+  "regression-tour/Bovada/Flop/NLHE-9max-USD-STT - $3-$0.30 - 201601.repeat.actions.ok.txt": {
+    "hand_count": 1,
+    "sha256": "1210f4e5462f0f7abab24077d6035bd13d51ee48c2235f05981348157215c90f"
+  },
+  "regression-tour/Bovada/Flop/NLHE-HU-USD-STT - $20-$1 - 201509.partial.hand.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/Bovada/Flop/NLHE-USD-1.00-STT-201208. - $1-$0.10 - .txt": {
+    "hand_count": 1,
+    "sha256": "9e928f2b03e36f92c3a451873870c7a6eac2cdc41ccce6df4ee09804bd116f96"
+  },
+  "regression-tour/Bovada/Flop/NLHE-USD-MTT - ($5 Knockout) - $10-$1 - 201512.KO.txt": {
+    "hand_count": 1,
+    "sha256": "abd5ba5955c6be1ad90eb4fa913f81e97bd01c22607c0e683da3f7c0f0a55029"
+  },
+  "regression-tour/Bovada/Flop/PLO8-9max-USD-10-MTT-201207.txt": {
+    "hand_count": 1,
+    "sha256": "5dcf55c47f55fd1eb73582b12abb83521a1979be77070290ba6859f89e13479d"
+  },
+  "regression-tour/Bovada/Flop/PLO8-USD-MTT - $1-0.10 - 201409.LOW.vs.LO.txt": {
+    "hand_count": 1,
+    "sha256": "4fee46dc55b706e384bf1cbfbb47acb9bb85f396ef4e6259c07675b2dcae579f"
+  },
+  "regression-tour/Bovada/Flop/PLO8-USD-MTT - $10-$1 - 201207.allin.call.pf.txt": {
+    "hand_count": 1,
+    "sha256": "343bdb25371e675b86bbaa4d9b9ea84345ab7c6775f9581e242b18e135435b6d"
+  },
+  "regression-tour/Bovada/Stud/7-Stud-USD-MTT - $10-$1 - 201206.txt": {
+    "hand_count": 40,
+    "sha256": "350711c4c647d34edb325e2b8022db4839588aca63fcff803b03c3bca08bd923"
+  },
+  "regression-tour/Cake/Flop/NLHE-10max-15-USD-201204.new.format.txt": {
+    "hand_count": 1,
+    "sha256": "b23703fb68dc66a2bb61e53a3600a8428c6334747235d1fef018deb8db1c16aa"
+  },
+  "regression-tour/Cake/Flop/NLHE-10max-40-USD-201201.ticketcash.txt": {
+    "hand_count": 1,
+    "sha256": "c26c058aaeec4c2673af4335210af0cb47be6a98404ba91e9bb6475599f9d565"
+  },
+  "regression-tour/Cake/Flop/NLHE-10max-9-USD-201202.new.format.txt": {
+    "hand_count": 1,
+    "sha256": "d541db7cd3ec3dbb1ec6102f4e82ce2915f70cbc46c716bf37bf8135919050bd"
+  },
+  "regression-tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/Cake/Flop/NLHE-10max-USD-MTT-0.05-201206.minus.sign.b4.rake.txt": {
+    "hand_count": 1,
+    "sha256": "d3f23ec39b7ab7afeb20e71c6fc1c258462c605f976dc2ab47141665c27ad8fe"
+  },
+  "regression-tour/Cake/Flop/NLHE-2max-USD-STT-0.75-201212.player.left.the.table.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/Cake/Flop/NLHE-6max-15-USD-201111.new.format.txt": {
+    "hand_count": 1,
+    "sha256": "f4a5d81c51cec50f6318f0a15d9784af16b4c3ea3e1cda0cd991b85d65d03edc"
+  },
+  "regression-tour/Cake/Flop/NLHE-9max-USD-10-1-201312.trim.hh.txt": {
+    "hand_count": 1,
+    "sha256": "b66dbaac7e915f48c15b0d74bb1beb15d03b780947ddf2de534aa3960ab81b69"
+  },
+  "regression-tour/Cake/Flop/NLHE-9max-USD-MTT-201206.bounty.txt": {
+    "hand_count": 1,
+    "sha256": "d340daa4f6f4a6cd206fb4a8b9a5383a912de95f2b253cbfcfa68f97fe6eba8a"
+  },
+  "regression-tour/Cake/Flop/NLHE-9max-USD-MTT-5-201206.underscore.substitution.txt": {
+    "hand_count": 1,
+    "sha256": "215acfa1be0a8cf0bcaaec0b8b56a268adb66a12e50220456a27d941d0e1cd1d"
+  },
+  "regression-tour/Cake/Flop/NLHE-FREE-MTT-201205.txt": {
+    "hand_count": 1,
+    "sha256": "411d57fa222b19a6ceaab3f059c00b34fb94b4cd05ee7ab379d9446e20862fe9"
+  },
+  "regression-tour/Cake/Flop/NLHE-HU-15-USD-201201.new.format.txt": {
+    "hand_count": 1,
+    "sha256": "d12f97be91445d010bc9b08820e1c00ca451a1b26b04c0a83e48508820badc95"
+  },
+  "regression-tour/Cake/Flop/NLHE-USD-1-STT-201103.max.seats.txt": {
+    "hand_count": 1,
+    "sha256": "1450e07f1c3eba983cb3e00d52e7e30150e751d31b8d69c9914c140bdbdd436c"
+  },
+  "regression-tour/Cake/Flop/NLHE-USD-2-STT-201205.thousand.delimiter.txt": {
+    "hand_count": 1,
+    "sha256": "8916774ee4db7dabdfbecb50b0cf595a5d1ff847ed66bdead0982f2d8807c924"
+  },
+  "regression-tour/Cake/Flop/NLHE-USD-5.50-Coinflip-201207.txt": {
+    "hand_count": 1,
+    "sha256": "b5f79392a7a8dd30a312ce72331bf177db95413307b176ca2dfa7adbb1e0aab1"
+  },
+  "regression-tour/Cake/Flop/PLO8-2max-USD-5-201307.txt": {
+    "hand_count": 2,
+    "sha256": "a439da785f6f8414d7afe41a5676ed8ffceb852374502d272032f90a2bf6a775"
+  },
+  "regression-tour/Entraction/Flop/NLHE-EUR-MTT-201206.ante.txt": {
+    "hand_count": 1,
+    "sha256": "735b853c3506cf11de0e623f6e152f8b51481ea5c583391c8015163584810ffb"
+  },
+  "regression-tour/Entraction/Flop/NLHE-EUR-STT-10-201206.txt": {
+    "hand_count": 1,
+    "sha256": "49f0c2ff1ee765833341d9a213900a59287535bfe96c837f1eb82e9977ae31b2"
+  },
+  "regression-tour/Everest/LHE-play-STT-201110.new.level.txt": {
+    "hand_count": 1,
+    "sha256": "ef160a2638b389d456900c21cbe7c23383ea932e8b11397ef0d8ace6dc551fd6"
+  },
+  "regression-tour/Everest/LHE-play-STT-201111.allin.blind.txt": {
+    "hand_count": 1,
+    "sha256": "d3eed89fc696b18145a151612b096f400151ae306842a8081d84bd4e52417111"
+  },
+  "regression-tour/Everest/NLHE-EUR-MTT-201207.space.delimiter.txt": {
+    "hand_count": 1,
+    "sha256": "101cc4fc6189e1d8ade6499a031f6a8f03df531730c27eade0b6ddfad4c396ab"
+  },
+  "regression-tour/Everleaf/NLHE-NA-0-0-201901.Grand.Tour.txt": {
+    "hand_count": 1,
+    "sha256": "9aad99def3323706b2cbb643c2b3754fd78356ec84a1b996a0aecc935caa2a70"
+  },
+  "regression-tour/Everleaf/TID_1337923-1.txt": {
+    "hand_count": 54,
+    "sha256": "901205c9c6864c97f1fdbbb55416e18497fb9d2e99fb3fb5121a4f38b4721c6b"
+  },
+  "regression-tour/Everleaf/TID_1625641-1.txt": {
+    "hand_count": 6,
+    "sha256": "77aa8057111ed6d822ad24f4c689ee47bb9a7e6a6db463a8f8a019d0481ac564"
+  },
+  "regression-tour/Everleaf/TID_1627660-1.txt": {
+    "hand_count": 20,
+    "sha256": "b9dd3d4a7b240cd095a32b592aef2f6d6dba07e94ebcd381067c5cbca4d1cc5c"
+  },
+  "regression-tour/Everleaf/TID_876731-3.txt": {
+    "hand_count": 10,
+    "sha256": "49b3c3da64cd7fb16d7254f870cc4dc5efc36848fce2e21513e24e00f1915bb3"
+  },
+  "regression-tour/FTP/Draw/3-Draw-Limit-USD-STT-2max-10-201211.txt": {
+    "hand_count": 54,
+    "sha256": "09c7701f95273fbfed482a096e4a2ab77be291522ed502025f1dc6c9ae1880ce"
+  },
+  "regression-tour/FTP/Draw/Badugi-FL-USD-150-Guarantee-201306.10Game.txt": {
+    "hand_count": 1,
+    "sha256": "51f15345c1abdf60f4656a69e63cbf00d39674475b3accb40bd5b2dc0476e899"
+  },
+  "regression-tour/FTP/Flop/LO8-HORSE-2max-SnG-USD-200-200604.txt": {
+    "hand_count": 1,
+    "sha256": "5fbc3526621076d671c1c51b89f14e6ee1651107e2c3eab2299d0a30307171b9"
+  },
+  "regression-tour/FTP/Flop/NLHE-6max-Matrix-USD-26-201211.match1.txt": {
+    "hand_count": 30,
+    "sha256": "bb18a3cdf5ffcb4bfeb82a28e7ef73e2f39a67fb3e5e663fdb24b5861ba9de94"
+  },
+  "regression-tour/FTP/Flop/NLHE-6max-Matrix-USD-26-201211.match2.txt": {
+    "hand_count": 46,
+    "sha256": "75931167f65b7875c4f8eaaa8f969500665a7b86c37d16bcb78c9fa201f4dbb6"
+  },
+  "regression-tour/FTP/Flop/NLHE-6max-Matrix-USD-26-201211.match3.txt": {
+    "hand_count": 42,
+    "sha256": "5dc8e778bb745385f22f42f0afd6eb43a8c21123469a6405762a34620973a17b"
+  },
+  "regression-tour/FTP/Flop/NLHE-6max-Matrix-USD-26-201211.match4.txt": {
+    "hand_count": 37,
+    "sha256": "371381e6ffcedf81d294da2b85b160c310d8d8fccaf03536c8dd9c8378ed3ae0"
+  },
+  "regression-tour/FTP/Flop/NLHE-6max-SnG-USD-5-201305.txt": {
+    "hand_count": 22,
+    "sha256": "415734b30ffbd3592273f8db2d73e30a76118122b439f51a0f8e8332c13a20c3"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-Flipout-USD-300-201408.Entry 2.txt": {
+    "hand_count": 1,
+    "sha256": "e4653c0ef1712702f7a6b63b639ad6b8770fcc9f32a56d636d982f02d4b013b5"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-1-201305.deep.stack.guar.txt": {
+    "hand_count": 1,
+    "sha256": "59bc8d3147c774080c285305a75a76c42aa2e418fd2aedff40599dd0bc43004d"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-10-201301.rush.rebuy.10K.guar.txt": {
+    "hand_count": 1,
+    "sha256": "36894fd560189397cd3fe7cb2c86bb6d98fa7067819a54e3a3d8e72654c67ffa"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-10-201301.rush.rebuy.17K.guar.txt": {
+    "hand_count": 1,
+    "sha256": "88cfa72b1fa38831d125939b0a2249811534d199f22411aeb257a57f4dcb6f27"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-20-201301.Entry 1.txt": {
+    "hand_count": 1,
+    "sha256": "3cebf5bd29f5facc8e6818e4a8676d5b1fa8932a1b8e45c952e0445be81ec146"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-20-201301.Entry 2.txt": {
+    "hand_count": 1,
+    "sha256": "0df1e70bdfdd33fa106602a749aeae645dd681f9f18d3296c758ec884a8bc742"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-20-201301.Entry 3.txt": {
+    "hand_count": 1,
+    "sha256": "64379550a03193b22a1bd94160435052ce09eaf6d10bba27588af5ea44b1f640"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-200910.cashout.txt": {
+    "hand_count": 1,
+    "sha256": "32ad77d3e272c39671f397043b82de23aac16e78dd34a13db7f9c3f2fe4d3328"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-4-201104.rush.onDemand.txt": {
+    "hand_count": 1,
+    "sha256": "a623d73c8b023a8b30da4d6120f0bebd478c37f6ffd719d803cabefb052553ee"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-5-201304.chance.txt": {
+    "hand_count": 1,
+    "sha256": "79c87df4bb598d3328b133cf2ae59f0880d593e1287a6090fda91c40f022a3e9"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-50-201301.turbo.rush.guar.txt": {
+    "hand_count": 1,
+    "sha256": "28837a1497f970c8e2ca820ed9ef6e6fb107267e9d34583983d45bb9085c362e"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-MTT-USD-70-2013.ko.guar.txt": {
+    "hand_count": 1,
+    "sha256": "b73fd74bf0a3cf81a64e6e8b4ca691056ee40c1a49d7212dad2f080ea6592270"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-STT-USD-8.30-201211.step.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-USD-4-201104.Rush.txt": {
+    "hand_count": 1,
+    "sha256": "a623d73c8b023a8b30da4d6120f0bebd478c37f6ffd719d803cabefb052553ee"
+  },
+  "regression-tour/FTP/Flop/NLHE-9max-play-STT-201301.txt": {
+    "hand_count": 1,
+    "sha256": "2e804dc38c209c2611f1e5154019907b99a93897787498ef3538f0f476099296"
+  },
+  "regression-tour/FTP/Flop/NLHE-USD-MTT-KO.201104.K.as.thousand.txt": {
+    "hand_count": 1,
+    "sha256": "331322696f96339a8fcda87f85032432ff01d389987b69f820b3fb3c4571547b"
+  },
+  "regression-tour/FTP/Flop/NLHE-USD-STT-2-20100323.Allin.with.less.than.sb.txt": {
+    "hand_count": 1,
+    "sha256": "d82e8d320ef0059e8bbb33041d5f44de8937a6b34ef05203a6961979f23a667d"
+  },
+  "regression-tour/FTP/Stud/5-Stud-USD-MTT-100-201303.txt": {
+    "hand_count": 1,
+    "sha256": "d1c7e967e6c121a286677671a551d086fad4f8e01aa9909cb29c61cc2df7fce4"
+  },
+  "regression-tour/FTP/Stud/Razz-USD-HUSNG-2-201102.Villain.allin.on.bringing.txt": {
+    "hand_count": 1,
+    "sha256": "aa882e373abae1c386c812754e2e10989d12434cc7562d16d50b0c382ede9cc1"
+  },
+  "regression-tour/FTP/Stud/Razz-USD-HUSNG-200-201211.all.in.ante.txt": {
+    "hand_count": 1,
+    "sha256": "67454f7468dbe013b1ee79c6c596b8d5893628d7e86b39e76907bbff019935e5"
+  },
+  "regression-tour/GGPoker/Flop/NLHE-8max-MTT-USD-1050-202104.extra.space.txt": {
+    "hand_count": 1,
+    "sha256": "699f39d9e5240742d784b93c41c881d6a2fbce2fa7784c9a2136329041b9e539"
+  },
+  "regression-tour/GGPoker/Flop/NLHE-8max-MTT-USD-250-202006.txt": {
+    "hand_count": 59,
+    "sha256": "17828a7ad12bcac2666490ae7468da07299d7e2ae1dce323260de0d728609eb5"
+  },
+  "regression-tour/GGPoker/Flop/NLHE-8max-MTT-USD-52.50-202104.KO.txt": {
+    "hand_count": 1,
+    "sha256": "2dacc46ef7b75848f7f1ae7a8d17f71def4b4862ae619d021f617aeeda22ee29"
+  },
+  "regression-tour/GGPoker/Flop/NLHE-8max-MTT-USD-5k-202008.txt": {
+    "hand_count": 1,
+    "sha256": "364a2fc90b7ab6906adbdc7e7e2d1a9f9e5f222cee35f159a8f5c020b3646cbd"
+  },
+  "regression-tour/GGPoker/Flop/PLO-6max-MTT-USD-1k-202006.txt": {
+    "hand_count": 67,
+    "sha256": "bdea74569a018c9fa8c43d2f6c88b31676fe1bfaed164467b6080b7ab07f4e83"
+  },
+  "regression-tour/GGPoker/Flop/PLO-NLO-6max-MTT-USD-8.40-202104.KO.txt": {
+    "hand_count": 1,
+    "sha256": "bf30952637bee30d93c6f254e51922ff013469adcd55f49030b006bd5748a3a0"
+  },
+  "regression-tour/Merge/Flop/NLHE-Freeroll-MTT-201108.allin.raiseTo.fix.txt": {
+    "hand_count": 1,
+    "sha256": "f1200fcad44bf2f6124c7cb006ff9a9921636b526c0ceabd0fc3924bd63a0d14"
+  },
+  "regression-tour/Merge/Flop/NLHE-HU-USD-5.75-STT-201208.new.header.format.txt": {
+    "hand_count": 22,
+    "sha256": "86e2b680d744403a8593c6a07a8e3978de5f19d69e74f8994a626e73756efd66"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-11-MTT-201503.v.2.1.txt": {
+    "hand_count": 9,
+    "sha256": "8eaf176b5e9edfd4f3a2c9cbf7de7ddd5e98b26ce609ccc26228bd31a8c11b27"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-Freeroll-201201.Sample.txt": {
+    "hand_count": 3,
+    "sha256": "ffeab5e53fbd1ff7b9cfd1b10ce91b49ab4c4bab86b4a23ba2e4dc4b87d798f0"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-STT-201202.exported.txt": {
+    "hand_count": 21,
+    "sha256": "af5bb7325ddf18d1003ab2e9e7d2aa05dc027b8ed65e92e0badc4c7cc97fdcd4"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-STT.201112.allin.blind.txt": {
+    "hand_count": 1,
+    "sha256": "207dd17e188baefd87e970e7975ba46a314149b5c45eb6582d1135c0bab96a3a"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-Unk-201105.Dead.small.blind.txt": {
+    "hand_count": 1,
+    "sha256": "119abacfbc03ccc2f71b0bc1f64aa13cd907fb7e2a722ced514995f243464b8b"
+  },
+  "regression-tour/Merge/Flop/NLHE-USD-Unk-201105.Player.Big.blind.all.in.txt": {
+    "hand_count": 1,
+    "sha256": "d6d7c1ea9561d5f015c17df34758cbf11d2651a25bd51926eff2027ef05f7754"
+  },
+  "regression-tour/Merge/Flop/PLO-USD-HUSNG-0.10-0.20-20110428.txt": {
+    "hand_count": 1,
+    "sha256": "3bc593a8122b24ef445e5405d8dd49f143340695feffa322b67de76b8f25098f"
+  },
+  "regression-tour/Merge/Flop/PLO8-USD-SNG-2-2012.Sample.xml": {
+    "hand_count": 1,
+    "sha256": "062b89e23938c1d5e2b7214d1082dbcbe3e088f0d1a8a575e2f556c9d0405091"
+  },
+  "regression-tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml": {
+    "hand_count": 28,
+    "sha256": "9f42231f8530e8f476cde2f83061ba710fa1442de33e3e27115518789d984955"
+  },
+  "regression-tour/Microgaming/Flop/NLHE-Freeroll-MTT-201112.txt": {
+    "hand_count": 1,
+    "sha256": "5f9f8c3173e8c9fc2d6e5a55d111b314bba46fe1cec70badd76a9d5023229006"
+  },
+  "regression-tour/OnGame/NLHE-2max-STT-21-201212.ante.all.in.txt": {
+    "hand_count": 1,
+    "sha256": "5ab9c39dbfb4cb79d00cbdd529759491081f1509557c106887fc90ee2270ce0d"
+  },
+  "regression-tour/OnGame/NLHE-9max-200906.missing.tourno.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/OnGame/R-169-510.txt": {
+    "hand_count": 22,
+    "sha256": "227f434fe554e354701bf6a1e1b006d8504dade43fc76f6bf0a5404606fe06d0"
+  },
+  "regression-tour/OnGame/R-186-1481_1.txt": {
+    "hand_count": 12,
+    "sha256": "4963289f52d19ed042be19957ec20065cb751effbb26706edcbeae1ce77605db"
+  },
+  "regression-tour/OnGame/R-271-14.txt": {
+    "hand_count": 18,
+    "sha256": "78bfd21f057772d59f9019a4950088369fe69647ecc591eafb1ffee523f860fd"
+  },
+  "regression-tour/OnGame/R-274-110.txt": {
+    "hand_count": 65,
+    "sha256": "b07cefebc6aa5b6b9e91869f36b8fe6bb08ea53f14dbaa638d8ec4f67194ccb1"
+  },
+  "regression-tour/OnGame/R-274-69.txt": {
+    "hand_count": 3,
+    "sha256": "82b72481bc6a78bf5c04779324109b5eff903ac403430d82fc81300439a2056b"
+  },
+  "regression-tour/OnGame/R-274-73.txt": {
+    "hand_count": 35,
+    "sha256": "ce6713cf5ace639a025fdf06419fdd74542e063b24cd8c5b41bc3768cf6b8d65"
+  },
+  "regression-tour/OnGame/R-279-4.txt": {
+    "hand_count": 36,
+    "sha256": "c4ad016e800c001e8960ed6aa5b2497f0be7685bfa51d25baa9496a34d6c2603"
+  },
+  "regression-tour/PKR/Flop/NLHE-USD-MTT-201201.bounties.txt": {
+    "hand_count": 1,
+    "sha256": "a4b2e35e249deb2eb0c2e2e882e2160faa5f14ae287fdafc6434c936bf4d23fa"
+  },
+  "regression-tour/PKR/Flop/NLHE-USD-MTT-201205.txt": {
+    "hand_count": 25,
+    "sha256": "6ce7acf486d09db0e337c6e4d10f85aa09c5cf349b20078990916fdc352d12c5"
+  },
+  "regression-tour/PKR/Flop/NLHE-USD-STT-201205.all.in.ante.txt": {
+    "hand_count": 1,
+    "sha256": "3a7247ee0252f67002041bd558d9d30331fbd1f0bffe1235ce3212294d29d0f1"
+  },
+  "regression-tour/PKR/Flop/NLHE-USD-STT-201205.txt": {
+    "hand_count": 13,
+    "sha256": "6871f0c40f45ab3088c572483aa50c23225ec706481da8ea21182b29b98a661a"
+  },
+  "regression-tour/PKR/Flop/NLHE-USD-STT-201501.antes.only.txt": {
+    "hand_count": 2,
+    "sha256": "1d53679dfcbd5131fcf394c098b4e71dd66754cb4fc7588f7e456bcee928ed79"
+  },
+  "regression-tour/PKR/Flop/PLO8-USD-MTT-201205.txt": {
+    "hand_count": 5,
+    "sha256": "badbc44b2af16b22f8af5da4b0951508f5c981b193c1bb95c2cea735491d6c06"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-10max-FREE-201901.txt": {
+    "hand_count": 1,
+    "sha256": "2c66e906eebe1f33206793cdba4be035e5006a6b92798aeec6469ece0c0fcf1c"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-10max-Free-202004.space.delimiter.txt": {
+    "hand_count": 1,
+    "sha256": "47d2a518dd046c9484526a868021a4575826f364ba6564899cac902128b7b1c3"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-6max-MTT-40-4-201901.ro.MM.fix.txt": {
+    "hand_count": 1,
+    "sha256": "11d595a0c321ce27c54e7b59f146881b2d00858def1c279585b90093c4fe6d1e"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-6max-SNG-0.10-201206.hands.txt": {
+    "hand_count": 1,
+    "sha256": "617ac658f61a072cef2102b5d1e14b6cc4dcb85747b6bb2a73a31473952b8122"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-FREE-MTT-$75Freeroll-201202.multi.pot.ante.all.in.txt": {
+    "hand_count": 1,
+    "sha256": "362d89df4175deceb02b3f26bb37937c16db519c42976ce4d74978336429f16d"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-FREE-MTT-$75Freeroll20120217.txt": {
+    "hand_count": 115,
+    "sha256": "eee76b2d663d6a53397a5e1aa3bfb1265ee2d248c1840f7e0ec470ffed29194e"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-FREE-MTT-201311.all.in.blind.no.uncalled.txt": {
+    "hand_count": 1,
+    "sha256": "2a01a30c0b5442ed5ea30885a9aa08d9e58acbd5487804486fdfba646fab9ae5"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-MTT-EUR-0.01-201206.freeroll.buyin.hands.txt": {
+    "hand_count": 1,
+    "sha256": "46a6d1e77e5847311195b270291374171a20f06a2568ce924ec4c7505bfb3a05"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-MTT-USD-13.95-1.05-201901.BLAST.txt": {
+    "hand_count": 1,
+    "sha256": "6ba9a7656caa3efb87456f5b7d23be083f7e4f782ea9881e256fd786b8a34af4"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-PM-MTT-10-20120221.txt": {
+    "hand_count": 18,
+    "sha256": "b9fa418c64b48f17e2d68c5e22dfd544b535e84cdf2be47634d08170b7e0a427"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-STT-5.00-201901.BLAST.txt": {
+    "hand_count": 1,
+    "sha256": "de9cc5fd0410fc2e1071ba85dd0fc49ec4277f2c65afcc1ae1db64247674028d"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-HUSNG-0.25-201201.Sample.txt": {
+    "hand_count": 10,
+    "sha256": "35d25bacffd6bd866411303597cb90a8631b6fa0fb9741eb782b310c5c2fb5fa"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-MTT-0.90-201205.multiway.allin.blind.txt": {
+    "hand_count": 1,
+    "sha256": "34a6192b72aedaa020832608252a4b0666b776ff0da6215e885fd9a5d63ddc4e"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-MTT-0.90-201205.uncalledbets.correct.txt": {
+    "hand_count": 1,
+    "sha256": "d26909bd63f2bb8bf66b7d5e69bb6ada27830c2c0fad0823f1a261a5488e443c"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-MTT-0.90-201205.uncalledbets.false.positive.txt": {
+    "hand_count": 1,
+    "sha256": "971012f58fabc23de4d940578d0d097b5837ff732b6f68d0df9688dc02902bb3"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-MTT-0.90-201205.walk.txt": {
+    "hand_count": 1,
+    "sha256": "d90701287e13ff079e8807c6c759c4f37695f71512c24ff1a93ab4aed57fb9f5"
+  },
+  "regression-tour/PacificPoker/Flop/NLHE-USD-MTT-3.15-201205.call.allin.txt": {
+    "hand_count": 1,
+    "sha256": "28a1b49c651372d71088d0fb516ba8197c7044b9cfe16540c37ef20443477874"
+  },
+  "regression-tour/PacificPoker/Flop/PLO8-USD-MTT-1.80-0.20-201306.all.in.blind.bad.pot.txt": {
+    "hand_count": 1,
+    "sha256": "7b900d8853e8f0a025a4449f41091c6affa72c5e73b7b2c45c58beb686a2bf65"
+  },
+  "regression-tour/PacificPoker/Flop/PLO8-USD-STT-10-1-201308.no.pot.awarded.txt": {
+    "hand_count": 1,
+    "sha256": "4999be31de50a0f0bb4b1d248ef15a6f99c6dcbba2b064bf35869e41ae27e3e8"
+  },
+  "regression-tour/PartyPoker/Flop/LHE-Freeroll-MTT-201207.txt": {
+    "hand_count": 2,
+    "sha256": "c0f061e69934ff66ecca5fe331c29650943a2de48054c51b3bc2e440b390cb24"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-1-EUR-STT-201211.tourno.missing.txt": {
+    "hand_count": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-25-USD-Freeroll-MTT-201205.player.moved.txt": {
+    "hand_count": 1,
+    "sha256": "9283b96a9dda0aeb18b8c0884e7f240421c814a57fb3b1277236ddbbef2958f7"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-4max-STT-USD-1-201607.second.trny.format.txt": {
+    "hand_count": 25,
+    "sha256": "3a59fd45f73de87a0b9c02d93c60e961013b92cb995a2d5f3b7aa85da54fb597"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-9max-MTT-unknownBuyin-201812.converted.txt": {
+    "hand_count": 1,
+    "sha256": "fd9c14af3eb2c3cf8e0dc46b648b095047dfc5a537d29649b49f69b9871cb09c"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-Freeroll-MTT-201008.Sample.hand.txt": {
+    "hand_count": 1,
+    "sha256": "50c34bb93b36c8bc93822074340b9d290821267284121f53147942b9a52f5330"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-100-9-202104.anon.txt": {
+    "hand_count": 1,
+    "sha256": "e57eaa7e7e456a0d53722cf2c4ca841a0e29680a80bdf1ef8b685a2e6325d3be"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-3.0-0.3-202105.anon.txt": {
+    "hand_count": 1,
+    "sha256": "1a6ed257508ae312d2d6a2b9c8f1d2e0beaf937c9972c8293922bcbeac637ecc"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-30-3-200508.Old.Format.txt": {
+    "hand_count": 1,
+    "sha256": "421d1787dccb5339b60a24b53e155e2ef243bbd19212dc3e2c85ccf0f1ea95ee"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-4.8-0.2-202104.anon.txt": {
+    "hand_count": 1,
+    "sha256": "2ee3732485c6955b513006fe2fa8cb676fe56a8f445822d352e7d4f93b69e4e3"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-50-5-202104.anon.txt": {
+    "hand_count": 1,
+    "sha256": "0a0c5cb9100c4ede753e8e140528fce3f0b4d62c57ddc9d6e075167b13b75583"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-50-5-202104.bad.math.txt": {
+    "hand_count": 1,
+    "sha256": "c12538c803e158213d2663fcac49efe709659dfe613385243448338eeaf28271"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-MTT-USD-530-201307.no.tz.txt": {
+    "hand_count": 1,
+    "sha256": "863470e38bc2daf9cfa59296d7d20a78bcdcc7fa64d6f933b012c49fd19d96f3"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-SNG-USD-0.23-0.02-201912.txt": {
+    "hand_count": 1,
+    "sha256": "deedb5d4aa9e2ed8f4867d8f03fe20efae5dfd3f0f5b10b90b2a0895c3abe7e9"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-USD-MTT-215-201110.level.change.txt": {
+    "hand_count": 1,
+    "sha256": "66d24f1cd1bb0ac598db0f54ea394e48b0e70bc289689208e2684c85a68c787a"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-USD-MTT-unknownBuyIn-200811.emailedHandHistory.txt": {
+    "hand_count": 1,
+    "sha256": "cc752d6a7ab02b788d153717ddff4365c0426bda2bcbd4575a506f2e6abf3578"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-USD-STT.201203.heads.up.txt": {
+    "hand_count": 1,
+    "sha256": "d1728ae2010d39e718f94edcf8b57963112c0a9870b92d9d4187bfb63e36dd98"
+  },
+  "regression-tour/PartyPoker/Flop/PLO-USD-STT-1.00.201008.Sample.txt": {
+    "hand_count": 1,
+    "sha256": "52de08874d10bfbbe7685c8ec5d7f6714badca5502e89c533474296609281455"
+  },
+  "regression-tour/PartyPoker/Flop/PLO8-10max-USD-20-2-201310.chat.fix.txt": {
+    "hand_count": 1,
+    "sha256": "33131eb977bbc1d1f4ee60a0c9167eddbfcfc8724d6533ec509f31248a705616"
+  },
+  "regression-tour/PartyPoker/Stud/7-Stud-USD-MTT-6.00-201205.txt": {
+    "hand_count": 1,
+    "sha256": "243434e763333982b2b41d633797f0c2c297a00b68fe0b2238b7390cf89bab5d"
+  },
   "regression-tour/PokerTracker/Flop/LHE-EUR-SNG-201111.Everest.txt": {
     "hand_count": 67,
     "sha256": "c3544f4eaf44e9926db4fde8642d0d79f120e62e1785d25c6c41d0e696367b54"
@@ -218,6 +894,362 @@
   "regression-tour/PokerTracker/Flop/PLO-USD-5-201202.Merge.all.in.blind.txt": {
     "hand_count": 1,
     "sha256": "ad433a50ac154995021804a638cc581308e8c30cdafbf73d0acfa18ee9e78427"
+  },
+  "regression-tour/Stars/Draw/2-7 Single Draw-NL-USD-2max-STT-1.40-201212.ante.all.in.txt": {
+    "hand_count": 1,
+    "sha256": "394cce07e81e18c3a804436faf501f496b48f1fb49951c624b08a5ea1273354a"
+  },
+  "regression-tour/Stars/Draw/LBad-USD-MTT8-201011.txt": {
+    "hand_count": 78,
+    "sha256": "0adca65b59fbaec6e8239bd677ddbfd7b6e1a7eeaf79843acfad2cb4ec47ce45"
+  },
+  "regression-tour/Stars/Draw/LBad-USD-SNG8-201011.txt": {
+    "hand_count": 104,
+    "sha256": "eea8995d931b6e9982e067eb531b3a38465bbf09c06b9f88ad0e76fa6de71561"
+  },
+  "regression-tour/Stars/Flop/5-Card-PLO-6max-MTT-USD-12.30-12.25-2.45-201611.progressive.split.ko.txt": {
+    "hand_count": 1,
+    "sha256": "1843ac43374dd409ddaa127d026aecfbbc7ca768b75252eb5cc604678c013d43"
+  },
+  "regression-tour/Stars/Flop/5-Card-PLO-6max-MTT-USD-12.30-12.25-2.45-201611.progressive.txt": {
+    "hand_count": 1,
+    "sha256": "332a6ecbf6e4f3575e8e976395578d2bf4042f9c0a8e8d892256a9db3df9bfdd"
+  },
+  "regression-tour/Stars/Flop/5-Card-PLO-6max-MTT-USD-12.30-12.25-2.45-201611.progressive.won.txt": {
+    "hand_count": 1,
+    "sha256": "a197ff15ecec5fcb847eb0ee5f2f9eb83c03465896fe78c0a05506bcd22cb7dd"
+  },
+  "regression-tour/Stars/Flop/LHE-FR-FPP-20100710.txt": {
+    "hand_count": 40,
+    "sha256": "fe9564305af9cba44977e41a41411efcfa9413a50d5e38713d5e12f2ccef8a16"
+  },
+  "regression-tour/Stars/Flop/LHE-USD-MTT-2-201007.Mixed.Holdem.txt": {
+    "hand_count": 1,
+    "sha256": "9f8fc2a7dc9c7f82bda2cac64cb4eea231f4837560f93a657021cb9ff6d224b5"
+  },
+  "regression-tour/Stars/Flop/LHE-USD-STT-5-20100607.allInPreflop.txt": {
+    "hand_count": 1,
+    "sha256": "cbbf5d3ef031ee6b460b59299c7261637c51a52312910e6e7591b5445552f023"
+  },
+  "regression-tour/Stars/Flop/MPLO-6max-MTT-USD-27-201605.txt": {
+    "hand_count": 2,
+    "sha256": "74f2715de62fce412f746c75e4b6cad4b7b1955951156e5ffbd754606c69d66c"
+  },
+  "regression-tour/Stars/Flop/NLHE-2max-MTT-200611.shootout.no.buyin.txt": {
+    "hand_count": 1,
+    "sha256": "b7f45380b87f14dba25c07058acb6f0f7107c478347774e20fc7ab3a24317dbe"
+  },
+  "regression-tour/Stars/Flop/NLHE-2max-USD-STT-20-201209.txt": {
+    "hand_count": 1,
+    "sha256": "9ab7281e7fed49092a62c2cb7fec0ded47774f97375635e2c8a137266077561f"
+  },
+  "regression-tour/Stars/Flop/NLHE-3max-EUR-5-202104.RIO.txt": {
+    "hand_count": 1,
+    "sha256": "f518d0ee24f032bc10b5e5f9b27d9fbd13bc38d4cc42904bb42312218c357272"
+  },
+  "regression-tour/Stars/Flop/NLHE-3max-EUR-5.00-202102.RIO.cub3d.txt": {
+    "hand_count": 1,
+    "sha256": "75d54d24df983549ae9d2020a089d1888e8410fa803952c61c82a18fd8c76e87"
+  },
+  "regression-tour/Stars/Flop/NLHE-3max-EUR-5.00-202103.classic.txt": {
+    "hand_count": 1,
+    "sha256": "6a7f17bcf4ce17b70a777b7fc89463fe24878143efcf9df9cd879207c99e4951"
+  },
+  "regression-tour/Stars/Flop/NLHE-3max-STT-USD-0.46-0.04-202610.Betfair.txt": {
+    "hand_count": 6,
+    "sha256": "7b747a6a09b2c1b0ab964a9d41db0dd1d0678a4f58ead3c1bc60d978c6792e0f"
+  },
+  "regression-tour/Stars/Flop/NLHE-4max-MTT-USD-2-201305.shootout.txt": {
+    "hand_count": 1,
+    "sha256": "24af60afdd7b4d572fa25628d7d5dc1637c370b4bf9d4a309709ecd4d9477e67"
+  },
+  "regression-tour/Stars/Flop/NLHE-6max-MTT-EUR-4.50-0.50-202607.uncalled.shove.and.walk.txt": {
+    "hand_count": 2,
+    "sha256": "666041bd97050f0779675ef62f2e3614cf150c14db960c148923f44f9aef308d"
+  },
+  "regression-tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.tourney.txt": {
+    "hand_count": 1,
+    "sha256": "0df0cfadb349277af58566a0082876c32f7f681318a2a10b09fa0f0b2884529e"
+  },
+  "regression-tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.walk.no.sb.txt": {
+    "hand_count": 1,
+    "sha256": "3e70a08133b29a8044be81943bc4dd1a3b25d2023e29cd9d897c902eadceec89"
+  },
+  "regression-tour/Stars/Flop/NLHE-6max-STT-play-1000-201605.FullTilt.txt": {
+    "hand_count": 23,
+    "sha256": "6d86befedcd2c98480fe4072e1dedc74b130955d165dad2513c7de4dcc5b1587"
+  },
+  "regression-tour/Stars/Flop/NLHE-9-max-USD-10-STT-200512.player.sitting.out.txt": {
+    "hand_count": 1,
+    "sha256": "da716b3810fc60f33b92c41ae814bcae578dab65ccd8f487f8722b913768ff51"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-Freeroll-MTT-201209.concatenated.partial.txt": {
+    "hand_count": 58,
+    "sha256": "50946d60300d537f4a898e5f8da0871c437d6149e147e82fe98e2ba69681c227"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-Freeroll-201909.progressive.bounty.txt": {
+    "hand_count": 1,
+    "sha256": "b5fcdc4d80ffddc53b01e340875d16bb03ce7ae31289800570f306ec958af1e7"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-INR-136.50-13.50-201901.txt": {
+    "hand_count": 1,
+    "sha256": "03a1d395c8a56d66d770ea6339e3f062fd64084eb322a558c3f60021b8822dba"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-USD-2.50-201305.KO.txt": {
+    "hand_count": 1,
+    "sha256": "1d030d39661ac552d0bd900f0318596d06b446f3dba4492ee199692f7ff999c0"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-USD-201112.3.merged.sessions.txt": {
+    "hand_count": 4,
+    "sha256": "9f19a486fd668ea4f9922e2fdf75c32530e769173056b1e08b077f1df8c210b4"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-USD-3-201407.Zoom.txt": {
+    "hand_count": 1,
+    "sha256": "fb7a1e810e04c8f0ffd8aaa616b4fd5f8c771d29948089ce95095ad36f5221f3"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-USD-5000-200909.2.day.tour.level.I.txt": {
+    "hand_count": 1,
+    "sha256": "bdb4e5d22b06beff6efed1a9dda0828f83f9204acbfd6e078c5fadac93f321be"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-MTT-USD-5000-200909.2.day.tour.level.XL.txt": {
+    "hand_count": 1,
+    "sha256": "f7dfca49cb59e052b103c001604f7450013667b0c7a1857723507f04cae8d33d"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-SC-MTT-201512.txt": {
+    "hand_count": 1,
+    "sha256": "5d1898bb01e4b33f5f10b55772d3e608aff35e6eea6471ebd871f7fefcde5cbc"
+  },
+  "regression-tour/Stars/Flop/NLHE-9max-USD-10-STT-200512.hero.cannot.raise.pf.txt": {
+    "hand_count": 1,
+    "sha256": "e1640c59d97fda10714726348aae4f00773bdf53d486449d25b684e9fa3a2830"
+  },
+  "regression-tour/Stars/Flop/NLHE-FPP-MTT-1r-201005.AllinLotsRebuy.txt": {
+    "hand_count": 32,
+    "sha256": "c0e93a385c32cff19943a280a4299fa07a66b9858f5affc7ce10bb40b0a2e42f"
+  },
+  "regression-tour/Stars/Flop/NLHE-GBP-MTT-201107-\u00a35 + \u00a30.50.txt": {
+    "hand_count": 1,
+    "sha256": "4e5fe5161c1c26c8f85ecb3b6d3eb675a333b2e892b5fb44d9f7ca03491f0bed"
+  },
+  "regression-tour/Stars/Flop/NLHE-Play-STT-20110405.txt": {
+    "hand_count": 9,
+    "sha256": "39dd9e6a760c2fff4f47e5c3e15f6f7ce425d67220da7a01883ece90a2f3130c"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-HUSNG-20-201003.Hero.Wins.txt": {
+    "hand_count": 1,
+    "sha256": "a8076711d41fb773c9e929ff74e60a0e7a82ef5a650dc7a2b32eef5500962bb0"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-MTT-1-KO.201008.txt": {
+    "hand_count": 211,
+    "sha256": "ee6202cb556fbefdaf773e24e7a71f8272dbf3a36bbdaef020f37b08e03ad80e"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-MTT-2-201007.Mixed.Holdem.txt": {
+    "hand_count": 1,
+    "sha256": "d41ae44a94fa2964892357affcc7cd32bd45438d81acd4ce9ad130aa55e737c2"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-MTT-5r-200710.txt": {
+    "hand_count": 341,
+    "sha256": "c0351939c4fbd643a6e5635694070b9a6fe93d81daadf674d795dd81dacc6b47"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-MTT-665-35-201611.bounty.format.txt": {
+    "hand_count": 1,
+    "sha256": "0425e44cadf4ef4cb23d22b8c97514be8915d458ddbf93eeae9c4f1194d1fe0c"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-STT-1-201004.8betPF.txt": {
+    "hand_count": 1,
+    "sha256": "dfd18ce74fdb589d332bf20d3f0f42fa39127fee0e85c70d3c53e999f68d3564"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-STT-20-201006.DONturbo.txt": {
+    "hand_count": 61,
+    "sha256": "396556e80e99f2a1d81f095879e22ccb7a239adec982ef9afa2bd0089ce633c6"
+  },
+  "regression-tour/Stars/Flop/NLHE-USD-STT-201109.ShowsOneCard.txt": {
+    "hand_count": 1,
+    "sha256": "e96a11e394c539b9781dbf1ba26715f656acfda765b1329ce50519a04295a418"
+  },
+  "regression-tour/Stars/Flop/NLHE-play-STT-2000.201202.allin.blind.txt": {
+    "hand_count": 1,
+    "sha256": "c79bc0a756b5779653dd19b785561709f738f09bcbe851795d6d5dff0fc957ce"
+  },
+  "regression-tour/Stars/Flop/NLO8-6max-MTT-USD-37.50-37.50-7-201410.progressive.old.txt": {
+    "hand_count": 1,
+    "sha256": "3b83c95eb47c85a41e72987cf04f18b382f452e677f437fe551d70465c556ec9"
+  },
+  "regression-tour/Stars/Flop/NLO8-USD-STT-201109.Knockout.sample.txt": {
+    "hand_count": 73,
+    "sha256": "46d2182006509ef1f2b1093d941cd82ae1f8919edb56fb36956525649433f598"
+  },
+  "regression-tour/Stars/Flop/PL-Courcheval-HL-6max-USD-7.50-201705.fixed.flop.txt": {
+    "hand_count": 1,
+    "sha256": "b07e951d996e772fefdfbcfc4e6428563beaafd2bf8e611991bf8e79bbb6c093"
+  },
+  "regression-tour/Stars/Flop/PLNL-USD-STT-200-201209.txt": {
+    "hand_count": 1,
+    "sha256": "519b7677160a17f75917597197690ef610edc0c0e792e82a69424aa7727642dd"
+  },
+  "regression-tour/Stars/Flop/PLO-9max-USD-MTT-USD-200-50-15-201209.split.ko.txt": {
+    "hand_count": 1,
+    "sha256": "9aa6e0317e7b1847a18563ad915d51534a442d448eb66f384c701275f9e93111"
+  },
+  "regression-tour/Stars/Flop/PLO-USD-MTT-3-201201.Sample.txt": {
+    "hand_count": 1,
+    "sha256": "a128f835cd70dd6937f3dbbc18fdbac3a1c26e6fbf055adf03e643ba26615eed"
+  },
+  "regression-tour/Stars/Flop/PLO8-6max-USD-11-1-202105.Chico.Converted.txt": {
+    "hand_count": 1,
+    "sha256": "d02c7b7adaf61bfaeb3e9ae9098650f40fb8274589b79207a4b3b123ff70ee96"
+  },
+  "regression-tour/Stars/Flop/PLO8-9max-USD-STT-5.00-200505.hero.quartered.txt": {
+    "hand_count": 1,
+    "sha256": "fc1f920a54521d3d059966fb1fce60d04a143543cb1ce5e6db4ceaa0951a78fa"
+  },
+  "regression-tour/Stars/Mixed/8-Game-2max-STT-play-100-201306.homeGame.shootout.txt": {
+    "hand_count": 137,
+    "sha256": "a36a45f036b9a3d57218b4e5adc881398a68bb0868a05fcd8cb89314de72db88"
+  },
+  "regression-tour/Stars/Stud/7-StudHL-USD-10-1-200906.PT2.export.txt": {
+    "hand_count": 1,
+    "sha256": "d04aff655258b4a9d14c8c8e7b27909799da6c971d082f8f0245bc4d22da0858"
+  },
+  "regression-tour/Stars/Stud/Razz-8max-USD-200-15-201009.bracket.in.alias.txt": {
+    "hand_count": 1,
+    "sha256": "0aad4128ee4829ccb9651a805862e5c968de6f0492a5a226caf89e0ff10a4cb8"
+  },
+  "regression-tour/Stars/Stud/Triple-Stud-USD-2.00-0.20-MTT-201301.txt": {
+    "hand_count": 1,
+    "sha256": "df7665e3d6842727a024c126a4e7eed6893fe66bf121a205e85668c4e757f807"
+  },
+  "regression-tour/Winamax/Flop/20110305_Freeroll 150%80(5142226)_real_holdem_no-limit.txt": {
+    "hand_count": 17,
+    "sha256": "54af35f793d57562c91eb255a711e449f1456eb5dfdbe95b75d1ff77ed912953"
+  },
+  "regression-tour/Winamax/Flop/NLHE-10max-EUR-0.93-STT-201207.all.in.blind.txt": {
+    "hand_count": 1,
+    "sha256": "ddd55c5ad50d564bb57d4f3c63f146a8c4855fa2eba18f152d92c6d016d116e9"
+  },
+  "regression-tour/Winamax/Flop/NLHE-10max-FREE-201207.Ticket.only.txt": {
+    "hand_count": 1,
+    "sha256": "52586d73000ded60b0619bfa122630cdb341e48f66748ee110d9726f14f3ddb6"
+  },
+  "regression-tour/Winamax/Flop/NLHE-EUR-0.92-STT-201207.no.cur.txt": {
+    "hand_count": 1,
+    "sha256": "0bd0a64b36fa334e3896b12f2c3408fdf7b47ee249b2c6eb9d7c964224def316"
+  },
+  "regression-tour/Winamax/Flop/NLHE-EUR-STT-FullHist.txt": {
+    "hand_count": 5,
+    "sha256": "feac5eb1f8cf353b9d40d23afe59dba2af456163aa63492b5285231a47d64078"
+  },
+  "regression-tour/Winamax/Flop/NLHE-Free-MTT-201103.Full.History.txt": {
+    "hand_count": 27,
+    "sha256": "798fa9e15ed3da2d8f65bd5fdc99dd30d08cdfc07295cdcf38423cede725f8f6"
+  },
+  "regression-tour/Winamax/Flop/NLHE-Free-MTT-201206-Ticket.only.sample.txt": {
+    "hand_count": 1,
+    "sha256": "9e4e1e145baacf0e77d07aa9eb7efeaaa8eb98ce2ccf4bd5efbc0c8bd81e1500"
+  },
+  "regression-tour/Winamax/Flop/NLHE-MTT-EUR-22.5-22.5-5-202208.bounty.ticket.txt": {
+    "hand_count": 1,
+    "sha256": "e35149a03132a0fb0f1610867b0c58b8a2b609aec19c26c869ebc66c4dd76c87"
+  },
+  "regression-tour/Winamax/Flop/NLHE-Ticket-MTT-201010.raise.written.as.bet.preflop.txt": {
+    "hand_count": 1,
+    "sha256": "fd2ff6f30f61ad2926b8fb501d6697ccf08a9dc4184769cca34237d9a860c2fd"
+  },
+  "regression-tour/Winamax/Flop/NLHE-Ticket-MTT-201010.side.pot.txt": {
+    "hand_count": 1,
+    "sha256": "aed0240a8e0a24e565a46ac9f2985b7967d05457439a065c8a6ee263ebec2536"
+  },
+  "regression-tour/Winamax/Flop/NLHE-Ticket-MTT-201207.ticket.only.txt": {
+    "hand_count": 1,
+    "sha256": "16ef960357e8f26ec780fb8e83fa5412de1fe13a487b6bc686d98194dbb0f51b"
+  },
+  "regression-tour/Winning/NLHE-2max-USD-2.20 HH00000000 T5732408-G0-201608.Turbo.txt": {
+    "hand_count": 1,
+    "sha256": "1b18b6bd5678f75df4fc91977fea4d3a0891e6e4b7fe1e95516e23b7ea78c47a"
+  },
+  "regression-tour/Winning/NLHE-2max-USD-2.40 HH00000000 T5732551-G0-201608.Hyper.txt": {
+    "hand_count": 10,
+    "sha256": "5e389fe121c84fff7ee6d38d2e3a450808f85f9e332fc00e039ec7937bf9f1b2"
+  },
+  "regression-tour/Winning/NLHE-8max-NA-0-0-202207.GTD.txt": {
+    "hand_count": 1,
+    "sha256": "fde65b6a10606ea0e4a282fce3479cecec5e9a337f27dff263ac1e56f7cf1b6a"
+  },
+  "regression-tour/Winning/NLHE-9max-FREE-HH20160914 T6106397-G34835015-201609.ante.txt": {
+    "hand_count": 1,
+    "sha256": "95db15ed41d2b85856c98ff35168b805fa4bc8d7c7152ecad176671980c3d8b7"
+  },
+  "regression-tour/Winning/NLHE-9max-NA-0-0-201907.SCHEDULEDID-TN-The Venom - $5,000,000 GTD - Day 1C GAMETYPE.txt": {
+    "hand_count": 1,
+    "sha256": "0b65bc889cd918b4e1e9c8e7294512d20f18c37843688a21d1f823bf0b697203"
+  },
+  "regression-tour/Winning/NLHE-9max-USD- HH20160828 T5795043-G33949698-201608.ante.2.txt": {
+    "hand_count": 1,
+    "sha256": "5e1e0fbca5b006eb091bcf556f784ac8928b4ce9b2d5d0284259e6558144a30c"
+  },
+  "regression-tour/Winning/NLHE-9max-USD-5.00 HH00000000 T5731520-G0-201608.Regular.txt": {
+    "hand_count": 52,
+    "sha256": "f15a9c878aff9b69d322df344a924357b3ef2ea0b698e5cb51f1eb59ea66bf32"
+  },
+  "regression-tour/Winning/NLHE-NA-0-0 HH00000000 T1-G0-201601.unknown.player.acts.txt": {
+    "hand_count": 1,
+    "sha256": "83534301e87c52c423a539e17fd1018165179f9aea1272888ac4e501d8836f6e"
+  },
+  "regression-tour/Winning/NLHE-NA-0-0 HH00000000 T2-G0-201801.data.mined.format.txt": {
+    "hand_count": 1,
+    "sha256": "4cd76ad1d9dbcec832965734d1325819610b709ccd8d4868b7f13c2fa30b7e38"
+  },
+  "regression-tour/Winning/NLHE-NA-0-0 HH20190118 T9360380-G0-201901.txt": {
+    "hand_count": 1,
+    "sha256": "3f93feaf6774560994a0f37c3877f032d430442487b05554c0bee51805b27c22"
+  },
+  "regression-tour/Winning/PLO8-9max-USD-15-201906.SITGOID-TN-$15 PLO Hi{BACKSLASH}Lo Turbo - On Demand GAMETYPE.txt": {
+    "hand_count": 1,
+    "sha256": "aa93cb8b89353559b9e6e7dafbe40c2506c96aa2d83555676e681ac1d1109b88"
+  },
+  "regression-tour/iPoker/Flop/NLHE-10max-MTT-10-1-201901.Bovada.converted.txt": {
+    "hand_count": 1,
+    "sha256": "7952c705b0d2d09423ec539c79ab63ad8032be491b487237230c65d4f15136d7"
+  },
+  "regression-tour/iPoker/Flop/NLHE-2max-USD-SNG-2000-201210.txt": {
+    "hand_count": 20,
+    "sha256": "bed509ee60467875153b9073dd911061d649d2b641ef854b74a347fabcb57401"
+  },
+  "regression-tour/iPoker/Flop/NLHE-3max-USD-SNG-1.00.Twister.txt": {
+    "hand_count": 4,
+    "sha256": "b1a6cd34bffd4f7e34e38f7569a62bcb03cb5f3007b9b2101f92755248bcdafe"
+  },
+  "regression-tour/iPoker/Flop/NLHE-EUR-MTT-30-201302.slight.format.change.txt": {
+    "hand_count": 1,
+    "sha256": "ae36d1f8c79965c9f654986eeb4df3ae8bc4eb164e0e21fce0885e84a36a9c45"
+  },
+  "regression-tour/iPoker/Flop/NLHE-EUR-SNG-0.50.iPoker.it.txt": {
+    "hand_count": 1,
+    "sha256": "2ee81430a2a5f2fc2e4e57dec20bfece754cdce5b4c33cc20b26fd4637a7163e"
+  },
+  "regression-tour/iPoker/Flop/NLHE-GBP-MTT-5-201403.FPPbuyin.txt": {
+    "hand_count": 14,
+    "sha256": "117bc507054ce53e070afb6374c25954e029dcd0de1d0b40790ce8086e916516"
+  },
+  "regression-tour/iPoker/Flop/NLHE-USD-10-1-201901.card.catcher.txt": {
+    "hand_count": 1,
+    "sha256": "bf7751e82da8e46fd59f9b3534698fbe2af02f8ea1a6c565fce1dd2ab92ec4b1"
+  },
+  "regression-tour/iPoker/Flop/NLHE-USD-MTT-5r-201112.Sample.xml": {
+    "hand_count": 289,
+    "sha256": "d35b1c3123c700d300a5ccab4d101587f0444557674f88164c31323eceb58fb8"
+  },
+  "regression-tour/iPoker/Flop/NLHE-USD-MTT-Freeroll-201107.txt": {
+    "hand_count": 9,
+    "sha256": "662b4aaa8337bbd5bc4a03b1c58b115e17efe12817a494d3faa10c0bf548e7dd"
+  },
+  "regression-tour/iPoker/Flop/NLHE-USD-SNG-100-5-201610.new.tourno.format.xml": {
+    "hand_count": 1,
+    "sha256": "ac0ce8d18d9a4c389a1ee8f1d31fbcc9d557e3b6489b3155be1a7b97e1a283f4"
+  },
+  "regression-tour/iPoker/Stud/7-StudHi-USD-STT-5-201103.txt": {
+    "hand_count": 117,
+    "sha256": "956f359efc10216915c45f462c4fd2482af4df9e27276da56b6c4d47ac70aede"
   },
   "regression/Absolute/Flop/IHH20090610 Chile Way - Hold'em No Limit $0.02(Real Money) Table 9339866.txt": {
     "hand_count": 1,
