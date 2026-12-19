@@ -21,12 +21,12 @@ Hero: checks
 Player1: bets $2.00
 Hero: folds
 Uncalled bet ($2.00) returned to Player1
-Player1 collected $4.50 from pot
+Player1 collected $3.75 from pot
 Player1: doesn't show hand
 *** SUMMARY ***
-Total pot $4.50 | Rake $0
+Total pot $3.75 | Rake $0
 Board [Ac 9d 4s]
-Seat 1: Player1 (button) collected ($4.50)
+Seat 1: Player1 (button) collected ($3.75)
 Seat 2: Player2 (small blind) folded before Flop
 Seat 3: Hero (big blind) folded on the Flop
 Seat 4: Player4 folded before Flop (didn't bet)
