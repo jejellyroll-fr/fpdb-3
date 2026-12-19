@@ -168,3 +168,91 @@ def test_stud_hands_skip_the_action_comparison() -> None:
     hand = pokerkit_diff._fpdb_hand(text)
 
     assert _action_difference(text, hand) is None
+
+
+# -- forced-post canonicalization -----------------------------------------------------------
+
+# These documents mirror TRIMMED_SHORT_ANTE, UNEVEN_TRIMMED_ANTES and the lone
+# big-blind ante of tests/test_phh_import.py. They are inlined rather than
+# imported because tests/ is not a package, and rather than added to
+# tests/fixtures/phh because that directory feeds the fpdb-phh-fixtures corpus
+# baseline, which new files would shift.
+
+TRIMMED_SHORT_ANTE = """
+variant = "NT"
+antes = [10, 10, 10]
+blinds_or_straddles = [1, 2, 0]
+min_bet = 2
+starting_stacks = [5, 100, 100]
+ante_trimming_status = true
+actions = [
+  "d dh p1 AsAh",
+  "d dh p2 2c3d",
+  "d dh p3 KsKh",
+  "p3 cbr 6",
+  "p2 f",
+  "d db 7c4d2s",
+  "d db Jh",
+  "d db 9c",
+  "p1 sm AsAh",
+  "p3 sm KsKh",
+]
+"""
+
+UNEVEN_TRIMMED_ANTES = TRIMMED_SHORT_ANTE.replace("antes = [10, 10, 10]", "antes = [10, 20, 10]")
+
+LONE_TRIMMED_ANTE = """
+variant = "NT"
+antes = [0, 10, 0]
+blinds_or_straddles = [1, 2, 0]
+min_bet = 2
+starting_stacks = [100, 100, 100]
+ante_trimming_status = true
+actions = ["d dh p1 ????", "d dh p2 ????", "d dh p3 ????", "p3 cbr 6", "p1 f", "p2 f"]
+# On the fold-out fpdb returns only the unmatched surplus of the raise and
+# counts the matched chips in the pot p3 collects (5), where PokerKit returns
+# the whole street bet and pushes only the other players' money (3): the same
+# net result under both gross attributions.
+winnings = [0, 0, 5]
+"""
+
+
+def test_a_zero_sized_forced_post_is_bookkeeping_not_an_action() -> None:
+    """When an ante exhausts a stack the importer still books the blind as a
+    zero row, which PokerKit never posts. The stream drops the row."""
+    from fpdb_3_legacy.pokerkit_diff import fpdb_action_stream
+
+    text = TRIMMED_SHORT_ANTE + "winnings = [15, 0, 14]\n"
+    hand = pokerkit_diff._fpdb_hand(text)
+    stream = fpdb_action_stream(hand)
+
+    assert all(amount is None or amount > 0 for _street, _player, _verb, amount in stream)
+    assert diff_hand(text)["outcome"] == "match"
+
+
+def test_a_trimmed_ante_return_is_netted_before_the_streams_compare() -> None:
+    """PokerKit records p2's raw ante of 20 and returns the unmatched 10 at
+    the ante collection; fpdb records the trimmed 10 directly. Netting the
+    posting down to the collected amount makes the streams agree."""
+    from fpdb_3_legacy.pokerkit_diff import pokerkit_action_stream
+
+    text = UNEVEN_TRIMMED_ANTES + "winnings = [15, 0, 14]\n"
+    posts = [entry for entry in pokerkit_action_stream(text) if entry[0] == "BLINDSANTES"]
+
+    assert ("BLINDSANTES", "p2", "post", Decimal(10)) in posts
+    assert diff_hand(text)["outcome"] == "match"
+
+
+def test_an_ante_trimmed_to_nothing_leaves_no_post_on_either_side() -> None:
+    """A lone ante is over the second largest (0) and goes back whole:
+    PokerKit's raw posting nets to a zero collected amount, fpdb books no
+    ante row at all. Both streams drop the post."""
+    from fpdb_3_legacy.pokerkit_diff import fpdb_action_stream, pokerkit_action_stream
+
+    hand = pokerkit_diff._fpdb_hand(LONE_TRIMMED_ANTE)
+    fpdb_posts = [entry for entry in fpdb_action_stream(hand) if entry[0] == "BLINDSANTES"]
+    pokerkit_posts = [entry for entry in pokerkit_action_stream(LONE_TRIMMED_ANTE) if entry[0] == "BLINDSANTES"]
+
+    assert fpdb_posts == pokerkit_posts
+    assert all(entry[1] != "p2" or entry[3] != 10 for entry in pokerkit_posts)
+    assert diff_hand(LONE_TRIMMED_ANTE)["outcome"] == "match"

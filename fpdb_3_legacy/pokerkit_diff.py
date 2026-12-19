@@ -20,8 +20,12 @@ When the money agrees, :func:`diff_hand` goes on to compare the action streams
 of hold'em-base games -- both engines canonicalized to (street, player, verb,
 amount) entries with the verb in post / raise-to / call / fold, so blind kind
 labels, the bets-raises distinction and check-versus-call-zero drop away as
-representation. A divergence reports the first differing entry with its
-street, player and amounts. Stud and draw games keep the money comparison
+representation. Forced posts are canonicalized to the money both engines
+actually moved: zero-sized bookkeeping rows drop out, and a trimmed ante's
+returned excess is netted against its posting (PokerKit records the raw
+posting and returns the excess at the ante collection, while fpdb records the
+trimmed amount directly). A divergence reports the first differing entry with
+its street, player and amounts. Stud and draw games keep the money comparison
 only, until their street structure gets its own canonicalization.
 
 PokerKit is optional: every entry point imports it lazily, and
@@ -70,6 +74,54 @@ def _document_names(data: dict[str, Any]) -> list[str]:
     return _player_names(given if given is not None else [""] * len(starting))
 
 
+def _record_forced_post(
+    posts: list[tuple[str, str, str, Decimal | None]],
+    ante_posts: list[tuple[int, int]],
+    kind: str,
+    operation: Any,
+    names: list[str],
+) -> None:
+    """Append a forced post; an ante posting also joins the pending collection."""
+    posts.append(("BLINDSANTES", names[operation.player_index], "post", _money(operation.amount)))
+    if kind == "AntePosting":
+        ante_posts.append((operation.player_index, len(posts) - 1))
+
+
+def _net_ante_collection(
+    posts: list[tuple[str, str, str, Decimal | None]],
+    ante_posts: list[tuple[int, int]],
+    bets: tuple[int, ...],
+) -> None:
+    """Net raw ante postings down to what the ante collection kept.
+
+    PokerKit records the raw posting and returns the unmatched excess at the
+    ante collection (ante trimming), which it plays after the last ante
+    posting and before any blind posting, while fpdb's importer records the
+    trimmed amount directly. The collection's recorded bets are the amounts
+    actually kept per player, so netting to them compares like with like.
+    Street collections return unmatched bets too, but both engines record
+    those bets raw, so only the ante collection is netted.
+    """
+    for player_index, post_index in ante_posts:
+        head, player, verb, _raw = posts[post_index]
+        posts[post_index] = (head, player, verb, _money(bets[player_index]))
+
+
+def _finish_posts(
+    posts: list[tuple[str, str, str, Decimal | None]],
+) -> list[tuple[str, str, str, Decimal | None]]:
+    """Drop the zero rows and sort the forced posts, as the round-trip sorts them.
+
+    A forced post that moves no money is bookkeeping, not an action: the
+    importer books a blind as a zero row when an ante exhausts the stack, and
+    an ante trimmed to nothing nets to a zero collected amount. PokerKit never
+    posts a non-positive amount itself.
+    """
+    kept = [entry for entry in posts if entry[3] != 0]
+    kept.sort(key=lambda entry: (entry[1], str(entry[3])))
+    return kept
+
+
 def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
     """The hold'em action stream of an fpdb hand, in play order.
 
@@ -78,8 +130,11 @@ def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
     both engines are canonicalized to. Blind kind labels, the bets-raises
     distinction, check-versus-call-zero and all-in flags are representation
     and are dropped. Dealing, showdown markers and chip movements are not
-    actions of the stream. forced posts are sorted, as the round-trip
-    comparison sorts them: they are simultaneous.
+    actions of the stream. Forced posts are sorted, as the round-trip
+    comparison sorts them: they are simultaneous. A forced post that moves
+    no money is bookkeeping, not an action -- when an ante exhausts a
+    stack the importer still books the blind as a zero row, which PokerKit
+    never posts -- so zero rows are dropped.
     """
     stream: list[tuple[str, str, str, Decimal | None]] = []
     posts: list[tuple[str, str, str, Decimal | None]] = []
@@ -103,8 +158,7 @@ def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
                 stream.append((street, player, "call", Decimal(0)))
             elif kind == "folds":
                 stream.append((street, player, "fold", None))
-    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
-    return posts + stream
+    return _finish_posts(posts) + stream
 
 
 def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | None]]:
@@ -114,7 +168,11 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
     is told by the board deals seen so far; forced posts are collected and
     sorted like the fpdb side. Operations that are not betting actions
     (dealing, burning, bet collection, showdown markers, chip movements,
-    runout-count selection) are not part of the stream.
+    runout-count selection) are not part of the stream. Ante postings are
+    the exception: PokerKit records the raw posting and returns the
+    unmatched excess at the ante collection (ante trimming), while fpdb's
+    importer records the trimmed amount directly, so the postings are netted
+    to the collected amounts -- the money both engines actually moved.
     """
     import tomllib
 
@@ -130,6 +188,7 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
         raise ValueError("PokerKit played no final state")
     stream: list[tuple[str, str, str, Decimal | None]] = []
     posts: list[tuple[str, str, str, Decimal | None]] = []
+    ante_posts: list[tuple[int, int]] = []
     deals = 0
     for operation in state.operations:
         kind = type(operation).__name__
@@ -137,7 +196,11 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
             deals += 1
             continue
         if kind in {"AntePosting", "BlindOrStraddlePosting"}:
-            posts.append(("BLINDSANTES", names[operation.player_index], "post", _money(operation.amount)))
+            _record_forced_post(posts, ante_posts, kind, operation, names)
+            continue
+        if kind == "BetCollection" and ante_posts:
+            _net_ante_collection(posts, ante_posts, operation.bets)
+            ante_posts = []
             continue
         street = _HOLDEM_STREETS[min(deals, len(_HOLDEM_STREETS) - 1)] if deals else "PREFLOP"
         if kind == "CompletionBettingOrRaisingTo":
@@ -146,8 +209,7 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
             stream.append((street, names[operation.player_index], "call", _money(operation.amount)))
         elif kind == "Folding":
             stream.append((street, names[operation.player_index], "fold", None))
-    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
-    return posts + stream
+    return _finish_posts(posts) + stream
 
 
 def compare_action_streams(
