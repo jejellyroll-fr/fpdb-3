@@ -289,7 +289,6 @@ class TestDeckSwitch:
         fake._ensure_replayer_assets()
         images = fake.cardImages
         assert images is not None  # the asset pass populated them
-        old_back = images[0]
         old_face = images[Card.cardFromValueSuit(14, "s")]
         fake._deck_type_changed("beta")
         fake._ensure_replayer_assets()  # what the paint path does with cardImages None
@@ -298,8 +297,12 @@ class TestDeckSwitch:
         ace = images[Card.cardFromValueSuit(14, "s")]
         assert _count_near(ace.toImage(), FACE_BETA) > 0  # board and private cards: new deck
         assert _count_near(old_face.toImage(), FACE_ALPHA) > 0  # the old pixmap was the old deck
-        assert images[0] is not old_back
-        assert images[0] is fake.deck_inst.back()  # the back is re-sourced too
+        back = images[0]
+        # Artwork, not object identity: both decks share one back file, and the
+        # bounded render cache (#1185) legitimately returns the same QPixmap
+        # object when the back is re-sourced, so "is not old_back" cannot hold.
+        assert _count_near(back.toImage(), BACK_COLOR) > 0  # the back artwork is the shared back
+        assert back is fake.deck_inst.back()  # the back is re-sourced through the current deck
         preview = fake.deckPreview.pixmap().toImage()
         assert _count_near(preview, FACE_BETA) > 0  # the preview followed
         assert fake.canvas_updates == 1
