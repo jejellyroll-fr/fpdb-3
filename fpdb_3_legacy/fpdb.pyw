@@ -2258,6 +2258,7 @@ class fpdb(QMainWindow):
             explorer = module.GuiStudyExplorer(self.config, self.sql, self)
             explorer.study_opened.connect(self._open_study_dashboard)
             explorer.differences_requested.connect(self._open_study_differences)
+            explorer.longitudinal_requested.connect(self._open_longitudinal_study)
             return explorer
 
         self.open_tab(
@@ -2277,6 +2278,14 @@ class fpdb(QMainWindow):
                 selection=selection,
             ),
             module="fpdb_3_legacy.GuiStudyDashboard",
+        )
+
+    def _open_longitudinal_study(self) -> None:
+        """Open the longitudinal study panel (#1062, UI tranche)."""
+        self.open_tab(
+            "Longitudinal Study",
+            lambda module: module.GuiLongitudinalStudy(self.config, self.sql, self),
+            module="fpdb_3_legacy.GuiLongitudinalStudy",
         )
 
     def _open_study_differences(self) -> None:

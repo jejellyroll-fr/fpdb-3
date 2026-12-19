@@ -8,15 +8,16 @@ is the **descriptive** half of that question. It deliberately does not answer
 the causal one -- nothing in it reads observed profit or rising stakes as
 skill, coaching, or a recommendation to move up.
 
-These cover the **first four tranches**. The first (`research_longitudinal.py`)
+These cover the **five tranches**. The first (`research_longitudinal.py`)
 is the fixed-window reports; the second (`research_longitudinal_series.py`,
 see *Series derivatives* below) reads the same series along its axis: dated
 stake-transition events, per-session bankroll quotes, incremental watermarks;
 the third (`research_longitudinal_export.py`, see *Versioned longitudinal
 export* below) lets a study leave the machine under the #1061 contract; the
 fourth (`research_longitudinal_paired.py`, see *Consented paired analysis*
-below) compares two windows of one identity under explicit consent. Follow-ups
-(not yet in): any UI.
+below) compares two windows of one identity under explicit consent; the fifth
+(`GuiLongitudinalStudy.py`, see *Study Explorer panel* below) puts all of it
+in front of a user as a read-only, local panel.
 
 ## Why this is not a second analytics engine
 
@@ -276,3 +277,39 @@ assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.docume
   withheld results would re-derive them. No raw identifiers, observed
   timestamps coarsened to dates, deterministic bytes, independent validator
   round-trip -- the same self-checks as the third tranche.
+
+## Study Explorer panel (fifth tranche, UI)
+
+`fpdb_3_legacy/GuiLongitudinalStudy.py` puts the studies above in front of a
+user inside the application, as a read-only, local panel reached from the
+Study Explorer's footer ("Longitudinal Study" button, wired through
+`fpdb.pyw`'s tab opener). It is a **view over the same modules**, not a new
+engine: every figure it shows is computed by `read_series`, `compare_windows`,
+`read_quotes`, `read_transitions`, `export_longitudinal` and
+`compare_paired`, with the panel only choosing windows and rendering results.
+
+* **Windows**: two `WindowEditor` widgets (calendar bounds or a fixed hand
+  count, the same `Window` contract the modules take); an inverted pair is
+  repaired on toggle rather than silently queried.
+* **Report zone**: the hand-checked figures (hands, sessions, days, profit,
+  bb/100, all-in EV with its coverage, the uncertainty interval with its
+  documented unit and replicate count, drawdown, rake, rewards) plus the
+  stake-exposure table, the report's own notes, the dated stake transitions
+  and the per-session quote series.
+* **Quotes chart**: a native `QPainter` widget (`QuotesChartWidget`) drawing
+  one candlestick per session quote -- read-only, no network, no tracking.
+  Its geometry is a pure method (`candle_geometry()`), so the offscreen tests
+  assert exact candle positions and the painted frame without a display.
+* **Export**: writes the versioned longitudinal export to a directory the
+  user picks, under the #1061 contract exactly as the module does -- the
+  panel adds no field and removes none; the status line shows the manifest
+  hash.
+* **Paired comparison**: the consent checkbox only **plants the grant**
+  (`PairedConsent` built from the checkbox and the statement field); the gate
+  itself stays in `research_longitudinal_paired.py`. A refusal -- missing
+  consent, mismatched identity across the windows, small cells -- is surfaced
+  in the status line, never hidden.
+* **Errors** appear in status labels rather than modal dialogs, so the
+  offscreen tests can drive the real widgets and assert what the user sees.
+* Labels are plain strings, like the rest of the Study Explorer: no new
+  translatable `N_()` msgids were added in this tranche.
