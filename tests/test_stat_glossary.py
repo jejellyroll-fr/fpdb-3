@@ -231,8 +231,6 @@ def test_report_column_aliases_resolve_to_their_stat() -> None:
     display form, so that column opens the ``rfi`` page rather than
     ``rfi_total`` -- two implementations of the same RFI measure.
     """
-    from fpdb_3_legacy.stats_guide_data import GUIDE
-
     assert stat_glossary.lookup("conbet").name == "cbet"
     collisions = {"rfi": "rfi"}
     for row in GUIDE["ring_columns"]:
