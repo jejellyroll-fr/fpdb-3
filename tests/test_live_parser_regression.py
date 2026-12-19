@@ -165,17 +165,6 @@ CASES += [
     )
 ]
 
-# One tournament file stays unwired until #1229 lands: PartyPoker's
-# set-ordered player alternation makes its parse depend on the hash seed, so
-# its golden digest would differ between runs (measured: seeds 2 and 42
-# misparse it, seeds 0, 1 and 3 parse it correctly). Every other file of the
-# corpus parses identically across seeds, verified by running this harness
-# under several PYTHONHASHSEED values.
-SEED_DEPENDENT_UNTIL_1229 = {
-    "regression-tour/PartyPoker/Flop/NLHE-USD-STT-10-201104.new.hand.delimiter.txt",
-}
-CASES = [case for case in CASES if case[0] not in SEED_DEPENDENT_UNTIL_1229]
-
 # Files every converter deliberately refuses, each for the reason its name
 # states: cancelled and dead hands, truncated exports, an observed hand with no
 # stacks. The whole PartyPoker group shares one cause -- an anonymised player

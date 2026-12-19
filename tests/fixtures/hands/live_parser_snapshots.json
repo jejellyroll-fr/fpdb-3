@@ -377,7 +377,7 @@
   },
   "regression-tour/Cake/Flop/NLHE-6max-15-USD-201111.new.format.txt": {
     "hand_count": 1,
-    "sha256": "f4a5d81c51cec50f6318f0a15d9784af16b4c3ea3e1cda0cd991b85d65d03edc"
+    "sha256": "f2d2a89708dcf89c468c41713792162abb44e76bca3ee3baacd48beaf3a4126d"
   },
   "regression-tour/Cake/Flop/NLHE-9max-USD-10-1-201312.trim.hh.txt": {
     "hand_count": 1,
@@ -401,7 +401,7 @@
   },
   "regression-tour/Cake/Flop/NLHE-USD-1-STT-201103.max.seats.txt": {
     "hand_count": 1,
-    "sha256": "1450e07f1c3eba983cb3e00d52e7e30150e751d31b8d69c9914c140bdbdd436c"
+    "sha256": "8e5d4197c90d3a4d06b3908779d2d35811c6867da0a909251768b348aa46404c"
   },
   "regression-tour/Cake/Flop/NLHE-USD-2-STT-201205.thousand.delimiter.txt": {
     "hand_count": 1,
@@ -838,6 +838,10 @@
   "regression-tour/PartyPoker/Flop/NLHE-USD-MTT-unknownBuyIn-200811.emailedHandHistory.txt": {
     "hand_count": 1,
     "sha256": "cc752d6a7ab02b788d153717ddff4365c0426bda2bcbd4575a506f2e6abf3578"
+  },
+  "regression-tour/PartyPoker/Flop/NLHE-USD-STT-10-201104.new.hand.delimiter.txt": {
+    "hand_count": 12,
+    "sha256": "ff2f562b7d4baaaf2217f1b212bacfedab34429d20cd8e5389b662a5fd207a07"
   },
   "regression-tour/PartyPoker/Flop/NLHE-USD-STT.201203.heads.up.txt": {
     "hand_count": 1,
