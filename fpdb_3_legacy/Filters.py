@@ -65,7 +65,7 @@ from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
-from fpdb_3_legacy.stake_keys import parse_stake_keys
+from fpdb_3_legacy.stake_keys import UNKNOWN_BIG_BLIND_KEY, parse_stake_keys
 
 if __name__ == "__main__":
     Configuration.set_logfile("fpdb-log.txt")
@@ -2468,7 +2468,10 @@ class Filters(QWidget):
             for line in result:
                 if "UseType" in self.display and line[0] != self.display["UseType"]:
                     continue
-                name = str(line[2]) + line[1]
+                # A NULL bigBlind (#1311) keys as "None<limitType>", the
+                # unknown-stakes box; str(None) would spell it the same way,
+                # but the constant says it on purpose.
+                name = (UNKNOWN_BIG_BLIND_KEY if line[2] is None else str(line[2])) + line[1]
                 limits_found.add(line[1])
                 self.cbLimits[name] = QCheckBox(stake_option(name).label)
                 self.cbLimits[name].setChecked(True)
@@ -2706,13 +2709,26 @@ class Filters(QWidget):
         """The SQL predicate for the checked stake boxes; none checked selects no hands."""
         # Every type found is read: a checked box must never be a no-op (#972).
         # The parser only lets two letters and a number through to the SQL.
-        blinds_by_type: dict[str, list[int]] = {}
+        # A None big blind (#1311) is the unknown-stakes box: it selects the
+        # NULL-bigBlind gametypes, which a plain `= NULL` comparison never would.
+        blinds_by_type: dict[str, list[int | None]] = {}
         for limit_type, big_blind in parse_stake_keys(limits):
             blinds_by_type.setdefault(limit_type, []).append(big_blind)
-        clauses = [
-            "(gt.limitType = '{}' and gt.bigBlind in ({}))".format(limit_type, ",".join(map(str, big_blinds)))
-            for limit_type, big_blinds in blinds_by_type.items()
-        ]
+        clauses = []
+        for limit_type, big_blinds in blinds_by_type.items():
+            known = [b for b in big_blinds if b is not None]
+            if any(b is None for b in big_blinds):
+                null_test = "gt.bigBlind IS NULL"
+                if known:
+                    clauses.append(
+                        f"(gt.limitType = '{limit_type}' and (gt.bigBlind in ({','.join(map(str, known))}) or {null_test}))",
+                    )
+                else:
+                    clauses.append(f"(gt.limitType = '{limit_type}' and {null_test})")
+            else:
+                clauses.append(
+                    "(gt.limitType = '{}' and gt.bigBlind in ({}))".format(limit_type, ",".join(map(str, known))),
+                )
         return "AND ( " + (" or ".join(clauses) or "gt.bigBlind in (-1)") + " )"
 
     def replace_placeholders_with_filter_values(self, query: str) -> str:
@@ -3007,7 +3023,7 @@ class Filters(QWidget):
         site_id = self.get_actual_site_id(site, _hero)
         query = self.sql.query["getCashLimits"].replace("%s", str(site_id))
         self.db_cursor.execute(query)
-        limits = [f"{row[2]}{row[1]}" for row in self.db_cursor.fetchall()]
+        limits = [f"{UNKNOWN_BIG_BLIND_KEY if row[2] is None else row[2]}{row[1]}" for row in self.db_cursor.fetchall()]
         for limit, checkbox in self.cbLimits.items():
             allowed = limit in limits
             checkbox.setChecked(allowed)

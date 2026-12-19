@@ -366,8 +366,9 @@ def hud_aggregated_stats_queries() -> dict[str, str]:
                               AND    gt1.type = gt2.type               /* ring/tourney */
                               AND    gt1.category = gt2.category       /* holdem/stud*/
                               AND    gt1.limittype = gt2.limittype     /* fixed limit or no limit */
-                              AND    gt1.bigblind <= gt2.bigblind * %s  /* bigblind similar size */
-                              AND    gt1.bigblind >= gt2.bigblind / %s
+                              AND    (   (gt1.bigblind <= gt2.bigblind * %s
+                                      AND gt1.bigblind >= gt2.bigblind / %s)  /* bigblind similar size */
+                                      OR (gt1.bigblind IS NULL AND gt2.bigblind IS NULL) )  /* #1311 unknown stakes: NULL matches NULL only */
                               AND    gt2.id = %s)
                        AND hc.seats between %s and %s
                       )
@@ -380,8 +381,9 @@ def hud_aggregated_stats_queries() -> dict[str, str]:
                               AND    gt1.type = gt2.type               /* ring/tourney */
                               AND    gt1.category = gt2.category       /* holdem/stud*/
                               AND    gt1.limittype = gt2.limittype     /* fixed limit or no limit */
-                              AND    gt1.bigblind <= gt2.bigblind * %s  /* bigblind similar size */
-                              AND    gt1.bigblind >= gt2.bigblind / %s
+                              AND    (   (gt1.bigblind <= gt2.bigblind * %s
+                                      AND gt1.bigblind >= gt2.bigblind / %s)  /* bigblind similar size */
+                                      OR (gt1.bigblind IS NULL AND gt2.bigblind IS NULL) )  /* #1311 unknown stakes: NULL matches NULL only */
                               AND    gt2.id = %s)
                        AND hc.seats between %s and %s
                       )
@@ -399,4 +401,12 @@ def hud_aggregated_stats_queries() -> dict[str, str]:
     #  AND   h.seats > %s / 1.25  and  hp.seats < %s * 1.25
     #  where %s is the number of active players at the current table (and
     #  1.25 would be a config value so user could change it)
+    #  - Unknown-stakes policy (#1311): a gametype whose bigBlind is NULL
+    #  (the hand text stated no blind level) matches ONLY other NULL-bigBlind
+    #  gametypes of the same site/type/category/limitType, via the
+    #  "gt1.bigblind IS NULL AND gt2.bigblind IS NULL" branch. It never matches
+    #  a known level (no honest comparison exists), and a known-level hand
+    #  never pulls unknown-stakes history into its HUD stats. This keeps hand
+    #  counts, VPIP and the other non-BB statistics aggregating for
+    #  unknown-stakes hands instead of discarding them.
     return query

@@ -51,6 +51,17 @@ from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 log = get_logger("gui_graph_viewer")
 
 
+def _bb_plot_rows(winnings: list[tuple]) -> list[tuple]:
+    """The graph rows that carry a BB-denominated profit.
+
+    Hands whose stakes are unknown (#1311) make the InBB query return NULL for
+    the profit columns (it divides by a NULL bigBlind); ``float(None)`` would
+    crash the curve construction, and plotting them as 0 would falsify the
+    running total. They stay out of the BB curve.
+    """
+    return [row for row in winnings if row[1] is not None]
+
+
 class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-instance-attributes  # Qt page
     def __init__(self, querylist, config, parent, colors, debug=True) -> None:
         QSplitter.__init__(self, parent)
@@ -392,6 +403,15 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
 
         if len(winnings) == 0:
             return (None, None, None, None, None, ())
+
+        if units == "BB":
+            # Hands whose stakes are unknown (#1311) have no BB-denominated
+            # profit: the InBB query divides by a NULL bigBlind and returns
+            # NULL. They cannot be plotted in BB, so they stay out of the
+            # curve rather than plotting as a flat 0.
+            winnings = _bb_plot_rows(winnings)
+            if len(winnings) == 0:
+                return (None, None, None, None, None, ())
 
         # The currencies the rows are in, so the legend never labels a sum of two of them
         # with one of them (#1140). Big blinds are a unit of their own and carry no code.

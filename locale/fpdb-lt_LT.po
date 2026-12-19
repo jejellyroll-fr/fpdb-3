@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 18:50+0100\n"
+"POT-Creation-Date: 2026-12-19 21:53+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -4900,6 +4900,11 @@ msgstr "Limitas"
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
 msgid "Unknown buy-in"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Unknown stakes"
 msgstr "Nežinoma svetainė"
 
 #: fpdb_3_legacy/filter_options.py
