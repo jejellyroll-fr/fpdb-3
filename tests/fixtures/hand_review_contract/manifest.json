@@ -1,0 +1,55 @@
+{
+  "revision": 1,
+  "schema": "fpdb-3/preflop-hand-review",
+  "version": 1,
+  "full_schema": "fpdb-3/hand-review",
+  "full_version": 2,
+  "source": "fpdb-3",
+  "generated_at": "2024-01-01T00:00:00",
+  "fixtures": {
+    "all_in_raise.json": {
+      "sha256": "bed16c31e5cec3661f13ac2a247f4ac17ca296f087d1b4df56ac42c6060c0602",
+      "bytes": 5077
+    },
+    "batch.json": {
+      "sha256": "ed31ddd8f6a9daeae3877ee05f332fc216d42b87366476932c322dac4f9a437a",
+      "bytes": 5402
+    },
+    "bu_spots.json": {
+      "sha256": "cf58e1b672891f5549df1e60ed26bb5f0c56aacd222ad39480b8729521ab2930",
+      "bytes": 9980
+    },
+    "full_v2.json": {
+      "sha256": "0492c308bf83e35247a30d4c14285faae7907ebaac4eb12d1827e4fb851150ae",
+      "bytes": 7832
+    },
+    "games.json": {
+      "sha256": "6d4c5b7e9fe682481d6e8423a34cdf33e9588f8c7b65fcba3b14265932d96cbb",
+      "bytes": 9212
+    },
+    "hu_plo4_open_fold_call.json": {
+      "sha256": "c0b2e0277bf3a52f71499b773ead64174f6cafb96013c62e65e6eb216bc972cc",
+      "bytes": 4654
+    },
+    "limp_check.json": {
+      "sha256": "f29f3a38cd23d250d455ada6a91ce3ab94ac7143bb6afd18eb7582b9b2d3a184",
+      "bytes": 2381
+    },
+    "short_stack_numbers.json": {
+      "sha256": "065d9d64e48d41071f071435338dadc9ba55a4174e3e5986b9003c5462f16bc9",
+      "bytes": 5068
+    },
+    "squeeze.json": {
+      "sha256": "7990b80c854d8361dd8878bb2740b8055cf0805926599872ab718ecfeed5b9d0",
+      "bytes": 6084
+    },
+    "tournament.json": {
+      "sha256": "5382e75258147a9abed22f03b8503f4ea3ff65b53450c7c7a347aab7771324d2",
+      "bytes": 2512
+    },
+    "two_hero_turns.json": {
+      "sha256": "6a292c6731ad0ecf59ae0124be8fc007f8ee2dda39e64ecc3b462e74529db2d8",
+      "bytes": 6127
+    }
+  }
+}

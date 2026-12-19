@@ -1,0 +1,313 @@
+{
+  "version": 2,
+  "schema": "fpdb-3/hand-review",
+  "source": "fpdb-3",
+  "hands": [
+    {
+      "hand_id": "9090",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKd",
+      "game": "NL",
+      "table_size": 2,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.5/1 USD",
+      "seats": [
+        "SB",
+        "BB"
+      ],
+      "fpdb_hand_id": 9090,
+      "site_hand_no": "H9090",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "holdem",
+      "limit_type": "nl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.5,
+        "bb": 1,
+        "sb_bb": 0.5
+      },
+      "ante": 0,
+      "hero_name": "P2",
+      "hero_seat_no": 2,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "SB",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "board": "AhKdQs",
+      "streets": [
+        {
+          "street": "PREFLOP",
+          "cards": "",
+          "board": "",
+          "pot_start": 1.5,
+          "pot_start_bb": 1.5,
+          "stacks": [
+            {
+              "seat": "SB",
+              "stack": 99.5,
+              "stack_bb": 99.5
+            },
+            {
+              "seat": "BB",
+              "stack": 99,
+              "stack_bb": 99.0
+            }
+          ],
+          "actions": [
+            {
+              "seat": "SB",
+              "action": "Raise",
+              "to_bb": 2.0,
+              "index": 0,
+              "street": "PREFLOP",
+              "seat_no": 1,
+              "is_hero": false,
+              "fpdb_action": "raises",
+              "amount": 1.5,
+              "amount_bb": 1.5,
+              "to": 2,
+              "all_in": false,
+              "pot_before": 1.5,
+              "pot_before_bb": 1.5,
+              "to_call": 0.5,
+              "to_call_bb": 0.5,
+              "effective_stack": 99,
+              "effective_stack_bb": 99.0,
+              "size_pct_pot": 50.0
+            },
+            {
+              "seat": "BB",
+              "action": "Call",
+              "to_bb": 2.0,
+              "index": 1,
+              "street": "PREFLOP",
+              "seat_no": 2,
+              "is_hero": true,
+              "fpdb_action": "calls",
+              "amount": 1,
+              "amount_bb": 1.0,
+              "to": 2,
+              "all_in": false,
+              "pot_before": 3,
+              "pot_before_bb": 3.0,
+              "to_call": 1,
+              "to_call_bb": 1.0,
+              "effective_stack": 98,
+              "effective_stack_bb": 98.0,
+              "size_pct_pot": null
+            }
+          ]
+        },
+        {
+          "street": "FLOP",
+          "cards": "AhKdQs",
+          "board": "AhKdQs",
+          "pot_start": 4,
+          "pot_start_bb": 4.0,
+          "stacks": [
+            {
+              "seat": "SB",
+              "stack": 98,
+              "stack_bb": 98.0
+            },
+            {
+              "seat": "BB",
+              "stack": 98,
+              "stack_bb": 98.0
+            }
+          ],
+          "actions": [
+            {
+              "seat": "BB",
+              "action": "Check",
+              "index": 0,
+              "street": "FLOP",
+              "seat_no": 2,
+              "is_hero": true,
+              "fpdb_action": "checks",
+              "amount": 0,
+              "amount_bb": 0.0,
+              "to": null,
+              "all_in": false,
+              "pot_before": 4,
+              "pot_before_bb": 4.0,
+              "to_call": 0,
+              "to_call_bb": 0.0,
+              "effective_stack": 98,
+              "effective_stack_bb": 98.0,
+              "size_pct_pot": null
+            },
+            {
+              "seat": "SB",
+              "action": "Bet",
+              "to_bb": 1.0,
+              "index": 1,
+              "street": "FLOP",
+              "seat_no": 1,
+              "is_hero": false,
+              "fpdb_action": "bets",
+              "amount": 1,
+              "amount_bb": 1.0,
+              "to": 1,
+              "all_in": false,
+              "pot_before": 4,
+              "pot_before_bb": 4.0,
+              "to_call": 0,
+              "to_call_bb": 0.0,
+              "effective_stack": 98,
+              "effective_stack_bb": 98.0,
+              "size_pct_pot": 25.0
+            },
+            {
+              "seat": "BB",
+              "action": "Call",
+              "to_bb": 1.0,
+              "index": 2,
+              "street": "FLOP",
+              "seat_no": 2,
+              "is_hero": true,
+              "fpdb_action": "calls",
+              "amount": 1,
+              "amount_bb": 1.0,
+              "to": 1,
+              "all_in": false,
+              "pot_before": 5,
+              "pot_before_bb": 5.0,
+              "to_call": 1,
+              "to_call_bb": 1.0,
+              "effective_stack": 97,
+              "effective_stack_bb": 97.0,
+              "size_pct_pot": null
+            }
+          ]
+        }
+      ],
+      "hero_decisions": [
+        {
+          "street": "PREFLOP",
+          "index": 1,
+          "spot": {
+            "game": "NL",
+            "table_size": 2,
+            "street": "PREFLOP",
+            "pot_type": "single_raised",
+            "hero": "BB",
+            "aggressor": "SB",
+            "players": 2,
+            "spr": null,
+            "board_rank": null,
+            "board_suits": null,
+            "board_pairing": null
+          }
+        },
+        {
+          "street": "FLOP",
+          "index": 0,
+          "spot": {
+            "game": "NL",
+            "table_size": 2,
+            "street": "FLOP",
+            "pot_type": "single_raised",
+            "hero": "BB",
+            "aggressor": "SB",
+            "players": 2,
+            "spr": "13_plus",
+            "board_rank": "ace-high",
+            "board_suits": "rainbow",
+            "board_pairing": "unpaired"
+          }
+        },
+        {
+          "street": "FLOP",
+          "index": 2,
+          "spot": {
+            "game": "NL",
+            "table_size": 2,
+            "street": "FLOP",
+            "pot_type": "single_raised",
+            "hero": "BB",
+            "aggressor": "SB",
+            "players": 2,
+            "spr": "13_plus",
+            "board_rank": "ace-high",
+            "board_suits": "rainbow",
+            "board_pairing": "unpaired"
+          }
+        }
+      ]
+    }
+  ],
+  "spots": [
+    {
+      "spot": {
+        "game": "NL",
+        "table_size": 2,
+        "street": "FLOP",
+        "pot_type": "single_raised",
+        "hero": "BB",
+        "aggressor": "SB",
+        "players": 2,
+        "spr": "13_plus",
+        "board_rank": "ace-high",
+        "board_suits": "rainbow",
+        "board_pairing": "unpaired"
+      },
+      "count": 2,
+      "decisions": [
+        {
+          "hand_id": "9090",
+          "street": "FLOP",
+          "index": 0
+        },
+        {
+          "hand_id": "9090",
+          "street": "FLOP",
+          "index": 2
+        }
+      ]
+    },
+    {
+      "spot": {
+        "game": "NL",
+        "table_size": 2,
+        "street": "PREFLOP",
+        "pot_type": "single_raised",
+        "hero": "BB",
+        "aggressor": "SB",
+        "players": 2,
+        "spr": null,
+        "board_rank": null,
+        "board_suits": null,
+        "board_pairing": null
+      },
+      "count": 1,
+      "decisions": [
+        {
+          "hand_id": "9090",
+          "street": "PREFLOP",
+          "index": 1
+        }
+      ]
+    }
+  ],
+  "generated_at": "2024-01-01T00:00:00"
+}
