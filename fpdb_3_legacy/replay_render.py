@@ -141,8 +141,23 @@ def format_hand_info(hand: Any, blind: Decimal | None = None) -> str:
     return info + special_pot_suffix(hand, blind)
 
 
-def build_replay_model(hand: Any, *, info: str, run_it_streets: frozenset[str] = RUN_IT_STREETS) -> ReplayModel:
-    """Build the ordered replay states and steps for *hand* (no widget needed)."""
+def build_replay_model(
+    hand: Any,
+    *,
+    info: str,
+    run_it_streets: frozenset[str] = RUN_IT_STREETS,
+    open_streets: tuple[str, ...] = (),
+) -> ReplayModel:
+    """Build the ordered replay states and steps for *hand* (no widget needed).
+
+    ``open_streets`` names phase markers to open even when the model would
+    otherwise stop before them -- a street that is dealt but not yet bet on
+    (stud up cards, a board street with no recorded action). The anonymous
+    spot export (#1117) uses it for the cutoff street, so the rendered
+    decision frame shows that street's opening exactly like the desktop
+    frame the player selected. Empty by default: the desktop timeline is
+    byte-for-byte unchanged.
+    """
     states = []
     steps: list[ReplayStep] = []
     applied = 0
@@ -158,7 +173,9 @@ def build_replay_model(hand: Any, *, info: str, run_it_streets: frozenset[str] =
     last_shown_idx = -1
     street_groups = replay_street_groups(hand)
     for idx, group in enumerate(street_groups):
-        if any(hand.actions.get(street) or board.get(street) for street in group):
+        if any(hand.actions.get(street) or board.get(street) for street in group) or any(
+            street in open_streets for street in group
+        ):
             last_shown_idx = idx
     for idx, group in enumerate(street_groups):
         street = group[0]
@@ -406,6 +423,14 @@ class RenderOptions:  # pylint: disable=too-many-instance-attributes  # every re
     text_color: str = ""
     skin: ReplaySkinRenderer | None = None
     max_pixels: int = 16_777_216  # bound the target image (4096x4096)
+    #: An explicit first header line. When None, the hand-derived description
+    #: is used. Anonymous exports (#1117) pass their own public line so no
+    #: identifier can ride into the pixels.
+    header_info: str | None = None
+    #: When False, the ``FPDB_REPLAY_SKIN`` environment lookup is skipped and
+    #: the built-in theme is used. Exports pin this so no ambient skin --
+    #: potentially private artwork -- can reach a shared image.
+    skin_from_env: bool = True
 
 
 @dataclass
@@ -490,9 +515,18 @@ def _load_card_images(graphics_path: str, deck_type: str, dpr: float) -> list:
     return images
 
 
-def _build_header(hand: Any, state: Any, index: int, frame_count: int, width: int, text_color: str, blind) -> list:
+def _build_header(
+    hand: Any,
+    state: Any,
+    index: int,
+    frame_count: int,
+    width: int,
+    text_color: str,
+    blind,
+    info_override: str | None = None,
+) -> list:
     """The header draw commands for an offscreen frame (no list/tourney chrome)."""
-    info = format_hand_info(hand, blind)
+    info = info_override if info_override is not None else format_hand_info(hand, blind)
     lines = [(info, QRectF(28, 18, width - 56, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
     street = (getattr(state, "street", None) or "START").upper()
     sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
@@ -513,6 +547,7 @@ def _render_frame_image_impl(
     options: RenderOptions,
     *,
     cancel: Callable[[], bool] | None = None,
+    open_streets: tuple[str, ...] = (),
 ) -> RenderResult:
     """Render one explicitly selected frame of *hand* into a fresh QImage.
 
@@ -533,7 +568,7 @@ def _render_frame_image_impl(
     if _cancelled():
         raise RenderCancelled("cancelled before prepare")
 
-    model = build_replay_model(hand, info=format_hand_info(hand, options.big_blind))
+    model = build_replay_model(hand, info=format_hand_info(hand, options.big_blind), open_streets=open_streets)
     frame_count = len(model.states)
     if frame_index < 0 or frame_index >= frame_count:
         raise RenderError(f"frame index {frame_index} out of range 0..{frame_count - 1}")
@@ -555,7 +590,7 @@ def _render_frame_image_impl(
     is_final_frame = frame_index == frame_count - 1
 
     skin = options.skin
-    if skin is None and os.environ.get("FPDB_REPLAY_SKIN"):
+    if skin is None and options.skin_from_env and os.environ.get("FPDB_REPLAY_SKIN"):
         skin = load_skin_renderer(os.environ.get("FPDB_REPLAY_SKIN"))
     layout = build_replay_layout(
         logical_width,
@@ -596,7 +631,9 @@ def _render_frame_image_impl(
         frame_index=frame_index,
         frame_count=frame_count,
         is_final_frame=is_final_frame,
-        header_lines=_build_header(hand, state, frame_index, frame_count, logical_width, text, options.big_blind),
+        header_lines=_build_header(
+            hand, state, frame_index, frame_count, logical_width, text, options.big_blind, options.header_info
+        ),
         gametype=gametype,
         button_seat=getattr(hand, "buttonpos", 0),
         felt_game_label=game_name(gametype.get("category", "")) if gametype.get("category") else "",
@@ -672,6 +709,7 @@ def render_frame_image(
     options: RenderOptions,
     *,
     cancel: Callable[[], bool] | None = None,
+    open_streets: tuple[str, ...] = (),
 ) -> RenderResult:
     """Render one explicitly selected frame of *hand* into a fresh QImage (#1115).
 
@@ -685,6 +723,10 @@ def render_frame_image(
     pixels and identical inputs would render differently after ``set_format_locale``
     changes. Because this swaps process-wide state (the gettext builtin and the format
     locale), call it on the GUI thread and not concurrently with other rendering.
+
+    ``open_streets`` opens the named phase markers even when the model would stop
+    before them (see :func:`build_replay_model`); the anonymous spot export (#1117)
+    uses it for the cutoff street.
     """
     previous_locale = None
     previous_format: str | None = None
@@ -694,7 +736,7 @@ def render_frame_image(
         previous_format = get_format_locale()
         set_format_locale(options.locale)
     try:
-        return _render_frame_image_impl(hand, frame_index, options, cancel=cancel)
+        return _render_frame_image_impl(hand, frame_index, options, cancel=cancel, open_streets=open_streets)
     finally:
         if locale_installed:
             _restore_locale(previous_locale)
