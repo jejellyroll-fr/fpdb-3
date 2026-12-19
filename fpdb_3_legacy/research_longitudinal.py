@@ -45,9 +45,9 @@ analytics engine:
 
 The dated derivatives of the series -- stake-transition events, per-session
 bankroll quotes, incremental watermarks -- live in the sibling module
-:mod:`research_longitudinal_series`, and the versioned export of a study in
-:mod:`research_longitudinal_export`. Out of scope (#1062 follow-ups): the
-consented paired analysis and any UI.
+:mod:`research_longitudinal_series`, the versioned export of a study in
+:mod:`research_longitudinal_export`, and the consented paired comparison in
+:mod:`research_longitudinal_paired`. Out of scope (#1062 follow-ups): any UI.
 """
 
 from __future__ import annotations
@@ -729,6 +729,28 @@ def _stake_composition(report: WindowReport) -> tuple[tuple[float, float], ...]:
     return tuple((exposure.big_blind_minor, exposure.hands / total) for exposure in report.stake_exposure)
 
 
+def _check_comparison_windows(
+    before: Window,
+    after: Window,
+    before_report: WindowReport,
+    after_report: WindowReport,
+) -> None:
+    """Ordered, disjoint, bounded: the checks every pre/post comparison shares.
+
+    Extracted so the paired analysis enforces exactly what compare_windows
+    enforces -- a comparison whose windows interleave or overlap compares
+    nothing, and strict cutoffs keep either side from seeing the other's
+    future.
+    """
+    if before.end is not None and after.start is not None and before.end > after.start:
+        raise ValueError("pre/post windows must be ordered and disjoint: before.end <= after.start")
+    if before.end is None or after.start is None:
+        raise ValueError("a pre/post comparison needs bounded windows: before.end and after.start")
+    overlap = set(before_report.hand_ids) & set(after_report.hand_ids)
+    if overlap:
+        raise ValueError(f"the windows share {len(overlap)} hands: a pre/post comparison needs disjoint windows")
+
+
 def compare_windows(
     db: Any,
     filters: Mapping[str, Any],
@@ -741,15 +763,9 @@ def compare_windows(
     comparison whose windows interleave compares nothing. Both are bounded by
     strict cutoffs, so neither side can see the other's future.
     """
-    if before.end is not None and after.start is not None and before.end > after.start:
-        raise ValueError("pre/post windows must be ordered and disjoint: before.end <= after.start")
-    if before.end is None or after.start is None:
-        raise ValueError("a pre/post comparison needs bounded windows: before.end and after.start")
     before_report = window_report(db, filters, before)
     after_report = window_report(db, filters, after)
-    overlap = set(before_report.hand_ids) & set(after_report.hand_ids)
-    if overlap:
-        raise ValueError(f"the windows share {len(overlap)} hands: a pre/post comparison needs disjoint windows")
+    _check_comparison_windows(before, after, before_report, after_report)
 
     delta_bb: float | None = None
     if before_report.bb_per_100 is not None and after_report.bb_per_100 is not None:
