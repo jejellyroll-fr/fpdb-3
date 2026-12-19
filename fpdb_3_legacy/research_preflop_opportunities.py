@@ -26,12 +26,13 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Final, NoReturn
 
 from fpdb_3_legacy import __version__ as FPDB_VERSION
 
-from .analytics_query import Query, run_hand_ids
+from .analytics_query import Query, _identity_pairs, run_hand_ids
 from .hand_review_payload import HandReview, HandReviewError, build_hand_review
 from .hand_review_spots import _aggressor, _pot_type
 from .research_export_manifest import content_hash
@@ -357,6 +358,8 @@ def _redact_payload(
     return redacted, redactions
 
 
+_REDACTED: Final = "<redacted>"
+
 _IDENTIFYING_FILTER_KEYS: Final = {
     "player": "include_hero_name",
     "players": "include_hero_name",
@@ -364,24 +367,116 @@ _IDENTIFYING_FILTER_KEYS: Final = {
     "name": "include_hero_name",
     "site": "include_room",
     "table": "include_room",
+    # H.tourneyId is the room's own event identifier, not an internal id.
+    "tournament_id": "include_room",
 }
+
+#: Filters whose values are start-time bounds: the echo coarsens them to the
+#: date unless include_exact_times, exactly like the payload's played_at.
+_TIME_BOUND_FILTER_KEYS: Final = frozenset({"date_from", "date_to", "hand_before"})
+
+_IDENTITY_REDACTION: Final = {
+    "field": "filters.identity",
+    "reason": "linked site/player identities stay out of the export by default",
+}
+
+
+def _redact_identity_filter(value: Any, config: OpportunityExportConfig) -> tuple[Any, list[dict[str, str]]]:
+    """A linked (site, alias) identity, redacted per component in every supported shape.
+
+    The site component answers to include_room and the alias to
+    include_hero_name; with both denied the whole value is withheld. Every
+    representation the engine accepts -- a {site: alias} mapping, ``"Site:alias"``
+    strings (listed or bare) and (site, alias) pairs -- is handled, and an
+    unparseable value fails closed: it never echoes.
+    """
+    site_ok = config.include_room
+    alias_ok = config.include_hero_name
+    if site_ok and alias_ok:
+        return value, []
+    try:
+        pairs = _identity_pairs(value)
+    except ValueError:
+        pairs = None
+    if pairs is None or (pairs and not site_ok and not alias_ok):
+        # Unparseable, or fully denied: the whole value is withheld.
+        return _REDACTED, [dict(_IDENTITY_REDACTION)]
+    if not pairs:
+        return value, []
+    redactions: list[dict[str, str]] = []
+    if not site_ok:
+        redactions.append(
+            {"field": "filters.identity[].site", "reason": "room names stay out of the export by default"}
+        )
+    if not alias_ok:
+        redactions.append(
+            {"field": "filters.identity[].alias", "reason": "player names stay out of the export by default"}
+        )
+    hidden = [(site if site_ok else _REDACTED, alias if alias_ok else _REDACTED) for site, alias in pairs]
+    if isinstance(value, Mapping):
+        echoed: Any = dict(hidden)
+    elif isinstance(value, str):
+        site, alias = hidden[0]
+        echoed = f"{site}:{alias}"
+    else:
+        entries = value if isinstance(value, (list, tuple)) else [value]
+        echoed = [
+            f"{site}:{alias}" if isinstance(entry, str) else [site, alias]
+            for entry, (site, alias) in zip(entries, hidden)
+        ]
+    return echoed, redactions
+
+
+def _echo_time_bound(value: Any, include_exact_times: bool) -> tuple[Any, bool]:
+    """A start-time bound as echoed data: JSON-safe ISO strings, coarsened by default.
+
+    Returns the echoed value and whether time information was withheld.
+    """
+    if isinstance(value, datetime):
+        if include_exact_times:
+            return value.isoformat(), False
+        withheld = (value.hour, value.minute, value.second, value.microsecond) != (0, 0, 0, 0)
+        return value.date().isoformat(), withheld
+    if isinstance(value, date):
+        return value.isoformat(), False
+    if isinstance(value, str) and not include_exact_times and len(value) > 10 and value[10] in ("T", " "):
+        return value[:10], True
+    return value, False
 
 
 def _redact_filters(
     filters: Mapping[str, Any], config: OpportunityExportConfig
 ) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    """The selection's filters as echoed data, with identifying values redacted."""
+    """The selection's filters as echoed data, with identifying values redacted.
+
+    Every supported filter was audited against ``analytics_query.FILTERS``:
+    linked identities (player, players, identity, site, tournament_id) answer
+    to their disclosure permission, start-time bounds are coarsened to the
+    date unless include_exact_times, and internal ids (hand_id, session) stay
+    echoable -- the document's limitations declare them preserved for local
+    traceability back to the database.
+    """
     echoed: dict[str, Any] = {}
     redactions: list[dict[str, str]] = []
     for key, value in filters.items():
-        permission = _IDENTIFYING_FILTER_KEYS.get(key)
-        if permission is not None and not getattr(config, permission):
-            echoed[key] = "<redacted>"
-            redactions.append(
-                {"field": f"filters.{key}", "reason": "identifying filter values stay out of the export by default"}
-            )
+        made: list[dict[str, str]] = []
+        if key == "identity":
+            echoed_value, made = _redact_identity_filter(value, config)
+        elif key in _TIME_BOUND_FILTER_KEYS:
+            echoed_value, withheld = _echo_time_bound(value, config.include_exact_times)
+            if withheld:
+                made = [{"field": f"filters.{key}", "reason": "timestamps are coarsened to the date by default"}]
         else:
-            echoed[key] = value
+            permission = _IDENTIFYING_FILTER_KEYS.get(key)
+            if permission is not None and not getattr(config, permission):
+                echoed_value = _REDACTED
+                made = [
+                    {"field": f"filters.{key}", "reason": "identifying filter values stay out of the export by default"}
+                ]
+            else:
+                echoed_value = value
+        echoed[key] = echoed_value
+        redactions.extend(made)
     return echoed, redactions
 
 

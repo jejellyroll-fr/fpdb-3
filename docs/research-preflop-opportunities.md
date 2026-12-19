@@ -102,8 +102,26 @@ schema; the version ceiling lives in the validator, not the schema keyword set.
 | `include_exact_times` | `False` | timestamps are coarsened to the date |
 | `include_hero_cards` | `True` | the hero's own hole cards ride along -- approved for this local opt-in export of the user's own hands; the disclosure is stated in the document and the manifest |
 
-Identifying **filter** values (player, site, room keys) are redacted in the
-echoed filters as well, so the manifest cannot leak what the payload withholds.
+Identifying **filter** values are redacted in the echoed filters as well, so
+the manifest cannot leak what the payload withholds. Every supported filter was
+audited against `analytics_query.FILTERS`:
+
+* `player` / `players` / `hero` answer to `include_hero_name`; `site` /
+  `table` / `tournament_id` (the room's own event identifier) answer to
+  `include_room`;
+* `identity` -- linked `(site, alias)` pairs -- is redacted **per component**
+  in every representation the engine accepts (a `{site: alias}` mapping,
+  `"Site:alias"` strings, listed or bare, and `(site, alias)` pairs): the site
+  component answers to `include_room`, the alias to `include_hero_name`, and
+  with both denied the whole value is withheld. An unparseable value fails
+  closed and never echoes;
+* start-time bounds (`date_from`, `date_to`, `hand_before`) are coarsened to
+  the date unless `include_exact_times`, exactly like the payload's
+  `played_at`;
+* internal ids (`hand_id`, `session`) stay echoable -- the document's
+  limitations declare them preserved for local traceability back to the
+  database.
+
 Every withheld field is listed in `redactions` with its reason. There is no
 network access and no upload path anywhere in the module.
 

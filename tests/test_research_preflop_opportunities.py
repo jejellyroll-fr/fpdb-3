@@ -10,6 +10,7 @@ SQLite through the real importer and the default hand_factory read-back.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -568,6 +569,82 @@ def test_identifying_filter_values_are_redacted_by_default() -> None:
     assert export.document["selection"]["filters"] == {"player": "<redacted>", "site": "<redacted>"}
     fields = {r["field"] for r in export.document["redactions"]}
     assert "filters.player" in fields and "filters.site" in fields
+
+
+def test_linked_identity_filters_are_redacted_by_default() -> None:
+    """A linked (site, alias) identity never echoes, in document or manifest (#1061 family)."""
+    hands = {1: bu_unopened_hand()}
+    export = build_opportunities_export(
+        FakeDb([1]),
+        {"identity": [["PokerStars", "private-alias"]]},
+        load_hand=loader_for(hands),
+    )
+    assert export.document["selection"]["filters"] == {"identity": "<redacted>"}
+    assert export.manifest["selection"]["filters"] == {"identity": "<redacted>"}
+    fields = {r["field"] for r in export.document["redactions"]}
+    assert "filters.identity" in fields
+    assert "private-alias" not in canonical_json(export.document)
+    assert "private-alias" not in canonical_json(export.manifest)
+
+
+def test_every_supported_identity_representation_is_redacted() -> None:
+    """Mapping, 'Site:alias' strings (listed or bare) and 2-sequences all carry the pair."""
+    hands = {1: bu_unopened_hand()}
+    representations = [
+        {"PokerStars": "private-alias"},
+        ["PokerStars:private-alias"],
+        "PokerStars:private-alias",
+        [["PokerStars", "private-alias"]],
+        [("PokerStars", "private-alias")],
+    ]
+    for value in representations:
+        export = build_opportunities_export(FakeDb([1]), {"identity": value}, load_hand=loader_for(hands))
+        echoed = export.document["selection"]["filters"]["identity"]
+        assert echoed == "<redacted>", f"identity representation {value!r} echoed verbatim: {echoed!r}"
+        assert "private-alias" not in canonical_json(export.document)
+        assert "PokerStars" not in canonical_json(export.manifest)
+
+
+def test_identity_components_follow_their_own_disclosure_permissions() -> None:
+    """The site component answers to include_room, the alias to include_hero_name."""
+    hands = {1: bu_unopened_hand()}
+
+    def echoed(config: OpportunityExportConfig) -> Any:
+        export = build_opportunities_export(
+            FakeDb([1]),
+            {"identity": [["PokerStars", "private-alias"]]},
+            config=config,
+            load_hand=loader_for(hands),
+        )
+        return export.document["selection"]["filters"]["identity"]
+
+    assert echoed(OpportunityExportConfig(include_hero_name=True, include_room=True)) == [
+        ["PokerStars", "private-alias"]
+    ]
+    assert echoed(OpportunityExportConfig(include_hero_name=True)) == [["<redacted>", "private-alias"]]
+    assert echoed(OpportunityExportConfig(include_room=True)) == [["PokerStars", "<redacted>"]]
+
+
+def test_event_and_time_bound_filters_follow_their_disclosure_permissions() -> None:
+    """Event identifiers answer to include_room; time bounds are coarsened to the date."""
+    hands = {1: bu_unopened_hand()}
+    filters = {"tournament_id": ["T-42"], "date_from": datetime(2026, 3, 1, 10, 30)}
+    default = build_opportunities_export(FakeDb([1]), filters, load_hand=loader_for(hands))
+    echoed = default.document["selection"]["filters"]
+    assert echoed["tournament_id"] == "<redacted>"
+    assert echoed["date_from"] == "2026-03-01"
+    fields = {r["field"] for r in default.document["redactions"]}
+    assert "filters.tournament_id" in fields and "filters.date_from" in fields
+    assert "10:30" not in canonical_json(default.document)
+
+    permitted = build_opportunities_export(
+        FakeDb([1]),
+        filters,
+        config=OpportunityExportConfig(include_room=True, include_exact_times=True),
+        load_hand=loader_for(hands),
+    )
+    assert permitted.document["selection"]["filters"]["tournament_id"] == ["T-42"]
+    assert permitted.document["selection"]["filters"]["date_from"] == "2026-03-01T10:30:00"
 
 
 def test_the_export_refuses_an_unknown_spot_before_writing(tmp_path: Path) -> None:
