@@ -152,6 +152,18 @@ def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str |
             antes[name] += amount
         elif kind in {"small blind", "big blind", "straddle", "button blind"}:
             blinds[name] += amount
+        elif kind == "secondsb":
+            # Dead common money: the exporter carries it as a pooled ante, which
+            # never enters the street's committed bets or level -- mirror that.
+            antes[name] += amount
+        elif kind == "both":
+            # Posting both blinds to rejoin: the exporter splits the post into its
+            # dead part (a pooled ante) and its live part (a blind), by the game's
+            # big blind. The walk must read the same split or it would refuse hands
+            # the export now carries faithfully.
+            big = _decimal(game.get("bb") or amount)
+            antes[name] += amount - min(amount, big)
+            blinds[name] += min(amount, big)
     # The importer posts antes and blinds capped by what each player has behind, and
     # never credits an uncalled bet back: mirror both exactly.
     behind = {name: stacks[name] - min(antes[name], stacks[name]) for name in names}
@@ -348,6 +360,29 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
         elif kind in {"small blind", "big blind", "straddle", "button blind"}:
             blinds[name] += amount
             blind_kinds[name].append(kind)
+        elif kind == "secondsb":
+            # A second small blind is booked natively as dead common money, nothing
+            # committed. PHH carries dead money as a pooled ante, which the importer
+            # books as common money too, so the post survives the round-trip whole.
+            antes[name] += amount
+        elif kind == "both":
+            # Posting both blinds to rejoin: native books the small-blind part as dead
+            # common money and the big-blind part as a live committed blind. PHH carries
+            # the dead part as a pooled ante and the live part as a blind; the position
+            # check below refuses the hand when that live blind sits out of position,
+            # where PHH would read it back as a straddle and move the action order.
+            big = _decimal(game.get("bb") or amount)
+            antes[name] += amount - min(amount, big)
+            blinds[name] += min(amount, big)
+            blind_kinds[name].append("big blind")
+        else:
+            # Never drop posted money silently: a post kind this exporter does not know
+            # how to represent refuses the hand instead of understating its pot.
+            raise PHHImportError(
+                UNSUPPORTED,
+                f"{name} posted a {kind!r} blind PHH cannot represent",
+                source=str(getattr(hand, "in_path", "")),
+            )
 
     # In heads-up Hold'em, PHH stores the blind arrays in button/small-blind order and the
     # importer reverses them when assigning the big blind to p1.
@@ -781,6 +816,38 @@ def _prune_empty(value: Any) -> Any:
     return value
 
 
+def _canonical_blind_rows(hand: Any, rows: list[list[Any]]) -> list[list[Any]]:
+    """Canonicalize BLINDSANTES action rows for the native round-trip comparison.
+
+    Dead-money posts (#1232). Room parsers book a second small blind, or the dead
+    part of a both-blinds post, under their own kind labels ('secondsb', 'both'),
+    while the PHH adapter can only carry dead money as a pooled ante. Both sides
+    are canonicalized to (player, class, amount) rows -- 'dead' against 'live' --
+    with a 'both' post split by the same rule the exporter uses, so a real
+    difference (another amount, another player, money moved between the classes)
+    still diverges. The all-in flag of a forced post is dropped: once a post
+    splits into two rows the two sides compute it at different granularities.
+    """
+    big = _money(hand.gametype.get("bb") or 0)
+    canonical = []
+    for row in rows:
+        player, kind = row[0], str(row[1]).casefold()
+        amount = row[2] if len(row) > 2 else Decimal(0)
+        if kind in {"ante", "secondsb"}:
+            canonical.append([player, "dead", amount])
+        elif kind in {"small blind", "big blind", "straddle", "button blind"}:
+            canonical.append([player, "live", amount])
+        elif kind == "both":
+            live = min(amount, big) if big else amount
+            if amount - live > 0:
+                canonical.append([player, "dead", amount - live])
+            canonical.append([player, "live", live])
+        else:
+            canonical.append(row)
+    canonical.sort(key=lambda row: (str(row[1]), str(row[0]), tuple(map(str, row[2:]))))
+    return canonical
+
+
 def _native_semantics(hand: Any) -> dict[str, Any]:
     """canonical_hand_semantics normalized for a native hand and its PHH re-import.
 
@@ -808,6 +875,8 @@ def _native_semantics(hand: Any) -> dict[str, Any]:
         street: [[row[0], row[1], *[_money(value) for value in row[2:]]] for row in rows]
         for street, rows in semantics["actions"].items()
     }
+    if semantics["actions"].get("BLINDSANTES"):
+        semantics["actions"]["BLINDSANTES"] = _canonical_blind_rows(hand, semantics["actions"]["BLINDSANTES"])
     semantics["collected"] = sorted(
         [str(player), _money(amount)] for player, amount in hand.collected if _money(amount) != 0
     )

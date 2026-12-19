@@ -7,6 +7,7 @@ import subprocess
 import sys
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -542,3 +543,82 @@ def test_stud_first_difference_report_is_deterministic_across_hash_seeds() -> No
         )
         fields.add(result.stdout.strip())
     assert fields == {"holecards.THIRD.Alice[0]"}, fields
+
+
+# -- dead-money posts (#1232) -----------------------------------------------------------
+
+
+def _add_dead_post(hand: Any, name: str, kind: str, amount: Decimal, winner: str) -> None:
+    """Book a dead post the way a room parser does: common money, won by the winner."""
+    hand.actions["BLINDSANTES"].append((name, kind, amount, False))
+    hand.pot.addCommonMoney(name, amount)
+    hand.stacks[name] -= amount
+    for entry in hand.collected:
+        if entry[0] == winner:
+            entry[1] = str(Decimal(entry[1]) + amount)
+    hand.collectees[winner] = hand.collectees.get(winner, Decimal(0)) + amount
+    hand.totalcollected += amount
+
+
+def test_a_second_small_blind_round_trips_as_a_pooled_ante(tmp_path: Path) -> None:
+    """A dead post is common money; PHH carries it as a pooled ante, which the
+    importer books as common money too, so the hand round-trips whole (#1232)."""
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    _add_dead_post(hand, "Dee", "secondsb", Decimal(5), "Ann")
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert compare_native_round_trip(hand, rebuilt) is None
+
+
+def test_the_dead_post_comparison_still_diverges_on_a_different_amount(tmp_path: Path) -> None:
+    """Canonicalizing the dead-post kinds must not hide a real money difference."""
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    _add_dead_post(hand, "Dee", "secondsb", Decimal(5), "Ann")
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+    row = next(row for row in rebuilt.actions["BLINDSANTES"] if row[0] == "Dee")
+    rebuilt.actions["BLINDSANTES"][rebuilt.actions["BLINDSANTES"].index(row)] = (
+        row[0],
+        row[1],
+        row[2] + Decimal(1),
+        row[3],
+    )
+
+    difference = compare_native_round_trip(hand, rebuilt)
+
+    assert difference is not None
+    assert difference["field"].startswith("actions.BLINDSANTES")
+
+
+def test_export_refuses_a_both_post_whose_live_blind_sits_out_of_position() -> None:
+    """The live part of a both-blinds post is a blind; out of position PHH would
+    read it back as a straddle and move the action order, so the hand is refused."""
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    hand.actions["BLINDSANTES"].append(("Dee", "both", Decimal(15), False))
+
+    with pytest.raises(PHHImportError, match="where PHH reads a straddle"):
+        export_hand_to_phh(hand)
+
+
+def test_export_refuses_a_post_kind_it_cannot_represent() -> None:
+    """Posted money is never dropped silently: an unknown post kind refuses."""
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    hand.actions["BLINDSANTES"].append(("Dee", "dead blind", Decimal(5), False))
+
+    with pytest.raises(PHHImportError, match="cannot represent"):
+        export_hand_to_phh(hand)
+
+
+def test_export_splits_a_both_post_into_its_dead_and_live_parts() -> None:
+    """A both post in big-blind position exports as a pooled ante for the dead
+    small-blind part and a big blind for the live part."""
+    import tomllib
+
+    hand = _native_hand("nl_holdem_side_pots.phh")
+    rows = hand.actions["BLINDSANTES"]
+    rows[rows.index(next(row for row in rows if row[0] == "Ben"))] = ("Ben", "both", Decimal(15), False)
+
+    data = tomllib.loads(export_hand_to_phh(hand))
+
+    assert data["antes"] == [0, 5, 0, 0]
+    assert data["blinds_or_straddles"] == [5, 10, 0, 0]
