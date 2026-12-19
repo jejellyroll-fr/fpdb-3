@@ -60,6 +60,10 @@ test = [
     "pytest-xdist>=3.6.0",
     "httpx>=0.28.0",
     "hypothesis>=6.100.0",
+    # The replay_gif encoder tests decode GIF output and need Pillow on every
+    # test leg; the module itself keeps its lazy import + GifEncoderUnavailable
+    # design for runtime users without Pillow.
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.1.0",
     "PySide6>=6.8.1",
     "ruff>=0.12.8",
