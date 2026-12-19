@@ -19,6 +19,14 @@ today (a numeric 1/2 detection would falsely refuse them), the Everleaf hands
 with real 0.02/0.05 levels, and the #1219 open-pair refusal, which is a
 different rule on real levels and stays out of scope.
 
+#1311 relay (this PR): the parsers no longer write the placeholder pair --
+they leave gametype sb/bb None when the hand text states no blind level, so
+the guard's missing-levels branch takes over, exactly as the #1334 commit
+message documented. The two Bovada cash hands below now parse with
+sb/bb None and are refused with the "gametype bb is missing" reason; the
+refusal itself (supported=False, lossless=False, kind "unsupported") is
+unchanged, and the genuine-levels pins below are untouched.
+
 These tests are the red proof: on the unfixed code the refusal assertions
 below fail (the export succeeds or crashes); with the guard they pass. The
 pin tests (genuine levels, tournament ordering, PHH re-export) pass on both.
@@ -43,10 +51,11 @@ FTP_STUD = Path("regression-test-files/cash/FTP/Stud/7-StudHL-USD-2-4-201006.Ste
 EVERLEAF_STUD = Path("regression-test-files/cash/Everleaf/Stud/7-Stud-USD-0.05-0.10.201107.txt")
 MERGE_HORSE = Path("regression-test-files/tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml")
 
-# The two corpus hands whose export currently succeeds with placeholder
-# levels and is then refused by the importer ("a fixed-limit bet or raise goes
-# to 4, not 0.10" / "goes to 2, not 0.05").
-PLACEHOLDER_HANDS = ("2604291510", "2604291787")
+# The two corpus hands whose levels were the written placeholder pair "1"/"2"
+# under #1334 and are None (missing) under #1311: the export must refuse them
+# in both worlds -- with the placeholder reason before, with the
+# missing-levels reason now.
+MISSING_LEVEL_HANDS = ("2604291510", "2604291787")
 
 
 def _hand(cls, path: Path, handid: str):
@@ -61,28 +70,39 @@ def _bovada(handid: str):
     return _hand(Bovada, BOVADA_STUD, handid)
 
 
-@pytest.mark.parametrize("handid", PLACEHOLDER_HANDS)
-def test_placeholder_levels_are_refused_as_unrepresentable(handid: str) -> None:
-    """The exporter must refuse, not emit levels the hand contradicts (#1321)."""
+@pytest.mark.parametrize("handid", MISSING_LEVEL_HANDS)
+def test_underivable_levels_are_refused_as_unrepresentable(handid: str) -> None:
+    """The exporter must refuse, not emit levels the hand contradicts (#1321).
+
+    #1311 relay: these hands now parse with gametype sb/bb None, so the
+    guard's missing-levels branch refuses them (the #1334 placeholder branch
+    no longer fires); the refusal kind is unchanged. Renamed from
+    test_placeholder_levels_are_refused_as_unrepresentable per the #1334
+    owner's sign-off: the test no longer exercises the placeholder branch.
+    """
     hand = _bovada(handid)
-    assert str(hand.gametype["sb"]) == "1"
-    assert str(hand.gametype["bb"]) == "2"
+    assert hand.gametype["sb"] is None
+    assert hand.gametype["bb"] is None
 
     with pytest.raises(PHHImportError) as excinfo:
         phh_export.export_hand_to_phh(hand)
 
     assert excinfo.value.kind == "unsupported"
-    assert "placeholder" in excinfo.value.reason
+    assert "not derivable" in excinfo.value.reason
 
 
-@pytest.mark.parametrize("handid", PLACEHOLDER_HANDS)
-def test_capability_marks_placeholder_stud_fl_unsupported(handid: str) -> None:
+@pytest.mark.parametrize("handid", MISSING_LEVEL_HANDS)
+def test_capability_marks_underivable_stud_fl_unsupported(handid: str) -> None:
+    """The capability refuses the export (supported=False, lossless=False)
+    with the missing-levels reason -- the #1334 placeholder reason is gone
+    now that the parsers leave the levels unset (#1311)."""
     hand = _bovada(handid)
 
     capability = phh_export.phh_export_capability(hand)
 
     assert not capability.supported
-    assert "placeholder" in (capability.reason or "")
+    assert not capability.lossless
+    assert "not derivable" in (capability.reason or "")
 
 
 def test_genuine_decimal_formatted_levels_still_export() -> None:
@@ -122,12 +142,33 @@ def test_missing_or_absurd_levels_are_refused(bb) -> None:
     assert "not derivable" in excinfo.value.reason
 
 
+def test_written_placeholder_pair_still_refused_synthetic() -> None:
+    """Synthetic, world-independent pin of the as-written placeholder branch
+    (requested by the #1334 owner at the #1311 sign-off): no corpus parser
+    writes the pair "1"/"2" anymore, but the branch exists for third-party
+    parsers and old databases, so it keeps its coverage. A genuine-levels
+    hand is mutated to the exact written placeholder pair and must be
+    refused with the placeholder reason -- not caught by the missing-levels
+    branch and not mistaken for genuine decimal-formatted stakes."""
+    hand = _hand(Everleaf, EVERLEAF_STUD, "285997460")
+    hand.gametype["sb"] = "1"
+    hand.gametype["bb"] = "2"
+
+    with pytest.raises(PHHImportError) as excinfo:
+        phh_export.export_hand_to_phh(hand)
+
+    assert excinfo.value.kind == "unsupported"
+    assert "placeholder" in excinfo.value.reason
+
+
 def test_tournament_stud_keeps_the_tournament_reason() -> None:
     """Ordering pin: the tournament refusal is returned before the levels
-    guard, so Merge HORSE placeholder hands keep their current reason."""
+    guard, so Merge HORSE unknown-stakes hands keep their current reason
+    (under #1311 they parse with sb/bb None; the levels guard would refuse
+    them too, but the tournament reason must win the ordering)."""
     hand = _hand(Merge, MERGE_HORSE, "3648705012")
-    assert str(hand.gametype["sb"]) == "1"
-    assert str(hand.gametype["bb"]) == "2"
+    assert hand.gametype["sb"] is None
+    assert hand.gametype["bb"] is None
 
     capability = phh_export.phh_export_capability(hand)
 
