@@ -251,3 +251,59 @@ The document goes through a `HandReviewTransport` (`send(document) -> str`):
 
 A local API, or handing the document to a PreflopAdvisor already running,
 would be another transport; the normalization does not change.
+
+## The pinned contract fixtures (#1279)
+
+The document above is a contract between two programs, so it is pinned:
+`tests/fixtures/hand_review_contract/` holds eleven JSON fixtures plus a
+`manifest.json`, all produced by running **synthetic** hands (seat names
+`P1`..`P6`, site `Fixture`, fixed ids and timestamps) through the real
+builder and serializing with the payload module's own `dumps`. No real hand,
+name, note or tag appears in them.
+
+| Fixture | What it pins |
+| --- | --- |
+| `hu_plo4_open_fold_call.json` | PLO4 heads-up 100 BB, SB opens to 3 BB, BB folds vs calls: one shared prefix, and the fold's `amount_bb` of exactly `0` as an explicit fact no reader may mistake for an opening size. |
+| `limp_check.json` | SB limps, BB checks. |
+| `bu_spots.json` | Six-max PLO: the button unopened (1.5 BB pot) vs facing a genuine limper (2.5 BB pot) -- two decisions that must stay visibly distinct. |
+| `squeeze.json` | CO opens, BU calls, SB squeezes to 10 BB. |
+| `all_in_raise.json` | A 12 BB open-shove (`AllIn`, `all_in: true`, effective stack capped at 12) and the big blind's call. |
+| `two_hero_turns.json` | The big blind 3-bets then calls a 4-bet: `hero_decisions` lists both indices, `selected_decision` points at the second. |
+| `short_stack_numbers.json` | Stakes 0.4/1: the pot starts at 1.4 BB, BU opens 3.5, SB calls all-in to 2, BB faces a 6.5 BB pot with 2.5 to call. |
+| `games.json` | One example per supported game: `NL`, `PLO`, `PLO8`, `PLO5`. |
+| `batch.json` | A multi-hand document with its refused hands listed under `skipped` by reason code. |
+| `tournament.json` | The tournament metadata block. |
+| `full_v2.json` | One whole-hand document, pinned as its own schema (`fpdb-3/hand-review`, version 2) so a version 1 reader never meets it. |
+
+`manifest.json` records the revision, the schema and version pins, and the
+SHA-256 and byte count of every fixture. Fixtures are written and verified as
+explicit UTF-8 bytes, never through text-mode I/O, so the pinned bytes are
+identical on every platform -- no newline translation can make a fixture
+written on Windows differ from its own manifest.
+
+**Regenerating** (after an intentional, reviewed change to the builder):
+
+```sh
+python -m tools.regenerate_hand_review_fixtures           # rewrite fixtures + manifest
+python -m tools.regenerate_hand_review_fixtures --check    # verify only; exits 1 on drift
+```
+
+**Consumer tests (PreflopAdvisor).** Vendor the directory, then:
+
+1. Check every fixture's SHA-256 against `manifest.json`: a mismatch means the
+   producer's builder changed and the vendored copy is stale -- re-vendor
+   deliberately, never silently.
+2. Read each fixture with the same reader that loads a review document, and
+   compare the facts against the expectations in the producer's
+   `tests/test_hand_review_contract.py`, which are computed by hand,
+   independently of the builder. In particular: a fold carries `amount_bb`
+   `0` and no `to_bb`; a call carries both `amount_bb` (what it added) and
+   `to_bb` (the street total); an all-in raise is named `AllIn` in version 1.
+3. Refuse any document whose `schema` is not `fpdb-3/preflop-hand-review` at
+   version 1 -- the whole-hand document (`fpdb-3/hand-review`, version 2) is a
+   different contract, pinned separately in `full_v2.json`.
+
+The producer side runs `pytest tests/test_hand_review_contract.py`: it
+asserts the pinned bytes against those hand-computed facts and against a
+fresh regeneration, so a builder change fails there before any reader sees
+it.

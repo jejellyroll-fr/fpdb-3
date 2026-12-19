@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "schema": "fpdb-3/preflop-hand-review",
+  "source": "fpdb-3",
+  "hands": [
+    {
+      "hand_id": "9070",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKd",
+      "game": "NL",
+      "table_size": 2,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.5/1 USD",
+      "seats": [
+        "SB",
+        "BB"
+      ],
+      "actions": [
+        {
+          "seat": "SB",
+          "action": "Raise",
+          "to_bb": 2.0,
+          "index": 0,
+          "street": "PREFLOP",
+          "seat_no": 1,
+          "is_hero": false,
+          "fpdb_action": "raises",
+          "amount": 1.5,
+          "amount_bb": 1.5,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 1.5,
+          "pot_before_bb": 1.5,
+          "to_call": 0.5,
+          "to_call_bb": 0.5,
+          "effective_stack": 99,
+          "effective_stack_bb": 99.0
+        },
+        {
+          "seat": "BB",
+          "action": "Call",
+          "to_bb": 2.0,
+          "index": 1,
+          "street": "PREFLOP",
+          "seat_no": 2,
+          "is_hero": true,
+          "fpdb_action": "calls",
+          "amount": 1,
+          "amount_bb": 1.0,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 3,
+          "pot_before_bb": 3.0,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 98,
+          "effective_stack_bb": 98.0
+        }
+      ],
+      "fpdb_hand_id": 9070,
+      "site_hand_no": "G-NL",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "holdem",
+      "limit_type": "nl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.5,
+        "bb": 1,
+        "sb_bb": 0.5
+      },
+      "ante": 0,
+      "hero_name": "P2",
+      "hero_seat_no": 2,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "SB",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "hero_decisions": [
+        1
+      ],
+      "selected_decision": 1
+    },
+    {
+      "hand_id": "9071",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKhQdJc",
+      "game": "PLO",
+      "table_size": 2,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.5/1 USD",
+      "seats": [
+        "SB",
+        "BB"
+      ],
+      "actions": [
+        {
+          "seat": "SB",
+          "action": "Raise",
+          "to_bb": 2.0,
+          "index": 0,
+          "street": "PREFLOP",
+          "seat_no": 1,
+          "is_hero": false,
+          "fpdb_action": "raises",
+          "amount": 1.5,
+          "amount_bb": 1.5,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 1.5,
+          "pot_before_bb": 1.5,
+          "to_call": 0.5,
+          "to_call_bb": 0.5,
+          "effective_stack": 99,
+          "effective_stack_bb": 99.0
+        },
+        {
+          "seat": "BB",
+          "action": "Call",
+          "to_bb": 2.0,
+          "index": 1,
+          "street": "PREFLOP",
+          "seat_no": 2,
+          "is_hero": true,
+          "fpdb_action": "calls",
+          "amount": 1,
+          "amount_bb": 1.0,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 3,
+          "pot_before_bb": 3.0,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 98,
+          "effective_stack_bb": 98.0
+        }
+      ],
+      "fpdb_hand_id": 9071,
+      "site_hand_no": "G-PLO",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "omahahi",
+      "limit_type": "pl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.5,
+        "bb": 1,
+        "sb_bb": 0.5
+      },
+      "ante": 0,
+      "hero_name": "P2",
+      "hero_seat_no": 2,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "SB",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "hero_decisions": [
+        1
+      ],
+      "selected_decision": 1
+    },
+    {
+      "hand_id": "9072",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKhQdJc",
+      "game": "PLO8",
+      "table_size": 2,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.5/1 USD",
+      "seats": [
+        "SB",
+        "BB"
+      ],
+      "actions": [
+        {
+          "seat": "SB",
+          "action": "Raise",
+          "to_bb": 2.0,
+          "index": 0,
+          "street": "PREFLOP",
+          "seat_no": 1,
+          "is_hero": false,
+          "fpdb_action": "raises",
+          "amount": 1.5,
+          "amount_bb": 1.5,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 1.5,
+          "pot_before_bb": 1.5,
+          "to_call": 0.5,
+          "to_call_bb": 0.5,
+          "effective_stack": 99,
+          "effective_stack_bb": 99.0
+        },
+        {
+          "seat": "BB",
+          "action": "Call",
+          "to_bb": 2.0,
+          "index": 1,
+          "street": "PREFLOP",
+          "seat_no": 2,
+          "is_hero": true,
+          "fpdb_action": "calls",
+          "amount": 1,
+          "amount_bb": 1.0,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 3,
+          "pot_before_bb": 3.0,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 98,
+          "effective_stack_bb": 98.0
+        }
+      ],
+      "fpdb_hand_id": 9072,
+      "site_hand_no": "G-PLO8",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "omahahilo",
+      "limit_type": "pl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.5,
+        "bb": 1,
+        "sb_bb": 0.5
+      },
+      "ante": 0,
+      "hero_name": "P2",
+      "hero_seat_no": 2,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "SB",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "hero_decisions": [
+        1
+      ],
+      "selected_decision": 1
+    },
+    {
+      "hand_id": "9073",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKhQdJcTs",
+      "game": "PLO5",
+      "table_size": 2,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.5/1 USD",
+      "seats": [
+        "SB",
+        "BB"
+      ],
+      "actions": [
+        {
+          "seat": "SB",
+          "action": "Raise",
+          "to_bb": 2.0,
+          "index": 0,
+          "street": "PREFLOP",
+          "seat_no": 1,
+          "is_hero": false,
+          "fpdb_action": "raises",
+          "amount": 1.5,
+          "amount_bb": 1.5,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 1.5,
+          "pot_before_bb": 1.5,
+          "to_call": 0.5,
+          "to_call_bb": 0.5,
+          "effective_stack": 99,
+          "effective_stack_bb": 99.0
+        },
+        {
+          "seat": "BB",
+          "action": "Call",
+          "to_bb": 2.0,
+          "index": 1,
+          "street": "PREFLOP",
+          "seat_no": 2,
+          "is_hero": true,
+          "fpdb_action": "calls",
+          "amount": 1,
+          "amount_bb": 1.0,
+          "to": 2,
+          "all_in": false,
+          "pot_before": 3,
+          "pot_before_bb": 3.0,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 98,
+          "effective_stack_bb": 98.0
+        }
+      ],
+      "fpdb_hand_id": 9073,
+      "site_hand_no": "G-PLO5",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "5_omahahi",
+      "limit_type": "pl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.5,
+        "bb": 1,
+        "sb_bb": 0.5
+      },
+      "ante": 0,
+      "hero_name": "P2",
+      "hero_seat_no": 2,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "SB",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "hero_decisions": [
+        1
+      ],
+      "selected_decision": 1
+    }
+  ],
+  "generated_at": "2024-01-01T00:00:00"
+}

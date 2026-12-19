@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "schema": "fpdb-3/preflop-hand-review",
+  "source": "fpdb-3",
+  "hands": [
+    {
+      "hand_id": "9060",
+      "played_at": "2024-01-01T12:00:00",
+      "hero": "BB",
+      "hero_cards": "AhKd",
+      "game": "NL",
+      "table_size": 6,
+      "effective_stack_bb": 100.0,
+      "ante_bb": 0.0,
+      "site": "Fixture",
+      "stake_label": "0.4/1 USD",
+      "seats": [
+        "UTG",
+        "MP",
+        "CO",
+        "BU",
+        "SB",
+        "BB"
+      ],
+      "actions": [
+        {
+          "seat": "UTG",
+          "action": "Fold",
+          "index": 0,
+          "street": "PREFLOP",
+          "seat_no": 1,
+          "is_hero": false,
+          "fpdb_action": "folds",
+          "amount": 0,
+          "amount_bb": 0.0,
+          "to": null,
+          "all_in": false,
+          "pot_before": 1.4,
+          "pot_before_bb": 1.4,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 100,
+          "effective_stack_bb": 100.0
+        },
+        {
+          "seat": "MP",
+          "action": "Fold",
+          "index": 1,
+          "street": "PREFLOP",
+          "seat_no": 2,
+          "is_hero": false,
+          "fpdb_action": "folds",
+          "amount": 0,
+          "amount_bb": 0.0,
+          "to": null,
+          "all_in": false,
+          "pot_before": 1.4,
+          "pot_before_bb": 1.4,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 100,
+          "effective_stack_bb": 100.0
+        },
+        {
+          "seat": "CO",
+          "action": "Fold",
+          "index": 2,
+          "street": "PREFLOP",
+          "seat_no": 3,
+          "is_hero": false,
+          "fpdb_action": "folds",
+          "amount": 0,
+          "amount_bb": 0.0,
+          "to": null,
+          "all_in": false,
+          "pot_before": 1.4,
+          "pot_before_bb": 1.4,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 100,
+          "effective_stack_bb": 100.0
+        },
+        {
+          "seat": "BU",
+          "action": "Raise",
+          "to_bb": 3.5,
+          "index": 3,
+          "street": "PREFLOP",
+          "seat_no": 4,
+          "is_hero": false,
+          "fpdb_action": "raises",
+          "amount": 3.5,
+          "amount_bb": 3.5,
+          "to": 3.5,
+          "all_in": false,
+          "pot_before": 1.4,
+          "pot_before_bb": 1.4,
+          "to_call": 1,
+          "to_call_bb": 1.0,
+          "effective_stack": 99,
+          "effective_stack_bb": 99.0
+        },
+        {
+          "seat": "SB",
+          "action": "Call",
+          "to_bb": 2.0,
+          "index": 4,
+          "street": "PREFLOP",
+          "seat_no": 5,
+          "is_hero": false,
+          "fpdb_action": "calls",
+          "amount": 1.6,
+          "amount_bb": 1.6,
+          "to": 2,
+          "all_in": true,
+          "pot_before": 4.9,
+          "pot_before_bb": 4.9,
+          "to_call": 3.1,
+          "to_call_bb": 3.1,
+          "effective_stack": 1.6,
+          "effective_stack_bb": 1.6
+        },
+        {
+          "seat": "BB",
+          "action": "Fold",
+          "index": 5,
+          "street": "PREFLOP",
+          "seat_no": 6,
+          "is_hero": true,
+          "fpdb_action": "folds",
+          "amount": 0,
+          "amount_bb": 0.0,
+          "to": null,
+          "all_in": false,
+          "pot_before": 6.5,
+          "pot_before_bb": 6.5,
+          "to_call": 2.5,
+          "to_call_bb": 2.5,
+          "effective_stack": 96.5,
+          "effective_stack_bb": 96.5
+        }
+      ],
+      "fpdb_hand_id": 9060,
+      "site_hand_no": "H9060",
+      "table": "Fixture Table",
+      "max_seats": null,
+      "category": "holdem",
+      "limit_type": "nl",
+      "game_type": "ring",
+      "currency": "USD",
+      "tournament": null,
+      "blinds": {
+        "sb": 0.4,
+        "bb": 1,
+        "sb_bb": 0.4
+      },
+      "ante": 0,
+      "hero_name": "P6",
+      "hero_seat_no": 6,
+      "position_scheme": "preflop-advisor-default",
+      "players": [
+        {
+          "position": "UTG",
+          "seat_no": 1,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "MP",
+          "seat_no": 2,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "CO",
+          "seat_no": 3,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "BU",
+          "seat_no": 4,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": false
+        },
+        {
+          "position": "SB",
+          "seat_no": 5,
+          "stack": 2,
+          "stack_bb": 2.0,
+          "is_hero": false
+        },
+        {
+          "position": "BB",
+          "seat_no": 6,
+          "stack": 100,
+          "stack_bb": 100.0,
+          "is_hero": true
+        }
+      ],
+      "hero_decisions": [
+        5
+      ],
+      "selected_decision": 5
+    }
+  ],
+  "generated_at": "2024-01-01T00:00:00"
+}
