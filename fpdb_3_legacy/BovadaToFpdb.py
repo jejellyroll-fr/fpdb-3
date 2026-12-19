@@ -491,8 +491,13 @@ class Bovada(HandHistoryConverter):
         if info["limitType"] == "fl" and info["bb"] is not None:
             if info["type"] == "ring":
                 try:
-                    info["sb"] = self.lim_blinds[info["bb"]][0]
-                    info["bb"] = self.lim_blinds[info["bb"]][1]
+                    # lim_blinds is keyed by big bet, but a bb extracted from the hand
+                    # content is a posted blind, so its key is twice the posted value
+                    # (#1315). A bb from the filename/header stakes is already a bet
+                    # level and keys the table directly.
+                    key = info["bb"] if mg.get("BB") else str((Decimal(info["bb"]) * 2).quantize(Decimal("0.01")))
+                    info["sb"] = self.lim_blinds[key][0]
+                    info["bb"] = self.lim_blinds[key][1]
                 except KeyError:
                     tmp = hand_text[:200]
                     log.exception("lim_blinds has no lookup for '%s' - '%s'", mg.get("BB", ""), tmp)
