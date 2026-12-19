@@ -21,6 +21,25 @@ it); with no ``sb`` on file the sb common-money recording is skipped with a
 warning. Real-stakes hands execute exactly the old code path (pinned by the
 control tests below), so parser behavior is byte-identical for every hand that
 parsed before.
+
+Follow-up (#1310 review): the guard's partial-stakes branches (exactly one of
+``sb``/``bb`` on file -- unreachable in the corpus, no hand has one) violated
+chip conservation, found in review:
+
+- ``secondsb`` with no ``sb`` on file debited the parsed posting from the
+  stack but recorded no pot contribution (the amount was already zeroed and
+  the common-money recording skipped) -- chips destroyed. The parsed posting
+  is the dead-blind contribution on file, so it is now preserved as common
+  money.
+- ``both`` with ``sb`` known but ``bb`` unknown kept the full parsed posting
+  as the live bet AND added the sb again as common money -- chips created and
+  the live bet overstated. The known dead portion is now subtracted from the
+  parsed total before the live contribution is recorded.
+
+The both-None ``both`` case is unchanged (parsed amount kept as the live bet,
+no common money -- already chip-conserved, pinned below). Each fix is pinned
+by a synthetic test that fails on the #1310 head with the measured
+conservation violation.
 """
 
 from __future__ import annotations
@@ -60,6 +79,19 @@ def make_blind_hand(sb: Any, bb: Any) -> Any:
     return hand
 
 
+def assert_chip_conserved(hand: Any, stack_before: Decimal) -> None:
+    """The stack delta must equal the pot delta (committed + common money).
+
+    Money leaves the stack exactly once (the parsed posting, debited at the
+    top of addBlind) and must enter the pot exactly once -- as live
+    (committed) or dead (common) money. markTotal() sums both, so a mismatch
+    here under- or over-states every total built on it.
+    """
+    stack_delta = stack_before - hand.stacks[PLAYER]
+    pot_delta = hand.pot.committed[PLAYER] + hand.pot.common[PLAYER]
+    assert stack_delta == pot_delta, f"chip conservation violated: stack -{stack_delta} but pot +{pot_delta}"
+
+
 def test_addblind_both_with_unparsed_stakes_does_not_crash() -> None:
     """bb and sb both None + 'both' blind: InvalidOperation on the base."""
     hand = make_blind_hand(sb=None, bb=None)
@@ -74,15 +106,81 @@ def test_addblind_both_with_unparsed_stakes_does_not_crash() -> None:
     assert hand.pot.common[PLAYER] == Decimal("0")
 
 
+def test_addblind_both_unparsed_stakes_chip_conserved_control() -> None:
+    """Control: the merged guard's both-None case already conserves chips
+    (parsed kept as the live bet, no common money) -- keep it intact."""
+    hand = make_blind_hand(sb=None, bb=None)
+    hand.addBlind(PLAYER, "both", "3")
+    assert hand.bets["PREFLOP"][PLAYER] == [Decimal("3")]
+    assert hand.pot.common[PLAYER] == Decimal("0")
+    assert_chip_conserved(hand, Decimal("100"))
+
+
 def test_addblind_secondsb_with_unparsed_stakes_does_not_crash() -> None:
-    """sb None + 'secondsb' blind: InvalidOperation on the base."""
+    """sb None + 'secondsb' blind: InvalidOperation on the pre-#1300 base.
+
+    Follow-up expectation (review finding on #1310): with no nominal sb on
+    file the parsed posting is preserved as common money -- the stack was
+    already debited it, so dropping it destroyed chips. Red on the #1310
+    head, where common money stayed 0.
+    """
     hand = make_blind_hand(sb=None, bb=None)
     hand.addBlind(PLAYER, "secondsb", "1")
     assert hand.actions["BLINDSANTES"] == [(PLAYER, "secondsb", Decimal("1"), False)]
-    # secondsb always zeroes the street amount; no sb on file: no common money
+    # secondsb always zeroes the street (live) amount
     assert hand.bets["PREFLOP"][PLAYER] == [Decimal("0")]
-    assert hand.bets["BLINDSANTES"][PLAYER] == []
-    assert hand.pot.common[PLAYER] == Decimal("0")
+    assert hand.pot.committed[PLAYER] == Decimal("0")
+    # the parsed dead blind is preserved as common money (was dropped)
+    assert hand.bets["BLINDSANTES"][PLAYER] == [Decimal("1")]
+    assert hand.pot.common[PLAYER] == Decimal("1")
+    assert_chip_conserved(hand, Decimal("100"))
+
+
+def test_addblind_secondsb_no_sb_on_file_preserves_parsed_dead_blind() -> None:
+    """Review finding (Hand.py:1399): sb None + 'secondsb' debited the parsed
+    posting from the stack but recorded no pot contribution -- stack -1,
+    pot +0. The parsed posting is the dead-blind contribution on file;
+    preserve it as common money. bb is irrelevant to this branch, so both
+    bb states are pinned. Red on the #1310 head."""
+    for bb in (None, "2"):
+        hand = make_blind_hand(sb=None, bb=bb)
+        hand.addBlind(PLAYER, "secondsb", "1")
+        assert hand.stacks[PLAYER] == Decimal("99")
+        assert hand.pot.committed[PLAYER] == Decimal("0")
+        assert hand.bets["PREFLOP"][PLAYER] == [Decimal("0")]
+        assert hand.pot.common[PLAYER] == Decimal("1")
+        assert_chip_conserved(hand, Decimal("100"))
+
+
+def test_addblind_both_sb_known_bb_none_subtracts_dead_portion() -> None:
+    """Review finding (Hand.py:1382): sb known, bb None -- the fallback kept
+    the full parsed 'both' posting as the live bet and added the sb again as
+    common money: stack -3, pot +4, live bet recorded as 3 instead of 2.
+    Subtract the known dead portion from the parsed total before recording
+    the live contribution. Red on the #1310 head."""
+    hand = make_blind_hand(sb="1", bb=None)
+    hand.addBlind(PLAYER, "both", "3")
+    assert hand.stacks[PLAYER] == Decimal("97")
+    # live bet = parsed total - known dead sb portion
+    assert hand.bets["PREFLOP"][PLAYER] == [Decimal("2")]
+    assert hand.pot.committed[PLAYER] == Decimal("2")
+    # the dead sb portion is still recorded as common money
+    assert hand.bets["BLINDSANTES"][PLAYER] == [Decimal("1")]
+    assert hand.pot.common[PLAYER] == Decimal("1")
+    assert_chip_conserved(hand, Decimal("100"))
+
+
+def test_addblind_both_sb_known_bb_none_parsed_below_sb_capped() -> None:
+    """Defensive edge of the same branch: parsed total below the nominal sb
+    (inconsistent partial data). The dead portion is capped at what was
+    actually posted, so no chips are invented and no negative bet is
+    recorded -- conservation still holds. Red on the #1310 head."""
+    hand = make_blind_hand(sb="5", bb=None)
+    hand.addBlind(PLAYER, "both", "3")
+    assert hand.bets["PREFLOP"][PLAYER] == [Decimal("0")]
+    assert hand.pot.committed[PLAYER] == Decimal("0")
+    assert hand.pot.common[PLAYER] == Decimal("3")
+    assert_chip_conserved(hand, Decimal("100"))
 
 
 def test_addblind_both_with_only_bb_on_file() -> None:
@@ -104,6 +202,7 @@ def test_addblind_both_with_real_stakes_semantics_unchanged() -> None:
     assert hand.pot.common[PLAYER] == Decimal("0.50")
     assert hand.pot.committed[PLAYER] == Decimal("1")
     assert hand.actions["BLINDSANTES"] == [(PLAYER, "both", Decimal("1.50"), False)]
+    assert_chip_conserved(hand, Decimal("100"))
 
 
 def test_addblind_secondsb_with_real_stakes_semantics_unchanged() -> None:
@@ -114,6 +213,7 @@ def test_addblind_secondsb_with_real_stakes_semantics_unchanged() -> None:
     assert hand.bets["BLINDSANTES"][PLAYER] == [Decimal("0.50")]
     assert hand.pot.common[PLAYER] == Decimal("0.50")
     assert hand.pot.committed[PLAYER] == Decimal("0")
+    assert_chip_conserved(hand, Decimal("100"))
 
 
 def test_addblind_plain_blinds_do_not_touch_the_guard() -> None:
