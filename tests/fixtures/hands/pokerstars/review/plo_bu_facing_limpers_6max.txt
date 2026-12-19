@@ -16,10 +16,12 @@ Player1: calls $0.50
 Hero: raises $1.50 to $2.00
 Player3: folds
 Player4: folds
+Player1: folds
+Uncalled bet (1.50) returned to Hero
 *** SUMMARY ***
-Total pot $3.25 | Rake $0
+Total pot $1.75 | Rake $0
 Seat 1: Player1 folded before Flop
-Seat 2: Hero (button) collected ($3.25)
+Seat 2: Hero (button) collected ($1.75)
 Seat 3: Player3 (small blind) folded before Flop
 Seat 4: Player4 (big blind) folded before Flop
 Seat 5: Player5 folded before Flop (didn't bet)
