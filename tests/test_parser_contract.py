@@ -35,10 +35,6 @@ GAMETYPE = {
 # Each entry is a parser bug the contract found when it was written down
 # (#903), left for its own fix: (step, field) of every violation of the file.
 KNOWN_CONTRACT_DEBT: dict[str, set[tuple[str, str]]] = {
-    # Everest writes the whole runout board in a single COMMUNITY element and
-    # the converter attributes all five cards to the flop; fix is its own PR.
-    "regression-tour/Everest/LHE-play-STT-201111.allin.blind.txt": {("readCommunityCards", "board.FLOP")},
-    "regression-tour/Everest/NLHE-EUR-MTT-201207.space.delimiter.txt": {("readCommunityCards", "board.FLOP")},
     # A corrupted Merge export through PokerTracker: a negative raise as well.
     "regression/PokerTracker/Flop/NLHE-6max-USD-0.02-0.04-201412.Merge.weird.allin.sb.corrupted.txt": {
         ("readAction", "actions.PREFLOP")
