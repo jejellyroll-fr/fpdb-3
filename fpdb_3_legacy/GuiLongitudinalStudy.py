@@ -1,3 +1,7 @@
+# The module name follows the repo's Gui* CamelCase convention (GuiReplayer,
+# GuiStudyExplorer, GuiStudyDashboard -- every Study Explorer page) and
+# fpdb.pyw loads the panel by this name through its tab opener.
+# pylint: disable=invalid-name
 """Longitudinal study panel, reached from the Study Explorer (#1062, UI tranche).
 
 Read-only and local: the panel only calls the longitudinal modules
@@ -161,7 +165,7 @@ class QuotesChartWidget(QWidget):
             rising=close_bb >= open_bb,
         )
 
-    def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name,unused-argument  # Qt override
+    def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=unused-argument  # Qt override
         painter = QPainter(self)
         palette = get_theme_palette()
         rect = self._plot_rect()
@@ -553,7 +557,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 self.db.disconnect()
             self._owns_db = False
 
-    def closeEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+    def closeEvent(self, event) -> None:  # noqa: N802  # Qt override
         self.close_owned_database()
         super().closeEvent(event)
 
