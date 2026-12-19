@@ -1370,7 +1370,26 @@ class Hand:
                 # of crashing on Decimal(str(None)).
                 dead: Decimal | None = None
                 if self.bb is not None:
-                    amount = Decimal(str(self.bb))
+                    if self.sb is None:
+                        # (#1319) partial stakes: bb known, sb unknown. The
+                        # parsed total includes the dead sb portion, which the
+                        # sb block below would drop -- cap the live bet at the
+                        # parsed total and preserve the dead portion as common
+                        # money, so the stack delta equals the pot delta (chip
+                        # conservation). Real-stakes hands (sb known) keep the
+                        # exact old code path.
+                        parsed = amount
+                        amount = min(Decimal(str(self.bb)), parsed)
+                        dead = parsed - amount
+                        log.warning(
+                            "Hand.addBlind: 'both' blind with no sb on file (hand %s); live bet %s capped at parsed total %s, dead portion %s kept as common money",
+                            self.handid,
+                            amount,
+                            parsed,
+                            dead,
+                        )
+                    else:
+                        amount = Decimal(str(self.bb))
                 elif self.sb is not None:
                     # (#1300 follow-up) partial stakes: bb unknown, sb known.
                     # The parsed total includes the dead sb portion, which the
@@ -1399,6 +1418,12 @@ class Hand:
                     sb = dead if dead is not None else Decimal(str(self.sb))
                     self.bets["BLINDSANTES"][player].append(sb)
                     self.pot.addCommonMoney(player, sb)
+                elif dead is not None:
+                    # (#1319) bb known, sb unknown: the dead portion of the
+                    # parsed total is on file -- preserve it as common money
+                    # rather than dropping it (chip conservation).
+                    self.bets["BLINDSANTES"][player].append(dead)
+                    self.pot.addCommonMoney(player, dead)
                 else:
                     log.warning(
                         "Hand.addBlind: 'both' blind with no sb on file (hand %s); skipping sb common money",
