@@ -36,6 +36,18 @@ def frames_of(hand):
     return replayer, [GuiReplayer._frame_from_state(replayer, state) for state in model.states]
 
 
+def _down_slots(replayer):
+    """The face-down slots the scene painter marks for the replayer's hand (#1112).
+
+    The slot logic moved from ``GuiReplayer._down_card_slots`` to the shared scene
+    painter, which reads the game type from its prepared options rather than the widget.
+    """
+    from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
+
+    gametype = replayer.replay_model.hand.gametype
+    return ReplayScenePainter(SceneOptions(gametype=gametype))._down_card_slots()
+
+
 @pytest.mark.parametrize(
     ("base", "category", "slots"),
     [
@@ -68,7 +80,7 @@ def test_the_down_slots_are_where_the_replayer_hides_the_cards(legacy_config, pa
     assert hands
     for hand in hands:
         replayer, frames = frames_of(hand)
-        slots = replayer._down_card_slots()
+        slots = _down_slots(replayer)
         assert slots == {0, 1, 6}
         hidden = {
             index
@@ -84,7 +96,7 @@ def test_five_card_stud_has_a_single_down_card(legacy_config) -> None:
     hands = parse(legacy_config, IPOKER, "cash/iPoker/Stud/5-StudL-USD-0.05-0.10-201111.Sample.with.showdown.xml")
     assert hands
     replayer, frames = frames_of(hands[0])
-    assert replayer._down_card_slots() == {0}
+    assert _down_slots(replayer) == {0}
     hidden = {
         index
         for frame in frames
@@ -107,7 +119,7 @@ def test_five_card_stud_has_a_single_down_card(legacy_config) -> None:
 def test_draw_and_community_games_have_no_down_slots(legacy_config, parser, relative) -> None:
     hand = parse(legacy_config, parser, relative)[0]
     replayer, _frames = frames_of(hand)
-    assert replayer._down_card_slots() == frozenset()
+    assert _down_slots(replayer) == frozenset()
 
 
 def test_an_8_game_tournament_is_named_and_each_of_its_games_has_a_felt_label(legacy_config) -> None:
@@ -136,7 +148,7 @@ def test_a_horse_tournament_is_named_horse_and_its_stud_games_have_down_cards(le
     slots_by_category = {}
     for hand in hands:
         replayer, _frames = frames_of(hand)
-        slots_by_category[hand.gametype["category"]] = replayer._down_card_slots()
+        slots_by_category[hand.gametype["category"]] = _down_slots(replayer)
     assert slots_by_category == {
         "holdem": frozenset(),
         "omahahilo": frozenset(),
@@ -153,10 +165,10 @@ def test_hose_hands_from_the_forums_parse_and_replay(legacy_config) -> None:
     assert [hand.gametype["category"] for hand in omaha] == ["omahahilo"]
     for hand in stud:
         replayer, frames = frames_of(hand)
-        assert replayer._down_card_slots() == {0, 1, 6}
+        assert _down_slots(replayer) == {0, 1, 6}
         assert frames
     replayer, frames = frames_of(omaha[0])
-    assert replayer._down_card_slots() == frozenset()
+    assert _down_slots(replayer) == frozenset()
     # Two of the four HOSE games are not enough to name the rotation.
     games = [(hand.gametype["category"], hand.gametype["limitType"]) for hand in stud + omaha]
     assert mixed_game_label(games) == "Mixed games"
@@ -166,7 +178,7 @@ def test_a_full_tilt_10_game_badugi_hand_replays(legacy_config) -> None:
     hand = parse(legacy_config, FULLTILT, "tour/FTP/Draw/Badugi-FL-USD-150-Guarantee-201306.10Game.txt")[0]
     replayer, frames = frames_of(hand)
     assert hand.gametype["category"] == "badugi"
-    assert replayer._down_card_slots() == frozenset()
+    assert _down_slots(replayer) == frozenset()
     assert frames
 
 

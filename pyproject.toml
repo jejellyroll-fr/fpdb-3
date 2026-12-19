@@ -244,6 +244,10 @@ ignore = [
 "fpdb_3_legacy/loggingFpdb.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/pt4_import.py" = ["C901"]
 "fpdb_3_legacy/pt4hud.py" = ["C901", "PLR0912", "PLR0915"]
+# Relocated, not new: _draw_board/_draw_player/_place_money moved here from
+# GuiReplayer.py (#1112). GuiReplayer drops by the same 7 violations (32 -> 25),
+# so the repo-wide total is unchanged (25 + 7 = 32).
+"fpdb_3_legacy/replay_scene.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/ring_stats/__init__.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/ring_stats/controller.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/ring_stats/views/positional_view.py" = ["C901", "PLR0912", "PLR0915"]

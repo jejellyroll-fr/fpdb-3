@@ -59,9 +59,7 @@ def stud_replayer():
     for method in (
         "_normalized_cards",
         "_frame_from_state",
-        "_visible_cards",
         "_draw_cards",
-        "_down_card_slots",
         "_amount",
         "_active_big_blind",
         "_showdown_result_items",
@@ -126,11 +124,13 @@ def test_replayer_renders_a_shared_seventh_card_for_razz():
         base="stud",
     )
     draw_cards = Mock()
-    replayer = SimpleNamespace(_draw_cards=draw_cards, cardheight=100, cardwidth=70, chips=None)
-    replayer._draw_board = MethodType(GuiReplayer._draw_board, replayer)
+    from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
+
+    scene = ReplayScenePainter(SceneOptions(gametype={"base": "stud", "category": "razz"}))
+    scene._draw_cards = draw_cards  # pylint: disable=method-assignment  # capture the board cards drawn
     layout = SimpleNamespace(board_rect=QRectF(0, 0, 500, 140), card_height=100)
 
-    replayer._draw_board(Mock(), frame, layout)
+    scene._draw_board(Mock(), frame, layout)
 
     assert draw_cards.call_args.args[1] == ["As"]
 
@@ -231,25 +231,36 @@ def test_low_winner_render_highlights_five_cards_and_dims_other_two(stud_replaye
         sentinel.height.return_value = 90
         sentinel.token = card
         sentinels[Card.encodeCard(card)] = sentinel
-    stud_replayer.cardImages = sentinels
     cards_painter = Mock()
-    draw_cards = stud_replayer._draw_cards
-    stud_replayer._draw_cards = Mock(
-        side_effect=lambda _painter, *args, **kwargs: draw_cards(cards_painter, *args, **kwargs)
+    # The scene painter draws from prepared options, not the widget (#1112).
+    from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
+
+    scene = ReplayScenePainter(
+        SceneOptions(
+            gametype=stud_replayer.replay_model.hand.gametype,
+            heroes=stud_replayer.Heroes,
+            show_cards_checked=stud_replayer.showCards.isChecked(),
+            currency_code=stud_replayer.currency_code,
+            big_blind=stud_replayer._active_big_blind(),
+            canvas_width=1600,
+            canvas_height=900,
+            reserved_bottom=0,
+            card_images=sentinels,
+            card_width=70,
+            card_height=100,
+            render_card_width=70,
+            render_card_height=100,
+        )
+    )
+    real_draw_cards = scene._draw_cards
+    scene._draw_cards = Mock(  # pylint: disable=method-assignment  # capture the card-drawing call
+        side_effect=lambda _painter, *args, **kwargs: real_draw_cards(cards_painter, *args, **kwargs)
     )
     painter = Mock()
 
-    GuiReplayer._draw_player(
-        stud_replayer,
-        painter,
-        player,
-        layout.seats[player.name],
-        layout,
-        "SEVENTH",
-        True,
-    )
+    scene._draw_player(painter, player, layout.seats[player.name], layout, "SEVENTH", True)
 
-    kwargs = stud_replayer._draw_cards.call_args.kwargs
+    kwargs = scene._draw_cards.call_args.kwargs
     assert kwargs["highlight"] == {"8h", "7c", "4c", "2h", "Ac"}
     assert kwargs["dim_others"] is True
     # Five winning outlines, plus a tint on each of the three face-down stud cards.

@@ -22,6 +22,7 @@ from fpdb_3_legacy import Card, Deck, Mucked
 from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
+from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 
 pytestmark = pytest.mark.qt
 
@@ -109,16 +110,26 @@ class TestReplayerDrawSites:
 
         monkeypatch.setattr(Deck, "aspect_fit_rect", spy)
         fake = _FakeReplayer(_replayer_images(), render_width=35, render_height=90)
+        # The hand-path draw sites moved to the shared scene painter (#1112); it reads
+        # the prepared options rather than the widget attributes.
+        scene = ReplayScenePainter(
+            SceneOptions(
+                card_images=fake.cardImages,
+                render_card_width=fake.render_card_width,
+                render_card_height=fake.render_card_height,
+                render_card_spacing=fake.render_card_spacing,
+            )
+        )
         canvas = QPixmap(400, 400)
         canvas.fill(Qt.GlobalColor.transparent)
         painter = QPainter(canvas)
         rect = QRectF(0, 0, 200, 200)
         GuiReplayer._draw_cards(fake, painter, ["As"], rect, overlap=False)
         GuiReplayer._draw_cards(fake, painter, ["As"], rect, overlap=False, highlight={"Ks"}, dim_others=True)
-        GuiReplayer._draw_cards_multi_outline(fake, painter, ["As", "Ks"], rect, {"Ks": ["#ff0000"]})
+        scene._draw_cards_multi_outline(painter, ["As", "Ks"], rect, {"Ks": ["#ff0000"]})
         seat = SimpleNamespace(cards_rect=QRectF(50, 50, CARD_W, CARD_H))
         layout = SimpleNamespace(table_rect=QRectF(0, 0, 400, 300))
-        GuiReplayer._draw_discarded_cards(fake, painter, ["As"], 1, seat, layout, 0.5)
+        scene._draw_discarded_cards(painter, ["As"], 1, seat, layout, 0.5)
         painter.end()
         # plain branch, dimmed branch, both outline branches, discarded cards
         assert len(calls) == 5
