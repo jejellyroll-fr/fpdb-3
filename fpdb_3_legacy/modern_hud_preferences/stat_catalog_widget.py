@@ -21,14 +21,18 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QCompleter,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
+from fpdb_3_legacy import help_links, stat_glossary
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.modern_hud_preferences import stat_edit
 from fpdb_3_legacy.modern_hud_preferences.stat_catalog import (
@@ -83,6 +87,16 @@ class StatCatalogWidget(QWidget):
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._refresh)
 
+        self.help_button = QToolButton(self)
+        self.help_button.setText("?")
+        self.help_button.setToolTip(_("Open the glossary page of the selected stat"))
+        self.help_button.clicked.connect(self._open_stat_help)
+
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(0, 0, 0, 0)
+        search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.help_button)
+
         self.tree = _CatalogTree(self)
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels([_("Stat"), _("Description")])
@@ -96,7 +110,7 @@ class StatCatalogWidget(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self.search)
+        layout.addLayout(search_row)
         layout.addWidget(self.tree, 1)
         layout.addWidget(self.count_label)
 
@@ -184,6 +198,23 @@ class StatCatalogWidget(QWidget):
         if key:
             self.stat_activated.emit(str(key))
 
+    def _open_stat_help(self) -> None:
+        """Open the glossary page of the selected stat (#1137).
+
+        With no selection the guide itself opens, so the button always does
+        something readable. A selected stat whose identifier the glossary
+        cannot resolve to one page (shared abbreviation, unknown name) opens
+        nothing and says why, rather than guessing a page. Asking for
+        documentation reads no configuration and no database.
+        """
+        key = self.current_key()
+        if not key:
+            help_links.open_help(stat_glossary.GLOSSARY_TOPIC)
+            return
+        result = help_links.open_stat_help(key)
+        if result.kind != stat_glossary.RESOLVED:
+            QMessageBox.information(self, _("HUD Stats Guide"), stat_glossary.explain(result))
+
 
 class StatChoiceCombo(QComboBox):
     """Pick a stat of the catalogue by typing part of its name (B15).
@@ -206,7 +237,9 @@ class StatChoiceCombo(QComboBox):
             entry = catalog.get(key)
             self.addItem(label, key)
             if entry is not None:
-                self.setItemData(self.count() - 1, f"{entry.description}\n{entry.category_label}", Qt.ItemDataRole.ToolTipRole)
+                self.setItemData(
+                    self.count() - 1, f"{entry.description}\n{entry.category_label}", Qt.ItemDataRole.ToolTipRole
+                )
         completer = QCompleter(self.model(), self)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)

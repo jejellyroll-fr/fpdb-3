@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import stat_glossary
 from .help_topics import (
     DOCS_DIR,
     DOCS_URL,
@@ -36,11 +37,12 @@ __all__ = [
     "help_topic",
     "help_topics",
     "open_help",
+    "open_stat_help",
     "published_url",
 ]
 
 
-def open_help(topic_id: str, *, opener: Any = None) -> bool:
+def open_help(topic_id: str, *, anchor: str = "", opener: Any = None) -> bool:
     """Open a topic's guide, returning whether anything was opened.
 
     An unknown topic is logged and answered ``False`` rather than raising: a Help
@@ -53,12 +55,16 @@ def open_help(topic_id: str, *, opener: Any = None) -> bool:
     external links) and for callers with no Qt application, where no reader can
     be shown. ``opener`` keeps its string-URL contract and stays injectable so
     the behaviour can be tested without a desktop.
+
+    ``anchor`` is the section of the guide to scroll to in the reader (#1137);
+    a caller with no Qt application cannot scroll anything, so it is ignored
+    on the desktop path.
     """
     topic = help_topic(topic_id)
     if topic is None:
         log.warning("No guide is installed for help topic %r", topic_id)
         return False
-    shown = _show_in_reader(topic_id, opener=opener)
+    shown = _show_in_reader(topic_id, anchor=anchor, opener=opener)
     if shown is not None:
         return shown
     if not topic.exists():
@@ -74,7 +80,25 @@ def open_help(topic_id: str, *, opener: Any = None) -> bool:
         return False
 
 
-def _show_in_reader(topic_id: str, *, opener: Any = None) -> bool | None:
+def open_stat_help(identifier: object, *, opener: Any = None) -> stat_glossary.Lookup:
+    """Open the glossary page of the stat *identifier* names (#1137).
+
+    The one entry point for the contextual stat links of the HUD and the
+    reports. A resolved identifier opens the HUD Stats Guide in the reader,
+    scrolled to the stat's section; an ambiguous or unknown one opens nothing
+    and is answered as the lookup made it, so the caller can show
+    :func:`stat_glossary.explain` instead of failing silently. Asking for
+    documentation reads no configuration and no database.
+    """
+    result = stat_glossary.lookup(identifier)
+    if result.kind == stat_glossary.RESOLVED:
+        open_help(stat_glossary.GLOSSARY_TOPIC, anchor=result.anchor, opener=opener)
+    else:
+        log.info("No glossary page for stat identifier %r (%s)", identifier, result.kind)
+    return result
+
+
+def _show_in_reader(topic_id: str, *, anchor: str = "", opener: Any = None) -> bool | None:
     """Show *topic_id* in the embedded reader, or ``None`` when no Qt app runs.
 
     ``None`` tells :func:`open_help` to fall back to the desktop opener: a
@@ -83,7 +107,8 @@ def _show_in_reader(topic_id: str, *, opener: Any = None) -> bool | None:
     shows the guide (or its readable "not installed" page) and its answer is
     returned. ``opener`` keeps its string-URL contract and is adapted to the
     reader's ``QUrl`` opener, which the reader uses for external navigation
-    only -- never to display a local guide.
+    only -- never to display a local guide. ``anchor`` is the section of the
+    guide to scroll to, passed through to the reader.
     """
     try:
         from PySide6.QtWidgets import QApplication
@@ -100,7 +125,7 @@ def _show_in_reader(topic_id: str, *, opener: Any = None) -> bool | None:
             return bool(opener(url.toString()))
 
         reader_opener = _adapted
-    return help_reader.show_help(topic_id, opener=reader_opener)
+    return help_reader.show_help(topic_id, anchor=anchor, opener=reader_opener)
 
 
 def _desktop_opener() -> Any:

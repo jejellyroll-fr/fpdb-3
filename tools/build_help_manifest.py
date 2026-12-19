@@ -3,7 +3,7 @@
 
 The guides live in ``docs/`` and are authored there; a packaged build cannot
 assume that directory exists, so before packaging this tool walks the dependency
-graph from the five user topics, hashes every reachable file, and stages a
+graph from the user topics, hashes every reachable file, and stages a
 self-contained tree -- the manifest plus exactly the files it lists -- into
 ``build/help/``. The packaging then bundles that one directory:
 

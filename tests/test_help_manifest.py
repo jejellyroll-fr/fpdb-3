@@ -8,7 +8,7 @@ resolver finds it from a source checkout or a packaged layout independent of the
 working directory -- reporting what is missing and naming the pinned online
 fallback rather than silently showing a gap.
 
-The fixture tree (``tests/fixtures/help_manifest/docs``) uses the five real topic
+The fixture tree (``tests/fixtures/help_manifest/docs``) uses the real topic
 filenames with a small, explicit dependency graph: a cycle, a developer-reference
 chain, shared images and the references a manifest must not bundle (remote,
 same-page anchor, escaping path).
@@ -64,9 +64,10 @@ def _staged_docs(resolver_root: Path) -> Path:
 def test_every_reachable_file_is_recorded_with_its_hash() -> None:
     manifest = _manifest()
     paths = {entry.path for entry in manifest.entries}
-    # The five guides, four developer references and two images -- nothing else.
+    # The six guides, four developer references and two images -- nothing else.
     assert paths == {
         "filters.md",
+        "hud-stats-guide.md",
         "filter-model.md",
         "query-engine.md",
         "research-quick-start.md",
@@ -91,7 +92,7 @@ def test_the_manifest_records_version_revision_and_topic_order() -> None:
     assert manifest.format == help_manifest.FORMAT_VERSION
 
 
-def test_only_the_five_user_guides_are_on_the_landing_page() -> None:
+def test_only_the_user_guides_are_on_the_landing_page() -> None:
     """Developer references are bundled but never offered as a landing topic.
 
     A reader must not be dropped into engine vocabulary: ``query-engine.md`` is
@@ -241,7 +242,7 @@ def test_staging_replaces_a_previous_tree(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_a_packaged_bundle_resolves_all_five_topics_offline(tmp_path: Path) -> None:
+def test_a_packaged_bundle_resolves_all_topics_offline(tmp_path: Path) -> None:
     resolver_root = _stage(_manifest(), tmp_path)
     resolver = help_manifest.BundleResolver([resolver_root])
     assert resolver.found
@@ -458,7 +459,7 @@ def test_default_discovery_finds_a_staged_bundle_as_packaged(tmp_path: Path, mon
 
 
 def test_the_repository_guides_build_a_complete_manifest() -> None:
-    """The real docs/ tree resolves all five topics with their dependencies."""
+    """The real docs/ tree resolves every topic with its dependencies."""
     manifest = help_manifest.build_manifest(REPO / "docs", help_links.TOPICS, version=VERSION, revision=REVISION)
     assert {entry.path for entry in manifest.landing_entries()} == {topic.filename for topic in help_links.TOPICS}
     # Every landing topic's guide and its whole closure are present and hashed.
