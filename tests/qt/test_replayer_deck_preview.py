@@ -36,6 +36,10 @@ PANEL = "#242b31"
 FACE_ALPHA = "#ffffff"
 FACE_BETA = "#ffcc00"
 BACK_COLOR = "#336699"
+#: Beta's own back, distinct from the default back04 every replayer path
+#: resolves today (the replayer has no per-deck back preference yet).
+BACK_BETA_NAME = "back_beta"
+BACK_BETA_COLOR = "#993366"
 
 #: A tall (30x60) face with a marked edge on each side and a distinct marker
 #: in each corner, so a clipped bottom is measurable, not just visible.
@@ -85,10 +89,10 @@ def _make_complete_deck(cards_root: Path, name: str, svg: str) -> Path:
     return deck_dir
 
 
-def _make_back(cards_root: Path, color: str = BACK_COLOR) -> None:
+def _make_back(cards_root: Path, color: str = BACK_COLOR, name: str = "back04") -> None:
     backs = cards_root / "backs"
     backs.mkdir(parents=True, exist_ok=True)
-    (backs / "back04.svg").write_text(_flat_svg(color), encoding="utf-8")
+    (backs / f"{name}.svg").write_text(_flat_svg(color), encoding="utf-8")
 
 
 @pytest.fixture
@@ -110,11 +114,19 @@ def gfx_no_backs(tmp_path) -> Path:
 
 @pytest.fixture
 def gfx_two_decks(tmp_path) -> Path:
-    """Artwork with two complete, differently coloured decks and one back."""
+    """Artwork with two complete, differently coloured decks, each with its own back.
+
+    Alpha keeps the default back04; beta gets its own back file and colour,
+    so the two decks resolve distinct back pixmaps — distinct asset
+    identities in the #1185 render cache, which is what makes identity-based
+    staleness assertions meaningful (with one shared back file the cache
+    legitimately returned the same QPixmap for both decks).
+    """
     cards = tmp_path / "gfx" / "cards"
     _make_complete_deck(cards, "alpha", _flat_svg(FACE_ALPHA))
     _make_complete_deck(cards, "beta", _flat_svg(FACE_BETA))
     _make_back(cards)
+    _make_back(cards, color=BACK_BETA_COLOR, name=BACK_BETA_NAME)
     return tmp_path / "gfx"
 
 
@@ -298,10 +310,13 @@ class TestDeckSwitch:
         assert _count_near(ace.toImage(), FACE_BETA) > 0  # board and private cards: new deck
         assert _count_near(old_face.toImage(), FACE_ALPHA) > 0  # the old pixmap was the old deck
         back = images[0]
-        # Artwork, not object identity: both decks share one back file, and the
-        # bounded render cache (#1185) legitimately returns the same QPixmap
-        # object when the back is re-sourced, so "is not old_back" cannot hold.
-        assert _count_near(back.toImage(), BACK_COLOR) > 0  # the back artwork is the shared back
+        # Artwork, not object identity: the switch path resolves the default
+        # back04 for both decks (the replayer has no per-deck back preference
+        # yet; #1187 phase 2 wires the back as an independent preference
+        # aspect), and the bounded render cache (#1185) legitimately returns
+        # the same QPixmap object when the back is re-sourced, so
+        # "is not old_back" cannot hold here.
+        assert _count_near(back.toImage(), BACK_COLOR) > 0  # the back artwork is the default back
         assert back is fake.deck_inst.back()  # the back is re-sourced through the current deck
         preview = fake.deckPreview.pixmap().toImage()
         assert _count_near(preview, FACE_BETA) > 0  # the preview followed
@@ -315,6 +330,34 @@ class TestDeckSwitch:
         # reopening reads the remembered preference, as GuiReplayer does at construction
         reopened = _SwitchFake(gfx_two_decks, getattr(fake.conf.ui, "deck_type", "simple"))
         assert reopened.deck_inst.deck_type == "beta"
+
+
+class TestDistinctDeckBacks:
+    """Each gfx_two_decks deck has its own back file, hence its own cache identity."""
+
+    def test_the_two_decks_resolve_distinct_back_pixmaps(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        """Distinct back files are distinct entries of the #1185 render cache.
+
+        With one shared back file the cache legitimately returned the same
+        QPixmap for both decks, which made any identity-based staleness
+        assertion meaningless. With each deck's own back file the asset
+        identity in the cache key differs, so the pixmaps — and their
+        artwork — are distinct, and repeat requests still hit the cache.
+        """
+        inventory = Deck.scan_deck_inventory(gfx_two_decks / "cards")
+        assert set(inventory.backs) == {"back04", BACK_BETA_NAME}
+        config = _config(gfx_two_decks)
+        alpha = Deck.Deck(config, deck_type="alpha", card_back="back04", height=CARD_HEIGHT, width=CARD_WIDTH)
+        beta = Deck.Deck(config, deck_type="beta", card_back=BACK_BETA_NAME, height=CARD_HEIGHT, width=CARD_WIDTH)
+        alpha_back = alpha.back()
+        beta_back = beta.back()
+        assert alpha_back is not beta_back  # distinct asset identities, distinct cache entries
+        assert alpha_back.cacheKey() != beta_back.cacheKey()
+        assert _count_near(alpha_back.toImage(), BACK_COLOR) > 0
+        assert _count_near(beta_back.toImage(), BACK_BETA_COLOR) > 0
+        # repeat requests of the same back still hit the cache
+        assert alpha.back() is alpha_back
+        assert beta.back() is beta_back
 
 
 @pytest.fixture
