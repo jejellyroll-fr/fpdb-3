@@ -286,18 +286,15 @@ def test_reinked_labels_declare_theme_ink_that_clears_every_pane_ground(
     )
 
 
-@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
-def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_surface) -> None:
-    """The audit's own walk, gated on declared ink against the measured ground.
+def _walk_owner_groups(browser, owners=OWNER_NAMES) -> tuple[list[str], int, tuple | None]:
+    """The audit's walk over the owner groups; returns (failures, measured, worst).
 
     Every visible, enabled label and button whose nearest fpdb ancestor is one of
-    the slice's owner groups must clear the audit's floor against the ground it
-    actually paints (the dominant pixel of its visible rect -- a solid theme
-    fill, renderer-independent). The rendered ink is not sampled: pixel inks are
+    the owner groups must clear the audit's floor against the ground it actually
+    paints (the dominant pixel of its visible rect -- a solid theme fill,
+    renderer-independent). The rendered ink is not sampled: pixel inks are
     platform-dependent and are printed as a diagnostic only.
     """
-    theme, browser = browser_surface.theme, browser_surface.browser
-    browser.breakdown_picker.set_dimensions(["position"])
     browser.resize(1500, 950)
     browser.show()
     QApplication.processEvents()
@@ -310,7 +307,7 @@ def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_sur
         w for w in browser.findChildren(QLabel) + browser.findChildren(QAbstractButton) if w.isVisibleTo(browser)
     ]
     for widget in widgets:
-        if not widget.isEnabled() or _owner_name(widget) not in OWNER_NAMES:
+        if not widget.isEnabled() or (owners is not None and _owner_name(widget) not in owners):
             continue
         text = widget.text().replace("&", "").strip()
         if not text or (isinstance(widget, QLabel) and widget.pixmap() is not None and not widget.pixmap().isNull()):
@@ -334,9 +331,116 @@ def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_sur
             )
         if ratio + 0.05 < needed:
             failures.append(f"{text[:40]!r}: declared {ink} on {ground} = {ratio:.2f}:1, needs {needed}:1")
+    return failures, measured, worst
+
+
+@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
+def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_surface) -> None:
+    """The audit's own walk, gated on declared ink against the measured ground."""
+    theme, browser = browser_surface.theme, browser_surface.browser
+    browser.breakdown_picker.set_dimensions(["position"])
+    failures, measured, worst = _walk_owner_groups(browser)
 
     assert measured > 0, f"{theme}: no label in the owner groups was measurable"
     assert not failures, f"{theme}: {len(failures)} label(s) under the floor: " + "; ".join(failures)
     assert worst is not None
     ratio, text, ink, ground = worst
     print(f"{theme}: worst of {measured} walked labels: {text[:40]!r} declared {ink} on {ground} = {ratio:.2f}:1")
+
+
+def _switch_theme_like_the_app(target: str) -> None:
+    """Replicate fpdb.pyw::change_theme's call sequence, without persistence.
+
+    change_theme calls set_qt_material_theme(..., apply_to_ui=False), then
+    _apply_theme_to_application, then apply_legacy_polish -- which re-applies the
+    application stylesheet and invokes refresh_theme(colors, theme_colors) on
+    every live widget. The widgets themselves are never rebuilt.
+    """
+    manager = ThemeManager()
+    assert manager.set_qt_material_theme(target, save=False, apply_to_ui=False), f"could not set {target}"
+    manager._apply_theme_to_application(target)
+    assert manager.apply_legacy_polish(), "apply_legacy_polish failed"
+    QApplication.processEvents()
+    QApplication.processEvents()
+
+
+@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
+def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
+    browser_surface, research_db, qtbot, tmp_path
+) -> None:
+    """Review P2 (#1316): this slice's theme-derived inks must refresh on a switch.
+
+    The research and study widgets persist across a theme change -- fpdb.pyw::change_theme
+    never rebuilds them -- so a widget-local stylesheet written under light_blue keeps
+    light_blue's ink after the user switches to dark_teal while the grounds adopt the
+    dark theme (Run kept #555555 = 1.64:1 on #31363b, where its old green reached
+    6.05:1). The twelve sites this slice re-inked must be re-derived on the switch,
+    driven here through the app's own call sequence, in both directions.
+
+    Sites are enumerated AFTER the switch -- the labels on screen then, not the
+    objects that existed before it -- because a correct refresh rebuilds the breakdown
+    chips, and reading the pre-switch chip objects would measure labels that no
+    longer exist. The pre-existing palette captures in the same widgets (the
+    ``muted`` values threaded through the builders, the labelled_field captions) are
+    the same defect class but pre-date this PR -- they were already stale on a switch
+    before these twelve sites existed -- and are tracked in #1335 rather than fixed
+    here, so this test asserts the slice's sites only.
+    """
+    start, browser = browser_surface.theme, browser_surface.browser
+    target = next(theme for theme in THEMES if theme != start)
+
+    # Persistent sites, captured before the switch: the labels themselves survive it.
+    sites = [
+        ("add_filter_button '+'", browser.add_filter_button),
+        ("run_button '▶ Run'", browser.run_button),
+        ("stale_note", browser.stale_note),
+        ("advanced_link", browser.advanced_link),
+        ("breakdown add_button", browser.breakdown_picker.add_button),
+    ]
+    for row in browser.findChildren(_FilterRow):
+        sites.append((f"filter row remove ✕ ({row.name_label.text()!r})", row.remove_button))
+
+    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    explorer.study_list.setCurrentRow(0)
+    explorer._render_selected()
+    sites.append(("explorer availability", explorer.availability_label))
+
+    model = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = model.open_study("srp_pfr_ip_flop", remember=False)
+    dashboard = GuiStudyDashboard(db=research_db, selection=selection)
+    qtbot.addWidget(dashboard)
+    sites.append(("dashboard stack_note_label", dashboard.stack_note_label))
+
+    # Chips and example links exist under the start theme; the switch must re-ink them.
+    browser.breakdown_picker.set_dimensions(["position", "street"])
+    run_ink_before = _declared_ink(browser.run_button)
+    _switch_theme_like_the_app(target)
+
+    palette = get_theme_palette()
+    for role, expected in PALETTE_IDENTITY[target].items():
+        assert palette.get(role, "").lower() == expected, f"the switch did not apply {target}"
+    grounds = _pane_grounds(palette)
+
+    # What is on screen after the switch: the current chips and example links.
+    for label in browser.breakdown_picker.findChildren(QLabel):
+        if label is not browser.breakdown_picker.add_button:
+            sites.append((f"breakdown chip {label.text()!r}", label))
+    for index in range(browser.example_layout.count()):
+        item = browser.example_layout.itemAt(index)
+        if item is not None and item.widget() is not None:
+            sites.append((f"example link {item.widget().text()!r}", item.widget()))
+
+    failures = []
+    for name, label in sites:
+        ink = _declared_ink(label)
+        for ground in grounds:
+            ratio = color_contrast.contrast_ratio(ink, ground)
+            if ratio < CONTRAST_TEXT:
+                failures.append(
+                    f"{name}: ink {ink} on {target} ground {ground} = {ratio:.2f}:1, needs {CONTRAST_TEXT}:1"
+                )
+    assert _declared_ink(browser.run_button) != run_ink_before, (
+        f"run_button kept its build-time ink {run_ink_before}: no refresh happened on the switch to {target}"
+    )
+    assert not failures, f"{start} -> {target}: {len(failures)} stale ink(s): " + "; ".join(failures)

@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.analytics_query import FILTERS
-from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -56,6 +55,8 @@ from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
     cap_context_block,
+    refresh_theme_inks,
+    set_theme_ink,
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
@@ -155,6 +156,9 @@ class GuiStudyDashboard(QWidget):
         self._variable_edits: dict[str, QLineEdit] = {}
         self._replayers: list[Any] = []
         self._stack_note: str | None = None
+        # Widget-local inks derived from the theme, registered as they are written
+        # so refresh_theme can re-derive them when the theme changes (Review P2, #1316).
+        self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._build_ui()
         self._load_active_panel()
 
@@ -240,7 +244,7 @@ class GuiStudyDashboard(QWidget):
         self.stack_note_label = QLabel("")
         self.stack_note_label.setWordWrap(True)
         self.stack_note_label.setVisible(False)
-        self.stack_note_label.setStyleSheet(f"color: {theme_ink(colors, 'muted_text')}; font-weight: bold;")
+        set_theme_ink(self._ink_sites, self.stack_note_label, "muted_text", "font-weight: bold;", palette=colors)
         header_layout.addWidget(self.stack_note_label)
 
         # What the population is, before any panel draws a rate from it: the
@@ -565,6 +569,14 @@ class GuiStudyDashboard(QWidget):
         if panel_id in self.model.panel_ids():
             self.model.set_active_panel(panel_id)
             self._load_active_panel()
+
+    def refresh_theme(self, colors=None, _theme_colors=None) -> None:
+        """Re-derive this dashboard's widget-local inks on a theme switch (Review P2, #1316).
+
+        ThemeManager.apply_legacy_polish calls this on every live widget after
+        fpdb.pyw::change_theme applies the new theme; the dashboard is never rebuilt.
+        """
+        refresh_theme_inks(self._ink_sites, colors)
 
     def _load_active_panel(self) -> None:
         panel_id = self.model.state.active_panel
