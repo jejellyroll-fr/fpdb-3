@@ -2120,6 +2120,22 @@ class Hand:
         tmp[5] = sum(self.pot.committed.values()) + sum(self.pot.common.values())
         return tmp
 
+    def _buyin_game_line_segment(self) -> str:
+        """The buy-in token of a tournament game line, trailing space included.
+
+        A buy-in that was never read (``None``) is omitted rather than rendered
+        as the Python literal ``None``, and a freeroll (buy-in 0 with no fee)
+        renders the codebase's own ``Freeroll`` label (filter_options, #951)
+        instead of a bare ``0`` (#1283). A real parsed buy-in renders exactly
+        as before, so those game lines stay byte-identical. HH output is not
+        translated, so the marker is plain English like the rest of the line.
+        """
+        if self.buyin is None:
+            return ""
+        if not self.buyin and not self.fee:
+            return "Freeroll "
+        return f"{self.buyin} "
+
     def writeGameLine(self):
         """Return the first HH line for the current hand."""
         gs = f"PokerStars Game #{self.handid}: "
@@ -2127,12 +2143,12 @@ class Hand:
         if self.tourNo is not None and self.mixed is not None:  # mixed tournament
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self.buyin} {self.MS[self.mixed]} ({self.getGameTypeAsString()}) - Level {self.level} ({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.MS[self.mixed]} ({self.getGameTypeAsString()}) - Level {self.level} ({self.getStakesAsString()}) - "
             )
         elif self.tourNo is not None:  # all other tournaments
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self.buyin} {self.getGameTypeAsString()} - Level {self.level} ({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.getGameTypeAsString()} - Level {self.level} ({self.getStakesAsString()}) - "
             )
         elif self.mixed is not None:  # all other mixed games
             gs = gs + f" {self.MS[self.mixed]} ({self.getGameTypeAsString()}, {self.getStakesAsString()}) - "
