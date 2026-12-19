@@ -100,6 +100,132 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
                 known = [card for card in (*visible, *down) if card not in {"0x", "??"}]
                 if len(known) > expected_cards:
                     return f"the hand contains more than {expected_cards} private cards"
+    # A PHH-imported hand re-emits its preserved source document verbatim, and that
+    # document imported successfully, so it re-imports by construction: no betting
+    # walk can find a truer refusal than the document itself. The walk reads stakes
+    # from gametype, which the importer derives from the blinds, while the document's
+    # own min_bet may differ (blinds [1, 2] with min_bet = 1) -- walking such a hand
+    # would refuse documents that round-trip.
+    preserved = getattr(hand, "_phh_source_data", None)
+    return None if isinstance(preserved, Mapping) else _unrepresentable_betting_reason(hand, game)
+
+
+def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str | None:  # noqa: C901, PLR0912, PLR0915  # pylint: disable=too-many-return-statements
+    """The first betting action whose exported PHH form would read back a different hand.
+
+    The exporter writes every check or call as a bare ``cc`` and every bet, raise or
+    completion as ``cbr <total>``. The importer reads ``cc`` as matching the street's
+    level, capped by the player's remaining stack, and rejects a ``cbr`` that does not
+    exceed that level or, no/pot limit, raises by less than the minimum. A native action
+    those forms cannot express -- calling a full big blind when the posted big blind is
+    a short all-in, say -- would reimport as a different hand, so the export refuses it
+    explicitly rather than emit a lossy document. The walk below mirrors the importer's
+    betting state (level, raise size, chips behind) action for action; what it does not
+    mirror (turn order, street closure, fixed-limit bet sizes, the pot-limit maximum)
+    stays covered by the round-trip comparison instead.
+    """
+    seats = sorted(getattr(hand, "players", None) or [], key=lambda player: int(player[0]))
+    if not seats:
+        return None
+    names = [str(player[1]) for player in seats]
+    if len(set(names)) != len(names):
+        return None
+    stacks = {str(player[1]): _decimal(player[2]) for player in seats}
+    base = game.get("base")
+    if base == "hold":
+        streets = ("PREFLOP", "FLOP", "TURN", "RIVER")
+    elif base == "stud":
+        streets = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+    elif base == "draw":
+        streets = ("DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE")
+    else:
+        return None
+    antes = {name: Decimal(0) for name in names}
+    blinds = {name: Decimal(0) for name in names}
+    for action in hand.actions.get("BLINDSANTES", []):
+        if len(action) < 3 or str(action[0]) not in stacks:
+            continue
+        name, kind, amount = str(action[0]), str(action[1]).casefold(), _decimal(action[2])
+        if kind == "ante":
+            antes[name] += amount
+        elif kind in {"small blind", "big blind", "straddle", "button blind"}:
+            blinds[name] += amount
+    # The importer posts antes and blinds capped by what each player has behind, and
+    # never credits an uncalled bet back: mirror both exactly.
+    behind = {name: stacks[name] - min(antes[name], stacks[name]) for name in names}
+    min_bet = _decimal(game.get("bb", 0)) if game.get("limitType") != "fl" else None
+    folded: set[str] = set()
+    for street_index, street in enumerate(streets):
+        committed = {}
+        for name in names:
+            posted = min(blinds[name], behind[name]) if street_index == 0 and base != "stud" else Decimal(0)
+            committed[name] = posted
+            behind[name] -= posted
+        level = max(committed.values())
+        # The largest live blind is the first raise to beat preflop; every later street
+        # and stud's bring-in street start with no raise size yet.
+        raise_size = level if street_index == 0 and base != "stud" else Decimal(0)
+        for action in hand.actions.get(street, []):
+            if len(action) < 2:
+                continue
+            name, kind = str(action[0]), str(action[1]).casefold()
+            if name not in committed or kind in {"stands pat", "discards"}:
+                continue
+            if name in folded:
+                return f"{name} acts on {street.lower()} after folding but PHH refuses any later action"
+            if behind[name] <= 0:
+                return f"{name} acts on {street.lower()} with no chips behind but PHH refuses any action by an all-in player"
+            if kind == "folds":
+                folded.add(name)
+                continue
+            if kind == "bringin":
+                if base != "stud" or street_index != 0 or level > 0:
+                    return f"{name} posts a bring-in on {street.lower()} but PHH only accepts it opening third street"
+                amount = min(_decimal(action[2]), behind[name]) if len(action) > 2 else Decimal(0)
+                committed[name] += amount
+                behind[name] -= amount
+                level = max(level, committed[name])
+                continue
+            if kind in {"checks", "calls"}:
+                expected = min(level - committed[name], behind[name])
+                if expected < 0:
+                    expected = Decimal(0)
+                if kind == "checks" and expected > 0:
+                    return (
+                        f"{name} checks on {street.lower()} facing a bet of {level} but PHH reads a bare"
+                        f" check-or-call as calling {expected}"
+                    )
+                amount = _decimal(action[2]) if kind == "calls" and len(action) > 2 else None
+                if amount is not None and amount != expected:
+                    return (
+                        f"{name} calls {amount} on {street.lower()} but PHH reads a bare call as {expected}"
+                        f" (the street level is {level})"
+                    )
+                committed[name] += expected
+                behind[name] -= expected
+                continue
+            if kind in {"bets", "raises", "completes"}:
+                amount = _decimal(action[3] if kind in {"raises", "completes"} and len(action) > 3 else action[2])
+                total = amount if kind in {"raises", "completes"} else committed[name] + amount
+                added = total - committed[name]
+                if total <= level:
+                    return (
+                        f"{name} {kind} to {total} on {street.lower()} but PHH rejects a bet or raise"
+                        f" that does not exceed the street level of {level}"
+                    )
+                if added > behind[name]:
+                    return f"{name} {kind} {added} on {street.lower()} with only {behind[name]} behind"
+                if min_bet is not None:
+                    minimum = level + max(raise_size, min_bet)
+                    if total < minimum and added != behind[name]:
+                        return (
+                            f"{name} {kind} to {total} on {street.lower()} but PHH requires a raise to at"
+                            f" least {minimum} (the street level is {level})"
+                        )
+                raise_size = max(raise_size, total - level)
+                committed[name] = total
+                behind[name] -= added
+                level = total
     return None
 
 
