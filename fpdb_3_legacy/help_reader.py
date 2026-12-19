@@ -70,7 +70,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import help_index, help_manifest, help_topics
+from fpdb_3_legacy import help_index, help_manifest, help_search, help_search_ui, help_topics
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -213,6 +213,11 @@ class HelpReader(QWidget):
     application uses.
     """
 
+    #: The global search dialog, created on first use (#1133).
+    _search_dialog: help_search_ui.SearchDialog | None = None
+    #: The cached global search index, built on first use (#1133).
+    _search_index_cache: help_search.SearchIndex | None = None
+
     def __init__(
         self,
         docs_dir: Path | None = None,
@@ -259,6 +264,8 @@ class HelpReader(QWidget):
         # left, the document on the right, in a splitter so a narrow window can
         # collapse the tree. The footer buttons stay below both.
         layout.addWidget(self._build_body(), 1)
+        self.find_bar = help_search_ui.FindBar(self.browser, self)
+        layout.insertWidget(0, self.find_bar)
 
         buttons = QHBoxLayout()
         buttons.setContentsMargins(12, 8, 12, 12)
@@ -276,6 +283,8 @@ class HelpReader(QWidget):
         buttons.addWidget(self.forward_button)
         buttons.addWidget(self.home_button)
         buttons.addStretch(1)
+        self.search_button = help_search_ui.make_search_button(self.open_search_dialog)
+        buttons.addWidget(self.search_button)
         self.open_online_button = QPushButton(_("Read the published guide"))
         self.open_online_button.setObjectName("helpReaderOpenOnlineButton")
         self.open_online_button.clicked.connect(self.open_online)
@@ -411,6 +420,8 @@ class HelpReader(QWidget):
         self.browser.render(markdown, base_dir=path.parent)
         if fragment:
             self._scroll_to_fragment(fragment)
+        if self.find_bar.isVisible():
+            self.find_bar.refresh()
         self._present()
         self._sync_tree_selection()
         return True
@@ -577,6 +588,8 @@ class HelpReader(QWidget):
             shortcut.activated.connect(slot)
         home = QShortcut(QKeySequence("Alt+Home"), self)
         home.activated.connect(self.go_home)
+        find = QShortcut(QKeySequence.StandardKey.Find, self)
+        find.activated.connect(self.find_bar.open_bar)
 
     def _begin_navigation(self) -> None:
         """Save the current stop's scroll position before leaving it."""
@@ -660,6 +673,38 @@ class HelpReader(QWidget):
             log.info("Open online: no topic is on screen")
             return
         self._open_external(QUrl(self._published_url_for(topic)))
+
+    def open_search_dialog(self) -> None:
+        """Show the global search dialog, building the index on first use (#1133)."""
+        if self._search_dialog is None:
+            self._search_dialog = help_search_ui.SearchDialog(self.search_index, self.open_search_result, self)
+        self._search_dialog.popup()
+
+    def open_search_result(self, doc_id: str, anchor: str) -> None:
+        """Open a global-search result: its guide, scrolled to the section (#1133).
+
+        The result names a registry filename relative to the docs directory; the
+        same bundle verdict as every other navigation applies, so a guide the
+        manifest rejects shows its not-installed page instead of rendering.
+        """
+        path = (self._docs_dir / doc_id).resolve()
+        if not path.is_relative_to(self._docs_dir.resolve()):
+            log.warning("Search result %r escapes the docs directory", doc_id)
+            return
+        if self._resolver is not None and not self._resolver.carries(path):
+            self._reject_bundle_target(path)
+            return
+        topic = next((t for t in help_topics.help_topics() if t.filename == doc_id), None)
+        self._open_tree_target(path, anchor, topic.id if topic is not None else None)
+
+    @property
+    def search_index(self) -> help_search.SearchIndex:
+        """The global index over the carried guides, built once per reader (#1133)."""
+        if self._search_index_cache is None:
+            carried = self._resolver.carries if self._resolver is not None else None
+            documents = help_search.corpus_documents(self._docs_dir, carried)
+            self._search_index_cache = help_search.SearchIndex(documents)
+        return self._search_index_cache
 
     def _update_nav_buttons(self) -> None:
         """Enable Back/Forward/Home only when there is a stop to move to."""
@@ -800,6 +845,9 @@ class HelpReader(QWidget):
         """
         if event.key() == Qt.Key.Key_Escape:
             event.accept()
+            if self.find_bar.isVisible():
+                self.find_bar.close_bar()
+                return
             self.close()
             return
         super().keyPressEvent(event)
@@ -807,6 +855,9 @@ class HelpReader(QWidget):
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         """Hide instead of destroying, and hand the keyboard back to the caller."""
         event.accept()
+        if self._search_dialog is not None:
+            self._search_dialog.hide()
+        self.find_bar.close_bar()
         self.hide()
         self.restore_focus()
 
