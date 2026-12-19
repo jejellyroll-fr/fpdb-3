@@ -92,13 +92,16 @@ def seed_longitudinal_corpus(
     cursor: Any,
     placeholder: str = "?",
     extra_hands: tuple[tuple[int, int, str, int, int, int, int, int], ...] = (),
+    extra_gametypes: tuple[tuple[int, str, str, int], ...] = (),
 ) -> None:
     """Write the hand-checked corpus through a DB-API cursor.
 
     Shared with the live PostgreSQL parity test, which calls it with ``%s``:
     the same rows on both backends is what makes the comparison mean
     something. Every name here is synthetic. ``extra_hands`` appends rows in
-    the same shape for tests that need their own days.
+    the same shape for tests that need their own days, and ``extra_gametypes``
+    appends (id, category, currency, big blind) game types those hands can
+    reference -- inserted after the site, so the foreign keys hold.
     """
 
     def q(template: str, params: tuple[Any, ...]) -> None:
@@ -115,6 +118,13 @@ def seed_longitudinal_corpus(
             " smallBlind, bigBlind, smallBet, bigBet, maxSeats, ante, buyinType)"
             " VALUES (%s, %s, %s, 'ring', 'hold', 'holdem', 'nl', 'h', 'none', %s, %s, %s, %s, 6, 0, 'regular')",
             (gametype_id, SITE_ID, currency, big_blind // 2, big_blind, big_blind // 2, big_blind),
+        )
+    for gametype_id, category, currency, big_blind in extra_gametypes:
+        q(
+            "INSERT INTO Gametypes (id, siteId, currency, type, base, category, limitType, hiLo, mix,"
+            " smallBlind, bigBlind, smallBet, bigBet, maxSeats, ante, buyinType)"
+            " VALUES (%s, %s, %s, 'ring', 'hold', %s, 'nl', 'h', 'none', %s, %s, %s, %s, 6, 0, 'regular')",
+            (gametype_id, SITE_ID, currency, category, big_blind // 2, big_blind, big_blind // 2, big_blind),
         )
     q(
         "INSERT INTO Files (id, file, startTime, lastUpdate) VALUES (%s, %s, %s, %s)",

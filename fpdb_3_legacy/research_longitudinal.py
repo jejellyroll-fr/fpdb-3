@@ -43,9 +43,11 @@ analytics engine:
   research export. Hand-count windows are refused there: "the last N hands" is
   not an engine-expressible criterion, and naming the hand ids would leak them.
 
-Out of scope for this tranche (#1062 follow-ups): dated stake-transition
-events and time-series quotes, incremental watermarks, a versioned
-longitudinal export format, and any UI.
+The dated derivatives of the series -- stake-transition events, per-session
+bankroll quotes, incremental watermarks -- live in the sibling module
+:mod:`research_longitudinal_series`. Out of scope for this tranche (#1062
+follow-ups): a versioned longitudinal export format, the consented paired
+analysis, deterministic demos, and any UI.
 """
 
 from __future__ import annotations

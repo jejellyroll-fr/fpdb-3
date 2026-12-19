@@ -32,6 +32,12 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.research_longitudinal import Window, compare_windows, window_report
+from fpdb_3_legacy.research_longitudinal_series import (
+    SeriesWatermark,
+    read_series_since,
+    session_quotes,
+    stake_transitions,
+)
 from fpdb_3_legacy.SQL import Sql
 from tests.helpers import analytics_golden as golden
 from tests.test_database_backend_integration import (
@@ -111,3 +117,22 @@ def test_the_window_reports_mean_the_same_on_both_backends(backend: str, tmp_pat
     assert live_day1 == sqlite_day1
     assert live_comparison == sqlite_comparison
     assert live_counted == sqlite_counted
+
+
+@pytest.mark.parametrize("backend", ["postgresql"])
+def test_the_incremental_read_and_its_derivatives_mean_the_same_on_both_backends(backend: str, tmp_path: Any) -> None:
+    _skip_unrequested(backend)
+    mark = SeriesWatermark(last_start_time=datetime(2026, 3, 1, 11, 10), last_hand_id=8)
+    sqlite_db = _sqlite_database(tmp_path)
+    sqlite_rows, sqlite_mark = read_series_since(sqlite_db, HERO, mark)
+
+    with _seeded_live_database(backend) as live:
+        live_rows, live_mark = read_series_since(live, HERO, mark)
+
+    # The rows after the watermark are the same hands on both backends, the
+    # watermark they advance to is the same, and the dated derivatives of
+    # those rows -- transitions and quotes -- agree field for field.
+    assert [row.hand_id for row in live_rows] == [row.hand_id for row in sqlite_rows] == [9, 10, 11, 12, 13, 14, 15]
+    assert live_mark.as_dict() == sqlite_mark.as_dict()
+    assert [t.as_dict() for t in stake_transitions(live_rows)] == [t.as_dict() for t in stake_transitions(sqlite_rows)]
+    assert [q.as_dict() for q in session_quotes(live_rows)] == [q.as_dict() for q in session_quotes(sqlite_rows)]
