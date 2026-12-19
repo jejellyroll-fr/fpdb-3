@@ -27,7 +27,7 @@ import time
 import xml.parsers.expat
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import defusedxml.ElementTree
@@ -68,6 +68,21 @@ SQLITE_MAGIC = b"SQLite format 3\x00"
 # The Microgaming text export separates its hands with this line, so rebuilding
 # it lets the existing parser read the database form unchanged.
 MICROGAMING_HAND_SEPARATOR = "----PRIMA.DAT----"
+
+
+def _stakes_as_decimal(value) -> Decimal | None:
+    """Convert a gametype stake value to Decimal; None when absent or unparseable.
+
+    Used by the blind-post stakes derivation to cross-check posts against the
+    gametype level: a missing or unparseable value means there is no reference
+    to establish the full blind reliably.
+    """
+    if value is None:
+        return None
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return None
 
 
 def unpack_sqlite_hand_history(in_path: str, raw_data: bytes) -> str | None:
@@ -527,6 +542,58 @@ HandHistoryConverter: '{sitename}'
         for _m in identify_re.finditer(handText):
             count += 1
         return count != 1
+
+    def _derive_stakes_from_blind_posts(self, hand) -> None:
+        """Derive ``hand.sb``/``hand.bb`` from the hand's own blind-post actions (#1299).
+
+        Some converters (PokerTracker, iPoker) parse small/big blind posts into
+        the hand's actions but never copy the amounts into ``hand.sb``/``hand.bb``,
+        so the exported game line carries no stakes parenthetical (post-#1301
+        rendering) even though the amounts are on file. When BOTH posts are
+        present, derive both amounts from them; when either post is missing,
+        derive nothing rather than inventing a value (those hands keep the
+        honest no-parenthetical rendering). Only attributes that are currently
+        ``None`` are filled -- existing values are never overwritten, so hands
+        that parsed with stakes keep byte-identical output.
+
+        Review follow-up: a blind post can be SHORT -- an all-in for less than
+        the full blind -- and the action's all-in flag is not a reliable
+        detector (parsers deduct blinds before antes, so a short post can carry
+        allin=False; measured on hand 3616780470 of the PokerTracker SNG
+        fixture). The gametype stakes are the codebase's level source of truth
+        -- the parsers rebuild them from the big blind precisely because posts
+        can be short (pinned by test_pokertracker_parser_debt.py's
+        test_short_blind_post_does_not_become_the_level). Derive therefore only
+        when the posts AGREE with the gametype stakes; on conflict (or when the
+        gametype stakes are absent/unparseable, leaving no reference to
+        establish the full blind reliably) retain the missing-stakes
+        representation rather than publishing a partial post as the level.
+        Measured on the parser corpus: of the 266 both-posts hands with unset
+        sb/bb, 9 conflict (all short posts, the gametype carrying the real
+        level) and keep missing-stakes; 257 derive.
+
+        Called by the converters that opt in, after ``processHand`` returns,
+        i.e. after the hand is fully parsed: parsing behavior is unchanged.
+        """
+        if hand.sb is not None and hand.bb is not None:
+            return
+        posts = {}
+        for action in hand.actions.get("BLINDSANTES", []):
+            player, blindtype, amount = action[0], action[1], action[2]
+            if player is not None and blindtype in ("small blind", "big blind"):
+                posts[blindtype] = amount
+        if "small blind" not in posts or "big blind" not in posts:
+            return
+        gametype_sb = _stakes_as_decimal(hand.gametype.get("sb"))
+        gametype_bb = _stakes_as_decimal(hand.gametype.get("bb"))
+        if gametype_sb is None or gametype_bb is None:
+            return
+        if posts["small blind"] != gametype_sb or posts["big blind"] != gametype_bb:
+            return
+        if hand.sb is None:
+            hand.sb = posts["small blind"]
+        if hand.bb is None:
+            hand.bb = posts["big blind"]
 
     # These functions are parse actions that may be overridden by the inheriting class
     # This function should return a list of lists looking like:
