@@ -12,7 +12,7 @@ import hashlib
 import json
 import shutil
 import sqlite3
-import subprocess
+import subprocess  # nosec B404  # fixed argument vectors, never a shell
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -56,16 +56,20 @@ def sha256_file(path: Path) -> str:
 
 def revision(repo: Path) -> str:
     """Name the exact application revision used for a fixture or measurement."""
-    return subprocess.check_output(("git", "-C", str(repo), "rev-parse", "HEAD"), text=True).strip()
+    return subprocess.check_output(  # nosec B603  # fixed git argv, no shell
+        ("git", "-C", str(repo), "rev-parse", "HEAD"), text=True
+    ).strip()
 
 
 def clone_file(source: Path, destination: Path) -> str:
     """Clone a pristine fixture for one session, using copy-on-write when available."""
     if sys.platform == "darwin":
-        subprocess.run(("cp", "-c", str(source), str(destination)), check=True)
+        subprocess.run(("cp", "-c", "--", str(source), str(destination)), check=True)  # nosec B603  # fixed cp argv
         return "apfs-clone"
     if sys.platform.startswith("linux"):
-        subprocess.run(("cp", "--reflink=auto", str(source), str(destination)), check=True)
+        subprocess.run(  # nosec B603  # fixed cp argv and option terminator
+            ("cp", "--reflink=auto", "--", str(source), str(destination)), check=True
+        )
         return "reflink-or-copy"
     shutil.copyfile(source, destination)
     return "file-copy"
@@ -81,7 +85,7 @@ def _rows(connection: sqlite3.Connection, table: str, hand_id: int) -> tuple[lis
         return [], []
     selected = ", ".join(f'"{column}"' for column in columns)
     rows = connection.execute(
-        f'SELECT {selected} FROM "{table}" WHERE handId = ? ORDER BY id',
+        f'SELECT {selected} FROM "{table}" WHERE handId = ? ORDER BY id',  # nosec B608  # PRAGMA identifiers; values bound  # nosemgrep
         (hand_id,),
     ).fetchall()
     return columns, [tuple(row) for row in rows]
@@ -90,7 +94,7 @@ def _rows(connection: sqlite3.Connection, table: str, hand_id: int) -> tuple[lis
 def _root_row(connection: sqlite3.Connection, hand_id: int) -> tuple[list[str], tuple[Any, ...]]:
     columns = _columns(connection, "Hands")
     selected = ", ".join(f'"{column}"' for column in columns)
-    row = connection.execute(f"SELECT {selected} FROM Hands WHERE id = ?", (hand_id,)).fetchone()
+    row = connection.execute(f"SELECT {selected} FROM Hands WHERE id = ?", (hand_id,)).fetchone()  # nosec B608  # PRAGMA columns; id bound  # nosemgrep
     if row is None:
         raise ValueError(f"The seed has no hand {hand_id}")
     return columns, tuple(row)
@@ -173,10 +177,10 @@ def _clear_hand_rows(connection: sqlite3.Connection) -> None:
     for table in tables:
         columns = {name.lower() for name in _columns(connection, table)}
         if "handid" in columns:
-            connection.execute(f'DELETE FROM "{table}"')
+            connection.execute(f'DELETE FROM "{table}"')  # nosec B608  # sqlite_master identifier only  # nosemgrep
     for table in ("HandBookmarkTags", "HandBookmarks", "HandTags", "Hands", "HudCache"):
         if table in tables:
-            connection.execute(f'DELETE FROM "{table}"')
+            connection.execute(f'DELETE FROM "{table}"')  # nosec B608  # fixed table name  # nosemgrep
 
 
 def _insert_rows(
@@ -194,7 +198,7 @@ def _insert_rows(
     placeholders = ", ".join("?" for _ in selected)
     indexes = [columns.index(column) for column in selected]
     values = [tuple(row[index] for index in indexes) for row in rows]
-    connection.executemany(f'INSERT INTO "{table}" ({names}) VALUES ({placeholders})', values)
+    connection.executemany(f'INSERT INTO "{table}" ({names}) VALUES ({placeholders})', values)  # nosec B608  # schema identifiers; values bound  # nosemgrep
 
 
 def _tag_rows() -> list[tuple[Any, ...]]:
@@ -301,7 +305,10 @@ def _row_counts(connection: sqlite3.Connection) -> dict[str, int]:
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
         )
     ]
-    return {table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]) for table in sorted(tables)}
+    counts: dict[str, int] = {}
+    for table in sorted(tables):
+        counts[table] = int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])  # nosec B608  # sqlite_master identifier  # nosemgrep
+    return counts
 
 
 def build_fixture(

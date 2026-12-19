@@ -29,6 +29,7 @@ KEY_FIELDS = (
 # queries, exports, edits and the tournament's non-paged reload are reported, but
 # are not silently held to a budget approved for a different kind of workload.
 PLAIN_PAGE_WORKLOADS = frozenset({"cash_cached_page", "cash_full_load"})
+NO_BUDGET_VERDICT = None  # an unmatched or non-budget row has no verdict, not a password
 
 
 def percentile(samples: Iterable[float], quantile: float) -> float:
@@ -71,7 +72,7 @@ def summarize(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for result in results:
         grouped[result_key(result)].append(result)
     summaries = []
-    for key, samples in sorted(grouped.items(), key=lambda item: str(item[0])):
+    for _key, samples in sorted(grouped.items(), key=lambda item: str(item[0])):
         first = samples[0]
         summary = {field: first[field] for field in KEY_FIELDS}
         summary.update(
@@ -380,7 +381,7 @@ def compare_runs(
                 {
                     "status": "candidate_only" if before is None else "baseline_only",
                     "budget_applicable": False,
-                    "budget_pass": None,
+                    "budget_pass": NO_BUDGET_VERDICT,
                     "ids_match": None,
                 },
             )
@@ -393,7 +394,7 @@ def compare_runs(
         budget_pass = (
             median_delta is not None and p95_delta is not None and median_delta <= 10.0 and p95_delta <= 20.0
             if budget_applicable
-            else None
+            else NO_BUDGET_VERDICT
         )
         row.update(
             {

@@ -1,5 +1,9 @@
 """Workload matrix for the Hand Review certification measurements (#976)."""
 
+# Runner.record invokes each nested operation synchronously in the same loop
+# iteration, before any closed-over workload variable can change.
+# pylint: disable=cell-var-from-loop
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -88,7 +92,9 @@ def _load_operation(session: ViewerSession) -> dict[str, Any]:
     return {"ids": ids, "page_ids": ids[: session.viewer.model.rowCount()]}
 
 
-def run_full_loads(runner: Runner, kind: str, page_sizes: list[int]) -> None:
+def run_full_loads(  # pylint: disable=too-many-nested-blocks  # cold/warm session ownership stays explicit
+    runner: Runner, kind: str, page_sizes: list[int]
+) -> None:
     """Measure real loadHands for cash and explicitly capped tournament reloads."""
     if kind == "tournament":
         run_tournament_reloads(runner, page_sizes)
@@ -195,14 +201,14 @@ def run_tournament_reloads(runner: Runner, page_sizes: list[int]) -> None:
                         ]
                         capped = ids[:page_size]
 
-                        def operation() -> dict[str, Any]:
+                        def capped_operation() -> dict[str, Any]:
                             session.viewer.reload_hands(capped)
                             return {"ids": ids, "page_ids": capped, "paging_available": False}
 
                         runner.record(
                             session,
                             "tournament_capped_reload",
-                            operation,
+                            capped_operation,
                             repeat=repeat,
                             spec=all_hands,
                             connection=connection,

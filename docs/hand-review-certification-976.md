@@ -45,7 +45,7 @@ This report adds #976 evidence; it does not replace or weaken those records.
 | `baseline` | `f53706b37ae752c202e30564693a8d5c273a66a2` | approved pre-#976 comparison baseline | 1,300 |
 | `parent` | `a505d851ffa0fa55a91b0a710acf4a4f5441de6c` | direct parent of merged slice 1 (`8b2a9900a`); core workloads | 1,040 |
 | `control` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` | current development when measurement began | 1,940 |
-| `candidate` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` plus uncommitted certification tooling | measured candidate | 1,940 |
+| `candidate` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` plus certification tooling; application source unchanged | measured candidate | 1,940 |
 | `control_repeat` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` | repeatability control; core workloads | 1,520 |
 
 `diff -qr --exclude=__pycache__ /tmp/wt976c-control/fpdb_3_legacy
@@ -504,8 +504,8 @@ interaction was not reached.
 
 | Command | Result |
 | --- | --- |
-| `pytest tests/test_hand_review_certification.py tests/test_hand_review_certification_tooling.py -q` | **21 passed** in 9.31 s |
-| `pytest tests/qt/test_hand_viewer_annotations.py tests/qt/test_tour_hand_viewer_annotations.py tests/qt/test_hand_review_measurements.py -m "qt and not perf" -q` | **31 passed** in 15.19 s |
+| `pytest tests/test_hand_review_certification.py tests/test_hand_review_certification_tooling.py -q` | **21 passed** in 9.02 s |
+| `pytest tests/qt/test_hand_viewer_annotations.py tests/qt/test_tour_hand_viewer_annotations.py tests/qt/test_hand_review_measurements.py -m "qt and not perf" -q` | **31 passed** in 14.62 s |
 | `pytest tests/qt/test_hud_deck_wiring.py -m "qt and not perf" -q` | **3 passed** in 0.95 s after the import-order fix |
 
 An initial Qt target without `-m` deselected all 30 then-existing tests and
@@ -546,6 +546,8 @@ The harness defect has its own red/green evidence:
 | `uvx mypy==2.5.0 --python-version 3.12 --no-site-packages fpdb_3_legacy fpdb` | **PASS**, 629 source files |
 | Same mypy with `--explicit-package-bases` on certification tools/tests | **PASS**, 11 source files |
 | `uvx pyright@1.1.414` on certification tools/tests | **PASS**, 0 errors/warnings |
+| pylint on certification modules/tests | **PASS**, 10.00/10 with `no-name-in-module` disabled locally; that Qt E0611 also fires on merged `tag_picker.py` and is not patched here |
+| Bandit on certification modules | **PASS**, no issues; fixed-argv subprocess and schema-derived identifier suppressions have explicit reasons |
 | `tools/update_pot.py --check` | **PASS**; no string added, nothing regenerated; French 2456/2456 |
 | `tools/todo_inventory.py --check` | **PASS** |
 | `tools/check_docs_links.py --check` | **PASS** — 117 Markdown files, 0 broken references |
@@ -554,10 +556,10 @@ The harness defect has its own red/green evidence:
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/ -m "not qt and not perf" -q` | **PASS** — 18,678 passed, 85 skipped, 1 xfailed, 0 failed in 12:32; process exit 0 |
-| `pytest tests/qt -m "qt and not perf" -q` | **PASS** — 1,665 passed, 7 deselected, 0 failed in 5:25; explicit `PYTEST_EXIT:0` |
+| `pytest tests/ -m "not qt and not perf" -q` | **PASS** — 18,678 passed, 85 skipped, 1 xfailed, 0 failed in 14:08; explicit `PYTEST_EXIT:0` and process exit 0 |
+| `pytest tests/qt -m "qt and not perf" -q` | **PASS** — 1,665 passed, 7 deselected, 0 failed in 6:07; explicit `PYTEST_EXIT:0` and process exit 0 |
 
-An earlier Qt run printed the same pass summary but its process tracker did not record an exit code, so it was not accepted as the gate; the final rerun above includes the explicit exit record. CI legs are not guessed in this local report; the PR carries their live status table.
+These are the final sequential runs on the pushed head. CI legs are not guessed in this local report; the PR carries their live status table.
 
 Local backend probes found PostgreSQL 16.11 and MariaDB 12.3.2 servers. A
 read-only PostgreSQL connection to the `postgres` maintenance database succeeded;

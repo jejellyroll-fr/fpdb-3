@@ -36,7 +36,7 @@ def statement_label(sql: str) -> str:
 
 
 @dataclass
-class Statement:
+class Statement:  # pylint: disable=too-many-instance-attributes  # one driver call and its fetch record
     """One driver call and the rows its caller fetched."""
 
     phase: str

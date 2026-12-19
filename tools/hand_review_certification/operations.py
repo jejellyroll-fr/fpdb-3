@@ -190,7 +190,9 @@ class Runner:  # pylint: disable=too-many-instance-attributes  # revision, fixtu
         self.work_root.mkdir(parents=True, exist_ok=True)
 
     def session(self, kind: str, page_size: int = 100) -> ViewerSession:
-        temporary = tempfile.TemporaryDirectory(prefix=f"{self.label}-{kind}-", dir=self.work_root)
+        temporary = tempfile.TemporaryDirectory(  # pylint: disable=consider-using-with  # ViewerSession owns cleanup
+            prefix=f"{self.label}-{kind}-", dir=self.work_root
+        )
         session_fixture = Path(temporary.name) / "fixture.sqlite3"
         clone_method = clone_file(self.fixture, session_fixture)
         config = make_config(self.repo, session_fixture, Path(temporary.name) / "config")
