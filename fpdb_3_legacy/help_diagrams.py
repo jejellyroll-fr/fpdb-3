@@ -460,6 +460,21 @@ def _image_name(fence: MermaidFence, key: str, image_format: str) -> str:
     return f"{fence.path.stem}-mermaid-{fence.index + 1}-{key[:12]}.{image_format}"
 
 
+#: Markdown metacharacters that would corrupt the ``![alt](target)`` reference
+#: staging writes. The reference extractors (:mod:`fpdb_3_legacy.help_manifest`
+#: and :mod:`tools.check_docs_links`) match the alt text with a character class
+#: that stops at the first ``]`` and do not honour backslash escapes, so a
+#: quoted Mermaid label carrying link syntax would make them discover the
+#: label's target instead of the rendered image. Each metacharacter is replaced
+#: by a harmless lookalike, keeping the description readable and deterministic.
+_ALT_TRANSLATION: Final[dict[int, str]] = str.maketrans({"[": "(", "]": ")", "\\": "/"})
+
+
+def _alt_text(description: str) -> str:
+    """*description* made safe to embed in a ``![alt](target)`` image reference."""
+    return description.translate(_ALT_TRANSLATION)
+
+
 def _cached_image(cache_dir: Path, key: str) -> tuple[str, Path] | None:
     for image_format in ("svg", "png"):
         candidate = cache_dir / f"{key}.{image_format}"
@@ -524,10 +539,12 @@ def stage_diagrams(
 
     The authoring sources are never touched. Each fence becomes an image beside
     the staged page plus an ``![alt](image)`` line with descriptive alternative
-    text; ordinary code fences, links and everything else are preserved. Images
-    are cached under :func:`cache_key`, so an unchanged build re-renders
-    nothing. A fence whose renderer fails raises :class:`DiagramsError` with
-    the source page and the diagram.
+    text whose Markdown metacharacters are neutralized, so a label cannot
+    disguise a reference; ordinary code fences, links and everything else are
+    preserved. Images are cached under :func:`cache_key`, so an unchanged build
+    re-renders nothing; the cache directory must stay outside the docs tree.
+    A fence whose renderer fails raises :class:`DiagramsError` with the source
+    page and the diagram.
     """
     docs_root = Path(docs_dir).resolve()
     staging_root = Path(staging_dir).resolve()
@@ -537,6 +554,13 @@ def stage_diagrams(
             docs_root,
             "",
             "the staging directory must be separate from the docs directory (neither may contain the other)",
+        )
+    if cache_root == docs_root or docs_root in cache_root.parents:
+        raise DiagramsError(
+            docs_root,
+            "",
+            "the cache directory must be outside the docs directory "
+            "(generated images would be written into the authoring tree and copied into staging on later runs)",
         )
     if staging_root.exists():
         shutil.rmtree(staging_root)
@@ -563,7 +587,7 @@ def stage_diagrams(
                 image_format, image_path = cached
             name = _image_name(fence, key, image_format)
             shutil.copyfile(image_path, page.parent / name)
-            alt = describe_diagram(fence)
+            alt = _alt_text(describe_diagram(fence))
             replacements.append((fence, (name, alt)))
             report.diagrams.append(
                 StagedDiagram(fence=fence, image=name, format=image_format, alt=alt, cache_hit=cache_hit)

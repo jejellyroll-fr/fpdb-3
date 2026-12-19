@@ -21,6 +21,8 @@ from fpdb_3_legacy.help_diagrams import (
     is_qt_compatible_svg,
     stage_diagrams,
 )
+from fpdb_3_legacy.help_manifest import build_manifest
+from fpdb_3_legacy.help_topics import HelpTopic
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "help_diagrams"
 FINGERPRINT = "test-toolchain-fingerprint"
@@ -182,6 +184,35 @@ def test_staged_images_sit_beside_the_page_with_alt_text(docs: Path, tmp_path: P
         assert diagram.image.endswith(".svg")
 
 
+def test_markdown_in_a_label_cannot_hijack_the_image_reference(docs: Path, tmp_path: Path) -> None:
+    """A quoted label carrying link syntax must not steer the manifest walk.
+
+    The reference extractors match the alt text of ``![alt](target)`` with a
+    character class that stops at the first ``]`` and do not honour backslash
+    escapes, so the description embedded in the reference must carry no
+    Markdown metacharacters at all.
+    """
+    (docs / "guide.md").write_text(
+        '# Synthetic guide\n\n```mermaid\nflowchart LR\n    A["Read [the guide](other.md)"] --> B["Done"]\n```\n',
+        encoding="utf-8",
+    )
+    report = stage(docs, tmp_path, FakeRenderer())
+    staging = tmp_path / "staging"
+    staged_guide = (staging / "guide.md").read_text(encoding="utf-8")
+    diagram = report.diagrams[0]
+    # The description survives, neutralized: no bracket left to close the alt early.
+    assert "Read (the guide)(other.md)" in diagram.alt
+    assert "]" not in diagram.alt and "[" not in diagram.alt
+    assert f"![{diagram.alt}]({diagram.image})" in staged_guide
+    # The real manifest walk over the staged tree discovers the rendered image...
+    topic = HelpTopic(id="synthetic", title="Synthetic", filename="guide.md")
+    paths = {entry.path for entry in build_manifest(staging, [topic]).entries}
+    assert diagram.image in paths
+    # ...and never follows the link written inside the label (other.md is
+    # otherwise unreferenced in this tree).
+    assert "other.md" not in paths
+
+
 def test_browser_only_svg_falls_back_to_png(docs: Path, tmp_path: Path) -> None:
     report = stage(docs, tmp_path, FakeRenderer(svg=FOREIGNOBJECT_SVG))
     assert {diagram.format for diagram in report.diagrams} == {"png"}
@@ -251,6 +282,23 @@ def test_staging_directory_guards(docs: Path, tmp_path: Path) -> None:
         stage_diagrams(
             docs / ".." / "docs", tmp_path, cache_dir=tmp_path / "cache", fingerprint=FINGERPRINT, render=FakeRenderer()
         )
+
+
+def test_cache_inside_the_docs_tree_is_refused(docs: Path, tmp_path: Path) -> None:
+    """A cache in the authoring tree would write generated images into it."""
+    before = {path.relative_to(docs): path.read_bytes() for path in docs.rglob("*") if path.is_file()}
+    for cache_dir in (docs, docs / "cache", docs / "nested" / "deep"):
+        with pytest.raises(DiagramsError) as refused:
+            stage_diagrams(
+                docs, tmp_path / "staging", cache_dir=cache_dir, fingerprint=FINGERPRINT, render=FakeRenderer()
+            )
+        assert "cache" in str(refused.value)
+    # Nothing was rendered into the authoring tree and no cache directory
+    # appeared there, so later runs cannot copy generated entries into staging.
+    after = {path.relative_to(docs): path.read_bytes() for path in docs.rglob("*") if path.is_file()}
+    assert after == before
+    assert not (docs / "cache").exists()
+    assert not (docs / "nested").exists()
 
 
 # -- release check ------------------------------------------------------------

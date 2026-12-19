@@ -16,9 +16,12 @@ python tools/build_help_manifest.py --docs build/help-staging   # -> build/help/
 1. `tools/build_help_diagrams.py` (core: `fpdb_3_legacy/help_diagrams.py`)
    copies the docs tree into `build/help-staging/`, renders every Mermaid fence
    to an image beside the staged page, and rewrites the fence there into an
-   `![alt](image)` reference with descriptive alternative text. The authoring
-   sources in `docs/` are never modified; surrounding links, ordinary code
-   fences and inline code are preserved byte for byte.
+   `![alt](image)` reference with descriptive alternative text whose Markdown
+   metacharacters (`[`, `]`, `\`) are neutralized, so a quoted label carrying
+   link syntax cannot disguise a reference and steer the manifest walk away
+   from the rendered image. The authoring sources in `docs/` are never
+   modified; surrounding links, ordinary code fences and inline code are
+   preserved byte for byte.
 2. The existing manifest build runs against the staging tree. It already
    collects every image a reached page names, so `help_manifest.py` needs no
    change and the rendered diagrams ship inside the same `build/help/` bundle
@@ -51,7 +54,10 @@ Rendered images are cached in `build/help-diagrams-cache/` under a SHA-256 key
 of **the diagram source + the toolchain fingerprint** — CLI, Mermaid, Node and
 browser versions, the Mermaid config (theme) and the font stack. An unchanged
 build re-renders nothing; editing one diagram re-renders only it; a toolchain,
-theme or font change re-renders everything.
+theme or font change re-renders everything. The cache directory must stay
+outside `docs/`: staging refuses a cache equal to or nested within the authoring
+tree, which would otherwise write generated images into it and copy them into
+staging on later runs.
 
 `python tools/build_help_diagrams.py --check` validates for release that every
 fence in `docs/` has a staged page, a referenced image that exists, and a cache
@@ -64,10 +70,12 @@ page and the diagram text in the error.
 - `tests/test_help_diagrams.py` — fence discovery (multiple diagrams, Unicode
   labels, tilde fences, a ```mermaid line inside an ordinary code fence,
   unterminated fences), staging isolation and preservation, descriptive alt
-  text, SVG validation and the PNG fallback, cache reuse / partial rebuild /
-  fingerprint invalidation, error reporting with source and diagram, the
-  release check, and directory guards. The renderer is a fake: **no Node or
-  browser is needed in ordinary Python jobs**.
+  text (including a label carrying Markdown link syntax, verified against the
+  real manifest walk), SVG validation and the PNG fallback, cache reuse /
+  partial rebuild / fingerprint invalidation, error reporting with source and
+  diagram, the release check, and directory guards (staging vs docs, cache vs
+  docs). The renderer is a fake: **no Node or browser is needed in ordinary
+  Python jobs**.
 - `tests/qt/test_help_diagrams_reader.py` — the staged pages open in the real
   `HelpReader`: SVG and PNG diagram images are served, the page paints ink
   (labels, edges, contrast), a missing image is requested but not served, and
