@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 07:59+0100\n"
+"POT-Creation-Date: 2026-12-19 12:19+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -5953,6 +5953,11 @@ msgid "Copy as text"
 msgstr "Másolás szövegként"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Copy decision"
+msgstr "Döntések"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
 "Could not save the hand:\n"
@@ -5962,9 +5967,33 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
+"Could not save the image:\n"
+"%s"
+msgstr ""
+"A leosztás mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Date and time"
 msgstr "Dátum és idő"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Decision export"
+msgstr "Döntések"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export not included: %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6028,6 +6057,15 @@ msgstr "Rake"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "Save PNG..."
+msgstr "Mentés..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision image"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Save hand"
 msgstr "Leosztás mentése"
 
@@ -6037,9 +6075,19 @@ msgid "Save..."
 msgstr "Mentés..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision image to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Share hand"
 msgstr "Leosztás megosztása"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Show my cards"
+msgstr "hány leosztás"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6050,6 +6098,10 @@ msgstr "Leterítés és eredmények"
 #, fuzzy
 msgid "Stacks"
 msgstr "Zsetonkészletek"
+
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Step"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6069,6 +6121,15 @@ msgid ""
 msgstr ""
 "A leosztás nem jeleníthető meg:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "This hand has no replay steps to export."
+msgstr "Ez a leosztás nem küldhető el a PreflopAdvisornak."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This step waits for no action: there is no decision to export."
+msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
@@ -9210,10 +9271,6 @@ msgstr "Forrásleosztások"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Status colours"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Step"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

@@ -145,7 +145,17 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
         return data
 
     def save(self, directory: str | Path, cancel: Callable[[], bool] | None = None) -> Path:
-        """Write the PNG into *directory* atomically; return the written path.
+        """Write the PNG into *directory* under its neutral name, atomically.
+
+        Delegates to :meth:`save_to`; a missing directory is refused up front.
+        """
+        target_dir = Path(directory)
+        if not target_dir.is_dir():
+            raise PngRefused([f"the target directory {target_dir} does not exist"])
+        return self.save_to(target_dir / self.filename, cancel=cancel)
+
+    def save_to(self, path: str | Path, cancel: Callable[[], bool] | None = None) -> Path:
+        """Write the PNG to an explicit file *path*, atomically; return the path.
 
         The bytes go to a temporary file in the same directory and are moved
         into place with ``os.replace``, so a reader never sees a partial
@@ -153,12 +163,12 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
         cancellation as :class:`RenderCancelled`; in both cases the temporary
         file is removed -- no partial file is ever left behind.
         """
-        target_dir = Path(directory)
-        if not target_dir.is_dir():
-            raise PngRefused([f"the target directory {target_dir} does not exist"])
+        target = Path(path)
+        if not target.parent.is_dir():
+            raise PngRefused([f"the target directory {target.parent} does not exist"])
         data = self.png_bytes()
         try:
-            fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".fpdb-spot-", suffix=".part")
+            fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=".fpdb-spot-", suffix=".part")
         except OSError as error:
             raise PngRefused([f"the image could not be written: {error}"]) from error
         tmp = Path(tmp_name)
@@ -169,14 +179,14 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
                 os.fsync(handle.fileno())
             if cancel is not None and bool(cancel()):
                 raise RenderCancelled("cancelled before the atomic rename")
-            os.replace(tmp, target_dir / self.filename)
+            os.replace(tmp, target)
         except RenderCancelled:
             tmp.unlink(missing_ok=True)
             raise
         except OSError as error:
             tmp.unlink(missing_ok=True)
             raise PngRefused([f"the image could not be written: {error}"]) from error
-        return target_dir / self.filename
+        return target
 
 
 class _SpotHoldemHand(HoldemOmahaHand):
@@ -352,16 +362,19 @@ def _fill_spot_hand(
 
 
 def _spot_parts(
-    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None
+    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None, hero: str | None = None
 ) -> tuple[Any, PublicHandView, dict[str, str]]:
     """The anonymous hand, the public view and the name-to-alias map of one spot.
 
     Raises :class:`PngRefused` -- fail closed, with every reason -- when a
     visibility rule of the hand is not modeled for images. :class:`PrefixRefused`
     and :class:`ExportRefused` from the #1113/#1111 layers propagate unchanged.
+    ``hero`` threads a caller-resolved hero through to the prefix (the Replayer
+    resolves it from the configuration for legacy hands; the hand is not
+    mutated).
     """
     options = export_options or ExportOptions()
-    prefix = PrefixHand(hand, cutoff)
+    prefix = PrefixHand(hand, cutoff, hero=hero)
     view = build_export_view(prefix, options)
     reasons: list[str] = []
 
@@ -399,16 +412,19 @@ def _spot_parts(
     return spot, view, alias_of_name
 
 
-def build_spot_hand(hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None = None) -> Any:
+def build_spot_hand(
+    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None = None, hero: str | None = None
+) -> Any:
     """The anonymous, renderable hand of one public spot (#1117).
 
     The returned object is a real :class:`~fpdb_3_legacy.Hand.Hand` subclass
     instance -- the renderer's own card logic applies unchanged -- built only
     from the #1113 prefix and the #1111 allowlisted view: seat aliases instead
     of names, neutral identifiers, no ending, no hidden cards, no history.
-    Inspect it freely: no private identifier can be found in it.
+    Inspect it freely: no private identifier can be found in it. ``hero``
+    threads a caller-resolved hero through to the prefix.
     """
-    spot, _view, _aliases = _spot_parts(hand, cutoff, export_options)
+    spot, _view, _aliases = _spot_parts(hand, cutoff, export_options, hero=hero)
     return spot
 
 
@@ -432,6 +448,7 @@ def render_spot_png(
     options: PngOptions | None = None,
     export_options: ExportOptions | None = None,
     cancel: Callable[[], bool] | None = None,
+    hero: str | None = None,
 ) -> SpotPng:
     """Render the anonymous PNG of one public spot -- the #1118 dialog path.
 
@@ -441,13 +458,17 @@ def render_spot_png(
     street's opening dealt, exactly like the desktop frame the player
     selected. Renders are serialized through ``_RENDER_LOCK`` (see the module
     docstring); the calling thread must be the GUI thread. Nothing is
-    uploaded and the source hand is only read, never mutated.
+    uploaded and the source hand is only read, never mutated. ``hero``
+    threads a caller-resolved hero through to the prefix, so the seat labels
+    and the hero-card visibility follow it.
     """
     options = options or PngOptions()
     effective_export = export_options or ExportOptions()
-    spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export)
+    spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export, hero=hero)
     header = _header_line(view, cutoff, alias_of_name)
-    hero_alias = alias_of_name.get(str(getattr(hand, "hero", "") or ""))
+    # spot.hero is the alias _fill_spot_hand derived from the prefix's hero:
+    # one derivation point, so the layout anchor always matches the cards.
+    hero_alias = spot.hero
     render_options = RenderOptions(
         logical_width=options.logical_width,
         logical_height=options.logical_height,
