@@ -2136,6 +2136,19 @@ class Hand:
             return "Freeroll "
         return f"{self.buyin} "
 
+    def _level_game_line_segment(self) -> str:
+        """The level token of a tournament game line, trailing space included.
+
+        A level that was never read (``None``) is omitted rather than rendered
+        as the Python literal ``None`` (#1288); the stakes parenthetical that
+        follows the token is kept, so no information is lost. A real parsed
+        level renders exactly as before, so those game lines stay
+        byte-identical.
+        """
+        if self.level is None:
+            return ""
+        return f"Level {self.level} "
+
     def writeGameLine(self):
         """Return the first HH line for the current hand."""
         gs = f"PokerStars Game #{self.handid}: "
@@ -2143,12 +2156,12 @@ class Hand:
         if self.tourNo is not None and self.mixed is not None:  # mixed tournament
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.MS[self.mixed]} ({self.getGameTypeAsString()}) - Level {self.level} ({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.MS[self.mixed]} ({self.getGameTypeAsString()}) - {self._level_game_line_segment()}({self.getStakesAsString()}) - "
             )
         elif self.tourNo is not None:  # all other tournaments
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.getGameTypeAsString()} - Level {self.level} ({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.getGameTypeAsString()} - {self._level_game_line_segment()}({self.getStakesAsString()}) - "
             )
         elif self.mixed is not None:  # all other mixed games
             gs = gs + f" {self.MS[self.mixed]} ({self.getGameTypeAsString()}, {self.getStakesAsString()}) - "
