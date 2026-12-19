@@ -33,6 +33,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # iteration order varies strongly with the hash seed.
 PLAYER_NAMES = ("Player1", "Player10", "UTG", "UTG+1", "Alice", "Bob", "Charlie", "Dave")
 
+# Canonical alternation order: longer names first, then alphabetical, each
+# name re.escaped as the converters emit it.
+EXPECTED_ORDER = [re.escape(name) for name in sorted(PLAYER_NAMES, key=lambda n: (-len(n), n))]
+
 CONVERTERS = (Absolute, Betfair, Bovada, Fulltilt, GGPoker, KingsClub, Pkr, PokerStars, Unibet, Winamax)
 
 _PNAME_GROUP = re.compile(r"\(\?P<PNAME>((?:\\.|[^()\\])*)\)")
@@ -84,8 +88,7 @@ def test_longer_player_names_come_first_in_the_alternation(converter) -> None:
     branches = _alternation_branches(_build(converter))
     assert branches, f"{converter.__name__} compiled no player-name alternation"
     for branch in branches:
-        assert branch.index("Player10") < branch.index("Player1")
-        assert branch.index(r"UTG\+1") < branch.index("UTG")
+        assert branch == EXPECTED_ORDER
 
 
 def test_prefix_name_does_not_capture_the_longer_name() -> None:
@@ -106,7 +109,7 @@ def test_prefix_name_does_not_capture_the_longer_name() -> None:
 def test_alternation_is_identical_across_hash_seeds() -> None:
     """The compiled alternations must not depend on PYTHONHASHSEED."""
     outputs = set()
-    for seed in ("1", "2", "42"):
+    for seed in ("0", "1", "2", "3", "42"):
         env = dict(
             os.environ,
             PYTHONHASHSEED=seed,
