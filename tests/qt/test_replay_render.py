@@ -212,7 +212,7 @@ def test_dealer_button_drawn_for_valid_buttonpos(qtbot, config, importer, fresh_
     so the two renders differ. ``buttonpos`` feeds only ``SceneOptions.button_seat``,
     never the replay model, so this isolates the dealer-button variable.
     """
-    replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+    _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
     index = len(states) - 1
     # A real player seat, read from the frame, so the "with button" case is valid.
     seat = next(iter(states[index].players.values())).seat

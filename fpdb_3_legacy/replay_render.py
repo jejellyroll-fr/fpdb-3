@@ -452,11 +452,12 @@ def _resolve_graphics_path(graphics_path: str) -> str:
         return graphics_path
     try:
         from fpdb_3_legacy.Configuration import GRAPHICS_PATH
-
-        if GRAPHICS_PATH and Path(GRAPHICS_PATH).is_dir():
-            return GRAPHICS_PATH
-    except Exception:  # noqa: BLE001 - fall back to the source-checkout location
-        pass
+    except ImportError:
+        # Configuration is unavailable (e.g. a minimal embed); fall back to the
+        # source-checkout location below rather than failing the render.
+        GRAPHICS_PATH = ""
+    if GRAPHICS_PATH and Path(GRAPHICS_PATH).is_dir():
+        return GRAPHICS_PATH
     return str(Path(__file__).resolve().parents[1] / "gfx")
 
 
