@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -484,3 +487,42 @@ def test_stud_known_cards_ignore_the_up_down_split() -> None:
             hand.holecards[street][name] = (list(open_cards) + list(closed_cards), [])
 
     assert _stud_known_cards(hand) == per_street
+
+
+def test_stud_first_difference_report_is_deterministic_across_hash_seeds() -> None:
+    """The reported first difference must not depend on PYTHONHASHSEED (#1220).
+
+    _stud_known_cards built its per-street player mapping by iterating a set,
+    so when several players' known cards differ, which player's difference was
+    reported first varied with the hash seed — and tools/corpus/run.py records
+    that report in the baseline, making identical runs look like changes.
+    """
+    code = (
+        "import sys; sys.path.insert(0, '.')\n"
+        "from types import SimpleNamespace\n"
+        "from fpdb_3_legacy.phh_export import _first_difference, _stud_known_cards\n"
+        "def hand(alice, bob):\n"
+        "    return SimpleNamespace(holecards={'THIRD': {'Alice': (alice, []), 'Bob': (bob, [])}})\n"
+        "left = _stud_known_cards(hand(['As'], ['Ks']))\n"
+        "right = _stud_known_cards(hand(['Ah'], ['Kd']))\n"
+        "print(_first_difference(left, right, 'holecards')['field'])\n"
+    )
+    root = Path(__file__).resolve().parent.parent
+    fields = set()
+    for seed in ("0", "1", "2", "3", "42"):
+        env = dict(
+            os.environ,
+            PYTHONHASHSEED=seed,
+            PYTHONPATH=str(root) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        )
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        result = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=root,
+            check=True,
+        )
+        fields.add(result.stdout.strip())
+    assert fields == {"holecards.THIRD.Alice[0]"}, fields

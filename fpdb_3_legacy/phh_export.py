@@ -437,7 +437,10 @@ def _stud_known_cards(hand: Any) -> dict[str, dict[str, list[str]]]:
     streets = [street for street in _STUD_STREETS if street in hand.holecards]
     streets += sorted(set(hand.holecards) - set(_STUD_STREETS))
     known: dict[str, dict[str, list[str]]] = {}
-    for name in names:
+    # Sorted: the mapping's insertion order decides which player's difference
+    # _first_difference reports first, and that report is recorded in corpus
+    # baselines — it must not depend on the hash seed.
+    for name in sorted(names):
         running: set[str] = set()
         for street in streets:
             entry = hand.holecards[street].get(name)
