@@ -109,6 +109,36 @@ def test_clicking_a_section_scrolls_to_its_anchor(reader, qtbot) -> None:
     assert reader._current_path.name == "a.md"
 
 
+def test_a_section_change_records_a_stop_so_back_restores_the_section_left(reader, qtbot) -> None:
+    """Changing section inside the current guide must move the history stop.
+
+    Review on #1227: opening Alpha from another guide, clicking Beta in the
+    tree, then following a reference left the recorded fragment as Alpha, so
+    Back restored Alpha instead of Beta -- the section the reader had left.
+    """
+    reader.show()  # the scroll needs a laid-out window
+    qtbot.wait(20)
+    reader._open_tree_target(reader._docs_dir / "ref.md", "", None)
+    qtbot.wait(20)
+    reader._open_tree_target(reader._docs_dir / "a.md", "alpha", "a")  # arrive on Alpha from another guide
+    qtbot.wait(20)
+    assert reader._current_anchor == "alpha"
+
+    section = _find_section(reader, "Guide A", "Beta")
+    assert section is not None
+    reader._on_tree_clicked(section)  # same document, another section
+    qtbot.wait(20)
+    assert reader._current_anchor == "beta"
+
+    reader._open_tree_target(reader._docs_dir / "ref.md", "", None)  # leave for the reference
+    qtbot.wait(20)
+    reader.go_back()
+    qtbot.wait(20)
+
+    assert reader._current_path.name == "a.md"
+    assert reader._current_anchor == "beta", "Back must restore the section left, not the stale first anchor"
+
+
 def test_clicking_a_guide_shows_that_document(reader, qtbot) -> None:
     reader.show()
     qtbot.wait(20)

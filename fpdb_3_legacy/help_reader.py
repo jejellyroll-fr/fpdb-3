@@ -437,14 +437,20 @@ class HelpReader(QWidget):
 
     def _open_tree_target(self, path: Path, anchor: str, topic_id: str | None) -> None:
         """Show the document a tree item names, scrolling to its section."""
+        topic = help_topics.help_topic(topic_id) if topic_id else None
+        title = topic.title if topic is not None else help_index.title_of(path)
         if path == self._current_path:
             if anchor:
+                if anchor != self._current_anchor:
+                    # Changing section inside the current document is a real
+                    # stop: record it, so Back/Forward restore the section the
+                    # reader actually left instead of the stale first anchor.
+                    self._begin_navigation()
+                    self._record(path, fragment=anchor, topic_id=topic_id, title=title)
                 self._current_anchor = anchor
                 self._scroll_to_fragment(anchor)
                 self._sync_tree_selection()
             return
-        topic = help_topics.help_topic(topic_id) if topic_id else None
-        title = topic.title if topic is not None else help_index.title_of(path)
         self._remember_focus()
         self._begin_navigation()
         shown = self._render(path, fragment=anchor)
