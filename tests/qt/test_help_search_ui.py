@@ -257,3 +257,75 @@ def test_a_match_after_an_emoji_highlights_at_the_right_position(window, qtbot, 
     assert len(selections) == 1
     assert selections[0].cursor.selectedText() == "needle", selections[0].cursor.selectedText()
     assert window.browser.textCursor().selectedText() == "needle", window.browser.textCursor().selectedText()
+
+
+def test_the_search_widgets_carry_accessible_names(window, qtbot) -> None:
+    """Every interactive search widget answers a screen reader with its
+    catalogued name (#1134 tranche 1). A placeholder or an icon is not a
+    name: on the base commit every one of these is empty."""
+    _open_find(window, qtbot)
+    expected = {
+        "helpFindField": "Search",
+        "helpFindPrevious": "◀ Previous",
+        "helpFindNext": "Next ▶",
+        "helpFindClose": "Close",
+        "helpReaderSearchButton": "Search",
+    }
+    for objname, name in expected.items():
+        widget = window.findChild(QWidget, objname)
+        assert widget is not None, f"no widget named {objname}"
+        assert widget.accessibleName() == name, f"{objname} announces {widget.accessibleName()!r}"
+
+    _find(window, "helpReaderSearchButton", QPushButton).click()
+    qtbot.wait(10)
+    dialog = _find(window, "helpSearchDialog", QDialog)
+    for objname, name in {"helpSearchField": "Search", "helpSearchResults": "Results"}.items():
+        widget = dialog.findChild(QWidget, objname)
+        assert widget is not None, f"no widget named {objname}"
+        assert widget.accessibleName() == name, f"{objname} announces {widget.accessibleName()!r}"
+
+
+def test_the_icon_only_find_close_button_is_announced(window, qtbot) -> None:
+    """The find bar's close control draws an icon and no text, so without an
+    explicit accessible name a screen reader has nothing to announce (#1134)."""
+    _open_find(window, qtbot)
+    close_button = _find(window, "helpFindClose", QPushButton)
+    assert close_button.text() == "", "the control under test is the icon-only one"
+    assert close_button.accessibleName() == "Close", close_button.accessibleName()
+
+
+def test_the_find_bar_is_walkable_with_the_keyboard_alone(window, qtbot, docs: Path) -> None:
+    """Visible focus, keyboard only (#1134): from the field, Tab walks the
+    whole bar -- previous, next, close -- and every stop accepts tab focus."""
+    assert window.show_document(docs / "filters.md", title="Filters")
+    qtbot.wait(20)
+    _open_find(window, qtbot)
+    field = _find(window, "helpFindField", QLineEdit)
+    assert QApplication.focusWidget() is field, "opening the bar puts the keyboard in the field"
+
+    stops = []
+    for _ in range(3):
+        QTest.keyClick(field, Qt.Key.Key_Tab)
+        qtbot.wait(10)
+        stops.append(QApplication.focusWidget())
+    names = [stop.objectName() for stop in stops]
+    assert names == ["helpFindPrevious", "helpFindNext", "helpFindClose"], names
+    for stop in stops:
+        assert stop.focusPolicy() & Qt.FocusPolicy.TabFocus, f"{stop.objectName()} cannot be tabbed to"
+
+
+def test_the_search_dialog_is_walkable_with_the_keyboard_alone(window, qtbot) -> None:
+    """Visible focus, keyboard only (#1134): the dialog opens with the keyboard
+    in the field and Tab reaches the results list."""
+    _find(window, "helpReaderSearchButton", QPushButton).click()
+    qtbot.wait(10)
+    dialog = _find(window, "helpSearchDialog", QDialog)
+    field = dialog.findChild(QLineEdit, "helpSearchField")
+    assert QApplication.focusWidget() is field, "the dialog opens with the keyboard in the field"
+
+    QTest.keyClick(field, Qt.Key.Key_Tab)
+    qtbot.wait(10)
+    focused = QApplication.focusWidget()
+    assert focused is dialog.findChild(QListWidget, "helpSearchResults"), (
+        focused.objectName() if focused is not None else None
+    )
