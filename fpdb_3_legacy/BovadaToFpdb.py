@@ -231,10 +231,9 @@ class Bovada(HandHistoryConverter):
         re.MULTILINE,
     )
     # Showdown summary line, e.g. "Small Blind [ME] : Mucks [Th Tc] (Two pair)"
+    # or "Big Blind : Showdown [Kh Kc 7h 7d Qd]" (MVS prints no combo).
     re_shown_hand: ClassVar[re.Pattern[str]] = re.compile(
-        r"^{PLYR} (\s?\[ME\]\s)?: (?P<SHOWED>Mucks|Shows) \[(?P<CARDS>[^\]]+)\] \((?P<STRING>[^)]+)\)".format(
-            **substitutions,
-        ),
+        rf"^{substitutions['PLYR']} (\s?\[ME\]\s)?: (?P<SHOWED>Mucks|Shows|Showdown) \[(?P<CARDS>[^\]]+)\](?: \((?P<STRING>[^)]+)\))?",
         re.MULTILINE,
     )
     re_bounty: ClassVar[re.Pattern[str]] = re.compile(
@@ -1653,23 +1652,26 @@ class Bovada(HandHistoryConverter):
                 hand.allInBlind = True
 
     def readShowdownActions(self, hand: "Hand") -> None:
-        """Read and assign showdown card information for the hand.
+        """Record the hole cards printed on the deal lines.
 
-        This method processes the hand text to extract and assign cards shown at showdown,
-        updating the Hand object with the shown cards for each player.
+        Despite the name, re_showdown_action matches the "Card dealt to a spot"
+        DEAL lines, not showdown actions. The cards are recorded as hole cards
+        only: a deal line is not a show, so it must not mark the player in
+        hand.shown (#1320). The actual shows are read from the "Showdown [...]"
+        lines by readShownCards.
 
         Args:
-            hand: The Hand object to update with showdown card information.
+            hand: The Hand object to update with hole card information.
         """
         if hand.gametype["base"] in ("hold"):
-            for shows in self.re_showdown_action.finditer(hand.handText):
-                cards = shows.group("CARDS").split(" ")
+            for deal in self.re_showdown_action.finditer(hand.handText):
+                cards = deal.group("CARDS").split(" ")
                 player = self.playerSeatFromPosition(
                     "BovadaToFpdb.readShowdownActions",
                     hand.handid,
-                    shows.group("PNAME"),
+                    deal.group("PNAME"),
                 )
-                hand.addShownCards(cards, player)
+                hand.addShownCards(cards, player, shown=False)
 
     def readCollectPot(self, hand: "Hand") -> None:
         """Read and assign collected pot information for the hand.
@@ -1709,19 +1711,28 @@ class Bovada(HandHistoryConverter):
         text = hand.handText.replace(" [ME]", "") if hand.version == "MVS" else hand.handText
         for m in self.re_shown_hand.finditer(text):
             cards = m.group("CARDS").split(" ")
-            shown = m.group("SHOWED") == "Shows"
-            mucked = m.group("SHOWED") == "Mucks"
+            showed = m.group("SHOWED")
             combo = m.group("STRING")
             player = self.playerSeatFromPosition(
                 "BovadaToFpdb.readShownCards",
                 hand.handid,
                 m.group("PNAME"),
             )
+            if showed == "Showdown":
+                # The line prints the player's best five-card hand, not the hole
+                # cards: mark the show itself (#1320). The hole cards are already
+                # recorded from the deal lines, and routing the printed combination
+                # through addShownCards would fill winningHand and could overwrite
+                # holecards, which is out of scope here. Stud and draw showdown
+                # lines keep their current handling.
+                if hand.gametype["base"] == "hold":
+                    hand.shown.add(player)
+                continue
             hand.addShownCards(
                 cards=cards,
                 player=player,
-                shown=shown,
-                mucked=mucked,
+                shown=showed == "Shows",
+                mucked=showed == "Mucks",
                 string=combo.strip() if combo else None,
             )
 
