@@ -429,11 +429,11 @@
   },
   "regression-tour/Everest/LHE-play-STT-201111.allin.blind.txt": {
     "hand_count": 1,
-    "sha256": "d3eed89fc696b18145a151612b096f400151ae306842a8081d84bd4e52417111"
+    "sha256": "bebe60c0d8ee7ce99e0d7cf000bdf7ec985f4a8cd9fd67da7f15dd347f46acc9"
   },
   "regression-tour/Everest/NLHE-EUR-MTT-201207.space.delimiter.txt": {
     "hand_count": 1,
-    "sha256": "101cc4fc6189e1d8ade6499a031f6a8f03df531730c27eade0b6ddfad4c396ab"
+    "sha256": "325c49536ffae0f97ca3dc1cd551fbedfc6aaf4216bd0b8e8be8ad16c4614b70"
   },
   "regression-tour/Everleaf/NLHE-NA-0-0-201901.Grand.Tour.txt": {
     "hand_count": 1,

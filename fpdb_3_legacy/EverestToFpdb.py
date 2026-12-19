@@ -247,12 +247,17 @@ class Everest(HandHistoryConverter):
         m = self.re_Board.search(hand.streets[street])
         if m is None:
             raise FpdbParseError("Could not identify community cards")
-        if street == "FLOP":
-            cards = [c.replace("10", "T").strip() for c in m.group("CARDS").split(",")]
-            hand.setCommunityCards(street, cards)
-        elif street in ("TURN", "RIVER"):
-            cards = [c.replace("10", "T").strip() for c in m.group("CARDS").split(",")]
-            hand.setCommunityCards(street, cards)
+        cards = [c.replace("10", "T").strip() for c in m.group("CARDS").split(",")]
+        # An all-in runout writes a single COMMUNITY element holding every
+        # board card still to come. A street deals at most its own cards, so
+        # the overflow belongs to the streets that follow, one card each in
+        # deal order: a five-card element read on the flop is a preflop
+        # all-in, three flop cards then the turn and the river.
+        dealt = {"FLOP": 3, "TURN": 1, "RIVER": 1}.get(street, len(cards))
+        following = {"FLOP": ("TURN", "RIVER"), "TURN": ("RIVER",), "RIVER": ()}.get(street, ())
+        hand.setCommunityCards(street, cards[:dealt])
+        for name, card in zip(following, cards[dealt:]):
+            hand.setCommunityCards(name, [card])
 
     def readAntes(self, hand):
         m = self.re_Antes.finditer(hand.handText)
