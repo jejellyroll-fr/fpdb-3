@@ -31,7 +31,9 @@ from typing import Any
 import pytest
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window, compare_windows, window_report
+from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_series import (
     SeriesWatermark,
     read_series_since,
@@ -136,3 +138,19 @@ def test_the_incremental_read_and_its_derivatives_mean_the_same_on_both_backends
     assert live_mark.as_dict() == sqlite_mark.as_dict()
     assert [t.as_dict() for t in stake_transitions(live_rows)] == [t.as_dict() for t in stake_transitions(sqlite_rows)]
     assert [q.as_dict() for q in session_quotes(live_rows)] == [q.as_dict() for q in session_quotes(sqlite_rows)]
+
+
+@pytest.mark.parametrize("backend", ["postgresql"])
+def test_the_longitudinal_export_is_byte_identical_on_both_backends(backend: str, tmp_path: Any) -> None:
+    _skip_unrequested(backend)
+    sqlite_db = _sqlite_database(tmp_path)
+    sqlite_export = export_longitudinal_study(sqlite_db, HERO, DAY1)
+
+    with _seeded_live_database(backend) as live:
+        live_export = export_longitudinal_study(live, HERO, DAY1)
+
+    # The whole document agrees field for field, so the deterministic content
+    # hash agrees too: the same study exports the same bytes on both backends.
+    assert live_export.document == sqlite_export.document
+    assert live_export.manifest["content_hash"] == sqlite_export.manifest["content_hash"]
+    assert verify_manifest(live_export.manifest, live_export.document)

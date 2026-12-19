@@ -45,9 +45,9 @@ analytics engine:
 
 The dated derivatives of the series -- stake-transition events, per-session
 bankroll quotes, incremental watermarks -- live in the sibling module
-:mod:`research_longitudinal_series`. Out of scope for this tranche (#1062
-follow-ups): a versioned longitudinal export format, the consented paired
-analysis, deterministic demos, and any UI.
+:mod:`research_longitudinal_series`, and the versioned export of a study in
+:mod:`research_longitudinal_export`. Out of scope (#1062 follow-ups): the
+consented paired analysis and any UI.
 """
 
 from __future__ import annotations
@@ -538,7 +538,16 @@ def window_report(db: Any, filters: Mapping[str, Any], window: Window) -> Window
     Every figure comes from the engine-compiled series and the Session
     Viewer's own arithmetic; the notes state what the window cannot support.
     """
-    rows = read_series(db, filters, window)
+    return _report_from_rows(read_series(db, filters, window), window)
+
+
+def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
+    """The report of an already-read series.
+
+    Split out so a caller that needs the rows themselves -- the longitudinal
+    export, which also derives transitions and quotes from them -- reads the
+    series once instead of twice. The figures are window_report's own.
+    """
     notes: list[str] = []
 
     if not rows:
