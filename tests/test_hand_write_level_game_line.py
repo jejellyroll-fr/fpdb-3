@@ -37,6 +37,7 @@ observation class, separate field, tracked separately.
 from __future__ import annotations
 
 import io
+import re
 from typing import Any
 
 import pytest
@@ -45,6 +46,22 @@ from fpdb_3_legacy.Hand import Hand
 from tests.test_live_parser_regression import CASES
 
 CASE_MAP = {key: (parser_class, path) for key, parser_class, path in CASES}
+
+# The trailing wall-clock timestamp of a game line. It is normalized away in
+# exact-line comparisons because some parsers (GGPoker files whose name carries
+# no session-start stamp) deliberately interpret hand times in the MACHINE's
+# local zone (GGPokerToFpdb.hand_time_to_utc), so the rendered hour differs
+# between environments -- it rendered one hour apart on the CI runners vs the
+# development machine for ggpoker/mtt_ante_in_header.txt. The game-line content
+# before the timestamp stays pinned exactly; only the machine-dependent
+# wall-clock segment is masked, the same approach as the iPoker ctime hands.
+GAME_LINE_TS_RE = re.compile(r" \d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ET$")
+
+
+def normalize_game_line(line: str) -> str:
+    """Mask the machine-dependent trailing timestamp of a game line."""
+    return GAME_LINE_TS_RE.sub(" <TIMESTAMP>", line)
+
 
 # level=None tournament fixtures (standard branch). The first two keep fully
 # parsed stakes; the iPoker/PokerTracker files also have unparsed stakes
@@ -144,18 +161,22 @@ def test_unparsed_level_and_buyin_compose(legacy_config: Any) -> None:
 
 @pytest.mark.parametrize("key", sorted(REAL_LEVEL_LINES))
 def test_real_level_game_lines_stay_byte_identical(key: str, legacy_config: Any) -> None:
-    """Hands with a real parsed level must render exactly as before the fix."""
+    """Hands with a real parsed level must render exactly as before the fix.
+
+    The trailing timestamp is normalized on both sides: it is machine-dependent
+    for parsers that fall back to the local zone (see normalize_game_line).
+    """
     (hand,) = parse_case(key, legacy_config)[:1]
     assert hand.tourNo is not None
     assert hand.level is not None
-    assert export(hand).splitlines()[0] == REAL_LEVEL_LINES[key]
+    assert normalize_game_line(export(hand).splitlines()[0]) == normalize_game_line(REAL_LEVEL_LINES[key])
 
 
 def test_cash_game_line_stays_byte_identical(legacy_config: Any) -> None:
-    """The non-tournament branches are untouched."""
+    """The non-tournament branches are untouched (timestamp normalized, see above)."""
     (hand,) = parse_case("winamax/nlhe_cash.txt", legacy_config)
     assert hand.tourNo is None
-    assert export(hand).splitlines()[0] == WINAMAX_CASH_LINE
+    assert normalize_game_line(export(hand).splitlines()[0]) == normalize_game_line(WINAMAX_CASH_LINE)
 
 
 def make_hand(level: Any) -> Any:
