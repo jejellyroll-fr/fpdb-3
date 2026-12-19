@@ -1,0 +1,265 @@
+"""Offscreen UI checks for the longitudinal study panel (#1062, UI tranche).
+
+The panel is read-only and local: these tests drive the real widgets against
+the shared synthetic corpus and assert what the user sees -- the hand-checked
+report figures, the chart geometry, the export files, and the consent gate
+surfacing the module's refusal in the status line.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QDate, QDateTime, QTime
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor
+from fpdb_3_legacy.research_export import verify_manifest
+from fpdb_3_legacy.research_longitudinal import Window
+from fpdb_3_legacy.research_longitudinal_series import SessionQuote
+from tests.helpers import analytics_golden as golden
+from tests.test_research_longitudinal import seed_longitudinal_corpus
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def _qdatetime(year: int, month: int, day: int, hour: int = 0, minute: int = 0) -> QDateTime:
+    return QDateTime(QDate(year, month, day), QTime(hour, minute))
+
+
+def _set_window(editor: WindowEditor, start: QDateTime, end: QDateTime) -> None:
+    editor.calendar_checkbox.setChecked(True)
+    editor.start_edit.setDateTime(start)
+    editor.end_edit.setDateTime(end)
+
+
+@pytest.fixture(scope="module")
+def study_db(tmp_path_factory) -> Database:
+    """A throwaway SQLite holding the shared synthetic longitudinal corpus."""
+    tmp = tmp_path_factory.mktemp("longitudinal-gui")
+    config = golden.build_config(tmp)
+    db = Database(config)
+    db.recreate_tables()
+    seed_longitudinal_corpus(db.get_cursor(), "?")
+    db.commit()
+    return db
+
+
+def _panel(db: Database, qtbot) -> GuiLongitudinalStudy:
+    panel = GuiLongitudinalStudy(None, None, None, db=db)
+    qtbot.addWidget(panel)
+    return panel
+
+
+def _quote(number: int, open_bb: float, close_bb: float, high_bb: float, low_bb: float) -> SessionQuote:
+    return SessionQuote(
+        number=number,
+        start=datetime(2026, 3, 1, 10, 0),
+        end=datetime(2026, 3, 1, 10, 30),
+        hands=5,
+        open_bb=open_bb,
+        high_bb=high_bb,
+        low_bb=low_bb,
+        close_bb=close_bb,
+        profit_bb=close_bb - open_bb,
+    )
+
+
+# ---------------------------------------------------------------------------
+# The quotes chart: pure geometry plus an offscreen paint.
+# ---------------------------------------------------------------------------
+
+
+def test_the_chart_geometry_is_pure_and_rising_is_flagged(qtbot) -> None:
+    chart = QuotesChartWidget()
+    qtbot.addWidget(chart)
+    chart.resize(640, 320)
+    chart.set_quotes([_quote(1, 0.0, 5.0, 5.0, 0.0), _quote(2, 5.0, 3.5, 5.0, 3.0)])
+
+    geometry = chart.candle_geometry()
+    assert len(geometry) == 2
+    assert [candle.rising for candle in geometry] == [True, False]
+    first, second = geometry
+    assert first.body.height() > 0 and second.body.height() > 0
+    assert first.wick_top <= first.body.top()
+    assert first.wick_bottom >= first.body.bottom()
+    # The second candle sits to the right of the first.
+    assert second.body.left() > first.body.left()
+
+
+def test_the_chart_paints_offscreen_and_handles_empty(qtbot) -> None:
+    chart = QuotesChartWidget()
+    qtbot.addWidget(chart)
+    chart.resize(640, 320)
+
+    empty = chart.grab().toImage()
+    assert not empty.isNull()
+    assert empty.width() == 640
+    assert not chart.candle_geometry()
+
+    chart.set_quotes([_quote(1, 0.0, 5.0, 5.0, 0.0), _quote(2, 5.0, 3.5, 5.0, 3.0)])
+    painted = chart.grab().toImage()
+    assert not painted.isNull()
+    assert painted.width() == 640 and painted.height() == 320
+
+    chart.clear()
+    assert not chart.candle_geometry()
+
+
+def test_the_chart_skips_sessions_without_bb_figures(qtbot) -> None:
+    chart = QuotesChartWidget()
+    qtbot.addWidget(chart)
+    chart.resize(640, 320)
+    null_quote = SessionQuote(
+        number=1,
+        start=datetime(2026, 3, 1, 10, 0),
+        end=datetime(2026, 3, 1, 10, 30),
+        hands=2,
+        open_bb=None,
+        high_bb=None,
+        low_bb=None,
+        close_bb=None,
+        profit_bb=None,
+    )
+    chart.set_quotes([null_quote, _quote(2, 0.0, 1.0, 1.0, 0.0)])
+
+    assert len(chart.candle_geometry()) == 1
+
+
+# ---------------------------------------------------------------------------
+# The window editor.
+# ---------------------------------------------------------------------------
+
+
+def test_the_window_editor_builds_the_window_contract(qtbot) -> None:
+    editor = WindowEditor("Window")
+    qtbot.addWidget(editor)
+
+    assert editor.window() == Window()  # neither bound checked: whole history
+
+    _set_window(editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    window = editor.window()
+    assert window.start == datetime(2026, 3, 1)
+    assert window.end == datetime(2026, 3, 2)
+    assert window.hand_count is None
+
+    editor.hands_checkbox.setChecked(True)
+    editor.hands_spin.setValue(5)
+    assert editor.window().hand_count == 5
+
+    # An impossible pair is refused by Window itself.
+    editor.start_edit.setDateTime(_qdatetime(2026, 3, 3))
+    editor.end_edit.setDateTime(_qdatetime(2026, 3, 2))
+    with pytest.raises(ValueError, match="start < end"):
+        editor.window()
+
+
+def test_the_calendar_toggle_repairs_an_inverted_pair(qtbot) -> None:
+    editor = WindowEditor("Window")
+    qtbot.addWidget(editor)
+    editor.start_edit.setDateTime(_qdatetime(2026, 3, 5))
+    editor.end_edit.setDateTime(_qdatetime(2026, 3, 2))
+
+    editor.calendar_checkbox.setChecked(True)
+
+    assert editor.end_edit.dateTime() > editor.start_edit.dateTime()
+    assert editor.window().start < editor.window().end
+
+
+# ---------------------------------------------------------------------------
+# The panel against the hand-checked corpus.
+# ---------------------------------------------------------------------------
+
+
+def test_compute_renders_the_hand_checked_report(qtbot, study_db: Database) -> None:
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.window_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+
+    panel.compute_button.click()
+
+    assert "8 hands in 2 sessions" in panel.status_label.text()
+    assert panel.report_values["hands"].text() == "8"
+    assert "43.75" in panel.report_values["bb_per_100"].text()
+    assert "350" in panel.report_values["profit"].text()
+    # The hand-derived day-1 interval from the first tranche, rendered.
+    uncertainty = panel.report_values["uncertainty"].text()
+    assert "[-50.0, 100.0]" in uncertainty
+    assert "unit session" in uncertainty
+    assert "2000 replicates" in uncertainty
+    assert panel.report_values["rewards"].text() == "not_recorded"
+    assert panel.exposure_table.rowCount() == 1
+    assert panel.exposure_table.item(0, 1).text() == "8"
+    assert panel.notes_list.count() > 0
+    assert panel.transitions_list.count() == 1  # the "no change" placeholder
+    assert len(panel.quotes_chart.candle_geometry()) == 2  # day 1's two sessions
+
+
+def test_compute_surfaces_a_refusal_in_the_status_line(qtbot, study_db: Database) -> None:
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    panel.window_editor.calendar_checkbox.setChecked(True)
+    panel.window_editor.start_edit.setDateTime(_qdatetime(2026, 3, 3))
+    panel.window_editor.end_edit.setDateTime(_qdatetime(2026, 3, 2))
+
+    panel.compute_button.click()
+
+    assert "start < end" in panel.status_label.text()
+
+
+def test_export_writes_the_versioned_files(qtbot, study_db: Database, tmp_path: Path, monkeypatch) -> None:
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.window_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiLongitudinalStudy.QFileDialog.getExistingDirectory",
+        lambda *args, **kwargs: str(tmp_path),
+    )
+
+    panel.export_button.click()
+
+    assert "sha256:" in panel.export_status.text()
+    document = json.loads((tmp_path / "longitudinal.json").read_text(encoding="utf-8"))
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert verify_manifest(manifest, document)
+    assert document["sample"]["hands"] == 8
+    assert "Hero" not in json.dumps(document)
+
+
+def test_paired_compare_plants_the_grant_and_shows_the_refusal(qtbot, study_db: Database) -> None:
+    panel = _panel(study_db, qtbot)
+    panel.player_edit.setText("Hero")
+    _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
+    _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+
+    # Unchecked: the module gate refuses, and the panel shows the refusal.
+    panel.compare_button.click()
+    assert "one identity" in panel.paired_status_label.text()
+    assert panel.paired_result_label.text() == "—"
+
+    # Checked: the checkbox only plants the grant; the module computes.
+    panel.consent_checkbox.setChecked(True)
+    panel.consent_statement.setText("UI test consent")
+    panel.compare_button.click()
+
+    assert "-27.0833" in panel.paired_result_label.text()
+    assert "session" in panel.paired_result_label.text()
+    assert "Computed under recorded consent" in panel.paired_status_label.text()
+
+
+def test_paired_compare_surfaces_the_identity_refusal(qtbot, study_db: Database) -> None:
+    # Empty player filter: a before window of Villain's hands (March 1,
+    # 10:30-10:40) against the following days (Hero's) -- the union check
+    # refuses, and the panel shows it.
+    panel = _panel(study_db, qtbot)
+    _set_window(panel.before_editor, _qdatetime(2026, 3, 1, 10, 30), _qdatetime(2026, 3, 1, 10, 40))
+    _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
+    panel.consent_checkbox.setChecked(True)
+
+    panel.compare_button.click()
+
+    assert "one identity" in panel.paired_status_label.text()
+    assert panel.paired_result_label.text() == "—"

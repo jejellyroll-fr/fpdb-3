@@ -157,3 +157,12 @@ def test_biggest_differences_entry_point_is_reachable(explorer, qtbot) -> None:
     explorer.differences_button.click()
 
     assert called == [True]
+
+
+def test_longitudinal_study_entry_point_is_reachable(explorer) -> None:
+    called = []
+    explorer.longitudinal_requested.connect(lambda: called.append(True))
+
+    explorer.longitudinal_button.click()
+
+    assert called == [True]

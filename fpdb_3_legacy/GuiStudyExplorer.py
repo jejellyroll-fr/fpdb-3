@@ -78,12 +78,13 @@ CONTEXT_BREAKPOINTS = ((1000, 4), (700, 2))
 ADVANCED_BREAKPOINTS = ((1000, 3), (680, 2))
 
 
-class GuiStudyExplorer(QWidget):
+class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes  # Qt page: one widget per control
     """Find a poker spot before exposing metrics and engine filters."""
 
     study_opened = Signal(object)
     differences_requested = Signal()
     advanced_requested = Signal()
+    longitudinal_requested = Signal()
 
     def __init__(
         self,
@@ -168,8 +169,14 @@ class GuiStudyExplorer(QWidget):
             "Rank observed Hero-versus-Field frequency gaps and open the matching study."
         )
         self.differences_button.clicked.connect(self._open_differences)
+        self.longitudinal_button = QPushButton("Longitudinal Study")
+        self.longitudinal_button.setToolTip(
+            "Open the longitudinal study panel: fixed windows, dated stake transitions, session quotes, export."
+        )
+        self.longitudinal_button.clicked.connect(self._open_longitudinal)
         footer.addWidget(self.advanced_button)
         footer.addWidget(self.differences_button)
+        footer.addWidget(self.longitudinal_button)
         footer.addStretch(1)
         layout.addLayout(footer)
 
@@ -619,6 +626,9 @@ class GuiStudyExplorer(QWidget):
 
     def _open_differences(self) -> None:
         self.differences_requested.emit()
+
+    def _open_longitudinal(self) -> None:
+        self.longitudinal_requested.emit()
 
 
 __all__ = ["GuiStudyExplorer"]
