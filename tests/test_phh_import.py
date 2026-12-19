@@ -1125,6 +1125,30 @@ def test_a_shared_win_including_more_than_the_returns_is_still_refused() -> None
     assert "185 is collected from a pot of 125" in str(error)
 
 
+def test_inflated_finishing_stacks_are_refused_even_when_the_excess_is_a_return() -> None:
+    # Stack-derived collections are already net of the derived returns, so an excess
+    # over the pot means the finishing stacks create chips whatever its size: p3's
+    # final 107 is 4 more than his 100 - 6 + 4 return + 5 pot allows.
+    error = refusal(NT_HAND + "finishing_stacks = [99, 98, 107]\n")
+    assert error.kind == MALFORMED
+    assert "9 is collected from a pot of 5" in str(error)
+
+
+def test_a_gross_win_with_layered_antes_does_not_return_the_winners_chips_twice() -> None:
+    # p3 announces 18 gross: his 14 net win plus the 4 uncalled raise coming back.
+    # The 4 is inside the announced winnings, so it must not also be booked as an
+    # uncalled return -- commitments and collections both stay at 33 and p3's
+    # profit is his net 2, not 6.
+    hand = build_hand(document(TRIMMED_SHORT_ANTE + "winnings = [15, 0, 18]\n"))
+    assert hand is not None
+    assert hand.collectees == {"p1": Decimal(15), "p3": Decimal(18)}
+    hand.totalPot()
+    assert sum(hand.pot.committed.values()) == Decimal(33)
+    assert sum(hand.collectees.values()) == Decimal(33)
+    assert hand.pot.returned == {}
+    assert hand.totalpot == Decimal(33)
+
+
 def test_a_board_dealt_before_the_big_blind_has_acted_is_refused() -> None:
     skipped_option = NT_HAND.replace('"p3 cbr 6",\n  "p1 f",\n  "p2 f",', '"p3 f",\n  "p1 cc",\n  "d db AsKsQs",')
     error = refusal(skipped_option)

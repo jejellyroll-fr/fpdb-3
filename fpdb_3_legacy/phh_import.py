@@ -1990,7 +1990,13 @@ class _Builder:
         available -= sum(returned.values(), Decimal(0))
         total = sum(collected, Decimal(0))
         shares = collected
+        gross_collectors: set[str] = set()
         if total > available:
+            if self.data.get("winnings") is None:
+                # Stack-derived and fold-out collections are already net of the
+                # derived returns: an excess over the pot means the document
+                # created chips, whatever the excess equals.
+                raise self.fail(f"{total} is collected from a pot of {available}")
             # Some rooms announce a win gross: the winner's own uncalled bet comes back
             # inside the winnings. Accept that only when the excess is exactly the
             # collectors' own derived returns -- anything else would store a win nobody
@@ -2006,11 +2012,17 @@ class _Builder:
                 amount - returned.get(seat.name, Decimal(0))
                 for seat, amount in zip(self.seats, collected, strict=True)
             ]
+            gross_collectors = collectors
         self._check_shares(shares)
         if self.layered_antes:
             # With the antes inside the contributions, fpdb can no longer tell an unmatched
             # bet from the antes it sits on top of: the returns tracked here are applied.
-            for name, amount in self._returned().items():
+            # A gross-announced collector's own return needs no booking: it is already
+            # inside the winnings booked below, and booking it again would credit those
+            # chips twice.
+            for name, amount in returned.items():
+                if name in gross_collectors:
+                    continue
                 self.hand.addUncalled(self.street, name, str(amount))
         for seat, amount in zip(self.seats, collected, strict=True):
             if amount > 0:
