@@ -169,6 +169,19 @@ class FpdbEndOfFileError(FpdbHandError):
     """Exception for end of file errors."""
 
 
+class FpdbHandNotDerivedError(FpdbHandError):
+    """A derivation step ran on a hand that was not prepared for it.
+
+    Raised when DerivedStats assembles a hand whose totalpot was never set:
+    Hand.totalPot() (or a parser setting totalpot directly) must run before
+    DerivedStats.getStats()/Hand.assembleHand(), as every production path does
+    (native parsers during parsing; import_fpdb_hand explicitly, calling
+    hand.totalPot() at http_capture_hand_builder.py:674 before
+    hand.assembleHand() at :675). Without the guard the missed step surfaced
+    as a bare TypeError deep in winnings assembly (#1322).
+    """
+
+
 # Aliases for backward compatibility
 FpdbMySQLAccessDenied = FpdbMySQLAccessDeniedError
 FpdbMySQLNoDatabase = FpdbMySQLNoDatabaseError
