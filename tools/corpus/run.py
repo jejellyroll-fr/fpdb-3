@@ -37,6 +37,12 @@ record through its own text. The case records the differential outcome (``match`
 ``divergence``, ``fpdb-refused``, ``pokerkit-error``, ``pokerkit-missing``) and its
 first difference. PokerKit is not a dependency; without it every case records
 ``pokerkit-missing``.
+
+With ``--replay``, every read hand is derived (``Hand.totalPot()`` then
+``DerivedStats.getStats()``, the import path's order) and run through the
+Replayer's own timeline with no widget: the case records the replay outcome
+(``ok`` or ``error``) and the frame counts — frames, phases and the #984
+contract's diagnostics, which are recorded as data, never judged.
 """
 
 from __future__ import annotations
@@ -87,6 +93,8 @@ RT_DIVERGENCE = "divergence"
 RT_UNSUPPORTED = "unsupported"
 RT_REFUSED = "refused"
 RT_ERROR = "error"
+REPLAY_OK = "ok"
+REPLAY_ERROR = "error"
 NATIVE_SUFFIXES = frozenset({".txt", ".xml"})
 PHH_SUFFIXES = frozenset({".phh", ".phhs"})
 MAX_REASON = 300
@@ -194,6 +202,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
     roundtrip_detail: str = ""
     pokerkit_outcome: str = ""
     pokerkit_detail: str = ""
+    replay_outcome: str = ""
+    replay_detail: str = ""
     # Captured at parse time for the import stage; never serialized.
     site: str = ""
     store_id: str = ""
@@ -227,6 +237,9 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.pokerkit_outcome:
             record["pokerkit"] = self.pokerkit_outcome
             record["pokerkit_detail"] = self.pokerkit_detail
+        if self.replay_outcome:
+            record["replay"] = self.replay_outcome
+            record["replay_detail"] = self.replay_detail
         return record
 
     @classmethod
@@ -234,7 +247,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
         """Rebuild a case from its serialized record, as a checkpoint reader produces.
 
         The stage outcomes live under their serialized names (``import``,
-        ``roundtrip``, ``pokerkit``); absent keys mean the stage never ran.
+        ``roundtrip``, ``pokerkit``, ``replay``); absent keys mean the stage never ran.
         Fields captured at parse time for the import stage (site, store id,
         counts) are never serialized and stay at their defaults.
         """
@@ -260,6 +273,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
             roundtrip_detail=text("roundtrip_detail"),
             pokerkit_outcome=text("pokerkit"),
             pokerkit_detail=text("pokerkit_detail"),
+            replay_outcome=text("replay"),
+            replay_detail=text("replay_detail"),
         )
 
 
@@ -506,6 +521,7 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
     scrub: _Scrubber,
     round_trip_path: Path | None = None,
     pokerkit: bool = False,
+    replay: bool = False,
 ) -> list[Case]:
     from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path  # noqa: PLC0415
     from fpdb_3_legacy.parser_registry import get_parser_class  # noqa: PLC0415
@@ -541,6 +557,8 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
             read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "native", round_trip_path, scrub)
         if pokerkit:
             read.pokerkit_outcome, read.pokerkit_detail = _pokerkit_native(hand, scrub)
+        if replay:
+            read.replay_outcome, read.replay_detail = _replay(hand, scrub)
         cases.append(read)
         return hand
 
@@ -593,6 +611,39 @@ def _pokerkit(text: str, scrub: _Scrubber, tournament: Any = None) -> tuple[str,
     return result["outcome"], scrub(str(detail))
 
 
+def _replay(hand: Any, scrub: _Scrubber) -> tuple[str, str]:
+    """The replay-context outcome of one read hand, per the #984 contract.
+
+    The hand is derived first — ``Hand.totalPot()`` then ``DerivedStats.getStats()``,
+    the same order the import path uses (``import_fpdb_hand`` calls ``totalPot()``
+    before ``assembleHand()``; the #1322 guard enforces it) — then the Replayer's
+    own timeline is built with no widget and every frame's context is assembled.
+    What the contract cannot establish is reported in the frame diagnostics and
+    recorded here as data, never judged: unknowns are reported, not guessed.
+    A crash anywhere in the build is a finding, not a bad hand.
+    """
+    from fpdb_3_legacy.GuiReplayer import GuiReplayer  # noqa: PLC0415
+    from fpdb_3_legacy.replay_context import ReplayContexts, replay_handsplayers  # noqa: PLC0415
+
+    try:
+        hand.totalPot()
+        hand.stats.getStats(hand)
+        replayer = GuiReplayer.__new__(GuiReplayer)  # pylint: disable=no-value-for-parameter
+        replayer._format_hand_info = lambda _hand: ""  # noqa: SLF001
+        model = GuiReplayer._build_replay_model(replayer, hand)  # noqa: SLF001
+        contexts = ReplayContexts(hand, model.states, model.steps, replay_handsplayers(hand), None).all()
+    except Exception as error:  # noqa: BLE001 - a replay-build crash is a finding
+        return REPLAY_ERROR, scrub(_reason(error))
+    phases = Counter(context.phase for context in contexts)
+    diagnostics = Counter(diagnostic for context in contexts for diagnostic in context.diagnostics)
+    detail = {
+        "frames": len(contexts),
+        "phases": dict(sorted(phases.items())),
+        "diagnostics": dict(sorted(diagnostics.items())),
+    }
+    return REPLAY_OK, scrub(json.dumps(detail, sort_keys=True))
+
+
 def _document_text(path: Path, item: Any) -> str:
     """The PHH text of one document, for the differential stage.
 
@@ -610,7 +661,13 @@ def _document_text(path: Path, item: Any) -> str:
 
 
 def _run_phh(
-    corpus: str, name: str, path: Path, scrub: _Scrubber, round_trip_path: Path | None = None, pokerkit: bool = False
+    corpus: str,
+    name: str,
+    path: Path,
+    scrub: _Scrubber,
+    round_trip_path: Path | None = None,
+    pokerkit: bool = False,
+    replay: bool = False,
 ) -> list[Case]:
     from fpdb_3_legacy import phh_import  # noqa: PLC0415
 
@@ -641,6 +698,8 @@ def _run_phh(
                 read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
             if pokerkit:
                 read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub, tournament)
+            if replay:
+                read.replay_outcome, read.replay_detail = _replay(hand, scrub)
             cases.append(read)
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)
@@ -773,14 +832,23 @@ def _run_file(
     config: Any,
     round_trip_path: Path | None = None,
     pokerkit: bool = False,
+    replay: bool = False,
 ) -> list[Case]:
     if plan.adapter == "phh":
-        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit)
+        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit, replay=replay)
     room = room_for(name, plan.corpus)
     if room is None:
         return [Case(plan.corpus.id, name, None, SKIPPED, "unknown-room", "no room directory in its path")]
     return _run_native(
-        config(), plan.corpus.id, name, path, room, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit
+        config(),
+        plan.corpus.id,
+        name,
+        path,
+        room,
+        scrub,
+        round_trip_path=round_trip_path,
+        pokerkit=pokerkit,
+        replay=replay,
     )
 
 
@@ -987,6 +1055,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     import_db: bool = False,
     round_trip: bool = False,
     pokerkit: bool = False,
+    replay: bool = False,
     checkpoint: Path | None = None,
     resume: Resume | None = None,
 ) -> dict[str, Any]:
@@ -994,6 +1063,8 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
 
     With ``pokerkit``, every read hand is also played by PokerKit through
     :mod:`fpdb_3_legacy.pokerkit_diff` and the case records its outcome.
+    With ``replay``, every read hand is derived and run through the Replayer's
+    timeline (no widget) and the case records the frame contexts.
     With ``limit`` and ``seed``, each selection samples that many files
     deterministically instead of taking the first ones.
     With ``checkpoint``, the file is written incrementally — a header line,
@@ -1052,7 +1123,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
                     skipped_files += 1
                     continue
                 found = _run_file(
-                    plan, name, path, scrub, native_config, round_trip_path=round_trip_path, pokerkit=pokerkit
+                    plan, name, path, scrub, native_config, round_trip_path=round_trip_path, pokerkit=pokerkit, replay=replay
                 )
                 if plan.selection.index is not None:
                     found = [case for case in found if case.index == plan.selection.index]
@@ -1282,6 +1353,8 @@ COMPARED_FIELDS = (
     "roundtrip_detail",
     "pokerkit",
     "pokerkit_detail",
+    "replay",
+    "replay_detail",
 )
 
 
@@ -1368,7 +1441,12 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
     if resumed:
         lines.append(f"  resumed from {resumed['from']} ({resumed['skipped_files']} files already recorded)")
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
-    for key, label in (("import", "import"), ("roundtrip", "round-trip"), ("pokerkit", "pokerkit")):
+    for key, label in (
+        ("import", "import"),
+        ("roundtrip", "round-trip"),
+        ("pokerkit", "pokerkit"),
+        ("replay", "replay"),
+    ):
         outcomes = Counter(record.get(key) for record in report["cases"] if record.get(key))
         if outcomes:
             lines.append(
@@ -1431,6 +1509,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also play every read hand with PokerKit and record the differential outcome (needs pokerkit installed)",
     )
+    parser.add_argument(
+        "--replay",
+        action="store_true",
+        help="derive every read hand and build its replay timeline (no widget); records frames, phases and diagnostics",
+    )
     parser.add_argument("--verbose", action="store_true", help="keep the converters' logging")
     return parser
 
@@ -1469,6 +1552,7 @@ def main(argv: list[str] | None = None) -> int:
             import_db=args.import_db,
             round_trip=args.round_trip,
             pokerkit=args.pokerkit,
+            replay=args.replay,
             checkpoint=args.output,
             resume=resumed,
         )
