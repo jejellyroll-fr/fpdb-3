@@ -321,25 +321,39 @@ def _pokerkit_state_walk_stream(
     index. The first state already carries the document's forced posts
     (antes, blinds), which is why the walk starts at operation zero. A state
     whose index is None (the hand is over) keeps the previous index, since
-    no betting action follows it.
+    no betting action follows it. Forced posts are canonicalized like the
+    hold'em path: ante postings are netted to the collected amounts at the
+    ante collection, and zero rows drop out.
     """
     stream: list[tuple[str, str, str, Decimal | None]] = []
     posts: list[tuple[str, str, str, Decimal | None]] = []
+    ante_posts: list[tuple[int, int]] = []
     previous_index = 0
     previous_operations = 0
     for state, _action in history.state_actions:
         street = street_names[min(previous_index, len(street_names) - 1)]
         for operation in state.operations[previous_operations:]:
+            if type(operation).__name__ == "BetCollection" and ante_posts:
+                # The ante collection plays right after the last ante posting,
+                # before any blind or bring-in, so netting here cannot catch a
+                # street collection, which both engines record raw.
+                _net_ante_collection(posts, ante_posts, operation.bets)
+                ante_posts = []
+                continue
             entry = _pokerkit_operation_entry(street, names, operation)
             if entry is None:
                 continue
             canonical, is_post = entry
-            (posts if is_post else stream).append(canonical)
+            if is_post:
+                posts.append(canonical)
+                if type(operation).__name__ == "AntePosting":
+                    ante_posts.append((operation.player_index, len(posts) - 1))
+            else:
+                stream.append(canonical)
         if state.street_index is not None:
             previous_index = state.street_index
         previous_operations = len(state.operations)
-    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
-    return posts + stream
+    return _finish_posts(posts) + stream
 
 
 def compare_action_streams(
