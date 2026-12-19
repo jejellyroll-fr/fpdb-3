@@ -269,18 +269,27 @@ class Resume:
 
     ``header`` carries the static report keys (selection, limit, sampling) the
     command line re-uses when no ``--corpus`` is given; ``records`` are the case
-    records already written, one per completed file.
+    records already written. ``markers`` are the done markers of the completed
+    (selection, file) units — completion is tracked per unit, never inferred
+    from record presence, so a hand-specific selection cannot hide its siblings
+    and a file interrupted mid-write is re-read whole. ``whole`` marks a
+    completed report loaded as a resume source: it carries no markers, and
+    every file it recorded counts as complete.
     """
 
     source: Path
     header: Mapping[str, Any]
     records: list[Mapping[str, Any]]
+    markers: frozenset[tuple[str, str]] = frozenset()
+    whole: bool = False
 
     @property
-    def completed_files(self) -> set[tuple[str, str]]:
-        """The (corpus, file) pairs already recorded — writes happen per completed
-        file, so a file with any record present was finished; files with none are
-        re-processed whole (a zero-case file is simply re-read, harmlessly)."""
+    def recorded_files(self) -> set[tuple[str, str]]:
+        """The (corpus, file) pairs with at least one record.
+
+        Only a completed report (:attr:`whole`) treats these as complete; an
+        incremental checkpoint never does — its done markers say what finished.
+        """
         completed: set[tuple[str, str]] = set()
         for record in self.records:
             selection = Selection.parse(str(record.get("case", "")))
@@ -883,21 +892,34 @@ def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[
         reader.close_connection()
 
 
-def _seed_cases(resume: Resume | None) -> tuple[dict[str, Case], set[tuple[str, str]]]:
-    """Carry a partial report's cases into the run; return them with the completed files.
+def _seed_cases(resume: Resume | None) -> dict[str, Case]:
+    """Carry a partial report's cases into the run.
 
     The first object of a case wins, as in the file loop, so a file re-processed
     after a mid-write crash cannot duplicate the cases already recorded.
     """
     cases: dict[str, Case] = {}
-    completed: set[tuple[str, str]] = set()
     if resume is not None:
-        completed = resume.completed_files
         for record in resume.records:
             case = Case.from_record(record)
             if case.id not in cases:
                 cases[case.id] = case
-    return cases, completed
+    return cases
+
+
+def _unit_complete(resume: Resume, plan: _Plan, name: str) -> bool:
+    """Whether one (selection, file) unit is already recorded in the partial report.
+
+    Completion comes from the unit's done marker, written only after all of its
+    records are flushed — so a hand-specific selection never marks its sibling
+    selections complete, and a file interrupted mid-write (records without a
+    marker) is re-read whole, the first-wins dedupe keeping the earlier records.
+    A completed report carries no markers: every file it recorded counts as
+    complete, as before.
+    """
+    if (str(plan.selection), name) in resume.markers:
+        return True
+    return resume.whole and (plan.corpus.id, name) in resume.recorded_files
 
 
 def _open_checkpoint(
@@ -930,16 +952,25 @@ def _open_checkpoint(
     if resume is not None:
         for record in resume.records:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
+        for selection, name in sorted(resume.markers):
+            handle.write(json.dumps({"done": selection, "file": name}, sort_keys=True) + "\n")
     handle.flush()
     return handle
 
 
-def _write_checkpoint(handle: Any, cases: list[Case]) -> None:
-    """Append one file's fresh case records to the checkpoint and flush them to disk."""
+def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) -> None:
+    """Write one (selection, file) unit's checkpoint lines and flush them.
+
+    The unit's fresh case records go down first, then its done marker, then a
+    single flush: a crash leaves either everything or nothing of the unit on
+    disk, and records without a marker are re-read whole on resume, never
+    silently accepted as a completed file.
+    """
     if handle is None:
         return
     for case in cases:
         handle.write(json.dumps(case.record(), sort_keys=True) + "\n")
+    handle.write(json.dumps({"done": str(plan.selection), "file": name}, sort_keys=True) + "\n")
     handle.flush()
 
 
@@ -966,10 +997,11 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     With ``limit`` and ``seed``, each selection samples that many files
     deterministically instead of taking the first ones.
     With ``checkpoint``, the file is written incrementally — a header line,
-    then one case record per line as each file completes — so an interrupted
-    run leaves a partial report :func:`load_checkpoint` can continue.
-    With ``resume``, files already recorded in that partial report are
-    skipped and their cases carried into the report.
+    then one case record per line as each file completes, then a done marker
+    per completed (selection, file) unit — so an interrupted run leaves a
+    partial report :func:`load_checkpoint` can continue. With ``resume``,
+    units whose done marker is present are skipped and their cases carried
+    into the report; units without one are re-processed whole.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
@@ -979,7 +1011,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     plans = [_plan(selection, registry, repository, cache, limit, seed) for selection in selections]
     commit = _git_commit(repository)
 
-    cases, resumed_files = _seed_cases(resume)
+    cases = _seed_cases(resume)
     skipped_files = 0
     with contextlib.ExitStack() as stack:
         stack.enter_context(_quiet(quiet))
@@ -1016,7 +1048,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
             if db_folder is not None:
                 scrub.add(db_folder)
             for name, path in plan.files:
-                if (plan.corpus.id, name) in resumed_files:
+                if resume is not None and _unit_complete(resume, plan, name):
                     skipped_files += 1
                     continue
                 found = _run_file(
@@ -1030,7 +1062,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
                 # twice, and the first pass is the one the import stage verifies.
                 fresh = [case for case in found if case.id not in cases]
                 cases.update((case.id, case) for case in fresh)
-                _write_checkpoint(checkpoint_handle, fresh)
+                _write_checkpoint(checkpoint_handle, fresh, plan, name)
                 if importer is not None and any(case.status == READ for case in fresh):
                     added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
                     pending.append((name, fresh, added))
@@ -1177,12 +1209,38 @@ def load_report(path: Path) -> dict[str, Any]:
     return report
 
 
+def _checkpoint_body(path: Path, lines: list[str]) -> tuple[list[Mapping[str, Any]], frozenset[tuple[str, str]]]:
+    """The record and done-marker lines of an incremental checkpoint.
+
+    ``lines`` includes the header line. A crash can tear only the line being
+    written, so a final line that does not parse is dropped; a torn line
+    anywhere else is corruption and refused.
+    """
+    records: list[Mapping[str, Any]] = []
+    markers: set[tuple[str, str]] = set()
+    for number, line in enumerate(lines[1:], start=2):
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            if number == len(lines):
+                break  # the line a crash was writing when the process died
+            raise fetch.CorpusError(f"{path} checkpoint line {number} is not a case record: {exc}") from exc
+        if isinstance(item, dict) and isinstance(item.get("done"), str) and isinstance(item.get("file"), str):
+            markers.add((item["done"], item["file"]))
+        else:
+            records.append(item)
+    return records, frozenset(markers)
+
+
 def load_checkpoint(path: Path) -> Resume:
     """Load a file to continue an interrupted run from.
 
-    Accepts both the incremental checkpoint format (a header line, then one
-    case record per line) and a completed report (every file it recorded counts
-    as complete, so resuming one simply rewrites it with provenance).
+    Accepts both the incremental checkpoint format (a header line, then case
+    record lines and done-marker lines) and a completed report (every file it
+    recorded counts as complete, so resuming one simply rewrites it with
+    provenance). A crash can tear only the line being written, so a final line
+    that does not parse is dropped; a torn line anywhere else is corruption
+    and refused.
     """
     try:
         text = path.read_text(encoding="utf-8")
@@ -1194,7 +1252,7 @@ def load_checkpoint(path: Path) -> Resume:
         whole = None
     if isinstance(whole, dict) and isinstance(whole.get("cases"), list):
         header = {key: whole[key] for key in ("schema", "selection", "limit", "sampling", "environment", "corpora") if key in whole}
-        return Resume(source=path, header=header, records=list(whole["cases"]))
+        return Resume(source=path, header=header, records=list(whole["cases"]), whole=True)
     lines = [line for line in text.splitlines() if line.strip()]
     if not lines:
         raise fetch.CorpusError(f"{path} is empty")
@@ -1207,13 +1265,8 @@ def load_checkpoint(path: Path) -> Resume:
     header = first.get("header")
     if not isinstance(header, dict):
         raise fetch.CorpusError(f"{path} checkpoint header line carries no header object")
-    records = []
-    for line in lines[1:]:
-        try:
-            records.append(json.loads(line))
-        except json.JSONDecodeError as exc:
-            raise fetch.CorpusError(f"{path} checkpoint line is not a case record: {exc}") from exc
-    return Resume(source=path, header=header, records=records)
+    records, markers = _checkpoint_body(path, lines)
+    return Resume(source=path, header=header, records=records, markers=markers)
 
 
 # -- comparing with a baseline ----------------------------------------------------------
