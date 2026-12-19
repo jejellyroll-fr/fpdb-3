@@ -154,3 +154,75 @@ def test_locale_is_scoped_and_restored(qtbot, config, importer, fresh_db, tmp_pa
     assert not result.image.isNull()
     # The process-wide gettext builtin is restored after the render.
     assert getattr(builtins, "_", None) is before
+
+
+def test_empty_graphics_path_resolves_to_bundled_gfx(qtbot, config, importer, fresh_db, tmp_path, monkeypatch) -> None:
+    """Default RenderOptions() (empty graphics_path) must render the bundled card art.
+
+    Red on the unfixed base: an empty path makes Deck scan ``./cards`` relative to the
+    CWD, yielding the placeholder deck, so the render differs from an explicit
+    bundled-path render. Green after the fix: the empty path resolves to the same
+    bundled ``gfx/`` and the two renders are byte-identical.
+    """
+    _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+    index = len(states) - 1
+    # Run from a CWD with no cards/ dir so an empty path cannot accidentally find art.
+    monkeypatch.chdir(tmp_path)
+    explicit = render_frame_image(hand, index, _options(graphics_path=GFX))
+    default = render_frame_image(hand, index, _options(graphics_path=""))
+    assert not default.image.isNull()
+    assert np.array_equal(_pixels(explicit.image), _pixels(default.image))
+
+
+def test_format_locale_scoped_to_options_locale(qtbot, config, importer, fresh_db, tmp_path) -> None:
+    """Numeric amounts must follow options.locale, not the ambient desktop locale.
+
+    Red on the unfixed base: only the gettext builtin is scoped, so the process-global
+    format locale in ``localized_formats`` leaks into stack/bet/pot amounts -- the same
+    options render different pixels under different ambient ``set_format_locale``
+    values. Green after the fix: the format locale is scoped to options.locale and the
+    ambient value is restored, so both renders are byte-identical.
+    """
+    from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
+
+    _replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+    index = len(states) - 1
+    options = _options(locale="en")
+    ambient = get_format_locale()
+    try:
+        set_format_locale("en_US")
+        under_us = render_frame_image(hand, index, options)
+        set_format_locale("fr_FR")
+        under_fr = render_frame_image(hand, index, options)
+        # The render must restore the ambient format locale it found, not leave its own.
+        assert get_format_locale() == "fr_FR"
+    finally:
+        set_format_locale(ambient)
+    # Identical hand + identical options.locale -> byte-identical pixels regardless of
+    # the ambient format locale (the determinism guarantee #1115 exists to provide).
+    assert np.array_equal(_pixels(under_us.image), _pixels(under_fr.image))
+
+
+def test_dealer_button_drawn_for_valid_buttonpos(qtbot, config, importer, fresh_db, tmp_path) -> None:
+    """A hand with a valid button seat must show the dealer button offscreen.
+
+    Red on the unfixed base: ``dealer_image`` is always None, so the button seat has no
+    effect and the two renders are byte-identical. Green after the fix: the dealer image
+    is loaded from the resolved graphics path and drawn for the valid button seat only,
+    so the two renders differ. ``buttonpos`` feeds only ``SceneOptions.button_seat``,
+    never the replay model, so this isolates the dealer-button variable.
+    """
+    replayer, hand, states = _load(qtbot, config, importer, fresh_db, tmp_path, "cash_nl_6max.txt")
+    index = len(states) - 1
+    # A real player seat, read from the frame, so the "with button" case is valid.
+    seat = next(iter(states[index].players.values())).seat
+    original = getattr(hand, "buttonpos", 0)
+    options = _options()
+    try:
+        hand.buttonpos = seat
+        rendered_with = render_frame_image(hand, index, options)
+        hand.buttonpos = seat + 1000  # matches no player seat -> no button drawn
+        rendered_without = render_frame_image(hand, index, options)
+    finally:
+        hand.buttonpos = original
+    assert not np.array_equal(_pixels(rendered_with.image), _pixels(rendered_without.image))

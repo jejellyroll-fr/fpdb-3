@@ -57,6 +57,7 @@ from fpdb_3_legacy.GuiReplayer import (
     stud_hilo_winners,
 )
 from fpdb_3_legacy.hand_share import game_name
+from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
 from fpdb_3_legacy.replay_context import STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
 from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
@@ -438,6 +439,41 @@ def _resolve_colors(options: RenderOptions) -> tuple[str, str]:
     return background, text
 
 
+def _resolve_graphics_path(graphics_path: str) -> str:
+    """Resolve an empty *graphics_path* to the bundled graphics directory.
+
+    ``RenderOptions.graphics_path`` defaults to empty; left empty, ``Deck`` searches
+    ``./cards`` relative to the caller's working directory and silently renders
+    unknown-card placeholders for every face. Resolve to the shipped ``gfx/`` instead
+    -- the same directory ``Configuration.GRAPHICS_PATH`` points at -- so the default
+    options produce real card and dealer art regardless of the caller's CWD.
+    """
+    if graphics_path:
+        return graphics_path
+    try:
+        from fpdb_3_legacy.Configuration import GRAPHICS_PATH
+
+        if GRAPHICS_PATH and Path(GRAPHICS_PATH).is_dir():
+            return GRAPHICS_PATH
+    except Exception:  # noqa: BLE001 - fall back to the source-checkout location
+        pass
+    return str(Path(__file__).resolve().parents[1] / "gfx")
+
+
+def _load_dealer_image(graphics_path: str) -> QImage:
+    """Load the dealer-button image from the resolved graphics path (GUI thread).
+
+    The desktop supplies ``gfx/dealer.png`` to the scene painter; the offscreen path
+    must too, or exported frames lose the positional button marker and diverge from
+    the desktop's layer placement. A missing asset yields a null ``QImage``, which
+    ``ReplayScenePainter`` treats as "no button", so a absent file degrades gracefully.
+    """
+    path = Path(graphics_path) / "dealer.png"
+    if not path.is_file():
+        return QImage()
+    return QImage(str(path))
+
+
 def _load_card_images(graphics_path: str, deck_type: str, dpr: float) -> list:
     """Load the 53 card pixmaps headlessly at the requested DPR (GUI thread)."""
     config = type("_RenderConfig", (), {"graphics_path": graphics_path})()
@@ -535,7 +571,9 @@ def _render_frame_image_impl(
         raise RenderCancelled("cancelled after layout")
 
     background, text = _resolve_colors(options)
-    card_images = _load_card_images(options.graphics_path, options.deck_type, dpr)
+    graphics_path = _resolve_graphics_path(options.graphics_path)
+    card_images = _load_card_images(graphics_path, options.deck_type, dpr)
+    dealer_image = _load_dealer_image(graphics_path)
     inner = layout.table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y)
     gametype = hand.gametype or {}
     scene_options = SceneOptions(
@@ -545,7 +583,7 @@ def _render_frame_image_impl(
         render_card_width=layout.card_width,
         render_card_height=layout.card_height,
         render_card_spacing=layout.card_spacing,
-        dealer_image=None,
+        dealer_image=dealer_image,
         skin=skin,
         background_color=background,
         text_color=text,
@@ -637,17 +675,27 @@ def render_frame_image(
     """Render one explicitly selected frame of *hand* into a fresh QImage (#1115).
 
     Offscreen and deterministic: no visible replayer, no grabbed window, no advanced
-    controls. ``options.locale`` selects the gettext catalog used for the frame's
-    translatable strings; it is installed for the duration of the call and the previous
-    catalog is restored afterwards. Because this swaps the process-wide gettext builtin,
-    call it on the GUI thread and not concurrently with other rendering.
+    controls. ``options.locale`` selects both the gettext catalog used for the frame's
+    translatable strings and the numeric-format locale used for stack/bet/pot amounts;
+    each is installed for the duration of the call and the previous value is restored
+    afterwards (including on failure). The format locale matters because
+    ``format_replay_amount`` reads the process-global locale in ``localized_formats``,
+    not gettext -- without scoping it the ambient desktop locale would leak into the
+    pixels and identical inputs would render differently after ``set_format_locale``
+    changes. Because this swaps process-wide state (the gettext builtin and the format
+    locale), call it on the GUI thread and not concurrently with other rendering.
     """
     previous_locale = None
+    previous_format: str | None = None
     locale_installed = bool(options.locale)
     if locale_installed:
         previous_locale = _install_locale(options.locale)
+        previous_format = get_format_locale()
+        set_format_locale(options.locale)
     try:
         return _render_frame_image_impl(hand, frame_index, options, cancel=cancel)
     finally:
         if locale_installed:
             _restore_locale(previous_locale)
+            if previous_format is not None:
+                set_format_locale(previous_format)
