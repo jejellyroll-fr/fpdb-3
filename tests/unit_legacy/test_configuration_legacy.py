@@ -280,6 +280,19 @@ print(json.dumps({
 """
 
 
+def _same_path(actual: str, expected: Path) -> bool:
+    """Compare a resolved path with an expected one, ignoring separator style.
+
+    Configuration normalizes separators to "/" on Windows (the Win7 branch
+    applies .replace("\\\\", "/") to GRAPHICS_PATH), while str(Path) emits the
+    platform separator — a plain string comparison is therefore
+    platform-dependent and failed on the Windows runner (#1303). Path equality
+    parses both separator styles on Windows and is exact on POSIX, so the
+    assertion checks the resolved location, not the separator bytes.
+    """
+    return Path(actual) == expected
+
+
 def _resolve_paths_in_subprocess(
     tmp_path: Path,
     *,
@@ -306,13 +319,21 @@ def _resolve_paths_in_subprocess(
     if appdir:
         env["APPDIR"] = str(appdir)
         env.pop("FPDB_SIM_NO_APPDIR", None)
-    proc = subprocess.run(
+    # Fixed argv: sys.executable is already an absolute interpreter path (no
+    # shutil.which needed), "-c" runs the committed probe constant above, and
+    # env is a copy of os.environ with test-controlled overrides — no shell,
+    # so no value can inject a command. Documented false positive for the audit
+    # rule that flags subprocess.run with a non-literal argv; the nosemgrep
+    # comment must sit directly above the call line (#1303 Codacy leg).
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    proc = subprocess.run(  # nosec B603 - fixed argv, no shell
         [sys.executable, "-c", _RESOLUTION_PROBE],
         capture_output=True,
         text=True,
         cwd=cwd or tmp_path,
         env=env,
         timeout=120,
+        check=False,  # the return code is asserted below with stderr context
     )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout.strip().splitlines()[-1])
@@ -332,8 +353,8 @@ def test_linux_frozen_without_appdir_resolves_paths_inside_bundle(tmp_path: Path
     resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
 
     assert resolved["install_method"] == "unknown"
-    assert resolved["fpdb_root_path"] == str(bundle)
-    assert resolved["graphics_path"] == str(bundle / "gfx")
+    assert _same_path(resolved["fpdb_root_path"], bundle)
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
 
 
 def test_linux_frozen_ignores_cwd_gfx_when_bundle_has_artwork(tmp_path: Path) -> None:
@@ -345,8 +366,8 @@ def test_linux_frozen_ignores_cwd_gfx_when_bundle_has_artwork(tmp_path: Path) ->
 
     resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
 
-    assert resolved["graphics_path"] == str(bundle / "gfx")
-    assert resolved["graphics_path"] != str(cwd / "gfx")
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
+    assert not _same_path(resolved["graphics_path"], cwd / "gfx")
 
 
 def test_source_resolution_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
@@ -354,8 +375,8 @@ def test_source_resolution_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None
     resolved = _resolve_paths_in_subprocess(tmp_path)
 
     assert resolved["install_method"] == "source"
-    assert resolved["fpdb_root_path"] == resolved["source_root_path"]
-    assert resolved["graphics_path"] == str(Path(resolved["source_root_path"]) / "gfx")
+    assert _same_path(resolved["fpdb_root_path"], Path(resolved["source_root_path"]))
+    assert _same_path(resolved["graphics_path"], Path(resolved["source_root_path"]) / "gfx")
 
 
 def test_appimage_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
@@ -366,8 +387,8 @@ def test_appimage_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
     resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, appdir=appdir)
 
     assert resolved["install_method"] == "appimage"
-    assert resolved["fpdb_root_path"] == str(appdir)
-    assert resolved["graphics_path"] == str(appdir / "gfx")
+    assert _same_path(resolved["fpdb_root_path"], appdir)
+    assert _same_path(resolved["graphics_path"], appdir / "gfx")
 
 
 def test_windows_exe_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
@@ -378,7 +399,7 @@ def test_windows_exe_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> Non
     resolved = _resolve_paths_in_subprocess(tmp_path, system="Windows", frozen=True, meipass=bundle)
 
     assert resolved["install_method"] == "exe"
-    assert resolved["graphics_path"] == str(bundle / "gfx")
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
 
 
 def test_macos_app_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
@@ -389,5 +410,5 @@ def test_macos_app_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
     resolved = _resolve_paths_in_subprocess(tmp_path, system="Darwin", frozen=True, meipass=bundle)
 
     assert resolved["install_method"] == "app"
-    assert resolved["fpdb_root_path"] == str(bundle)
-    assert resolved["graphics_path"] == str(bundle / "gfx")
+    assert _same_path(resolved["fpdb_root_path"], bundle)
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
