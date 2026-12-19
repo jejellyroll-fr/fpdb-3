@@ -1,0 +1,73 @@
+{
+  "baseline": {
+    "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+    "repo": "/tmp/wt976c-base",
+    "samples": 1300,
+    "driver_errors": 0,
+    "samples_with_private_leaks": 0,
+    "paint_statements": 0,
+    "metadata_statements_min": 1,
+    "metadata_statements_max": 1,
+    "samples_with_metadata": 980
+  },
+  "parent": {
+    "revision": "a505d851ffa0fa55a91b0a710acf4a4f5441de6c",
+    "repo": "/tmp/wt976c-parent",
+    "samples": 1040,
+    "driver_errors": 0,
+    "samples_with_private_leaks": 0,
+    "paint_statements": 0,
+    "metadata_statements_min": 1,
+    "metadata_statements_max": 1,
+    "samples_with_metadata": 780
+  },
+  "control": {
+    "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+    "repo": "/tmp/wt976c-control",
+    "samples": 1940,
+    "driver_errors": 0,
+    "samples_with_private_leaks": 0,
+    "paint_statements": 0,
+    "metadata_statements_min": 1,
+    "metadata_statements_max": 2,
+    "samples_with_metadata": 1860
+  },
+  "candidate": {
+    "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+    "repo": "/tmp/wt976c",
+    "samples": 1940,
+    "driver_errors": 0,
+    "samples_with_private_leaks": 0,
+    "paint_statements": 0,
+    "metadata_statements_min": 1,
+    "metadata_statements_max": 2,
+    "samples_with_metadata": 1860
+  },
+  "control_repeat": {
+    "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+    "repo": "/tmp/wt976c-control",
+    "samples": 1520,
+    "driver_errors": 0,
+    "samples_with_private_leaks": 0,
+    "paint_statements": 0,
+    "metadata_statements_min": 2,
+    "metadata_statements_max": 2,
+    "samples_with_metadata": 1520
+  },
+  "baseline_candidate": {
+    "hard_gates": {
+      "bounded_metadata": true,
+      "equivalent_ids_match": true,
+      "latency_budget": false,
+      "no_private_leaks": true,
+      "zero_paint_statements": true
+    },
+    "rows": 100,
+    "compared": 62,
+    "candidate_only": 35,
+    "baseline_only": 3,
+    "id_mismatches": 0,
+    "budget_failures": 5,
+    "pass": false
+  }
+}

@@ -1,0 +1,1545 @@
+{
+  "opened": [
+    "tourney-viewer [dark_teal/en]",
+    "tourney-viewer [dark_teal/fr_FR]",
+    "tourney-viewer [dark_teal/pseudo]",
+    "tourney-viewer [light_blue/en]",
+    "tourney-viewer [light_blue/fr_FR]",
+    "tourney-viewer [light_blue/pseudo]",
+    "tourney-viewer [dark_teal/en/empty]",
+    "tourney-viewer [dark_teal/fr_FR/empty]",
+    "tourney-viewer [dark_teal/pseudo/empty]"
+  ],
+  "not_opened": [
+    {
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    },
+    {
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/fr_FR/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    },
+    {
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    }
+  ],
+  "not_applicable": [],
+  "states": 9,
+  "new": [
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1078x622 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "tourney-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (702x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "tourney-viewer-1024x640.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (1358x634 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1400x820.png"
+    },
+    {
+      "check": "empty_view",
+      "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+      "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "detail": "no row, and nothing in or next to it says why (982x442 px blank)",
+      "surface": "tourney-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "filters hidden",
+      "image": "tourney-viewer--filters-hidden-1024x640.png"
+    }
+  ],
+  "known": [],
+  "resolved": [],
+  "classes_seen": [
+    "fpdb_3_legacy.Filters.Filters",
+    "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+    "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+    "fpdb_3_legacy.filter_multiselect.MultiSelect",
+    "fpdb_3_legacy.filter_multiselect._Popup",
+    "fpdb_3_legacy.filter_multiselect._SearchField",
+    "fpdb_3_legacy.filter_preset_bar.PresetBar",
+    "fpdb_3_legacy.filter_row.CollapsibleGroup",
+    "fpdb_3_legacy.filter_row.ElidedLabel",
+    "fpdb_3_legacy.filter_row.LabeledRow",
+    "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+    "fpdb_3_legacy.tag_catalog.TagCatalogView",
+    "fpdb_3_legacy.tag_catalog._ModeSwitch",
+    "fpdb_3_legacy.tag_catalog._SearchField",
+    "fpdb_3_legacy.tag_picker.TagPicker",
+    "fpdb_3_legacy.tag_picker._TagPopup"
+  ],
+  "config": "/private/tmp/fpdb976-visual/demo/HUD_config.xml",
+  "variants": [
+    "dark_teal/en",
+    "dark_teal/fr_FR",
+    "dark_teal/pseudo",
+    "light_blue/en",
+    "light_blue/fr_FR",
+    "light_blue/pseudo",
+    "dark_teal/en/empty",
+    "dark_teal/fr_FR/empty",
+    "dark_teal/pseudo/empty",
+    "dark_teal/en/error",
+    "dark_teal/fr_FR/error",
+    "dark_teal/pseudo/error"
+  ],
+  "platform": "offscreen",
+  "surfaces": [
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/en"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/fr_FR"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/pseudo"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "light_blue/en"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "light_blue/fr_FR"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "light_blue/pseudo"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/en/empty"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/fr_FR/empty"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1078x622 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "TourHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (702x442 px blank)"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "tourney-viewer--filters-hidden-1400x820.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (1358x634 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "tourney-viewer--filters-hidden-1024x640.png",
+          "findings": [
+            {
+              "check": "empty_view",
+              "path": "TourHandViewer > QFrame#handsSurface > QTableView",
+              "owner": "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+              "detail": "no row, and nothing in or next to it says why (982x442 px blank)"
+            }
+          ],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiTourHandViewer.TourHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 41,
+      "variant": "dark_teal/pseudo/empty"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/audit_factories.py\", line 82, in <lambda>\n    (\"tourney-viewer\", lambda: GuiTourHandViewer.TourHandViewer(config, sql, window), PAGE),\n                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiTourHandViewer.py\", line 139, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 41,
+      "variant": "dark_teal/en/error"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/audit_factories.py\", line 82, in <lambda>\n    (\"tourney-viewer\", lambda: GuiTourHandViewer.TourHandViewer(config, sql, window), PAGE),\n                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiTourHandViewer.py\", line 139, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 41,
+      "variant": "dark_teal/fr_FR/error"
+    },
+    {
+      "surface": "tourney-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/audit_factories.py\", line 82, in <lambda>\n    (\"tourney-viewer\", lambda: GuiTourHandViewer.TourHandViewer(config, sql, window), PAGE),\n                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiTourHandViewer.py\", line 139, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 41,
+      "variant": "dark_teal/pseudo/error"
+    }
+  ]
+}

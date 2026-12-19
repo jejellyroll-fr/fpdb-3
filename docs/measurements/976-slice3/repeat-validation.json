@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "workloads": 65,
+    "repeat_values": [
+      20
+    ],
+    "samples_from_summaries": 1300,
+    "manifest_samples": 1300,
+    "pass": true
+  },
+  "parent": {
+    "workloads": 52,
+    "repeat_values": [
+      20
+    ],
+    "samples_from_summaries": 1040,
+    "manifest_samples": 1040,
+    "pass": true
+  },
+  "control": {
+    "workloads": 97,
+    "repeat_values": [
+      20
+    ],
+    "samples_from_summaries": 1940,
+    "manifest_samples": 1940,
+    "pass": true
+  },
+  "candidate": {
+    "workloads": 97,
+    "repeat_values": [
+      20
+    ],
+    "samples_from_summaries": 1940,
+    "manifest_samples": 1940,
+    "pass": true
+  },
+  "control_repeat": {
+    "workloads": 76,
+    "repeat_values": [
+      20
+    ],
+    "samples_from_summaries": 1520,
+    "manifest_samples": 1520,
+    "pass": true
+  }
+}

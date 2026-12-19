@@ -1,0 +1,2 @@
+ConfigurationManager not available, dynamic config reload disabled
+qt.qpa.fonts: Populating font family aliases took 199 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 

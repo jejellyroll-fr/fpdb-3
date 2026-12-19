@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "budget_failures": 5,
+  "budget_applicable_rows": 21,
+  "raw_samples": 7740,
+  "latency_table_rows": 21,
+  "latency_table_failures": 5,
+  "repeat_runs": {
+    "baseline": 1300,
+    "parent": 1040,
+    "control": 1940,
+    "candidate": 1940,
+    "control_repeat": 1520
+  },
+  "doc_lines": 586,
+  "stale_claims_absent": true
+}

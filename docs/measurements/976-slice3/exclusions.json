@@ -1,0 +1,25 @@
+{
+  "fixture_database": "/tmp/fpdb976-fixture-full/fixture.sqlite3",
+  "fixture_reason": "265 MB synthetic database excluded; deterministic generator, seed, schema, row counts and hashes are published",
+  "visual_workspaces": "all workspaces/, work/, demo database directories, __pycache__ and smoke/superseded captures excluded",
+  "failed_attempt_images": "failed NOT VERIFIED attempts publish manifests and logs only, not misleading images",
+  "single_process_runs": [
+    "/tmp/fpdb976-measure-full-control (exit -15, no artifacts)",
+    "/tmp/fpdb976-measure-full-baseline (pilot, superseded by section layout)"
+  ],
+  "duplicate_matrix_runs": "/tmp/fpdb976-final-duplicate excluded after repeat validation found two 40-sample cells per run; finding and red tests published, stale raw runs not published",
+  "superseded_visual_directories": [
+    "__pycache__",
+    "supplemental-native-retina-cocoa",
+    "supplemental-native-retina-final",
+    "supplemental-offscreen-small-final",
+    "supplemental-smoke",
+    "supplemental-smoke-2",
+    "supplemental-smoke-3",
+    "supplemental-smoke-4",
+    "supplemental-smoke-5",
+    "working-audit-hand-viewer-id-seed",
+    "working-audit-hand-viewer-pre-filter-seed",
+    "working-audit-tourney-viewer-pre-filter-seed"
+  ]
+}

@@ -1,0 +1,23 @@
+| Workload | Filter | Page | Position | Connection | Baseline p50 ms | Candidate p50 ms | Δ median | Baseline p95 ms | Candidate p95 ms | Δ p95 | Budget |
+| --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| cash_cached_page | all | 100 | first | warm | 67.39 | 59.52 | -11.67% | 89.29 | 68.77 | -22.97% | PASS |
+| cash_cached_page | all | 100 | last | warm | 65.91 | 58.79 | -10.81% | 83.83 | 67.63 | -19.33% | PASS |
+| cash_cached_page | all | 100 | middle | warm | 65.85 | 58.96 | -10.47% | 81.84 | 75.65 | -7.56% | PASS |
+| cash_cached_page | all | 1000 | first | warm | 418.18 | 460.36 | 10.09% | 575.09 | 540.95 | -5.94% | **FAIL** |
+| cash_cached_page | all | 1000 | last | warm | 434.58 | 465.55 | 7.13% | 578.47 | 617.93 | 6.82% | PASS |
+| cash_cached_page | all | 1000 | middle | warm | 454.11 | 458.58 | 0.98% | 522.08 | 567.71 | 8.74% | PASS |
+| cash_cached_page | all | 500 | first | warm | 223.23 | 225.81 | 1.16% | 264.08 | 261.76 | -0.88% | PASS |
+| cash_cached_page | all | 500 | last | warm | 248.30 | 256.86 | 3.45% | 319.14 | 317.36 | -0.56% | PASS |
+| cash_cached_page | all | 500 | middle | warm | 237.54 | 229.07 | -3.56% | 348.87 | 262.63 | -24.72% | PASS |
+| cash_full_load | all | 100 | first | cold | 144.77 | 146.35 | 1.09% | 153.21 | 157.32 | 2.68% | PASS |
+| cash_full_load | all | 1000 | first | cold | 1033.98 | 1008.16 | -2.50% | 1459.10 | 1396.24 | -4.31% | PASS |
+| cash_full_load | all | 500 | first | cold | 525.77 | 463.63 | -11.82% | 654.05 | 633.48 | -3.15% | PASS |
+| cash_full_load | all | 100 | first | warm | 100.29 | 95.09 | -5.19% | 152.49 | 157.41 | 3.23% | PASS |
+| cash_full_load | all | 1000 | first | warm | 896.69 | 874.98 | -2.42% | 1501.34 | 1367.45 | -8.92% | PASS |
+| cash_full_load | all | 500 | first | warm | 446.94 | 381.46 | -14.65% | 685.86 | 609.60 | -11.12% | PASS |
+| cash_full_load | combined | 100 | first | warm | 87.81 | 239.74 | 173.00% | 121.47 | 281.68 | 131.89% | **FAIL** |
+| cash_full_load | favorites | 100 | first | warm | 86.81 | 91.84 | 5.80% | 118.19 | 110.35 | -6.63% | PASS |
+| cash_full_load | reviewed | 100 | first | warm | 75.51 | 101.40 | 34.28% | 99.32 | 134.51 | 35.44% | **FAIL** |
+| cash_full_load | tag_all | 100 | first | warm | 118.00 | 132.20 | 12.03% | 149.81 | 165.86 | 10.71% | **FAIL** |
+| cash_full_load | tag_any | 100 | first | warm | 148.03 | 157.88 | 6.66% | 196.25 | 196.31 | 0.03% | PASS |
+| cash_full_load | to_review | 100 | first | warm | 74.72 | 92.55 | 23.87% | 111.11 | 115.97 | 4.38% | **FAIL** |

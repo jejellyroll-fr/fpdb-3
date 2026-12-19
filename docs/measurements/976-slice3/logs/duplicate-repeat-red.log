@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.13, pytest-9.1.1, pluggy-1.6.0
+PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
+rootdir: /private/tmp/wt976c
+configfile: pytest.ini
+plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
+collected 1 item
+
+tests/test_hand_review_certification_tooling.py F                        [100%]
+
+=================================== FAILURES ===================================
+____________ test_combine_rejects_duplicate_repeat_within_a_section ____________
+tests/test_hand_review_certification_tooling.py:267: in test_combine_rejects_duplicate_repeat_within_a_section
+    with pytest.raises(ValueError, match="duplicate repeat"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+=========================== short test summary info ============================
+FAILED tests/test_hand_review_certification_tooling.py::test_combine_rejects_duplicate_repeat_within_a_section
+========================= 1 failed, 1 warning in 0.16s =========================

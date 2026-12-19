@@ -1,0 +1,5 @@
+baseline 1300 ['/tmp/fpdb976-final/baseline/sections/cash_population', '/tmp/fpdb976-final/baseline/sections/cash_loads', '/tmp/fpdb976-final/baseline/sections/cash_pages', '/tmp/fpdb976-final/baseline/sections/tournament']
+parent 1040 ['/tmp/fpdb976-final/parent/sections/cash_population', '/tmp/fpdb976-final/parent/sections/cash_loads', '/tmp/fpdb976-final/parent/sections/tournament']
+control 1940 ['/tmp/fpdb976-final/control/sections/cash_population', '/tmp/fpdb976-final/control/sections/cash_loads', '/tmp/fpdb976-final/control/sections/cash_pages', '/tmp/fpdb976-final/control/sections/tournament']
+candidate 1940 ['/tmp/fpdb976-final/candidate/sections/cash_population', '/tmp/fpdb976-final/candidate/sections/cash_loads', '/tmp/fpdb976-final/candidate/sections/cash_pages', '/tmp/fpdb976-final/candidate/sections/tournament']
+control_repeat 1520 ['/tmp/fpdb976-final/control_repeat/sections/cash_population', '/tmp/fpdb976-final/control_repeat/sections/cash_loads', '/tmp/fpdb976-final/control_repeat/sections/tournament']

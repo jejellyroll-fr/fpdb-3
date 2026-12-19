@@ -1,0 +1,518 @@
+{
+  "audits": {
+    "hand-viewer": {
+      "variants": 12,
+      "opened": 9,
+      "new": 54,
+      "checks": {
+        "outside_parent": 51,
+        "modal_call": 3
+      },
+      "not_opened": 6,
+      "known": 0,
+      "resolved": 2
+    },
+    "tourney-viewer": {
+      "variants": 12,
+      "opened": 9,
+      "new": 42,
+      "checks": {
+        "outside_parent": 18,
+        "empty_view": 24
+      },
+      "not_opened": 3,
+      "known": 0,
+      "resolved": 0
+    },
+    "baseline-hand-viewer": {
+      "variants": 2,
+      "opened": 2,
+      "new": 26,
+      "checks": {
+        "cut_text": 14,
+        "outside_parent": 12
+      },
+      "not_opened": 0,
+      "known": 14,
+      "resolved": 0
+    }
+  },
+  "supplemental": {
+    "supplemental-offscreen": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 24,
+        "not_verified": 0,
+        "failed": 24,
+        "measurements_clean": 0,
+        "findings": 48
+      },
+      "statuses": {
+        "FAIL": 24
+      },
+      "finding_checks": {
+        "outside_parent": 48
+      },
+      "actual_dpr": {
+        "1.0": 24
+      },
+      "keyboard": {
+        "True": 12
+      },
+      "overflow_tags": {
+        "20": 24
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ],
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-offscreen-small-final-2": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 12,
+        "not_verified": 0,
+        "failed": 12,
+        "measurements_clean": 0,
+        "findings": 24
+      },
+      "statuses": {
+        "FAIL": 12
+      },
+      "finding_checks": {
+        "outside_parent": 24
+      },
+      "actual_dpr": {
+        "1.0": 12
+      },
+      "keyboard": {},
+      "overflow_tags": {
+        "20": 12
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {
+        "REACHED": 12
+      },
+      "annotations_scrolled": {},
+      "contrast": []
+    },
+    "supplemental-offscreen-tournament-small-scrolled": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 6,
+        "not_verified": 0,
+        "failed": 6,
+        "measurements_clean": 0,
+        "findings": 18
+      },
+      "statuses": {
+        "FAIL": 6
+      },
+      "finding_checks": {
+        "outside_parent": 18
+      },
+      "actual_dpr": {
+        "1.0": 6
+      },
+      "keyboard": {},
+      "overflow_tags": {
+        "20": 6
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {
+        "REACHED": 6
+      },
+      "annotations_scrolled": {
+        "REACHED": 6
+      },
+      "contrast": []
+    },
+    "supplemental-simulated-dpr2": {
+      "platform": "offscreen",
+      "application_dpr": 2.0,
+      "summary": {
+        "cases": 12,
+        "not_verified": 0,
+        "failed": 12,
+        "measurements_clean": 0,
+        "findings": 36
+      },
+      "statuses": {
+        "FAIL": 12
+      },
+      "finding_checks": {
+        "outside_parent": 36
+      },
+      "actual_dpr": {
+        "2.0": 12
+      },
+      "keyboard": {
+        "True": 12
+      },
+      "overflow_tags": {
+        "20": 12
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ],
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-native-retina-final-2": {
+      "platform": "cocoa",
+      "application_dpr": 2.0,
+      "summary": {
+        "cases": 12,
+        "not_verified": 0,
+        "failed": 12,
+        "measurements_clean": 0,
+        "findings": 36
+      },
+      "statuses": {
+        "FAIL": 12
+      },
+      "finding_checks": {
+        "outside_parent": 36
+      },
+      "actual_dpr": {
+        "2.0": 12
+      },
+      "keyboard": {
+        "True": 12
+      },
+      "overflow_tags": {
+        "20": 12
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ],
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-native-tournament-scrolled-2": {
+      "platform": "cocoa",
+      "application_dpr": 2.0,
+      "summary": {
+        "cases": 6,
+        "not_verified": 0,
+        "failed": 6,
+        "measurements_clean": 0,
+        "findings": 24
+      },
+      "statuses": {
+        "FAIL": 6
+      },
+      "finding_checks": {
+        "outside_parent": 24
+      },
+      "actual_dpr": {
+        "2.0": 6
+      },
+      "keyboard": {
+        "True": 6
+      },
+      "overflow_tags": {
+        "20": 6
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {
+        "REACHED": 6
+      },
+      "contrast": [
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-baseline": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 2,
+        "not_verified": 0,
+        "failed": 2,
+        "measurements_clean": 0,
+        "findings": 18
+      },
+      "statuses": {
+        "FAIL": 2
+      },
+      "finding_checks": {
+        "cut_text": 12,
+        "outside_parent": 6
+      },
+      "actual_dpr": {
+        "1.0": 2
+      },
+      "keyboard": {
+        "True": 2
+      },
+      "overflow_tags": {
+        "None": 2
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-baseline-native-2": {
+      "platform": "cocoa",
+      "application_dpr": 2.0,
+      "summary": {
+        "cases": 2,
+        "not_verified": 0,
+        "failed": 2,
+        "measurements_clean": 0,
+        "findings": 18
+      },
+      "statuses": {
+        "FAIL": 2
+      },
+      "finding_checks": {
+        "cut_text": 12,
+        "outside_parent": 6
+      },
+      "actual_dpr": {
+        "2.0": 2
+      },
+      "keyboard": {
+        "True": 2
+      },
+      "overflow_tags": {
+        "None": 2
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-native-retina": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 12,
+        "not_verified": 12,
+        "failed": 0,
+        "measurements_clean": 0,
+        "findings": 36
+      },
+      "statuses": {
+        "NOT VERIFIED": 12
+      },
+      "finding_checks": {
+        "outside_parent": 36
+      },
+      "actual_dpr": {
+        "1.0": 12
+      },
+      "keyboard": {
+        "True": 12
+      },
+      "overflow_tags": {
+        "20": 12
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ],
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-baseline-native": {
+      "platform": "offscreen",
+      "application_dpr": 1.0,
+      "summary": {
+        "cases": 2,
+        "not_verified": 2,
+        "failed": 0,
+        "measurements_clean": 0,
+        "findings": 18
+      },
+      "statuses": {
+        "NOT VERIFIED": 2
+      },
+      "finding_checks": {
+        "cut_text": 12,
+        "outside_parent": 6
+      },
+      "actual_dpr": {
+        "1.0": 2
+      },
+      "keyboard": {
+        "True": 2
+      },
+      "overflow_tags": {
+        "None": 2
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "cash",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "cash",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    },
+    "supplemental-native-tournament-scrolled": {
+      "platform": "cocoa",
+      "application_dpr": 2.0,
+      "summary": {
+        "cases": 6,
+        "not_verified": 6,
+        "failed": 0,
+        "measurements_clean": 0,
+        "findings": 18
+      },
+      "statuses": {
+        "NOT VERIFIED": 6
+      },
+      "finding_checks": {
+        "outside_parent": 18
+      },
+      "actual_dpr": {
+        "None": 6
+      },
+      "keyboard": {
+        "True": 6
+      },
+      "overflow_tags": {
+        "20": 6
+      },
+      "private_leaks": 0,
+      "row_tags_scrolled": {},
+      "annotations_scrolled": {},
+      "contrast": [
+        [
+          "tournament",
+          "dark_teal.xml",
+          1.333516668657309
+        ],
+        [
+          "tournament",
+          "light_blue.xml",
+          2.570712301314094
+        ]
+      ]
+    }
+  }
+}

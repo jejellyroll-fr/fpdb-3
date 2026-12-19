@@ -1,0 +1,37 @@
+popup packs could not be installed
+Traceback (most recent call last):
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/config_hud_layouts.py", line 772, in install_popup_packs
+    registry = popup_packs.load_default_registry()
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 634, in load_default_registry
+    for pack in load_directory(default_packs_dir()):
+                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 584, in load_directory
+    packs.extend(load_packs(path, known))
+                 ~~~~~~~~~~^^^^^^^^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 539, in load_packs
+    _check_stats_known(pack)
+    ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 489, in _check_stats_known
+    known = known_stats()
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 116, in known_stats
+    return native_stats() | descriptor_stats()
+           ~~~~~~~~~~~~^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/popup_packs.py", line 102, in native_stats
+    from fpdb_3_legacy import Stats  # noqa: PLC0415 - keeps this module import-light
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/Stats.py", line 57, in <module>
+    from fpdb_3_legacy import Configuration, Database, Hand, L10n
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/Hand.py", line 31, in <module>
+    Configuration.set_logfile("fpdb-log.txt")
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/Configuration.py", line 402, in set_logfile
+    check_dir(log_dir)
+    ~~~~~~~~~^^^^^^^^^
+  File "/private/tmp/wt976c-base/fpdb_3_legacy/Configuration.py", line 424, in check_dir
+    os.makedirs(path)  # , "utf-8"))
+    ~~~~~~~~~~~^^^^^^
+  File "<frozen os>", line 228, in makedirs
+FileExistsError: [Errno 17] File exists: '/tmp/fpdb976-visual/audit-baseline-hand-viewer/workspaces/full/data/log'
+ConfigurationManager not available, dynamic config reload disabled
+qt.qpa.fonts: Populating font family aliases took 153 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+This plugin does not support propagateSizeHints()

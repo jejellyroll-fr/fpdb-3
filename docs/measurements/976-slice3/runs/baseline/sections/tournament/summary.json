@@ -1,0 +1,1491 @@
+{
+  "manifest": {
+    "environment": {
+      "PYTHONPATH": "/tmp/wt976c",
+      "QT_LOGGING_RULES": "qt.svg.warning=false;qt.qpa.*.warning=false",
+      "QT_QPA_PLATFORM": "offscreen"
+    },
+    "fixture": {
+      "database": "fixture.sqlite3",
+      "database_bytes": 264925184,
+      "database_sha256": "34f8eec1294fd824680de4c8ea50fe2d8befe0de980c8268cc06bca75599e05c",
+      "distributions": {
+        "cash_hands": 90000,
+        "notes": 6666,
+        "overflow_bookmarks": 206,
+        "reviewed": 10000,
+        "tournament_hands": 10000,
+        "unreviewed": 10000
+      },
+      "generator": "tools/hand_review_certification/fixture.py",
+      "repo": "/tmp/wt976c",
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "row_counts": {
+        "ActionBubbleFactors": 0,
+        "Actions": 16,
+        "AnalyticsMeta": 8,
+        "AofDecisionAnalyses": 0,
+        "AofDecisions": 0,
+        "Autorates": 0,
+        "Backings": 0,
+        "BoardFeatures": 0,
+        "Boards": 0,
+        "CardsCache": 0,
+        "Files": 2,
+        "Gametypes": 2,
+        "HandBookmarkTags": 83290,
+        "HandBookmarks": 20000,
+        "HandStates": 0,
+        "HandTags": 20,
+        "Hands": 100000,
+        "HandsActions": 490000,
+        "HandsCashout": 0,
+        "HandsPlayers": 240000,
+        "HandsPots": 0,
+        "HandsShowdown": 0,
+        "HandsSituations": 0,
+        "HandsStove": 0,
+        "HudCache": 0,
+        "Months": 0,
+        "PlayerAutoNotes": 0,
+        "Players": 17,
+        "PositionsCache": 0,
+        "Rank": 10,
+        "RawHands": 0,
+        "RawTourneys": 0,
+        "Sessions": 0,
+        "SessionsCache": 0,
+        "Settings": 1,
+        "Sites": 142,
+        "StartCards": 6827,
+        "TourneyPayouts": 0,
+        "TourneyTypes": 1,
+        "Tourneys": 1,
+        "TourneysCache": 0,
+        "TourneysPlayers": 6,
+        "Weeks": 0
+      },
+      "schema_artifact": "schema.sql",
+      "schema_sha256": "51548cc87dff40604d8ea2409ae467a96847512c94d4168912f6552768ab90bc",
+      "seed": 976,
+      "source_files": {
+        "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt": "a7f5621566dec1cbd4104d89eb09713a52a0ca314c4618f3093462c287402021",
+        "regression-test-files/tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.tourney.txt": "2e806b5d7fe9304a3cab65ea2e00e6ecdd2f33cfb6a12facb208da7c6abc8c6c"
+      },
+      "tag_names": [
+        "review",
+        "river",
+        "thin value",
+        "bluff",
+        "fold equity",
+        "unicode-\u221a",
+        "\ufeffBOM tag",
+        "\u00e9 tude",
+        "session A",
+        "session B",
+        "showdown",
+        "multiway",
+        "3bet pot",
+        "straddle",
+        "bounty",
+        "final table",
+        "heads up",
+        "deep stack",
+        "short stack",
+        "follow up"
+      ],
+      "template_hand_ids": {
+        "cash": 68,
+        "tournament": 70
+      }
+    },
+    "fixture_clone_methods": [
+      "apfs-clone"
+    ],
+    "fixture_path": "/tmp/fpdb976-fixture-full/fixture.sqlite3",
+    "label": "baseline",
+    "notes": [
+      "GuiTourHandViewer has no paging API; tournament reloads are capped by the harness and are not page measurements."
+    ],
+    "page_sizes": [
+      100,
+      500,
+      1000
+    ],
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "qt": "6.11.1",
+    "repeats": 20,
+    "repo": "/tmp/wt976c-base",
+    "results": 260,
+    "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+    "suite": "tournament"
+  },
+  "summaries": [
+    {
+      "cache": "fresh",
+      "connection": "cold",
+      "execute_ms": {
+        "count": 20,
+        "max": 27.247696183621883,
+        "mean": 16.888647433370352,
+        "min": 13.40432045981288,
+        "p50": 14.198485063388944,
+        "p95": 24.94260969106108
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 7.8734890557825565,
+        "mean": 4.636558191850781,
+        "min": 3.6377860233187675,
+        "p50": 3.8601974956691265,
+        "p95": 7.308169058524072
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 271.92358300089836,
+        "mean": 170.36238755099475,
+        "min": 134.39950020983815,
+        "p50": 143.20447947829962,
+        "p95": 251.18413323070857
+      },
+      "page": "cap",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 5.168790929019451,
+        "mean": 3.5217936849221587,
+        "min": 3.0308333225548267,
+        "p50": 3.2086665742099285,
+        "p95": 4.924998059868813
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 2300,
+        "mean": 2300.0,
+        "min": 2300,
+        "p50": 2300.0,
+        "p95": 2300.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 900,
+        "mean": 900.0,
+        "min": 900,
+        "p50": 900.0,
+        "p95": 900.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 275.06412472575903,
+        "mean": 173.9341709529981,
+        "min": 137.50720908865333,
+        "p50": 146.5212709736079,
+        "p95": 256.33784357924014
+      },
+      "workload": "tournament_capped_reload"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 15.925003681331873,
+        "mean": 8.543474436737597,
+        "min": 7.489629089832306,
+        "p50": 8.076910395175219,
+        "p95": 10.344072384759787
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 4.1236551478505135,
+        "mean": 2.822308545000851,
+        "min": 2.575566992163658,
+        "p50": 2.727159298956394,
+        "p95": 3.3312464831396946
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 203.75629141926765,
+        "mean": 132.6325124828145,
+        "min": 120.07362488657236,
+        "p50": 128.11712455004454,
+        "p95": 152.6773641817272
+      },
+      "page": "cap",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 5.3067500703036785,
+        "mean": 3.266806108877063,
+        "min": 2.9856669716537,
+        "p50": 3.1608541030436754,
+        "p95": 3.511645155958833
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 2300,
+        "mean": 2205.0,
+        "min": 2200,
+        "p50": 2200.0,
+        "p95": 2205.0000000000005
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 900,
+        "mean": 805.0,
+        "min": 800,
+        "p50": 800.0,
+        "p95": 805.0000000000001
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 206.93683298304677,
+        "mean": 135.93856249935925,
+        "min": 123.29016672447324,
+        "p50": 131.3807915430516,
+        "p95": 156.12331144511703
+      },
+      "workload": "tournament_capped_reload"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 134.78108262643218,
+        "mean": 95.1404175022617,
+        "min": 85.85369028151035,
+        "p50": 89.21598014421761,
+        "p95": 131.89875714015216
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 123.23248945176601,
+        "mean": 34.466601721942425,
+        "min": 27.60992245748639,
+        "p50": 28.12608447857201,
+        "p95": 43.689719750545976
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 4412.5103750266135,
+        "mean": 3502.3807229474187,
+        "min": 3261.394042056054,
+        "p50": 3409.072208451107,
+        "p95": 4077.396093937569
+      },
+      "page": "cap",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 5.626082886010408,
+        "mean": 3.264114656485617,
+        "min": 2.866291906684637,
+        "p50": 3.039750037714839,
+        "p95": 4.943034099414945
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 23000,
+        "mean": 22050.0,
+        "min": 22000,
+        "p50": 22000.0,
+        "p95": 22050.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 9000,
+        "mean": 8050.0,
+        "min": 8000,
+        "p50": 8000.0,
+        "p95": 8050.000000000001
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 4418.485083151609,
+        "mean": 3505.975652090274,
+        "min": 3264.810500200838,
+        "p50": 3412.353874882683,
+        "p95": 4081.002571387217
+      },
+      "workload": "tournament_capped_reload"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 69.09104716032743,
+        "mean": 45.709834014996886,
+        "min": 42.232176288962364,
+        "p50": 44.063707580789924,
+        "p95": 50.22367876954378
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 119.79451728984714,
+        "mean": 19.514830666594207,
+        "min": 13.785535003989935,
+        "p50": 14.162308536469936,
+        "p95": 20.28453845996417
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 1265.5503749847412,
+        "mean": 1139.492139336653,
+        "min": 1069.188832771033,
+        "p50": 1131.157666677609,
+        "p95": 1210.9480162383988
+      },
+      "page": "cap",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.312957938760519,
+        "mean": 3.0325980624184012,
+        "min": 2.840708941221237,
+        "p50": 3.0200418550521135,
+        "p95": 3.241668245755136
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 11500,
+        "mean": 11025.0,
+        "min": 11000,
+        "p50": 11000.0,
+        "p95": 11025.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 4500,
+        "mean": 4025.0,
+        "min": 4000,
+        "p50": 4000.0,
+        "p95": 4025.0000000000005
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 1268.7435830011964,
+        "mean": 1142.68384356983,
+        "min": 1072.2647910006344,
+        "p50": 1134.3562500551343,
+        "p95": 1213.9917579246685
+      },
+      "workload": "tournament_capped_reload"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.8453750051558018,
+        "mean": 0.06274795159697533,
+        "min": 0.01904228702187538,
+        "p50": 0.021020416170358658,
+        "p95": 0.06768160965293704
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 27.144249994307756,
+        "mean": 16.554708196781576,
+        "min": 15.137000009417534,
+        "p50": 15.941896243020892,
+        "p95": 17.523085023276515
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 29.613292310386896,
+        "mean": 18.18514997139573,
+        "min": 16.694957856088877,
+        "p50": 17.577437916770577,
+        "p95": 19.134712079539902
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 1.2947078794240952,
+        "mean": 0.4879414802417159,
+        "min": 0.36412524059414864,
+        "p50": 0.4100000951439142,
+        "p95": 1.1562058934941888
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 30.78745910897851,
+        "mean": 18.684587464667857,
+        "min": 17.184208147227764,
+        "p50": 17.98860402777791,
+        "p95": 19.719562074169524
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.02520764246582985,
+        "mean": 0.01897062174975872,
+        "min": 0.0160830095410347,
+        "p50": 0.018270453438162804,
+        "p95": 0.023387698456645012
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 16.411874908953905,
+        "mean": 15.242752060294151,
+        "min": 14.749458990991116,
+        "p50": 15.089228749275208,
+        "p95": 15.757443569600584
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 18.014833331108093,
+        "mean": 16.78515844978392,
+        "min": 16.330792102962732,
+        "p50": 16.642729053273797,
+        "p95": 17.383202165365223
+      },
+      "page": "last",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.4174159839749336,
+        "mean": 0.36640826147049665,
+        "min": 0.31441589817404747,
+        "p50": 0.3698959480971098,
+        "p95": 0.40300816763192415
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 18.42862507328391,
+        "mean": 17.15879796538502,
+        "min": 16.735166776925325,
+        "p50": 17.00968760997057,
+        "p95": 17.773679248057306
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.02674991264939308,
+        "mean": 0.02057503443211317,
+        "min": 0.01654215157032013,
+        "p50": 0.02037500962615013,
+        "p95": 0.023662555031478405
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 38.15341601148248,
+        "mean": 16.50586051400751,
+        "min": 14.647957868874073,
+        "p50": 15.387666877359152,
+        "p95": 16.99948969762774
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 39.78591691702604,
+        "mean": 18.0555188562721,
+        "min": 16.177165787667036,
+        "p50": 16.967812553048134,
+        "p95": 18.514584749937075
+      },
+      "page": "middle",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.45962492004036903,
+        "mean": 0.3925167489796877,
+        "min": 0.33012498170137405,
+        "p50": 0.39347889833152294,
+        "p95": 0.4241585731506348
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 40.20320763811469,
+        "mean": 18.456964707002044,
+        "min": 16.572707798331976,
+        "p50": 17.395437927916646,
+        "p95": 18.891066964715733
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.01691700890660286,
+        "mean": 0.010260404087603092,
+        "min": 0.0061248429119586945,
+        "p50": 0.009791692718863487,
+        "p95": 0.015055923722684385
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 15.860958956182003,
+        "mean": 15.414668736048043,
+        "min": 14.997667167335749,
+        "p50": 15.391270630061626,
+        "p95": 15.742129529826343
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 17.430124804377556,
+        "mean": 16.894766851328313,
+        "min": 16.45608339458704,
+        "p50": 16.88462565653026,
+        "p95": 17.242579883895814
+      },
+      "page": "first",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.42329123243689537,
+        "mean": 0.3453958313912153,
+        "min": 0.2766251564025879,
+        "p50": 0.3358952235430479,
+        "p95": 0.4033023724332452
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 17.86058396100998,
+        "mean": 17.244737641885877,
+        "min": 16.777875367552042,
+        "p50": 17.257583560422063,
+        "p95": 17.585796304047108
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.013541895896196365,
+        "mean": 0.007725018076598644,
+        "min": 0.005458015948534012,
+        "p50": 0.007854076102375984,
+        "p95": 0.00985998194664717
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 14.869208913296461,
+        "mean": 14.575229259207845,
+        "min": 14.38154187053442,
+        "p50": 14.560125302523375,
+        "p95": 14.83805663883686
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 16.258665826171637,
+        "mean": 15.976193663664162,
+        "min": 15.769832767546177,
+        "p50": 15.943875070661306,
+        "p95": 16.252490668557584
+      },
+      "page": "last",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.3674998879432678,
+        "mean": 0.3093229606747627,
+        "min": 0.2664588391780853,
+        "p50": 0.30854204669594765,
+        "p95": 0.34881648607552057
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 16.602665651589632,
+        "mean": 16.288424911908805,
+        "min": 16.074208077043295,
+        "p50": 16.251541674137115,
+        "p95": 16.56248930376023
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.011417083442211151,
+        "mean": 0.007897941395640373,
+        "min": 0.004832632839679718,
+        "p50": 0.00762520357966423,
+        "p95": 0.011417083442211151
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 15.247499570250511,
+        "mean": 14.81220202986151,
+        "min": 14.133540913462639,
+        "p50": 14.82206187210977,
+        "p95": 15.028842631727457
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 16.639208886772394,
+        "mean": 16.215945850126445,
+        "min": 15.527249779552221,
+        "p50": 16.216896008700132,
+        "p95": 16.40887272078544
+      },
+      "page": "middle",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.3559170290827751,
+        "mean": 0.2976708812639117,
+        "min": 0.26908330619335175,
+        "p50": 0.29172911308705807,
+        "p95": 0.329198269173503
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 16.949083656072617,
+        "mean": 16.516966675408185,
+        "min": 15.832332894206047,
+        "p50": 16.516666626557708,
+        "p95": 16.713483189232647
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.03416696563363075,
+        "mean": 0.01771668903529644,
+        "min": 0.01291697844862938,
+        "p50": 0.016208039596676826,
+        "p95": 0.024230708368122585
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 21.043499931693077,
+        "mean": 15.989252249710262,
+        "min": 14.93295794352889,
+        "p50": 15.21289604716003,
+        "p95": 18.67986114230007
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 23.099082987755537,
+        "mean": 17.576335440389812,
+        "min": 16.478875186294317,
+        "p50": 16.746895853430033,
+        "p95": 20.405437564477328
+      },
+      "page": "first",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.47795800492167473,
+        "mean": 0.3784417174756527,
+        "min": 0.33008307218551636,
+        "p50": 0.3660626243799925,
+        "p95": 0.47166517470031977
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 23.58504105359316,
+        "mean": 17.961758421733975,
+        "min": 16.820167191326618,
+        "p50": 17.1253124717623,
+        "p95": 20.838908338919286
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.023374799638986588,
+        "mean": 0.019656331278383732,
+        "min": 0.015582889318466187,
+        "p50": 0.01927092671394348,
+        "p95": 0.022742198780179024
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 18.48012488335371,
+        "mean": 15.836666617542505,
+        "min": 15.413083136081696,
+        "p50": 15.680270968005061,
+        "p95": 16.571417241357267
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 20.006415899842978,
+        "mean": 17.392731248401105,
+        "min": 16.90754061564803,
+        "p50": 17.246624920517206,
+        "p95": 18.115005688741803
+      },
+      "page": "last",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.4542078822851181,
+        "mean": 0.39272906724363565,
+        "min": 0.34795887768268585,
+        "p50": 0.3918539732694626,
+        "p95": 0.44498518109321594
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 20.383874885737896,
+        "mean": 17.793610459193587,
+        "min": 17.30949990451336,
+        "p50": 17.615645891055465,
+        "p95": 18.524170364253223
+      },
+      "workload": "tournament_population_metadata"
+    },
+    {
+      "cache": "not_applicable",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.043584033846855164,
+        "mean": 0.023962464183568954,
+        "min": 0.01754099503159523,
+        "p50": 0.02135452814400196,
+        "p95": 0.034123333171010024
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 21.030666772276163,
+        "mean": 17.70033750217408,
+        "min": 15.430042054504156,
+        "p50": 17.561021028086543,
+        "p95": 20.617178501561284
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b14a342bf33662bd05fdceceda5355b8b0a46e1c0a902fc8aa5b47aaaa48eff7"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        0
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 24.037583265453577,
+        "mean": 19.486614572815597,
+        "min": 17.01325038447976,
+        "p50": 19.18118679895997,
+        "p95": 23.186897905543447
+      },
+      "page": "middle",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 0.4520840011537075,
+        "mean": 0.4018292762339115,
+        "min": 0.3620828501880169,
+        "p50": 0.40197931230068207,
+        "p95": 0.43482505716383457
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        10000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10000,
+        "mean": 10000.0,
+        "min": 10000,
+        "p50": 10000.0,
+        "p95": 10000.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "tournament",
+      "wall_ms": {
+        "count": 20,
+        "max": 24.469458032399416,
+        "mean": 19.90143747534603,
+        "min": 17.4345001578331,
+        "p50": 19.588958006352186,
+        "p95": 23.61699165776372
+      },
+      "workload": "tournament_population_metadata"
+    }
+  ]
+}

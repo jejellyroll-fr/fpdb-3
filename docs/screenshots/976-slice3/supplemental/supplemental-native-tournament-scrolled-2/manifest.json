@@ -1,0 +1,2648 @@
+{
+  "harness": "supplemental real-viewer capture; NOT the fpdb-visual-qa skill audit",
+  "mode": "native",
+  "application_repo": "/tmp/wt976c",
+  "allow_legacy": false,
+  "synthetic_database": "/tmp/fpdb976-visual/demo/demo.db3",
+  "sidebar": "real sidebar and QA main-window stub; supplemental annotated-subset reload, not a skill audit",
+  "platform": "cocoa",
+  "application_device_pixel_ratio": 2.0,
+  "environment": {
+    "QT_QPA_PLATFORM": "cocoa",
+    "QT_SCALE_FACTOR": "",
+    "QT_FONT_DPI": ""
+  },
+  "screens": [
+    {
+      "name": "Écran Retina intégré",
+      "geometry": [
+        0,
+        0,
+        1512,
+        982
+      ],
+      "device_pixel_ratio": 2.0,
+      "logical_dpi": [
+        72.0,
+        72.0
+      ],
+      "physical_dpi": [
+        127.50000191485789,
+        127.50000191485789
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case": "tournament-dark_teal-en-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-dark_teal-en-1400x820-default.png",
+        "tournament-dark_teal-en-1400x820-selected.png",
+        "tournament-dark_teal-en-1400x820-selected-row.png",
+        "tournament-dark_teal-en-1400x820-keyboard.png",
+        "tournament-dark_teal-en-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        280,
+        1100
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            300,
+            0,
+            472,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            782,
+            0,
+            139,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            931,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands: None",
+          "tooltip": "Tags of the selected hands: None"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favorite · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Reviewed",
+        "tooltip": "Favorite · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Reviewed",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        280,
+        1100
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            313,
+            760,
+            472,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            795,
+            760,
+            139,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            944,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands: None",
+          "tooltip": "Tags of the selected hands: None"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          750
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1060,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          628,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          628,
+          258,
+          820,
+          374
+        ],
+        "crop": "tournament-dark_teal-en-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 1.333516668657309,
+          "text_rgb": [
+            255,
+            255,
+            255
+          ],
+          "background_rgb": [
+            81,
+            248,
+            214
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 750
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 895,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          750,
+          0,
+          750
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    },
+    {
+      "case": "tournament-dark_teal-fr_FR-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-dark_teal-fr_FR-1400x820-default.png",
+        "tournament-dark_teal-fr_FR-1400x820-selected.png",
+        "tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+        "tournament-dark_teal-fr_FR-1400x820-keyboard.png",
+        "tournament-dark_teal-fr_FR-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        324,
+        1056
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            344,
+            0,
+            508,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Filtre de revue",
+          "tooltip": "Quelles mains favorites afficher, selon leur avancement dans votre revue. Pas le filtre de splash pot."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            862,
+            0,
+            145,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: Aucun",
+          "accessible_name": "Filtre de tags: Aucun",
+          "tooltip": "Aucun"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1017,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags des mains sélectionnées: Aucun",
+          "tooltip": "Tags des mains sélectionnées: Aucun"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favori · 3bet pot, bounty, deep stack, +17 de plus (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Revue faite",
+        "tooltip": "Favori · 3bet pot, bounty, deep stack, +17 de plus (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Revue faite",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        324,
+        1056
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            357,
+            760,
+            508,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Filtre de revue",
+          "tooltip": "Quelles mains favorites afficher, selon leur avancement dans votre revue. Pas le filtre de splash pot."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            875,
+            760,
+            145,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: Aucun",
+          "accessible_name": "Filtre de tags: Aucun",
+          "tooltip": "Aucun"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1030,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags des mains sélectionnées: Aucun",
+          "tooltip": "Tags des mains sélectionnées: Aucun"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1016,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          794
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1016,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          716,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          716,
+          258,
+          908,
+          374
+        ],
+        "crop": "tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 1.333516668657309,
+          "text_rgb": [
+            255,
+            255,
+            255
+          ],
+          "background_rgb": [
+            81,
+            248,
+            214
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 794
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 851,
+        "width": 165,
+        "viewport_width": 1016,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          794,
+          0,
+          794
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    },
+    {
+      "case": "tournament-dark_teal-pseudo-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "dark_teal.xml",
+      "language": "pseudo",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-dark_teal-pseudo-1400x820-default.png",
+        "tournament-dark_teal-pseudo-1400x820-selected.png",
+        "tournament-dark_teal-pseudo-1400x820-selected-row.png",
+        "tournament-dark_teal-pseudo-1400x820-keyboard.png",
+        "tournament-dark_teal-pseudo-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        280,
+        1100
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            300,
+            0,
+            541,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter·····",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter.····································"
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            851,
+            0,
+            152,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags··: None··",
+          "accessible_name": "Tag filter····: None··",
+          "tooltip": "None··"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1013,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands··········: None··",
+          "tooltip": "Tags of the selected hands··········: None··"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favorite··· · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff)·········· · Note·· · Reviewed···",
+        "tooltip": "Favorite··· · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff)·········· · Note·· · Reviewed···",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        280,
+        1100
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            313,
+            760,
+            541,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter·····",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter.····································"
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            864,
+            760,
+            152,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags··: None··",
+          "accessible_name": "Tag filter····: None··",
+          "tooltip": "None··"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1026,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands··········: None··",
+          "tooltip": "Tags of the selected hands··········: None··"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          750
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1060,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          628,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          628,
+          258,
+          820,
+          374
+        ],
+        "crop": "tournament-dark_teal-pseudo-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 1.333516668657309,
+          "text_rgb": [
+            255,
+            255,
+            255
+          ],
+          "background_rgb": [
+            81,
+            248,
+            214
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 750
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 895,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          750,
+          0,
+          750
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    },
+    {
+      "case": "tournament-light_blue-en-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-light_blue-en-1400x820-default.png",
+        "tournament-light_blue-en-1400x820-selected.png",
+        "tournament-light_blue-en-1400x820-selected-row.png",
+        "tournament-light_blue-en-1400x820-keyboard.png",
+        "tournament-light_blue-en-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        280,
+        1100
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            300,
+            0,
+            472,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            782,
+            0,
+            139,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            931,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands: None",
+          "tooltip": "Tags of the selected hands: None"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favorite · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Reviewed",
+        "tooltip": "Favorite · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Reviewed",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        280,
+        1100
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            313,
+            760,
+            472,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            795,
+            760,
+            139,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            944,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands: None",
+          "tooltip": "Tags of the selected hands: None"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          750
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1060,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          628,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          628,
+          258,
+          820,
+          374
+        ],
+        "crop": "tournament-light_blue-en-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 2.570712301314094,
+          "text_rgb": [
+            85,
+            85,
+            85
+          ],
+          "background_rgb": [
+            90,
+            150,
+            255
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 750
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 895,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          750,
+          0,
+          750
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    },
+    {
+      "case": "tournament-light_blue-fr_FR-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-light_blue-fr_FR-1400x820-default.png",
+        "tournament-light_blue-fr_FR-1400x820-selected.png",
+        "tournament-light_blue-fr_FR-1400x820-selected-row.png",
+        "tournament-light_blue-fr_FR-1400x820-keyboard.png",
+        "tournament-light_blue-fr_FR-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        324,
+        1056
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            344,
+            0,
+            508,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Filtre de revue",
+          "tooltip": "Quelles mains favorites afficher, selon leur avancement dans votre revue. Pas le filtre de splash pot."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            862,
+            0,
+            145,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: Aucun",
+          "accessible_name": "Filtre de tags: Aucun",
+          "tooltip": "Aucun"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1017,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags des mains sélectionnées: Aucun",
+          "tooltip": "Tags des mains sélectionnées: Aucun"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favori · 3bet pot, bounty, deep stack, +17 de plus (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Revue faite",
+        "tooltip": "Favori · 3bet pot, bounty, deep stack, +17 de plus (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff) · Note · Revue faite",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        324,
+        1056
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            357,
+            760,
+            508,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Filtre de revue",
+          "tooltip": "Quelles mains favorites afficher, selon leur avancement dans votre revue. Pas le filtre de splash pot."
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            875,
+            760,
+            145,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags: Aucun",
+          "accessible_name": "Filtre de tags: Aucun",
+          "tooltip": "Aucun"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1030,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags des mains sélectionnées: Aucun",
+          "tooltip": "Tags des mains sélectionnées: Aucun"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1016,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          794
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1016,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          716,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          716,
+          258,
+          908,
+          374
+        ],
+        "crop": "tournament-light_blue-fr_FR-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 2.570712301314094,
+          "text_rgb": [
+            85,
+            85,
+            85
+          ],
+          "background_rgb": [
+            90,
+            150,
+            255
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 794
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 851,
+        "width": 165,
+        "viewport_width": 1016,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          794,
+          0,
+          794
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    },
+    {
+      "case": "tournament-light_blue-pseudo-1400x820",
+      "mode": "native",
+      "viewer": "tournament",
+      "theme": "light_blue.xml",
+      "language": "pseudo",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "FAIL",
+      "images": [
+        "tournament-light_blue-pseudo-1400x820-default.png",
+        "tournament-light_blue-pseudo-1400x820-selected.png",
+        "tournament-light_blue-pseudo-1400x820-selected-row.png",
+        "tournament-light_blue-pseudo-1400x820-keyboard.png",
+        "tournament-light_blue-pseudo-1400x820-annotations-scrolled.png"
+      ],
+      "findings": [
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "TourHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "annotations scrolled"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "cocoa",
+      "application_device_pixel_ratio": 2.0,
+      "viewer_device_pixel_ratio": 2.0,
+      "screens": [
+        {
+          "name": "Écran Retina intégré",
+          "geometry": [
+            0,
+            0,
+            1512,
+            982
+          ],
+          "device_pixel_ratio": 2.0,
+          "logical_dpi": [
+            72.0,
+            72.0
+          ],
+          "physical_dpi": [
+            127.50000191485789,
+            127.50000191485789
+          ]
+        }
+      ],
+      "population_count": 1701,
+      "population_first_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "splitter_sizes": [
+        280,
+        1100
+      ],
+      "control_geometry": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            300,
+            0,
+            541,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter·····",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter.····································"
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            851,
+            0,
+            152,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags··: None··",
+          "accessible_name": "Tag filter····: None··",
+          "tooltip": "None··"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1013,
+            0,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands··········: None··",
+          "tooltip": "Tags of the selected hands··········: None··"
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "displayed_hand_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121,
+        2623
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "annotations": {
+        "hand_id": 2001,
+        "row": 0,
+        "tag_count": 20,
+        "tag_names": [
+          "3bet pot",
+          "bounty",
+          "deep stack",
+          "final table",
+          "fold equity",
+          "follow up",
+          "heads up",
+          "multiway",
+          "review",
+          "river",
+          "session A",
+          "session B",
+          "short stack",
+          "showdown",
+          "straddle",
+          "thin value",
+          "unicode-√",
+          "é tude",
+          "﻿BOM tag",
+          "Bluff"
+        ],
+        "accessible_text": "Favorite··· · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff)·········· · Note·· · Reviewed···",
+        "tooltip": "Favorite··· · 3bet pot, bounty, deep stack, +17 more (final table, fold equity, follow up, heads up, multiway, review, river, session A, session B, short stack, showdown, straddle, thin value, unicode-√, é tude, ﻿BOM tag, Bluff)·········· · Note·· · Reviewed···",
+        "all_tag_names_in_accessible_text": true,
+        "note_text_in_accessible_text": false,
+        "pixmap": {
+          "width": 255,
+          "height": 32,
+          "device_pixel_ratio": 2.0
+        }
+      },
+      "annotated_displayed_ids": [
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2117,
+        2118,
+        2119,
+        2120,
+        2121
+      ],
+      "export": {
+        "characters": 996,
+        "sha256": "e108d05f14b1c94a6ec61f51cdc769897f7a1703cb08e3e74ec21a0efa027668",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          2800,
+          1640
+        ],
+        "image_device_pixel_ratio": 2.0
+      },
+      "splitter_sizes_loaded": [
+        280,
+        1100
+      ],
+      "row_heights_settled": [
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59,
+        59
+      ],
+      "row_hand_heights_settled": {
+        "2001": 59,
+        "2002": 59,
+        "2003": 59,
+        "2004": 59,
+        "2005": 59,
+        "2006": 59,
+        "2007": 59,
+        "2117": 59,
+        "2118": 59,
+        "2119": 59,
+        "2120": 59,
+        "2121": 59,
+        "2623": 59
+      },
+      "control_geometry_loaded": {
+        "review_bar": {
+          "class": "ReviewStateBar",
+          "visible": true,
+          "logical_box": [
+            313,
+            760,
+            541,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Review filter·····",
+          "tooltip": "Which favorite hands to show, by where they are in your review. Not the splash-pot filter.····································"
+        },
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            864,
+            760,
+            152,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tags··: None··",
+          "accessible_name": "Tag filter····: None··",
+          "tooltip": "None··"
+        },
+        "row_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1026,
+            760,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "",
+          "accessible_name": "Tags of the selected hands··········: None··",
+          "tooltip": "Tags of the selected hands··········: None··"
+        }
+      },
+      "annotation_column_geometry": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 1645,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": false,
+        "horizontal_scroll": [
+          0,
+          0,
+          750
+        ]
+      },
+      "selection_before_keyboard": [
+        2001
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1060,
+          58
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          96,
+          58
+        ],
+        "image_box": [
+          628,
+          258,
+          2748,
+          374
+        ],
+        "contrast_image_box": [
+          628,
+          258,
+          820,
+          374
+        ],
+        "crop": "tournament-light_blue-pseudo-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 2.570712301314094,
+          "text_rgb": [
+            85,
+            85,
+            85
+          ],
+          "background_rgb": [
+            90,
+            150,
+            255
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        2002
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        2800,
+        1640
+      ],
+      "annotations_scroll_request": {
+        "before": 0,
+        "column_viewport_position": 1645,
+        "target": 1645,
+        "maximum": 750
+      },
+      "annotation_column_geometry_scrolled": {
+        "column": 15,
+        "hidden": false,
+        "viewport_position": 895,
+        "width": 165,
+        "viewport_width": 1060,
+        "intersects_viewport": true,
+        "horizontal_scroll": [
+          750,
+          0,
+          750
+        ]
+      },
+      "annotations_scrolled_status": "REACHED",
+      "annotations_scrolled_image_physical_size": [
+        2800,
+        1640
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 2.0
+    }
+  ],
+  "summary": {
+    "cases": 6,
+    "not_verified": 0,
+    "failed": 6,
+    "measurements_clean": 0,
+    "findings": 24
+  }
+}

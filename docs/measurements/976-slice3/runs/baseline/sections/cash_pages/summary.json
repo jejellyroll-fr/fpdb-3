@@ -1,0 +1,1489 @@
+{
+  "manifest": {
+    "environment": {
+      "PYTHONPATH": "/tmp/wt976c",
+      "QT_LOGGING_RULES": "qt.svg.warning=false;qt.qpa.*.warning=false",
+      "QT_QPA_PLATFORM": "offscreen"
+    },
+    "fixture": {
+      "database": "fixture.sqlite3",
+      "database_bytes": 264925184,
+      "database_sha256": "34f8eec1294fd824680de4c8ea50fe2d8befe0de980c8268cc06bca75599e05c",
+      "distributions": {
+        "cash_hands": 90000,
+        "notes": 6666,
+        "overflow_bookmarks": 206,
+        "reviewed": 10000,
+        "tournament_hands": 10000,
+        "unreviewed": 10000
+      },
+      "generator": "tools/hand_review_certification/fixture.py",
+      "repo": "/tmp/wt976c",
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "row_counts": {
+        "ActionBubbleFactors": 0,
+        "Actions": 16,
+        "AnalyticsMeta": 8,
+        "AofDecisionAnalyses": 0,
+        "AofDecisions": 0,
+        "Autorates": 0,
+        "Backings": 0,
+        "BoardFeatures": 0,
+        "Boards": 0,
+        "CardsCache": 0,
+        "Files": 2,
+        "Gametypes": 2,
+        "HandBookmarkTags": 83290,
+        "HandBookmarks": 20000,
+        "HandStates": 0,
+        "HandTags": 20,
+        "Hands": 100000,
+        "HandsActions": 490000,
+        "HandsCashout": 0,
+        "HandsPlayers": 240000,
+        "HandsPots": 0,
+        "HandsShowdown": 0,
+        "HandsSituations": 0,
+        "HandsStove": 0,
+        "HudCache": 0,
+        "Months": 0,
+        "PlayerAutoNotes": 0,
+        "Players": 17,
+        "PositionsCache": 0,
+        "Rank": 10,
+        "RawHands": 0,
+        "RawTourneys": 0,
+        "Sessions": 0,
+        "SessionsCache": 0,
+        "Settings": 1,
+        "Sites": 142,
+        "StartCards": 6827,
+        "TourneyPayouts": 0,
+        "TourneyTypes": 1,
+        "Tourneys": 1,
+        "TourneysCache": 0,
+        "TourneysPlayers": 6,
+        "Weeks": 0
+      },
+      "schema_artifact": "schema.sql",
+      "schema_sha256": "51548cc87dff40604d8ea2409ae467a96847512c94d4168912f6552768ab90bc",
+      "seed": 976,
+      "source_files": {
+        "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt": "a7f5621566dec1cbd4104d89eb09713a52a0ca314c4618f3093462c287402021",
+        "regression-test-files/tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.tourney.txt": "2e806b5d7fe9304a3cab65ea2e00e6ecdd2f33cfb6a12facb208da7c6abc8c6c"
+      },
+      "tag_names": [
+        "review",
+        "river",
+        "thin value",
+        "bluff",
+        "fold equity",
+        "unicode-\u221a",
+        "\ufeffBOM tag",
+        "\u00e9 tude",
+        "session A",
+        "session B",
+        "showdown",
+        "multiway",
+        "3bet pot",
+        "straddle",
+        "bounty",
+        "final table",
+        "heads up",
+        "deep stack",
+        "short stack",
+        "follow up"
+      ],
+      "template_hand_ids": {
+        "cash": 68,
+        "tournament": 70
+      }
+    },
+    "fixture_clone_methods": [
+      "apfs-clone"
+    ],
+    "fixture_path": "/tmp/fpdb976-fixture-full/fixture.sqlite3",
+    "label": "baseline",
+    "notes": [],
+    "page_sizes": [
+      100,
+      500,
+      1000
+    ],
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "qt": "6.11.1",
+    "repeats": 20,
+    "repo": "/tmp/wt976c-base",
+    "results": 260,
+    "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+    "suite": "cash_pages"
+  },
+  "summaries": [
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.06012478843331337,
+        "mean": 0.02122502774000168,
+        "min": 0.012042000889778137,
+        "p50": 0.020062318071722984,
+        "p95": 0.026835827156901384
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.024875160306692123,
+        "mean": 0.019035441800951958,
+        "min": 0.012124888598918915,
+        "p50": 0.022083520889282227,
+        "p95": 0.023568817414343357
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 82.22391735762358,
+        "mean": 57.59586067870259,
+        "min": 41.597167029976845,
+        "p50": 57.123374193906784,
+        "p95": 79.04212879948318
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 13.76070873811841,
+        "mean": 9.529191511683166,
+        "min": 6.1287907883524895,
+        "p50": 9.616541676223278,
+        "p95": 12.072953977622092
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 20,
+        "mean": 20.0,
+        "min": 20,
+        "p50": 20.0,
+        "p95": 20.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 92.54700038582087,
+        "mean": 67.14140844997019,
+        "min": 47.85287519916892,
+        "p50": 67.38877040334046,
+        "p95": 89.28505643270911
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.02670893445611,
+        "mean": 0.02150009386241436,
+        "min": 0.015125144273042679,
+        "p50": 0.021146144717931747,
+        "p95": 0.02666912041604519
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.025250017642974854,
+        "mean": 0.021799979731440544,
+        "min": 0.012458767741918564,
+        "p50": 0.02356269396841526,
+        "p95": 0.025012902915477753
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 73.06599989533424,
+        "mean": 57.3900000192225,
+        "min": 46.70087527483702,
+        "p50": 57.51141649670899,
+        "p95": 72.23150380887091
+      },
+      "page": "last",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 11.601749807596207,
+        "mean": 8.694331254810095,
+        "min": 5.565416999161243,
+        "p50": 9.190146112814546,
+        "p95": 11.13961497321725
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 20,
+        "mean": 20.0,
+        "min": 20,
+        "p50": 20.0,
+        "p95": 20.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 84.20270821079612,
+        "mean": 66.10203552991152,
+        "min": 52.3765841498971,
+        "p50": 65.9148960839957,
+        "p95": 83.83260441478342
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.027208589017391205,
+        "mean": 0.021070800721645355,
+        "min": 0.01329183578491211,
+        "p50": 0.02241646870970726,
+        "p95": 0.02582306042313576
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.027916859835386276,
+        "mean": 0.021535297855734825,
+        "min": 0.01258309930562973,
+        "p50": 0.024417182430624962,
+        "p95": 0.025659403763711456
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 81.644750200212,
+        "mean": 57.530702161602676,
+        "min": 41.69437475502491,
+        "p50": 56.216813158243895,
+        "p95": 73.44644744880497
+      },
+      "page": "middle",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 13.061542063951492,
+        "mean": 9.459841600619256,
+        "min": 5.691541824489832,
+        "p50": 9.617311879992485,
+        "p95": 12.284798012115061
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 20,
+        "mean": 20.0,
+        "min": 20,
+        "p50": 20.0,
+        "p95": 20.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 88.08299992233515,
+        "mean": 67.0070355059579,
+        "min": 51.3732498511672,
+        "p50": 65.85470866411924,
+        "p95": 81.8362349877134
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.03483286127448082,
+        "mean": 0.020908331498503685,
+        "min": 0.013416167348623276,
+        "p50": 0.02045859582722187,
+        "p95": 0.029569002799689773
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.2076658420264721,
+        "mean": 0.12685407418757677,
+        "min": 0.08712476119399071,
+        "p50": 0.09420840069651604,
+        "p95": 0.1821348676458001
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 567.3373751342297,
+        "mean": 428.7194312084466,
+        "min": 330.0357502885163,
+        "p50": 404.4516251888126,
+        "p95": 565.94447651878
+      },
+      "page": "first",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 54.67908317223191,
+        "mean": 11.824352107942104,
+        "min": 5.30420895665884,
+        "p50": 10.282854549586773,
+        "p95": 17.867018189281254
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 200,
+        "mean": 200.0,
+        "min": 200,
+        "p50": 200.0,
+        "p95": 200.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 581.8160828202963,
+        "mean": 440.57447724044323,
+        "min": 337.28641737252474,
+        "p50": 418.1812086608261,
+        "p95": 575.0936064636335
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.03395788371562958,
+        "mean": 0.021329033188521862,
+        "min": 0.013374723494052887,
+        "p50": 0.020103994756937027,
+        "p95": 0.03384021110832691
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.19724993035197258,
+        "mean": 0.10975615587085485,
+        "min": 0.08925003930926323,
+        "p50": 0.09295810014009476,
+        "p95": 0.18727474380284548
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 599.5874591171741,
+        "mean": 435.9490041388199,
+        "min": 349.05808325856924,
+        "p50": 419.7500408627093,
+        "p95": 565.7800062326714
+      },
+      "page": "last",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 20.931541919708252,
+        "mean": 10.923045827075839,
+        "min": 5.397958215326071,
+        "p50": 10.924437316134572,
+        "p95": 14.921643096022311
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 200,
+        "mean": 200.0,
+        "min": 200,
+        "p50": 200.0,
+        "p95": 200.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 610.7570840977132,
+        "mean": 446.89189372584224,
+        "min": 360.56979233399034,
+        "p50": 434.57954144105315,
+        "p95": 578.4712539287284
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.05341600626707077,
+        "mean": 0.022549997083842754,
+        "min": 0.013249926269054413,
+        "p50": 0.021687941625714302,
+        "p95": 0.03346696030348541
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.21454226225614548,
+        "mean": 0.15532094985246658,
+        "min": 0.09233411401510239,
+        "p50": 0.18281256780028343,
+        "p95": 0.2092770766466856
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 534.2163750901818,
+        "mean": 449.87007507588714,
+        "min": 411.01520881056786,
+        "p50": 436.4162494894117,
+        "p95": 515.290871122852
+      },
+      "page": "middle",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 29.78733368217945,
+        "mean": 11.335302097722888,
+        "min": 5.591833032667637,
+        "p50": 10.401186998933554,
+        "p95": 26.20947505347431
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 200,
+        "mean": 200.0,
+        "min": 200,
+        "p50": 200.0,
+        "p95": 200.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 544.5411670953035,
+        "mean": 461.22484989464283,
+        "min": 421.9160829670727,
+        "p50": 454.1109998244792,
+        "p95": 522.0825731754303
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.030499882996082306,
+        "mean": 0.018945755437016487,
+        "min": 0.01200009137392044,
+        "p50": 0.019437633454799652,
+        "p95": 0.02634373959153891
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.0938335433602333,
+        "mean": 0.07024367805570364,
+        "min": 0.04633283242583275,
+        "p50": 0.07320824079215527,
+        "p95": 0.09347698651254177
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 279.8534156754613,
+        "mean": 218.4906998416409,
+        "min": 193.9063328318298,
+        "p50": 215.71327047422528,
+        "p95": 257.1443396853283
+      },
+      "page": "first",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 13.964834157377481,
+        "mean": 8.78186256159097,
+        "min": 5.539708770811558,
+        "p50": 9.313145652413368,
+        "p95": 12.588402628898622
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 100,
+        "mean": 100.0,
+        "min": 100,
+        "p50": 100.0,
+        "p95": 100.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 290.1069996878505,
+        "mean": 227.29029760230333,
+        "min": 200.18512476235628,
+        "p50": 223.22922851890326,
+        "p95": 264.08075988292694
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.031042378395795822,
+        "mean": 0.021935487166047096,
+        "min": 0.01400010660290718,
+        "p50": 0.022083520889282227,
+        "p95": 0.029063178226351738
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.13425014913082123,
+        "mean": 0.0845522154122591,
+        "min": 0.04816707223653793,
+        "p50": 0.09533343836665154,
+        "p95": 0.12015863321721555
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 355.5795419961214,
+        "mean": 245.61289788689464,
+        "min": 205.5452917702496,
+        "p50": 235.76506250537932,
+        "p95": 308.49041687324643
+      },
+      "page": "last",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 41.40250012278557,
+        "mean": 12.044922728091478,
+        "min": 5.9875003062188625,
+        "p50": 10.742624755948782,
+        "p95": 15.759664215147513
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 100,
+        "mean": 100.0,
+        "min": 100,
+        "p50": 100.0,
+        "p95": 100.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 366.11974984407425,
+        "mean": 257.67997498624027,
+        "min": 215.78920911997557,
+        "p50": 248.29514604061842,
+        "p95": 319.13686627522117
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.026332680135965347,
+        "mean": 0.021204166114330292,
+        "min": 0.014374963939189911,
+        "p50": 0.021603889763355255,
+        "p95": 0.026135379448533058
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.12654205784201622,
+        "mean": 0.08608107455074787,
+        "min": 0.04904065281152725,
+        "p50": 0.09616604074835777,
+        "p95": 0.11252928525209427
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 356.94679198786616,
+        "mean": 242.06026666797698,
+        "min": 187.0566252619028,
+        "p50": 228.2472914084792,
+        "p95": 338.9008690835908
+      },
+      "page": "middle",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 13.383791781961918,
+        "mean": 9.631795878522098,
+        "min": 5.4343328811228275,
+        "p50": 10.03562449477613,
+        "p95": 12.40655838046223
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 100,
+        "mean": 100.0,
+        "min": 100,
+        "p50": 100.0,
+        "p95": 100.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 363.24837477877736,
+        "mean": 251.71086443588138,
+        "min": 194.45995800197124,
+        "p50": 237.54054168239236,
+        "p95": 348.87016459833836
+      },
+      "workload": "cash_cached_page"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0.031082890927791595,
+        "mean": 0.02322508953511715,
+        "min": 0.013041775673627853,
+        "p50": 0.022666528820991516,
+        "p95": 0.029025389812886715
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.05412520840764046,
+        "mean": 0.024056434631347656,
+        "min": 0.01200009137392044,
+        "p50": 0.022625084966421127,
+        "p95": 0.04007350653409959
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "f9e2dbde0ae4640704fb66ee02c101cf84abe35137363d62647622606df61279"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 105.25558283552527,
+        "mean": 76.83506638277322,
+        "min": 52.984833251684904,
+        "p50": 75.30479109846056,
+        "p95": 105.02212082501501
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 98.88133406639099,
+        "mean": 16.959048039279878,
+        "min": 7.625416852533817,
+        "p50": 11.098936898633838,
+        "p95": 23.855281411670205
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        100
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 20,
+        "mean": 20.0,
+        "min": 20,
+        "p50": 20.0,
+        "p95": 20.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 166.51691729202867,
+        "mean": 93.8174684997648,
+        "min": 67.06020794808865,
+        "p50": 90.74410423636436,
+        "p95": 118.51488100364807
+      },
+      "workload": "column_legacy"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 3.188998904079199,
+        "mean": 0.2400730038061738,
+        "min": 0.01891516149044037,
+        "p50": 0.04983250983059406,
+        "p95": 0.9281201520934719
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0.0287485308945179,
+        "mean": 0.014510448090732098,
+        "min": 0.002500135451555252,
+        "p50": 0.012521399185061455,
+        "p95": 0.027798302471637726
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        1
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 3.5749580711126328,
+        "mean": 0.6705437088385224,
+        "min": 0.20299991592764854,
+        "p50": 0.35391654819250107,
+        "p95": 3.4921904327347875
+      },
+      "page": "first",
+      "page_size": 1,
+      "paint_ms": {
+        "count": 20,
+        "max": 5.816000048071146,
+        "mean": 1.164187421090901,
+        "min": 0.511624850332737,
+        "p50": 0.6710209418088198,
+        "p95": 3.6047565750777735
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        1
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 3,
+        "mean": 2.0,
+        "min": 1,
+        "p50": 2.0,
+        "p95": 3.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 7,
+        "mean": 5.5,
+        "min": 4,
+        "p50": 5.5,
+        "p95": 7.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 9.32912528514862,
+        "mean": 1.8474791198968887,
+        "min": 0.7440419867634773,
+        "p50": 1.0348961222916842,
+        "p95": 4.772251797840002
+      },
+      "workload": "edit_favorite"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "f9e2dbde0ae4640704fb66ee02c101cf84abe35137363d62647622606df61279"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 5.455833859741688,
+        "mean": 3.3428916009142995,
+        "min": 1.5999157913029194,
+        "p50": 3.4048750530928373,
+        "p95": 3.774491813965143
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 30.12425033375621,
+        "mean": 3.4269394585862756,
+        "min": 0.9013749659061432,
+        "p50": 1.146811991930008,
+        "p95": 13.799370266497148
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        100
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 33.755999989807606,
+        "mean": 6.782920798286796,
+        "min": 2.633417025208473,
+        "p50": 4.512770567089319,
+        "p95": 19.18343580327929
+      },
+      "workload": "export_csv_legacy"
+    },
+    {
+      "cache": "primed",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "f9e2dbde0ae4640704fb66ee02c101cf84abe35137363d62647622606df61279"
+      ],
+      "label": "baseline",
+      "metadata_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 3.7361662834882736,
+        "mean": 3.351543773896992,
+        "min": 1.5998748131096363,
+        "p50": 3.4412085078656673,
+        "p95": 3.5642957082018256
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 2.1909591741859913,
+        "mean": 1.1987292673438787,
+        "min": 0.8161249570548534,
+        "p50": 1.0312499944120646,
+        "p95": 2.074266434647143
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        100
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "f53706b37ae752c202e30564693a8d5c273a66a2",
+      "rows_fetched": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 5.752416793256998,
+        "mean": 4.562027100473642,
+        "min": 2.424874808639288,
+        "p50": 4.489937564358115,
+        "p95": 5.577260674908758
+      },
+      "workload": "export_tsv_legacy"
+    }
+  ]
+}

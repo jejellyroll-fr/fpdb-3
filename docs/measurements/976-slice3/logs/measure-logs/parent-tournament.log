@@ -1,0 +1,34 @@
+=== parent tournament START ===
+2026-12-19T17:22:58Z
+18:22  up 32 days, 14:13, 3 users, load averages: 5.58 5.26 5.71
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+parent: 260 samples -> /tmp/fpdb976-final/parent/sections/tournament
+NOTE: GuiTourHandViewer has no paging API; tournament reloads are capped by the harness and are not page measurements.
+2026-12-19T17:24:43Z
+18:24  up 32 days, 14:14, 3 users, load averages: 3.71 4.79 5.47
+=== parent tournament END ===

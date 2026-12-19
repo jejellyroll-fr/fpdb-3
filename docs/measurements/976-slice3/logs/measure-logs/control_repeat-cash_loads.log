@@ -1,0 +1,104 @@
+=== control_repeat cash_loads START ===
+2026-12-19T17:33:04Z
+18:33  up 32 days, 14:23, 3 users, load averages: 5.58 4.94 5.19
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1126ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1425ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1169ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1081ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1105ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1103ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1492ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1106ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1104ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1214ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1099ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1721ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1202ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1309ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1178ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1114ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1048ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1083ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1684ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1085ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1089ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1037ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1596ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1107ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1003ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1009ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1025ms
+[PERF] interactive-work name=hand-viewer-load queue_wait=0ms duration=1777ms
+control_repeat: 240 samples -> /tmp/fpdb976-final/control_repeat/sections/cash_loads
+2026-12-19T17:34:54Z
+18:34  up 32 days, 14:25, 3 users, load averages: 5.70 5.15 5.24
+=== control_repeat cash_loads END ===

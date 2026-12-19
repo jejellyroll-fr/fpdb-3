@@ -1,0 +1,30 @@
+{
+  "postgresql": {
+    "client": "/opt/homebrew/bin/psql",
+    "port_5432": "open",
+    "read_only_probe": {
+      "status": "connected",
+      "version": "PostgreSQL 16.11 on x86_64-apple-darwin23.6.0, compiled by Apple clang version 16.0.0 (clang-1600.0.26.6), 64-bit",
+      "database": "postgres",
+      "user": "fpdb",
+      "note": "fpdb database does not exist; connected read-only to postgres maintenance database"
+    }
+  },
+  "mysql": {
+    "client": "/opt/homebrew/bin/mysql",
+    "port_3306": "open",
+    "read_only_probe": {
+      "status": "connected",
+      "version": "12.3.2-MariaDB",
+      "database": "fpdb",
+      "user": "fpdb@localhost"
+    }
+  },
+  "socket_paths": {
+    "/var/run/postgresql/.s.PGSQL.5432": false,
+    "/tmp/.s.PGSQL.5432": true,
+    "/tmp/mysql.sock": true,
+    "/var/run/mysqld/mysqld.sock": false
+  },
+  "integration_verdict": "NOT VERIFIED locally: no disposable synthetic schema was provided; repository integration tests reset schemas and were not run against existing local databases. Use CI database-integration."
+}

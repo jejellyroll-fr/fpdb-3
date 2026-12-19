@@ -1,0 +1,164 @@
+[
+  {
+    "source": "/tmp/fpdb976-final/baseline/sections/cash_loads/measurements.json",
+    "original_bytes": 22682407,
+    "original_sha256": "cab5ae9c2c25680b9bf33909c2e799551954d7b5b3f597328a2641b20629b13c",
+    "compressed_bytes": 1936938,
+    "compressed_sha256": "ef02897b2b25a105ab65612c893ee864036e5675fa6dc676b6c611ac75fd8414",
+    "run": "baseline",
+    "section": "cash_loads"
+  },
+  {
+    "source": "/tmp/fpdb976-final/baseline/sections/cash_pages/measurements.json",
+    "original_bytes": 13847204,
+    "original_sha256": "9786bc240d39fc49a2a4fa81134ba6aa70d9a20a9525053cc7ed8ea1a3721378",
+    "compressed_bytes": 1085597,
+    "compressed_sha256": "c35a65c1fdb77a466131a833e200f02790a47d82ee473fb93cd239844ced6eec",
+    "run": "baseline",
+    "section": "cash_pages"
+  },
+  {
+    "source": "/tmp/fpdb976-final/baseline/sections/cash_population/measurements.json",
+    "original_bytes": 1647061,
+    "original_sha256": "e507ccc6029ae69db6f3f47b8a7124b3d2ba712ef48a1f7e61c6aec217f6c547",
+    "compressed_bytes": 103470,
+    "compressed_sha256": "fc77f2a8bc6e4e8b6cd6245981aae2545df418bef1cdd446e2f19381f3540774",
+    "run": "baseline",
+    "section": "cash_population"
+  },
+  {
+    "source": "/tmp/fpdb976-final/baseline/sections/tournament/measurements.json",
+    "original_bytes": 10799312,
+    "original_sha256": "eb7f99e2c1c9b63257be7b116c13a57a356cacd30fc0e8d0087445069792f8dc",
+    "compressed_bytes": 894542,
+    "compressed_sha256": "070d1cf40d864ba6fe7e94d880db08c4bc4fb128112f895dfe83a4341f623efe",
+    "run": "baseline",
+    "section": "tournament"
+  },
+  {
+    "source": "/tmp/fpdb976-final/parent/sections/cash_loads/measurements.json",
+    "original_bytes": 22684724,
+    "original_sha256": "77b69b222cc3dfc242723c92f1e15ee4bbd4b37925690123c22455075c92c08c",
+    "compressed_bytes": 1932129,
+    "compressed_sha256": "1982821fe777707fa0e7fee75a798f406a67b4082b2dad309f2b159527a46634",
+    "run": "parent",
+    "section": "cash_loads"
+  },
+  {
+    "source": "/tmp/fpdb976-final/parent/sections/cash_population/measurements.json",
+    "original_bytes": 1646475,
+    "original_sha256": "5d9a3af4967406ffcefeabd37d3e25e4f2c5ff223324b7b2f7d7f94968340510",
+    "compressed_bytes": 102496,
+    "compressed_sha256": "554d46ef01be42f5cb1c6918ea417314f6bdad15446297137f00d4c441b689ba",
+    "run": "parent",
+    "section": "cash_population"
+  },
+  {
+    "source": "/tmp/fpdb976-final/parent/sections/tournament/measurements.json",
+    "original_bytes": 10801075,
+    "original_sha256": "f8bf6906db1d880925c1b8e5a0ff7089eb59145b12837e6fd6214371863074f7",
+    "compressed_bytes": 891500,
+    "compressed_sha256": "91b2a9e405d74b351e44281c380802196909eee62b0751a5503b785d5a5eafed",
+    "run": "parent",
+    "section": "tournament"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control/sections/cash_loads/measurements.json",
+    "original_bytes": 22864366,
+    "original_sha256": "675955d46aa2f2fd011ebe8d9230548cab1bba83e06babb6681f1643e5f443b7",
+    "compressed_bytes": 2047703,
+    "compressed_sha256": "300de57b1cc07272db43b5d5a0d0477ac03576571501aa1da4cafa20d358dba0",
+    "run": "control",
+    "section": "cash_loads"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control/sections/cash_pages/measurements.json",
+    "original_bytes": 14811405,
+    "original_sha256": "df657655970f081be108b909effb02ea257a090938f4bba04d7fbfb2790f9498",
+    "compressed_bytes": 1207993,
+    "compressed_sha256": "9cccb2206b1553eefc06c1805affcb423d1566a3e7f4b018befc1c17382a42df",
+    "run": "control",
+    "section": "cash_pages"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control/sections/cash_population/measurements.json",
+    "original_bytes": 2080570,
+    "original_sha256": "3337766718f00e92bdc22dfc5d6984b59464c4f3be69ad786db227a6f48fc70d",
+    "compressed_bytes": 122490,
+    "compressed_sha256": "b73f6b4a25043f542184f995db74456439cea0eeae909284da7852fc6dfc7b99",
+    "run": "control",
+    "section": "cash_population"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control/sections/tournament/measurements.json",
+    "original_bytes": 16446910,
+    "original_sha256": "dc8812ebb7fb42adb313bbffd4f6c366f64316e276a89190f3e0166324822d06",
+    "compressed_bytes": 1442450,
+    "compressed_sha256": "96a1a74f6d7afc3c6a5e3174a561ed3063bb349cecb83555a25427771870bb86",
+    "run": "control",
+    "section": "tournament"
+  },
+  {
+    "source": "/tmp/fpdb976-final/candidate/sections/cash_loads/measurements.json",
+    "original_bytes": 22875040,
+    "original_sha256": "60d55cbcf1560eddbb14d70b3ffc1939c4652855573fa26c9fa9715436f1b1e6",
+    "compressed_bytes": 2011763,
+    "compressed_sha256": "510a163f53e7c0aece939ec6501809977b5b36509e3fe225c721530ff1ee82db",
+    "run": "candidate",
+    "section": "cash_loads"
+  },
+  {
+    "source": "/tmp/fpdb976-final/candidate/sections/cash_pages/measurements.json",
+    "original_bytes": 14811566,
+    "original_sha256": "dc9b9e39c3438f8ce67488aa357bf57cf57f20777ef4359d9e5fd26f34a2a8df",
+    "compressed_bytes": 1218111,
+    "compressed_sha256": "47fce9c3c0cb88077f041ff1e6a20adf8f308df711ee63753c5df42ebdcaf037",
+    "run": "candidate",
+    "section": "cash_pages"
+  },
+  {
+    "source": "/tmp/fpdb976-final/candidate/sections/cash_population/measurements.json",
+    "original_bytes": 2082442,
+    "original_sha256": "48e057f0b1aab3947a52e330dd20ef49e48e946b66fe8d0493728ebd3eeec691",
+    "compressed_bytes": 121475,
+    "compressed_sha256": "bc442d4b40ccb19e6556228b4f58df70e85511475ed88c27ff8365f888836366",
+    "run": "candidate",
+    "section": "cash_population"
+  },
+  {
+    "source": "/tmp/fpdb976-final/candidate/sections/tournament/measurements.json",
+    "original_bytes": 16446871,
+    "original_sha256": "64fa469bd58195d57f8de1524a2cce760d7c4a2dc516fefd9b1298794f44572b",
+    "compressed_bytes": 1454018,
+    "compressed_sha256": "e37f119aa6fad9098293c373d697e853c714213e681aa384c62591b48c296408",
+    "run": "candidate",
+    "section": "tournament"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control_repeat/sections/cash_loads/measurements.json",
+    "original_bytes": 22864509,
+    "original_sha256": "705230e467361bbc4c590cffcbe630a45d5e89d09d9b3e21995706186fe97168",
+    "compressed_bytes": 2041456,
+    "compressed_sha256": "26896b632830ee492d578db029c5917cda6ed6a852d106dadbbe634fc1ed193c",
+    "run": "control_repeat",
+    "section": "cash_loads"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control_repeat/sections/cash_population/measurements.json",
+    "original_bytes": 2084294,
+    "original_sha256": "9fc3e7cd736419906f5eb0be8c0c0b79089c6f4f2794bb2843a3c7ae573b8d77",
+    "compressed_bytes": 122810,
+    "compressed_sha256": "0b994a51424cb0fa439ce543ee4d3fb89d5af2f3c54b0ed4951ab7e5ba949678",
+    "run": "control_repeat",
+    "section": "cash_population"
+  },
+  {
+    "source": "/tmp/fpdb976-final/control_repeat/sections/tournament/measurements.json",
+    "original_bytes": 16450146,
+    "original_sha256": "9ec472222d5ebbf9d4704121816d1400db97107bd7ebacc1d61237d3daf53e75",
+    "compressed_bytes": 1455536,
+    "compressed_sha256": "257597de097c0a0a26a9d410dfcfed55598cbad14a062af7291d98e6ea87bec4",
+    "run": "control_repeat",
+    "section": "tournament"
+  }
+]

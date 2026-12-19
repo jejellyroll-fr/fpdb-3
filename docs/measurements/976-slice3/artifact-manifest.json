@@ -1,0 +1,3094 @@
+{
+  "issue": 976,
+  "slice": 3,
+  "verdict": "NOT CERTIFIED: query/privacy gates pass; latency and visual fail; local PostgreSQL/MySQL NOT VERIFIED",
+  "artifact_count": 617,
+  "total_bytes": 121312583,
+  "artifacts": [
+    {
+      "path": "docs/measurements/976-slice3/README.md",
+      "bytes": 1325,
+      "sha256": "f393c129099fe4a56a856b1bd01d331f409944c9d149abb9b595f48025f50fdf"
+    },
+    {
+      "path": "docs/measurements/976-slice3/backend-probe.json",
+      "bytes": 1065,
+      "sha256": "5823a59d5080ae4048b3e0ae2ecf6a7271b394edb3d412e0064d268a97bb2f9e"
+    },
+    {
+      "path": "docs/measurements/976-slice3/build_report.py",
+      "bytes": 10103,
+      "sha256": "9d02d7f01a6af546d66af4a274dc0d9e5c0e26312e6e0bfe5de583e6860c5782"
+    },
+    {
+      "path": "docs/measurements/976-slice3/candidate-only-table.md",
+      "bytes": 2664,
+      "sha256": "798083ee02be2908725671f5a2eb5e5e603231ede3a21e4bbd299ddf6d15e0a3"
+    },
+    {
+      "path": "docs/measurements/976-slice3/certification-template.txt",
+      "bytes": 24517,
+      "sha256": "586ef757ba2b5782f31e63cff0fb55dfd6bd46044666c8183a517ef0cb7af58d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-candidate/comparison.csv",
+      "bytes": 26611,
+      "sha256": "40d15198f24cbf8e0b87aebce78766dcc2e61c630a143c2072df2648441622b6"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-candidate/comparison.json",
+      "bytes": 108702,
+      "sha256": "3bdf60c813fae566da9e9a854086f448015e7f64f3da0ed57d247aa88851cd01"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-candidate/summary.md",
+      "bytes": 8289,
+      "sha256": "e5577c4af15049101756f2efaf0febf85c01eb139ab86fe8a93d7c2a87558cf5"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control/comparison.csv",
+      "bytes": 26579,
+      "sha256": "351567d4d548645ba51ff6e48f628bf46b3853607543ba4c08f50e595c815520"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control/comparison.json",
+      "bytes": 108668,
+      "sha256": "1b9a7cb4ab17cb6b77ff8e0fc8b9a876279afd8dafd327720f6aebcddb561d23"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control/summary.md",
+      "bytes": 8262,
+      "sha256": "c49e80c3865fa4063d5d6238e47c2d377dad76ae5d4ee2e20416003da889af23"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control-repeat/comparison.csv",
+      "bytes": 23557,
+      "sha256": "9609296117017a05eafac9eeed21c28b01d6ae340e8c3162cbd9c5fbfd450c1d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control-repeat/comparison.json",
+      "bytes": 98425,
+      "sha256": "04c8bb3ddc979cf8f5a542441290a0548bc3d6a3ad8ed4494a67e3634996e1fe"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-control-repeat/summary.md",
+      "bytes": 7627,
+      "sha256": "6c1746101b5c96b855515e49cefdaf8be6c48d860218d878670acd41deccd56d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-candidate/comparison.csv",
+      "bytes": 30046,
+      "sha256": "20914b319c70ada6fbbba7947285e13efa306227f43e91b85553b479931b5702"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-candidate/comparison.json",
+      "bytes": 117374,
+      "sha256": "b3f65a5ec60410b8f71de40fc85818f765abe376f7ba0184b2a6e94ac3fd21d4"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-candidate/summary.md",
+      "bytes": 7787,
+      "sha256": "5b53bf06f20513f5e82935f703667c46952b337c5ee1335f5c2af23c4d7d05f2"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeat-candidate/comparison.csv",
+      "bytes": 27740,
+      "sha256": "8e6636ff9d68a435317a63afc647608f774fb6944546922acd27fae68a377626"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeat-candidate/comparison.json",
+      "bytes": 111184,
+      "sha256": "f0122e90b45bd7932a6e867cce801fdc115ca037c80f4f259e2bdbd347ec94a8"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeat-candidate/summary.md",
+      "bytes": 8020,
+      "sha256": "4deeebd8b022cc9ca7342d3cb98ef539f499208edde6ebcf32c1c060d1b72f43"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeatability/comparison.csv",
+      "bytes": 27547,
+      "sha256": "bba4508aa25b0033a66ad6640b896497e07e95744ca53205072dea88acf1f67b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeatability/comparison.json",
+      "bytes": 110382,
+      "sha256": "0ce5f4482eab24f296c383ee718e8edbeee85109457421afec0746321ac1262d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-control-repeatability/summary.md",
+      "bytes": 7842,
+      "sha256": "af18f83347c38865dea92745702845188828a1db4e45687579592a732b0035db"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-parent-candidate/comparison.csv",
+      "bytes": 24929,
+      "sha256": "f71e304da64cb8e206cf67bb2ee6f8da7c6374bb9b2e6c336c845e4096473f4a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-parent-candidate/comparison.json",
+      "bytes": 103879,
+      "sha256": "7e5890f2938a28b32567aaf8f2b9c50eefa661f755abcc84d02a86dcaf0269f9"
+    },
+    {
+      "path": "docs/measurements/976-slice3/comparisons/comparison-parent-candidate/summary.md",
+      "bytes": 8144,
+      "sha256": "33ae44d141aef8a64741b98669d6620438af9582f3966ee5a53e9ff8f9f57328"
+    },
+    {
+      "path": "docs/measurements/976-slice3/compose_certification.py",
+      "bytes": 1399,
+      "sha256": "ccc4369f9828805d32467ccad61027679ab3a3221dce7c82d494f7ca2e0323d9"
+    },
+    {
+      "path": "docs/measurements/976-slice3/compression-manifest.json",
+      "bytes": 7121,
+      "sha256": "b021531a608c6f587c4e095dc1776a780dc623489312015509afd6dfbe3aad8d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/controls-table.md",
+      "bytes": 412,
+      "sha256": "547655fc9022f0402346ab6443cf0532d08407aac8bc6f9fca8118b372a702f8"
+    },
+    {
+      "path": "docs/measurements/976-slice3/display-probe.json",
+      "bytes": 414,
+      "sha256": "1a597a35089979e0510b304a4fb90ae4612eeaa235652d93fa8b787a1d09f067"
+    },
+    {
+      "path": "docs/measurements/976-slice3/duplicate-matrix-finding.json",
+      "bytes": 2770,
+      "sha256": "1cea3f0e2a409ef9553f25206145fe0ac5e65d3bcc8f6fec68c8cccb7929d6a2"
+    },
+    {
+      "path": "docs/measurements/976-slice3/environment-limitations.json",
+      "bytes": 1991,
+      "sha256": "bf51c0ed2310bced5234ba8cf0209a296956e31231c95e6ad1d1083cb02e50d7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/exclusions.json",
+      "bytes": 1274,
+      "sha256": "022e2b2bb9bc6f5f811afb9c93b7b3d9634ab3c4e2e941ab5c9c33fec0933694"
+    },
+    {
+      "path": "docs/measurements/976-slice3/final-results.json",
+      "bytes": 684,
+      "sha256": "df1eabb1bff70256036304635d61c2edb0e3a3641967356908d75e58ae2d2065"
+    },
+    {
+      "path": "docs/measurements/976-slice3/fixture/fixture-manifest.json",
+      "bytes": 2360,
+      "sha256": "06ee7164b8227b4119cc472b44b777486c14e855af23aa26d388e9b3da63ef0f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/fixture/schema.sql",
+      "bytes": 98372,
+      "sha256": "51548cc87dff40604d8ea2409ae467a96847512c94d4168912f6552768ab90bc"
+    },
+    {
+      "path": "docs/measurements/976-slice3/fixture-validation.json",
+      "bytes": 2419,
+      "sha256": "bc0d612fe4031299a766c692f1a266dba6300594c7f07338350ae1cc9b749f02"
+    },
+    {
+      "path": "docs/measurements/976-slice3/hard-gates-validation.json",
+      "bytes": 2008,
+      "sha256": "ec94ea3c4988319adadacf22dc6b941390b15566bf3759db90246c02970149d7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/import-provenance.json",
+      "bytes": 2486,
+      "sha256": "a208c2754b328ed2161521a376aaddbc90f398ab279fdbd0c8af2a34c03fcc81"
+    },
+    {
+      "path": "docs/measurements/976-slice3/import_provenance.py",
+      "bytes": 1734,
+      "sha256": "ed3ca7a2b91b9c5689a13aa3a44e6a668404e63218d5f624260c7d8dfde9bfc5"
+    },
+    {
+      "path": "docs/measurements/976-slice3/infrastructure.json",
+      "bytes": 1914,
+      "sha256": "71d74432ae336282796a468c9021ef77aae846139718f2f9ad2ae5028d7a2570"
+    },
+    {
+      "path": "docs/measurements/976-slice3/latency-table.md",
+      "bytes": 2542,
+      "sha256": "a13f7949eb889cb0f6bccd71c4c0421a1abe30c791311725736cbac8c3e604ef"
+    },
+    {
+      "path": "docs/measurements/976-slice3/load-summary.json",
+      "bytes": 2382,
+      "sha256": "8c673d80500bbb81c19d9dfbb122fa295131d411b43acf0f7885bffe395e655f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/check-docs-links-docs-branch.log",
+      "bytes": 46,
+      "sha256": "f25352119d263e49e7fc95265ab0b36b84f036134676e218e69b9855cf90bcd4"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/check-docs-links.log",
+      "bytes": 46,
+      "sha256": "5f3883b28e7e036d646e48435a2fa50409099f1286656a21b299dd648bdec30d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/combine.log",
+      "bytes": 1034,
+      "sha256": "a086b6087012e316c69bc88a44211d5c819cb54d825396f04a059f60d9754009"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/comparisons.log",
+      "bytes": 1503,
+      "sha256": "8f77b6d6a3a5d9ab670a278e24b7f69c4c68854298651a4519f181d323b0ed91"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/duplicate-repeat-red.log",
+      "bytes": 1170,
+      "sha256": "a7fcc80b6c87e6126edf8fe6fe32f94e907e6e417021223e24103c3fdc61c9d7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/full-nonqt-stopped-at-15-percent.log",
+      "bytes": 19335,
+      "sha256": "6bf14a74ffcaabbafe51f24e66244ffd296fa086702c74ee2d2ba0519032d7ba"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/full-nonqt.log",
+      "bytes": 103557,
+      "sha256": "d553791dec8906d32e0cad88836b4030fe11b3504aa936173d51d6adb58e39e7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/full-qt.log",
+      "bytes": 15474,
+      "sha256": "33ba08bed3c5c2458ddb562dc8a720079e137359f963868401339eae322104f9"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/hard-gates-validation.log",
+      "bytes": 2008,
+      "sha256": "ec94ea3c4988319adadacf22dc6b941390b15566bf3759db90246c02970149d7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/hud-deck-wiring.log",
+      "bytes": 546,
+      "sha256": "ae1be1068bc2d6b8f7f60d0157f07c0a524ab6937b960c6f3e5e863bda8fe641"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/matrix-test-fixed-precheck.log",
+      "bytes": 545,
+      "sha256": "7e4da166656c7bfb0a484746a274c38905a372ea5a795d8b05a6c531291c2274"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/matrix-test-red.log",
+      "bytes": 41890,
+      "sha256": "00ee56b958fd47e8c514898f8b4adcd073e96b411dd582e0e920d1e6cf0f985a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/baseline-cash_loads.log",
+      "bytes": 8982,
+      "sha256": "d8c5d71e180a881d7028c003b60f787f6be321f8e3740f0c9520e045804e35b1"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/baseline-tournament.log",
+      "bytes": 1730,
+      "sha256": "15b9b2345730d45c704a086cf854fadd53095db8dcc113c407d68aa55127304e"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/candidate-cash_loads.log",
+      "bytes": 5151,
+      "sha256": "dc5dee11b46d3043116bddfec0c065e0e48128a6fa7470457bae766416c419ff"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/candidate-tournament.log",
+      "bytes": 2334,
+      "sha256": "e424a13528a83b2d8561ecdec399a20127a3722e0d0a3e778491f0745ca5f035"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/control-cash_loads.log",
+      "bytes": 6067,
+      "sha256": "a4d4145528ce7668b0285ec538003ceb27fb46bd8862bbc1860a172dc44597e0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/control-tournament.log",
+      "bytes": 2326,
+      "sha256": "9be30738d7e1a70919f1569ae1c344e4598a6892db63391abe1cc938b6e578e8"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/control_repeat-cash_loads.log",
+      "bytes": 5941,
+      "sha256": "3adf58f1f9c3b169fc4dd0348db03c7b49e46969cc12fae0a1addd8f46b75780"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/control_repeat-tournament.log",
+      "bytes": 2354,
+      "sha256": "f9d1557b7b839d2c10e64302c80eb0058a2077484ae28d9b618473d1edfd41b6"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/parent-cash_loads.log",
+      "bytes": 9051,
+      "sha256": "542ce20c4fbfa11f131f89d7b129bc3d2d465aa953bb04cda6b7cdd569f4f21e"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/measure-logs/parent-tournament.log",
+      "bytes": 1722,
+      "sha256": "572354cadaf8ccc7cc2c4a919de9c307265f58927887d3a40e2947a4b0158e68"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/mypy-application.log",
+      "bytes": 45,
+      "sha256": "d891a67a53ff32ab93460d2d86d387ee1f638e7f31c2e12376b7fa8a0a96b828"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/mypy-certification.log",
+      "bytes": 1071,
+      "sha256": "c862bc83acb8b28866c627187985750dbc8cd0cb4e28f5e7b12dadc545e47d3d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/pyright-hud.log",
+      "bytes": 37,
+      "sha256": "6d88a1b220adb7a3d62092b6e38431f0b3fe8babe9864fab90e5849766260332"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/pyright.log",
+      "bytes": 37,
+      "sha256": "6d88a1b220adb7a3d62092b6e38431f0b3fe8babe9864fab90e5849766260332"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/qt-direct-base.log",
+      "bytes": 554,
+      "sha256": "fe1df4322cc5f37d4c037cf8dad8c87d2dda5ee443aaea0df7e39934de746d80"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/qt-final.log",
+      "bytes": 2818,
+      "sha256": "d9af214269b4d16f194de90c40fb5a435d30272cdf94d3f76e5aae15b4afa679"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/ruff-current-base.log",
+      "bytes": 670,
+      "sha256": "67bce1a23ff0f35135ea0aa0d1241a6ef499691d837e909869d794372e43331b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/tooling-direct-base.log",
+      "bytes": 555,
+      "sha256": "e17688684b4b1c08f27748eec61690c9781c2aa35d5f773e01165e4fc7095ead"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/red-base/tooling-final.log",
+      "bytes": 552,
+      "sha256": "e47af10ad7a138d577dbd393fed2465c322a7cbb344b4bf1e6975241a71d7a56"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/ruff-check.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/ruff-format.log",
+      "bytes": 27,
+      "sha256": "cfe5c6461b42a90595a492aed11f2c8e6eb98b7c4caf2cc9f47e3333185e3f33"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/targeted-backend.log",
+      "bytes": 627,
+      "sha256": "454acd58bc9265db20bee0e8137d4c653772dd2e995bf9cff23eee16d29ad1ce"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/targeted-qt.log",
+      "bytes": 707,
+      "sha256": "7b49fbbe0651c760f04ca7348a65c5178ecf58d0e631120367d3b71af65e2c0f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/todo-inventory.log",
+      "bytes": 36,
+      "sha256": "e335d1ab0b6d78a0295c930ac68cdb5b385b67bfebf6611a8dfc14774956b8ef"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/tooling-after-duplicate-fix.log",
+      "bytes": 547,
+      "sha256": "7e267a25fe18cfdbac0ea93379e151308d5e385dd430a232b56924dce97d0156"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/update-pot.log",
+      "bytes": 521,
+      "sha256": "d9586554e5f97f24615b428bf205f6bfc3dad3b6a0e1cf67c54deef2069d3398"
+    },
+    {
+      "path": "docs/measurements/976-slice3/package_artifacts.py",
+      "bytes": 12881,
+      "sha256": "f6e22f4b2ff3eaeb4d42158ea8e1cf78480de7e21576fac0462ad5a10c81325b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/query-tables.md",
+      "bytes": 2292,
+      "sha256": "e37539427f8f27cd4cd2a55a987c75796f7457b4dd42ce7bddc5e0f965b852fe"
+    },
+    {
+      "path": "docs/measurements/976-slice3/repeat-validation.json",
+      "bytes": 827,
+      "sha256": "80ba0daa35dd596609209cfc5c981d120a18114dc5cca415c4a88af45e61894a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/report-validation.json",
+      "bytes": 345,
+      "sha256": "68eb14c5c7fbda8a480f1fd31a69e92a2d8dbcf97d6f5ef01c04ded53c6407cf"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/combined/measurements.csv",
+      "bytes": 536655,
+      "sha256": "46f4f07e9773a46f86eb0b7552de365b401d1125e51c654a36eef54d70e418bc"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/combined/queries.csv",
+      "bytes": 2084351,
+      "sha256": "f96db03af41fdb60df91f1b03be8e3dc01047d1f48d361010db0e2c994ed5a7d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/combined/run-manifest.json",
+      "bytes": 4221,
+      "sha256": "7e5d1c07ec6105e2104051647f6885ab2880420d037360e01814393fd7636763"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/combined/summary.json",
+      "bytes": 170220,
+      "sha256": "9cf778ca57f3ed02b0e367b9573a5f7a50ff91fd3f26fb7972d46233a1cba5db"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_loads/measurements.csv",
+      "bytes": 87719,
+      "sha256": "5ef389070164a5da4bde1f6ae7acbd7711677f73e7d41e28155d4d46a16332d4"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_loads/measurements.json.gz",
+      "bytes": 1936938,
+      "sha256": "ef02897b2b25a105ab65612c893ee864036e5675fa6dc676b6c611ac75fd8414"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_loads/queries.csv",
+      "bytes": 1002238,
+      "sha256": "ed323f6e125ac37d15256a894f8dbdb3cbcbe7d2b1104540b80bdadbd2cd41e0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_loads/run-manifest.json",
+      "bytes": 3170,
+      "sha256": "5586afbc1f151b9dd3f807c248cf8653ee5a7e7c798d2643de47bbad1f5c27fd"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_loads/summary.json",
+      "bytes": 34027,
+      "sha256": "0849dcfc41fac6f7c8208e702c6c154bb5bc82651c7dd69fa47131e047c6effc"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_pages/measurements.csv",
+      "bytes": 101816,
+      "sha256": "2e0e83d876bc48c1652c288f39f2741506e598574e48f2d3ea93baa2d2ecef66"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_pages/measurements.json.gz",
+      "bytes": 1085597,
+      "sha256": "c35a65c1fdb77a466131a833e200f02790a47d82ee473fb93cd239844ced6eec"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_pages/queries.csv",
+      "bytes": 102442,
+      "sha256": "b35ccf61b86d384b387c6e71e8532e68898a2fa8a5ae29f3d640a934f2e454c2"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_pages/run-manifest.json",
+      "bytes": 3170,
+      "sha256": "a0ea02fd95aebc8981df50d6a1337eb8eab56cab9389fed37d05de19283fce63"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_pages/summary.json",
+      "bytes": 35987,
+      "sha256": "f283c9899c7b2369418ae21b9e799408953e12dff0d5ede473665f09b01e0b38"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_population/measurements.csv",
+      "bytes": 234531,
+      "sha256": "812d754c69e08028d44df402a06ce36c93ed1a0e1170f907237991479164d19d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_population/measurements.json.gz",
+      "bytes": 103470,
+      "sha256": "fc77f2a8bc6e4e8b6cd6245981aae2545df418bef1cdd446e2f19381f3540774"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_population/queries.csv",
+      "bytes": 581269,
+      "sha256": "6a7acf2d7969315fc1a138747fc7726e162bbea90851535fb38b3eb00ef90d55"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_population/run-manifest.json",
+      "bytes": 3175,
+      "sha256": "55791f9ddbea6526fa5a31369d9f92bfe22189037e4e54f3990284ace52b32ee"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/cash_population/summary.json",
+      "bytes": 72611,
+      "sha256": "71fa3bd35dc7ac8feab6d1bf28dbbeaf2eb3ab58118a9c766154166d4ff53a0d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/tournament/measurements.csv",
+      "bytes": 113390,
+      "sha256": "14b2a4d084ae0d160f4dd7992bfd0c29c339b170bd27026043b57a1166133335"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/tournament/measurements.json.gz",
+      "bytes": 894542,
+      "sha256": "070d1cf40d864ba6fe7e94d880db08c4bc4fb128112f895dfe83a4341f623efe"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/tournament/queries.csv",
+      "bytes": 398849,
+      "sha256": "0f9835938a458beb156135ae0047da5f413192c5e54f57840a0185056304432a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/tournament/run-manifest.json",
+      "bytes": 3292,
+      "sha256": "9a16a8e86636b36915077c368400ca61b042204ba254194331699377221ddb12"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/baseline/sections/tournament/summary.json",
+      "bytes": 36960,
+      "sha256": "efcdf0c09e9996b1dba7e98b8b340120981eeb8c2da6ec48d0bd38a0243ff257"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/combined/measurements.csv",
+      "bytes": 863687,
+      "sha256": "03ce8ff9e61de2c103da5fa9d13ef31b60d761e87b5c3e4457382e999589a2ed"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/combined/queries.csv",
+      "bytes": 4507920,
+      "sha256": "de04ef3e87159d81b768656c11dd026d90faba87435e7659c97ea21e9e8db19c"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/combined/run-manifest.json",
+      "bytes": 4221,
+      "sha256": "131f4e68b3f0c4bee22e4d5b83d8a0beeeb845a6a83b9f66a21e3c0a5d1f9147"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/combined/summary.json",
+      "bytes": 251666,
+      "sha256": "da44ae32ff624f88ebc78ef1ce2079b60566a03fc18adc7571f5ecb8bceb1a8a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_loads/measurements.csv",
+      "bytes": 94602,
+      "sha256": "3a2441e013d53df7407a521ca53dbc43f9011ff257711633cd0ed6174b5a3e13"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_loads/measurements.json.gz",
+      "bytes": 2011763,
+      "sha256": "510a163f53e7c0aece939ec6501809977b5b36509e3fe225c721530ff1ee82db"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_loads/queries.csv",
+      "bytes": 1164678,
+      "sha256": "8ade048f065c817e10df9eec6015ac1ac51897cbd1ecb86d0341b4ed5ab31eae"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_loads/run-manifest.json",
+      "bytes": 3166,
+      "sha256": "9bd3aa35d368e8a99ee51d36b8a859fc349058c87495df3baec7442a67c4a06b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_loads/summary.json",
+      "bytes": 34015,
+      "sha256": "7fd02009ba972ae996f4c47bb8296a6c3784680e10ed5c17f321145cd7dd32a3"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_pages/measurements.csv",
+      "bytes": 174419,
+      "sha256": "d59b72cdd59dafa9dafcedcf6d254148f3de0ea28b4e3c488746188281dea40c"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_pages/measurements.json.gz",
+      "bytes": 1218111,
+      "sha256": "47fce9c3c0cb88077f041ff1e6a20adf8f308df711ee63753c5df42ebdcaf037"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_pages/queries.csv",
+      "bytes": 444858,
+      "sha256": "e3458cdba920ae0676f4eb27229cd5430970518ea5101408add4aa20aaa8f7de"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_pages/run-manifest.json",
+      "bytes": 3166,
+      "sha256": "4a2cc9128d3c83edb9a5747a4f4477b8087dbb62bbcde059aa3899d8ca7bfeff"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_pages/summary.json",
+      "bytes": 55735,
+      "sha256": "030accefbb50ba283d852c32a42b8b8f358e2cb22a0b2a2a20498c48059889c8"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_population/measurements.csv",
+      "bytes": 249273,
+      "sha256": "0c382c8252f15390dffedf4da926d9d48e40539f6ceeec4de79e9ceb6f73f1b2"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_population/measurements.json.gz",
+      "bytes": 121475,
+      "sha256": "bc442d4b40ccb19e6556228b4f58df70e85511475ed88c27ff8365f888836366"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_population/queries.csv",
+      "bytes": 954004,
+      "sha256": "bb70204585fe1991700258bc15a572ffca755a2ec2240c7d5cc8984ba4e1719d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_population/run-manifest.json",
+      "bytes": 3171,
+      "sha256": "7c85531ac6423480455f14ab7b2b5a3e44dd39e26d5a23d4f597ba2a08e2e317"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/cash_population/summary.json",
+      "bytes": 72555,
+      "sha256": "ffb8349a5eca5d2ca8b7a9c994b9948d54225e74ee3fd60fdf4f26592bd63fc0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/tournament/measurements.csv",
+      "bytes": 346194,
+      "sha256": "786d3edef6c5bfa3a5005c2706af77f88fa28d2c99adb116235c4f4fee57ed6f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/tournament/measurements.json.gz",
+      "bytes": 1454018,
+      "sha256": "e37f119aa6fad9098293c373d697e853c714213e681aa384c62591b48c296408"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/tournament/queries.csv",
+      "bytes": 1944827,
+      "sha256": "cc14242000e863c9beb7ead17294671136d71f1f03bc4b12d1ba163cf17f6fa0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/tournament/run-manifest.json",
+      "bytes": 3288,
+      "sha256": "7e302595ab0555a88c398dc10166fd1046181a6b7d73ec5a23af6ebded2e4303"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/candidate/sections/tournament/summary.json",
+      "bytes": 98710,
+      "sha256": "a1ef3a4938de6b78a4a077bf769c402bc43ddcd953f7f4426ce0f953f5e29d7a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/combined/measurements.csv",
+      "bytes": 859413,
+      "sha256": "6a880ee0a21466d67a175da597aa00fa2ea4dc471cf6d3c97be2578f96c88b65"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/combined/queries.csv",
+      "bytes": 4490145,
+      "sha256": "4e3c0276ea3aa011ef801f4324dde289a3d0a9a98b25958ba2ba927cbbb67b81"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/combined/run-manifest.json",
+      "bytes": 4219,
+      "sha256": "ead437ddf3f0dd04aa0b27c7d8cd454e3fc3fcd7a4843fa1b332716acedb1ab0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/combined/summary.json",
+      "bytes": 251341,
+      "sha256": "bdf5b7bc72a64d1dc4f877a18680f2102dcda9ab6fa2052bd714806b7ec1964e"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_loads/measurements.csv",
+      "bytes": 94104,
+      "sha256": "0aeda56cebdb8870127e5a83c5141829aa7f5e90446fde233a77f69e4ba42013"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_loads/measurements.json.gz",
+      "bytes": 2047703,
+      "sha256": "300de57b1cc07272db43b5d5a0d0477ac03576571501aa1da4cafa20d358dba0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_loads/queries.csv",
+      "bytes": 1159719,
+      "sha256": "01de5e34766c7d2215fa0bbbb5eaebec4acd84924d104a0d6080a5097d7fd28f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_loads/run-manifest.json",
+      "bytes": 3172,
+      "sha256": "547026671ddd37ddc3a4f459d5d842a99497e72e0cec488f35ec9d85726cda80"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_loads/summary.json",
+      "bytes": 33979,
+      "sha256": "816b0dfa4d50b7579eaf4f7d53e7fdbdbf221325acacfcc9bbdfe44136ad42b5"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_pages/measurements.csv",
+      "bytes": 173618,
+      "sha256": "e5699a12a77a296ae9f957371d16491a4f82c6690eb233f396b8635a0b0884cd"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_pages/measurements.json.gz",
+      "bytes": 1207993,
+      "sha256": "9cccb2206b1553eefc06c1805affcb423d1566a3e7f4b018befc1c17382a42df"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_pages/queries.csv",
+      "bytes": 442878,
+      "sha256": "0e445eba68fbc3d81a31068c335d6a2d4a717d860d7f0195b22a14fb035c96f8"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_pages/run-manifest.json",
+      "bytes": 3172,
+      "sha256": "472f1083b289c7683526d673da92a30e313133386efaaccf66ad12431cc8221d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_pages/summary.json",
+      "bytes": 55682,
+      "sha256": "56ed729a6e145f8ff1f2e2aa0a1867d08cd216de3ef8360c2459418be1c39c2b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_population/measurements.csv",
+      "bytes": 247929,
+      "sha256": "c28da1478b94e0bd07357832a1a686d1a0c422f94ee17551cbe69477b7cdf079"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_population/measurements.json.gz",
+      "bytes": 122490,
+      "sha256": "b73f6b4a25043f542184f995db74456439cea0eeae909284da7852fc6dfc7b99"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_population/queries.csv",
+      "bytes": 950518,
+      "sha256": "01f02c06ac94f1ad0ddda442c5d3e9d7d021e281645bd6ffd2b08dfe7ad8e532"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_population/run-manifest.json",
+      "bytes": 3177,
+      "sha256": "7871e494ce83f64dbac521ee55a072a9398d6bc3d6c85801a824d704d6c94c05"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/cash_population/summary.json",
+      "bytes": 72436,
+      "sha256": "0e03c77563e3edac2abe8cb425eb006024e2e2e04c4c6c3c0c77a8a3b702c9de"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/tournament/measurements.csv",
+      "bytes": 344563,
+      "sha256": "095ae53214a69304761ac3a8cbfd8acae10c9facd887c6d869618ebe6eeb4f70"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/tournament/measurements.json.gz",
+      "bytes": 1442450,
+      "sha256": "96a1a74f6d7afc3c6a5e3174a561ed3063bb349cecb83555a25427771870bb86"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/tournament/queries.csv",
+      "bytes": 1937477,
+      "sha256": "dea9f01e64eeff0dd73ce012a5085749a61a0f2071485911b73b12864e98883b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/tournament/run-manifest.json",
+      "bytes": 3294,
+      "sha256": "25320f9379d8b6d9527e9376fbb2f985004b0f28ca72584a890979888d333001"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control/sections/tournament/summary.json",
+      "bytes": 98619,
+      "sha256": "870722aac910dbeb47672535a7a56db679d67dc81ded6c7bc60ae17be43160ab"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/combined/measurements.csv",
+      "bytes": 696542,
+      "sha256": "bb5317ab2e007541cb63150d45e2611381dc28677bcd6abcea7ca98e10bf0389"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/combined/queries.csv",
+      "bytes": 4101404,
+      "sha256": "538b9c3169c98b4b8eefffca0d51aba4301fc00b96007c13c047fd34e80cbba6"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/combined/run-manifest.json",
+      "bytes": 4023,
+      "sha256": "5dacde013b60d867995a5854d1ae07b3413395045879fd1c16ccd7f8bed9f835"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/combined/summary.json",
+      "bytes": 199458,
+      "sha256": "bddf1998b5a5d863f52175ffd0c17c1c0ae24a75df349fab8e47972374c573ca"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_loads/measurements.csv",
+      "bytes": 95892,
+      "sha256": "119b40e2c94de4c70600b5a84256212ed033b03dc605235c860d0c28099f8b2f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_loads/measurements.json.gz",
+      "bytes": 2041456,
+      "sha256": "26896b632830ee492d578db029c5917cda6ed6a852d106dadbbe634fc1ed193c"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_loads/queries.csv",
+      "bytes": 1176911,
+      "sha256": "2ae08b3f16a2e6a4599135e039f6aa4ca9767d9ce5ce7de1172ba20769ffdff6"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_loads/run-manifest.json",
+      "bytes": 3179,
+      "sha256": "9aa82df376c9aab6d1a662cd82b814afa92acf198e7a8ebd50055a73de87c8ab"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_loads/summary.json",
+      "bytes": 34101,
+      "sha256": "3f1f9c324f54bf60d730d4e3cff63e664f087ae1aa10b1db287b62fdb9e04587"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_population/measurements.csv",
+      "bytes": 251595,
+      "sha256": "4266de92cd763b202eb23a592cff9885ad1b22d7ea1e93c8cdb41b2198dacaec"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_population/measurements.json.gz",
+      "bytes": 122810,
+      "sha256": "0b994a51424cb0fa439ce543ee4d3fb89d5af2f3c54b0ed4951ab7e5ba949678"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_population/queries.csv",
+      "bytes": 961815,
+      "sha256": "07643cfe2c0e0a347de19f5d275cfdb9b8f43e27765b6fb319bc9769ca3ff255"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_population/run-manifest.json",
+      "bytes": 3184,
+      "sha256": "8e8b246bba06b7e8bced458a00970d061dd31ae637a5ea0b68515080c189161a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/cash_population/summary.json",
+      "bytes": 72648,
+      "sha256": "aefbf9ef7423418344d3f9605b9a5c04b7dbf9588e52366a8279320e68887e32"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/tournament/measurements.csv",
+      "bytes": 349589,
+      "sha256": "feb583100d1bf0a3326580b73df8896d3fd32c4e2f73c05968894ed6d998e792"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/tournament/measurements.json.gz",
+      "bytes": 1455536,
+      "sha256": "257597de097c0a0a26a9d410dfcfed55598cbad14a062af7291d98e6ea87bec4"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/tournament/queries.csv",
+      "bytes": 1962976,
+      "sha256": "0990b61770e785aba482bbfaca4e0c2e3add074502eba43f2eba2929852e1136"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/tournament/run-manifest.json",
+      "bytes": 3301,
+      "sha256": "edc1e28b88c6e92301521a25da834571f417364268083fd4df5f10b024453b7d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/control_repeat/sections/tournament/summary.json",
+      "bytes": 98864,
+      "sha256": "d3a266249fe68cbed663114c0aa9161a967df33172b43d4234580541bb307318"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/combined/measurements.csv",
+      "bytes": 433326,
+      "sha256": "ff707ce3a7cccbbe6c98e5ce3d9b3bd18c296c3028f50b67706c93a05254bbaf"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/combined/queries.csv",
+      "bytes": 1974033,
+      "sha256": "0785e0a60b832d6c7f219d33bf93576205508ecba33a67da6c02c3e4620c7c92"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/combined/run-manifest.json",
+      "bytes": 3990,
+      "sha256": "2f74a8ee094fe0bfcbc75fe89fb35841906721c3865a5ede21f9c50cdb1ac8bf"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/combined/summary.json",
+      "bytes": 137416,
+      "sha256": "a554f4fc98d5d731ed0b2789c2e2291ae66bdbde218ac3e79adfa0fcd4eb50f6"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_loads/measurements.csv",
+      "bytes": 87313,
+      "sha256": "c5f84cab0f08c6dc562de82a17ae08b52dc645b6f8c7cff4566797191525d0d7"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_loads/measurements.json.gz",
+      "bytes": 1932129,
+      "sha256": "1982821fe777707fa0e7fee75a798f406a67b4082b2dad309f2b159527a46634"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_loads/queries.csv",
+      "bytes": 997794,
+      "sha256": "29443fbf74ba63df3002acc96f9db364b3e6455297048e542c0a2e14b6881d8b"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_loads/run-manifest.json",
+      "bytes": 3170,
+      "sha256": "c88af1f010ad49c68f71902cd0c9643466fe0c07a431528015d68127c5370b1d"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_loads/summary.json",
+      "bytes": 33992,
+      "sha256": "bc3e8ce564ff8e61124ae3840426836829da166ed5bb08b7282663172e37a911"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_population/measurements.csv",
+      "bytes": 233647,
+      "sha256": "63c9a38f83e4e34eb6d722a170d38f9650b991cc6f5c57d1ff1fd2b0590d2412"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_population/measurements.json.gz",
+      "bytes": 102496,
+      "sha256": "554d46ef01be42f5cb1c6918ea417314f6bdad15446297137f00d4c441b689ba"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_population/queries.csv",
+      "bytes": 579265,
+      "sha256": "2e57fca6365925740b4d4ede429866d66e6a90e1045e9a5412e45372389fc149"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_population/run-manifest.json",
+      "bytes": 3175,
+      "sha256": "09771b8a0b68143683306e33acbfb419341c95483fcc1e17039315a2ceb3f3b0"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/cash_population/summary.json",
+      "bytes": 72631,
+      "sha256": "59de27b7e487ed2f4100a5105e44e9c709aaa71ed1cd8e7c90e5c19eaeaa1b09"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/tournament/measurements.csv",
+      "bytes": 112900,
+      "sha256": "ef7c524502ba48d0564f447099f5af5a6fb38ce1ba7948cccc4b814f0e3a32b9"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/tournament/measurements.json.gz",
+      "bytes": 891500,
+      "sha256": "91b2a9e405d74b351e44281c380802196909eee62b0751a5503b785d5a5eafed"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/tournament/queries.csv",
+      "bytes": 397272,
+      "sha256": "7e711c624daed96be0a09bed86fa5bc04ba93b07fa925641c647792e1fb07425"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/tournament/run-manifest.json",
+      "bytes": 3292,
+      "sha256": "62f7903998f6a07b71a2149c041d70ccba6c19063ad786c25b7da59c5880942f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/runs/parent/sections/tournament/summary.json",
+      "bytes": 36954,
+      "sha256": "e368331f83b653b9326c24082b980c5397ff24931e66b227c43832ca4736ac53"
+    },
+    {
+      "path": "docs/measurements/976-slice3/validate_hard_gates.py",
+      "bytes": 2669,
+      "sha256": "a9af287d3e47d748544cbdfd44bdd501f07389d9ecfe11d3cb9a8f7eba9c6e0f"
+    },
+    {
+      "path": "docs/measurements/976-slice3/visual-cases-table.md",
+      "bytes": 14640,
+      "sha256": "7fa59d0ea9fe0e8bd751ebdb21ede863b75a3092442def3c500fa769bc69b0fb"
+    },
+    {
+      "path": "docs/measurements/976-slice3/visual-summary.json",
+      "bytes": 10430,
+      "sha256": "b06bfa49354bbe6ab38dfb91915cbff1b30e6a071c3064e1a7274ea7dad2d29e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/README.md",
+      "bytes": 1409,
+      "sha256": "4febabe4bab3513b777b1cac74ff8645492b753824a67a105d055a6fd42296d9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/annotations-manifest.json",
+      "bytes": 1324,
+      "sha256": "1aa293bc1916dbd784ceb75edb63f2edad5cc134617ce26a8ce53859ea682b50"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/audit-dark_teal-en.jsonl",
+      "bytes": 5595,
+      "sha256": "3382bc56cf17ab9c5ee22ced187cddcde93ec913b91cb82c43a6857224099862"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/audit-light_blue-en.jsonl",
+      "bytes": 5595,
+      "sha256": "3382bc56cf17ab9c5ee22ced187cddcde93ec913b91cb82c43a6857224099862"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/audit.json",
+      "bytes": 35945,
+      "sha256": "268aee222ef9fca7c9bed271dd6e248e717ac0833ed24e6b6798c8504be2ea03"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 165386,
+      "sha256": "f16a9e1473c7869f2f37f51aec820cdb740d0ec567a4907150a6bc6612e37330"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--filters-hidden-1441x640.png",
+      "bytes": 131786,
+      "sha256": "a96b713a3a26d536e5b59696ad357227039f6744e2d0307443d8308962267418"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 189698,
+      "sha256": "9c06e1c69628e6213fde7f4af8bc693ab6543b3ef51851966077b983214b29ea"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--first-hand-selected-1441x640.png",
+      "bytes": 146219,
+      "sha256": "11732be7abc01f5161b190e9c95406a5348fcd2e46798191e036c8ce3e0322ad"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 189797,
+      "sha256": "2871faf358f0db0df6d5c523aaf4c69a0a6def0ca64f305b667410d0df0d4ec8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer--sorted-on-column-3-1441x640.png",
+      "bytes": 146318,
+      "sha256": "5d653742f64654916acabcaf6a53baeb0644c80bb484359f3fa208b087281ce7"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer-1400x820.png",
+      "bytes": 190725,
+      "sha256": "7a6c4cd5855a81bed18251b94fd037443a6b39be44ae9cbc933c831aed331677"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/dark_teal-en/hand-viewer-1441x640.png",
+      "bytes": 147292,
+      "sha256": "95163e0076e9ed029777ae29d81d0be8542d2473167274ee40e16543431abfe3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 164332,
+      "sha256": "3e4743c4a1c8fe312b0883d9449a976527fc81f0a1edfcc43f3f8b1bb8afb708"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--filters-hidden-1441x640.png",
+      "bytes": 131548,
+      "sha256": "31e777133625e09d583dae348788514c665da93499820d84de22b3bb1f587460"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 188690,
+      "sha256": "124f24ce4733d71018ec8e8af9bd11d27c4e53c24eb11656c304f26aea0ca436"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--first-hand-selected-1441x640.png",
+      "bytes": 146398,
+      "sha256": "705f7f782b94919d2b425c49828027e44e3427719f473c6c328202601df4b7b8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 188817,
+      "sha256": "1eada4bf94e65f7100522f1d21556b59a0e7e07c08c6d681610f64ff6f28165c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer--sorted-on-column-3-1441x640.png",
+      "bytes": 146514,
+      "sha256": "66bae3efba7e66b7d12f4fe343cae9606389cac8229d81fc411cd2c6c81eb523"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer-1400x820.png",
+      "bytes": 189411,
+      "sha256": "ff84aa4bbd6a2fee6c3dc52ef564de405f0dbbcbeef4d250de49a3c119402a75"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/images/light_blue-en/hand-viewer-1441x640.png",
+      "bytes": 147103,
+      "sha256": "26e7a34b341be0a2694baeb2a9008fd6d103fc9c31dca40d6020b9ab35e8b3d8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/worker-dark_teal-en.log",
+      "bytes": 266,
+      "sha256": "10710f0a5e937aa5fb7148fbafb95827896183a1c51a48e921f5b8f75344a51c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-baseline-hand-viewer/worker-light_blue-en.log",
+      "bytes": 2271,
+      "sha256": "d1ffe29c06b2370a0e2631207bd5c22ce9e6af7c29cf384c716d0ab74ae22ec2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-en-empty.jsonl",
+      "bytes": 2003,
+      "sha256": "16f91a6703987d9c08fd18bda9b87ab25155de0082f876ef4d35163ef4f49580"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-en-error.jsonl",
+      "bytes": 1255,
+      "sha256": "be63449e38666de962448e7f8f6f943960684f30a4dbc99da4f3cbe2b23ae50a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-en.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-fr_FR-empty.jsonl",
+      "bytes": 2003,
+      "sha256": "16f91a6703987d9c08fd18bda9b87ab25155de0082f876ef4d35163ef4f49580"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-fr_FR-error.jsonl",
+      "bytes": 1255,
+      "sha256": "be63449e38666de962448e7f8f6f943960684f30a4dbc99da4f3cbe2b23ae50a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-fr_FR.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-pseudo-empty.jsonl",
+      "bytes": 2003,
+      "sha256": "16f91a6703987d9c08fd18bda9b87ab25155de0082f876ef4d35163ef4f49580"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-pseudo-error.jsonl",
+      "bytes": 1255,
+      "sha256": "be63449e38666de962448e7f8f6f943960684f30a4dbc99da4f3cbe2b23ae50a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-dark_teal-pseudo.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-light_blue-en.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-light_blue-fr_FR.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit-light_blue-pseudo.jsonl",
+      "bytes": 3192,
+      "sha256": "e59bfe3334fa38aa1077275b7fe26b605242449257eb66d2cf6fbe87cc73643e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/audit.json",
+      "bytes": 67341,
+      "sha256": "9a1604ef15c609831adb4d9566ae7157c2c21dedd0a6c9bf4921669a76000d06"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 35665,
+      "sha256": "544eba380d0c2d4a3635abb00a953279486c6b5113def91796539cf70a6ce802"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 40647,
+      "sha256": "d9c56e64a2a8f54b88b31a3187334301a1b41cd99596c6f9eab537576ba6f695"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 100881,
+      "sha256": "9afc597d7441f47dc5de68410bf51c484bc18c7d25bc5f823742b3424d1f4235"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 194461,
+      "sha256": "7aea3399628ff5ef74017431a3d20e77ad3ec4b1407520f7491e4eb34b1a65e8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 100940,
+      "sha256": "5b283a2f7905dfd3a55621eadbdaf0fbe8465f52a19394990d7979453ffc75fe"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 194554,
+      "sha256": "388207f23297be06b9f2a8b5f09436f4e00d185ef610ba7ab105c6b46864a48e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer-1024x640.png",
+      "bytes": 65234,
+      "sha256": "0370b139e3a8f999f0b950b53612165133cbdd4ab20c5700046b186f4db588a2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-en/hand-viewer-1400x820.png",
+      "bytes": 84706,
+      "sha256": "7eaa8b3dd44136fe4418afe4a287dfb3a7d0638f399af9f45c489a6fc502ef2b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 36923,
+      "sha256": "94d67e3fc1ea256fff6140026e4ca9e18ec3e2c41e8349060cbdbebbeafb4abd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 42419,
+      "sha256": "fba8ee6ee570511f92e9c355f0c2ee16bd12e05cb757d4ed8c2238dc0a444625"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 103128,
+      "sha256": "0930cd35fd63eef8da7959da5188aab40baeeaad902bca1ab1c8e2df3236115a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 202744,
+      "sha256": "a5554d3862fc5dc2aefdd1fb38ce0bb17a12eb9da2be4d37aeddc7738f4c5f42"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 103211,
+      "sha256": "4b00b193dada611666200c38232d2510ac26d3f6057e89215530444ba1eb071c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 202840,
+      "sha256": "a21c4302fab053fbddf517a14fdc9233d4ee71e45a3d628fe1e89ef21cb1b37f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer-1024x640.png",
+      "bytes": 69437,
+      "sha256": "63be96582a52b2b82a64aea28ea2d930358c88d8a59f9823a7eab6a9dc729197"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-fr_FR/hand-viewer-1400x820.png",
+      "bytes": 89475,
+      "sha256": "b989792abd05580ba869f0525b72f586274a2b2dce6bff7859ff737dec524d78"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 36036,
+      "sha256": "88efcaacca4f1fd6b855df5a9ea0ee47a5ededc3f93d65a6705ff6816416c512"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 41530,
+      "sha256": "64e659c321c9ac997a680308c7a2f779e90d8411eb5203f10c0b819a5ec83c48"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 100082,
+      "sha256": "57fd4820d28fe40fe309ce8744b334b44b1118e32b956e963695e48fb4781ccd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 195171,
+      "sha256": "c68416c92ff0e938238bc468679f25e4851ae2b69f9fd45eb1ce89f0d8b1ea34"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 100201,
+      "sha256": "3770c52e37b67c1423b45d43d16d46e1153f8eb162bebe790a1a7bbdc0efb3f4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 195278,
+      "sha256": "27355dca392d8eaa6949b90575a65e13811ddcc6f6ba73fb606abca198ead598"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer-1024x640.png",
+      "bytes": 65038,
+      "sha256": "8ed54836a01fd4d8d5d5fa5380b129c2ae3f41fcca0a944b5163c8c6a75995ca"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/dark_teal-pseudo/hand-viewer-1400x820.png",
+      "bytes": 85801,
+      "sha256": "145d0d94c643569579c034947191f4dc9c26f8f71e93282178a6366439ee7926"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 109700,
+      "sha256": "6c96979c8f5fa547e7845f9253cad1d1f4c1262dac1f34701f7f2f06ed1c4dee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 157308,
+      "sha256": "0aa8a432c1ec4016292d5b66ef78046d3299c7ba8569993fd9057b0b16fb2845"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 101503,
+      "sha256": "c710b99df35aaf489915ff408f7fd0a4c0f561692623a314fb530d2ee8936977"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 193380,
+      "sha256": "55d2a1a7a5312c98060299fc9626f76524741eccbe4b866e9d136bb2069fcc2a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 101591,
+      "sha256": "7e69303f42bb2398cbc82f94d9e9d032160d5afba35117cd9f6f0b4ccddc3eb4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 193463,
+      "sha256": "97aa64e8a4b4b7c594a0c769ae6d7165e6df9d2844cb121c06d815948f6ba56d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer-1024x640.png",
+      "bytes": 101825,
+      "sha256": "113eb2b47cc765f112c943c4ca5581d66650f5252bd0e9026def9cb99253ec23"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-en/hand-viewer-1400x820.png",
+      "bytes": 193924,
+      "sha256": "2556b123bfce10e6aa76daabb0df35363ba50c5035bb9ac168cf6f810522f267"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 112058,
+      "sha256": "3a5015cb21f241af598d5bdcde355bb75cf3192a30166a08d9445560231a3fc8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 163412,
+      "sha256": "4c7a004a68f75006d8df4a489dea816cb6d8577d551e35a3e4cfe02187b0e44d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 103642,
+      "sha256": "dbd124ee54f5bac0bee9b61aa05191d917dcea33854b6f5c372af335615bf101"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 201734,
+      "sha256": "733f39dee69fd8b1da3e139b4e02b67aa241ef4d78f116383029650e0b4b15d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 103727,
+      "sha256": "9e421087ed32f640568f95d975ab12e3cdafffb8abb94a342c0564bd8cfa6ae6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 201824,
+      "sha256": "3a412e415e22054c27d13fbe4968c5991a78d3575de896b1ff1f74c9b2815d59"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer-1024x640.png",
+      "bytes": 103970,
+      "sha256": "8631dca57768d3174f51b2c0539695e27111c51ab7ccc4fbdf0df34ff01b8630"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-fr_FR/hand-viewer-1400x820.png",
+      "bytes": 202267,
+      "sha256": "0cc47205cc720f2e143da1628f19fb772e696944fe6dfb3585abd3ee186b44aa"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--filters-hidden-1024x640.png",
+      "bytes": 110172,
+      "sha256": "8a656b5f5d89743440886aa89b453a2a28fb9611a8f6bf9fc4f5d32e592122ed"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--filters-hidden-1400x820.png",
+      "bytes": 158277,
+      "sha256": "4b8af4e92ac5b976fddfd0c6b34a53c03843b52e1111f9e8d23581c14a17f7f2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--first-hand-selected-1024x640.png",
+      "bytes": 100761,
+      "sha256": "aef35e9c60872969f10c3d3a0819ea3a2c65fb0ec43d9060d866c7223d38a0f1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--first-hand-selected-1400x820.png",
+      "bytes": 194072,
+      "sha256": "98f3e71d603df6f7cd60a800ed3cb2d0c9f801b422630487e758e8d11dc8f410"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--sorted-on-column-3-1024x640.png",
+      "bytes": 100856,
+      "sha256": "b19f872674e37bc9d49f93f3c76d625af9de72d01f69868c27ed2703e2751d58"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer--sorted-on-column-3-1400x820.png",
+      "bytes": 194176,
+      "sha256": "dd452431a0fbea78e42d6fac0639f8fecc46c8ff95a37a358ae9d6fade37bf52"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer-1024x640.png",
+      "bytes": 101111,
+      "sha256": "7d49da36089a03ce61d4965875a4648e01e71c41b9b5ab76ab1d43d9acb8315c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/images/light_blue-pseudo/hand-viewer-1400x820.png",
+      "bytes": 194602,
+      "sha256": "67f92c77c0f472846261d19ab2569454d801baad1a8655db8a7d010d137bcebd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-en-empty.log",
+      "bytes": 4006,
+      "sha256": "1a63e488e6aee0dfd05c28ac9db6a36522ea25acd275b9903a77b6fa751ad7fb"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-en-error.log",
+      "bytes": 216,
+      "sha256": "5ef695842ebe5565d404c8c1e3d86e0c823d25f2cfccec2a384287a91f2572c3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-en.log",
+      "bytes": 5947,
+      "sha256": "6511c752254e15e42ac89d4dc1dae7ad256c17aaf7f9b7ebe2c71caa9ab40cc3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-fr_FR-empty.log",
+      "bytes": 4006,
+      "sha256": "b5ba14cee08371c842689dac06217fff4794255fffa8aa8e7ff42bb7ea719d2f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-fr_FR-error.log",
+      "bytes": 216,
+      "sha256": "f857005e5273429da04028c8349867882dcd8ff7eb0d7b7c0943635140278275"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-fr_FR.log",
+      "bytes": 4006,
+      "sha256": "b5ba14cee08371c842689dac06217fff4794255fffa8aa8e7ff42bb7ea719d2f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-pseudo-empty.log",
+      "bytes": 4006,
+      "sha256": "1b1ab5dadc407b9f95c15ef1884716e00157c1f95f3d7aa57a5f31f49e122af9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-pseudo-error.log",
+      "bytes": 216,
+      "sha256": "f597fc3050c70a989e105582c14fba5a5b445ad0fa2f5f90c38348910c7ee92d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-dark_teal-pseudo.log",
+      "bytes": 4006,
+      "sha256": "b9d946ecb4ed41efb154abe2070bccf499f5866e8aa94fc71990e37f5deb7dd9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-light_blue-en.log",
+      "bytes": 4006,
+      "sha256": "a3ad5afeb058235ab79c68ef6654f1587a76bb3dd64d17f120e9c8c2df58b5e6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-light_blue-fr_FR.log",
+      "bytes": 4006,
+      "sha256": "f01e702b95dc7cec5fbfedac06adf78f9fc3a29d6d26c185aae5a5319fe51307"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-hand-viewer/worker-light_blue-pseudo.log",
+      "bytes": 4006,
+      "sha256": "b320f7065472a34823332e6ad10c7bb7e701c918b6786b9172f5137fcb38654b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-en-empty.jsonl",
+      "bytes": 2461,
+      "sha256": "f6c6cfca31d0a616e2f368e2b399418d31fe857a5ac620036cce82c85c0e2af3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-en-error.jsonl",
+      "bytes": 1407,
+      "sha256": "dcc41a33abf3d90b857c1eee1b9b60fe8cada7a74a4cc8e0de4424a3c4679c02"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-en.jsonl",
+      "bytes": 2601,
+      "sha256": "a50128c63b387d297a56cfd385593a6a2427dec31603c4f34c71e8e54da45131"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-fr_FR-empty.jsonl",
+      "bytes": 1571,
+      "sha256": "8d43f6b4acbd56b711e0234cacaecb78035bae044fb370af7ee5d368eb443e73"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-fr_FR-error.jsonl",
+      "bytes": 1407,
+      "sha256": "dcc41a33abf3d90b857c1eee1b9b60fe8cada7a74a4cc8e0de4424a3c4679c02"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-fr_FR.jsonl",
+      "bytes": 1711,
+      "sha256": "fce2d1d77c862cc0ac26d46df9ccefafc08097105b2e0e86b4448efc7364faee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-pseudo-empty.jsonl",
+      "bytes": 2461,
+      "sha256": "f6c6cfca31d0a616e2f368e2b399418d31fe857a5ac620036cce82c85c0e2af3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-pseudo-error.jsonl",
+      "bytes": 1407,
+      "sha256": "dcc41a33abf3d90b857c1eee1b9b60fe8cada7a74a4cc8e0de4424a3c4679c02"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-dark_teal-pseudo.jsonl",
+      "bytes": 2601,
+      "sha256": "a50128c63b387d297a56cfd385593a6a2427dec31603c4f34c71e8e54da45131"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-light_blue-en.jsonl",
+      "bytes": 2601,
+      "sha256": "a50128c63b387d297a56cfd385593a6a2427dec31603c4f34c71e8e54da45131"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-light_blue-fr_FR.jsonl",
+      "bytes": 1711,
+      "sha256": "fce2d1d77c862cc0ac26d46df9ccefafc08097105b2e0e86b4448efc7364faee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit-light_blue-pseudo.jsonl",
+      "bytes": 2601,
+      "sha256": "a50128c63b387d297a56cfd385593a6a2427dec31603c4f34c71e8e54da45131"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/audit.json",
+      "bytes": 53893,
+      "sha256": "e24cb4b631b36b42cb7bc1f0fbe7f5f9988e00a8352cf973d106c3d4758a51ba"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-en/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 24233,
+      "sha256": "a1124539daa356da494aed7291f4cc7f9f634ce5d163d76e2db3ff5264d15776"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-en/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 27722,
+      "sha256": "f88f8f5a4eb65a60bd27e2a216f639648f97ecb646cdf5e636afa31f6091b624"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-en/tourney-viewer-1024x640.png",
+      "bytes": 44915,
+      "sha256": "ffd526d3637960492174889013f10db74e5c5065cc46aaa32d4342380f84474d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-en/tourney-viewer-1400x820.png",
+      "bytes": 49545,
+      "sha256": "2cefaecf5785b99fc69a22f7e12b0c4631bb12f8966a861c57f44145044c8ff9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-fr_FR/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 25060,
+      "sha256": "953278d220562b16890ef93d61f26f1ee22f1b2246544de8e35a2300b4964b4f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-fr_FR/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 28516,
+      "sha256": "b7546230a4c985912f2f93eaea659f53cf6f84e8442528bdf341822f8a8f85b4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-fr_FR/tourney-viewer-1024x640.png",
+      "bytes": 49349,
+      "sha256": "6f9442236f480a07c0f17756d8fb1735cf4d75c0483b79c2c943f37fb24c396a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-fr_FR/tourney-viewer-1400x820.png",
+      "bytes": 54598,
+      "sha256": "5dea0ca0cb22f656fb487b94563784f88263164f795a0f6c0fa33ea9a9e3718d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-pseudo/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 24936,
+      "sha256": "a91589dac1000afbc61488775c2f74d9ba6279dec0ca444311d4ae469c6c14d6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-pseudo/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 28398,
+      "sha256": "76b9acdf6a348f640348f253c82f87ed79bbfcbbfb8eed3d2394aaa963aa5f2e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-pseudo/tourney-viewer-1024x640.png",
+      "bytes": 46289,
+      "sha256": "5bd9daff7fc11a7c9911bb507e22802b218a3ac505d0ff6c3049cdee29d2e891"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/dark_teal-pseudo/tourney-viewer-1400x820.png",
+      "bytes": 51433,
+      "sha256": "c9be650578a74e07f5a904fd695c7f3a756f165f9489a835b10656e760abb9a8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-en/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 23736,
+      "sha256": "1d31eb1ae05cc650e0b2514871cafc4a1d1a673cea497c5755bdf1e8067e7167"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-en/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 27261,
+      "sha256": "5fdd4a7c29ae2bf9024f6d6de9d1e73cc7fc51e3035869ff31101e18e3d57ab9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-en/tourney-viewer-1024x640.png",
+      "bytes": 45891,
+      "sha256": "6640f4eccf3bedab5bab9c11c9cffe23664c43c61a04b3ecdb203487e92bd3e4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-en/tourney-viewer-1400x820.png",
+      "bytes": 50483,
+      "sha256": "dce31870ff8408026bb7a895fa109f9c0aa554f4b78c4c1ee84081d25efcf2b4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-fr_FR/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 24612,
+      "sha256": "6011121bae77323866bfd14cb45e6a0d16ddf0d9939043239001649757e08ec0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-fr_FR/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 28130,
+      "sha256": "0660c5ba86aa0be060f2e689f073e78c45ae4cc95634c0f67f864e760f38cd0d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-fr_FR/tourney-viewer-1024x640.png",
+      "bytes": 50773,
+      "sha256": "48de5001dcdeb9d6600cf6c6c0059b2c0c24c72cabace7979b539e42137a9802"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-fr_FR/tourney-viewer-1400x820.png",
+      "bytes": 56007,
+      "sha256": "9484f2e4345f88e16e0eb13d4535ab323c9ef0e533a7144707a7f17cc3c13fb2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-pseudo/tourney-viewer--filters-hidden-1024x640.png",
+      "bytes": 24431,
+      "sha256": "0593be6cbed79618b5ef88a0fc97038b31b556d9fdc7b0d40b126dca17cddc28"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-pseudo/tourney-viewer--filters-hidden-1400x820.png",
+      "bytes": 28004,
+      "sha256": "7ae3d695740a52c52903ae4265aa7cf5932f72265305e5263ab50c1f85a14658"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-pseudo/tourney-viewer-1024x640.png",
+      "bytes": 47276,
+      "sha256": "817ebf8600b9defdc0bd366fd04548bcb1c2031c761aed6505481832d956b4bd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/images/light_blue-pseudo/tourney-viewer-1400x820.png",
+      "bytes": 52539,
+      "sha256": "606f1b984bdfe32aebe8b7b280389a6b70d89d43fa4e0142742b92dd0a87fb15"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-en-empty.log",
+      "bytes": 4006,
+      "sha256": "86d32a19314be3a15562b0354193843120936ad95d787bbee8fdf563b0dacecd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-en-error.log",
+      "bytes": 216,
+      "sha256": "752de05d6ab392b1022f86afff56d9f371901c9a818efd5f6803318045b480e8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-en.log",
+      "bytes": 4006,
+      "sha256": "8b6cbc4fb9662a6f063a0c4f6e9b553a6a50535a1a021cc4f57de44411ff1ba2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-fr_FR-empty.log",
+      "bytes": 4006,
+      "sha256": "129cc953ea0d6104b75230cabfd6f97f303b4186480eb8d7e3c6a7cb50747c2c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-fr_FR-error.log",
+      "bytes": 216,
+      "sha256": "1487455bc874e5c0ce4a8a8f0f63e9917dca7eb8c297456e1ad4de0ecc833398"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-fr_FR.log",
+      "bytes": 4006,
+      "sha256": "d7a7e5f16fadab8999a8c8498a5c0793d6a2c1d44cf2d5c007b48025170d54cf"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-pseudo-empty.log",
+      "bytes": 4006,
+      "sha256": "94739d39af6a3c572fe550015d51d31f0cd7f1ceda6b6016ee39634ec4e22da6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-pseudo-error.log",
+      "bytes": 216,
+      "sha256": "179c7a1853a01ce87937ca72e5ab05872d941e7bb5cf8d7e8c78595bd4951750"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-dark_teal-pseudo.log",
+      "bytes": 5950,
+      "sha256": "773d4fecbd47b0e8a122e1c465091388f9f348e33f0540c08f343d49004e7dc1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-light_blue-en.log",
+      "bytes": 4006,
+      "sha256": "a0639c5bfc2d66b9a2ef5add6859b6a5f714ffb7d2c2556a0a3d701b812979fa"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-light_blue-fr_FR.log",
+      "bytes": 4006,
+      "sha256": "b94ae04ddd2b11cdb23267df76dbb588cfa9b5f2f344654a88b47d9fc73322dd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/audits/audit-tourney-viewer/worker-light_blue-pseudo.log",
+      "bytes": 4006,
+      "sha256": "cbd8050d5525ad11125d5855d8bed4a05c620553135a76dbd6b657795d69b86f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/capture_viewers.py",
+      "bytes": 24350,
+      "sha256": "4c0d6c3501b118ceeb7dcbb4ac423bf48adf827c668f873345fdc4650e62cd01"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/crops/crop-cash-annotations-native/cash-dark_teal-fr_FR-1400x820-selected-native.png",
+      "bytes": 5721,
+      "sha256": "f33b2119e2885faa012090ca16c1fc72034c0358a58886bfa76880edaf1197b3"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/crops/crop-cash-annotations-native/cash-dark_teal-fr_FR-1400x820-selected-x3.png",
+      "bytes": 9440,
+      "sha256": "9388de77a1043c6de4c3f7ba79e68bcd5e2c83774c6af01ec4d97dba37169b1a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/crops/crop-tournament-annotations-native/tournament-dark_teal-fr_FR-1400x820-annotations-scrolled-native.png",
+      "bytes": 6110,
+      "sha256": "13cdfe4dabedb909d383aa1b314348c176038cdd42b96eba8629871f785d8e3a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/crops/crop-tournament-annotations-native/tournament-dark_teal-fr_FR-1400x820-annotations-scrolled-x3.png",
+      "bytes": 9866,
+      "sha256": "891bdc48862719c0828763c2e3fe11a77445f43de03920b9c2586afe47b42bc6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-baseline-native/capture.log",
+      "bytes": 982,
+      "sha256": "10072096d86e5983f86c5d812541af64095183ba7c4035de8f33e97b8df2ec38"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-baseline-native/manifest.json",
+      "bytes": 17048,
+      "sha256": "3d6e34c3b02c1ec60fa2f997ef5ff729ddbece64931435f83b80c0cf41aa485d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-native-retina/capture.log",
+      "bytes": 49618,
+      "sha256": "c9fb506d2059f3f295222232536f8abed4251097f752cee99dcac23ad9c245d1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-native-retina/manifest.json",
+      "bytes": 106306,
+      "sha256": "d0121d72d65f9b67f388bdeb203ce0024d757b79913ec75751a983ef741140c1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-native-tournament-scrolled/capture.log",
+      "bytes": 24508,
+      "sha256": "b14553d55e28948d9c4cced7241faeb336a6ccd07f2f6592e2d3e4ca5144fee0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/failed-attempts/supplemental-native-tournament-scrolled/manifest.json",
+      "bytes": 58710,
+      "sha256": "960691bf7f2c04088475e53ea37c21d73903af993c1b3680b5a5f05259b82919"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/seed_annotations.py",
+      "bytes": 5264,
+      "sha256": "07949f89f896f94d242b5b87fa05cecd571e509d69f4065443992b79d0873b4f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/capture.log",
+      "bytes": 966,
+      "sha256": "af32c04aa5732b1a51a5391dc8ebb90e86fa62837fed031d12b3527c485482be"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-dark_teal-en-1400x820-default.png",
+      "bytes": 190118,
+      "sha256": "dd71a5387b45ab4f32ab0c460d3d3392b6d386bbedca855de67c1a87f3092603"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 189097,
+      "sha256": "41a1a1e24b91f443ce0bfc258eb91b8274d05de1ebe53d840d95b3a30db5b835"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 36218,
+      "sha256": "37551d3e2cd9d2f0707ece7cbdcfcd0a62c747e294800a58dbf0f6b864a469e0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-dark_teal-en-1400x820-selected.png",
+      "bytes": 189088,
+      "sha256": "c6a6c6f5ecd3143c33874f0da12de1f3cbefdc641939488b307810b680c2596a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-light_blue-en-1400x820-default.png",
+      "bytes": 184972,
+      "sha256": "c4452b2f2e007a1a5dbf759b3a33c9f2a5dde489fc7f7402a35d45e8b7b721c0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-light_blue-en-1400x820-keyboard.png",
+      "bytes": 184287,
+      "sha256": "076c6208fb08f186e00b11ea4b70ac6adba3abec4e2b1a74a26a5060b390d70b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-light_blue-en-1400x820-selected-row.png",
+      "bytes": 35769,
+      "sha256": "18c64a52dfc1a779a23f888ee7cf09a479e8a61e74ba46d1e9f204b9cf55630b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/cash-light_blue-en-1400x820-selected.png",
+      "bytes": 184267,
+      "sha256": "3215aaf98875dfe663ddf7b94266353f3ae1c697f2e9cbcedd755de50bd73dc0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline/manifest.json",
+      "bytes": 15383,
+      "sha256": "27206f50317edff4e70aa8d11c34c669909603e3756a3d86522233103e388474"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/capture.log",
+      "bytes": 717,
+      "sha256": "d45088a95e8d4bf9fb546877ede4ba654270482685fcf96d058c393a22a0887d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-dark_teal-en-1400x820-default.png",
+      "bytes": 340281,
+      "sha256": "fb93ccaaa5abcff2168b130611bdf4abc0dff5793fb274e4bfee4e9b74bdc5aa"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 338547,
+      "sha256": "697df1d08fb9e66742410ab3f6e3ef5251e1865571669216fd94252218cfe12f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 64934,
+      "sha256": "34e5fb2aa4462da69f4d747695bf125365798eea3466faeb4a455dddd8697c3d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-dark_teal-en-1400x820-selected.png",
+      "bytes": 338485,
+      "sha256": "730574b9e9cc49cb14a5b22567541cbe875522b8b6ee3f410a5bc2debc2d6ab2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-light_blue-en-1400x820-default.png",
+      "bytes": 328127,
+      "sha256": "e05760382f193a32d6b97579672b45640f89dac58d534fa2b7ccb9d995b9b22c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-light_blue-en-1400x820-keyboard.png",
+      "bytes": 327102,
+      "sha256": "2bb5869c1fa1d049c7ceed668b83b0dd62f2b386ed2d59e4548a4ef47c1f96fc"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-light_blue-en-1400x820-selected-row.png",
+      "bytes": 63306,
+      "sha256": "73b85a114646bb3d74c92435077901ae77d85e38b900d52e1bb8009c49ddfcb8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/cash-light_blue-en-1400x820-selected.png",
+      "bytes": 327077,
+      "sha256": "e9592e169573df06d55a04c46efd36ac012a31812cec893af70e7112ac7509d8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-baseline-native-2/manifest.json",
+      "bytes": 17044,
+      "sha256": "d31265caf5a740d05cf7a9e249215a414574cc7772ae56fd32d56d1090d9df72"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/capture.log",
+      "bytes": 48773,
+      "sha256": "da5a5a555396585d04ab0e09ea46a1123f1bb68bb7873df2bb2b59754146bcde"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-en-1400x820-default.png",
+      "bytes": 359404,
+      "sha256": "4b22ee2e01ea4bd33aac7a6347484cb5ca1983c298009a93f31a62ebcf77678c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 357874,
+      "sha256": "26ff51a5abb5c2b2861c783510937e18663f4eaa231c2fdbaecc472480d03bd1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 64935,
+      "sha256": "fc8db6b2adcc7173fdb8f39d9bb06eae999522677b21fa2c340e7032313be2f1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-en-1400x820-selected.png",
+      "bytes": 357595,
+      "sha256": "3f660bac8f96d92b2a971bbae8509fb942f6ac3709be47121f8aa41b358d873c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 373664,
+      "sha256": "e92ae958f54f2368e7921e16607fe2a5f509cd89dad4b195545ccba703e33d8c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 371878,
+      "sha256": "134aa350e403f90d8ea63599b14dfe4e759e42bf2921899a51fb4d5b8dcb9c99"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 65444,
+      "sha256": "6257c981808e867283dfe9ba071523d281a6e569a4c56a3759d0ce03dc15efa6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 371605,
+      "sha256": "e71613c84d3a3331701fdfc119fcff2b4a560471306f267033785bd2d9f66204"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 362580,
+      "sha256": "2256a40957acedc602fffac9f10f84838eec4dafd66588be93f347bd647709c5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 360952,
+      "sha256": "29308bfac431f284499957eafba7e995c16c6297b00249510f6f164a5612fe1d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 64935,
+      "sha256": "fc8db6b2adcc7173fdb8f39d9bb06eae999522677b21fa2c340e7032313be2f1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 360599,
+      "sha256": "02a302af43c5e06c8d17090596e8e91c4ebcb7b62fee465812c9ed30be919b5a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-en-1400x820-default.png",
+      "bytes": 347280,
+      "sha256": "581c1ec25fd688834877b904c70bc32937022cf0091beba4fde36bbd2ff7a4d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-en-1400x820-keyboard.png",
+      "bytes": 346346,
+      "sha256": "3776fe9148963a4d639bea4e1d2f8416567968ae020cde30f8433edd72ad3263"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-en-1400x820-selected-row.png",
+      "bytes": 63286,
+      "sha256": "dabbac77f8a6acabc66925f86df85a63a00c287b9ad035be51447334f4df011f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-en-1400x820-selected.png",
+      "bytes": 345987,
+      "sha256": "77bd6a67e073ef74ed1e53f0e9cd1dcd8d7563f44767760be5b9f3101d624aa9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 360372,
+      "sha256": "dd3059220531d304964af9cbd7891b01070a88582b52f1454ca93bb5ced70621"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 359468,
+      "sha256": "6b048eca2722235a99c9d1bac2d0e6223f872c9a1a402359d3962c23f4a024cc"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 63903,
+      "sha256": "d2ab3d251a0267618c92441c603c3f44acfb180fa1888ff4cdf85e02de011de8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 359226,
+      "sha256": "beef53bf9814652c829571bad22194c67e48738dd9eed7040b95e29632e485d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-pseudo-1400x820-default.png",
+      "bytes": 350332,
+      "sha256": "199f4daa19afa4b7dbeadd55c69a43cca31334ea85cd91897416c869495a18f9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 349440,
+      "sha256": "92a20501cf99840a079a907d46515d57ea997cffc16aceaeb91d544b70db568b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 63286,
+      "sha256": "dabbac77f8a6acabc66925f86df85a63a00c287b9ad035be51447334f4df011f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/cash-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 349089,
+      "sha256": "c1537a27b0add49ae35ee82eef230c43c5d1a2667d701e4ae70f786599efd173"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/manifest.json",
+      "bytes": 115710,
+      "sha256": "8890752910415e84f5fcb504bf4806554da4e966b90ebb89471b80d6ed7818bf"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-en-1400x820-default.png",
+      "bytes": 247312,
+      "sha256": "00efc6a30edb28d739129d3d30e1645073ee437758cbfb56355f5f7fee5d12fc"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 246483,
+      "sha256": "a10926acf1e275b30f8d6736ab6816560d5bc91abbcd296357bdcb99f5fbf69b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 39230,
+      "sha256": "a6eb090bdda6bdefaf2e3d62ff523bb6445182cf211facd694e5c79831588c5e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-en-1400x820-selected.png",
+      "bytes": 246622,
+      "sha256": "49c962b6e4cd51dca359f1c1afffa0fd5b996ee94aab14c9e666f6ba778efded"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 259220,
+      "sha256": "64827de2c145b7be581a259398ba2bfcc81dde25fbb0b5abad6b55ca3b389012"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 258412,
+      "sha256": "a89119343d3b1a4d38eefbf6745a30d3251d7965f4bb8850de8750574248080f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 39253,
+      "sha256": "a7e314ad5183d3ac07a468525564ed1e025cf0cc6722d96f0a65b67a9ac18367"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 258536,
+      "sha256": "c09dc69f01ecca13c5a9d0fad3f95debd08c5068fb17300431cd4bc66d788004"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 250538,
+      "sha256": "dcd9bf24b517000419c5668299a358b6979efcee844039f13cf68f431a8e8d3e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 249828,
+      "sha256": "18f6ac3a104c30f9de137c11c25c0e71441cde191c172d08a1c018e53a7f3033"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 39230,
+      "sha256": "a6eb090bdda6bdefaf2e3d62ff523bb6445182cf211facd694e5c79831588c5e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 249961,
+      "sha256": "811506bdb739b851f3cd210d0f6452860a9402d65b135f4be121412d521d3fba"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-en-1400x820-default.png",
+      "bytes": 244232,
+      "sha256": "6856768830118d5c797d00455029f63f4bc628831df5d7f54976d43732a245fa"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-en-1400x820-keyboard.png",
+      "bytes": 243874,
+      "sha256": "b8bb249a1afb24055f59d23814aabc5105d0a2fb12dba8d255a8132d6fe5a46b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-en-1400x820-selected-row.png",
+      "bytes": 38662,
+      "sha256": "80bb58db5c5265eaf3c3c61512d61908584ce86517d34a009e41fff0a9e4fb1d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-en-1400x820-selected.png",
+      "bytes": 243914,
+      "sha256": "4db400b2d0b1dceaf142beb3e37eb2008116de6061527977330cc7f077898a82"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 254950,
+      "sha256": "d308402d23c49b55bb52f7286b274515200b858defb03421000d3221d73d17d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 254359,
+      "sha256": "a7aff5b92255cb8fd15ecfe352280f22a0eb1e0243693aed05c48f413af3ef4b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 38646,
+      "sha256": "737a1703ad6b3d18317d51d61e7f00db361f1359d52c3a7f616ec276ae7ae04f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 254418,
+      "sha256": "4c2f546234ba4c48c510208b0d3c4784215b3f2bb93591e279efdcc3bdbad36c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-pseudo-1400x820-default.png",
+      "bytes": 247436,
+      "sha256": "99d0c2e4e773cfdd60e1a32ae82bfe45a34ec2ef14156b95db79f3aaf4c4d476"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 246971,
+      "sha256": "73952e513e36f03aa30265acedda7776fe598109dcd81f7cb9d51d312c086e4e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 38662,
+      "sha256": "80bb58db5c5265eaf3c3c61512d61908584ce86517d34a009e41fff0a9e4fb1d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-retina-final-2/tournament-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 247045,
+      "sha256": "c57a4ed801346806e320f330db42df2d10ea31aa4d6e6e7b3b3913e86b4e9a99"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/capture.log",
+      "bytes": 24460,
+      "sha256": "2c9e18ea61c8234e6d472432cd9b630e6fa8880fcc631d05e5b412e7399799f1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/manifest.json",
+      "bytes": 64229,
+      "sha256": "112a2f3f7c0124d52927ed856ae03e8b57693d7dd1565dd36db034e0f3086307"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-en-1400x820-annotations-scrolled.png",
+      "bytes": 225814,
+      "sha256": "44b57f3b1854bcaa967223739d1262f97029023d023cabadc8cd89fd0a93092a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-en-1400x820-default.png",
+      "bytes": 247312,
+      "sha256": "00efc6a30edb28d739129d3d30e1645073ee437758cbfb56355f5f7fee5d12fc"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 246483,
+      "sha256": "a10926acf1e275b30f8d6736ab6816560d5bc91abbcd296357bdcb99f5fbf69b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 39230,
+      "sha256": "a6eb090bdda6bdefaf2e3d62ff523bb6445182cf211facd694e5c79831588c5e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-en-1400x820-selected.png",
+      "bytes": 246622,
+      "sha256": "49c962b6e4cd51dca359f1c1afffa0fd5b996ee94aab14c9e666f6ba778efded"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-fr_FR-1400x820-annotations-scrolled.png",
+      "bytes": 236345,
+      "sha256": "1bc5ec261838197c8dccfb071e509df0751cbd99a424cd5a237efac75c78f98e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 259220,
+      "sha256": "64827de2c145b7be581a259398ba2bfcc81dde25fbb0b5abad6b55ca3b389012"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 258412,
+      "sha256": "a89119343d3b1a4d38eefbf6745a30d3251d7965f4bb8850de8750574248080f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 39253,
+      "sha256": "a7e314ad5183d3ac07a468525564ed1e025cf0cc6722d96f0a65b67a9ac18367"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 258536,
+      "sha256": "c09dc69f01ecca13c5a9d0fad3f95debd08c5068fb17300431cd4bc66d788004"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-pseudo-1400x820-annotations-scrolled.png",
+      "bytes": 228968,
+      "sha256": "210604d3591be19e26d6e20f54e8a93c17f0eac021a713d0bb74b5fffd58aca2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 250538,
+      "sha256": "dcd9bf24b517000419c5668299a358b6979efcee844039f13cf68f431a8e8d3e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 249828,
+      "sha256": "18f6ac3a104c30f9de137c11c25c0e71441cde191c172d08a1c018e53a7f3033"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 39230,
+      "sha256": "a6eb090bdda6bdefaf2e3d62ff523bb6445182cf211facd694e5c79831588c5e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 249961,
+      "sha256": "811506bdb739b851f3cd210d0f6452860a9402d65b135f4be121412d521d3fba"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-en-1400x820-annotations-scrolled.png",
+      "bytes": 222955,
+      "sha256": "4fd4b587be473586df8e0fe9ba9223f2354eb0f3714000c707b11b6c57221f84"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-en-1400x820-default.png",
+      "bytes": 244232,
+      "sha256": "6856768830118d5c797d00455029f63f4bc628831df5d7f54976d43732a245fa"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-en-1400x820-keyboard.png",
+      "bytes": 243874,
+      "sha256": "b8bb249a1afb24055f59d23814aabc5105d0a2fb12dba8d255a8132d6fe5a46b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-en-1400x820-selected-row.png",
+      "bytes": 38662,
+      "sha256": "80bb58db5c5265eaf3c3c61512d61908584ce86517d34a009e41fff0a9e4fb1d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-en-1400x820-selected.png",
+      "bytes": 243914,
+      "sha256": "4db400b2d0b1dceaf142beb3e37eb2008116de6061527977330cc7f077898a82"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-fr_FR-1400x820-annotations-scrolled.png",
+      "bytes": 232894,
+      "sha256": "074a1a3b9d3eb3c1d805bef8c2b52350518e010fed2af38fab990a5345d45efe"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 254950,
+      "sha256": "d308402d23c49b55bb52f7286b274515200b858defb03421000d3221d73d17d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 254359,
+      "sha256": "a7aff5b92255cb8fd15ecfe352280f22a0eb1e0243693aed05c48f413af3ef4b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 38646,
+      "sha256": "737a1703ad6b3d18317d51d61e7f00db361f1359d52c3a7f616ec276ae7ae04f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 254418,
+      "sha256": "4c2f546234ba4c48c510208b0d3c4784215b3f2bb93591e279efdcc3bdbad36c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-pseudo-1400x820-annotations-scrolled.png",
+      "bytes": 226212,
+      "sha256": "1494321bdad121428d4d0110d47b1c9610f596a1a52bb1c9aa0a5011ada7917a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-pseudo-1400x820-default.png",
+      "bytes": 247436,
+      "sha256": "99d0c2e4e773cfdd60e1a32ae82bfe45a34ec2ef14156b95db79f3aaf4c4d476"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 246971,
+      "sha256": "73952e513e36f03aa30265acedda7776fe598109dcd81f7cb9d51d312c086e4e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 38662,
+      "sha256": "80bb58db5c5265eaf3c3c61512d61908584ce86517d34a009e41fff0a9e4fb1d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-native-tournament-scrolled-2/tournament-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 247045,
+      "sha256": "c57a4ed801346806e320f330db42df2d10ea31aa4d6e6e7b3b3913e86b4e9a99"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/capture.log",
+      "bytes": 98780,
+      "sha256": "4d58e4b2a47bd1ce3947a054a2b5a8ea001b7da84cd2833cef8bd714b79f9e28"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-en-1024x640-default.png",
+      "bytes": 99872,
+      "sha256": "57b8f5eabb0a14404b83130bf79bb6d59f234fff3a9ae60b84c1ff7f89ffced4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-en-1400x820-default.png",
+      "bytes": 193654,
+      "sha256": "db16c17443a2466627c5e88b56c10937dbb1d279014be9e17ab2a90a24abcf29"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 192660,
+      "sha256": "ded4391ed9dccf02f1064668fb3ee64d1adba1525571789c63882659b4e784be"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 36497,
+      "sha256": "aa4e1cd5780e6ac8c3474664502f4e2a3054b6e1d9084b6c6191a374289456bb"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-en-1400x820-selected.png",
+      "bytes": 192745,
+      "sha256": "a837d7bca0e1c8bada8a69c4c817fe51704356192c02f4c0da8ae1a54dffb46e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-fr_FR-1024x640-default.png",
+      "bytes": 102341,
+      "sha256": "738cf1ccbab47681e377f130cadeb34864969c7da2e51b2f5a6ba846f0e6e099"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 202685,
+      "sha256": "ecd217a42da6a3d4e868d35f103444744c86eb099de9c322c8573779a9543b81"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 201671,
+      "sha256": "f3b13eda9718927341d16671ca7eea815696e09130706a2b52899628837e4eaf"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 36935,
+      "sha256": "0740958e5ba8908b35474827788ff1b871e889aaedbf22f2803095ebc4e48bb4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 201678,
+      "sha256": "06bbb418ffc3cde399e55a6ecf9fc9a0526471ddb34ecd978ae7939457972122"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-pseudo-1024x640-default.png",
+      "bytes": 99144,
+      "sha256": "59cfcfe66b3929b9e7cec61f077c224f4b71ecd28b183074725ded2446943074"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 194360,
+      "sha256": "2b439599561a6d6748e7151c2b1aafe90e61e5a553259efd05ceeb61e29cd131"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 193360,
+      "sha256": "b98eaf4a7f6245b179c82e5f922bbe3e9b989e31e704ee4aff724ce37eeb831b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 36497,
+      "sha256": "aa4e1cd5780e6ac8c3474664502f4e2a3054b6e1d9084b6c6191a374289456bb"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 193422,
+      "sha256": "f760b127e4e20ec66714d806a5dd338b1fa82e3cdceee180808d0db6e4e57083"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-en-1024x640-default.png",
+      "bytes": 97543,
+      "sha256": "8dae971ddec2ae89588393a6905939ea8bcaaa06bd27a7145509876921a9114c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-en-1400x820-default.png",
+      "bytes": 189317,
+      "sha256": "506b5ca678917e960088e649cdbcf7601bf313b3e68f27236d5201eedee06e64"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-en-1400x820-keyboard.png",
+      "bytes": 188670,
+      "sha256": "d411e3dfca4e8a531f4751f5b3ff1f0907906df1f86000ee7c25c636be5af84a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-en-1400x820-selected-row.png",
+      "bytes": 36042,
+      "sha256": "85d9611f9f923ac5b78ce3a98709f641583e943cd171b04facda5eb1da8f16e1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-en-1400x820-selected.png",
+      "bytes": 188636,
+      "sha256": "cf37f65c09bfc1b3c12fd3cb7084beadda48d618cd845cbcd6420724b24959e1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-fr_FR-1024x640-default.png",
+      "bytes": 99801,
+      "sha256": "11fd722a78904aa5207d376354254525132da3a0c6c337ebb5bb8717ea466fd2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 197994,
+      "sha256": "39a47b424fd146f31cc50784762ae326124b73bc3c126ee9bc3792fa339f0407"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 197367,
+      "sha256": "44e428dac7f8747f0f11a04b9641536c19847f911671ba6179744519d4a9f7d5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 36485,
+      "sha256": "662f31737cd35f4a9aee0ffe699162d888b5074b15e8d7d7a674684044902a3f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 197261,
+      "sha256": "ae2047a5c9d3b4746836c0f41fecdbf7127c0ae03d545393e4a92ad6fa914da1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-pseudo-1024x640-default.png",
+      "bytes": 96770,
+      "sha256": "553526871093adf8f8833bb2ce1e9253bcbec1cab4d6305703444f75a323c10b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-pseudo-1400x820-default.png",
+      "bytes": 189989,
+      "sha256": "d35e26f4f730d8d0424ab445317888b826d08eab08b05f302eaef79a33a82a90"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 189346,
+      "sha256": "587b71318fbf208188b9253e85d581f30df88c2913eb091bd6bbb2bd7062578d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 36042,
+      "sha256": "85d9611f9f923ac5b78ce3a98709f641583e943cd171b04facda5eb1da8f16e1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/cash-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 189319,
+      "sha256": "f3519ec70ec4aa815708804ad131d31cad594611ec77993df405b2934ce0f7b0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/manifest.json",
+      "bytes": 189237,
+      "sha256": "3626af778df910dabf471c86f124d5256015b2d95d609c5327e3a28117395683"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-en-1024x640-default.png",
+      "bytes": 111494,
+      "sha256": "ba4b94674184efeb5b7500fa7da61791b90d22cb5218a5098f8fbb162d74bbee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-en-1400x820-default.png",
+      "bytes": 150789,
+      "sha256": "ab52ee3a595491b86ea43f3b30bfa928fa4e7a8c9f83aa06e42f87430b92a12c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 150205,
+      "sha256": "953070be03d4d1cbd8783faa4f32657e6fdc3d9726d097bf8481453df888a227"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 26024,
+      "sha256": "8f60c909a58cfdb438c44efc15672a2a902720ceb0e6853d76d3da5c080d4152"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-en-1400x820-selected.png",
+      "bytes": 150193,
+      "sha256": "9805a2e1a4e1b0ef9e130f52f23c5c00cff5e386d75db35ecc4566736a5baa22"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-fr_FR-1024x640-default.png",
+      "bytes": 115033,
+      "sha256": "35cd1d0e077459532e0b860524ef3aa31014bfca32336f0b28c6f23ecf8a61c6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 156026,
+      "sha256": "ba2c9cdb480903ca3af86c6d2423b1dbe24bd255b43bd74d4346a12d121a3887"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 155445,
+      "sha256": "946a6600f06c11dc1aa8bd2cc5d633371ec17916d2eda36dbe69d719b9558490"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 25794,
+      "sha256": "0630b992459a26247403019a6b86a7dce3c184a8937a465b8bfffe4556a0098c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 155472,
+      "sha256": "8d76f0e582c31e5ade2906be29ae4367e75192f91226201f0da964a4264bf655"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-pseudo-1024x640-default.png",
+      "bytes": 112910,
+      "sha256": "b58fce7a1e195e8326e906f7d38cbdabe88641f860d8f8ec7d35ae217b7df456"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 152999,
+      "sha256": "3257afc83847a951dc85eded01792c5d9dd0b2e5a13a162ce7c4d8394d672665"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 152417,
+      "sha256": "869fa0752925638c26ccfc7401616cbda4bdd0d02fb4974dac4b12a14f3c2469"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 26024,
+      "sha256": "8f60c909a58cfdb438c44efc15672a2a902720ceb0e6853d76d3da5c080d4152"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 152384,
+      "sha256": "6a0867aab81041eed5275624402dd6b201e995e1bb6965d405cc493fb2179ef8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-en-1024x640-default.png",
+      "bytes": 110430,
+      "sha256": "f2b45c1192dd725a2e6d3cf25cf1dec51e0a962ef90e6e7608a4a333d4a1a458"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-en-1400x820-default.png",
+      "bytes": 149316,
+      "sha256": "93c1fb712aca56249f0d77ce1c699e20ce3c47fdaad91b6ff469dae8735564a4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-en-1400x820-keyboard.png",
+      "bytes": 148943,
+      "sha256": "3a271f9bc7f25e85c8dbfdecf03d6c6219496d163bbc19b199ec2a75641fdd47"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-en-1400x820-selected-row.png",
+      "bytes": 25919,
+      "sha256": "69d035864ed3ba86fe74b31acdab640ccaa1cf683ded544f4b179bff6ba1a0be"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-en-1400x820-selected.png",
+      "bytes": 148983,
+      "sha256": "0c8a6a9f91f91f1d9abd81259381839d637064bdea35c1562e0cfb567890d481"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-fr_FR-1024x640-default.png",
+      "bytes": 113688,
+      "sha256": "7b2a3debd28188b7be7def7ac5327a2b4a308d7375eb6ccfcb5a1e9d68db9217"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 155326,
+      "sha256": "1045dee72cf68762f6f87c60c735019e2da88b4f348a37ca7fa82fa2666a621c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 154862,
+      "sha256": "41cec3f9d007ee31ea73a546c3d9d02cbf3035ef4e257cfd24b658d08dc76f04"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 25884,
+      "sha256": "2cdb63cab1b7d775dd99966e43131178bbaec856859a78648cfa026caf383e94"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 154975,
+      "sha256": "2ce994c6019a9c8d96a65ee9437c4cd5fa0de81dea0f309a23e66a447e9ca7f4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-pseudo-1024x640-default.png",
+      "bytes": 111791,
+      "sha256": "24504e52950e9034deeab94dc2f9dde3b2517cae4e21381f5822531373f66ec1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-pseudo-1400x820-default.png",
+      "bytes": 151622,
+      "sha256": "75ee1f5811e2205de7ce6be1825841ffc82a96af4afc6c5007e924deff63db30"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 151214,
+      "sha256": "8699df99ce5c6c9af403c47ab9a75e33af14c57c76b1afb5ca3e0637be479279"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 25919,
+      "sha256": "69d035864ed3ba86fe74b31acdab640ccaa1cf683ded544f4b179bff6ba1a0be"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen/tournament-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 151218,
+      "sha256": "53cc2efbbc7d9aa7220b985566023fd7f0c2b73afa3304ef4e572bf14baa04cd"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/capture.log",
+      "bytes": 49522,
+      "sha256": "88c0943f8f951ae2dac8225b1ee0ff0cfcb94c760fb746dc49147e1f2fd3e95b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-en-1024x640-default.png",
+      "bytes": 99981,
+      "sha256": "33b37f49d4014791f5cd22e3c740b0494cc318fa37ae3bc0159caddc5cc2d08a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-en-1024x640-row-tags-scrolled.png",
+      "bytes": 94600,
+      "sha256": "05170850bc875b9b06cb0f63ff7ca0654ace2596ec1ab2bcf65ccf941ce884b4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-fr_FR-1024x640-default.png",
+      "bytes": 102341,
+      "sha256": "738cf1ccbab47681e377f130cadeb34864969c7da2e51b2f5a6ba846f0e6e099"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 97141,
+      "sha256": "96987cfce1ceaa6174a2150d0a8cd98e2fcb3fada1b775529aade127e4ca8c70"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-pseudo-1024x640-default.png",
+      "bytes": 99144,
+      "sha256": "59cfcfe66b3929b9e7cec61f077c224f4b71ecd28b183074725ded2446943074"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-dark_teal-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 94235,
+      "sha256": "cc289d534467f522c756a6256096687f8f0f5343e82e3f80e846433b78be86a0"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-en-1024x640-default.png",
+      "bytes": 97625,
+      "sha256": "daa03091e3d1d114d1154a89d1a9ff7ec106ea448e0ea4f1ad28549f297aa133"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-en-1024x640-row-tags-scrolled.png",
+      "bytes": 92535,
+      "sha256": "3d6fad118754051a6b2d9fca8f74e52d0f6c49bf2631fd2d1953b98816e16977"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-fr_FR-1024x640-default.png",
+      "bytes": 99801,
+      "sha256": "11fd722a78904aa5207d376354254525132da3a0c6c337ebb5bb8717ea466fd2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 95082,
+      "sha256": "91c46fcc5e6b151669a7282c01176427d725fa29fbff65c4d4ce1a759c2433cb"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-pseudo-1024x640-default.png",
+      "bytes": 96770,
+      "sha256": "553526871093adf8f8833bb2ce1e9253bcbec1cab4d6305703444f75a323c10b"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/cash-light_blue-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 92103,
+      "sha256": "d8270222093b761b048873b0747776890018a45a9070a473db66a2161dd95888"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/manifest.json",
+      "bytes": 126455,
+      "sha256": "1b215d83e4202842ac1fb416fae0581e078ea634bca1271e4cbd2154a6bb576e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-en-1024x640-default.png",
+      "bytes": 111494,
+      "sha256": "ba4b94674184efeb5b7500fa7da61791b90d22cb5218a5098f8fbb162d74bbee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-en-1024x640-row-tags-scrolled.png",
+      "bytes": 111494,
+      "sha256": "ba4b94674184efeb5b7500fa7da61791b90d22cb5218a5098f8fbb162d74bbee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-fr_FR-1024x640-default.png",
+      "bytes": 115033,
+      "sha256": "35cd1d0e077459532e0b860524ef3aa31014bfca32336f0b28c6f23ecf8a61c6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 114861,
+      "sha256": "1ebc999d359b361d974472b5d918eb867dca10fce659eea71b9d4379bc9d1bd8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-pseudo-1024x640-default.png",
+      "bytes": 112910,
+      "sha256": "b58fce7a1e195e8326e906f7d38cbdabe88641f860d8f8ec7d35ae217b7df456"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-dark_teal-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 112502,
+      "sha256": "8b878f268fa2aeb93cf1a2d6fee307e73b0fb46922ad3c99e14b39a66c0cf0f2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-en-1024x640-default.png",
+      "bytes": 110430,
+      "sha256": "f2b45c1192dd725a2e6d3cf25cf1dec51e0a962ef90e6e7608a4a333d4a1a458"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-en-1024x640-row-tags-scrolled.png",
+      "bytes": 110430,
+      "sha256": "f2b45c1192dd725a2e6d3cf25cf1dec51e0a962ef90e6e7608a4a333d4a1a458"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-fr_FR-1024x640-default.png",
+      "bytes": 113688,
+      "sha256": "7b2a3debd28188b7be7def7ac5327a2b4a308d7375eb6ccfcb5a1e9d68db9217"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 113429,
+      "sha256": "e9621b7ec7807d380c2dc969ac2fb24057fec8c641d74a13f0b4b4fe10e3f706"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-pseudo-1024x640-default.png",
+      "bytes": 111791,
+      "sha256": "24504e52950e9034deeab94dc2f9dde3b2517cae4e21381f5822531373f66ec1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-small-final-2/tournament-light_blue-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 111405,
+      "sha256": "1aa0eac1cf5796576e149fe998cdba9231dbe2e2e1512e269128253a83cfc409"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/capture.log",
+      "bytes": 24909,
+      "sha256": "27f7f0bb6bf64b20d7059388cea7c1d5d79e557ee0a50dd753acb4d0574b0970"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/manifest.json",
+      "bytes": 69748,
+      "sha256": "b76131ad6bb865c192ab1784105831da3a2fa5ce29ac2dbb69a2e634a45deadf"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-en-1024x640-annotations-scrolled.png",
+      "bytes": 76052,
+      "sha256": "243d674938dcb832b20489a94bece48bd5812ba24558d376f471cc6c57909ead"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-en-1024x640-default.png",
+      "bytes": 111494,
+      "sha256": "ba4b94674184efeb5b7500fa7da61791b90d22cb5218a5098f8fbb162d74bbee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-en-1024x640-row-tags-scrolled.png",
+      "bytes": 111494,
+      "sha256": "ba4b94674184efeb5b7500fa7da61791b90d22cb5218a5098f8fbb162d74bbee"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-fr_FR-1024x640-annotations-scrolled.png",
+      "bytes": 80758,
+      "sha256": "c10d75ccce4563b1cda2a249109d652ca69dab9e549a20de51e8d714dd645c7d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-fr_FR-1024x640-default.png",
+      "bytes": 115033,
+      "sha256": "35cd1d0e077459532e0b860524ef3aa31014bfca32336f0b28c6f23ecf8a61c6"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 114861,
+      "sha256": "1ebc999d359b361d974472b5d918eb867dca10fce659eea71b9d4379bc9d1bd8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-pseudo-1024x640-annotations-scrolled.png",
+      "bytes": 77027,
+      "sha256": "08ea72e6b37ce2e0652145cdd07987ab2b0bef40e3aa3834c2eb966870ce5715"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-pseudo-1024x640-default.png",
+      "bytes": 112910,
+      "sha256": "b58fce7a1e195e8326e906f7d38cbdabe88641f860d8f8ec7d35ae217b7df456"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-dark_teal-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 112502,
+      "sha256": "8b878f268fa2aeb93cf1a2d6fee307e73b0fb46922ad3c99e14b39a66c0cf0f2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-en-1024x640-annotations-scrolled.png",
+      "bytes": 76808,
+      "sha256": "1de6f3f7d859022e5ecfd8a89c755752a38ac2b4ecbad78ec03066280f8194fe"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-en-1024x640-default.png",
+      "bytes": 110430,
+      "sha256": "f2b45c1192dd725a2e6d3cf25cf1dec51e0a962ef90e6e7608a4a333d4a1a458"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-en-1024x640-row-tags-scrolled.png",
+      "bytes": 110430,
+      "sha256": "f2b45c1192dd725a2e6d3cf25cf1dec51e0a962ef90e6e7608a4a333d4a1a458"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-fr_FR-1024x640-annotations-scrolled.png",
+      "bytes": 81262,
+      "sha256": "eabfe8b30e2c1ad2a3f588a26555b87cf0dca6d2ebea2b74b0603f5e4fad5b05"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-fr_FR-1024x640-default.png",
+      "bytes": 113688,
+      "sha256": "7b2a3debd28188b7be7def7ac5327a2b4a308d7375eb6ccfcb5a1e9d68db9217"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-fr_FR-1024x640-row-tags-scrolled.png",
+      "bytes": 113429,
+      "sha256": "e9621b7ec7807d380c2dc969ac2fb24057fec8c641d74a13f0b4b4fe10e3f706"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-pseudo-1024x640-annotations-scrolled.png",
+      "bytes": 77765,
+      "sha256": "e63b253b55c0ed9d6597e380b5c13897bc2baf7f73cb963bc6a149dfe69ef093"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-pseudo-1024x640-default.png",
+      "bytes": 111791,
+      "sha256": "24504e52950e9034deeab94dc2f9dde3b2517cae4e21381f5822531373f66ec1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-offscreen-tournament-small-scrolled/tournament-light_blue-pseudo-1024x640-row-tags-scrolled.png",
+      "bytes": 111405,
+      "sha256": "1aa0eac1cf5796576e149fe998cdba9231dbe2e2e1512e269128253a83cfc409"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/capture.log",
+      "bytes": 49522,
+      "sha256": "80732ec43861360665ccdf0af6f83dc6db6604c65aba8b979b2046d406e3fbf8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-en-1400x820-default.png",
+      "bytes": 377116,
+      "sha256": "b9fd18d916e4e4f8e3be05865ecfe9f8264f7614d10f2f51ac18591228ae03ce"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 375446,
+      "sha256": "5ceac8c01976f16f6230d8606e20f26d2a577275c8e5d8048cdd2bcaa165be7e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 61366,
+      "sha256": "96cf06d529e0b3f6bff2e053538636c7360aec592ef0311277ba80438798ef4c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-en-1400x820-selected.png",
+      "bytes": 375400,
+      "sha256": "4ca2971ea77df3be4654c69af9d8e9f8de68ec11dda36d4fcf85f6af6410b420"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 391018,
+      "sha256": "71b08b8c1e157bee10e3d455a63c8c21d281efedb8ff39ed1355d7a0fb0fadca"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 389354,
+      "sha256": "8d9f7388c098b4f3e4582021f61a08d048980f106ee7b992693a62e1e22a286a"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 61957,
+      "sha256": "806dfd55149a620262cc3f327acc7d85c1250393655bdaa3c9f842ce6fe60639"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 389320,
+      "sha256": "89557bacfaed8901aa4053df55b16aca035470d17b6ba0249a68f3e590afe7ac"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 379009,
+      "sha256": "0d752ff97f9bee223673a8ab6ee75d8fa316c8a25acc63764b9964b59b8776da"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 377331,
+      "sha256": "52f60af114a4689141acd3d874aa4287cbb46e547c4bc68694eb3bc0c263fdcf"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 61366,
+      "sha256": "96cf06d529e0b3f6bff2e053538636c7360aec592ef0311277ba80438798ef4c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 377288,
+      "sha256": "0d4bfdbfa665eda9629eff9d60683df0ab2f63056c100f45fbad387b03740a4d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-en-1400x820-default.png",
+      "bytes": 364502,
+      "sha256": "842cb656ac982dacca257959499fd749e82a2f140c1583dba998d0a7eb4939d1"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-en-1400x820-keyboard.png",
+      "bytes": 363353,
+      "sha256": "36f7348d5ef53acae0d33f528e35b7a3eb17fb6805ec2e64fa8834d627675327"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-en-1400x820-selected-row.png",
+      "bytes": 60076,
+      "sha256": "0f5f049f42f8826073a2248387e6d52afd4d666645f3ea7946251a9ee289f5f8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-en-1400x820-selected.png",
+      "bytes": 363380,
+      "sha256": "79277e4b60f94994ab1a93bbcb4022586b911b05f7d4a15ba0b0866c26b451f9"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 378232,
+      "sha256": "3f4e0b0213e9765b968a729821e64650ca133ca22b7abd292ecb2d79d173290e"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 377215,
+      "sha256": "85e8ab80d3dff53e3d46a5e3d8468aa31e940abc791547cbe276fa0512e2f6a8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 60773,
+      "sha256": "d14e5ed0cdd3f751a3af3e2cec96b18deb473532d49a1a70904e19065dd91e09"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 377255,
+      "sha256": "82cdccdc594da7458878f11e6a6ffb7076cb669c5a3baca6fb896a974bd795fe"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-pseudo-1400x820-default.png",
+      "bytes": 365912,
+      "sha256": "f7e5f716d4d6d0a437543f27590a5230c44003b5b669e2d21582a46179b9c9fe"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 364834,
+      "sha256": "ab63c190f85e004da412ef229f40abcfb851255d1d3258799b3ac8045d1d2a91"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 60076,
+      "sha256": "0f5f049f42f8826073a2248387e6d52afd4d666645f3ea7946251a9ee289f5f8"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/cash-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 364847,
+      "sha256": "2d63410d84e774abab3fcbd2c673fb53216deeb63ba744dbd146e97127733428"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/manifest.json",
+      "bytes": 105557,
+      "sha256": "96c01e0fc6aa7fe81506eb75564b6094bad1f1921bfd2f039acaa5d9c0d72c45"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-en-1400x820-default.png",
+      "bytes": 258579,
+      "sha256": "da7e34e98e50b6cf6c986e766d61179836417846b00f0aecf688cca845f0b18f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-en-1400x820-keyboard.png",
+      "bytes": 257560,
+      "sha256": "6665b7f884ab80bf8c5e7356de98cddc9fd7b557bf334951061ae76bad2bc076"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-en-1400x820-selected-row.png",
+      "bytes": 39253,
+      "sha256": "5293a00d1d756ca59da296138df4fcdbd86e20b65a1aef455cdf02db5bcab422"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-en-1400x820-selected.png",
+      "bytes": 257696,
+      "sha256": "1cc9f08fd8785b88c3e04be10c7f51674990ea3bb0003081129d0a1a878836ce"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-fr_FR-1400x820-default.png",
+      "bytes": 266991,
+      "sha256": "e0a8cc469fd28fcdc4ca493c1407b5e030c4f7a21ddec6f5402e7a4ccce4f33f"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-fr_FR-1400x820-keyboard.png",
+      "bytes": 266096,
+      "sha256": "853e4890acda97887ecb8277c4da3330d1dcf70d807f4e6c1871c1d00c530194"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-fr_FR-1400x820-selected-row.png",
+      "bytes": 38653,
+      "sha256": "5fe6a2cbfc29602bd5710bee4cf1c78ea766484ba76396e472c5db050e7acc92"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-fr_FR-1400x820-selected.png",
+      "bytes": 266176,
+      "sha256": "75844f79c7c3e2ba1fad4d732c6d331a98487c5e6fa178944bfa81f93aba1523"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-pseudo-1400x820-default.png",
+      "bytes": 261270,
+      "sha256": "56fbff58a89183721d23a6273e8fd66937504e6ae6f4f92968b6a243b14542b5"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-pseudo-1400x820-keyboard.png",
+      "bytes": 260308,
+      "sha256": "34302705b8e80079a24025bc62ef7f5d12ba08aa59db1a595303317f342b8d3d"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-pseudo-1400x820-selected-row.png",
+      "bytes": 39253,
+      "sha256": "5293a00d1d756ca59da296138df4fcdbd86e20b65a1aef455cdf02db5bcab422"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-dark_teal-pseudo-1400x820-selected.png",
+      "bytes": 260400,
+      "sha256": "acb52f189b178a960b7f8ca03c39c798e79c4e68c21af2d3ce9bffc7a727d4cb"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-en-1400x820-default.png",
+      "bytes": 255152,
+      "sha256": "1581a848e3af7960fd9f4e1167a56e65c8e16fbe7ca789e9ea52bd2bcb605c35"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-en-1400x820-keyboard.png",
+      "bytes": 254621,
+      "sha256": "5c35345174549186d434cc3788c7e58c97f19eba7ae2abe561457e69498bfded"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-en-1400x820-selected-row.png",
+      "bytes": 38719,
+      "sha256": "f6f8d3bfc150d6e3fd4325071b1d2019e3e1ec755baca5d521675c0bc5ba11ae"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-en-1400x820-selected.png",
+      "bytes": 254665,
+      "sha256": "3f0fc9a370066362897920a87dffe49f92862b1c1b597a333baabd3c8d246248"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-fr_FR-1400x820-default.png",
+      "bytes": 263162,
+      "sha256": "7540cac5abfb5b7002bdca57d31c047d78858c86b0767c0bc33a2f65db6ae9a2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-fr_FR-1400x820-keyboard.png",
+      "bytes": 262692,
+      "sha256": "9b72ccdc68768ac44bcbb5c3f1e71f73188d5a80d2085be26624759960d1ef83"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-fr_FR-1400x820-selected-row.png",
+      "bytes": 38041,
+      "sha256": "6bc74edb40fe88ecefda6dd6018fd84a50286dd74961876d2099883365a754ab"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-fr_FR-1400x820-selected.png",
+      "bytes": 262691,
+      "sha256": "a6f612f4accfa1cc283502d36e88c285c0f14419feeb246cb604a6a6522125b4"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-pseudo-1400x820-default.png",
+      "bytes": 257778,
+      "sha256": "34f929f18a4289764ab4e06de4a744ba8f541978d64a62dca539659cc9e6442c"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-pseudo-1400x820-keyboard.png",
+      "bytes": 257233,
+      "sha256": "d6c4265978700f6056b95542301e1085ca5eafd8ef11c510ffd3c33bd2a6f6c2"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-pseudo-1400x820-selected-row.png",
+      "bytes": 38719,
+      "sha256": "f6f8d3bfc150d6e3fd4325071b1d2019e3e1ec755baca5d521675c0bc5ba11ae"
+    },
+    {
+      "path": "docs/screenshots/976-slice3/supplemental/supplemental-simulated-dpr2/tournament-light_blue-pseudo-1400x820-selected.png",
+      "bytes": 257221,
+      "sha256": "e90b4e9449f81a2461a38701581d19880571a070d0de385323ed87662f49dd33"
+    },
+    {
+      "path": "docs/hand-review-certification-976.md",
+      "bytes": 47554,
+      "sha256": "fad2fb6238586fe00023729ab0ceac837e19910f680b522bf2cb6bad14a4ef8b"
+    }
+  ]
+}

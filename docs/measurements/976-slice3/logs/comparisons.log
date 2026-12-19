@@ -1,0 +1,7 @@
+baseline-candidate pass False budget_failures 5 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': False}
+baseline-control pass False budget_failures 7 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': False}
+parent-candidate pass False budget_failures 3 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': False}
+control-candidate pass True budget_failures 0 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': True}
+control-repeat-candidate pass True budget_failures 0 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': True}
+control-repeatability pass False budget_failures 2 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': False}
+baseline-control-repeat pass False budget_failures 8 id_mismatches 0 hard_gates {'zero_paint_statements': True, 'no_private_leaks': True, 'bounded_metadata': True, 'equivalent_ids_match': True, 'latency_budget': False}

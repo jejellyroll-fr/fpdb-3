@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "requested_repo": "/tmp/wt976c-base",
+    "effective_sys_path_first": "/private/tmp/wt976c-base",
+    "cash_module": "/private/tmp/wt976c-base/fpdb_3_legacy/GuiHandViewer.py",
+    "tournament_module": "/private/tmp/wt976c-base/fpdb_3_legacy/GuiTourHandViewer.py",
+    "cash_has_bounded_annotations": false,
+    "tournament_class_annotation_column": false,
+    "tournament_probe_note": "annotation_column is an instance attribute; raw metadata measurements exercise it"
+  },
+  "parent": {
+    "requested_repo": "/tmp/wt976c-parent",
+    "effective_sys_path_first": "/private/tmp/wt976c-parent",
+    "cash_module": "/private/tmp/wt976c-parent/fpdb_3_legacy/GuiHandViewer.py",
+    "tournament_module": "/private/tmp/wt976c-parent/fpdb_3_legacy/GuiTourHandViewer.py",
+    "cash_has_bounded_annotations": false,
+    "tournament_class_annotation_column": false,
+    "tournament_probe_note": "annotation_column is an instance attribute; raw metadata measurements exercise it"
+  },
+  "control": {
+    "requested_repo": "/tmp/wt976c-control",
+    "effective_sys_path_first": "/private/tmp/wt976c-control",
+    "cash_module": "/private/tmp/wt976c-control/fpdb_3_legacy/GuiHandViewer.py",
+    "tournament_module": "/private/tmp/wt976c-control/fpdb_3_legacy/GuiTourHandViewer.py",
+    "cash_has_bounded_annotations": true,
+    "tournament_class_annotation_column": false,
+    "tournament_probe_note": "annotation_column is an instance attribute; raw metadata measurements exercise it"
+  },
+  "candidate": {
+    "requested_repo": "/tmp/wt976c",
+    "effective_sys_path_first": "/private/tmp/wt976c",
+    "cash_module": "/private/tmp/wt976c/fpdb_3_legacy/GuiHandViewer.py",
+    "tournament_module": "/private/tmp/wt976c/fpdb_3_legacy/GuiTourHandViewer.py",
+    "cash_has_bounded_annotations": true,
+    "tournament_class_annotation_column": false,
+    "tournament_probe_note": "annotation_column is an instance attribute; raw metadata measurements exercise it"
+  },
+  "control_repeat": {
+    "requested_repo": "/tmp/wt976c-control",
+    "effective_sys_path_first": "/private/tmp/wt976c-control",
+    "cash_module": "/private/tmp/wt976c-control/fpdb_3_legacy/GuiHandViewer.py",
+    "tournament_module": "/private/tmp/wt976c-control/fpdb_3_legacy/GuiTourHandViewer.py",
+    "cash_has_bounded_annotations": true,
+    "tournament_class_annotation_column": false,
+    "tournament_probe_note": "annotation_column is an instance attribute; raw metadata measurements exercise it"
+  }
+}

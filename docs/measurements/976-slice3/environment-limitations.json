@@ -1,0 +1,16 @@
+{
+  "timing_environment": "Shared macOS machine. Measurement processes were sequential, but other user sessions and applications were not suspended.",
+  "external_load_observed_at": "2026-12-19T16:30:02Z",
+  "external_load_examples": [
+    "several independent pytest processes",
+    "Rust build/integration processes",
+    "browser and desktop application processes"
+  ],
+  "replacement_section_load": "load-summary.json records UTC and one-minute load average before and after all 10 replacement sections; observed marks range from 2.97 to 5.70 and external load was not controlled",
+  "historical_limit": "CPU/load was not sampled before and during every retained historical section, so the cause of baseline/control timing drift remains unresolved.",
+  "application_source_comparison": "diff -qr --exclude=__pycache__ /tmp/wt976c-control/fpdb_3_legacy /tmp/wt976c/fpdb_3_legacy exited 0 with no output; candidate and control application source is identical.",
+  "latency_verdict": "FAIL / not cleanly certified: 5 of 21 approved baseline-candidate budget rows fail. Cleaned control-candidate and control-repeat-candidate comparisons pass with 0 failures; control repeatability has 2 and baseline-control has 7. All measurements are retained.",
+  "duplicate_matrix_resolution": "The first final matrix had two 40-sample cells per run. It was excluded; matrix and combiner fixes have red tests; cash_loads and tournament were rerun for all five revisions; final repeat-validation.json passes exactly 20 repeats everywhere.",
+  "postgresql_mysql": "See backend-probe.json. Local integration is NOT VERIFIED because no disposable synthetic schema was provided and the repository tests reset schemas. CI database-integration is required.",
+  "native_display_first_attempt": "NOT VERIFIED: import-time setdefault forced offscreen DPR 1. Successful Cocoa DPR 2 evidence is in supplemental-native-retina-final-2, supplemental-native-tournament-scrolled-2, and supplemental-baseline-native-2."
+}

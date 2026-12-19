@@ -1,0 +1,724 @@
+{
+  "harness": "supplemental real-viewer capture; NOT the fpdb-visual-qa skill audit",
+  "mode": "native",
+  "application_repo": "/tmp/wt976c-base",
+  "allow_legacy": true,
+  "synthetic_database": "/tmp/fpdb976-visual/demo/demo.db3",
+  "sidebar": "real sidebar and QA main-window stub; supplemental annotated-subset reload, not a skill audit",
+  "platform": "offscreen",
+  "application_device_pixel_ratio": 1.0,
+  "environment": {
+    "QT_QPA_PLATFORM": "offscreen",
+    "QT_SCALE_FACTOR": "",
+    "QT_FONT_DPI": ""
+  },
+  "screens": [
+    {
+      "name": "",
+      "geometry": [
+        0,
+        0,
+        800,
+        800
+      ],
+      "device_pixel_ratio": 1.0,
+      "logical_dpi": [
+        96.0,
+        96.0
+      ],
+      "physical_dpi": [
+        100.0,
+        100.0
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case": "cash-dark_teal-en-1400x820",
+      "mode": "native",
+      "viewer": "cash",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "NOT VERIFIED",
+      "images": [
+        "cash-dark_teal-en-1400x820-default.png",
+        "cash-dark_teal-en-1400x820-selected.png",
+        "cash-dark_teal-en-1400x820-selected-row.png",
+        "cash-dark_teal-en-1400x820-keyboard.png"
+      ],
+      "findings": [
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "default"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "selected"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "keyboard"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "offscreen",
+      "application_device_pixel_ratio": 1.0,
+      "viewer_device_pixel_ratio": 1.0,
+      "screens": [
+        {
+          "name": "",
+          "geometry": [
+            0,
+            0,
+            800,
+            800
+          ],
+          "device_pixel_ratio": 1.0,
+          "logical_dpi": [
+            96.0,
+            96.0
+          ],
+          "physical_dpi": [
+            100.0,
+            100.0
+          ]
+        }
+      ],
+      "population_count": 3332,
+      "population_first_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532
+      ],
+      "splitter_sizes": [
+        216,
+        1164
+      ],
+      "control_geometry": {
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            236,
+            0,
+            640,
+            480
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None",
+          "scroll_ancestor": {
+            "status": "NO SCROLL ANCESTOR"
+          }
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532,
+        81
+      ],
+      "displayed_hand_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532,
+        81
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57
+      ],
+      "row_hand_heights": {
+        "1521": 57,
+        "1522": 57,
+        "1523": 57,
+        "1524": 57,
+        "1525": 57,
+        "1526": 57,
+        "1527": 57,
+        "1528": 57,
+        "1529": 57,
+        "1530": 57,
+        "1531": 57,
+        "1532": 57,
+        "81": 57
+      },
+      "annotations": {
+        "status": "NOT AVAILABLE ON THIS REVISION",
+        "all_tag_names_in_accessible_text": true
+      },
+      "annotated_displayed_ids": [],
+      "export": {
+        "characters": 1306,
+        "sha256": "cfe1d359a80d8e91c471623c6d6f225e9df810b54e10fdd713cb690de3c5820f",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          1400,
+          820
+        ],
+        "image_device_pixel_ratio": 1.0
+      },
+      "splitter_sizes_loaded": [
+        216,
+        1164
+      ],
+      "row_heights_settled": [
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57
+      ],
+      "row_hand_heights_settled": {
+        "1521": 57,
+        "1522": 57,
+        "1523": 57,
+        "1524": 57,
+        "1525": 57,
+        "1526": 57,
+        "1527": 57,
+        "1528": 57,
+        "1529": 57,
+        "1530": 57,
+        "1531": 57,
+        "1532": 57,
+        "81": 57
+      },
+      "control_geometry_loaded": {
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1334,
+            763,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tag…",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None",
+          "scroll_ancestor": {
+            "status": "NO SCROLL ANCESTOR"
+          }
+        }
+      },
+      "annotation_column_geometry": {
+        "status": "NOT AVAILABLE ON THIS REVISION"
+      },
+      "selection_before_keyboard": [
+        1521
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1130,
+          56
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          120,
+          56
+        ],
+        "image_box": [
+          247,
+          122,
+          1377,
+          178
+        ],
+        "contrast_image_box": [
+          247,
+          122,
+          367,
+          178
+        ],
+        "crop": "cash-dark_teal-en-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 1.333516668657309,
+          "text_rgb": [
+            255,
+            255,
+            255
+          ],
+          "background_rgb": [
+            81,
+            248,
+            214
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        1522
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        1400,
+        820
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 1.0,
+      "error": "requested image DPR 2.0 was not reached: 1.0"
+    },
+    {
+      "case": "cash-light_blue-en-1400x820",
+      "mode": "native",
+      "viewer": "cash",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "requested_size": [
+        1400,
+        820
+      ],
+      "status": "NOT VERIFIED",
+      "images": [
+        "cash-light_blue-en-1400x820-default.png",
+        "cash-light_blue-en-1400x820-selected.png",
+        "cash-light_blue-en-1400x820-selected-row.png",
+        "cash-light_blue-en-1400x820-keyboard.png"
+      ],
+      "findings": [
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "default"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "default"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "default"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "selected"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "selected"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "selected"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > QLabel",
+          "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+          "detail": "'Page 1/1  ·  13 hands': 115 px wide, needs 122",
+          "state": "keyboard"
+        },
+        {
+          "check": "cut_text",
+          "path": "GuiHandViewer > QFrame#handsSurface > TagPicker#tagPicker",
+          "owner": "fpdb_3_legacy.tag_picker.TagPicker",
+          "detail": "'Tag…': 56 px wide, needs 107",
+          "state": "keyboard"
+        },
+        {
+          "check": "outside_parent",
+          "path": "GuiHandViewer > … > LabeledRow > QGroupBox > QComboBox",
+          "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+          "detail": "4 px past QGroupBox",
+          "state": "keyboard"
+        }
+      ],
+      "fixture_clone": "apfs-clone",
+      "platform": "offscreen",
+      "application_device_pixel_ratio": 1.0,
+      "viewer_device_pixel_ratio": 1.0,
+      "screens": [
+        {
+          "name": "",
+          "geometry": [
+            0,
+            0,
+            800,
+            800
+          ],
+          "device_pixel_ratio": 1.0,
+          "logical_dpi": [
+            96.0,
+            96.0
+          ],
+          "physical_dpi": [
+            100.0,
+            100.0
+          ]
+        }
+      ],
+      "population_count": 3332,
+      "population_first_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532
+      ],
+      "splitter_sizes": [
+        216,
+        1164
+      ],
+      "control_geometry": {
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            236,
+            0,
+            640,
+            480
+          ],
+          "inside_viewer": true,
+          "text": "Tags: None",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None",
+          "scroll_ancestor": {
+            "status": "NO SCROLL ANCESTOR"
+          }
+        }
+      },
+      "reload_returned": true,
+      "requested_hand_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532,
+        81
+      ],
+      "displayed_hand_ids": [
+        1521,
+        1522,
+        1523,
+        1524,
+        1525,
+        1526,
+        1527,
+        1528,
+        1529,
+        1530,
+        1531,
+        1532,
+        81
+      ],
+      "model_rows": 13,
+      "row_heights": [
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57
+      ],
+      "row_hand_heights": {
+        "1521": 57,
+        "1522": 57,
+        "1523": 57,
+        "1524": 57,
+        "1525": 57,
+        "1526": 57,
+        "1527": 57,
+        "1528": 57,
+        "1529": 57,
+        "1530": 57,
+        "1531": 57,
+        "1532": 57,
+        "81": 57
+      },
+      "annotations": {
+        "status": "NOT AVAILABLE ON THIS REVISION",
+        "all_tag_names_in_accessible_text": true
+      },
+      "annotated_displayed_ids": [],
+      "export": {
+        "characters": 1306,
+        "sha256": "cfe1d359a80d8e91c471623c6d6f225e9df810b54e10fdd713cb690de3c5820f",
+        "private_leaks": []
+      },
+      "default_image": {
+        "logical_size": [
+          1400,
+          820
+        ],
+        "physical_size": [
+          1400,
+          820
+        ],
+        "image_device_pixel_ratio": 1.0
+      },
+      "splitter_sizes_loaded": [
+        216,
+        1164
+      ],
+      "row_heights_settled": [
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57,
+        57
+      ],
+      "row_hand_heights_settled": {
+        "1521": 57,
+        "1522": 57,
+        "1523": 57,
+        "1524": 57,
+        "1525": 57,
+        "1526": 57,
+        "1527": 57,
+        "1528": 57,
+        "1529": 57,
+        "1530": 57,
+        "1531": 57,
+        "1532": 57,
+        "81": 57
+      },
+      "control_geometry_loaded": {
+        "flag_tags": {
+          "class": "TagPicker",
+          "visible": true,
+          "logical_box": [
+            1334,
+            763,
+            56,
+            47
+          ],
+          "inside_viewer": true,
+          "text": "Tag…",
+          "accessible_name": "Tag filter: None",
+          "tooltip": "None",
+          "scroll_ancestor": {
+            "status": "NO SCROLL ANCESTOR"
+          }
+        }
+      },
+      "annotation_column_geometry": {
+        "status": "NOT AVAILABLE ON THIS REVISION"
+      },
+      "selection_before_keyboard": [
+        1521
+      ],
+      "selection_crop": {
+        "row": 0,
+        "logical_rect": [
+          0,
+          0,
+          1130,
+          56
+        ],
+        "contrast_logical_rect": [
+          0,
+          0,
+          120,
+          56
+        ],
+        "image_box": [
+          247,
+          122,
+          1377,
+          178
+        ],
+        "contrast_image_box": [
+          247,
+          122,
+          367,
+          178
+        ],
+        "crop": "cash-light_blue-en-1400x820-selected-row.png",
+        "contrast": {
+          "ratio": 2.570712301314094,
+          "text_rgb": [
+            85,
+            85,
+            85
+          ],
+          "background_rgb": [
+            90,
+            150,
+            255
+          ],
+          "wcag_aa_normal_text": false
+        }
+      },
+      "selection_after_keyboard": [
+        1522
+      ],
+      "keyboard_moved": true,
+      "keyboard_image_physical_size": [
+        1400,
+        820
+      ],
+      "requested_image_dpr": 2.0,
+      "actual_image_dpr": 1.0,
+      "error": "requested image DPR 2.0 was not reached: 1.0"
+    }
+  ],
+  "summary": {
+    "cases": 2,
+    "not_verified": 2,
+    "failed": 0,
+    "measurements_clean": 0,
+    "findings": 18
+  }
+}

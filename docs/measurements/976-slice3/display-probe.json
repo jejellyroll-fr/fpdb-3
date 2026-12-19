@@ -1,0 +1,25 @@
+{
+  "qt_platform": "cocoa",
+  "display_env": null,
+  "screen_count": 1,
+  "screens": [
+    {
+      "name": "\u00c9cran Retina int\u00e9gr\u00e9",
+      "geometry": [
+        0,
+        0,
+        1512,
+        982
+      ],
+      "device_pixel_ratio": 2.0,
+      "logical_dpi": [
+        72.0,
+        72.0
+      ],
+      "physical_dpi": [
+        127.50000191485789,
+        127.50000191485789
+      ]
+    }
+  ]
+}

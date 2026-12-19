@@ -1,0 +1,1393 @@
+{
+  "manifest": {
+    "environment": {
+      "PYTHONPATH": "/tmp/wt976c",
+      "QT_LOGGING_RULES": "qt.svg.warning=false;qt.qpa.*.warning=false",
+      "QT_QPA_PLATFORM": "offscreen"
+    },
+    "fixture": {
+      "database": "fixture.sqlite3",
+      "database_bytes": 264925184,
+      "database_sha256": "34f8eec1294fd824680de4c8ea50fe2d8befe0de980c8268cc06bca75599e05c",
+      "distributions": {
+        "cash_hands": 90000,
+        "notes": 6666,
+        "overflow_bookmarks": 206,
+        "reviewed": 10000,
+        "tournament_hands": 10000,
+        "unreviewed": 10000
+      },
+      "generator": "tools/hand_review_certification/fixture.py",
+      "repo": "/tmp/wt976c",
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "row_counts": {
+        "ActionBubbleFactors": 0,
+        "Actions": 16,
+        "AnalyticsMeta": 8,
+        "AofDecisionAnalyses": 0,
+        "AofDecisions": 0,
+        "Autorates": 0,
+        "Backings": 0,
+        "BoardFeatures": 0,
+        "Boards": 0,
+        "CardsCache": 0,
+        "Files": 2,
+        "Gametypes": 2,
+        "HandBookmarkTags": 83290,
+        "HandBookmarks": 20000,
+        "HandStates": 0,
+        "HandTags": 20,
+        "Hands": 100000,
+        "HandsActions": 490000,
+        "HandsCashout": 0,
+        "HandsPlayers": 240000,
+        "HandsPots": 0,
+        "HandsShowdown": 0,
+        "HandsSituations": 0,
+        "HandsStove": 0,
+        "HudCache": 0,
+        "Months": 0,
+        "PlayerAutoNotes": 0,
+        "Players": 17,
+        "PositionsCache": 0,
+        "Rank": 10,
+        "RawHands": 0,
+        "RawTourneys": 0,
+        "Sessions": 0,
+        "SessionsCache": 0,
+        "Settings": 1,
+        "Sites": 142,
+        "StartCards": 6827,
+        "TourneyPayouts": 0,
+        "TourneyTypes": 1,
+        "Tourneys": 1,
+        "TourneysCache": 0,
+        "TourneysPlayers": 6,
+        "Weeks": 0
+      },
+      "schema_artifact": "schema.sql",
+      "schema_sha256": "51548cc87dff40604d8ea2409ae467a96847512c94d4168912f6552768ab90bc",
+      "seed": 976,
+      "source_files": {
+        "regression-test-files/cash/Stars/Flop/NLHE-6max-EUR-0.05-0.10-200911.txt": "a7f5621566dec1cbd4104d89eb09713a52a0ca314c4618f3093462c287402021",
+        "regression-test-files/tour/Stars/Flop/NLHE-6max-MTT-USD-125-201505.old.converted.tourney.txt": "2e806b5d7fe9304a3cab65ea2e00e6ecdd2f33cfb6a12facb208da7c6abc8c6c"
+      },
+      "tag_names": [
+        "review",
+        "river",
+        "thin value",
+        "bluff",
+        "fold equity",
+        "unicode-\u221a",
+        "\ufeffBOM tag",
+        "\u00e9 tude",
+        "session A",
+        "session B",
+        "showdown",
+        "multiway",
+        "3bet pot",
+        "straddle",
+        "bounty",
+        "final table",
+        "heads up",
+        "deep stack",
+        "short stack",
+        "follow up"
+      ],
+      "template_hand_ids": {
+        "cash": 68,
+        "tournament": 70
+      }
+    },
+    "fixture_clone_methods": [
+      "apfs-clone"
+    ],
+    "fixture_path": "/tmp/fpdb976-fixture-full/fixture.sqlite3",
+    "label": "candidate",
+    "notes": [],
+    "page_sizes": [
+      100,
+      500,
+      1000
+    ],
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.13",
+    "qt": "6.11.1",
+    "repeats": 20,
+    "repo": "/tmp/wt976c",
+    "results": 240,
+    "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+    "suite": "cash_loads"
+  },
+  "summaries": [
+    {
+      "cache": "fresh",
+      "connection": "cold",
+      "execute_ms": {
+        "count": 20,
+        "max": 17.444343771785498,
+        "mean": 14.43355951923877,
+        "min": 12.58709141984582,
+        "p50": 13.990392442792654,
+        "p95": 16.441816510632634
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 85.12033056467772,
+        "mean": 74.53427186701447,
+        "min": 71.77705829963088,
+        "p50": 73.85059422813356,
+        "p95": 79.71620634198189
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 160.8585831709206,
+        "mean": 145.45135006774217,
+        "min": 138.10524996370077,
+        "p50": 143.71391641907394,
+        "p95": 154.48436066508293
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.040290903300047,
+        "mean": 2.732720668427646,
+        "min": 2.5863749906420708,
+        "p50": 2.6876453775912523,
+        "p95": 2.9604920651763678
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 90998,
+        "mean": 90998.0,
+        "min": 90998,
+        "p50": 90998.0,
+        "p95": 90998.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 803.0,
+        "min": 803,
+        "p50": 803.0,
+        "p95": 803.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 163.7653331272304,
+        "mean": 148.22130003012717,
+        "min": 140.79204201698303,
+        "p50": 146.34683332405984,
+        "p95": 157.31653582770377
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "cold",
+      "execute_ms": {
+        "count": 20,
+        "max": 102.72119892761111,
+        "mean": 99.4427717057988,
+        "min": 95.83653323352337,
+        "p50": 99.80817954055965,
+        "p95": 101.53245565015823
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 90.28044575825334,
+        "mean": 87.3956662369892,
+        "min": 85.86578257381916,
+        "p50": 86.83459064923227,
+        "p95": 90.25930583011359
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 1487.5674578361213,
+        "mean": 1081.7906083073467,
+        "min": 992.8853749297559,
+        "p50": 1005.0567705184221,
+        "p95": 1393.0847726296636
+      },
+      "page": "first",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.0032088980078697,
+        "mean": 2.7791708009317517,
+        "min": 2.625958062708378,
+        "p50": 2.769604092463851,
+        "p95": 2.958598150871694
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 100023,
+        "mean": 100023.0,
+        "min": 100023,
+        "p50": 100023.0,
+        "p95": 100023.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 8003,
+        "mean": 8003.0,
+        "min": 8003,
+        "p50": 8003.0,
+        "p95": 8003.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 1490.709874778986,
+        "mean": 1084.8716751206666,
+        "min": 995.8690418861806,
+        "p50": 1008.1592712085694,
+        "p95": 1396.238352544606
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "cold",
+      "execute_ms": {
+        "count": 20,
+        "max": 58.29768441617489,
+        "mean": 53.77911839168519,
+        "min": 48.897366505116224,
+        "p50": 53.23451431468129,
+        "p95": 57.84361723344773
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 89.3759448081255,
+        "mean": 80.43265952728689,
+        "min": 77.29239948093891,
+        "p50": 79.5523771084845,
+        "p95": 85.81490186043084
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 707.8825416974723,
+        "mean": 489.36845008283854,
+        "min": 436.0500001348555,
+        "p50": 460.8258120715618,
+        "p95": 630.4996973834932
+      },
+      "page": "first",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 5.224833264946938,
+        "mean": 2.8764333110302687,
+        "min": 2.5916662998497486,
+        "p50": 2.7313954196870327,
+        "p95": 3.093429328873755
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 95013,
+        "mean": 95013.0,
+        "min": 95013,
+        "p50": 95013.0,
+        "p95": 95013.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 4003,
+        "mean": 4003.0,
+        "min": 4003,
+        "p50": 4003.0,
+        "p95": 4003.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 710.8165416866541,
+        "mean": 492.40697079803795,
+        "min": 438.8855001889169,
+        "p50": 463.62639544531703,
+        "p95": 633.4811583627015
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 12.695075012743473,
+        "mean": 7.180583942681551,
+        "min": 6.552915088832378,
+        "p50": 6.839911453425884,
+        "p95": 8.268952602520589
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 73.66468338295817,
+        "mean": 36.58751060720533,
+        "min": 33.70501380413771,
+        "p50": 34.6807069145143,
+        "p95": 38.210927904583535
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 200.26895869523287,
+        "mean": 101.50679787620902,
+        "min": 89.886958245188,
+        "p50": 92.33431168831885,
+        "p95": 154.40632277168336
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.2017920166254044,
+        "mean": 2.8104686876758933,
+        "min": 2.620208077132702,
+        "p50": 2.7189585380256176,
+        "p95": 3.091591177508235
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 90998,
+        "mean": 90903.0,
+        "min": 90898,
+        "p50": 90898.0,
+        "p95": 90903.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 203.09958374127746,
+        "mean": 104.35206887777895,
+        "min": 92.53887506201863,
+        "p50": 95.0910416431725,
+        "p95": 157.41281660739335
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 99.84893864020705,
+        "mean": 68.34972384385765,
+        "min": 65.99706970155239,
+        "p50": 66.55494449660182,
+        "p95": 69.73795350641015
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 87.39230036735535,
+        "mean": 48.83914429228753,
+        "min": 46.32599372416735,
+        "p50": 46.66516254656017,
+        "p95": 49.96279394254091
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        1000
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 1365.5320419929922,
+        "mean": 927.8318625176325,
+        "min": 859.6144998446107,
+        "p50": 871.9564999919385,
+        "p95": 1364.418325619772
+      },
+      "page": "first",
+      "page_size": 1000,
+      "paint_ms": {
+        "count": 20,
+        "max": 2.919000107795,
+        "mean": 2.7471311390399933,
+        "min": 2.629916649311781,
+        "p50": 2.751645864918828,
+        "p95": 2.886501234024763
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 100023,
+        "mean": 99073.0,
+        "min": 99023,
+        "p50": 99023.0,
+        "p95": 99073.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 8003,
+        "mean": 7053.0,
+        "min": 7003,
+        "p50": 7003.0,
+        "p95": 7053.000000000001
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 1368.6267090961337,
+        "mean": 930.8547937311232,
+        "min": 862.528832629323,
+        "p50": 874.9757290352136,
+        "p95": 1367.4490252742544
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 265.53041441366076,
+        "mean": 47.145081497728825,
+        "min": 33.69663516059518,
+        "p50": 34.07415933907032,
+        "p95": 65.176766482182
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 80.24221565574408,
+        "mean": 42.809459241107106,
+        "min": 39.34971475973725,
+        "p50": 40.37168179638684,
+        "p95": 47.68069980200382
+      },
+      "filter": "all",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [],
+      "ids_sha256": [
+        "7fdabbaefc182b03979ca2cfdc4f7fe2bb1fe17687193211afc52d3b3094e4fc"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        500
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 630.3876247256994,
+        "mean": 403.9515832439065,
+        "min": 364.71237521618605,
+        "p50": 378.57866659760475,
+        "p95": 606.7779874429107
+      },
+      "page": "first",
+      "page_size": 500,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.206999972462654,
+        "mean": 2.788381394930184,
+        "min": 2.615874633193016,
+        "p50": 2.7255003806203604,
+        "p95": 3.1425587367266417
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        90000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 95013,
+        "mean": 94538.0,
+        "min": 94513,
+        "p50": 94513.0,
+        "p95": 94538.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 4003,
+        "mean": 3528.0,
+        "min": 3503,
+        "p50": 3503.0,
+        "p95": 3528.0000000000005
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 633.2279169000685,
+        "mean": 406.8884083069861,
+        "min": 367.4883749336004,
+        "p50": 381.46222895011306,
+        "p95": 609.6015356015414
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 91.14528819918633,
+        "mean": 30.381523119285703,
+        "min": 26.291199028491974,
+        "p50": 26.855091331526637,
+        "p95": 35.71972507052128
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 124.81669103726745,
+        "mean": 78.8461924996227,
+        "min": 71.91684190183878,
+        "p50": 73.09263595379889,
+        "p95": 105.49407387152316
+      },
+      "filter": "combined",
+      "filter_mode": "all",
+      "filter_state": "to_review",
+      "filter_tags": [
+        1,
+        2
+      ],
+      "ids_sha256": [
+        "cf2cffa6549099ef3a92fbde22f2fba9d08da3decc2345ec0c510f383c6460f3"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        93
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 349.0218329243362,
+        "mean": 251.22562281321734,
+        "min": 230.15074990689754,
+        "p50": 236.86910374090075,
+        "p95": 278.1554750865326
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.5322080366313457,
+        "mean": 2.806399972178042,
+        "min": 2.6713749393820763,
+        "p50": 2.767708385363221,
+        "p95": 2.8894930845126514
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        93
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 93129,
+        "mean": 93040.65,
+        "min": 93036,
+        "p50": 93036.0,
+        "p95": 93040.65000000001
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 747,
+        "mean": 658.65,
+        "min": 654,
+        "p50": 654.0,
+        "p95": 658.6500000000001
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 351.72499995678663,
+        "mean": 254.06135614030063,
+        "min": 232.95145900920033,
+        "p50": 239.73535373806953,
+        "p95": 281.68185623362666
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 14.085729606449604,
+        "mean": 7.146718283183873,
+        "min": 6.636739708483219,
+        "p50": 6.779247662052512,
+        "p95": 7.362130493856971
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 75.89248428121209,
+        "mean": 28.01444730721414,
+        "min": 24.440393317490816,
+        "p50": 24.80680961161852,
+        "p95": 40.2604755945504
+      },
+      "filter": "favorites",
+      "filter_mode": "any",
+      "filter_state": "favorites",
+      "filter_tags": [],
+      "ids_sha256": [
+        "b3a19bd6c79a0d302715ceb1cef031d657f36e956929414262afba56c288cd86"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 153.56075018644333,
+        "mean": 93.70419990736991,
+        "min": 87.49387506395578,
+        "p50": 89.21706234104931,
+        "p95": 107.65591890085493
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 2.8725420124828815,
+        "mean": 2.6191646000370383,
+        "min": 2.4497080594301224,
+        "p50": 2.6024586986750364,
+        "p95": 2.7780960313975815
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        18000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 19413,
+        "mean": 19318.0,
+        "min": 19313,
+        "p50": 19313.0,
+        "p95": 19318.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 156.36725025251508,
+        "mean": 96.3542124722153,
+        "min": 90.02112504094839,
+        "p50": 91.84343740344048,
+        "p95": 110.35217875614767
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 19.019763451069593,
+        "mean": 8.90842997469008,
+        "min": 7.717528380453587,
+        "p50": 8.295725332573056,
+        "p95": 10.185506613925106
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 80.21680731326342,
+        "mean": 28.853075811639428,
+        "min": 24.780449457466602,
+        "p50": 25.816824985668063,
+        "p95": 34.0395015664399
+      },
+      "filter": "reviewed",
+      "filter_mode": "any",
+      "filter_state": "reviewed",
+      "filter_tags": [],
+      "ids_sha256": [
+        "c487414e3e5136ab4efd0745a63ecab4b6bee93da4609fc6a4492b9013ac9ba5"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 171.80058266967535,
+        "mean": 105.65692684613168,
+        "min": 92.05762483179569,
+        "p50": 97.68322901800275,
+        "p95": 131.26606198493394
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 7.052917033433914,
+        "mean": 3.4486105432733893,
+        "min": 2.820041961967945,
+        "p50": 3.27520864084363,
+        "p95": 3.7336559034884
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        9000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10917,
+        "mean": 10822.0,
+        "min": 10817,
+        "p50": 10817.0,
+        "p95": 10822.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 174.67591678723693,
+        "mean": 109.15793115273118,
+        "min": 94.90895783528686,
+        "p50": 101.40252113342285,
+        "p95": 134.51146008446815
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 37.73150499910116,
+        "mean": 9.717620210722089,
+        "min": 8.109122514724731,
+        "p50": 8.202443365007639,
+        "p95": 9.948034933768234
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 112.77093086391687,
+        "mean": 60.629180958494544,
+        "min": 55.94331957399845,
+        "p50": 57.41645162925124,
+        "p95": 66.15387506317352
+      },
+      "filter": "tag_all",
+      "filter_mode": "all",
+      "filter_state": "all",
+      "filter_tags": [
+        1,
+        2
+      ],
+      "ids_sha256": [
+        "77b0ce4248ea4f813e3f052f87e4ad5e17c9beba5ece645033925e2163605ce7"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 219.27725011482835,
+        "mean": 137.79007287230343,
+        "min": 128.55795910581946,
+        "p50": 129.50039561837912,
+        "p95": 162.7986414590851
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.0361670069396496,
+        "mean": 2.6988229481503367,
+        "min": 2.5778752751648426,
+        "p50": 2.6415211614221334,
+        "p95": 2.910727122798562
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        1670
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 8022,
+        "mean": 7927.0,
+        "min": 7922,
+        "p50": 7922.0,
+        "p95": 7927.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 222.02795883640647,
+        "mean": 140.52045419812202,
+        "min": 131.16737501695752,
+        "p50": 132.20343738794327,
+        "p95": 165.8560018986464
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 30.806350987404585,
+        "mean": 8.949801744893193,
+        "min": 7.58392596617341,
+        "p50": 7.683074101805687,
+        "p95": 9.705688338726775
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 143.9298465847969,
+        "mean": 85.65422943793237,
+        "min": 81.47015422582626,
+        "p50": 82.15956832282245,
+        "p95": 91.71835014130924
+      },
+      "filter": "tag_any",
+      "filter_mode": "any",
+      "filter_state": "all",
+      "filter_tags": [
+        1,
+        2
+      ],
+      "ids_sha256": [
+        "59f70862a04058e7ad1920b3d16a555b4c76c2db582a040882148a3ddb6c27fe"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 245.22754084318876,
+        "mean": 161.85998742002994,
+        "min": 153.09062507003546,
+        "p50": 154.58322875201702,
+        "p95": 193.05104801896962
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 3.5303751938045025,
+        "mean": 3.244272945448756,
+        "min": 3.0729160644114017,
+        "p50": 3.23691638186574,
+        "p95": 3.4144751960411672
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        6122
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 8527,
+        "mean": 8432.0,
+        "min": 8427,
+        "p50": 8427.0,
+        "p95": 8432.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 248.37229074910283,
+        "mean": 165.14823334291577,
+        "min": 156.4563331194222,
+        "p50": 157.881666906178,
+        "p95": 196.30504809319976
+      },
+      "workload": "cash_full_load"
+    },
+    {
+      "cache": "fresh",
+      "connection": "warm",
+      "execute_ms": {
+        "count": 20,
+        "max": 22.106573451310396,
+        "mean": 8.332195691764355,
+        "min": 7.393849547952414,
+        "p50": 7.572344969958067,
+        "p95": 8.770438260398816
+      },
+      "fetch_ms": {
+        "count": 20,
+        "max": 70.79554116353393,
+        "mean": 27.14682319201529,
+        "min": 24.329795502126217,
+        "p50": 24.863417260348797,
+        "p95": 27.7943279128522
+      },
+      "filter": "to_review",
+      "filter_mode": "any",
+      "filter_state": "to_review",
+      "filter_tags": [],
+      "ids_sha256": [
+        "865722dc90ed18bb997eb08825ec6058695a19f18d4c8397a03a0f86822efb3b"
+      ],
+      "label": "candidate",
+      "metadata_statements": {
+        "count": 20,
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "p50": 2.0,
+        "p95": 2.0
+      },
+      "model_rows": [
+        100
+      ],
+      "operation_ms": {
+        "count": 20,
+        "max": 154.4469171203673,
+        "mean": 94.46887297090143,
+        "min": 88.01179192960262,
+        "p50": 89.93199979886413,
+        "p95": 113.24193330947313
+      },
+      "page": "first",
+      "page_size": 100,
+      "paint_ms": {
+        "count": 20,
+        "max": 2.9507079161703587,
+        "mean": 2.66160829924047,
+        "min": 2.538417000323534,
+        "p50": 2.630749950185418,
+        "p95": 2.941089286468923
+      },
+      "paint_statements": {
+        "count": 20,
+        "max": 0,
+        "mean": 0.0,
+        "min": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "population_counts": [
+        9000
+      ],
+      "population_statements": {
+        "count": 20,
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "private_leaks": [],
+      "repeats": 20,
+      "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+      "rows_fetched": {
+        "count": 20,
+        "max": 10921,
+        "mean": 10826.0,
+        "min": 10821,
+        "p50": 10821.0,
+        "p95": 10826.0
+      },
+      "statement_count": {
+        "count": 20,
+        "max": 803,
+        "mean": 708.0,
+        "min": 703,
+        "p50": 703.0,
+        "p95": 708.0
+      },
+      "viewer": "cash",
+      "wall_ms": {
+        "count": 20,
+        "max": 157.09879202768207,
+        "mean": 97.16259790584445,
+        "min": 90.59375012293458,
+        "p50": 92.55274990573525,
+        "p95": 115.97269841004166
+      },
+      "workload": "cash_full_load"
+    }
+  ]
+}

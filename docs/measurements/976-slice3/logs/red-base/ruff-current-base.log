@@ -1,0 +1,23 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/qt/test_hud_deck_wiring.py:10:1
+   |
+ 8 |   """
+ 9 |
+10 | / from __future__ import annotations
+11 | |
+12 | | import shutil
+13 | | from pathlib import Path
+14 | |
+15 | | import pytest
+16 | |
+17 | | from fpdb_3_legacy import HUD_main  # pylint: disable=no-name-in-module  # the .pyw loads lazily through the package __getattr__
+18 | | from fpdb_3_legacy import config_xml as cx
+19 | | from fpdb_3_legacy.Configuration import Config
+   | |______________________________________________^
+20 |
+21 |   pytestmark = pytest.mark.qt
+   |
+help: Organize imports
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.

@@ -1,0 +1,112 @@
+{
+  "status": "EXCLUDED FROM FINAL CERTIFICATION",
+  "reason": "cash_loads and tournament each measured all/warm/100 twice; combine accepted duplicate repeat IDs",
+  "runs": {
+    "baseline": {
+      "samples": 1340,
+      "non_20_repeat_workloads": [
+        {
+          "workload": "cash_full_load",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "first",
+          "repeats": 40
+        },
+        {
+          "workload": "tournament_capped_reload",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "cap",
+          "repeats": 40
+        }
+      ]
+    },
+    "parent": {
+      "samples": 1080,
+      "non_20_repeat_workloads": [
+        {
+          "workload": "cash_full_load",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "first",
+          "repeats": 40
+        },
+        {
+          "workload": "tournament_capped_reload",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "cap",
+          "repeats": 40
+        }
+      ]
+    },
+    "control": {
+      "samples": 1980,
+      "non_20_repeat_workloads": [
+        {
+          "workload": "cash_full_load",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "first",
+          "repeats": 40
+        },
+        {
+          "workload": "tournament_capped_reload",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "cap",
+          "repeats": 40
+        }
+      ]
+    },
+    "candidate": {
+      "samples": 1980,
+      "non_20_repeat_workloads": [
+        {
+          "workload": "cash_full_load",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "first",
+          "repeats": 40
+        },
+        {
+          "workload": "tournament_capped_reload",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "cap",
+          "repeats": 40
+        }
+      ]
+    },
+    "control_repeat": {
+      "samples": 1560,
+      "non_20_repeat_workloads": [
+        {
+          "workload": "cash_full_load",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "first",
+          "repeats": 40
+        },
+        {
+          "workload": "tournament_capped_reload",
+          "filter": "all",
+          "connection": "warm",
+          "page_size": 100,
+          "page": "cap",
+          "repeats": 40
+        }
+      ]
+    }
+  },
+  "action": "fix matrix and combiner, rerun only cash_loads and tournament, regenerate all comparisons"
+}

@@ -1,0 +1,2071 @@
+{
+  "opened": [
+    "hand-viewer [dark_teal/en]",
+    "hand-viewer [dark_teal/fr_FR]",
+    "hand-viewer [dark_teal/pseudo]",
+    "hand-viewer [light_blue/en]",
+    "hand-viewer [light_blue/fr_FR]",
+    "hand-viewer [light_blue/pseudo]",
+    "hand-viewer [dark_teal/en/empty]",
+    "hand-viewer [dark_teal/fr_FR/empty]",
+    "hand-viewer [dark_teal/pseudo/empty]"
+  ],
+  "not_opened": [
+    {
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    },
+    {
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    },
+    {
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo/error",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers"
+    },
+    {
+      "surface": "hand-viewer [scenario]",
+      "variant": "dark_teal/en/empty",
+      "status": "state not reached",
+      "error": "RuntimeError: view has no row to select"
+    },
+    {
+      "surface": "hand-viewer [scenario]",
+      "variant": "dark_teal/fr_FR/empty",
+      "status": "state not reached",
+      "error": "RuntimeError: view has no row to select"
+    },
+    {
+      "surface": "hand-viewer [scenario]",
+      "variant": "dark_teal/pseudo/empty",
+      "status": "state not reached",
+      "error": "RuntimeError: view has no row to select"
+    }
+  ],
+  "not_applicable": [],
+  "states": 21,
+  "new": [
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/en",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/fr_FR",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "first hand selected",
+      "image": "hand-viewer--first-hand-selected-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "light_blue/pseudo",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "sorted on column 3",
+      "image": "hand-viewer--sorted-on-column-3-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "modal_call",
+      "path": "GuiHandViewer",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "QDialog.exec called while opening",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/en/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "modal_call",
+      "path": "GuiHandViewer",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "QDialog.exec called while opening",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/fr_FR/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "8 px past QWidget",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "modal_call",
+      "path": "GuiHandViewer",
+      "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "detail": "QDialog.exec called while opening",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1400,
+        820
+      ],
+      "state": "",
+      "image": "hand-viewer-1400x820.png"
+    },
+    {
+      "check": "outside_parent",
+      "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+      "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+      "detail": "4 px past QGroupBox",
+      "surface": "hand-viewer",
+      "variant": "dark_teal/pseudo/empty",
+      "size": [
+        1024,
+        640
+      ],
+      "state": "",
+      "image": "hand-viewer-1024x640.png"
+    }
+  ],
+  "known": [],
+  "resolved": [
+    {
+      "surface": "hand-viewer",
+      "check": "cut_text",
+      "path": "QFrame#handsSurface > QLabel",
+      "reason": "Backlog: the paging label cuts its last letters ('3332 hand') at every width."
+    },
+    {
+      "surface": "hand-viewer",
+      "check": "too_big_for_small",
+      "path": "GuiHandViewer",
+      "reason": "Design limit to decide: minimum 1389x200."
+    }
+  ],
+  "classes_seen": [
+    "fpdb_3_legacy.Filters.Filters",
+    "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+    "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+    "fpdb_3_legacy.filter_multiselect.MultiSelect",
+    "fpdb_3_legacy.filter_multiselect._Popup",
+    "fpdb_3_legacy.filter_multiselect._SearchField",
+    "fpdb_3_legacy.filter_preset_bar.PresetBar",
+    "fpdb_3_legacy.filter_row.CollapsibleGroup",
+    "fpdb_3_legacy.filter_row.ElidedLabel",
+    "fpdb_3_legacy.filter_row.LabeledRow",
+    "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+    "fpdb_3_legacy.tag_catalog.TagCatalogView",
+    "fpdb_3_legacy.tag_catalog._ModeSwitch",
+    "fpdb_3_legacy.tag_catalog._SearchField",
+    "fpdb_3_legacy.tag_picker.TagPicker",
+    "fpdb_3_legacy.tag_picker._TagPopup"
+  ],
+  "config": "/private/tmp/fpdb976-visual/demo/HUD_config.xml",
+  "variants": [
+    "dark_teal/en",
+    "dark_teal/fr_FR",
+    "dark_teal/pseudo",
+    "light_blue/en",
+    "light_blue/fr_FR",
+    "light_blue/pseudo",
+    "dark_teal/en/empty",
+    "dark_teal/fr_FR/empty",
+    "dark_teal/pseudo/empty",
+    "dark_teal/en/error",
+    "dark_teal/fr_FR/error",
+    "dark_teal/pseudo/error"
+  ],
+  "platform": "offscreen",
+  "surfaces": [
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/en"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/fr_FR"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/pseudo"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "light_blue/en"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "light_blue/fr_FR"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--first-hand-selected-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--first-hand-selected-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "first hand selected"
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--sorted-on-column-3-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ],
+          "state": "sorted on column 3"
+        }
+      ],
+      "state_errors": [],
+      "states": [
+        "filters hidden",
+        "first hand selected",
+        "sorted on column 3"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_multiselect.MultiSelect",
+        "fpdb_3_legacy.filter_multiselect._Popup",
+        "fpdb_3_legacy.filter_multiselect._SearchField",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "light_blue/pseudo"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "modal_call",
+              "path": "GuiHandViewer",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "QDialog.exec called while opening"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [
+        {
+          "state": "scenario",
+          "error": "RuntimeError: view has no row to select"
+        }
+      ],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/en/empty"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "modal_call",
+              "path": "GuiHandViewer",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "QDialog.exec called while opening"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [
+        {
+          "state": "scenario",
+          "error": "RuntimeError: view has no row to select"
+        }
+      ],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/fr_FR/empty"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "ok",
+      "root": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+      "sizes": [
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer-1400x820.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > QWidget#qt_scrollarea_viewport > QWidget#handViewerQuickRows > QWidget#handViewerPagerRow",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "8 px past QWidget"
+            },
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            },
+            {
+              "check": "modal_call",
+              "path": "GuiHandViewer",
+              "owner": "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+              "detail": "QDialog.exec called while opening"
+            }
+          ]
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer-1024x640.png",
+          "findings": [
+            {
+              "check": "outside_parent",
+              "path": "GuiHandViewer > \u2026 > LabeledRow > QGroupBox > QComboBox",
+              "owner": "fpdb_3_legacy.filter_row.LabeledRow",
+              "detail": "4 px past QGroupBox"
+            }
+          ]
+        },
+        {
+          "size": [
+            1400,
+            820
+          ],
+          "image": "hand-viewer--filters-hidden-1400x820.png",
+          "findings": [],
+          "state": "filters hidden"
+        },
+        {
+          "size": [
+            1024,
+            640
+          ],
+          "image": "hand-viewer--filters-hidden-1024x640.png",
+          "findings": [],
+          "state": "filters hidden"
+        }
+      ],
+      "state_errors": [
+        {
+          "state": "scenario",
+          "error": "RuntimeError: view has no row to select"
+        }
+      ],
+      "states": [
+        "filters hidden"
+      ],
+      "classes": [
+        "fpdb_3_legacy.Filters.Filters",
+        "fpdb_3_legacy.GuiHandViewer.GuiHandViewer",
+        "fpdb_3_legacy.active_filter_bar.ActiveFilterBar",
+        "fpdb_3_legacy.filter_preset_bar.PresetBar",
+        "fpdb_3_legacy.filter_row.CollapsibleGroup",
+        "fpdb_3_legacy.filter_row.ElidedLabel",
+        "fpdb_3_legacy.filter_row.LabeledRow",
+        "fpdb_3_legacy.review_filter_bar.ReviewStateBar",
+        "fpdb_3_legacy.tag_catalog.TagCatalogView",
+        "fpdb_3_legacy.tag_catalog._ModeSwitch",
+        "fpdb_3_legacy.tag_catalog._SearchField",
+        "fpdb_3_legacy.tag_picker.TagPicker",
+        "fpdb_3_legacy.tag_picker._TagPopup"
+      ],
+      "index": 4,
+      "variant": "dark_teal/pseudo/empty"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/tools/capture_wiki_screenshots.py\", line 302, in hand_viewer\n    view = GuiHandViewer.GuiHandViewer(config, sql, window)\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiHandViewer.py\", line 234, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 4,
+      "variant": "dark_teal/en/error"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/tools/capture_wiki_screenshots.py\", line 302, in hand_viewer\n    view = GuiHandViewer.GuiHandViewer(config, sql, window)\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiHandViewer.py\", line 234, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 4,
+      "variant": "dark_teal/fr_FR/error"
+    },
+    {
+      "surface": "hand-viewer",
+      "status": "failed",
+      "error": "OperationalError: no such table: HandsPlayers",
+      "trace": "Traceback (most recent call last):\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 796, in _run_surface\n    return audit_one(name, factory, size, images, interactions=not args.no_interactions)\n  File \"/private/tmp/wt976c/.agents/skills/fpdb-visual-qa/scripts/ui_audit.py\", line 698, in audit_one\n    built = factory()\n  File \"/private/tmp/wt976c/tools/capture_wiki_screenshots.py\", line 302, in hand_viewer\n    view = GuiHandViewer.GuiHandViewer(config, sql, window)\n  File \"/private/tmp/wt976c/fpdb_3_legacy/GuiHandViewer.py\", line 234, in __init__\n    self.filters = Filters.Filters(self.db, display=filters_display)\n                   ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 514, in __init__\n    self.make_filter()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/private/tmp/wt976c/fpdb_3_legacy/Filters.py\", line 675, in make_filter\n    self.set_default_hero()\n    ~~~~~~~~~~~~~~~~~~~~~^^\nsqlite3.OperationalError: no such table: HandsPlayers\n",
+      "index": 4,
+      "variant": "dark_teal/pseudo/error"
+    }
+  ]
+}

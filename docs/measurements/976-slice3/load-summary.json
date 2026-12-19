@@ -1,0 +1,118 @@
+{
+  "sections": [
+    {
+      "section": "baseline-cash_loads",
+      "utc_marks": [
+        "2026-12-19T17:18:04Z",
+        "2026-12-19T17:19:37Z"
+      ],
+      "load_average_1min_marks": [
+        4.62,
+        4.59
+      ]
+    },
+    {
+      "section": "baseline-tournament",
+      "utc_marks": [
+        "2026-12-19T17:19:37Z",
+        "2026-12-19T17:21:27Z"
+      ],
+      "load_average_1min_marks": [
+        4.59,
+        4.25
+      ]
+    },
+    {
+      "section": "candidate-cash_loads",
+      "utc_marks": [
+        "2026-12-19T17:28:54Z",
+        "2026-12-19T17:30:30Z"
+      ],
+      "load_average_1min_marks": [
+        2.97,
+        3.42
+      ]
+    },
+    {
+      "section": "candidate-tournament",
+      "utc_marks": [
+        "2026-12-19T17:30:30Z",
+        "2026-12-19T17:33:04Z"
+      ],
+      "load_average_1min_marks": [
+        3.42,
+        5.58
+      ]
+    },
+    {
+      "section": "control-cash_loads",
+      "utc_marks": [
+        "2026-12-19T17:24:43Z",
+        "2026-12-19T17:26:34Z"
+      ],
+      "load_average_1min_marks": [
+        3.71,
+        5.11
+      ]
+    },
+    {
+      "section": "control-tournament",
+      "utc_marks": [
+        "2026-12-19T17:26:34Z",
+        "2026-12-19T17:28:54Z"
+      ],
+      "load_average_1min_marks": [
+        5.11,
+        2.97
+      ]
+    },
+    {
+      "section": "control_repeat-cash_loads",
+      "utc_marks": [
+        "2026-12-19T17:33:04Z",
+        "2026-12-19T17:34:54Z"
+      ],
+      "load_average_1min_marks": [
+        5.58,
+        5.7
+      ]
+    },
+    {
+      "section": "control_repeat-tournament",
+      "utc_marks": [
+        "2026-12-19T17:34:54Z",
+        "2026-12-19T17:37:28Z"
+      ],
+      "load_average_1min_marks": [
+        5.7,
+        5.34
+      ]
+    },
+    {
+      "section": "parent-cash_loads",
+      "utc_marks": [
+        "2026-12-19T17:21:27Z",
+        "2026-12-19T17:22:58Z"
+      ],
+      "load_average_1min_marks": [
+        4.25,
+        5.58
+      ]
+    },
+    {
+      "section": "parent-tournament",
+      "utc_marks": [
+        "2026-12-19T17:22:58Z",
+        "2026-12-19T17:24:43Z"
+      ],
+      "load_average_1min_marks": [
+        5.58,
+        3.71
+      ]
+    }
+  ],
+  "section_count": 10,
+  "load_average_1min_min": 2.97,
+  "load_average_1min_max": 5.7,
+  "note": "Load marks are before and after each replacement section; external load was not controlled."
+}
