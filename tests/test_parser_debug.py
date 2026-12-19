@@ -31,6 +31,7 @@ STARS_SITOUT_EVENTS = (
     ROOT / "regression-test-files" / "cash" / "Stars" / "Flop" / "NLHE-FR-USD-0.01-0.02-201004.4betPF.txt"
 )
 BOVADA = ROOT / "tests" / "fixtures" / "hands" / "bovada" / "zone_poker.txt"
+FTP_COURCHEVEL = ROOT / "regression-test-files" / "cash" / "FTP" / "Flop" / "PL-Courchevel-6max-play-25-50-201305.txt"
 GGPOKER = ROOT / "tests" / "fixtures" / "hands" / "ggpoker" / "aof_omaha.txt"
 GGPOKER_RAKE = ROOT / "regression-test-files" / "cash" / "GGPoker" / "Flop" / "NL-ShortDeck-5max-USD-0.2-202103.txt"
 
@@ -313,13 +314,22 @@ def test_a_file_of_many_hands_keeps_its_line_numbers(config) -> None:
         assert lines[hand.start_line - 1].strip() == parser_debug.first_line(hand.text).strip()
 
 
-def test_the_contract_debt_of_bovada_is_reported(config) -> None:
-    report = debug_parse_file(BOVADA, config, trace_lines=False)
+def test_the_contract_debt_of_ftp_is_reported(config) -> None:
+    report = debug_parse_file(FTP_COURCHEVEL, config, trace_lines=False)
 
     broken = [item for item in report.diagnostics if item.kind == "ContractViolation" and item.severity == "error"]
     assert broken
     assert {item.step for item in broken} == {"readCommunityCards"}
     assert report.verdict == "failed"
+
+
+def test_the_fixed_bovada_board_loss_is_no_longer_reported(config) -> None:
+    """Zone Poker's all-in runouts kept only their river card before the fix."""
+    report = debug_parse_file(BOVADA, config, trace_lines=False)
+
+    broken = [item for item in report.diagnostics if item.kind == "ContractViolation" and item.severity == "error"]
+    assert not broken
+    assert report.verdict == "ok"
 
 
 def test_unread_lines_are_capped_in_the_list(config) -> None:

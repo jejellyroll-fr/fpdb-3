@@ -35,63 +35,6 @@ GAMETYPE = {
 # Each entry is a parser bug the contract found when it was written down
 # (#903), left for its own fix: (step, field) of every violation of the file.
 KNOWN_CONTRACT_DEBT: dict[str, set[tuple[str, str]]] = {
-    # Bovada loses the flop and the turn of a board run out after an all-in:
-    # with no action between the street markers, only the river is kept.
-    "bovada/zone_poker.txt": {("readCommunityCards", "board.RIVER")},
-    "regression/Bovada/Flop/LHE-2max-USD - $30-$60 - 201301.HU.all.in.big.txt": {("readCommunityCards", "board.RIVER")},
-    "regression/Bovada/Flop/NLHE-6max-USD - $0.10-$0.25 - 202104.ZonePoker.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression/Bovada/Flop/NLHE-USD-0.10-0.25-201209.RING - $0.10-$0.25 - .post.both.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression/Bovada/Flop/PLO8-9max-USD-0.02-0.05-201408.corrupted.lines.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    # The same all-in runout board loss, measured on the tournament files wired
-    # into the golden harness: the converter fix is its own PR.
-    "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Holdem (Double-Up Turbo) - $10-$0.50 - 201502.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Hyper Turbo (500 Chips) - $25-$1.25 - 201706.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD - $10-$0.60 - 201212.all.in.blind.antes.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-10-201211.ante.all.in.txt": {("readCommunityCards", "board.RIVER")},
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT (Rebuy) - $3-$0.30 - 201211.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $1.000 Guaranteed (Rebuy) - $3-$0.30 - 201211.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $2.000 Guaranteed (10.000 Chips) - $3-$0.30 - 201606.MTT.max.seats.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $25-$2.50 - 202104.Ignititon.MVS.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $9.000 Guaranteed (DS) - $20-$2 - 201408.corrupted.lines.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - GSPO9 High Roller Tune-Up - $50.000 Gtd - $300-$25 - 202110.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly - $1.000.000 Guaranteed - TT$500-$35 - 202106.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly Satellite 10 Seats Gtd (Turbo) - $55-$5 - 202105.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - No Limit Holdem (Rebuy) - $2-$0.25 - 201301.allin.ante.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - SMPO Super Duper High Roller No.145 - $150.000 Gtd - $1,000-$55 - 202108.txt": {
-        ("readCommunityCards", "board.RIVER")
-    },
-    "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT-201301.all.in.blind.txt": {("readCommunityCards", "board.RIVER")},
-    "regression-tour/Bovada/Flop/NLHE-USD-1.00-STT-201208. - $1-$0.10 - .txt": {("readCommunityCards", "board.RIVER")},
     # Everest writes the whole runout board in a single COMMUNITY element and
     # the converter attributes all five cards to the flop; fix is its own PR.
     "regression-tour/Everest/LHE-play-STT-201111.allin.blind.txt": {("readCommunityCards", "board.FLOP")},
