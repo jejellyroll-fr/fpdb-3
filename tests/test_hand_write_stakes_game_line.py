@@ -41,6 +41,7 @@ also tracked there), and hands with exactly one of ``sb``/``bb`` ``None``
 from __future__ import annotations
 
 import io
+import re
 from typing import Any
 
 import pytest
@@ -49,6 +50,24 @@ from fpdb_3_legacy.Hand import Hand
 from tests.test_live_parser_regression import CASES
 
 CASE_MAP = {key: (parser_class, path) for key, parser_class, path in CASES}
+
+# The trailing wall-clock timestamp of a game line, normalized away in
+# exact-line comparisons: some parsers (GGPoker files whose name carries no
+# session-start stamp) deliberately interpret hand times in the MACHINE's
+# local zone (GGPokerToFpdb.hand_time_to_utc), so the rendered hour differs
+# between environments -- the ggpoker/mtt_ante_in_header.txt pin rendered one
+# hour apart on the CI runners vs the development machine and failed both
+# test legs on #1292 before this masking was added there. The game-line
+# content before the timestamp stays pinned exactly; only the
+# machine-dependent wall-clock segment is masked, the same approach as the
+# iPoker ctime hands.
+GAME_LINE_TS_RE = re.compile(r" \d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ET$")
+
+
+def normalize_game_line(line: str) -> str:
+    """Mask the machine-dependent trailing timestamp of a game line."""
+    return GAME_LINE_TS_RE.sub(" <TIMESTAMP>", line)
+
 
 # sb and bb both None. The tournament files also have level None (that token
 # is #1288/#1292's scope, not this fix's), so their pins assert only on the
@@ -159,18 +178,22 @@ def test_cash_unparsed_stakes_parenthetical_is_dropped(key: str, legacy_config: 
     """The six Bovada Stud cash hands export with no stakes parenthetical at all."""
     hands = parse_case(key, legacy_config)
     assert hands
-    lines = [export(hand).splitlines()[0] for hand in hands]
-    assert lines == BOVADA_STUD_LINES[key]
+    lines = [normalize_game_line(export(hand).splitlines()[0]) for hand in hands]
+    assert lines == [normalize_game_line(expected) for expected in BOVADA_STUD_LINES[key]]
     for line in lines:
         assert_no_stakes_parenthetical(line)
 
 
 @pytest.mark.parametrize("key", sorted(REAL_STAKES_LINES))
 def test_real_stakes_game_lines_stay_byte_identical(key: str, legacy_config: Any) -> None:
-    """Hands with real stakes must render exactly as before the fix."""
+    """Hands with real stakes must render exactly as before the fix.
+
+    The trailing timestamp is normalized on both sides: it is machine-dependent
+    for parsers that fall back to the local zone (see normalize_game_line).
+    """
     (hand,) = parse_case(key, legacy_config)[:1]
     assert hand.sb is not None and hand.bb is not None
-    assert export(hand).splitlines()[0] == REAL_STAKES_LINES[key]
+    assert normalize_game_line(export(hand).splitlines()[0]) == normalize_game_line(REAL_STAKES_LINES[key])
 
 
 def make_hand(sb: Any, bb: Any, sym: str = "$") -> Any:
