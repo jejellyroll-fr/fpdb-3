@@ -2027,7 +2027,7 @@ class Hand:
                 act[0],
                 act[2],
                 "card" if act[2] == 1 else "cards",
-                (" [" + " ".join(self.discards[street][act[0]]) + "]" if self.hero == act[0] else ""),
+                (" [" + " ".join(sorted(self.discards[street][act[0]])) + "]" if self.hero == act[0] else ""),
             )
         if act[1] == "stands pat":
             return f"{act[0]}: stands pat"
@@ -2823,7 +2823,7 @@ class DrawHand(Hand):
                     nc, oc = self.holecardsAsSet("DRAWONE", act[0])
                     dc = self.discards["DRAWONE"][act[0]]
                     kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(kc)}] [{' '.join(nc)}]\n")
+                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
 
         if "DRAWTWO" in self.actions:
             fh.write(self._draw_round_header("DRAWTWO", "*** SECOND DRAW ***\n"))
@@ -2833,7 +2833,7 @@ class DrawHand(Hand):
                     nc, oc = self.holecardsAsSet("DRAWTWO", act[0])
                     dc = self.discards["DRAWTWO"][act[0]]
                     kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(kc)}] [{' '.join(nc)}]\n")
+                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
 
         if "DRAWTHREE" in self.actions:
             fh.write(self._draw_round_header("DRAWTHREE", "*** THIRD DRAW ***\n"))
@@ -2843,7 +2843,7 @@ class DrawHand(Hand):
                     nc, oc = self.holecardsAsSet("DRAWTHREE", act[0])
                     dc = self.discards["DRAWTHREE"][act[0]]
                     kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(kc)}] [{' '.join(nc)}]\n")
+                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
 
         self._write_showdown(fh)
 
