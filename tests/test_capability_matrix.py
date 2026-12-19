@@ -81,7 +81,7 @@ def test_native_scan_counts_accepted_hands_per_category() -> None:
         assert entry["native_hands"] > 0
 
 
-def test_markdown_renders_every_category(tmp_path: Path) -> None:
+def test_markdown_renders_every_category() -> None:
     matrix = capability_matrix.build_matrix(scan_native=False)
     text = capability_matrix.render_markdown(matrix, command="python -m tools.capability_matrix")
     rows = [line for line in text.splitlines() if line.startswith("| ") and not line.startswith("| Category") and not line.startswith("|---")]
