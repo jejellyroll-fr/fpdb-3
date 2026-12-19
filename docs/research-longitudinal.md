@@ -8,12 +8,13 @@ is the **descriptive** half of that question. It deliberately does not answer
 the causal one -- nothing in it reads observed profit or rising stakes as
 skill, coaching, or a recommendation to move up.
 
-These cover the **first two tranches**. The first (`research_longitudinal.py`)
+These cover the **first three tranches**. The first (`research_longitudinal.py`)
 is the fixed-window reports; the second (`research_longitudinal_series.py`,
 see *Series derivatives* below) reads the same series along its axis: dated
-stake-transition events, per-session bankroll quotes, incremental watermarks.
-Follow-ups (not yet in): a versioned longitudinal export format, the optional
-consented paired analysis, deterministic demos, and any UI.
+stake-transition events, per-session bankroll quotes, incremental watermarks;
+the third (`research_longitudinal_export.py`, see *Versioned longitudinal
+export* below) lets a study leave the machine under the #1061 contract.
+Follow-ups (not yet in): the consented paired analysis and any UI.
 
 ## Why this is not a second analytics engine
 
@@ -171,3 +172,47 @@ Descriptive only, as everywhere here: an observed transition or a rising
 quote curve is not evidence of skill, coaching, or a recommendation to move
 up. Local data, post-session only: nothing here monitors a live session or
 calls a network.
+
+## Versioned longitudinal export (third tranche)
+
+`fpdb_3_legacy/research_longitudinal_export.py` lets one window study leave
+the machine as a new kind in the #1061 schema family -- same `schema` id,
+same integer `schema_version` gate, same manifest shape and the same
+`content_hash`, so #1061's own `verify_manifest` verifies it unchanged.
+
+```python
+from fpdb_3_legacy.research_longitudinal import Window
+from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
+from fpdb_3_legacy.research_export import verify_manifest
+import json
+
+export = export_longitudinal_study(db, filters, Window(start=..., end=...))
+paths = export.write("~/research-exports/day1")   # longitudinal.json + manifest.json (+ quotes.csv)
+assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.document)
+```
+
+* **Never written**: source hand ids, screen names, account identifiers, and
+  the exact timestamps of individual hands (`hand_ids`, `actual_start`,
+  `actual_end` are stripped; transition events keep their date, not their
+  hand id). Event-granularity dates stay inside the line #1061 already draws
+  with its window start/end timestamps.
+* **Permissions** reuse #1061's `ExportConfig` as-is: identity filters are
+  redacted from the criteria by default; rake follows `include_rake` (off by
+  default); the stake-carrying sections (per-stake exposure, dated
+  transitions) follow `include_stakes` and are withheld whole without it; the
+  uncertainty interval follows `include_intervals`.
+* **Small cells** follow `small_cell_threshold`: per-stake rows under the
+  threshold are withheld one by one; the session quote series is withheld
+  *whole* when any session is under it, because its chained open/close values
+  would let a reader subtract a withheld session out of its neighbours.
+* **Hand-count windows are exportable here**, unlike #1061's population
+  export: that refusal exists because `build_export` must embed an
+  engine-expressible query, and this document carries computed aggregates --
+  no hand is named either way.
+* **Deterministic**: the same rows and the same config always produce the
+  same bytes and the same hash, on SQLite and PostgreSQL alike (the live
+  parity test compares the documents field for field and the hashes equal).
+* A consumer reads the document back through `load_longitudinal_export`,
+  which refuses unknown schemas, newer versions and wrong kinds; the tests
+  round-trip every export through an independent validator built on the
+  shipped `LONGITUDINAL_JSON_SCHEMA`.

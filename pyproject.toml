@@ -329,6 +329,7 @@ module = [
     "fpdb_3_legacy.research_hand_strength",
     "fpdb_3_legacy.research_labels",
     "fpdb_3_legacy.research_longitudinal",
+    "fpdb_3_legacy.research_longitudinal_export",
     "fpdb_3_legacy.research_longitudinal_series",
     "fpdb_3_legacy.research_matrices",
     "fpdb_3_legacy.research_presets",
