@@ -17,6 +17,7 @@ from tools.corpus import run as runner
 ROOT = Path(__file__).resolve().parents[1]
 PHH_FIXTURES = ROOT / "tests" / "fixtures" / "phh"
 WALK = "tests/fixtures/hands/pokerstars/holdem/walk.txt"
+IPOKER = "tests/fixtures/hands/ipoker"
 CANCELLED = "regression-test-files/cash/Stars/Flop/LO8-6max-USD-0.05-0.10-20090315.Hand-cancelled.txt"
 GOOD_HAND = (PHH_FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
 
@@ -203,6 +204,25 @@ def test_native_and_phh_fixtures_run_to_the_same_bytes_twice(config):
     assert {record["status"] for record in phh} == {runner.READ}
     assert all(record["case"].startswith("fpdb-phh-fixtures:tests/fixtures/phh/") for record in phh)
     assert str(ROOT) not in runner.dumps(first)
+
+
+def test_the_ipoker_cash_fixtures_keep_their_authentic_euro_byte(config):
+    """Every hand of the iPoker corpus fixtures parses (#384).
+
+    Both cash files are byte-identical copies of the authentic samples in
+    regression-test-files/cash/iPoker/Flop, with the euro sign as its cp1252
+    byte 0x80. A scrubbing pass once re-encoded that byte as the four literal
+    characters ``\\x80``, which no currency pattern of the parser matches:
+    every hand of both files was rejected as a partial history with 0 players
+    found, and the tiny baseline recorded those rejections as if expected.
+    """
+    report = runner.run([runner.Selection("fpdb-native-fixtures", IPOKER)], config=config)
+
+    cases = {record["hand"]: record for record in report["cases"]}
+    for hand_id in ("3422554295", "3422554305", "3858162574", "3858162748", "3858162919"):
+        assert cases[hand_id]["status"] == runner.READ, hand_id
+        assert cases[hand_id]["parser"] == "iPoker"
+    assert all(record["status"] == runner.READ for record in report["cases"])
 
 
 def test_report_does_not_depend_on_where_the_corpus_lies(tmp_path, registry, config):
