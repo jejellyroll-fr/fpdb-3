@@ -782,13 +782,13 @@ def test_the_baseline_comparison_includes_the_stage_outcomes(config):
 
 
 def test_load_report_accepts_every_readable_schema(tmp_path):
-    for schema in (1, 2, 3, 4):
+    for schema in (1, 2, 3, 4, 5):
         path = tmp_path / f"v{schema}.json"
         path.write_text(json.dumps({"schema": schema, "cases": []}), encoding="utf-8")
         assert runner.load_report(path)["schema"] == schema
 
-    future = tmp_path / "v5.json"
-    future.write_text(json.dumps({"schema": 5, "cases": []}), encoding="utf-8")
+    future = tmp_path / "v6.json"
+    future.write_text(json.dumps({"schema": 6, "cases": []}), encoding="utf-8")
     with pytest.raises(fetch.CorpusError):
         runner.load_report(future)
 

@@ -43,6 +43,13 @@ With ``--replay``, every read hand is derived (``Hand.totalPot()`` then
 Replayer's own timeline with no widget: the case records the replay outcome
 (``ok`` or ``error``) and the frame counts — frames, phases and the #984
 contract's diagnostics, which are recorded as data, never judged.
+
+With ``--stats`` (which implies ``--import-db``), the run's throwaway database
+also answers a curated battery of analytics queries — the bundled definitions,
+every known metric, every dimension as a group-by and filtered samples, all
+named from the engine's own vocabularies — executed read-only (EXPLAIN ANALYZE
+inside a rolled-back transaction). The report header records the per-query
+outcomes under ``stats`` only when the flag is passed; no timing is recorded.
 """
 
 from __future__ import annotations
@@ -68,11 +75,12 @@ from typing import Any
 
 from tools.corpus import fetch
 
-#: Schema 4 adds the optional "resumed" provenance header key; case records and
-#: the compared fields are unchanged, so older reports still load and compare.
-SCHEMA_VERSION = 4
+#: Schema 5 adds the optional "stats" header key (the --stats battery outcome);
+#: schema 4 added the optional "resumed" provenance key. Case records and the
+#: compared fields are unchanged, so older reports still load and compare.
+SCHEMA_VERSION = 5
 #: Reports of every schema this runner can still read and compare.
-REPORT_SCHEMAS = (1, 2, 3, 4)
+REPORT_SCHEMAS = (1, 2, 3, 4, 5)
 #: Line-delimited checkpoint format written incrementally to the --output file
 #: while a run is in flight, so an interrupted run leaves a resumable partial.
 CHECKPOINT_FORMAT = "fpdb-corpus-checkpoint"
@@ -95,6 +103,9 @@ RT_REFUSED = "refused"
 RT_ERROR = "error"
 REPLAY_OK = "ok"
 REPLAY_ERROR = "error"
+# Stats battery per-query outcomes ("stats" in the report header, run-level).
+STATS_OK = "ok"
+STATS_ERROR = "error"
 NATIVE_SUFFIXES = frozenset({".txt", ".xml"})
 PHH_SUFFIXES = frozenset({".phh", ".phhs"})
 MAX_REASON = 300
@@ -960,6 +971,105 @@ def _finish_import(importer: Any, db_config: Any, pending: list[tuple[str, list[
         reader.close_connection()
 
 
+#: The metric the dimension group-by queries count, drawn from the engine's
+#: vocabulary like every other name in the battery (guarded by test).
+STATS_COUNT_METRIC = "hands"
+
+#: Curated filtered samples: (name, metric, filters). Every metric and filter
+#: name is asserted to exist in the engine's vocabularies by test, so the
+#: samples cannot drift from what the engine supports.
+STATS_FILTERED_SAMPLES = (
+    ("filtered:fold-frequency:flop", "fold_frequency", {"street": "flop"}),
+    ("filtered:fold-frequency:button", "fold_frequency", {"position": "BTN"}),
+    ("filtered:bet-frequency:postflop", "bet_frequency", {"street": ["flop", "turn", "river"]}),
+    ("filtered:hands:holdem", "hands", {"game_base": "hold"}),
+    ("filtered:hands:srp", "hands", {"primary_situation": "SRP"}),
+)
+
+
+def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
+    """Run the curated analytics-query battery over the run's throwaway database.
+
+    Every name is drawn from the engine's own vocabularies — KNOWN_METRICS,
+    FILTERS, DIMENSIONS — so the battery grows with the engine instead of
+    drifting from it; the curated filtered samples are guarded by a test that
+    asserts their names exist in those vocabularies. Execution is read-only:
+    the profiling helper runs each query as EXPLAIN ANALYZE inside a
+    transaction that is rolled back. A query that fails is recorded as a
+    finding with its reason, never raised, and no timing is recorded — elapsed
+    belongs to the human summary only.
+    """
+    from fpdb_3_legacy import analytics_definitions as definitions  # noqa: PLC0415
+    from fpdb_3_legacy import analytics_profiling as profiling  # noqa: PLC0415
+    from fpdb_3_legacy.analytics_query import Query  # noqa: PLC0415
+
+    # Bundled definitions only: get_registry() would also read the user's
+    # installed stat packs from their config directory, making the report
+    # bytes machine-dependent — the runner's determinism contract forbids that.
+    registry = definitions.load_default_registry(include_packs=False)
+    queries: list[tuple[str, Any]] = [
+        (f"definition:{definition.name}", definitions.resolve_query(definition, fragments=registry.fragments))
+        for definition in registry.all()
+    ]
+    queries.extend((f"metric:{metric}", Query(metric=metric)) for metric in sorted(definitions.KNOWN_METRICS))
+    queries.extend(
+        (f"group-by:{dimension}", Query(metric=STATS_COUNT_METRIC, group_by=(dimension,)))
+        for dimension in sorted(definitions.DIMENSIONS)
+    )
+    queries.extend((name, Query(metric=metric, filters=filters)) for name, metric, filters in STATS_FILTERED_SAMPLES)
+
+    results: list[Mapping[str, Any]] = []
+    for name, query in queries:
+        try:
+            profile = profiling.profile_analytics_query(db, query, name=name)
+            results.append({"name": name, "outcome": STATS_OK, "rows": profile.rows_returned})
+        except Exception as error:  # noqa: BLE001 - a failing query is a finding, not a bad run
+            results.append({"name": name, "outcome": STATS_ERROR, "detail": scrub(_reason(error))})
+    ok = sum(1 for result in results if result["outcome"] == STATS_OK)
+    return {
+        "queries": results,
+        "totals": {"queries": len(results), "ok": ok, "error": len(results) - ok},
+    }
+
+
+def _run_stats(importer: Any, stats: bool, repository: Path, db_folder: Path | None) -> Mapping[str, Any] | None:
+    """The battery outcome for the report header, or None when --stats is off.
+
+    A crash of the battery itself (engine drift, a broken helper) is recorded
+    as a finding at the header level rather than escaping the run.
+    """
+    if not stats or importer is None:
+        return None
+    scrub = _Scrubber()
+    scrub.add(repository)
+    if db_folder is not None:
+        scrub.add(db_folder)
+    try:
+        return _stats_battery(importer.database, scrub)
+    except Exception as error:  # noqa: BLE001 - a battery crash is a finding
+        return {"error": scrub(_reason(error))}
+
+
+def _finish_import_and_stats(
+    importer: Any,
+    db_config: Any,
+    pending: list[tuple[str, list[Case], bool]],
+    stats: bool,
+    repository: Path,
+    db_folder: Path | None,
+) -> Mapping[str, Any] | None:
+    """Finish the import stage, then run the analytics battery when --stats is on.
+
+    Returns the battery outcome for the report header — None without --stats or
+    without an import database. Both steps live in one call so run() stays
+    inside its statement cap.
+    """
+    if importer is None:
+        return None
+    _finish_import(importer, db_config, pending)
+    return _run_stats(importer, stats, repository, db_folder)
+
+
 def _seed_cases(resume: Resume | None) -> dict[str, Case]:
     """Carry a partial report's cases into the run.
 
@@ -1056,6 +1166,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     round_trip: bool = False,
     pokerkit: bool = False,
     replay: bool = False,
+    stats: bool = False,
     checkpoint: Path | None = None,
     resume: Resume | None = None,
 ) -> dict[str, Any]:
@@ -1065,6 +1176,9 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     :mod:`fpdb_3_legacy.pokerkit_diff` and the case records its outcome.
     With ``replay``, every read hand is derived and run through the Replayer's
     timeline (no widget) and the case records the frame contexts.
+    With ``stats`` (which implies the import stage), the throwaway database
+    also answers a curated analytics-query battery and the report header
+    records the per-query outcomes under ``stats``.
     With ``limit`` and ``seed``, each selection samples that many files
     deterministically instead of taking the first ones.
     With ``checkpoint``, the file is written incrementally — a header line,
@@ -1103,7 +1217,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
         db_config = None
         db_folder = None
         pending: list[tuple[str, list[Case], bool]] = []
-        if import_db:
+        if import_db or stats:  # --stats implies the import stage: the battery needs its database
             importer, db_config, db_folder = _open_importer(stack, repository)
 
         checkpoint_handle = _open_checkpoint(
@@ -1138,8 +1252,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
                     added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
                     pending.append((name, fresh, added))
 
-        if importer is not None:
-            _finish_import(importer, db_config, pending)
+        stats_outcome = _finish_import_and_stats(importer, db_config, pending, stats, repository, db_folder)
 
     return build_report(
         selections,
@@ -1149,6 +1262,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
         seed=seed,
         commit=commit,
         resumed={"from": str(resume.source), "skipped_files": skipped_files} if resume is not None else None,
+        stats=stats_outcome,
     )
 
 
@@ -1221,6 +1335,7 @@ def build_report(
     seed: int | None = None,
     commit: str | None = None,
     resumed: Mapping[str, Any] | None = None,
+    stats: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     ordered = sorted(cases, key=lambda case: case.sort_key)
     statuses = Counter(case.status for case in ordered)
@@ -1231,6 +1346,10 @@ def build_report(
         # uninterrupted one, while its cases and every other header key stay
         # byte-identical to what an uninterrupted run would have produced.
         report["resumed"] = dict(resumed)
+    if stats is not None:
+        # Flag-gated: the battery outcome appears only when --stats ran, so
+        # reports without the flag keep their exact bytes (bar the schema digit).
+        report["stats"] = dict(stats)
     report["totals"] = {
         "files": len({(case.corpus, case.file) for case in ordered}),
         "cases": len(ordered),
@@ -1514,6 +1633,12 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="derive every read hand and build its replay timeline (no widget); records frames, phases and diagnostics",
     )
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="run a curated analytics-query battery over the throwaway import database (implies --import-db); "
+        "records per-query outcomes in the report header",
+    )
     parser.add_argument("--verbose", action="store_true", help="keep the converters' logging")
     return parser
 
@@ -1525,6 +1650,11 @@ def main(argv: list[str] | None = None) -> int:
             raise fetch.CorpusError(
                 "--resume cannot be combined with --import-db: the import stage is one batch run over "
                 "all files, so a partial import cannot be resumed honestly — re-run the import whole"
+            )
+        if args.resume is not None and args.stats:
+            raise fetch.CorpusError(
+                "--resume cannot be combined with --stats: the stats battery runs over the import stage's one "
+                "batch database, so a partial run cannot be resumed honestly — re-run the import whole"
             )
         baseline = load_report(args.baseline) if args.baseline else None
         resumed = load_checkpoint(args.resume) if args.resume is not None else None
@@ -1553,6 +1683,7 @@ def main(argv: list[str] | None = None) -> int:
             round_trip=args.round_trip,
             pokerkit=args.pokerkit,
             replay=args.replay,
+            stats=args.stats,
             checkpoint=args.output,
             resume=resumed,
         )

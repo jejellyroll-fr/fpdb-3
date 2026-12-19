@@ -1,0 +1,167 @@
+"""The corpus runner's stats stage (#384): the analytics-query battery.
+
+With ``--stats`` (which implies ``--import-db``) the run's throwaway database
+answers a curated battery of analytics queries, executed read-only, and the
+report header records the per-query outcomes under ``stats`` only when the
+flag is passed. Every name in the battery is drawn from the engine's own
+vocabularies so it cannot drift; the curated filtered samples are guarded by
+test here. These tests use inline corpora; the fixtures under
+tests/fixtures/phh feed the corpus baseline and are never added to.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from tools.corpus import fetch
+from tools.corpus import run as runner
+
+ROOT = Path(__file__).resolve().parents[1]
+PHH_FIXTURES = ROOT / "tests" / "fixtures" / "phh"
+GOOD_HAND = (PHH_FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def registry():
+    return fetch.load_registry()
+
+
+def _local(registry, corpus_id: str, *sources: str) -> dict[str, fetch.Corpus]:
+    """The registry with one checked-in entry pointed at other repository paths."""
+    entries = dict(registry)
+    entries[corpus_id] = replace(entries[corpus_id], source_urls=tuple(f"repository:{path}" for path in sources))
+    return entries
+
+
+def _one_hand_corpus(tmp_path, registry, name="one.phh", text=GOOD_HAND):
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    hands = tmp_path / "phh"
+    hands.mkdir(exist_ok=True)
+    (hands / name).write_text(text, encoding="utf-8")
+    # --stats implies the import stage, which reads the repository's own
+    # configuration from a throwaway copy: the fake repository needs one.
+    shutil.copy(ROOT / "HUD_config.xml", tmp_path / "HUD_config.xml")
+    return entries
+
+
+def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    stats = report["stats"]
+    totals = stats["totals"]
+    assert totals["queries"] == len(stats["queries"]) > 0
+    assert totals["ok"] + totals["error"] == totals["queries"]
+    assert totals["error"] == 0  # the battery is vocabulary-drawn: nothing may fail on a clean import
+    for query in stats["queries"]:
+        assert query["outcome"] == runner.STATS_OK
+        assert isinstance(query["rows"], int)
+    # --stats implies the import stage: the cases carry import outcomes too.
+    (record,) = report["cases"]
+    assert record["import"] == runner.IMPORT_OK
+
+
+def test_the_stats_stage_is_absent_without_the_flag(tmp_path, registry):
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path)
+
+    assert "stats" not in report
+
+
+def test_the_stats_stage_refuses_resume(tmp_path, capsys):
+    partial = tmp_path / "partial.json"
+    partial.write_text('{"format": "fpdb-corpus-checkpoint", "header": {}}\n', encoding="utf-8")
+
+    assert runner.main(["--resume", str(partial), "--stats"]) == 2
+    assert "--resume cannot be combined with --stats" in capsys.readouterr().err
+
+
+def test_the_stats_battery_names_cannot_drift():
+    """Every name the battery uses exists in the engine's own vocabularies."""
+    from fpdb_3_legacy import analytics_definitions as definitions
+
+    assert runner.STATS_COUNT_METRIC in definitions.KNOWN_METRICS
+    for _name, metric, filters in runner.STATS_FILTERED_SAMPLES:
+        assert metric in definitions.KNOWN_METRICS
+        for filter_name in filters:
+            assert filter_name in definitions.FILTERS
+
+
+def test_the_stats_battery_records_a_failing_query_as_a_finding(tmp_path, registry, monkeypatch):
+    """A query that fails is recorded with its reason; the battery completes."""
+    from fpdb_3_legacy import analytics_profiling as profiling
+
+    original = profiling.profile_analytics_query
+
+    def failing(db, query, name=""):
+        if name == "metric:hands":
+            raise RuntimeError("simulated query failure")
+        return original(db, query, name=name)
+
+    monkeypatch.setattr(profiling, "profile_analytics_query", failing)
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    stats = report["stats"]
+    assert stats["totals"]["error"] == 1
+    (failed,) = [query for query in stats["queries"] if query["outcome"] == runner.STATS_ERROR]
+    assert failed["name"] == "metric:hands"
+    assert "simulated query failure" in failed["detail"]
+
+
+def test_the_stats_header_carries_no_timing(tmp_path, registry):
+    """Elapsed belongs to the human summary only; the JSON stays deterministic."""
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                assert not any(word in key.lower() for word in ("time", "elapsed", "duration", "ms"))
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(report["stats"])
+
+
+def test_the_stats_stage_schema_bump_is_recorded(tmp_path, registry):
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    assert report["schema"] == runner.SCHEMA_VERSION == 5
+    assert runner.REPORT_SCHEMAS == (1, 2, 3, 4, 5)
+    # A no-flag report of the previous schema still loads and compares.
+    path = tmp_path / "v4.json"
+    path.write_text(json.dumps({"schema": 4, "cases": []}), encoding="utf-8")
+    assert runner.load_report(path)["schema"] == 4
+
+
+def test_the_stats_battery_never_reads_user_packs(tmp_path, registry, monkeypatch):
+    """The battery must depend only on checked-in definitions: user-installed
+    stat packs live in the user's config directory, and reading them would make
+    the report bytes machine-dependent — the runner's determinism contract
+    forbids that (review finding on #1333)."""
+    from fpdb_3_legacy import stat_packs
+
+    def forbidden(*args, **kwargs):
+        raise RuntimeError("user packs must not be read by the corpus runner")
+
+    monkeypatch.setattr(stat_packs, "installed_definitions", forbidden)
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    assert report["stats"]["totals"]["error"] == 0
+    assert report["stats"]["totals"]["ok"] > 0
