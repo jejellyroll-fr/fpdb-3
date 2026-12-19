@@ -1485,13 +1485,13 @@ class Bovada(HandHistoryConverter):
         # return explicitly, so book it: without it the raiser's committed stays gross,
         # his final stack is short by the return, and every net statistic overcharges
         # him for a bet nobody called (#1213).
-        for m in self.re_uncalled_bet.finditer(hand.streets[street]):
+        for uncalled in self.re_uncalled_bet.finditer(hand.streets[street]):
             player = self.playerSeatFromPosition(
                 "BovadaToFpdb.readAction",
                 hand.handid,
-                m.group("PNAME"),
+                uncalled.group("PNAME"),
             )
-            hand.addUncalled(street, player, self.clearMoneyString(m.group("BET")))
+            hand.addUncalled(street, player, self.clearMoneyString(uncalled.group("BET")))
 
     def _process_action(self, hand: "Hand", street: str, player: str, action: re.Match[str]) -> None:
         """Process and assign a specific player action for a given street.
