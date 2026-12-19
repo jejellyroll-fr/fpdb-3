@@ -206,6 +206,19 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "White": "Blanc",
     "Deck preferences…": "Préférences du jeu de cartes…",
     "Reset": "Réinitialiser",
+    # #1118 HandShareDialog decision export: the wordings this change owns,
+    # pinned so a drift fails the gate until the pin is updated.
+    "Copy decision": "Copier la décision",
+    "Could not save the image:\n%s": "Impossible d'enregistrer l'image :\n%s",
+    "Decision export": "Export de la décision",
+    "Decision export included: anonymous PNG %d×%d, forum copy in %s.": "Export de la décision inclus : image PNG anonyme %d×%d et copie de forum en %s.",
+    "Decision export not included: %s": "Export de la décision non inclus : %s",
+    "Save PNG...": "Enregistrer en PNG...",
+    "Save decision image": "Enregistrer l'image de la décision",
+    "Saved the decision image to %s": "Image de la décision enregistrée dans %s",
+    "Show my cards": "Afficher mes cartes",
+    "This hand has no replay steps to export.": "Cette main n'a aucune étape de rejeu à exporter.",
+    "This step waits for no action: there is no decision to export.": "Cette étape n'attend aucune action : il n'y a pas de décision à exporter.",
 }
 
 

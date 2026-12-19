@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 07:59+0100\n"
+"POT-Creation-Date: 2026-12-19 12:19+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -5986,6 +5986,11 @@ msgid "Copy as text"
 msgstr "Copia com a text"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Copy decision"
+msgstr "Decisions"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
 "Could not save the hand:\n"
@@ -5993,9 +5998,31 @@ msgid ""
 msgstr "No es pot trobar el fitxer %s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
+"Could not save the image:\n"
+"%s"
+msgstr "No es pot trobar el fitxer %s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Date and time"
 msgstr "Data i hora"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Decision export"
+msgstr "Decisions"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export not included: %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6059,6 +6086,15 @@ msgstr "Rake"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "Save PNG..."
+msgstr "Desa..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision image"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Save hand"
 msgstr "Desa la mà"
 
@@ -6068,9 +6104,19 @@ msgid "Save..."
 msgstr "Desa..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision image to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Share hand"
 msgstr "Comparteix la mà"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Show my cards"
+msgstr "quantes mans"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6081,6 +6127,10 @@ msgstr "Showdown i resultats"
 #, fuzzy
 msgid "Stacks"
 msgstr "Stacks"
+
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Step"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6100,6 +6150,15 @@ msgid ""
 msgstr ""
 "No s'ha pogut mostrar aquesta mà:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "This hand has no replay steps to export."
+msgstr "Aquesta mà no es pot enviar a PreflopAdvisor."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This step waits for no action: there is no decision to export."
+msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
@@ -9222,10 +9281,6 @@ msgstr "Mans d'origen"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Status colours"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Step"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
