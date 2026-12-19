@@ -36,7 +36,13 @@ from fpdb_3_legacy.replay_gif import (
     GifOptions,
     export_gif,
 )
-from fpdb_3_legacy.replay_render import RenderResult, build_replay_model, format_hand_info
+from fpdb_3_legacy.replay_render import (
+    RenderOptions,
+    RenderResult,
+    build_replay_model,
+    format_hand_info,
+    render_frame_image,
+)
 from tests.helpers import analytics_golden as golden
 
 pytestmark = [
@@ -244,3 +250,86 @@ def test_the_render_lock_is_held_across_the_whole_export(config: Any, monkeypatc
     export_gif(hand, replace(SMALL, last_frame=2), directory=tmp_path)
     assert len(held) == 3
     assert all(held)  # every frame render saw the lock held across the whole export
+
+
+# -- the pixel budget uses the renderer's clamped dimensions ---------------------------------------------
+
+
+def test_pixel_budget_counts_clamped_pixels_not_raw_dpr() -> None:
+    """The Codex P2 example: 48 frames at 2000x2000 with dpr=0.1.
+
+    The renderer clamps dpr to [0.5, 4.0], so each frame actually allocates
+    1000x1000 = 1M pixels and 48 frames total 48M -- over the default 32M budget,
+    which must refuse. Using the raw dpr=0.1 would count only 200x200 = 40K per
+    frame (1.92M total) and wrongly pass, bypassing the safeguard.
+    """
+    options = GifOptions(first_frame=0, last_frame=47, logical_width=2000, logical_height=2000, dpr=0.1)
+    with pytest.raises(GifExportError, match="memory bound"):
+        rg._resolve_range(options, frame_count=100)
+
+
+def test_dpr_lower_clamp_boundary_half() -> None:
+    """dpr=0.5 is the lower clamp boundary: used as-is, and 32x1M == the 32M budget."""
+    # at dpr=0.5 a 2000x2000 frame is exactly 1000x1000 = 1M pixels
+    assert rg._render_pixel_size(GifOptions(logical_width=2000, logical_height=2000, dpr=0.5)) == (1000, 1000)
+    # 32 frames == 32M (not over) passes; 33 frames == 33M (over) refuses
+    assert (
+        len(
+            rg._resolve_range(
+                GifOptions(first_frame=0, last_frame=31, logical_width=2000, logical_height=2000, dpr=0.5), 100
+            )
+        )
+        == 32
+    )
+    with pytest.raises(GifExportError, match="memory bound"):
+        rg._resolve_range(
+            GifOptions(first_frame=0, last_frame=32, logical_width=2000, logical_height=2000, dpr=0.5), 100
+        )
+    # anything below 0.5 clamps UP to 0.5 (same allocation as the boundary)
+    assert rg._render_pixel_size(GifOptions(logical_width=2000, logical_height=2000, dpr=0.1)) == (1000, 1000)
+
+
+def test_dpr_upper_clamp_boundary_four() -> None:
+    """dpr=4.0 is the upper clamp boundary; anything above clamps DOWN to 4.0."""
+    # at dpr=4.0 a 1000x1000 frame is 4000x4000 = 16M pixels
+    assert rg._render_pixel_size(GifOptions(logical_width=1000, logical_height=1000, dpr=4.0)) == (4000, 4000)
+    # dpr above 4.0 clamps down to 4.0, so it allocates the SAME as the boundary
+    assert rg._render_pixel_size(GifOptions(logical_width=1000, logical_height=1000, dpr=9.0)) == (4000, 4000)
+    # 2 frames == 32M (not over) passes at the clamped size; raw dpr=9.0 would refuse
+    assert (
+        len(
+            rg._resolve_range(
+                GifOptions(first_frame=0, last_frame=1, logical_width=1000, logical_height=1000, dpr=9.0), 100
+            )
+        )
+        == 2
+    )
+    # 3 frames == 48M (over) refuses
+    with pytest.raises(GifExportError, match="memory bound"):
+        rg._resolve_range(
+            GifOptions(first_frame=0, last_frame=2, logical_width=1000, logical_height=1000, dpr=4.0), 100
+        )
+
+
+def test_mirror_matches_renderer(config: Any) -> None:
+    """Anti-drift: the budget's pixel size equals what the renderer actually allocates."""
+    hand = parse(config, HOLDEM)
+    for dpr in (0.1, 0.5, 1.0, 4.0, 9.0):
+        options = GifOptions(logical_width=320, logical_height=240, dpr=dpr)
+        predicted_width, predicted_height = rg._render_pixel_size(options)
+        result = render_frame_image(
+            hand,
+            0,
+            RenderOptions(logical_width=320, logical_height=240, dpr=dpr, skin_from_env=False),
+        )
+        assert (result.image.width(), result.image.height()) == (predicted_width, predicted_height), dpr
+
+
+def test_export_refuses_an_over_budget_sequence(config: Any, tmp_path: Path) -> None:
+    """End-to-end via the public API: an over-budget sequence is refused before rendering."""
+    hand = parse(config, HOLDEM)
+    # 29 frames at 3000x3000 dpr=0.1: raw counts 2.61M (would pass), clamped counts
+    # 29 * 1500*1500 = 65M (over the 32M default) -> refused before any frame renders.
+    with pytest.raises(GifExportError, match="memory bound"):
+        export_gif(hand, GifOptions(logical_width=3000, logical_height=3000, dpr=0.1), directory=tmp_path)
+    assert not list(tmp_path.iterdir())

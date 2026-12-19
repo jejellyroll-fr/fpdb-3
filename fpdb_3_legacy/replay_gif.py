@@ -136,6 +136,23 @@ def _load_pillow() -> Any:
     return Image
 
 
+def _render_pixel_size(options: GifOptions) -> tuple[int, int]:
+    """The physical pixel size the renderer actually allocates for one frame.
+
+    Mirrors :func:`fpdb_3_legacy.replay_render._render_frame_image_impl` exactly
+    -- DPR clamped to [0.5, 4.0] and logical dimensions clamped to at least 1 --
+    so the memory budget is checked against the pixels *actually allocated*, not
+    the raw option values. A ``dpr`` below 0.5 (or above 4.0) would otherwise
+    mis-estimate the allocation and let a large export bypass the aggregate pixel
+    limit. Keep this in sync with ``_render_frame_image_impl`` if its clamping
+    ever changes; ``test_mirror_matches_renderer`` pins the two together.
+    """
+    dpr = min(max(float(options.dpr), 0.5), 4.0)
+    logical_width = max(1, int(options.logical_width))
+    logical_height = max(1, int(options.logical_height))
+    return int(round(logical_width * dpr)), int(round(logical_height * dpr))
+
+
 def _resolve_range(options: GifOptions, frame_count: int) -> list[int]:
     """The validated, memory-bounded list of frame indices to render.
 
@@ -156,8 +173,7 @@ def _resolve_range(options: GifOptions, frame_count: int) -> list[int]:
     indices = list(range(first, last + 1))
     if len(indices) > options.max_frames:
         raise GifExportError([f"the {len(indices)} selected frames exceed the {options.max_frames}-frame memory bound"])
-    pixel_width = int(round(options.logical_width * options.dpr))
-    pixel_height = int(round(options.logical_height * options.dpr))
+    pixel_width, pixel_height = _render_pixel_size(options)
     if len(indices) * pixel_width * pixel_height > options.max_total_pixels:
         raise GifExportError([f"the selected frames exceed the {options.max_total_pixels}-pixel memory bound"])
     return indices
