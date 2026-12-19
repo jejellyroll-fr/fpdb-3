@@ -242,16 +242,13 @@ def lookup(identifier: object) -> Lookup:
             return _resolved(_canonical_name(entry, _entries_by_name()), canonical, key)
 
     # 2. A code identifier wins over any display text that reads the same,
-    #    case-sensitively first (BBper100 and bbper100 are different stats).
-    for index in (exact_names, names):
+    #    case-sensitively first (BBper100 and bbper100 are different stats),
+    #    then the secondary forms, where a shared form stays ambiguous.
+    matched: set[str] | None = None
+    for index in (exact_names, names, forms):
         matched = index.get(text if index is exact_names else key)
         if matched:
-            if len(matched) > 1:
-                return Lookup(kind=AMBIGUOUS, identifier=key, candidates=tuple(sorted(matched)))
-            return _resolved(next(iter(matched)), canonical, key)
-
-    # 3. The secondary forms, where a shared form stays ambiguous.
-    matched = forms.get(key)
+            break
     if not matched:
         return Lookup(kind=UNKNOWN, identifier=key)
     if len(matched) > 1:

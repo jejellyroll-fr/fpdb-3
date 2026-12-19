@@ -47,7 +47,7 @@ def test_the_reader_opens_the_glossary_at_the_stats_section(qtbot) -> None:
     assert location.topic_id == stat_glossary.GLOSSARY_TOPIC
 
 
-def test_the_shared_reader_entry_point_carries_the_anchor(qtbot) -> None:
+def test_the_shared_reader_entry_point_carries_the_anchor() -> None:
     anchor = stat_glossary.lookup("W$wsF").anchor
     assert help_reader.show_help(stat_glossary.GLOSSARY_TOPIC, anchor=anchor)
     reader = help_reader.help_reader()
