@@ -182,10 +182,14 @@ class GuideBrowser(QTextBrowser):
         return image
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        """Escape closes the guide, so the reader never has to reach for the mouse."""
+        """Escape follows the window's dismissal order: the find bar first, then the close."""
         if event.key() == Qt.Key.Key_Escape:
             event.accept()
-            self.window().close()
+            window = self.window()
+            if isinstance(window, HelpReader):
+                window.dismiss_escape()
+            else:
+                window.close()
             return
         super().keyPressEvent(event)
 
@@ -835,20 +839,22 @@ class HelpReader(QWidget):
             return
         self._navigate_to(target, fragment=fragment)
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
-        """Answer Escape wherever in the window the focus happens to be.
+    def dismiss_escape(self) -> None:
+        """Escape dismisses the find bar first, else closes the reader.
 
-        The browser answers Escape for the keys that reach it, and a key pressed
-        while the footer button has the focus propagates here instead. Answering
-        it at the window is what makes dismissal independent of which control
-        was last clicked; the browser keeps its own handler for the page.
+        The guide browser delegates its own Escape here, so the order is the
+        same whichever control was last clicked.
         """
+        if self.find_bar.isVisible():
+            self.find_bar.close_bar()
+            return
+        self.close()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt override
+        """Answer Escape wherever in the window the focus happens to be."""
         if event.key() == Qt.Key.Key_Escape:
             event.accept()
-            if self.find_bar.isVisible():
-                self.find_bar.close_bar()
-                return
-            self.close()
+            self.dismiss_escape()
             return
         super().keyPressEvent(event)
 

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, QListWidget, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QLineEdit, QListWidget, QPushButton, QWidget
 
 from fpdb_3_legacy import help_reader, help_topics
 
@@ -218,3 +218,42 @@ def test_global_search_skips_guides_the_bundle_rejects(tmp_path, qtbot, recorder
     reader.open_search_result("filters.md", "filters")  # the rejected guide, asked directly
     qtbot.wait(20)
     assert "not installed in this build" in reader.browser.toPlainText()
+
+
+def test_escape_with_the_page_focused_dismisses_the_bar_first(window, qtbot, docs: Path) -> None:
+    """A click on the guide moves the focus into the page, and the page's own
+    Escape handler used to close the whole reader instead of the bar (review on
+    PR #1285). The key is driven at the browser, not at the reader, so the
+    page-level path is the one under test."""
+    assert window.show_document(docs / "filters.md", title="Filters")
+    qtbot.wait(20)
+    _open_find(window, qtbot)
+    _find(window, "helpFindField", QLineEdit).setText("needle")
+    qtbot.wait(10)
+    window.browser.setFocus()
+    qtbot.wait(10)
+    assert QApplication.focusWidget() is window.browser
+
+    QTest.keyClick(window.browser, Qt.Key.Key_Escape)
+    qtbot.wait(10)
+
+    assert not window.findChild(QWidget, "helpFindBar").isVisible(), "Escape dismisses the bar first"
+    assert window.isVisible(), "Escape with the page focused must not close the reader while the bar is open"
+
+
+def test_a_match_after_an_emoji_highlights_at_the_right_position(window, qtbot, docs: Path) -> None:
+    """find_matches counts Unicode code points but QTextCursor counts UTF-16
+    code units, so a non-BMP character before a match used to shift every
+    highlight and the current-match cursor early (review on PR #1285)."""
+    guide = docs / "filters.md"
+    guide.write_text("# Filters\n\nAn emoji 🎉 sits before the needle here.\n", encoding="utf-8")
+    assert window.show_document(guide, title="Filters")
+    qtbot.wait(20)
+    _open_find(window, qtbot)
+    _find(window, "helpFindField", QLineEdit).setText("needle")
+    qtbot.wait(10)
+
+    selections = window.browser.extraSelections()
+    assert len(selections) == 1
+    assert selections[0].cursor.selectedText() == "needle", selections[0].cursor.selectedText()
+    assert window.browser.textCursor().selectedText() == "needle", window.browser.textCursor().selectedText()

@@ -38,6 +38,18 @@ from fpdb_3_legacy.i18n import gettext as _
 MATCH_COLOR: Final = QColor("#fff2a8")
 
 
+def _document_position(text: str, offset: int) -> int:
+    """Map a code-point offset in *text* to a Qt document position.
+
+    :func:`help_search.find_matches` counts Unicode code points, but
+    ``QTextCursor.setPosition`` counts UTF-16 code units: a non-BMP character
+    such as an emoji occupies two units, so every match after one would land
+    early by one unit per preceding character. Encoding the prefix measures
+    the difference exactly.
+    """
+    return len(text[:offset].encode("utf-16-le")) // 2
+
+
 def make_search_button(slot: Callable[[], None]) -> QPushButton:
     """The footer button that opens the global search, with its catalogued label."""
     button = QPushButton(_("Search"))
@@ -51,9 +63,10 @@ class FindBar(QWidget):
 
     Matches are computed on the rendered page text with
     :func:`help_search.find_matches`, so case, accents and punctuation fold;
-    plain-text offsets align with document positions (pinned by a test), so the
-    spans select and scroll the browser directly. Every match highlights at
-    once; the current one is selected and scrolled into view.
+    the code-point offsets are converted to UTF-16 document positions (a
+    non-BMP character takes two units), so the spans select and scroll the
+    browser directly. Every match highlights at once; the current one is
+    selected and scrolled into view.
     """
 
     def __init__(self, browser: QTextBrowser, parent: QWidget | None = None) -> None:
@@ -127,8 +140,10 @@ class FindBar(QWidget):
         self._apply()
 
     def _apply(self) -> None:
+        text = self._browser.toPlainText()
+        spans = [(_document_position(text, start), _document_position(text, end)) for start, end in self._spans]
         selections: list[QTextEdit.ExtraSelection] = []
-        for start, end in self._spans:
+        for start, end in spans:
             cursor = QTextCursor(self._browser.document())
             cursor.setPosition(start)
             cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
@@ -137,8 +152,8 @@ class FindBar(QWidget):
             selection.format.setBackground(MATCH_COLOR)
             selections.append(selection)
         self._browser.setExtraSelections(selections)
-        if 0 <= self._current < len(self._spans):
-            start, end = self._spans[self._current]
+        if 0 <= self._current < len(spans):
+            start, end = spans[self._current]
             cursor = self._browser.textCursor()
             cursor.setPosition(start)
             cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
