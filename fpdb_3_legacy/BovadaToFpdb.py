@@ -233,9 +233,7 @@ class Bovada(HandHistoryConverter):
     # Showdown summary line, e.g. "Small Blind [ME] : Mucks [Th Tc] (Two pair)"
     # or "Big Blind : Showdown [Kh Kc 7h 7d Qd]" (MVS prints no combo).
     re_shown_hand: ClassVar[re.Pattern[str]] = re.compile(
-        r"^{PLYR} (\s?\[ME\]\s)?: (?P<SHOWED>Mucks|Shows|Showdown) \[(?P<CARDS>[^\]]+)\](?: \((?P<STRING>[^)]+)\))?".format(
-            **substitutions,
-        ),
+        rf"^{substitutions['PLYR']} (\s?\[ME\]\s)?: (?P<SHOWED>Mucks|Shows|Showdown) \[(?P<CARDS>[^\]]+)\](?: \((?P<STRING>[^)]+)\))?",
         re.MULTILINE,
     )
     re_bounty: ClassVar[re.Pattern[str]] = re.compile(

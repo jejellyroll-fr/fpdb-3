@@ -57,7 +57,7 @@ def test_old_format_deal_lines_do_not_mark_every_dealt_player_as_shown() -> None
 
     assert hand.shown == {"Seat 5"}
     assert hand.mucked == {"Seat 1"}
-    assert not (hand.shown & hand.mucked)
+    assert not hand.shown & hand.mucked
 
 
 def test_new_format_showdown_line_marks_only_the_shower() -> None:
