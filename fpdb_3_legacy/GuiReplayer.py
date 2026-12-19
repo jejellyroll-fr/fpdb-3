@@ -453,7 +453,7 @@ class SeatLayout:
 
 
 @dataclass
-class ReplayLayout:
+class ReplayLayout:  # pylint: disable=too-many-instance-attributes  # one table's full geometry record
     table_rect: QRectF
     board_rect: QRectF
     pot_rect: QRectF
