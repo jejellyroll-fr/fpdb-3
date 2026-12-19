@@ -23,8 +23,9 @@ guessed.
 the actions before the cutoff, the streets the prefix reaches (its phase
 markers), the board and the cards dealt up to the cutoff street, and nothing of
 the ending -- no future boards, no draw replacements, no opponents' down cards,
-no showdown, no winners, no returned bets, no final pot, no history text, no
-private identifiers. Card visibility inside the prefix follows the canonical
+no showdown, no winners, no returned bets, no insurance or splash payouts, no
+final pot, no history text, no private identifiers. Card visibility inside the
+prefix follows the canonical
 model of :mod:`fpdb_3_legacy.replay_down_cards` and the allowlist of
 :mod:`fpdb_3_legacy.replay_share` (#1111): the hero keeps their own cards,
 opponents keep only what the game deals face up, and a renderer draws card
@@ -40,6 +41,7 @@ images and interactive output.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -50,6 +52,10 @@ from fpdb_3_legacy.replay_share import UNKNOWN_CARDS, ExportOptions, PublicHandV
 #: Bumped whenever the cutoff record changes meaning, so a consumer can refuse
 #: a cutoff it was not written for.
 PREFIX_VERSION: Final = 1
+
+#: Numbered board streets (FLOP1, TURN2, ...): a multi-board hand, whose
+#: visibility the export refuses -- mirrors replay_share's multi-board rule.
+_NUMBERED_STREET: Final = re.compile(r"^(FLOP|TURN|RIVER)\d+$")
 
 
 class PrefixRefused(ValueError):
@@ -266,9 +272,10 @@ class PrefixHand:  # pylint: disable=too-many-instance-attributes  # a hand carr
     stacks, the actions before the cutoff, the streets the prefix reaches (its
     phase markers), the board and the cards dealt up to the cutoff street, the
     hero's own cards and the opponents' face-up cards. Ending state (showdown,
-    winners, returned bets, final pot), raw history text and private
-    identifiers (hand id, site, table, time) are absent, so no consumer can
-    read them into an output. A renderer draws card backs from
+    winners, returned bets, insurance and splash payouts, final pot), raw
+    history text and private identifiers (hand id, site, table, time) are
+    absent, so no consumer can read them into an output. A renderer draws card
+    backs from
     :func:`fpdb_3_legacy.replay_down_cards.down_card_slots`, not from stored
     cards. The original hand is only read, never mutated.
     """
@@ -316,9 +323,20 @@ class PrefixHand:  # pylint: disable=too-many-instance-attributes  # a hand carr
         self.pot = _PrefixPot(getattr(getattr(hand, "pot", None), "stp", 0) or 0)
         self.totalpot = None
         self.totalcollected = None
-        self.runItTimes = getattr(hand, "runItTimes", 0)
-        self.cashOutAmounts = dict(getattr(hand, "cashOutAmounts", None) or {})
-        self.splashWinnings = dict(getattr(hand, "splashWinnings", None) or {})
+        # Payouts are result data, paid at the end of the hand (Hand.addCashOutPot
+        # records insurance payouts in cashOutAmounts; splash winnings likewise):
+        # the prefix carries none, so the text export does not depend on a later
+        # payout. The whole-hand export still refuses cash-out and splash hands
+        # (replay_share._visibility_problems); only the prefix drops them.
+        self.cashOutAmounts: dict[str, Any] = {}
+        self.splashWinnings: dict[str, Any] = {}
+        # runItTimes is set when the run-it-twice boards are dealt, after the
+        # all-in: derive it from the prefix's own streets so the export does not
+        # depend on a later run. A prefix that itself reaches numbered streets
+        # still refuses through the export's multi-board check.
+        self.runItTimes = (
+            getattr(hand, "runItTimes", 0) if any(_NUMBERED_STREET.match(street) for street in kept) else 0
+        )
         self.handText = ""  # the raw history never rides along
         # pylint: enable=invalid-name
 

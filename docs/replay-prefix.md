@@ -41,6 +41,8 @@ the future. Its `streets` field lists the phase markers the prefix reaches.
 | opponents' face-up stud cards (canonical model of `replay_down_cards`) | opponents' hole cards in hold'em and draw |
 | discards of the kept actions | discards of future actions |
 | game, stakes, seats with starting stacks, room seed money | winners, returned bets, final pot, showdown, mucked cards |
+| -- | insurance and splash payouts (`cashOutAmounts`, `splashWinnings`: result data paid at the end of the hand) |
+| -- | a later run-it-twice flag (`runItTimes` is derived from the prefix's own streets, not copied) |
 | -- | history text, hand id, site, table, time (private identifiers) |
 
 Two rules deserve a note:

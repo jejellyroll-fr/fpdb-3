@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from fpdb_3_legacy.replay_prefix import (
     prefix_view,
 )
 from fpdb_3_legacy.replay_share import (
+    ExportRefused,
     build_export_view,
     export_metadata,
     export_view_to_json,
@@ -39,6 +41,8 @@ ALLIN_PREFLOP = STARS / "Flop" / "NLHE-6max-USD-0.05-0.10-200912.Allin-pre.txt"
 STUD = STARS / "Stud" / "7-Stud-USD-0.04-0.08-200911.txt"
 STUD_HI_LO = STARS / "Stud" / "7-StudHL-USD-0.04-0.08-200911.txt"
 TRIPLE_DRAW = STARS / "Draw" / "3-Draw-Limit-USD-0.10-0.20-200911.txt"
+CASHOUT = STARS / "Flop" / "6-Card-PLO-6max-USD-0.05-0.10-202111.cash.out.txt"
+RUN_IT_TWICE = STARS / "Flop" / "NLHE-6max-EUR-1.00-2.00-201212.RunItTwice.txt"
 
 
 # -- building hands and timelines -----------------------------------------------------------------
@@ -386,6 +390,54 @@ def test_different_endings_yield_equal_prefixes(config: Any) -> None:
     assert build_export_view(changed) != build_export_view(hand)
 
 
+# -- ending payouts and flags ------------------------------------------------------------------------
+
+
+def test_post_decision_cashout_payout_is_absent_and_inert(config: Any) -> None:
+    """A payout after the decision stays out of the prefix and out of the export."""
+    hand = parse(config, CASHOUT)
+    assert hand.cashOutAmounts  # the hand really carries an insurance payout
+    with pytest.raises(ExportRefused, match="cash-out"):
+        build_export_view(hand)  # the whole-hand export refuses it: non-vacuous
+    model = replay_model(hand)
+    contexts = contexts_of(hand, model)
+    context = frame_waiting(contexts, street="FLOP", street_action_no=1)  # before the showdown payout
+    cutoff = cutoff_at(hand, model, context)
+
+    prefix = prefix_hand(hand, cutoff)
+    assert not prefix.cashOutAmounts  # (a) the payout is absent from the prefix
+    assert not prefix.splashWinnings
+
+    # (b) the text path behaves identically with and without the later payout.
+    twin = copy.deepcopy(hand)
+    twin.cashOutAmounts = {}
+    twin.splashWinnings = {}
+    assert prefix_view(hand, cutoff) == prefix_view(twin, cutoff)
+    assert render_export(prefix_view(hand, cutoff)) == render_export(prefix_view(twin, cutoff))
+    assert "6.63" not in render_export(prefix_view(hand, cutoff))  # no payout amount leaks
+
+    splashed = copy.deepcopy(twin)
+    splashed.splashWinnings = {hand.hero: Decimal("3.50")}  # a splash payout after the decision
+    assert not prefix_hand(splashed, cutoff).splashWinnings
+    assert prefix_view(splashed, cutoff) == prefix_view(twin, cutoff)
+
+
+def test_run_it_twice_flag_follows_the_prefix_streets(config: Any) -> None:
+    """runItTimes is set when the runs are dealt: a prefix before them must not carry it."""
+    hand = parse(config, RUN_IT_TWICE)
+    assert hand.runItTimes == 2  # the whole hand ran it twice
+    model = replay_model(hand)
+    contexts = contexts_of(hand, model)
+    context = frame_waiting(contexts, street="PREFLOP")  # before the runs are dealt
+    cutoff = cutoff_at(hand, model, context)
+    prefix = prefix_hand(hand, cutoff)
+
+    assert prefix.allStreets == ["BLINDSANTES", "PREFLOP"]  # no numbered run street reached
+    assert prefix.runItTimes == 0  # derived from the prefix, not copied from the ending
+    view = prefix_view(hand, cutoff)  # must not refuse on the later run
+    assert [street.street for street in view.streets] == ["BLINDSANTES", "PREFLOP"]
+
+
 # -- hygiene -----------------------------------------------------------------------------------------
 
 
@@ -414,7 +466,6 @@ def test_prefix_does_not_mutate_the_hand(config: Any) -> None:
 
 
 def test_prefix_carries_no_private_identifiers() -> None:
-    from decimal import Decimal
     from types import SimpleNamespace
 
     hand = SimpleNamespace(
