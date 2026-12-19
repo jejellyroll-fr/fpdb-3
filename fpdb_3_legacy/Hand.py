@@ -1365,16 +1365,65 @@ class Hand:
             if blindtype == "both":
                 # work with the real amount. limit games are listed as $1, $2, where
                 # the SB 0.50 and the BB is $1, after the turn the minimum bet amount is $2....
-                amount = Decimal(str(self.bb))
-                sb = Decimal(str(self.sb))
-                self.bets["BLINDSANTES"][player].append(sb)
-                self.pot.addCommonMoney(player, sb)
+                # (#1300) the gametype stakes can be None when the parser never read
+                # them; fall back to the amount parsed from the action text instead
+                # of crashing on Decimal(str(None)).
+                dead: Decimal | None = None
+                if self.bb is not None:
+                    amount = Decimal(str(self.bb))
+                elif self.sb is not None:
+                    # (#1300 follow-up) partial stakes: bb unknown, sb known.
+                    # The parsed total includes the dead sb portion, which the
+                    # block below records as common money -- subtract it here
+                    # so the live bet is the remainder and the stack delta
+                    # equals the pot delta (chip conservation). The dead
+                    # portion is capped at the parsed total: inconsistent
+                    # data never invents chips or records a negative bet.
+                    parsed = amount
+                    dead = min(Decimal(str(self.sb)), parsed)
+                    amount = parsed - dead
+                    log.warning(
+                        "Hand.addBlind: 'both' blind with no bb on file (hand %s); live bet %s = parsed total %s - dead sb portion %s",
+                        self.handid,
+                        amount,
+                        parsed,
+                        dead,
+                    )
+                else:
+                    log.warning(
+                        "Hand.addBlind: 'both' blind with no bb on file (hand %s); keeping parsed amount %s",
+                        self.handid,
+                        amount,
+                    )
+                if self.sb is not None:
+                    sb = dead if dead is not None else Decimal(str(self.sb))
+                    self.bets["BLINDSANTES"][player].append(sb)
+                    self.pot.addCommonMoney(player, sb)
+                else:
+                    log.warning(
+                        "Hand.addBlind: 'both' blind with no sb on file (hand %s); skipping sb common money",
+                        self.handid,
+                    )
 
             if blindtype == "secondsb":
+                parsed = amount
                 amount = Decimal(0)
-                sb = Decimal(str(self.sb))
-                self.bets["BLINDSANTES"][player].append(sb)
-                self.pot.addCommonMoney(player, sb)
+                if self.sb is not None:
+                    sb = Decimal(str(self.sb))
+                    self.bets["BLINDSANTES"][player].append(sb)
+                    self.pot.addCommonMoney(player, sb)
+                else:
+                    # (#1300 follow-up) no nominal sb on file: the parsed
+                    # posting is the dead-blind contribution on file -- the
+                    # stack was already debited it above, so preserve it as
+                    # common money rather than dropping it (chip conservation).
+                    log.warning(
+                        "Hand.addBlind: 'secondsb' blind with no sb on file (hand %s); keeping parsed amount %s as common money",
+                        self.handid,
+                        parsed,
+                    )
+                    self.bets["BLINDSANTES"][player].append(parsed)
+                    self.pot.addCommonMoney(player, parsed)
 
             street = "BLAH"
 
