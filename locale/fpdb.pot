@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 03:26+0100\n"
+"POT-Creation-Date: 2026-12-19 07:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2178,6 +2178,10 @@ msgid "Current card deck preview"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Deck preferences…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "History..."
 msgstr ""
 
@@ -2247,31 +2251,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Main: %s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Side %(number)d: %(amount)s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Pot: %s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Won %s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Returned %s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -3561,7 +3540,7 @@ msgstr ""
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Cancel"
@@ -3980,6 +3959,15 @@ msgstr ""
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "OK"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Reset"
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
@@ -5961,11 +5949,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 msgid "Preview shows how statistic colors will change based on values"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "OK"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
@@ -8176,6 +8159,31 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_inspector.py
 msgid "Show the advanced calculations"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Main: %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Pot: %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Returned %s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_tourney_header.py

@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QLabel, QListWidget
+from PySide6.QtWidgets import QDialog, QLabel, QListWidget
 
 from fpdb_3_legacy import Deck, deck_preferences
 from fpdb_3_legacy.deck_picker import (
@@ -29,6 +29,7 @@ from fpdb_3_legacy.deck_picker import (
     PLO_CARDS,
     PREVIEW_CARDS,
     ROW_GAP,
+    DeckPickerDialog,
     DeckPickerWidget,
     back_display_name,
     deck_display_name,
@@ -194,3 +195,47 @@ class TestAccessibilityAndDisplayNames:
         assert back_display_name("back04") == "Back 04"
         assert deck_display_name("no-such-deck") == "no-such-deck"
         assert back_display_name("no-such-back") == "no-such-back"
+
+
+class TestDeckPickerDialog:
+    """The modal dialog wrapping the picker (#1187): OK applies, Cancel discards, Reset asks."""
+
+    def test_dialog_wraps_the_picker_with_three_buttons(self, qapp) -> None:  # pylint: disable=unused-argument  # a widget needs an application
+        dialog = DeckPickerDialog(_config())
+        assert dialog.windowTitle() == "Card deck"  # reuses the existing msgid
+        assert dialog.isModal()
+        assert dialog.ok_button.text() == "OK"  # reuses the existing msgid
+        assert dialog.cancel_button.text() == "Cancel"  # reuses the existing msgid
+        assert dialog.reset_button.text() == "Reset"
+        assert isinstance(dialog.picker, DeckPickerWidget)
+
+    def test_ok_emits_the_selected_choice_and_accepts(self, qapp) -> None:  # pylint: disable=unused-argument  # a widget needs an application
+        dialog = DeckPickerDialog(_config())
+        emitted: list[tuple[str, str]] = []
+        dialog.applied.connect(lambda face, back: emitted.append((face, back)))
+        dialog.picker.set_choice("goodall", "back03")
+        dialog.ok_button.click()
+        assert emitted == [("goodall", "back03")]
+        assert dialog.result() == QDialog.DialogCode.Accepted
+
+    def test_cancel_rejects_without_emitting(self, qapp) -> None:  # pylint: disable=unused-argument  # a widget needs an application
+        dialog = DeckPickerDialog(_config())
+        emitted: list[tuple[str, str]] = []
+        dialog.applied.connect(lambda face, back: emitted.append((face, back)))
+        dialog.picker.set_choice("goodall", "back03")
+        dialog.cancel_button.click()
+        assert not emitted  # cancel discards: nothing is applied
+        assert dialog.result() == QDialog.DialogCode.Rejected
+
+    def test_reset_emits_and_stays_open(self, qapp) -> None:  # pylint: disable=unused-argument  # a widget needs an application
+        dialog = DeckPickerDialog(_config())
+        resets: list[int] = []
+        dialog.reset_requested.connect(lambda: resets.append(1))
+        dialog.reset_button.click()
+        assert resets == [1]
+        assert dialog.result() != QDialog.DialogCode.Accepted  # stays open for the re-resolved choice
+
+    def test_initial_selection_follows_the_screen_resolver(self, qapp) -> None:  # pylint: disable=unused-argument  # a widget needs an application
+        config = _config(general={"replayer_deck_type": "goodall", "replayer_card_back": "back03"})
+        dialog = DeckPickerDialog(config, screen=deck_preferences.REPLAYER)
+        assert dialog.picker.selected_choice() == ("goodall", "back03")

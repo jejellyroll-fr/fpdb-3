@@ -146,22 +146,49 @@ def _noop() -> None:
     pass
 
 
+UNSET = "<unset>"  # records an omitted aspect, distinct from an explicit None (clear)
+
+
 class _SwitchFake:  # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's
     """A stand-in carrying what the switch and its persistence touch."""
 
     _deck_type_changed = GuiReplayer._deck_type_changed
     _persist_deck_choice = GuiReplayer._persist_deck_choice
+    _apply_deck_choice = GuiReplayer._apply_deck_choice
+    _apply_deck_dialog_choice = GuiReplayer._apply_deck_dialog_choice
+    _reset_deck_preferences = GuiReplayer._reset_deck_preferences
+    _open_deck_preferences = GuiReplayer._open_deck_preferences
 
     def __init__(self, graphics_path: Path, deck_type: str, with_override_setter: bool = True) -> None:
         self.conf = SimpleNamespace(graphics_path=str(graphics_path), general={})
         self.deckType = deck_type
         self.deckBack = deck_preferences.DEFAULT_BACK
         self.deckShareAll = QCheckBox()
-        self.overrides: list[tuple[str, str | None]] = []
+        self.overrides: list[tuple[str, str, str]] = []
         self.shared: list[str] = []
+        self.merged: list[dict] = []
+        self.saves = 0
         if with_override_setter:
-            self.conf.set_deck_override = lambda screen, face=None: self.overrides.append((screen, face))
+
+            def record_override(screen, face=UNSET, back=UNSET):
+                """Record the call and model the real setter's effect on ``general``."""
+                self.overrides.append((screen, face, back))
+                for attr, value in ((f"{screen}_deck_type", face), (f"{screen}_card_back", back)):
+                    if value is UNSET:
+                        continue
+                    if value is None:
+                        self.conf.general.pop(attr, None)
+                    else:
+                        self.conf.general[attr] = value
+
+            self.conf.set_deck_override = record_override
         self.conf.set_deck_type = self.shared.append
+        self.conf.set_hud_ui_parameters = lambda params: self.merged.append(dict(params))
+
+        def record_save():
+            self.saves += 1
+
+        self.conf.save = record_save
         self.cardImages = None
         self.deck_inst = None  # built by _deck_type_changed
         self.canvas = SimpleNamespace(update=_noop)
@@ -191,8 +218,9 @@ class TestDeckChoicePersistence:
     def test_switch_writes_the_per_screen_override_by_default(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(_two_decks(tmp_path), "simple")
         fake._deck_type_changed("bordered")
-        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered")]
+        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered", UNSET)]  # back omitted → untouched
         assert not fake.shared  # the shared hud_ui node is untouched
+        assert fake.conf.general["replayer_deck_type"] == "bordered"
         assert fake.deckType == "bordered"
         assert fake.deck_inst.deck_type == "bordered"
 
@@ -201,7 +229,7 @@ class TestDeckChoicePersistence:
         fake.deckShareAll.setChecked(True)
         fake._deck_type_changed("bordered")
         assert fake.shared == ["bordered"]
-        assert fake.overrides == [(deck_preferences.REPLAYER, None)]  # the local face override is cleared
+        assert fake.overrides == [(deck_preferences.REPLAYER, None, UNSET)]  # the local face override is cleared
         assert fake.deck_inst.deck_type == "bordered"
 
     def test_a_conf_without_the_override_setter_keeps_the_shared_path(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
@@ -210,12 +238,29 @@ class TestDeckChoicePersistence:
         assert fake.shared == ["bordered"]
         assert not fake.overrides
 
+    def test_share_all_without_a_shared_write_path_falls_back_to_the_override(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        """A duck-typed conf with no shared setter must not lose the choice (#1187).
+
+        With « apply to all screens » checked but neither ``set_deck_type``
+        nor ``set_hud_ui_parameters`` available, the share-all branch has
+        nowhere to write: the choice falls back to the local override instead
+        of being cleared and dropped.
+        """
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        del fake.conf.set_deck_type
+        del fake.conf.set_hud_ui_parameters
+        fake.deckShareAll.setChecked(True)
+        fake._deck_type_changed("bordered")
+        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered", UNSET)]
+        assert not fake.shared and not fake.merged
+        assert fake.deck_inst.deck_type == "bordered"
+
     def test_the_back_is_an_independent_aspect(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         """Writing the face never disturbs the back (#1187): it re-resolves on its own."""
         fake = _SwitchFake(_two_decks(tmp_path), "simple")
         fake.conf.general["replayer_card_back"] = "back03"  # a configured back override
         fake._deck_type_changed("bordered")
-        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered")]  # face only
+        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered", UNSET)]  # face only
         assert fake.conf.general["replayer_card_back"] == "back03"  # untouched
         assert fake.deckBack == "back03"  # the deck is built with the resolved back
         assert fake.deck_inst.card_back == "back03"
@@ -225,3 +270,73 @@ class TestDeckChoicePersistence:
         fake._deck_type_changed("simple")
         assert not fake.overrides
         assert not fake.shared
+
+
+class TestDeckPreferencesDialogWiring:
+    """The dialog entry points (#1187): apply face+back, share-all, reset."""
+
+    def test_dialog_choice_writes_face_and_back_overrides(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake._apply_deck_dialog_choice("bordered", "back03")
+        assert fake.overrides == [(deck_preferences.REPLAYER, "bordered", "back03")]
+        assert not fake.shared and not fake.merged  # per-screen by default
+        assert fake.deckType == "bordered" and fake.deckBack == "back03"
+        assert fake.deck_inst.deck_type == "bordered"
+        assert fake.deck_inst.card_back == "back03"
+
+    def test_dialog_choice_share_all_writes_both_aspects_to_the_shared_node(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake.deckShareAll.setChecked(True)
+        fake._apply_deck_dialog_choice("bordered", "back03")
+        assert fake.overrides == [(deck_preferences.REPLAYER, None, None)]  # both local overrides cleared
+        assert fake.merged == [{"deck_type": "bordered", "card_back": "back03"}]  # shared node, both aspects
+        assert fake.saves == 1
+        assert not fake.shared  # the two-aspect path merges rather than using set_deck_type
+        assert fake.deck_inst.deck_type == "bordered"
+        assert fake.deck_inst.card_back == "back03"
+
+    def test_reset_clears_the_overrides_and_reresolves(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake.conf.general["replayer_deck_type"] = "bordered"
+        fake.conf.general["replayer_card_back"] = "back03"
+        shown: list[tuple[str, str]] = []
+        dialog = SimpleNamespace(picker=SimpleNamespace(set_choice=lambda face, back: shown.append((face, back))))
+        fake._reset_deck_preferences(dialog)
+        assert fake.overrides == [(deck_preferences.REPLAYER, None, None)]
+        assert "replayer_deck_type" not in fake.conf.general
+        assert "replayer_card_back" not in fake.conf.general
+        # no override and no share token left → the current behaviour (defaults)
+        assert fake.deckType == deck_preferences.DEFAULT_FACE
+        assert fake.deck_inst.deck_type == deck_preferences.DEFAULT_FACE
+        assert shown == [
+            (deck_preferences.DEFAULT_FACE, deck_preferences.DEFAULT_BACK)
+        ]  # the dialog shows the re-resolved choice
+
+    def test_open_deck_preferences_builds_and_execs_the_dialog(self, qapp, tmp_path, monkeypatch) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        import fpdb_3_legacy.GuiReplayer as replayer_module
+
+        created = []
+
+        class FakeDialog:
+            def __init__(self, config, screen, parent=None):
+                self.config = config
+                self.screen = screen
+                self.parent = parent
+                self.picker = SimpleNamespace(set_choice=lambda face, back: None)
+                self.applied = SimpleNamespace(connect=lambda fn: None)
+                self.reset_requested = SimpleNamespace(connect=lambda fn: None)
+                self.executed = False
+                created.append(self)
+
+            def exec(self):
+                self.executed = True
+
+        monkeypatch.setattr(replayer_module, "DeckPickerDialog", FakeDialog)
+        fake = _SwitchFake(_two_decks(tmp_path), "simple")
+        fake._open_deck_preferences()
+        assert len(created) == 1
+        dialog = created[0]
+        assert dialog.config is fake.conf
+        assert dialog.screen == deck_preferences.REPLAYER
+        assert dialog.parent is fake
+        assert dialog.executed

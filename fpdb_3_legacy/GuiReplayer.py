@@ -59,7 +59,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, color_contrast, deck_preferences
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
-from fpdb_3_legacy.deck_picker import deck_display_name
+from fpdb_3_legacy.deck_picker import DeckPickerDialog, deck_display_name
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
 from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
@@ -1188,6 +1188,13 @@ class GuiReplayer(QWidget):
         self.deckPreview.setToolTip(_("Current card deck preview"))
         self.buttonBox2.addWidget(self.deckPreview)
 
+        # Full deck preferences — face AND back, with reset — in a dialog
+        # (#1187): the combo above is only the quick face switcher.
+        self.deckPrefsButton = QPushButton(_("Deck preferences…"))
+        self.deckPrefsButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.deckPrefsButton.clicked.connect(self._open_deck_preferences)
+        self.buttonBox2.addWidget(self.deckPrefsButton)
+
         # The hand's phases and actions, each one a click away (#825, after
         # thecrawler1's fork); also opened and closed with A.
         self.history_dialog: ReplayHistoryDialog | None = None
@@ -1500,43 +1507,71 @@ class GuiReplayer(QWidget):
         if isinstance(deck_type, str):
             self._deck_type_changed(deck_type)
 
-    def _persist_deck_choice(self, deck_type: str) -> None:
-        """Persist the combo's choice (#1187): a per-screen override by default.
+    def _persist_deck_choice(self, face: str, back: str | None = None) -> None:
+        """Persist a deck choice (#1187): per-screen overrides by default.
 
+        ``back`` is None for the combo's quick face pick (the back aspect is
+        left untouched) and set for the dialog's explicit face+back choice.
         With « apply to all screens » checked, the choice goes to the shared
         hud_ui node instead — what the HUD reads natively and opted-in screens
-        inherit — and the local face override is cleared so the shared value
-        applies to this screen too. Duck-typed configs without the override
-        setter keep the #1186 shared-node path.
+        inherit — and the local overrides for the written aspects are cleared
+        so the shared value applies to this screen too. Duck-typed configs
+        without the override setter keep the #1186 shared-node path; the
+        share-all branch requires a writable shared path (``set_deck_type``
+        or ``set_hud_ui_parameters``), otherwise the choice falls back to the
+        local override like an unchecked box.
         """
         share_all = getattr(self, "deckShareAll", None)
         share_all = bool(share_all is not None and share_all.isChecked())
         override = getattr(self.conf, "set_deck_override", None)
         shared = getattr(self.conf, "set_deck_type", None)
+        merge = getattr(self.conf, "set_hud_ui_parameters", None)
         try:
-            if share_all and callable(shared):
+            if share_all and (callable(shared) or callable(merge)):
                 if callable(override):
-                    override(deck_preferences.REPLAYER, face=None)
-                shared(deck_type)
+                    if back is None:
+                        override(deck_preferences.REPLAYER, face=None)
+                    else:
+                        override(deck_preferences.REPLAYER, face=None, back=None)
+                if back is None and callable(shared):
+                    shared(face)  # the #1186 setter: hud_ui deck_type + save
+                elif callable(merge):
+                    params = {"deck_type": face}
+                    if back is not None:
+                        params["card_back"] = back
+                    merge(params)  # merges: only the given aspects are written
+                    save = getattr(self.conf, "save", None)
+                    if callable(save):
+                        save()
+                elif callable(shared):
+                    shared(face)  # no merge setter: the back aspect is dropped
             elif callable(override):
-                override(deck_preferences.REPLAYER, face=deck_type)
+                if back is None:
+                    override(deck_preferences.REPLAYER, face=face)
+                else:
+                    override(deck_preferences.REPLAYER, face=face, back=back)
             elif callable(shared):
-                shared(deck_type)
+                shared(face)
         except OSError as exc:
             # Only the preference could not be written; the replay itself is unaffected.
             log.warning("Could not save the replayer's deck setting: %s", exc)
 
-    def _deck_type_changed(self, deck_type: str) -> None:
-        if not deck_type or deck_type == getattr(self, "deckType", None):
-            return
-        self.deckType = deck_type
-        self._persist_deck_choice(deck_type)
-        # The back is an independent aspect (#1187): the face pick never
-        # disturbs it, so it re-resolves to whatever precedence gives.
-        self.deckBack = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER).back
-        self.deck_inst = Deck.Deck(
-            self.conf, deck_type=self.deckType, card_back=self.deckBack, height=CARD_HEIGHT, width=CARD_WIDTH
-        )
+    def _apply_deck_choice(self, face: str, back: str) -> None:
+        """Rebuild the deck from an explicit face+back and repaint everything (#1187).
+
+        The face is resolved against the inventory so ``deckType`` stays the
+        deck actually loaded even when a stale preference comes back through
+        the reset path (#1183). Also syncs the combo to the face — the
+        resulting signal re-enters ``_deck_type_changed``, which early-returns
+        because ``deckType`` is already set, so nothing is persisted twice.
+        """
+        inventory = getattr(self, "_deck_inventory", None)
+        if inventory is None:
+            self._deck_inventory = inventory = Deck.scan_deck_inventory(os.path.join(self.conf.graphics_path, "cards"))
+        face = Deck.resolve_deck_type(inventory, face)
+        self.deckType = face
+        self.deckBack = back
+        self.deck_inst = Deck.Deck(self.conf, deck_type=face, card_back=back, height=CARD_HEIGHT, width=CARD_WIDTH)
         self.cardImages = None
         self._update_deck_preview()
         # The table is a child widget with its own paint event: the window's
@@ -1546,6 +1581,49 @@ class GuiReplayer(QWidget):
         if canvas is not None:
             canvas.update()
         self.update()
+        combo = getattr(self, "deckTypeCombo", None)
+        if combo is not None:
+            index = combo.findData(face)
+            if index >= 0 and index != combo.currentIndex():
+                combo.setCurrentIndex(index)
+
+    def _open_deck_preferences(self) -> None:
+        """Open the deck preferences dialog: face + back + reset (#1187)."""
+        dialog = DeckPickerDialog(self.conf, screen=deck_preferences.REPLAYER, parent=self)
+        dialog.applied.connect(self._apply_deck_dialog_choice)
+        dialog.reset_requested.connect(lambda: self._reset_deck_preferences(dialog))
+        dialog.exec()
+
+    def _apply_deck_dialog_choice(self, face: str, back: str) -> None:
+        """Persist a dialog choice (face + back) and rebuild the deck (#1187)."""
+        self._persist_deck_choice(face, back)
+        self._apply_deck_choice(face, back)
+
+    def _reset_deck_preferences(self, dialog: DeckPickerDialog) -> None:
+        """Clear this screen's overrides and return to the shared/current choice (#1187).
+
+        The shared node is nobody's to reset from here; only the replayer's
+        own overrides are cleared. The dialog stays open and shows the
+        re-resolved choice.
+        """
+        override = getattr(self.conf, "set_deck_override", None)
+        if callable(override):
+            try:
+                override(deck_preferences.REPLAYER, face=None, back=None)
+            except OSError as exc:
+                log.warning("Could not reset the replayer's deck setting: %s", exc)
+        choice = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER)
+        self._apply_deck_choice(choice.face, choice.back)
+        dialog.picker.set_choice(self.deckType, self.deckBack)
+
+    def _deck_type_changed(self, deck_type: str) -> None:
+        if not deck_type or deck_type == getattr(self, "deckType", None):
+            return
+        self._persist_deck_choice(deck_type)
+        # The back is an independent aspect (#1187): the face pick never
+        # disturbs it, so it re-resolves to whatever precedence gives.
+        back = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER).back
+        self._apply_deck_choice(deck_type, back)
 
     def _update_deck_preview(self) -> None:
         """Paint the selector's preview: one face and the back, never clipped (#1186).
