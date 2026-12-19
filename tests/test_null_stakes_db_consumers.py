@@ -184,6 +184,8 @@ def test_graph_bb_rows_skip_unknown_stakes() -> None:
     assert _bb_plot_rows([]) == []
 
 
+MERGE_HORSE_FILE = "regression-test-files/tour/Merge/Mixed/HORSE-Tournament-Freeroll.201107.xml"
+
 
 def test_gametype_null_check_params_carry_an_explicit_type() -> None:
     """Review P1 (sql_queries_game_types): the params used only in an
@@ -207,3 +209,38 @@ def test_gametype_null_check_params_carry_an_explicit_type() -> None:
     assert my.count("%s") == 17
     assert lite.count("%s") == 17
 
+
+def test_tournament_stack_stats_unknown_blinds_are_na(tmp_path) -> None:
+    """Review P2 (stats_tournament): with the blinds stored as NULL the keys
+    exist with value None, so ``float(hand.gametype.get(..., 0))`` raises
+    TypeError (the .get default never applies). m_ratio and bbstack must
+    report NA for unknown blinds instead of crashing or treating them as 0."""
+    from fpdb_3_legacy import stats_tournament
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.stats_context import set_hand_instance
+
+    db_file = str(tmp_path / "hud.sqlite3")
+    db = _import(db_file, [MERGE_HORSE_FILE])
+    try:
+        c = db.get_cursor()
+        c.execute(
+            "SELECT h.id FROM Hands h JOIN Gametypes g ON h.gametypeId = g.id"
+            " WHERE g.bigBlind IS NULL AND g.type = 'tour' LIMIT 1"
+        )
+        row = c.fetchone()
+        assert row is not None, "expected a stored tournament hand with NULL blinds"
+        hand = hand_factory(row[0], _make_config(db_file), db)
+        assert hand is not None
+        assert hand.gametype["bb"] is None and hand.gametype["sb"] is None
+
+        set_hand_instance(hand)
+        try:
+            m = stats_tournament.m_ratio({}, 1)
+            b = stats_tournament.bbstack({}, 1)
+        finally:
+            set_hand_instance(None)
+    finally:
+        db.disconnect()
+
+    assert m[1] == "NA" and "M=NA" in m, f"m_ratio must report NA, got {m}"
+    assert b[1] == "NA" and "bb's=NA" in b, f"bbstack must report NA, got {b}"
