@@ -40,6 +40,7 @@ import logging
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -270,6 +271,32 @@ def _files(base: Path, sources: Iterable[Path], selection: Selection, adapter: s
     return sorted(
         (name, path) for name, path in found.items() if not prefix or name == prefix or name.startswith(prefix + "/")
     )
+
+
+_TRACKED_CACHE: dict[Path, set[str] | None] = {}
+
+
+def _tracked_names(repository: Path) -> set[str] | None:
+    """Repo-relative posix names of the files git tracks, or None outside a worktree.
+
+    Local corpora are walked from the working copy, so without this filter a run
+    picks up whatever happens to lie on disk — gitignored downloads included —
+    and two runs of the same selection can disagree. Downloaded corpora are
+    walked from the cache and never filtered: their files are not git-tracked
+    by design.
+    """
+    if repository in _TRACKED_CACHE:
+        return _TRACKED_CACHE[repository]
+    try:
+        completed = subprocess.run(
+            ["git", "ls-files", "-z"], cwd=repository, capture_output=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError):
+        tracked = None
+    else:
+        tracked = {name for name in completed.stdout.decode("utf-8", "surrogateescape").split("\0") if name}
+    _TRACKED_CACHE[repository] = tracked
+    return tracked
 
 
 def room_for(name: str, corpus: fetch.Corpus) -> str | None:
@@ -570,6 +597,12 @@ def _plan(
     adapter = _adapter(corpus)
     base, sources = _corpus_base(corpus, repository, cache)
     files = _files(base, sources, selection, adapter)
+    if base == repository:
+        # A local corpus is walked from the working copy: keep only what git
+        # tracks, so gitignored local downloads cannot change a run's cases.
+        tracked = _tracked_names(repository)
+        if tracked is not None:
+            files = [(name, path) for name, path in files if name in tracked]
     if selection.path and not files:
         raise fetch.CorpusError(f"{selection} selects no {adapter} file")
     return _Plan(selection, corpus, adapter, base, files[:limit] if limit else files)

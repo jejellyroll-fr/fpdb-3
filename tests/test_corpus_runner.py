@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 
@@ -472,3 +473,36 @@ def test_load_report_accepts_schema_one_and_two(tmp_path):
     future.write_text(json.dumps({"schema": 3, "cases": []}), encoding="utf-8")
     with pytest.raises(fetch.CorpusError):
         runner.load_report(future)
+
+
+# -- reproducible walking ------------------------------------------------------------
+
+
+def test_a_local_plan_walks_only_what_git_tracks(tmp_path, registry):
+    """Gitignored local downloads under a corpus root cannot change a run's cases."""
+    repository = tmp_path / "repo"
+    source = repository / "corpus"
+    source.mkdir(parents=True)
+    (source / "tracked.txt").write_text("tracked\n", encoding="utf-8")
+    (source / "untracked.txt").write_text("untracked\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    subprocess.run(["git", "add", "corpus/tracked.txt"], cwd=repository, check=True)
+
+    entries = _local(registry, "fpdb-native-fixtures", "corpus")
+    plan = runner._plan(runner.Selection("fpdb-native-fixtures"), entries, repository, tmp_path / "cache", None)
+
+    assert [name for name, _ in plan.files] == ["corpus/tracked.txt"]
+
+
+def test_tracked_names_is_none_outside_a_worktree(tmp_path):
+    assert runner._tracked_names(tmp_path) is None
+
+
+def test_the_real_local_plan_walks_only_tracked_files(registry):
+    """The regression net for working copies that hold gitignored downloads."""
+    plan = runner._plan(runner.Selection("fpdb-native-fixtures"), registry, ROOT, fetch.cache_root(), None)
+    tracked = runner._tracked_names(ROOT)
+
+    assert tracked is not None
+    assert plan.files
+    assert all(name in tracked for name, _ in plan.files)
