@@ -110,6 +110,59 @@ def test_report_sorts_cases_by_file_then_hand_number_and_reads_back(registry):
     assert text.count("\n") == len(report) + 3 + len(cases)  # one line per header key and per case
 
 
+# -- sampling ---------------------------------------------------------------------------
+
+
+def _five_hand_corpus(tmp_path, registry):
+    """A local PHH corpus of five one-hand files, a.phh through e.phh."""
+    entries = _local(registry, "fpdb-phh-fixtures", "phh")
+    (tmp_path / "phh").mkdir()
+    for name in ("a.phh", "b.phh", "c.phh", "d.phh", "e.phh"):
+        (tmp_path / "phh" / name).write_text(GOOD_HAND, encoding="utf-8")
+    return entries, [runner.Selection.parse("fpdb-phh-fixtures:phh")]
+
+
+def test_seeded_sampling_is_deterministic_and_recorded(tmp_path, registry):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+
+    first = runner.run(selections, registry=entries, repository=tmp_path, limit=3, seed=7)
+    again = runner.run(selections, registry=entries, repository=tmp_path, limit=3, seed=7)
+    other = runner.run(selections, registry=entries, repository=tmp_path, limit=3, seed=8)
+
+    assert runner.dumps(first) == runner.dumps(again)
+    assert first["sampling"] == {"method": "seeded", "seed": 7}
+    ids = [record["case"] for record in first["cases"]]
+    assert ids == ["fpdb-phh-fixtures:phh/b.phh#1", "fpdb-phh-fixtures:phh/c.phh#1", "fpdb-phh-fixtures:phh/d.phh#1"]
+    assert ids != [record["case"] for record in other["cases"]]
+
+
+def test_unseeded_sampling_keeps_the_first_n_and_records_the_method(tmp_path, registry):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+
+    limited = runner.run(selections, registry=entries, repository=tmp_path, limit=2)
+    unlimited = runner.run(selections, registry=entries, repository=tmp_path)
+
+    assert [record["case"] for record in limited["cases"]] == [
+        "fpdb-phh-fixtures:phh/a.phh#1",
+        "fpdb-phh-fixtures:phh/b.phh#1",
+    ]
+    assert limited["sampling"] == {"method": "first-n", "seed": None}
+    assert unlimited["sampling"] == {"method": "all", "seed": None}
+    assert len(unlimited["cases"]) == 5
+
+
+def test_the_report_header_records_the_environment(tmp_path, registry):
+    entries, selections = _five_hand_corpus(tmp_path, registry)
+
+    report = runner.run(selections, registry=entries, repository=tmp_path)
+
+    assert report["schema"] == runner.SCHEMA_VERSION
+    environment = report["environment"]
+    assert environment["fpdb_commit"] is None  # tmp_path is not a git checkout
+    assert environment["python"]
+    assert environment["platform"]
+
+
 def test_reasons_lose_machine_specific_text(tmp_path):
     scrub = runner._Scrubber()
     scrub.add(tmp_path)
@@ -338,6 +391,24 @@ def test_command_line_writes_the_report_and_fails_on_a_changed_hand(tmp_path, ca
     assert runner.main(["--corpus", "no-such-corpus"]) == 2
 
 
+def test_seed_requires_a_limit(capsys):
+    assert runner.main(["--corpus", "fpdb-phh-fixtures", "--seed", "7"]) == 2
+    assert "--seed requires --limit" in capsys.readouterr().err
+
+
+def test_baseline_verify_reproduces_the_seeded_selection(tmp_path, capsys):
+    output = tmp_path / "seeded.json"
+
+    assert runner.main(["--corpus", "fpdb-phh-fixtures", "--limit", "5", "--seed", "7", "--output", str(output)]) == 0
+    capsys.readouterr()
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["sampling"] == {"method": "seeded", "seed": 7}
+    assert len(report["cases"]) == 5
+
+    assert runner.main(["--baseline", str(output)]) == 0
+    assert "0 regressions, 0 changes" in capsys.readouterr().out
+
+
 def test_digest_moves_when_hole_cards_change():
     """The shared fingerprint leaves private cards out; the runner's digest must not."""
     from types import SimpleNamespace  # noqa: PLC0415
@@ -465,14 +536,14 @@ def test_the_baseline_comparison_includes_the_stage_outcomes(config):
     assert runner.compare(staged, plain).failed
 
 
-def test_load_report_accepts_schema_one_and_two(tmp_path):
-    for schema in (1, 2):
+def test_load_report_accepts_every_readable_schema(tmp_path):
+    for schema in (1, 2, 3):
         path = tmp_path / f"v{schema}.json"
         path.write_text(json.dumps({"schema": schema, "cases": []}), encoding="utf-8")
         assert runner.load_report(path)["schema"] == schema
 
-    future = tmp_path / "v3.json"
-    future.write_text(json.dumps({"schema": 3, "cases": []}), encoding="utf-8")
+    future = tmp_path / "v4.json"
+    future.write_text(json.dumps({"schema": 4, "cases": []}), encoding="utf-8")
     with pytest.raises(fetch.CorpusError):
         runner.load_report(future)
 

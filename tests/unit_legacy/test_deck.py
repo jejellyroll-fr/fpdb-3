@@ -13,6 +13,7 @@ import types
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import qInstallMessageHandler
 from PySide6.QtGui import QColor
 
 from fpdb_3_legacy import Deck
@@ -405,3 +406,33 @@ class TestDeckRecovery:
         assert deck.card("s", 14).toImage().pixelColor(0, 0) == QColor(Deck.UNKNOWN_FACE_FILL)
         assert deck.placeholders_used
         assert deck.card("h", 14).toImage().pixelColor(0, 0) == QColor("#ffffff")
+
+
+class TestBundledArtwork:
+    """The shipped sets use only the SVG constructs Qt can draw.
+
+    Goodall nested <use> inside <symbol>: valid SVG that Qt loads as "valid",
+    warns about on every inventory scan, and paints as solid blocks.
+    """
+
+    CARDS = Path(__file__).resolve().parents[2] / "gfx" / "cards"
+
+    def test_scanning_the_bundled_sets_emits_no_svg_warning(self, _qapp) -> None:
+        messages: list[str] = []
+        previous = qInstallMessageHandler(lambda _type, _context, message: messages.append(message))
+        try:
+            inventory = Deck.scan_deck_inventory(self.CARDS)
+        finally:
+            qInstallMessageHandler(previous)
+        assert "goodall" in inventory.decks
+        assert [message for message in messages if "<use>" in message] == []
+
+    @pytest.mark.parametrize("suit", ALL_SUITS)
+    def test_goodall_faces_are_drawn_on_white_paper(self, _qapp, suit) -> None:
+        deck = Deck.Deck(_config_for(self.CARDS), deck_type="goodall", width=70, height=108, dpr=1.0)
+        white = QColor("#ffffff")
+        for rank in range(2, 15):
+            image = deck.card(suit, rank).toImage()
+            pixels = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())]
+            share = pixels.count(white) / len(pixels)
+            assert share > 0.3, f"{suit}{rank}: only {share:.0%} of the face is white"

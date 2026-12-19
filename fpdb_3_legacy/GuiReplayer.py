@@ -3334,7 +3334,16 @@ class GuiReplayer(QWidget):
     def share_clicked(self) -> None:
         if self.shared_hand is not None:
             self._pause_playback()
-            HandShareDialog(self.shared_hand, self, hero=self.shared_hero).exec()
+            # #1118: the selected step is passed explicitly -- the slider value
+            # and the replay model it indexes -- so the dialog exports the
+            # decision this frame waits for, not some guessed spot.
+            HandShareDialog(
+                self.shared_hand,
+                self,
+                hero=self.shared_hero,
+                model=getattr(self, "replay_model", None),
+                frame_index=self.stateSlider.value() if getattr(self, "states", None) else None,
+            ).exec()
 
     def preflop_actions_shown(self) -> int:
         """How many of the hand's preflop actions the displayed state has played.

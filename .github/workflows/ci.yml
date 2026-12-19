@@ -806,10 +806,26 @@ jobs:
       - name: Build with PyOxidizer
         shell: bash
         run: |
-          if ! pyoxidizer --system-rust build --release > pyoxidizer-build.log 2>&1; then
-            tail -n 500 pyoxidizer-build.log
-            exit 1
-          fi
+          # pyoxidizer.bzl pip_installs pypoker-eval from its git URL inside
+          # this build, so a transient clone timeout kills the leg before any
+          # packaging happens — the one install path #1258's retry loops did
+          # not cover. Retry the whole build with the same 15/30s backoff;
+          # the cargo/pyoxidizer caches make a retry far cheaper than a fresh
+          # build. A persistent failure still fails the step after the third
+          # attempt, with the log tail attached.
+          for attempt in 1 2 3; do
+            if pyoxidizer --system-rust build --release > pyoxidizer-build.log 2>&1; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo "::error::PyOxidizer build failed after 3 attempts"
+              tail -n 500 pyoxidizer-build.log
+              exit 1
+            fi
+            echo "::warning::PyOxidizer build failed (attempt ${attempt}/3); retrying"
+            tail -n 20 pyoxidizer-build.log
+            sleep $((attempt * 15))
+          done
           tail -n 100 pyoxidizer-build.log
       - name: Repair the wheel library payloads PyOxidizer loses
         shell: bash

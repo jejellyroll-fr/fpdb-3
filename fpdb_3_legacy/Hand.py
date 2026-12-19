@@ -2149,6 +2149,44 @@ class Hand:
             return ""
         return f"Level {self.level} "
 
+    def _stakes_game_line_segment(self) -> str:
+        """The stakes parenthetical of a game line, leading space included.
+
+        Stakes that were never read (both ``sb`` and ``bb`` are ``None``)
+        render as the empty string rather than `` (None/None)`` (#1294), so
+        the parenthetical is dropped from the game line entirely. Real
+        stakes render exactly as before, so those game lines stay
+        byte-identical. ``getStakesAsString()`` itself is deliberately left
+        unchanged: the GUI hand viewers call it directly.
+        """
+        if self.sb is None and self.bb is None:
+            return ""
+        return f" ({self.getStakesAsString()})"
+
+    def _stakes_game_line_comma_segment(self) -> str:
+        """The stakes token inside a mixed game's parenthetical, comma included.
+
+        Same rendering rule as :meth:`_stakes_game_line_segment` (#1294):
+        stakes that were never read (both ``sb`` and ``bb`` ``None``) render
+        as the empty string; real stakes render exactly as before.
+        """
+        if self.sb is None and self.bb is None:
+            return ""
+        return f", {self.getStakesAsString()}"
+
+    def _level_stakes_game_line_segment(self) -> str:
+        """The `` - level (stakes)`` tail of a tournament game line (#1288, #1294).
+
+        Composes :meth:`_level_game_line_segment` (#1288) with
+        :meth:`_stakes_game_line_segment` (#1294): each part is omitted when
+        it was never read, and the whitespace between parts is normalized so
+        no double space appears when a part is missing -- with both unparsed
+        the tail is empty and the line keeps a single `` - `` separator.
+        Real level and stakes render exactly as before, byte-identical.
+        """
+        tail = " ".join(f"{self._level_game_line_segment()}{self._stakes_game_line_segment()}".split())
+        return f" - {tail}" if tail else ""
+
     def writeGameLine(self):
         """Return the first HH line for the current hand."""
         gs = f"PokerStars Game #{self.handid}: "
@@ -2156,17 +2194,19 @@ class Hand:
         if self.tourNo is not None and self.mixed is not None:  # mixed tournament
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.MS[self.mixed]} ({self.getGameTypeAsString()}) - {self._level_game_line_segment()}({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.MS[self.mixed]} ({self.getGameTypeAsString()}){self._level_stakes_game_line_segment()} - "
             )
         elif self.tourNo is not None:  # all other tournaments
             gs = (
                 gs
-                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.getGameTypeAsString()} - {self._level_game_line_segment()}({self.getStakesAsString()}) - "
+                + f"Tournament #{self.tourNo}, {self._buyin_game_line_segment()}{self.getGameTypeAsString()}{self._level_stakes_game_line_segment()} - "
             )
         elif self.mixed is not None:  # all other mixed games
-            gs = gs + f" {self.MS[self.mixed]} ({self.getGameTypeAsString()}, {self.getStakesAsString()}) - "
+            gs = (
+                gs + f" {self.MS[self.mixed]} ({self.getGameTypeAsString()}{self._stakes_game_line_comma_segment()}) - "
+            )
         else:  # non-mixed cash games
-            gs = gs + f" {self.getGameTypeAsString()} ({self.getStakesAsString()}) - "
+            gs = gs + f" {self.getGameTypeAsString()}{self._stakes_game_line_segment()} - "
 
         if not isinstance(self.startTime, datetime.datetime):
             log.error(

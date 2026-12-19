@@ -280,7 +280,7 @@ class PrefixHand:  # pylint: disable=too-many-instance-attributes  # a hand carr
     cards. The original hand is only read, never mutated.
     """
 
-    def __init__(self, hand: Any, cutoff: DecisionCutoff) -> None:
+    def __init__(self, hand: Any, cutoff: DecisionCutoff, hero: str | None = None) -> None:
         order = _street_order(hand)
         if cutoff.street not in order:
             raise PrefixRefused([f"the cutoff street {cutoff.street!r} is not in the hand's street order"])
@@ -289,7 +289,10 @@ class PrefixHand:  # pylint: disable=too-many-instance-attributes  # a hand carr
         gametype = dict(getattr(hand, "gametype", None) or {})
         base = str(gametype.get("base", ""))
         category = str(gametype.get("category", ""))
-        hero = str(getattr(hand, "hero", "") or "")
+        # A caller that resolved the hero itself (the Replayer reads it from
+        # the configuration for legacy hands whose hand.hero is empty) passes
+        # it here; the original hand is only read, never mutated.
+        hero = str(hero or getattr(hand, "hero", "") or "")
         actions, taken = _prefix_actions(hand, kept, cutoff.action_no, reasons)
         board = _prefix_board(hand, order, kept, reasons)
         holecards = _prefix_holecards(hand, kept, order, base, category, hero, reasons)
@@ -341,16 +344,24 @@ class PrefixHand:  # pylint: disable=too-many-instance-attributes  # a hand carr
         # pylint: enable=invalid-name
 
 
-def prefix_hand(hand: Any, cutoff: DecisionCutoff) -> PrefixHand:
-    """The visible prefix of *hand* cut immediately before *cutoff*'s action."""
-    return PrefixHand(hand, cutoff)
+def prefix_hand(hand: Any, cutoff: DecisionCutoff, hero: str | None = None) -> PrefixHand:
+    """The visible prefix of *hand* cut immediately before *cutoff*'s action.
+
+    ``hero`` optionally overrides the hand's own hero record (a caller that
+    resolved the hero from the configuration passes it; the hand is not
+    mutated).
+    """
+    return PrefixHand(hand, cutoff, hero=hero)
 
 
-def prefix_view(hand: Any, cutoff: DecisionCutoff, options: ExportOptions | None = None) -> PublicHandView:
+def prefix_view(
+    hand: Any, cutoff: DecisionCutoff, options: ExportOptions | None = None, hero: str | None = None
+) -> PublicHandView:
     """The #1111 allowlisted view of the prefix -- the text path of the same cutoff.
 
     The encoders of :mod:`fpdb_3_legacy.replay_share` take this view exactly as
     they take a whole hand's: the cutoff changes what the view contains, never
-    how it is built.
+    how it is built. ``hero`` threads a caller-resolved hero through to the
+    prefix, so the view labels and card visibility follow it.
     """
-    return build_export_view(PrefixHand(hand, cutoff), options)
+    return build_export_view(PrefixHand(hand, cutoff, hero=hero), options)

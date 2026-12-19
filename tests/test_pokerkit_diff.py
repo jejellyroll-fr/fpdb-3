@@ -310,3 +310,108 @@ def test_an_ante_trimmed_to_nothing_leaves_no_post_on_either_side() -> None:
     assert fpdb_posts == pokerkit_posts
     assert all(entry[1] != "p2" or entry[3] != 10 for entry in pokerkit_posts)
     assert diff_hand(LONE_TRIMMED_ANTE)["outcome"] == "match"
+
+
+# -- stud/draw forced-post canonicalization -------------------------------------------------
+
+# The stud/draw walk shares the hold'em canonicalization (#1302): it collected
+# AntePosting at the raw amounts and sorted the posts without the zero-row
+# filter. These documents adapt UNEVEN_TRIMMED_ANTES and the lone trimmed ante
+# to stud and to draw. The TRIMMED_SHORT_ANTE analog -- an ante exhausting a
+# stack -- is refused by the fpdb importer itself in stud (the all-in low-card
+# player cannot post the bring-in), so it never reaches the stream comparison.
+
+STUD_UNEVEN_TRIMMED_ANTES = """
+variant = "F7S"
+antes = [10, 20, 10]
+bring_in = 2
+small_bet = 5
+big_bet = 10
+starting_stacks = [100, 100, 100]
+ante_trimming_status = true
+actions = [
+  "d dh p1 ????2c",
+  "d dh p2 ????Ah",
+  "d dh p3 ????Kd",
+  "p1 pb",
+  "p2 cbr 5",
+  "p3 f",
+  "p1 f",
+]
+finishing_stacks = [88, 122, 90]
+"""
+
+STUD_LONE_TRIMMED_ANTE = """
+variant = "F7S"
+antes = [0, 10, 0]
+bring_in = 2
+small_bet = 5
+big_bet = 10
+starting_stacks = [100, 100, 100]
+ante_trimming_status = true
+actions = [
+  "d dh p1 ????2c",
+  "d dh p2 ????Ah",
+  "d dh p3 ????Kd",
+  "p1 pb",
+  "p2 cbr 5",
+  "p3 f",
+  "p1 f",
+]
+finishing_stacks = [98, 102, 100]
+"""
+
+DRAW_UNEVEN_TRIMMED_ANTES = """
+variant = "N2L1D"
+antes = [10, 20, 10]
+blinds_or_straddles = [5, 10, 0]
+min_bet = 10
+starting_stacks = [500, 500, 500]
+ante_trimming_status = true
+actions = [
+  "d dh p1 ??????????",
+  "d dh p2 ??????????",
+  "d dh p3 ??????????",
+  "p3 cbr 30",
+  "p1 f",
+  "p2 f",
+]
+finishing_stacks = [485, 480, 535]
+"""
+
+
+def test_a_stud_trimmed_ante_return_is_netted_before_the_streams_compare() -> None:
+    """PokerKit records p2's raw stud ante of 20 and returns the unmatched 10
+    at the ante collection; fpdb records the trimmed 10 directly. Netting the
+    posting down to the collected amount makes the streams agree."""
+    from fpdb_3_legacy.pokerkit_diff import pokerkit_action_stream
+
+    posts = [entry for entry in pokerkit_action_stream(STUD_UNEVEN_TRIMMED_ANTES) if entry[0] == "BLINDSANTES"]
+    assert ("BLINDSANTES", "p2", "post", Decimal(10)) in posts
+    assert ("BLINDSANTES", "p2", "post", Decimal(20)) not in posts
+    assert diff_hand(STUD_UNEVEN_TRIMMED_ANTES)["outcome"] == "match"
+
+
+def test_a_stud_ante_trimmed_to_nothing_leaves_no_post_on_either_side() -> None:
+    """A lone stud ante is over the second largest (0) and goes back whole:
+    PokerKit's raw posting nets to a zero collected amount, fpdb books no ante
+    row at all. Both streams drop the post."""
+    from fpdb_3_legacy.pokerkit_diff import fpdb_action_stream, pokerkit_action_stream
+
+    hand = pokerkit_diff._fpdb_hand(STUD_LONE_TRIMMED_ANTE)
+    fpdb_posts = [entry for entry in fpdb_action_stream(hand) if entry[0] == "BLINDSANTES"]
+    pokerkit_posts = [entry for entry in pokerkit_action_stream(STUD_LONE_TRIMMED_ANTE) if entry[0] == "BLINDSANTES"]
+    assert fpdb_posts == []
+    assert pokerkit_posts == []
+    assert diff_hand(STUD_LONE_TRIMMED_ANTE)["outcome"] == "match"
+
+
+def test_a_draw_trimmed_ante_return_is_netted_before_the_streams_compare() -> None:
+    """The same netting on the draw walk: p2's raw ante of 20 nets to the
+    collected 10, beside the blind posts both engines record raw."""
+    from fpdb_3_legacy.pokerkit_diff import pokerkit_action_stream
+
+    posts = [entry for entry in pokerkit_action_stream(DRAW_UNEVEN_TRIMMED_ANTES) if entry[0] == "BLINDSANTES"]
+    assert ("BLINDSANTES", "p2", "post", Decimal(10)) in posts
+    assert ("BLINDSANTES", "p2", "post", Decimal(20)) not in posts
+    assert diff_hand(DRAW_UNEVEN_TRIMMED_ANTES)["outcome"] == "match"

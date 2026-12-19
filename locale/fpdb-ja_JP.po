@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 15:39+0100\n"
+"POT-Creation-Date: 2026-12-19 18:50+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -5948,6 +5948,11 @@ msgid "Copy as text"
 msgstr "テキストとしてコピー"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Copy decision"
+msgstr "判断"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
 "Could not save the hand:\n"
@@ -5957,9 +5962,33 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
+"Could not save the image:\n"
+"%s"
+msgstr ""
+"ハンドを保存できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Date and time"
 msgstr "日時"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Decision export"
+msgstr "判断"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export not included: %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6023,6 +6052,15 @@ msgstr "レーキ"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "Save PNG..."
+msgstr "保存..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision image"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Save hand"
 msgstr "ハンドを保存"
 
@@ -6032,9 +6070,19 @@ msgid "Save..."
 msgstr "保存..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision image to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Share hand"
 msgstr "ハンドを共有"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Show my cards"
+msgstr "ハンド数"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6045,6 +6093,10 @@ msgstr "ショーダウンと結果"
 #, fuzzy
 msgid "Stacks"
 msgstr "スタック"
+
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Step"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6064,6 +6116,15 @@ msgid ""
 msgstr ""
 "このハンドを表示できませんでした:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "This hand has no replay steps to export."
+msgstr "このハンドは PreflopAdvisor に送信できません。"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This step waits for no action: there is no decision to export."
+msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
@@ -9181,10 +9242,6 @@ msgstr "元のハンド"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Status colours"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Step"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

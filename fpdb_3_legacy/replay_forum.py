@@ -285,11 +285,13 @@ def spot_forum_copy(
     cutoff: DecisionCutoff,
     options: ForumOptions | None = None,
     export_options: ExportOptions | None = None,
+    hero: str | None = None,
 ) -> ForumCopy:
     """The forum copy of one public spot: :func:`prefix_view` then :func:`forum_copy`.
 
     This is the path the share dialog (#1118) takes: the selected decision
     becomes the #1113 prefix, the prefix becomes the #1111 view, and the view
-    becomes copy-paste-ready forum text in every format.
+    becomes copy-paste-ready forum text in every format. ``hero`` threads a
+    caller-resolved hero through to the prefix.
     """
-    return forum_copy(prefix_view(hand, cutoff, export_options), options)
+    return forum_copy(prefix_view(hand, cutoff, export_options, hero=hero), options)

@@ -45,12 +45,15 @@ import argparse
 import contextlib
 import json
 import logging
+import platform
+import random
 import re
 import shlex
 import shutil
 import subprocess  # nosec B404 - fixed argv, no shell
 import sys
 import tempfile
+import time
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -59,9 +62,11 @@ from typing import Any
 
 from tools.corpus import fetch
 
-SCHEMA_VERSION = 2
+#: Schema 3 adds the "sampling" and "environment" header keys; case records and
+#: the compared fields are unchanged, so older reports still load and compare.
+SCHEMA_VERSION = 3
 #: Reports of every schema this runner can still read and compare.
-REPORT_SCHEMAS = (1, 2)
+REPORT_SCHEMAS = (1, 2, 3)
 READ = "read"
 SKIPPED = "skipped"
 REJECTED = "rejected"
@@ -660,6 +665,7 @@ def _plan(
     repository: Path,
     cache: Path,
     limit: int | None,
+    seed: int | None = None,
 ) -> _Plan:
     try:
         corpus = registry[selection.corpus]
@@ -677,7 +683,16 @@ def _plan(
             files = [(name, path) for name, path in files if name in tracked]
     if selection.path and not files:
         raise fetch.CorpusError(f"{selection} selects no {adapter} file")
-    return _Plan(selection, corpus, adapter, base, files[:limit] if limit else files)
+    if limit:
+        if seed is not None:
+            # A seeded sample is drawn from the name-ordered files and kept in
+            # name order, so the selection is deterministic and independent of
+            # the walk; the same seed applies to every selection of the run.
+            rng = random.Random(seed)  # nosec B311 - seeded sampling for reproducible reports, not security
+            files = sorted(rng.sample(files, min(limit, len(files))))
+        else:
+            files = files[:limit]
+    return _Plan(selection, corpus, adapter, base, files)
 
 
 def _run_file(
@@ -814,6 +829,7 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     repository: Path = fetch.ROOT,
     cache: Path | None = None,
     limit: int | None = None,
+    seed: int | None = None,
     config: Any = None,
     quiet: bool = True,
     import_db: bool = False,
@@ -824,13 +840,15 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
 
     With ``pokerkit``, every read hand is also played by PokerKit through
     :mod:`fpdb_3_legacy.pokerkit_diff` and the case records its outcome.
+    With ``limit`` and ``seed``, each selection samples that many files
+    deterministically instead of taking the first ones.
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
     if not selections:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
-    plans = [_plan(selection, registry, repository, cache, limit) for selection in selections]
+    plans = [_plan(selection, registry, repository, cache, limit, seed) for selection in selections]
 
     cases: dict[str, Case] = {}
     with contextlib.ExitStack() as stack:
@@ -882,7 +900,30 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
         if importer is not None:
             _finish_import(importer, db_config, pending)
 
-    return build_report(selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, cases.values())
+    return build_report(
+        selections, limit, {plan.corpus.id: plan.corpus for plan in plans}, cases.values(), seed=seed, commit=_git_commit(repository)
+    )
+
+
+def _git_commit(repository: Path) -> str | None:
+    """The HEAD commit of the repository the run reads from, or None outside a git checkout."""
+    try:
+        git = shutil.which("git")
+        if git is None:
+            raise OSError("git executable not found on PATH")
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        completed = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [git, "-C", str(repository), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.strip() or None
 
 
 def build_report(
@@ -890,6 +931,9 @@ def build_report(
     limit: int | None,
     corpora: Mapping[str, fetch.Corpus],
     cases: Iterable[Case],
+    *,
+    seed: int | None = None,
+    commit: str | None = None,
 ) -> dict[str, Any]:
     ordered = sorted(cases, key=lambda case: case.sort_key)
     statuses = Counter(case.status for case in ordered)
@@ -898,6 +942,15 @@ def build_report(
         "schema": SCHEMA_VERSION,
         "selection": [str(selection) for selection in sorted(selections, key=lambda selection: selection.sort_key)],
         "limit": limit,
+        "sampling": {
+            "method": "seeded" if seed is not None else ("first-n" if limit else "all"),
+            "seed": seed,
+        },
+        "environment": {
+            "fpdb_commit": commit,
+            "python": platform.python_version(),
+            "platform": sys.platform,
+        },
         "corpora": {
             corpus_id: {
                 "kind": corpus.kind,
@@ -1064,6 +1117,12 @@ def _parser() -> argparse.ArgumentParser:
         help="a registry corpus, optionally one file or directory of it, optionally one hand; repeatable",
     )
     parser.add_argument("--limit", type=int, help="only the first N files of each selection, in name order")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        help="with --limit, sample that many files of each selection deterministically with this seed "
+        "instead of taking the first ones; the method and seed are recorded in every report",
+    )
     parser.add_argument("--output", type=Path, help="write the JSON report there")
     parser.add_argument(
         "--baseline",
@@ -1097,17 +1156,27 @@ def main(argv: list[str] | None = None) -> int:
         baseline = load_report(args.baseline) if args.baseline else None
         specs = args.corpus or (baseline["selection"] if baseline else [])
         limit = args.limit if args.limit is not None or baseline is None or args.corpus else baseline.get("limit")
+        seed = (
+            args.seed
+            if args.seed is not None or baseline is None or args.corpus
+            else (baseline.get("sampling") or {}).get("seed")
+        )
         if limit is not None and limit < 1:
             raise fetch.CorpusError("--limit must be at least 1")
+        if seed is not None and limit is None:
+            raise fetch.CorpusError("--seed requires --limit (the sample size)")
+        started = time.monotonic()
         report = run(
             [Selection.parse(spec) for spec in specs],
             cache=args.cache,
             limit=limit,
+            seed=seed,
             quiet=not args.verbose,
             import_db=args.import_db,
             round_trip=args.round_trip,
             pokerkit=args.pokerkit,
         )
+        elapsed = time.monotonic() - started
     except fetch.CorpusError as exc:
         print(f"corpus: error: {exc}", file=sys.stderr)
         return 2
@@ -1115,6 +1184,9 @@ def main(argv: list[str] | None = None) -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(dumps(report), encoding="utf-8")
     print("\n".join(summary_lines(report)))
+    cases = report["totals"]["cases"]
+    rate = cases / elapsed if elapsed > 0 else 0.0
+    print(f"elapsed {elapsed:.1f}s, {cases} cases, {rate:.1f} cases/s")
     if baseline is None:
         return 0
     comparison = compare(baseline, report)
