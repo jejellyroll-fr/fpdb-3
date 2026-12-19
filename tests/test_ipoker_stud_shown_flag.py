@@ -88,7 +88,7 @@ def test_a_player_who_tabled_their_down_cards_is_still_marked_as_shown(legacy_co
     """
     hand = parse(SEVEN_STUD, legacy_config)[0]
 
-    assert not (set(TABLED_OPPONENTS) & hand.folded)
+    assert set(TABLED_OPPONENTS).isdisjoint(hand.folded)
     assert set(TABLED_OPPONENTS) <= hand.shown
 
 
