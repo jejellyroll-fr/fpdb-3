@@ -135,7 +135,7 @@ def test_no_both_posts_hand_remains_without_stakes(key: str, legacy_config: Any)
     Red on base: the derivable hands (second element of FILE_EXPECTATIONS)
     are None there.
     """
-    expected_fixed_p, derivable_on_base = FILE_EXPECTATIONS[key]
+    _, derivable_on_base = FILE_EXPECTATIONS[key]
     assert derivable_on_base > 0  # the file really contains derivable hands
     hands = parse_case(key, legacy_config)
     remaining = [h.handid for h in hands if h.sb is None and h.bb is None and len(blind_posts(h)) == 2]
