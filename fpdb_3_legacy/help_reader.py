@@ -42,7 +42,7 @@ to #1130 without leaving the reader unreachable.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -70,7 +70,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import help_index, help_topics
+from fpdb_3_legacy import help_index, help_manifest, help_topics
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -219,10 +219,14 @@ class HelpReader(QWidget):
         parent: QWidget | None = None,
         *,
         opener: Callable[[QUrl], bool] | None = None,
+        resolver: help_manifest.BundleResolver | None = None,
     ) -> None:
         super().__init__(parent)
-        #: Where guides are read from; ``help_topics.DOCS_DIR`` unless injected.
-        self._docs_dir = Path(docs_dir) if docs_dir is not None else help_topics.DOCS_DIR
+        #: The bundle resolver and the directory guides are read from (#1224).
+        #: The resolver is ``None`` on the plain-directory path, where file
+        #: existence decides everything; the directory falls back to
+        #: ``help_topics.DOCS_DIR`` when no bundle was found.
+        self._resolver, self._docs_dir = self._resolve_sources(docs_dir, resolver)
         #: How an external link is opened; injectable so a test never needs a desktop.
         self._opener: Callable[[QUrl], bool] = opener if opener is not None else QDesktopServices.openUrl
         #: The widget that had the keyboard when the guide opened, to give it back.
@@ -287,6 +291,27 @@ class HelpReader(QWidget):
         self._add_shortcuts()
         self._update_nav_buttons()
 
+    @staticmethod
+    def _resolve_sources(
+        docs_dir: Path | None, resolver: help_manifest.BundleResolver | None
+    ) -> tuple[help_manifest.BundleResolver | None, Path]:
+        """The resolver and the directory the reader reads guides from (#1224).
+
+        ``docs_dir`` and ``resolver`` are mutually exclusive: a plain directory
+        keeps the file-existence behaviour, a resolver wires the bundle. With
+        neither, the production default discovers the bundle -- a source
+        checkout's ``docs/`` or a packaged build's staged tree, found from the
+        application's own locations, never from the working directory -- and
+        falls back to ``help_topics.DOCS_DIR`` when nothing was found.
+        """
+        if docs_dir is not None and resolver is not None:
+            raise ValueError("pass either docs_dir or resolver, not both")
+        if docs_dir is not None:
+            return None, Path(docs_dir)
+        wired = resolver if resolver is not None else help_manifest.BundleResolver()
+        staged = wired.docs_dir
+        return wired, staged if staged is not None else help_topics.DOCS_DIR
+
     def set_opener(self, opener: Callable[[QUrl], bool]) -> None:
         """Route external navigation through *opener* (injectable for tests).
 
@@ -303,7 +328,9 @@ class HelpReader(QWidget):
         :func:`help_links.open_help` does. A listed topic whose file this build
         does not carry shows the readable "not installed" page and answers
         ``False``, so a caller can still tell the two apart while the reader
-        always sees why nothing was read.
+        always sees why nothing was read. When a bundle resolver is wired
+        (#1224), the document comes from the bundle's manifest rather than from
+        the docs directory listing.
         """
         topic = help_topics.help_topic(topic_id)
         if topic is None:
@@ -313,9 +340,8 @@ class HelpReader(QWidget):
         application_name = _("FPDB Help")
         self.setWindowTitle(f"{topic.title} — {application_name}")
         self.topic_id = None
-        path = self._docs_dir / topic.filename
-        if not path.is_file():
-            log.info("Help topic %r has no local guide at %s", topic_id, path)
+        path = self._topic_path(topic)
+        if path is None:
             self._show_missing_guide(topic)
             self._present()
             return False
@@ -325,6 +351,31 @@ class HelpReader(QWidget):
         if shown:
             self._record(path, topic_id=topic.id, title=topic.title)
         return shown
+
+    def _topic_path(self, topic: help_topics.HelpTopic) -> Path | None:
+        """The file *topic*'s guide reads from, or ``None`` when not carried.
+
+        With a resolver wired (#1224) the manifest decides: a guide that is
+        absent, unlisted or hash-mismatched is not carried, and every diagnostic
+        is logged rather than silently ignored. Without one, file existence in
+        the docs directory decides, as before.
+        """
+        if self._resolver is None:
+            path = self._docs_dir / topic.filename
+            if not path.is_file():
+                log.info("Help topic %r has no local guide at %s", topic.id, path)
+                return None
+            return path
+        resolution = self._resolver.resolve_topic(topic.id)
+        if resolution is None:
+            log.warning("No guide is installed for help topic %r", topic.id)
+            return None
+        for diagnostic in resolution.diagnostics:
+            log.warning("Help topic %r: %s", topic.id, diagnostic.render())
+        if resolution.document is None:
+            log.info("Help topic %r is not carried by this build's bundle", topic.id)
+            return None
+        return resolution.document
 
     def show_document(self, path: Path, *, title: str = "") -> bool:
         """Show the Markdown file at *path*; answer whether it could be read."""
@@ -395,13 +446,17 @@ class HelpReader(QWidget):
         The five user guides come first, each expandable to its sections; the
         advanced references reachable from them sit under a collapsible
         Reference group, which is what distinguishes them from the user guides.
-        A guide whose file is absent is shown disabled, so an incomplete build
-        still shows the shape of the catalog.
+        A guide the build does not carry is shown disabled, so an incomplete
+        build still shows the shape of the catalog -- file existence decides
+        normally, the bundle manifest when a resolver is wired (#1224).
         """
         self.sidebar.clear()
         self._tree_items = {}
         topics = help_topics.help_topics()
+        verdicts = self._bundle_verdicts()
         for guide in help_index.user_guides(self._docs_dir, topics):
+            if guide.topic_id in verdicts:
+                guide = replace(guide, installed=verdicts[guide.topic_id])
             self._add_guide_item(guide, parent=None, topic_id=guide.topic_id)
         references = help_index.advanced_references(self._docs_dir, topics)
         if references:
@@ -410,6 +465,23 @@ class HelpReader(QWidget):
             for guide in references:
                 self._add_guide_item(guide, parent=group, topic_id=None)
             group.setExpanded(False)
+
+    def _bundle_verdicts(self) -> dict[str, bool]:
+        """Which landing topics the wired bundle carries, from the resolver (#1224).
+
+        File existence decides when no resolver is wired. A packaged build must
+        trust the manifest instead: a guide whose bytes no longer match the
+        manifest's hash is not installed, whatever the directory listing says,
+        and every missing-resource diagnostic is logged here.
+        """
+        if self._resolver is None:
+            return {}
+        verdicts: dict[str, bool] = {}
+        for resolution in self._resolver.resolve_all():
+            for diagnostic in resolution.diagnostics:
+                log.warning("Help bundle: %s", diagnostic.render())
+            verdicts[resolution.topic.id] = resolution.document is not None
+        return verdicts
 
     def _add_guide_item(self, guide: help_index.Guide, parent: QTreeWidgetItem | None, topic_id: str | None) -> None:
         """Add one guide and its sections to the tree, remembering the items."""
@@ -563,6 +635,20 @@ class HelpReader(QWidget):
             self.browser.verticalScrollBar().setValue(location.scroll)
         self._update_nav_buttons()
 
+    def _published_url_for(self, topic: help_topics.HelpTopic) -> str:
+        """The published guide URL for *topic*: release-pinned in a packaged build.
+
+        A packaged build falls back online to the guide *as it was when the
+        build was cut* -- the manifest-pinned URL (#1128), not the moving
+        development branch. A source checkout keeps the moving URL, which is
+        what a developer reading the latest docs expects.
+        """
+        if self._resolver is not None and self._resolver.packaged:
+            resolution = self._resolver.resolve_topic(topic.id)
+            if resolution is not None:
+                return resolution.fallback_url
+        return help_topics.published_url(topic)
+
     def open_online(self) -> None:
         """Open the current guide's published page -- an explicit choice.
 
@@ -573,7 +659,7 @@ class HelpReader(QWidget):
         if topic is None:
             log.info("Open online: no topic is on screen")
             return
-        self._open_external(QUrl(help_topics.published_url(topic)))
+        self._open_external(QUrl(self._published_url_for(topic)))
 
     def _update_nav_buttons(self) -> None:
         """Enable Back/Forward/Home only when there is a stop to move to."""
@@ -630,13 +716,32 @@ class HelpReader(QWidget):
         return candidate if candidate.is_file() else None
 
     def _navigate_to(self, path: Path, *, fragment: str = "") -> None:
-        """Follow a cross-file reference to *path*, recording the stop."""
+        """Follow a cross-file reference to *path*, recording the stop.
+
+        When a bundle resolver is wired (#1224), the target must be carried by
+        the bundle with intact bytes: a guide the manifest rejects cannot be
+        opened through another guide's link either. A rejected landing topic
+        shows the same not-installed page direct access shows; any other
+        rejected target is logged and left unopened.
+        """
+        if self._resolver is not None and not self._resolver.carries(path):
+            self._reject_bundle_target(path)
+            return
         self._remember_focus()
         self._begin_navigation()
         shown = self._render(path, fragment=fragment)
         if shown:
             self.topic_id = None
             self._record(path, fragment=fragment)
+
+    def _reject_bundle_target(self, path: Path) -> None:
+        """Refuse a cross-document target the wired bundle does not carry (#1224)."""
+        topic = next((t for t in help_topics.help_topics() if t.filename == path.name), None)
+        if topic is not None:
+            log.info("Help topic %r is not carried by this build's bundle", topic.id)
+            self.show_topic(topic.id)
+            return
+        log.warning("Guide reference %s is not carried by this build's bundle", path)
 
     def _follow_in_page_anchor(self, fragment: str) -> None:
         """Scroll to a section of the guide on screen, recording the stop (#1243).
@@ -746,13 +851,17 @@ class HelpReader(QWidget):
             log.exception("Could not open %s from the guide", url.toString())
 
     def _show_missing_guide(self, topic: help_topics.HelpTopic) -> None:
-        """A page that says why there is nothing to read, and where the guide is."""
+        """A page that says why there is nothing to read, and where the guide is.
+
+        The offered link is the release-pinned published URL in a packaged
+        build (#1224), the moving-branch one everywhere else.
+        """
         heading = _("This guide is not installed in this build")
         body = _("The guide %(filename)s is not part of this installation, so there is nothing to read here yet.") % {
             "filename": topic.filename
         }
         link = _("Read the published guide")
-        markdown = f"# {heading}\n\n{body}\n\n[{link}]({help_topics.published_url(topic)})\n"
+        markdown = f"# {heading}\n\n{body}\n\n[{link}]({self._published_url_for(topic)})\n"
         self.browser.render(markdown, base_dir=self._docs_dir)
 
     def _show_unreadable_guide(self, path: Path) -> None:

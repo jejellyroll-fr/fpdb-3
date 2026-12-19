@@ -555,3 +555,57 @@ def test_reading_the_manifest_module_does_not_pull_in_qt() -> None:
     assert "PySide6" not in imported, "a Qt import at module level breaks the non-GUI import path"
     assert "help_reader" not in imported, "the window must stay lazily imported"
     assert "loggingFpdb" not in imported, "the heavy logging chain stays out of a packaging tool"
+
+
+# ---------------------------------------------------------------------------
+# Carry verdicts for cross-document navigation (#1224)
+# ---------------------------------------------------------------------------
+
+
+def test_carries_accepts_a_staged_file_with_intact_bytes(tmp_path: Path) -> None:
+    root = _stage(_manifest(), tmp_path)
+    resolver = help_manifest.BundleResolver.at(root / help_manifest.BUNDLE_DIRNAME)
+    assert resolver.carries(_staged_docs(root) / "filters.md")
+
+
+def test_carries_rejects_a_staged_file_whose_bytes_changed(tmp_path: Path) -> None:
+    root = _stage(_manifest(), tmp_path)
+    resolver = help_manifest.BundleResolver.at(root / help_manifest.BUNDLE_DIRNAME)
+    tampered = _staged_docs(root) / "filters.md"
+    tampered.write_text(tampered.read_text(encoding="utf-8") + "\ntampered after staging\n", encoding="utf-8")
+    assert not resolver.carries(tampered)
+
+
+def test_carries_rejects_a_file_the_manifest_does_not_list(tmp_path: Path) -> None:
+    root = _stage(_manifest(), tmp_path)
+    resolver = help_manifest.BundleResolver.at(root / help_manifest.BUNDLE_DIRNAME)
+    unlisted = _staged_docs(root) / "unlisted.md"
+    unlisted.write_text("# Unlisted\n", encoding="utf-8")
+    assert not resolver.carries(unlisted)
+
+
+def test_carries_rejects_paths_outside_the_bundle_and_missing_files(tmp_path: Path) -> None:
+    root = _stage(_manifest(), tmp_path)
+    resolver = help_manifest.BundleResolver.at(root / help_manifest.BUNDLE_DIRNAME)
+    outside = tmp_path / "elsewhere.md"
+    outside.write_text("# Elsewhere\n", encoding="utf-8")
+    assert not resolver.carries(outside)
+    assert not resolver.carries(_staged_docs(root) / "absent.md")
+
+
+def test_carries_answers_false_when_no_bundle_was_found(tmp_path: Path) -> None:
+    resolver = help_manifest.BundleResolver(roots=[tmp_path])
+    assert not resolver.found
+    assert not resolver.carries(tmp_path / "docs" / "filters.md")
+
+
+def test_carries_in_a_source_checkout_follows_the_docs_directory(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    guide = docs / "filters.md"
+    guide.write_text("# Filters\n", encoding="utf-8")
+    resolver = help_manifest.BundleResolver(roots=[tmp_path])
+    assert resolver.found and not resolver.packaged
+    assert resolver.carries(guide)
+    assert not resolver.carries(docs / "absent.md")
+    assert not resolver.carries(tmp_path / "outside.md")
