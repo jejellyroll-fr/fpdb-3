@@ -141,7 +141,10 @@ class Pkr(HandHistoryConverter):
         if not players <= self.compiledPlayers:  # x <= y means 'x is subset of y'
             # we need to recompile the player regexs.
             self.compiledPlayers = players
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            # Longest name first, whatever the hash seed: a name that prefixes another
+            # must not win the alternation (#1230).
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             subst = {
                 "PLYR": player_re,
                 "CUR": self.sym[hand.gametype["currency"]],

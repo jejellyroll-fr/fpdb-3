@@ -305,7 +305,10 @@ class KingsClub(HandHistoryConverter):
         players = {player[1] for player in hand.players}
         if not players <= self.compiledPlayers:  # x <= y means 'x is subset of y'
             self.compiledPlayers = players
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            # Longest name first, whatever the hash seed: a name that prefixes another
+            # must not win the alternation (#1230).
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             subst = {
                 "PLYR": player_re,
                 "BRKTS": r"(\(button\) |\(small blind\) |\(big blind\) |\(button\) \(small blind\) |\(button\) \(big blind\) )?",

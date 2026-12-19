@@ -68,7 +68,10 @@ class Betfair(HandHistoryConverter):
         if not players <= self.compiledPlayers:  # x <= y means 'x is subset of y'
             # we need to recompile the player regexs.
             self.compiledPlayers = players
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            # Longest name first, whatever the hash seed: a name that prefixes another
+            # must not win the alternation (#1230).
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             log.debug("player_re: %s", player_re)
             self.re_post_sb = re.compile(
                 rf"^{player_re} posts small blind \[\$?(?P<SB>[.0-9]+)",

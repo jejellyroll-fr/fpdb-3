@@ -196,7 +196,10 @@ class Winamax(HandHistoryConverter):
             self.compiledPlayers = players
             # ANTES/BLINDS
             # helander2222 posts blind ($0.25), lopllopl posts blind ($0.50).
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            # Longest name first, whatever the hash seed: a name that prefixes another
+            # must not win the alternation (#1230).
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             subst = {"PLYR": player_re, "CUR": self.sym[hand.gametype["currency"]]}
             self.re_post_sb = re.compile(
                 r"{PLYR} posts small blind ({CUR})?(?P<SB>[\.0-9]+)({CUR})?(?! out of position)".format(**subst),

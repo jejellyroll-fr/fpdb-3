@@ -423,11 +423,17 @@ class PartyPoker(HandHistoryConverter):
             )
 
             self.compiledPlayers = players
-            player_re = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            # Longest name first, whatever the hash seed: a name that prefixes another
+            # must not win the alternation (#1230).
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            player_re = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
 
             subst = {
                 "PLYR": player_re,
                 "CUR_SYM": self.sym.get(hand.gametype["currency"], ""),
+                # Wrapped in its own group by every pattern below: tournament chips
+                # map to an empty symbol, and a bare {CUR_SYM}? would then quantify
+                # the preceding token instead of the symbol (#1230).
                 "CUR": hand.gametype["currency"],
                 "BRAX": r"\[\(\)\]",
             }
@@ -438,20 +444,20 @@ class PartyPoker(HandHistoryConverter):
 
             # Compile regex
             patterns = {
-                "re_PostSB": rf"{subst['PLYR']} posts small blind [\[\(\)\]]?{subst['CUR_SYM']}?(?P<SB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
-                "re_PostBB": rf"{subst['PLYR']} posts big blind [\[\(\)\]]?{subst['CUR_SYM']}?(?P<BB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
-                "re_PostDead": rf"{subst['PLYR']} posts big blind \+ dead [\[\(\)\]]?{subst['CUR_SYM']}?(?P<BBNDEAD>[.,0-9]+)\s*{subst['CUR_SYM']}?[\[\(\)\]]?\.?\s*$",
-                "re_PostBUB": rf"{subst['PLYR']} posts button blind  ?[\[\(\)\]]?{subst['CUR_SYM']}?(?P<BUB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
-                "re_Antes": rf"{subst['PLYR']} posts ante(?: of)? [\[\(\)\]]?{subst['CUR_SYM']}?(?P<ANTE>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
+                "re_PostSB": rf"{subst['PLYR']} posts small blind [\[\(\)\]]?(?:{subst['CUR_SYM']})?(?P<SB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
+                "re_PostBB": rf"{subst['PLYR']} posts big blind [\[\(\)\]]?(?:{subst['CUR_SYM']})?(?P<BB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
+                "re_PostDead": rf"{subst['PLYR']} posts big blind \+ dead [\[\(\)\]]?(?:{subst['CUR_SYM']})?(?P<BBNDEAD>[.,0-9]+)\s*(?:{subst['CUR_SYM']})?[\[\(\)\]]?\.?\s*$",
+                "re_PostBUB": rf"{subst['PLYR']} posts button blind  ?[\[\(\)\]]?(?:{subst['CUR_SYM']})?(?P<BUB>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
+                "re_Antes": rf"{subst['PLYR']} posts ante(?: of)? [\[\(\)\]]?(?:{subst['CUR_SYM']})?(?P<ANTE>[.,0-9]+)\s*({subst['CUR']})?[\[\(\)\]]?\.?\s*$",
                 "re_Action": r"""(?P<PNAME>.+?)\s(?P<ATYPE>bets|checks|raises|completes|bring-ins|calls|folds|is\sall-In|double\sbets)(?:\s*[\[\(\)\]]?\s?(€|\$)?(?P<BET>[.,\d]+)\s*(?:EUR|USD|DOL)?\s*[\]\)]?)?(?:\sto\s[.,\d]+)?\.?\s*$""",
                 "re_HeroCards": rf"Dealt to {subst['PLYR']} \[\s*(?P<NEWCARDS>.+)\s*\]",
                 "re_ShownCards": rf"{subst['PLYR']}(?: (?P<SHOWED>(?:doesn\'t )?shows?)|(?:\s+Cashed\s+out)?\s+balance\s+[^\[\n]+)\s*\[\s*(?P<CARDS>[A-Za-z0-9,\s]+?)\s*\](?:\s*\[\s*|\s*)(?P<COMBINATION>[^\]\n\.]*?)(?:\s*\]|\.|\s*$)",
-                "re_CollectPot": rf"{subst['PLYR']}(?:\s+wins\s+(?:Lo\s\()?|(?:\s+Cashed\s+out)?\s+balance\s+[^,\n]+,\s*(?:bet\s+[^,\n]+,\s*)?collected\s+){subst['CUR_SYM']}?(?P<POT>[.,\d]+)",
+                "re_CollectPot": rf"{subst['PLYR']}(?:\s+wins\s+(?:Lo\s\()?|(?:\s+Cashed\s+out)?\s+balance\s+[^,\n]+,\s*(?:bet\s+[^,\n]+,\s*)?collected\s+)(?:{subst['CUR_SYM']})?(?P<POT>[.,\d]+)",
                 # The body announces a cash-out before the summary does, the way
                 # GGPoker prints "Receives Cashout". This is what tells the two
                 # kinds of money apart: the summary line looks identical either
                 # way, so without it an insurance payout reads as pot winnings.
-                "re_CashOutAmount": rf"^{subst['PLYR']}\s+Cashout\s+Amount\s+is\s+{subst['CUR_SYM']}?(?P<AMOUNT>[.,\d]+)",
+                "re_CashOutAmount": rf"^{subst['PLYR']}\s+Cashout\s+Amount\s+is\s+(?:{subst['CUR_SYM']})?(?P<AMOUNT>[.,\d]+)",
             }
 
             try:
