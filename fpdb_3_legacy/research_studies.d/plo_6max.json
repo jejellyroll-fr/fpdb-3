@@ -847,6 +847,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -1020,6 +1033,19 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -1198,6 +1224,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -1373,6 +1412,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -1544,6 +1596,19 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -1722,6 +1787,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -1894,6 +1972,19 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -2070,6 +2161,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -2240,6 +2344,19 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -2483,6 +2600,19 @@
           "recommended_view": "profit",
           "tags": [
             "profit"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -2735,6 +2865,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -2950,6 +3093,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -3145,6 +3301,19 @@
           "tags": [
             "blockers",
             "hand state"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {
@@ -3379,6 +3548,19 @@
           ]
         },
         {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
+          ]
+        },
+        {
           "id": "hands",
           "title": "Source hands",
           "kind": "hands",
@@ -3607,6 +3789,19 @@
             "blockers",
             "hand state",
             "bettor"
+          ]
+        },
+        {
+          "id": "strength",
+          "title": "Hand strength (known cards)",
+          "kind": "hand_strength",
+          "metric": "opportunities",
+          "dimension": "made_hand",
+          "recommended_view": "hand_strength",
+          "tags": [
+            "strength",
+            "hand state",
+            "known cards"
           ]
         },
         {

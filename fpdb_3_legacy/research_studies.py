@@ -110,10 +110,7 @@ def _normalized_response_tokens(value: Any) -> set[str]:
 def _outcome_responses(situation: str) -> set[str]:
     """Return the responses already encoded by a named situation rule."""
     return {
-        response
-        for rule in SITUATION_RULES
-        if rule.name == situation and rule.response
-        for response in rule.response
+        response for rule in SITUATION_RULES if rule.name == situation and rule.response for response in rule.response
     }
 
 
@@ -162,8 +159,7 @@ def _merge_filters(base: Mapping[str, Any], extra: Mapping[str, Any]) -> dict[st
     for name, value in extra.items():
         if name in merged and merged[name] != value:
             raise StudyValidationError(
-                f"panel filter {name!r}={value!r} conflicts with the study population "
-                f"{name!r}={merged[name]!r}",
+                f"panel filter {name!r}={value!r} conflicts with the study population {name!r}={merged[name]!r}",
             )
         merged[name] = value
     return merged
@@ -345,6 +341,13 @@ class StudySpec:
         population = self.base_filters.get("game")
         return population is None or _tokens(value) <= _tokens(population)
 
+    def _availability_games(self) -> tuple[str, ...]:
+        """Games in the effective population, not every variant the study once supported."""
+        population = self.base_filters.get("game")
+        if population is None:
+            return self.games
+        return tuple(sorted(_tokens(population)))
+
     def _validate_games(self) -> None:
         if self.supported_games:
             if self.game is not None and self.game not in self.supported_games:
@@ -437,10 +440,7 @@ class StudySpec:
             dimension=spec.dimension,
             requires=spec.requires,
             min_sample=spec.min_sample if spec.min_sample is not None else (self.min_sample or 0),
-            unavailable_reason=next(
-                (reason for game in self.games if (reason := panel_unavailable_reason(spec, game))),
-                None,
-            ),
+            unavailable_reason=_population_unavailable_reason(spec, self._availability_games()),
         )
 
     def panels_compiled(self) -> tuple[CompiledStudyPanel, ...]:
@@ -575,8 +575,7 @@ def panel_unavailable_reason(spec: StudyPanelSpec, game: str | None) -> str | No
         lowered = game.lower()
         if "holdem" not in lowered or "omaha" in lowered:
             return (
-                f"{spec.title} reads two hole cards, so it is a Hold'em-only panel "
-                f"and is unavailable for game {game!r}"
+                f"{spec.title} reads two hole cards, so it is a Hold'em-only panel and is unavailable for game {game!r}"
             )
     if (spec.kind == "hand_strength" or spec.requires) and game not in CLASSIFIED_GAMES:
         return (
@@ -585,6 +584,28 @@ def panel_unavailable_reason(spec: StudyPanelSpec, game: str | None) -> str | No
             "its best two cards"
         )
     return None
+
+
+def _population_unavailable_reason(spec: StudyPanelSpec, games: tuple[str, ...]) -> str | None:
+    """Why a panel cannot answer this effective population, if it cannot.
+
+    A PLO4 hand-strength composition may describe the classified subset of a
+    mixed Omaha population: ``compose`` reports every unclassified decision in
+    its coverage and still refuses two classified games. The exception is
+    deliberately PLO4-specific; a Hold'em/PLO5 study keeps its existing refusal
+    rather than acquiring new behaviour as a side effect.
+    """
+    classified = tuple(game for game in games if game in CLASSIFIED_GAMES)
+    if (
+        spec.kind == "hand_strength"
+        and not spec.holdem_only
+        and classified == ("omahahi",)
+        and len(classified) < len(games)
+        and all("omaha" in game for game in games)
+    ):
+        return None
+    reasons = tuple(reason for game in games if (reason := panel_unavailable_reason(spec, game)))
+    return reasons[0] if reasons else None
 
 
 def _adapter_for(kind: str) -> str:
@@ -638,9 +659,7 @@ def requirement_coverage(db: Any, compiled: CompiledStudyPanel) -> RequirementCo
     it prints a percentage over three of them.
     """
     filters = dict(compiled.query.filters)
-    decisions = sum(
-        row.opportunities for row in run_query(db, Query(metric="opportunities", filters=filters)).rows
-    )
+    decisions = sum(row.opportunities for row in run_query(db, Query(metric="opportunities", filters=filters)).rows)
     known: dict[str, int] = {}
     for requirement in compiled.requires:
         narrowed = {**filters, _REQUIREMENT_FILTERS[requirement]: True}
@@ -738,8 +757,7 @@ def _load_pack(raw: Any, source: str) -> StudyPack:
         raise ValueError(f"{source}: unknown pack field(s) {unknown}")
     if raw.get("schema_version") != STUDY_PACK_SCHEMA_VERSION:
         raise ValueError(
-            f"{source}: schema_version must be {STUDY_PACK_SCHEMA_VERSION}, "
-            f"got {raw.get('schema_version')!r}",
+            f"{source}: schema_version must be {STUDY_PACK_SCHEMA_VERSION}, got {raw.get('schema_version')!r}",
         )
     pack_id = str(raw.get("pack") or "").strip()
     if not pack_id:

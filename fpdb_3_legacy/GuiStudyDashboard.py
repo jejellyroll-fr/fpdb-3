@@ -310,7 +310,8 @@ class GuiStudyDashboard(QWidget):
                 chart = HandStrengthChartWidget()
                 chart.dimension_changed.connect(
                     lambda dimension, panel_id=panel.id: self._hand_strength_dimension_changed(
-                        panel_id, dimension,
+                        panel_id,
+                        dimension,
                     ),
                 )
                 chart.category_clicked.connect(self._hand_strength_category_clicked)
@@ -460,7 +461,11 @@ class GuiStudyDashboard(QWidget):
             from fpdb_3_legacy import GuiReplayer
 
             replayer = GuiReplayer.GuiReplayer(
-                self.conf, self.sql, self.main_window, [int(hand_id)], db=self.db,
+                self.conf,
+                self.sql,
+                self.main_window,
+                [int(hand_id)],
+                db=self.db,
             )
             replayer.play_hand(0)
             replayer.raise_()
@@ -501,12 +506,9 @@ class GuiStudyDashboard(QWidget):
     def _context_text(self) -> str:
         filters = self.model.base_filters
         context = ", ".join(
-            f"{name}={game_label(value) if name == 'game' else value}"
-            for name, value in sorted(filters.items())
+            f"{name}={game_label(value) if name == 'game' else value}" for name, value in sorted(filters.items())
         )
-        variables = ", ".join(
-            f"{name}={value}" for name, value in sorted(self.model.state.variable_values.items())
-        )
+        variables = ", ".join(f"{name}={value}" for name, value in sorted(self.model.state.variable_values.items()))
         return f"Population: {context or 'all matching hands'}" + (f" · Variables: {variables}" if variables else "")
 
     def _sample_threshold_text(self) -> str:
@@ -634,9 +636,7 @@ class GuiStudyDashboard(QWidget):
         # raise, it takes the process down. The list is pruned here, where
         # the widget is certainly alive.
         worker.finished.connect(worker.deleteLater)
-        self._workers = [
-            running for running in live_workers(self._workers) if running.isRunning()
-        ]
+        self._workers = [running for running in live_workers(self._workers) if running.isRunning()]
         self._workers.append(worker)
         worker.start()
 
@@ -760,12 +760,8 @@ class GuiStudyDashboard(QWidget):
                 label_map=label_map,
             )
             chart.set_comparison(hero, field)
-            rows = [
-                {"side": "Hero", **row}
-                for row in hero.as_rows()
-            ] + [
-                {"side": "Field", **row}
-                for row in field.as_rows()
+            rows = [{"side": "Hero", **row} for row in hero.as_rows()] + [
+                {"side": "Field", **row} for row in field.as_rows()
             ]
             warnings = [warning for warning in (hero.low_sample_warning, field.low_sample_warning) if warning]
             percentage_is_distinct = hero.is_rate or field.is_rate
@@ -784,8 +780,13 @@ class GuiStudyDashboard(QWidget):
         is_rate = percentage_is_distinct
         measure_column = "percentage" if is_rate else "share"
         display_columns = tuple(
-            key for key in (
-                "side", "label", "opportunities", "actions", measure_column,
+            key
+            for key in (
+                "side",
+                "label",
+                "opportunities",
+                "actions",
+                measure_column,
             )
             if any(key in row for row in rows)
         )
@@ -830,12 +831,8 @@ class GuiStudyDashboard(QWidget):
             hero = build_matrix(result.hero, group_by, min_sample=self.model.state.min_sample)
             field = build_matrix(result.field, group_by, min_sample=self.model.state.min_sample)
             matrix.set_comparison(hero, field)
-            rows = [
-                {"side": "Hero", **row}
-                for row in hero.as_rows()
-            ] + [
-                {"side": "Field", **row}
-                for row in field.as_rows()
+            rows = [{"side": "Hero", **row} for row in hero.as_rows()] + [
+                {"side": "Field", **row} for row in field.as_rows()
             ]
             low_sample = len(hero.low_sample_cells) + len(field.low_sample_cells)
         else:
@@ -848,19 +845,33 @@ class GuiStudyDashboard(QWidget):
         units = {row.get("unit") for row in rows if row.get("unit") is not None}
         uniform_unit = next(iter(units)) if len(units) == 1 else None
         detail_fields = (
-            *group_by, "side", metric_field, "opportunities", "actions", "sample_sufficient", "unit",
+            *group_by,
+            "side",
+            metric_field,
+            "opportunities",
+            "actions",
+            "sample_sufficient",
+            "unit",
         )
         rows = [{key: row.get(key) for key in detail_fields if key in row} for row in rows]
         unit_labels = {"bp": "%", "cents": "¢", "count": "count", "bb": "BB", "bb/100": "BB/100"}
         metric_label = (
-            "Frequency (%)" if metric_field == "frequency_bp"
-            else f"Metric value ({unit_labels.get(uniform_unit, uniform_unit)})" if uniform_unit is not None
+            "Frequency (%)"
+            if metric_field == "frequency_bp"
+            else f"Metric value ({unit_labels.get(uniform_unit, uniform_unit)})"
+            if uniform_unit is not None
             else "Metric value"
         )
         display_columns = tuple(
-            key for key in (
-                *group_by, "side", metric_field, "opportunities", "actions", "sample_sufficient",
-                *( () if uniform_unit is not None else ("unit",) ),
+            key
+            for key in (
+                *group_by,
+                "side",
+                metric_field,
+                "opportunities",
+                "actions",
+                "sample_sufficient",
+                *(() if uniform_unit is not None else ("unit",)),
             )
             if any(key in row for row in rows)
         )
@@ -903,11 +914,7 @@ class GuiStudyDashboard(QWidget):
 
     def _apply_filter_group(self, values: Mapping[str, Any], *, expected_names: tuple[str, ...]) -> None:
         """Apply all grouping dimensions together, or leave the study untouched."""
-        if (
-            not expected_names
-            or set(values) != set(expected_names)
-            or any(value is None for value in values.values())
-        ):
+        if not expected_names or set(values) != set(expected_names) or any(value is None for value in values.values()):
             self.context_label.setText(
                 "Unknown or unclassified values stay visible, but cannot create a partial filter."
             )
@@ -953,32 +960,30 @@ class GuiStudyDashboard(QWidget):
             hero = build_hand_strength(result.hero)
             field = build_hand_strength(result.field)
             widget.set_distribution(hero, field)
-            rows = [
-                {"side": "Hero", **row}
-                for row in hero.as_rows()
-            ] + [
-                {"side": "Field", **row}
-                for row in field.as_rows()
+            rows = [{"side": "Hero", **row} for row in hero.as_rows()] + [
+                {"side": "Field", **row} for row in field.as_rows()
             ]
             warnings = [warning for warning in (hero.known_sample_warning, field.known_sample_warning) if warning]
             overlapping = hero.overlapping or field.overlapping
+            notes = tuple(
+                dict.fromkeys(
+                    tuple(f"Hero: {note}" for note in hero.notes) + tuple(f"Field: {note}" for note in field.notes),
+                ),
+            )
         else:
             distribution = build_hand_strength(result)
             widget.set_distribution(distribution)
             rows = distribution.as_rows()
             warnings = [distribution.known_sample_warning] if distribution.known_sample_warning else []
             overlapping = distribution.overlapping
+            notes = distribution.notes
 
         present = {key for row in rows for key in row}
-        columns = [
-            key for key in ("side", "category", "decisions", "share", "sample_sufficient")
-            if key in present
-        ]
+        columns = [key for key in ("side", "category", "decisions", "share", "sample_sufficient") if key in present]
         table.setColumnCount(len(columns))
-        table.setHorizontalHeaderLabels([
-            "Category share (%)" if column == "share" else self._column_label(column)
-            for column in columns
-        ])
+        table.setHorizontalHeaderLabels(
+            ["Category share (%)" if column == "share" else self._column_label(column) for column in columns]
+        )
         table.setRowCount(len(rows))
         for row_index, row in enumerate(rows):
             filter_group = (
@@ -1004,9 +1009,10 @@ class GuiStudyDashboard(QWidget):
         dimension = self.model.panel(panel_id).dimension
         overlap = " Categories overlap; shares do not sum to 100%." if overlapping else ""
         warning_text = f" {' '.join(warnings)}" if warnings else ""
+        notes_text = f" {'; '.join(notes)}" if notes else ""
         status.setText(
             f"{sample}.{warning_text}{overlap} "
-            f"Dimension: {dimension}. Bars use classified decisions only; click a category to filter."
+            f"Dimension: {dimension}. Bars use classified decisions only; click a category to filter.{notes_text}",
         )
 
     def _render_range(
@@ -1023,16 +1029,25 @@ class GuiStudyDashboard(QWidget):
         rows = self._rows(result)
         present = {key for row in rows for key in row}
         columns = [
-            key for key in (
-                "side", "label", "opportunities", "hands", "actions", "frequency_bp",
-                "realized_cents", "ev_adjusted_cents", "all_in_luck_cents", "sample_sufficient",
+            key
+            for key in (
+                "side",
+                "label",
+                "opportunities",
+                "hands",
+                "actions",
+                "frequency_bp",
+                "realized_cents",
+                "ev_adjusted_cents",
+                "all_in_luck_cents",
+                "sample_sufficient",
             )
             if key in present
         ]
         table.setColumnCount(len(columns))
-        table.setHorizontalHeaderLabels([
-            "Starting hand" if column == "label" else self._column_label(column) for column in columns
-        ])
+        table.setHorizontalHeaderLabels(
+            ["Starting hand" if column == "label" else self._column_label(column) for column in columns]
+        )
         table.setRowCount(len(rows))
         for row_index, row in enumerate(rows):
             filter_group = {"starting_hand": row.get("label")} if row.get("label") else {}
@@ -1051,7 +1066,11 @@ class GuiStudyDashboard(QWidget):
         table.resizeColumnsToContents()
         sample = self._sample_text(result)
         self.sample_label.setText(sample)
-        side_note = " Grid shows Hero; use Hero only or Field only to inspect one side." if isinstance(result, DashboardComparison) else ""
+        side_note = (
+            " Grid shows Hero; use Hero only or Field only to inspect one side."
+            if isinstance(result, DashboardComparison)
+            else ""
+        )
         status.setText(f"{sample}.{side_note} Double-click a starting-hand row to add a filter.")
 
     def _hand_strength_category_clicked(self, name: str, value: Any, label: str) -> None:
@@ -1072,9 +1091,7 @@ class GuiStudyDashboard(QWidget):
             return
         panel_id = self.model.state.active_panel
         expected_names = (
-            ("starting_hand",)
-            if self.model.panel(panel_id).kind == "range_grid"
-            else self._group_by(panel_id)
+            ("starting_hand",) if self.model.panel(panel_id).kind == "range_grid" else self._group_by(panel_id)
         )
         self._apply_filter_group(group, expected_names=expected_names)
 
@@ -1084,12 +1101,8 @@ class GuiStudyDashboard(QWidget):
     @classmethod
     def _rows(cls, result: Any) -> list[dict[str, Any]]:
         if isinstance(result, DashboardComparison):
-            return [
-                {"side": "Hero", **row}
-                for row in cls._single_rows(result.hero)
-            ] + [
-                {"side": "Field", **row}
-                for row in cls._single_rows(result.field)
+            return [{"side": "Hero", **row} for row in cls._single_rows(result.hero)] + [
+                {"side": "Field", **row} for row in cls._single_rows(result.field)
             ]
         return cls._single_rows(result)
 
@@ -1098,10 +1111,7 @@ class GuiStudyDashboard(QWidget):
         if hasattr(result, "as_dicts"):
             return list(result.as_dicts())
         if hasattr(result, "every_cell"):
-            return [
-                cell.as_dict(total_opportunities=result.total_opportunities)
-                for cell in result.every_cell()
-            ]
+            return [cell.as_dict(total_opportunities=result.total_opportunities) for cell in result.every_cell()]
         if hasattr(result, "total") and hasattr(result.total, "as_dict"):
             rows = [row.as_dict() if hasattr(row, "as_dict") else dict(row) for row in result.rows]
             rows.append({"row": "total", **result.total.as_dict()})
@@ -1134,7 +1144,20 @@ class GuiStudyDashboard(QWidget):
     ) -> list[str]:
         rows = cls._flatten_rows(rows)
         present = {key for row in rows for key in row}
-        priority = (*preferred, "side", "label", "response", "metric_label", "opportunities", "actions", "frequency_bp", "percentage", "share", "value", "unit")
+        priority = (
+            *preferred,
+            "side",
+            "label",
+            "response",
+            "metric_label",
+            "opportunities",
+            "actions",
+            "frequency_bp",
+            "percentage",
+            "share",
+            "value",
+            "unit",
+        )
         ordered = list(dict.fromkeys(key for key in priority if key in present))
         ordered.extend(sorted(present - set(ordered)))
         return ordered
@@ -1150,7 +1173,11 @@ class GuiStudyDashboard(QWidget):
         header_labels: Mapping[str, str] | None = None,
     ) -> None:
         rows = cls._flatten_rows(rows)
-        columns = list(display_columns) if display_columns is not None else cls._result_columns(rows, preferred=filter_columns)
+        columns = (
+            list(display_columns)
+            if display_columns is not None
+            else cls._result_columns(rows, preferred=filter_columns)
+        )
         table.setSortingEnabled(False)
         table.setColumnCount(len(columns))
         labels = header_labels or {}
@@ -1231,7 +1258,7 @@ class GuiStudyDashboard(QWidget):
         if hasattr(result, "classified") and hasattr(result, "total") and hasattr(result, "coverage_bp"):
             return (
                 f"{result.classified}/{result.total} classified decisions "
-                f"({result.coverage_bp / 100:.1f}% coverage; {result.unclassified} unknown)"
+                f"({result.coverage_bp / 100:.1f}% coverage; {result.unclassified} without hand state)"
             )
         if hasattr(result, "total_opportunities"):
             return f"{result.total_opportunities} decisions"
@@ -1267,9 +1294,13 @@ class GuiStudyDashboard(QWidget):
             return f"{number:.2f}%" if exact else f"{number:.1f}%"
         if column in {"value", "metric_value"} and unit == "centi":
             return f"{number / 100:.2f}"
-        is_cents = column.endswith("_cents") or column.startswith("rake.") or (
-            column in {"value", "total", "average", "profit", "heroProfit", "playerProfit", "finalPot", "bigBlind"}
-            and (unit == "cents" or column in {"heroProfit", "playerProfit", "finalPot", "bigBlind"})
+        is_cents = (
+            column.endswith("_cents")
+            or column.startswith("rake.")
+            or (
+                column in {"value", "total", "average", "profit", "heroProfit", "playerProfit", "finalPot", "bigBlind"}
+                and (unit == "cents" or column in {"heroProfit", "playerProfit", "finalPot", "bigBlind"})
+            )
         )
         if exact:
             formatted = f"{number:,.15g}" if isinstance(value, float) else f"{value:,}"

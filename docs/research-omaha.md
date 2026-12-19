@@ -25,7 +25,7 @@ Leave **Game** at *Any game* and open a PLO study to include **both 4c and 5c**.
 The dashboard labels this population **PLO 4c + 5c**. It excludes Hold'em,
 Omaha Hi/Lo and six-card Omaha. Use an explicit variant when comparing your
 play with a field that plays the same number of hole cards. Source hands show
-all five cards when recorded; unknown opponent cards remain unknown.
+all four or five cards when recorded; unknown opponent cards remain unknown.
 
 | Spot | What the shipped studies cover |
 | --- | --- |
@@ -36,7 +36,9 @@ all five cards when recorded; unknown opponent cards remain unknown.
 Every postflop study reads the same population through the axes Omaha
 turns on, in this order: **SPR band**, **heads-up versus multiway**, **board suit
 and pairing**, **board connectivity**, **sizing**, **effective stack**, the
-**result**, and the **source hands** behind any of it.
+**result**, **hand strength (known cards)**, and the **source hands** behind any
+of it. The river family adds the same known-card strength panel to its action,
+texture and blocker readings.
 
 `SPR band` is new here and is the one to look at first. The stored ratio is a
 number, so grouping by it raw gives one row per value; the band groups it the
@@ -57,15 +59,18 @@ population. Those studies are **four-card only** and are offered only under
 five-card hand has five. See [plo-river-studies.md](plo-river-studies.md) for the
 cohort definitions, the denominators and what the numbers do not claim.
 
-### What the PLO pack deliberately does not ship
+### What the PLO pack deliberately refuses
 
 No 13x13 range grid: it reads two hole cards, and a four- or five-card hand has
-no honest two-card reading. No hand-strength panel yet either. Four-card Omaha
-high is now classified (see [Hand strength](#hand-strength-strength--four-card-omaha-high)),
-but the pack's *Any game* population mixes 4c and 5c, and PLO panels with
-the right denominators are the next step of #1059. A Hold'em study opened
-against an Omaha population disables the panels that cannot answer for it
-and says which and why, rather than drawing an empty one.
+no honest two-card reading. Hand strength is shipped for four-card Omaha high
+(see [Hand strength](#hand-strength-strength--four-card-omaha-high)), but a
+shared study narrowed to **PLO5 alone** disables that panel and names the
+classifier gate rather than drawing an empty one; PLO6 and Hi/Lo are not
+offered as PLO4 study populations. In the shared
+*Any game* 4c + 5c population it remains available with exact coverage: the
+categories describe classified 4c decisions only, while the coverage denominator
+contains both variants. A Hold'em study opened against an Omaha population
+disables the panels that cannot answer for it and says which and why.
 
 ## Read the value, not the selector
 
@@ -150,18 +155,30 @@ vocabulary adds `wrap`, `double_flush_draw`, `redraw` and
 `nut_straight_blocker`. The definitions are in
 [hand-state.md](hand-state.md#four-card-omaha-high-1059).
 
+Every postflop study's **Hand strength (known cards)** panel opens on `Made
+hand`; its dimension selector reaches the other stored dimensions. **Category
+shares use only the classified decisions as their denominator. Coverage uses
+the whole effective population as its denominator**, including decisions with
+unknown cards and decisions in a variant the classifier does not read. For
+example, 6 classified decisions out of 10 means shares of those 6, not of all
+10, and 4 decisions without hand state. A side with 0 classified decisions has
+no category shares and draws no 0% bars. Clicking a category drills into the
+same classified rows through the existing source-hand query.
+
 Three limits, all deliberate:
 
 * **Only hands whose four cards are known.** That is your own, plus whoever
   showed all four. A player who showed two of four is not classified.
 * **Five- and six-card Omaha and every Hi/Lo game are not classified yet.**
-  On those populations these filters return nothing. A hand-strength panel
-  says why rather than drawing an empty one.
-* **One game at a time.** A composition over a population that holds
+  On those populations these filters return nothing. A shared study narrowed to
+  PLO5 alone disables its hand-strength panel and says why; PLO6 and Hi/Lo are
+  not offered as PLO4 study populations, and the classifier refuses them too.
+* **One classified game at a time.** A composition over a population that holds
   classified Hold'em *and* Omaha hands is refused rather than added up. Set
-  **Game** (or filter `game`) first. *Any game* in a PLO study is 4c + 5c, and
-  only the 4c decisions carry a hand state, so the composition says how many
-  decisions it covers.
+  **Game** (or filter `game`) first. *Any game* in a PLO study is 4c + 5c: only
+  the 4c decisions carry a hand state, so the categories name 4c alone, the
+  notes say that unsupported variants are not reassigned, and classified/total
+  coverage keeps both populations visible.
 
 An Omaha database imported or rebuilt before this needs **Database → Rebuild
 Analytics Data** once: its hand states were derived by an extractor that did
