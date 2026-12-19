@@ -40,7 +40,7 @@ import logging
 import re
 import shlex
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed argv, no shell
 import sys
 import tempfile
 from collections import Counter
@@ -288,8 +288,12 @@ def _tracked_names(repository: Path) -> set[str] | None:
     if repository in _TRACKED_CACHE:
         return _TRACKED_CACHE[repository]
     try:
-        completed = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=repository, capture_output=True, check=True
+        git = shutil.which("git")
+        if git is None:
+            raise OSError("git executable not found on PATH")
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        completed = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [git, "ls-files", "-z"], cwd=repository, capture_output=True, check=True
         )
     except (OSError, subprocess.CalledProcessError):
         tracked = None
