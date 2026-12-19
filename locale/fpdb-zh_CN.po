@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -489,6 +489,7 @@ msgstr "欧元"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Format"
 msgstr "格式"
@@ -2453,6 +2454,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "自动保存更改"
@@ -2463,7 +2468,7 @@ msgstr "自动保存更改"
 msgid "Big blinds"
 msgstr "大盲注"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card deck"
 msgstr "牌组"
@@ -2473,7 +2478,7 @@ msgstr "牌组"
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "将此手牌复制或保存为文本、Markdown 或论坛代码"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Current card deck preview"
 msgstr "当前牌组预览"
@@ -2720,6 +2725,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4577,6 +4587,85 @@ msgstr "SwC Poker - 捕获控制台与回放器"
 #, fuzzy
 msgid "TOP :"
 msgstr "上道:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "牌组"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Colour"
+msgstr "着色依据:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple"
+msgstr "最小样本"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple four-colour"
+msgstr "样本列"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Unknown (placeholder)"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -10456,6 +10545,11 @@ msgstr "彩虹面、双花面、单花面以及更多同花的公共牌。"
 msgid "Raises before"
 msgstr "之前的加注次数"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+#, fuzzy
+msgid "Rake paid"
+msgstr "已付抽水"
+
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Range holdings"
@@ -11524,11 +11618,6 @@ msgstr "每手利润"
 #, fuzzy
 msgid "Profit per hand excluding rake"
 msgstr "每手利润（不含抽水）"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-#, fuzzy
-msgid "Rake paid"
-msgstr "已付抽水"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

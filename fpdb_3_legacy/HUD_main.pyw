@@ -36,7 +36,7 @@ from PySide6.QtCore import QCoreApplication, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout
 
-from fpdb_3_legacy import Configuration, Deck, Hud, Options, db_profile
+from fpdb_3_legacy import Configuration, Deck, Hud, Options, db_profile, deck_preferences
 from fpdb_3_legacy.disabled_sites import allows_live_use
 from fpdb_3_legacy.hud_diagnostics import (
     HUD_CRASH_LOG_NAME,
@@ -150,7 +150,6 @@ class HudMain(
     # updates onto the GUI thread, which is the only one allowed to touch the
     # HUD widgets or the database connection.
     winamax_table_update = Signal(object)
-
 
     def __init__(self, options: Values, db_name: str = "fpdb") -> None:
         """Initialize the main HUD application."""
@@ -417,7 +416,9 @@ class HudMain(
             # before showing the ones it has. Read once: it is a preference, not
             # something that changes within a session.
             try:
-                self._fast_fold_seat_wait_ms = int(self.config.get_hud_ui_parameters().get("fast_fold_seat_wait_ms", 500))
+                self._fast_fold_seat_wait_ms = int(
+                    self.config.get_hud_ui_parameters().get("fast_fold_seat_wait_ms", 500)
+                )
             except Exception:
                 log.debug("Could not read fast_fold_seat_wait_ms; using the default", exc_info=True)
                 self._fast_fold_seat_wait_ms = 500
@@ -480,13 +481,7 @@ class HudMain(
             # can report its own cost rather than the running total.
             self._last_batch_queries = 0
             self.hud_params = self.config.get_hud_ui_parameters()
-            self.deck = Deck.Deck(
-                self.config,
-                deck_type=self.hud_params["deck_type"],
-                card_back=self.hud_params["card_back"],
-                width=self.hud_params["card_wd"],
-                height=self.hud_params["card_ht"],
-            )
+            self.deck = self._build_deck()
 
             self._initialize_winamax_live_sources()
 
@@ -622,6 +617,20 @@ class HudMain(
         )
         self.winamax_log_reader.start()
 
+    def _build_deck(self) -> Deck.Deck:
+        """The HUD's deck, resolved through the shared precedence (#1187).
+
+        A per-screen HUD override wins, then the opt-in shared choice, then
+        the hud_ui node — which is exactly what the HUD read before, so the
+        default behaviour is unchanged.
+        """
+        return Deck.Deck(
+            self.config,
+            **deck_preferences.deck_kwargs(
+                self.config, deck_preferences.HUD, self.hud_params["card_wd"], self.hud_params["card_ht"]
+            ),
+        )
+
     def show_macos_permissions(self) -> None:
         """Show the explicit macOS permission onboarding window."""
         dialog = getattr(self, "_macos_permissions_dialog", None)
@@ -645,7 +654,6 @@ class HudMain(
         dialog = getattr(self, "_macos_permissions_dialog", None)
         if dialog is not None and dialog.isVisible():
             dialog.refresh_status()
-
 
     def init_main_window(self) -> None:
         """Initialize the main application window."""
@@ -760,7 +768,6 @@ class HudMain(
 
         log.info("Quitting normally")
         QCoreApplication.quit()
-
 
     def read_stdin(self, new_hand_id: str) -> str | None:
         """Process one hand and return the table whose HUD now shows it.
@@ -915,7 +922,6 @@ class HudMain(
             # reached the screen, which is the only case worth announcing.
             self._log_fast_fold_import_applied(new_hand_id, temp_key)
         return temp_key
-
 
     def _note_applied_hand(self, temp_key: str, new_hand_id: str, fast: bool) -> None:
         """Remember the hand this table's HUD just applied: the last one, and the recent ones."""

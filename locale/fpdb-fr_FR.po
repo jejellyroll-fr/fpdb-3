@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -459,6 +459,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Format"
 msgstr "Format"
 
@@ -2188,6 +2189,10 @@ msgstr ""
 "la fold equity, et les hypothèses de chaque chiffre"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr "Appliquer à tous les écrans"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
 
@@ -2196,7 +2201,7 @@ msgstr "Enchaîner les mains"
 msgid "Big blinds"
 msgstr "Grosses blindes"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 msgid "Card deck"
 msgstr "Jeu de cartes"
 
@@ -2204,7 +2209,7 @@ msgstr "Jeu de cartes"
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copier ou enregistrer cette main en texte, Markdown ou code forum"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 msgid "Current card deck preview"
 msgstr "Aperçu du jeu de cartes actuel"
 
@@ -2435,6 +2440,11 @@ msgstr ""
 #, python-format
 msgid "Won %s"
 msgstr "Gagné %s"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
+msgstr "Écrire le choix dans le réglage partagé du jeu de cartes, au lieu de cet écran seulement"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "the seats that are yours could not be read, so the HUD stays shut"
@@ -4137,6 +4147,80 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "TOP :"
 msgstr "TOP :"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr "Dos 03"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr "Dos 03 (ancien)"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr "Dos 04"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr "Dos 04 (ancien)"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr "Bordé"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Card back"
+msgstr "Dos de carte"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Colour"
+msgstr "Couleur"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr "Face cachée de secours (aucun dos utilisable)"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr "Goodall"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr "Liste des jeux de faces complets. Utilisez les flèches haut et bas pour changer la sélection."
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr "Liste des dos de cartes utilisables. Utilisez les flèches haut et bas pour changer la sélection."
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr "Aperçu du jeu sélectionné : A, K, Q, J et le dix à taille réelle, le dos de carte, et une main de six cartes superposées."
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple"
+msgstr "Simple"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr "Simple quatre couleurs plat"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple four-colour"
+msgstr "Simple quatre couleurs"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Unknown (placeholder)"
+msgstr "Inconnu (secours)"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr "Blanc"
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 msgid "Dynamic HUD panels"
@@ -9633,6 +9717,10 @@ msgstr ""
 msgid "Raises before"
 msgstr "Relances avant"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+msgid "Rake paid"
+msgstr "Rake payé"
+
 #: fpdb_3_legacy/research_labels.py
 msgid "Range holdings"
 msgstr "Combinaisons de la range"
@@ -10553,10 +10641,6 @@ msgstr "Profit par main"
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid "Profit per hand excluding rake"
 msgstr "Profit par main, hors rake"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-msgid "Rake paid"
-msgstr "Rake payé"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

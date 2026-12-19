@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -476,6 +476,7 @@ msgstr ""
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 msgid "Format"
 msgstr ""
 
@@ -2159,11 +2160,20 @@ msgstr ""
 msgid "Deck:"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 msgid "Card deck"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 msgid "Current card deck preview"
 msgstr ""
 
@@ -3898,6 +3908,80 @@ msgstr ""
 msgid "Cards:"
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Unknown (placeholder)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Card back"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
 #: fpdb_3_legacy/dynamic_panels_consent.py
 msgid "Dynamic HUD panels"
 msgstr ""
@@ -5097,7 +5181,15 @@ msgid "FPDB Help"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
+msgid "Read the published guide"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
+msgstr ""
+
+#: fpdb_3_legacy/help_reader.py
+msgid "Reference"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
@@ -5109,14 +5201,6 @@ msgstr ""
 msgid ""
 "The guide %(filename)s is not part of this installation, so there is nothing "
 "to read here yet."
-msgstr ""
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Read the published guide"
-msgstr ""
-
-#: fpdb_3_legacy/help_reader.py
-msgid "Reference"
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
@@ -9465,6 +9549,10 @@ msgstr ""
 msgid "realized profit per decision"
 msgstr ""
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+msgid "Rake paid"
+msgstr ""
+
 #: fpdb_3_legacy/research_labels.py
 msgid "EV-adjusted result (all-in EV)"
 msgstr ""
@@ -9940,10 +10028,6 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid "Profit per hand"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/controller.py
-msgid "Rake paid"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py

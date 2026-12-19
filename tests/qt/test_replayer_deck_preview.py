@@ -243,6 +243,7 @@ class _SwitchFake:
     # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's (borrowed methods require them); the stand-in carries exactly what those methods touch
 
     _deck_type_changed = GuiReplayer._deck_type_changed
+    _persist_deck_choice = GuiReplayer._persist_deck_choice
     _update_deck_preview = GuiReplayer._update_deck_preview
     _ensure_replayer_assets = GuiReplayer._ensure_replayer_assets
 
@@ -398,7 +399,11 @@ class TestRealReplayerSwitch:
         hand_before = replayer.shared_hand
         preview_before = replayer.deckPreview.pixmap().cacheKey()
 
-        replayer.deckTypeCombo.setCurrentText(other)  # the user's click, while paused
+        # the user's click, while paused — the combo shows localized names,
+        # so the pick goes through the raw id held in userData (#1187)
+        index = replayer.deckTypeCombo.findData(other)
+        assert index >= 0
+        replayer.deckTypeCombo.setCurrentIndex(index)
         QApplication.processEvents()
 
         assert canvas_updates, "the paused table was not asked to repaint"

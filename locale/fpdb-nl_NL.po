@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -484,6 +484,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Format"
 msgstr "Formaat"
@@ -2461,6 +2462,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Wijzigingen automatisch opslaan"
@@ -2471,7 +2476,7 @@ msgstr "Wijzigingen automatisch opslaan"
 msgid "Big blinds"
 msgstr "Big blinds"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card deck"
 msgstr "Kaartspel"
@@ -2481,7 +2486,7 @@ msgstr "Kaartspel"
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Deze hand kopiëren of opslaan als tekst, Markdown of forumcode"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Current card deck preview"
 msgstr "Voorbeeld van het huidige kaartspel"
@@ -2728,6 +2733,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4612,6 +4622,85 @@ msgstr "SwC Poker - Opnameconsole en replayer"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Colour"
+msgstr "Kleuren op:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple"
+msgstr "Min. steekproef"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple four-colour"
+msgstr "Steekproefkolom"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Unknown (placeholder)"
+msgstr "Onbekende site"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -10541,6 +10630,11 @@ msgstr "Rainbow, two-tone, monotone en de diepere flushboards."
 msgid "Raises before"
 msgstr "Raises vooraf"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+#, fuzzy
+msgid "Rake paid"
+msgstr "Betaalde rake"
+
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Range holdings"
@@ -11618,11 +11712,6 @@ msgstr "Winst per hand"
 #, fuzzy
 msgid "Profit per hand excluding rake"
 msgstr "Winst per hand zonder rake"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-#, fuzzy
-msgid "Rake paid"
-msgstr "Betaalde rake"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

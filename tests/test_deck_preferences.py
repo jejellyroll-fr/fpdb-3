@@ -25,6 +25,17 @@ from fpdb_3_legacy.Configuration import Config
 REPO = Path(__file__).resolve().parents[1]
 
 
+def _real_config(tmp_path: Path, general_attrs: dict[str, str]) -> Config:
+    """A real Config on a copied HUD_config.xml with <general> attributes set."""
+    shutil.copyfile(REPO / "HUD_config.xml", tmp_path / "HUD_config.xml")
+    config = Config(file=str(tmp_path / "HUD_config.xml"))
+    for node in cx.find_all(config.doc, "general"):
+        for name, value in general_attrs.items():
+            cx.set_attr(node, name, value)
+    config.save()
+    return Config(file=str(tmp_path / "HUD_config.xml"))
+
+
 def _config(general: dict[str, Any] | None = None, hud_ui: dict[str, Any] | None = None) -> SimpleNamespace:
     """A duck-typed config: a general mapping plus a hud_ui parameter getter."""
     return SimpleNamespace(
@@ -174,17 +185,8 @@ class TestParsingRobustness:
 
 
 class TestPublicConfigGetters:
-    def _real_config(self, tmp_path: Path, general_attrs: dict[str, str]) -> Config:
-        shutil.copyfile(REPO / "HUD_config.xml", tmp_path / "HUD_config.xml")
-        config = Config(file=str(tmp_path / "HUD_config.xml"))
-        for node in cx.find_all(config.doc, "general"):
-            for name, value in general_attrs.items():
-                cx.set_attr(node, name, value)
-        config.save()
-        return Config(file=str(tmp_path / "HUD_config.xml"))
-
     def test_getters_read_the_general_attributes(self, tmp_path: Path) -> None:
-        config = self._real_config(
+        config = _real_config(
             tmp_path, {"deck_share": "hand_viewer.all, replayer.back", "hand_viewer_deck_type": "goodall"}
         )
         assert config.get_deck_share() == frozenset({"hand_viewer.all", "replayer.back"})
@@ -192,18 +194,18 @@ class TestPublicConfigGetters:
         assert config.get_deck_override(deck_preferences.REPLAYER) == (None, None)
 
     def test_getters_default_to_empty(self, tmp_path: Path) -> None:
-        config = self._real_config(tmp_path, {})
+        config = _real_config(tmp_path, {})
         assert config.get_deck_share() == frozenset()
         assert config.get_deck_override(deck_preferences.HAND_VIEWER) == (None, None)
 
     def test_get_override_rejects_an_unknown_screen(self, tmp_path: Path) -> None:
-        config = self._real_config(tmp_path, {})
+        config = _real_config(tmp_path, {})
         with pytest.raises(ValueError):
             config.get_deck_override("nonexistent")
 
     def test_read_path_survives_a_restart(self, tmp_path: Path) -> None:
         """Write the attributes, reload the file, resolve: same choice (#1187)."""
-        config = self._real_config(
+        config = _real_config(
             tmp_path,
             {
                 "hand_viewer_deck_type": "goodall",
@@ -217,3 +219,87 @@ class TestPublicConfigGetters:
         tour = deck_preferences.resolve_deck_choice(config, deck_preferences.TOUR_HAND_VIEWER)
         assert tour.face == params["deck_type"]  # inherited the shared face from the reloaded file
         assert tour.back == params["card_back"]  # and the shared back
+
+
+def _set_hud_ui(config: Config, **attrs: str) -> None:
+    """Set attributes on the ``hud_ui`` node of a real Config and save."""
+    for node in cx.find_all(config.doc, "hud_ui"):
+        for name, value in attrs.items():
+            cx.set_attr(node, name, value)
+    config.save()
+
+
+class TestPhase2Setters:
+    """The write path added in #1187 phase 2: pickers persist through Config.
+
+    Each setter writes the ``<general>`` attributes, saves, and the
+    reloaded file must resolve to the same choice through the public
+    getters and the resolver.
+    """
+
+    def test_set_deck_share_round_trip(self, tmp_path: Path) -> None:
+        config = _real_config(tmp_path, {})
+        config.set_deck_share({"hand_viewer.all", "replayer.back"})
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        assert reloaded.get_deck_share() == frozenset({"hand_viewer.all", "replayer.back"})
+
+    def test_set_deck_share_empty_clears_the_attribute(self, tmp_path: Path) -> None:
+        config = _real_config(tmp_path, {"deck_share": "hand_viewer.all"})
+        config.set_deck_share(set())
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        assert reloaded.get_deck_share() == frozenset()
+        for node in cx.find_all(reloaded.doc, "general"):
+            assert not cx.has_attr(node, "deck_share")
+
+    def test_set_deck_override_round_trip(self, tmp_path: Path) -> None:
+        config = _real_config(tmp_path, {})
+        config.set_deck_override(deck_preferences.HAND_VIEWER, face="goodall", back="back04")
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        assert reloaded.get_deck_override(deck_preferences.HAND_VIEWER) == ("goodall", "back04")
+        assert reloaded.get_deck_override(deck_preferences.REPLAYER) == (None, None)
+        choice = deck_preferences.resolve_deck_choice(reloaded, deck_preferences.HAND_VIEWER)
+        assert choice == deck_preferences.DeckChoice(face="goodall", back="back04")
+
+    def test_set_deck_override_none_clears_one_aspect_only(self, tmp_path: Path) -> None:
+        config = _real_config(tmp_path, {})
+        config.set_deck_override(deck_preferences.REPLAYER, face="goodall", back="back04")
+        config.set_deck_override(deck_preferences.REPLAYER, face=None, back="back04")
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        assert reloaded.get_deck_override(deck_preferences.REPLAYER) == (None, "back04")
+
+    def test_set_deck_override_omitted_aspect_is_left_unchanged(self, tmp_path: Path) -> None:
+        """Writing the face alone never disturbs a configured back (#1187)."""
+        config = _real_config(tmp_path, {})
+        config.set_deck_override(deck_preferences.HAND_VIEWER, face="goodall", back="back03")
+        config.set_deck_override(deck_preferences.HAND_VIEWER, face="white")
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        assert reloaded.get_deck_override(deck_preferences.HAND_VIEWER) == ("white", "back03")
+
+    def test_set_deck_override_rejects_an_unknown_screen(self, tmp_path: Path) -> None:
+        config = _real_config(tmp_path, {})
+        with pytest.raises(ValueError):
+            config.set_deck_override("nonexistent", face="goodall")
+
+    def test_share_setter_drives_the_resolver_after_reload(self, tmp_path: Path) -> None:
+        """A screen opted in via the setter inherits the hud_ui node; others don't."""
+        config = _real_config(tmp_path, {})
+        _set_hud_ui(config, deck_type="goodall", card_back="back03")
+        config = Config(file=str(tmp_path / "HUD_config.xml"))
+        config.set_deck_share({"hand_viewer.all"})
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        choice = deck_preferences.resolve_deck_choice(reloaded, deck_preferences.HAND_VIEWER)
+        assert (choice.face, choice.back) == ("goodall", "back03")
+        other = deck_preferences.resolve_deck_choice(reloaded, deck_preferences.TOUR_HAND_VIEWER)
+        assert (other.face, other.back) == (deck_preferences.DEFAULT_FACE, deck_preferences.DEFAULT_BACK)
+
+    def test_override_beats_share_after_reload(self, tmp_path: Path) -> None:
+        """Level 1 wins over level 2 on the reloaded file, per aspect."""
+        config = _real_config(tmp_path, {})
+        _set_hud_ui(config, deck_type="goodall", card_back="back03")
+        config = Config(file=str(tmp_path / "HUD_config.xml"))
+        config.set_deck_share({"hand_viewer.all"})
+        config.set_deck_override(deck_preferences.HAND_VIEWER, face="white")
+        reloaded = Config(file=str(tmp_path / "HUD_config.xml"))
+        choice = deck_preferences.resolve_deck_choice(reloaded, deck_preferences.HAND_VIEWER)
+        assert choice.face == "white"  # the override
+        assert choice.back == "back03"  # still inherited through the share token
