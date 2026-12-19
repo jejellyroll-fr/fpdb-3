@@ -100,7 +100,14 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
                 known = [card for card in (*visible, *down) if card not in {"0x", "??"}]
                 if len(known) > expected_cards:
                     return f"the hand contains more than {expected_cards} private cards"
-    return _unrepresentable_betting_reason(hand, game)
+    # A PHH-imported hand re-emits its preserved source document verbatim, and that
+    # document imported successfully, so it re-imports by construction: no betting
+    # walk can find a truer refusal than the document itself. The walk reads stakes
+    # from gametype, which the importer derives from the blinds, while the document's
+    # own min_bet may differ (blinds [1, 2] with min_bet = 1) -- walking such a hand
+    # would refuse documents that round-trip.
+    preserved = getattr(hand, "_phh_source_data", None)
+    return None if isinstance(preserved, Mapping) else _unrepresentable_betting_reason(hand, game)
 
 
 def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str | None:  # noqa: C901, PLR0912, PLR0915  # pylint: disable=too-many-return-statements

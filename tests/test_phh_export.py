@@ -317,3 +317,57 @@ def test_a_full_big_blind_call_over_a_short_all_in_blind_is_refused() -> None:
     assert "bare call as 0.01" in capability.reason
     with pytest.raises(PHHImportError, match="bare call as 0.01"):
         export_hand_to_phh(hand)
+
+
+PRESERVED_STAKES_DOCUMENT = """variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 1
+starting_stacks = [100, 100]
+players = ["Alice", "Bob"]
+actions = [
+  "d dh p1 AsKs",
+  "d dh p2 QhJd",
+  "p2 cc",
+  "p1 cc",
+  "d db 2s3h4d",
+  "p1 cbr 1",
+  "p2 cc",
+  "d db 9c",
+  "p1 cc",
+  "p2 cc",
+  "d db Ts",
+  "p1 cc",
+  "p2 cc",
+  "p1 sm AsKs",
+  "p2 sm QhJd",
+]
+winnings = [6, 0]
+"""
+
+
+def test_a_preserved_source_hand_keeps_its_own_stakes_on_export(tmp_path: Path) -> None:
+    """A PHH-imported hand re-emits its source document, stakes included.
+
+    The importer derives gametype bb from the blinds (2) but validates betting
+    against the document's min_bet (1), so the non-all-in flop bet of 1 imports.
+    The export must not refuse it: the preserved document is re-emitted verbatim
+    and round-trips. Without the source data the same hand model is genuinely
+    inexpressible at bb = 2 stakes, and the walk still refuses it.
+    """
+    source = tmp_path / "stakes.phh"
+    source.write_text(PRESERVED_STAKES_DOCUMENT, encoding="utf-8")
+    hand = build_hand(next(item for item in iter_documents(source) if isinstance(item, PHHDocument)))
+    assert hand.gametype["bb"] == Decimal(2)  # derived from the blinds, not from min_bet
+
+    capability = phh_export_capability(hand)
+    assert capability.supported, capability.reason
+    exported = export_hand_to_phh(hand)
+    rebuilt_path = tmp_path / "rebuilt.phh"
+    rebuilt_path.write_text(exported, encoding="utf-8")
+    rebuilt = build_hand(next(item for item in iter_documents(rebuilt_path) if isinstance(item, PHHDocument)))
+    assert compare_hand_semantics(hand, rebuilt) is None
+
+    del hand._phh_source_data
+    with pytest.raises(PHHImportError, match="requires a raise to at least 2"):
+        export_hand_to_phh(hand)
