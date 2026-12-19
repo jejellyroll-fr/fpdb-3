@@ -210,6 +210,9 @@ class ParserMockHand:
     def addComplete(self, street: str, player: str, amount: str) -> None:
         self.actions.append((street, player, "complete", self._dec(amount)))
 
+    def addUncalled(self, street: str, player: str, amount: str) -> None:  # pylint: disable=invalid-name
+        self.actions.append((street, player, "uncalled", self._dec(amount)))
+
     def addShownCards(self, cards: list[str], player: str, *_a: Any, **_kw: Any) -> None:
         self.shown_cards[player] = list(cards)
 
