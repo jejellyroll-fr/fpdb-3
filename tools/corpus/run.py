@@ -1003,7 +1003,10 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
     from fpdb_3_legacy import analytics_profiling as profiling  # noqa: PLC0415
     from fpdb_3_legacy.analytics_query import Query  # noqa: PLC0415
 
-    registry = definitions.get_registry()
+    # Bundled definitions only: get_registry() would also read the user's
+    # installed stat packs from their config directory, making the report
+    # bytes machine-dependent — the runner's determinism contract forbids that.
+    registry = definitions.load_default_registry(include_packs=False)
     queries: list[tuple[str, Any]] = [
         (f"definition:{definition.name}", definitions.resolve_query(definition, fragments=registry.fragments))
         for definition in registry.all()

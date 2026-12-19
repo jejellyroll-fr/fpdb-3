@@ -146,3 +146,22 @@ def test_the_stats_stage_schema_bump_is_recorded(tmp_path, registry):
     path = tmp_path / "v4.json"
     path.write_text(json.dumps({"schema": 4, "cases": []}), encoding="utf-8")
     assert runner.load_report(path)["schema"] == 4
+
+
+def test_the_stats_battery_never_reads_user_packs(tmp_path, registry, monkeypatch):
+    """The battery must depend only on checked-in definitions: user-installed
+    stat packs live in the user's config directory, and reading them would make
+    the report bytes machine-dependent — the runner's determinism contract
+    forbids that (review finding on #1333)."""
+    from fpdb_3_legacy import stat_packs
+
+    def forbidden(*args, **kwargs):
+        raise RuntimeError("user packs must not be read by the corpus runner")
+
+    monkeypatch.setattr(stat_packs, "installed_definitions", forbidden)
+    entries = _one_hand_corpus(tmp_path, registry)
+
+    report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
+
+    assert report["stats"]["totals"]["error"] == 0
+    assert report["stats"]["totals"]["ok"] > 0
