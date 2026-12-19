@@ -461,6 +461,46 @@ def _go(reader, name: str, fragment: str = "") -> None:
     reader.follow_link(url)
 
 
+@pytest.fixture
+def section_reader(qtbot, recorder, tmp_path):
+    """A reader over one guide with two sections and a second guide to leave to (#1243)."""
+    (tmp_path / "a.md").write_text("# Guide A\n\n## Alpha\n\nSee [B](b.md).\n\n## Beta\n\nText B.\n", encoding="utf-8")
+    (tmp_path / "b.md").write_text("# Guide B\n\nBack to [A](a.md).\n", encoding="utf-8")
+    window = help_reader.HelpReader(tmp_path, opener=recorder)
+    qtbot.addWidget(window)
+    window.resize(640, 320)
+    return window
+
+
+def test_an_in_page_anchor_records_a_stop_so_back_restores_the_section_left(section_reader, qtbot) -> None:
+    """An in-page ``#section`` link must move the history stop like a tree click (#1243).
+
+    The in-page branch of ``follow_link`` scrolled without updating
+    ``_current_anchor`` or recording history: opening Alpha from another guide,
+    following an in-page link to Beta, then a reference left the recorded
+    fragment as Alpha, so Back restored Alpha instead of Beta -- the section
+    the reader had left.
+    """
+    reader = section_reader
+    assert reader.show_document(reader._docs_dir / "b.md", title="B")  # noqa: SLF001 - test driving the reader
+    qtbot.wait(20)
+    _go(reader, "a.md", "alpha")  # arrive on Alpha from another guide
+    qtbot.wait(20)
+    before = reader.browser.toPlainText()
+
+    reader.follow_link(QUrl("#beta"))  # in-page link to another section of the same guide
+    qtbot.wait(20)
+    assert reader.browser.toPlainText() == before, "an in-page anchor must not reload the guide"
+
+    _go(reader, "b.md")  # leave for the other guide
+    qtbot.wait(20)
+    reader.go_back()
+    qtbot.wait(20)
+
+    assert reader._current_path.name == "a.md"  # noqa: SLF001
+    assert reader._current_anchor == "beta", "Back must restore the section left, not the stale first anchor"  # noqa: SLF001
+
+
 def test_a_cross_file_link_opens_the_target_guide(nav_reader, qtbot) -> None:
     """Clicking a `.md` reference pages to that guide instead of blanking the view."""
     assert nav_reader.show_document(nav_reader._docs_dir / "a.md", title="A")  # noqa: SLF001
