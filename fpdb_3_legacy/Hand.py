@@ -2023,11 +2023,22 @@ class Hand:
                 " and is all-in" if act[3] else "",
             )
         if act[1] == "discards":
+            # The bracket lists the hero's discarded cards when they are on
+            # file. A history may record the discard action without filing
+            # the cards under this street (or writeHand may call us with no
+            # street at all); the bracket is then omitted rather than raising
+            # (#1267). An entry that exists but is empty still renders " []",
+            # exactly as before.
+            bracket = ""
+            if self.hero == act[0]:
+                on_file = ((self.discards or {}).get(street) or {}).get(act[0])
+                if on_file is not None:
+                    bracket = " [" + " ".join(sorted(on_file)) + "]"
             return "{}: discards {} {}{}".format(
                 act[0],
                 act[2],
                 "card" if act[2] == 1 else "cards",
-                (" [" + " ".join(sorted(self.discards[street][act[0]])) + "]" if self.hero == act[0] else ""),
+                bracket,
             )
         if act[1] == "stands pat":
             return f"{act[0]}: stands pat"
@@ -2458,9 +2469,16 @@ class HoldemOmahaHand(Hand):
                 fh.write(f"{self.actionString(act)}\n")
 
         fh.write("*** HOLE CARDS ***\n")
+        dealt_holecards = self.holecards.get(hole_street, {})
         for player in self.dealt:
+            # A history may not name a dealt player's cards at all, so there
+            # is no entry on file; the line is skipped rather than raising,
+            # like the `shown` guard below (#1267). Players with an entry
+            # keep their exact current rendering, empty card lists included.
+            if player not in dealt_holecards:
+                continue
             fh.write(
-                f"Dealt to {player} [{' '.join(self.holecards[hole_street][player][1])}]\n",
+                f"Dealt to {player} [{' '.join(dealt_holecards[player][1])}]\n",
             )
 
         if self.hero == "":
@@ -2707,6 +2725,24 @@ class DrawHand(Hand):
         oc = set(oc)
         return (nc, oc)
 
+    def _write_draw_exchange(self, fh: TextIO, street: str, player: str) -> None:
+        """Write the hero's kept/new exchange line for a draw round, when on file.
+
+        A history may record the discard action without filing the hole cards
+        or the discards under this street; the line is then skipped rather
+        than raising (#1267). When both are on file the rendering is exactly
+        the historical one, empty sets included, with the sets sorted before
+        joining as #1261 requires for hash-seed-independent export text.
+        """
+        if player not in self.holecards.get(street, {}):
+            return
+        dc = ((self.discards or {}).get(street) or {}).get(player)
+        if dc is None:
+            return
+        nc, oc = self.holecardsAsSet(street, player)
+        kc = oc - dc
+        fh.write(f"Dealt to {player} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
+
     def join_holecards(self, player, asList=False, street=False):
         """With asList = True it returns the set cards for a player including down cards if they aren't know."""
         handsize = Card.games[self.gametype["category"]][5][0][1]
@@ -2820,30 +2856,21 @@ class DrawHand(Hand):
             for act in self.actions["DRAWONE"]:
                 fh.write(f"{self.actionString(act, 'DRAWONE')}\n")
                 if act[0] == self.hero and act[1] == "discards":
-                    nc, oc = self.holecardsAsSet("DRAWONE", act[0])
-                    dc = self.discards["DRAWONE"][act[0]]
-                    kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
+                    self._write_draw_exchange(fh, "DRAWONE", act[0])
 
         if "DRAWTWO" in self.actions:
             fh.write(self._draw_round_header("DRAWTWO", "*** SECOND DRAW ***\n"))
             for act in self.actions["DRAWTWO"]:
                 fh.write(f"{self.actionString(act, 'DRAWTWO')}\n")
                 if act[0] == self.hero and act[1] == "discards":
-                    nc, oc = self.holecardsAsSet("DRAWTWO", act[0])
-                    dc = self.discards["DRAWTWO"][act[0]]
-                    kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
+                    self._write_draw_exchange(fh, "DRAWTWO", act[0])
 
         if "DRAWTHREE" in self.actions:
             fh.write(self._draw_round_header("DRAWTHREE", "*** THIRD DRAW ***\n"))
             for act in self.actions["DRAWTHREE"]:
                 fh.write(f"{self.actionString(act, 'DRAWTHREE')}\n")
                 if act[0] == self.hero and act[1] == "discards":
-                    nc, oc = self.holecardsAsSet("DRAWTHREE", act[0])
-                    dc = self.discards["DRAWTHREE"][act[0]]
-                    kc = oc - dc
-                    fh.write(f"Dealt to {act[0]} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
+                    self._write_draw_exchange(fh, "DRAWTHREE", act[0])
 
         self._write_showdown(fh)
 
