@@ -671,6 +671,36 @@ def test_identity_snapshot_requests_a_loading_hud_before_stats_arrive(hud_main) 
     assert hud_main._db_batch_inflight is True
 
 
+def test_identity_snapshot_contains_a_loading_hud_failure_per_hand(hud_main) -> None:
+    # #990: the loading-HUD loop of _apply_db_snapshot had no per-hand guard,
+    # unlike the full-snapshot loop below it. One hand whose loading HUD
+    # raised escaped _on_db_snapshot as an uncaught exception on the Qt thread
+    # (the reporter's HUD-crash.txt) instead of being logged and skipped like
+    # every other hand, and the remaining hands of the snapshot were dropped.
+    def fail_first(hand_id: str) -> None:
+        if hand_id == "101":
+            raise KeyError("PokerStars.COM")
+
+    snapshot = HUD_main.HudBatchSnapshot(
+        6,
+        ("101", "102"),
+        ("101", "102"),
+        {},
+        {},
+        {},
+        {},
+        {},
+        revision=1,
+        final=False,
+        identity_only=True,
+    )
+
+    with patch.object(hud_main, "_show_loading_hud", side_effect=fail_first) as show_loading:
+        hud_main._on_db_snapshot(snapshot)
+
+    assert show_loading.call_args_list == [call("101"), call("102")]
+
+
 def test_loading_hud_creation_does_not_require_statistics(hud_main) -> None:
     # Extended table identity includes limitType after the 11 legacy fields.
     table_info = ("table-a", 6, "holdem", "ring", False, 1, "site", 6, None, None, None, "nl")
