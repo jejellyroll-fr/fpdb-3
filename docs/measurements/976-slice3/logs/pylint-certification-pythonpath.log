@@ -1,0 +1,45 @@
+************* Module hand_review_certification.harness
+tools/hand_review_certification/harness.py:63:8: E0611: No name 'QWidget' in module 'PySide6.QtWidgets' (no-name-in-module)
+tools/hand_review_certification/harness.py:68:8: E0611: No name 'QWidget' in module 'PySide6.QtWidgets' (no-name-in-module)
+tools/hand_review_certification/harness.py:126:4: E0611: No name 'QWidget' in module 'PySide6.QtWidgets' (no-name-in-module)
+************* Module hand_review_certification.measure
+tools/hand_review_certification/measure.py:55:47: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:56:37: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:59:60: W0640: Cell variable page_size defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:59:71: W0640: Cell variable position defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:60:54: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:105:44: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:116:4: R1702: Too many nested blocks (6/5) (too-many-nested-blocks)
+tools/hand_review_certification/measure.py:164:20: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:164:48: W0640: Cell variable capped defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:165:35: W0640: Cell variable ids defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:165:52: W0640: Cell variable capped defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:198:24: E0102: function already defined line 163 (function-redefined)
+tools/hand_review_certification/measure.py:239:24: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:239:51: W0640: Cell variable page defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:240:39: W0640: Cell variable ids defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:240:56: W0640: Cell variable page_ids defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:240:80: W0640: Cell variable page defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:295:99: W0640: Cell variable delimiter defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:297:88: W0640: Cell variable name defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:370:25: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:371:36: W0640: Cell variable name defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:371:42: W0640: Cell variable session defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:371:51: W0640: Cell variable repo defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:371:57: W0640: Cell variable hand_id defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:371:66: W0640: Cell variable state defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:372:36: W0640: Cell variable hand_id defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:372:59: W0640: Cell variable hand_id defined in loop (cell-var-from-loop)
+tools/hand_review_certification/measure.py:372:77: W0640: Cell variable name defined in loop (cell-var-from-loop)
+************* Module hand_review_certification.operations
+tools/hand_review_certification/operations.py:16:0: E0611: No name 'qVersion' in module 'PySide6.QtCore' (no-name-in-module)
+tools/hand_review_certification/operations.py:17:0: E0611: No name 'QApplication' in module 'PySide6.QtWidgets' (no-name-in-module)
+tools/hand_review_certification/operations.py:193:20: R1732: Consider using 'with' for resource-allocating operations (consider-using-with)
+************* Module hand_review_certification.recorder
+tools/hand_review_certification/recorder.py:39:0: R0902: Too many instance attributes (8/7) (too-many-instance-attributes)
+************* Module hand_review_certification.report
+tools/hand_review_certification/report.py:74:8: W0612: Unused variable 'key' (unused-variable)
+
+-----------------------------------------------------------------------------------------------------
+Your code has been rated at 9.47/10 (previous run: 8.94/10, +0.53) -- below fail-under threshold (10)
+

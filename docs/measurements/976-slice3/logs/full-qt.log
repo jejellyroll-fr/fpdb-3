@@ -131,5 +131,5 @@ tests/qt/test_tracker_migration_wizard.py ...................                   
 tests/qt/test_tracker_notes_dialog.py .....                                                                      [ 99%]
 tests/qt/test_update_notice.py .......                                                                           [100%]
 
-============================ 1665 passed, 7 deselected, 14147 warnings in 325.98s (0:05:25) ============================
+============================ 1665 passed, 7 deselected, 14116 warnings in 367.16s (0:06:07) ============================
 PYTEST_EXIT:0

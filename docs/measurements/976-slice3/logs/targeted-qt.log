@@ -10,4 +10,4 @@ tests/qt/test_hand_viewer_annotations.py ..............                  [ 45%]
 tests/qt/test_tour_hand_viewer_annotations.py ............               [ 83%]
 tests/qt/test_hand_review_measurements.py .....                          [100%]
 
-====================== 31 passed, 2362 warnings in 15.19s ======================
+====================== 31 passed, 2362 warnings in 14.62s ======================

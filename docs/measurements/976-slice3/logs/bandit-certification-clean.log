@@ -1,0 +1,39 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.13
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/hand_review_certification/fixture.py:59
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/hand_review_certification/fixture.py:67
+[tester]	WARNING	nosec encountered (B603), but no failed test on file tools/hand_review_certification/fixture.py:67
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:88
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:88
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:97
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:180
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:183
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:201
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:201
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:201
+[tester]	WARNING	nosec encountered (B608), but no failed test on file tools/hand_review_certification/fixture.py:310
+Run started:2026-12-19 18:15:09.990337+00:00
+
+Test results:
+	No issues identified.
+
+Code scanned:
+	Total lines of code: 1909
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 10
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+Files skipped (0):

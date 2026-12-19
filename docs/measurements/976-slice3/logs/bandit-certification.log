@@ -1,0 +1,141 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.13
+Run started:2026-12-19 18:14:10.282781+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: tools/hand_review_certification/fixture.py:15:0
+14	import sqlite3
+15	import subprocess
+16	import sys
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: tools/hand_review_certification/fixture.py:59:11
+58	    """Name the exact application revision used for a fixture or measurement."""
+59	    return subprocess.check_output(("git", "-C", str(repo), "rev-parse", "HEAD"), text=True).strip()
+60	
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: tools/hand_review_certification/fixture.py:65:8
+64	    if sys.platform == "darwin":
+65	        subprocess.run(("cp", "-c", str(source), str(destination)), check=True)
+66	        return "apfs-clone"
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: tools/hand_review_certification/fixture.py:68:8
+67	    if sys.platform.startswith("linux"):
+68	        subprocess.run(("cp", "--reflink=auto", str(source), str(destination)), check=True)
+69	        return "reflink-or-copy"
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:84:10
+83	    rows = connection.execute(
+84	        f'SELECT {selected} FROM "{table}" WHERE handId = ? ORDER BY id',
+85	        (hand_id,),
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:93:31
+92	    selected = ", ".join(f'"{column}"' for column in columns)
+93	    row = connection.execute(f"SELECT {selected} FROM Hands WHERE id = ?", (hand_id,)).fetchone()
+94	    if row is None:
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:176:33
+175	        if "handid" in columns:
+176	            connection.execute(f'DELETE FROM "{table}"')
+177	    for table in ("HandBookmarkTags", "HandBookmarks", "HandTags", "Hands", "HudCache"):
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:179:33
+178	        if table in tables:
+179	            connection.execute(f'DELETE FROM "{table}"')
+180	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:197:29
+196	    values = [tuple(row[index] for index in indexes) for row in rows]
+197	    connection.executemany(f'INSERT INTO "{table}" ({names}) VALUES ({placeholders})', values)
+198	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: tools/hand_review_certification/fixture.py:304:44
+303	    ]
+304	    return {table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]) for table in sorted(tables)}
+305	
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'None'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: tools/hand_review_certification/report.py:383:20
+382	                    "budget_applicable": False,
+383	                    "budget_pass": None,
+384	                    "ids_match": None,
+385	                },
+386	            )
+387	            comparisons.append(row)
+388	            continue
+389	        median_delta = _delta(after["wall_ms"]["p50"], before["wall_ms"]["p50"])
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 1901
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 5
+		Medium: 6
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 7
+		High: 4
+Files skipped (0):

@@ -135,6 +135,8 @@ def main() -> None:
         "duplicate-repeat-red.log", "matrix-test-red.log", "matrix-test-fixed-precheck.log",
         "tooling-after-duplicate-fix.log", "check-docs-links-docs-branch.log",
         "combine.log", "comparisons.log", "hard-gates-validation.log",
+        "pylint-certification-pythonpath.log", "pylint-certification-clean.log", "pylint-tests.log",
+        "bandit-certification.log", "bandit-certification-clean.log",
     )
     for name in log_names:
         copy(FINAL / name, MEASUREMENTS / "logs" / name)

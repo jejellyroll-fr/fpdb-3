@@ -2,8 +2,8 @@
   "issue": 976,
   "slice": 3,
   "verdict": "NOT CERTIFIED: query/privacy gates pass; latency and visual fail; local PostgreSQL/MySQL NOT VERIFIED",
-  "artifact_count": 617,
-  "total_bytes": 121312583,
+  "artifact_count": 622,
+  "total_bytes": 121327360,
   "artifacts": [
     {
       "path": "docs/measurements/976-slice3/README.md",
@@ -27,8 +27,8 @@
     },
     {
       "path": "docs/measurements/976-slice3/certification-template.txt",
-      "bytes": 24517,
-      "sha256": "586ef757ba2b5782f31e63cff0fb55dfd6bd46044666c8183a517ef0cb7af58d"
+      "bytes": 24862,
+      "sha256": "95bdf6669163f97991ce0e2bad5dab03751f7732b6877abb6f86e23e403fab81"
     },
     {
       "path": "docs/measurements/976-slice3/comparisons/comparison-baseline-candidate/comparison.csv",
@@ -172,8 +172,8 @@
     },
     {
       "path": "docs/measurements/976-slice3/final-results.json",
-      "bytes": 684,
-      "sha256": "df1eabb1bff70256036304635d61c2edb0e3a3641967356908d75e58ae2d2065"
+      "bytes": 594,
+      "sha256": "46a50c5dd340919bbb137d5b7d22bb54d36e95c185a42460de55606ddac49de8"
     },
     {
       "path": "docs/measurements/976-slice3/fixture/fixture-manifest.json",
@@ -221,6 +221,16 @@
       "sha256": "8c673d80500bbb81c19d9dfbb122fa295131d411b43acf0f7885bffe395e655f"
     },
     {
+      "path": "docs/measurements/976-slice3/logs/bandit-certification-clean.log",
+      "bytes": 2022,
+      "sha256": "e9d453effad235eb998bb021bf4123465d772e6447b6901e70dc727e666f5c6a"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/bandit-certification.log",
+      "bytes": 7137,
+      "sha256": "a89ed4df443f71456d47eb20a4e8ad967678f65fdbc24adaec4e0abe2024fb82"
+    },
+    {
       "path": "docs/measurements/976-slice3/logs/check-docs-links-docs-branch.log",
       "bytes": 46,
       "sha256": "f25352119d263e49e7fc95265ab0b36b84f036134676e218e69b9855cf90bcd4"
@@ -252,13 +262,13 @@
     },
     {
       "path": "docs/measurements/976-slice3/logs/full-nonqt.log",
-      "bytes": 103557,
-      "sha256": "d553791dec8906d32e0cad88836b4030fe11b3504aa936173d51d6adb58e39e7"
+      "bytes": 103571,
+      "sha256": "811ec8cc36f25c013ca72f2da32d8ce744256e9481147314f0a7d36768a30f12"
     },
     {
       "path": "docs/measurements/976-slice3/logs/full-qt.log",
       "bytes": 15474,
-      "sha256": "33ba08bed3c5c2458ddb562dc8a720079e137359f963868401339eae322104f9"
+      "sha256": "a22436c47c691d9caedd38cec506f20f941c91a16aabddb1464289815d44eeab"
     },
     {
       "path": "docs/measurements/976-slice3/logs/hard-gates-validation.log",
@@ -341,6 +351,21 @@
       "sha256": "c862bc83acb8b28866c627187985750dbc8cd0cb4e28f5e7b12dadc545e47d3d"
     },
     {
+      "path": "docs/measurements/976-slice3/logs/pylint-certification-clean.log",
+      "bytes": 138,
+      "sha256": "0f55df010986105fa6c49dd46b7e8ddd024a79147c3fba0e443e1b7ac1e6fe64"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/pylint-certification-pythonpath.log",
+      "bytes": 4709,
+      "sha256": "bff3faa5d0d06cff11a3e1fc20e9e773350f364062eed2f3bb7678ca0d3954ed"
+    },
+    {
+      "path": "docs/measurements/976-slice3/logs/pylint-tests.log",
+      "bytes": 76,
+      "sha256": "bbb6ffa7d7107b760478161908c009d3b85b078b80d54e3ad8dcd57bfe91a142"
+    },
+    {
       "path": "docs/measurements/976-slice3/logs/pyright-hud.log",
       "bytes": 37,
       "sha256": "6d88a1b220adb7a3d62092b6e38431f0b3fe8babe9864fab90e5849766260332"
@@ -393,12 +418,12 @@
     {
       "path": "docs/measurements/976-slice3/logs/targeted-backend.log",
       "bytes": 627,
-      "sha256": "454acd58bc9265db20bee0e8137d4c653772dd2e995bf9cff23eee16d29ad1ce"
+      "sha256": "de82b18bcef89aadf8e1829e40234cb1b77ef6afb482278576969326aa23c066"
     },
     {
       "path": "docs/measurements/976-slice3/logs/targeted-qt.log",
       "bytes": 707,
-      "sha256": "7b49fbbe0651c760f04ca7348a65c5178ecf58d0e631120367d3b71af65e2c0f"
+      "sha256": "d6a07f2d89353b8cb1d04785bba321f07141c07273afd30daff79828bb6c9baa"
     },
     {
       "path": "docs/measurements/976-slice3/logs/todo-inventory.log",
@@ -417,8 +442,8 @@
     },
     {
       "path": "docs/measurements/976-slice3/package_artifacts.py",
-      "bytes": 12881,
-      "sha256": "f6e22f4b2ff3eaeb4d42158ea8e1cf78480de7e21576fac0462ad5a10c81325b"
+      "bytes": 13052,
+      "sha256": "30b3fdb9b0c785c40a2a7764d89ea75db015d812a818c154ede2530ec815a634"
     },
     {
       "path": "docs/measurements/976-slice3/query-tables.md",
@@ -433,7 +458,7 @@
     {
       "path": "docs/measurements/976-slice3/report-validation.json",
       "bytes": 345,
-      "sha256": "68eb14c5c7fbda8a480f1fd31a69e92a2d8dbcf97d6f5ef01c04ded53c6407cf"
+      "sha256": "6bb072306bde6b8b3033975486ca0f9d69140573dbc86c26f439b5ec84c10ac8"
     },
     {
       "path": "docs/measurements/976-slice3/runs/baseline/combined/measurements.csv",
@@ -3087,8 +3112,8 @@
     },
     {
       "path": "docs/hand-review-certification-976.md",
-      "bytes": 47554,
-      "sha256": "fad2fb6238586fe00023729ab0ceac837e19910f680b522bf2cb6bad14a4ef8b"
+      "bytes": 47809,
+      "sha256": "72fd1f437bbb94ad041fb098508f208bb4900f3b3b7d37ef4ec6e63297e8ec9d"
     }
   ]
 }

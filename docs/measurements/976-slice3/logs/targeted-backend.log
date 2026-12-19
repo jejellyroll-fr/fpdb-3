@@ -9,4 +9,4 @@ collected 21 items
 tests/test_hand_review_certification.py .........                        [ 42%]
 tests/test_hand_review_certification_tooling.py ............             [100%]
 
-====================== 21 passed, 4026 warnings in 9.31s =======================
+====================== 21 passed, 4026 warnings in 9.02s =======================

@@ -865,4 +865,5 @@ tests/unit_legacy/test_stat_adapters_grid.py ...........                        
 tests/unit_legacy/test_stat_registry.py ............................                                             [ 99%]
 tests/unit_legacy/test_tourneysummary.py ..............................                                          [100%]
 
-============== 18678 passed, 85 skipped, 2661 deselected, 1 xfailed, 97083 warnings in 752.94s (0:12:32) ===============
+============== 18678 passed, 85 skipped, 2661 deselected, 1 xfailed, 97083 warnings in 848.21s (0:14:08) ===============
+PYTEST_EXIT:0
