@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
 from fpdb_3_legacy.responsive_layout import (
@@ -566,13 +567,14 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             f"{panel_names}\n"
             f"Tags: {', '.join(study.tags)}",
         )
+        availability_ink = theme_ink(get_theme_palette(), "muted_text")
         if selection is not None and not selection.available:
             self.availability_label.setText(f"Unavailable: {selection.unavailable_reason}")
-            self.availability_label.setStyleSheet("color: #e06c75; font-weight: bold;")
+            self.availability_label.setStyleSheet(f"color: {availability_ink}; font-weight: bold;")
             self.open_button.setEnabled(False)
         else:
             self.availability_label.setText("Ready. The selected context will be inherited by every panel.")
-            self.availability_label.setStyleSheet("color: #98c379;")
+            self.availability_label.setStyleSheet(f"color: {availability_ink};")
             self.open_button.setEnabled(True)
         self.favorite_button.setText("★ Favorite" if self.model.is_favorite(study.id) else "☆ Favorite")
 

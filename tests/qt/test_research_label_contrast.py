@@ -1,0 +1,342 @@
+"""The research and study label inks read on the grounds they paint (#1151).
+
+The research browser and the study surfaces styled their action, link, chip and
+note labels with hardcoded One-Dark hexes that ignore the active theme. Measured
+off the declared pairs (the colour each label's own stylesheet carries, against
+the ground it paints) before this fix:
+
+* ``light_blue`` (ground ``#e6e6e6``): the amber note ``#e5c07b`` read **1.38:1**,
+  the green actions (``+``, ``＋ Add breakdown``, ``▶ Run``, the explorer's
+  ``Ready…``) ``#98c379`` read **1.62:1**, the blue links and chip labels
+  ``#61afef`` read **1.89:1**, and the red ``✕`` removes ``#e06c75`` read
+  **2.56:1** -- all under the 4.5:1 WCAG AA floor.
+* ``dark_teal`` (ground ``#31363b``): the same red ``✕`` read **3.82:1**; the
+  other literals passed there only because the dark ground flatters them.
+
+The fix lets the theme carry the ink: each site now declares
+:func:`fpdb_3_legacy.color_contrast.theme_ink`, the theme's own ``text`` or
+``muted_text`` value moved toward black or white only as far as the pane
+grounds require, so one widget reads on any pane it is laid into.
+
+What is pinned here is the **declared** pair -- the ink the label's stylesheet
+carries (read back off the widget) against its ground -- never an ink sampled
+from rendered pixels. Rendered-pixel ink measurement is platform-dependent: on
+Ubuntu a small label rasterises as antialiased blends and a near-ground blend
+can be sampled as the "ink" (it read 1.00:1 on CI while macOS passed, #1180).
+The ground below is the dominant pixel of the label's visible rect, which is a
+solid theme fill and therefore renderer-independent; the rendered ink is printed
+as a diagnostic only and never raises.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from types import SimpleNamespace
+
+import pytest
+from PySide6.QtCore import QRect
+from PySide6.QtGui import QImage, QPalette
+from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel
+
+from fpdb_3_legacy import color_contrast
+from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser, _FilterRow
+from fpdb_3_legacy.GuiStudyDashboard import GuiStudyDashboard
+from fpdb_3_legacy.GuiStudyExplorer import GuiStudyExplorer
+from fpdb_3_legacy.research_studies import builtin_studies
+from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+from fpdb_3_legacy.ThemeManager import ThemeManager
+from tests.helpers import analytics_golden as golden
+from tests.helpers.qt_application_state import application_state
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+#: The two themes every visual review compares (#950): one dark, one light, both shipped.
+THEMES = ("dark_teal.xml", "light_blue.xml")
+
+#: What the palette must read for each theme, so a silent ThemeManager fallback
+#: (a missing config, an unapplied theme) fails loudly instead of measuring the
+#: wrong theme. Verified on the development base this branch was cut from.
+PALETTE_IDENTITY = {
+    "dark_teal.xml": {"text": "#ffffff", "sidebar": "#2a2f33"},
+    "light_blue.xml": {"text": "#555555", "sidebar": "#f4f4f4"},
+}
+
+#: The palette roles whose grounds a pane label can sit on: the window, the
+#: panels and sidebars laid over it, and the base a scroll viewport paints.
+PANE_GROUND_ROLES = ("window", "panel", "surface", "sidebar", "base")
+
+#: The hardcoded One-Dark literals this slice removed. No label may declare them.
+OLD_LITERALS = ("#e06c75", "#98c379", "#61afef", "#e5c07b")
+
+#: The audit's owner groups for this surface (#1151): the nearest fpdb class above
+#: a label is where its fix would go.
+OWNER_NAMES = ("ResponsiveSplitter", "_BreakdownPicker", "_FilterRow")
+
+#: WCAG 2.2 AA, as the audit applies it: 4.5:1 for text, 3:1 for large text and
+#: for a control's only glyph.
+CONTRAST_TEXT, CONTRAST_LARGE = color_contrast.TEXT_MIN, color_contrast.GRAPHIC_MIN
+
+#: The ink a label's own stylesheet declares, as a #rrggbb string.
+_OWN_COLOR = re.compile(r"(?<!-)color:\s*(#[0-9a-fA-F]{6})")
+
+
+def _hex(colour) -> str:
+    """A QColor as a #rrggbb string, so color_contrast can read it."""
+    return f"#{colour.red():02x}{colour.green():02x}{colour.blue():02x}"
+
+
+def _declared_ink(widget) -> str:
+    """The ink the widget declares: its own stylesheet's colour, else the resolved palette.
+
+    Renderer-independent -- unlike rendered pixels, which rasterise differently
+    on each platform, the declared colour is a pure function of the stylesheets.
+    """
+    match = _OWN_COLOR.search(widget.styleSheet())
+    if match:
+        return match.group(1).lower()
+    role = QPalette.ColorRole.ButtonText if isinstance(widget, QAbstractButton) else QPalette.ColorRole.WindowText
+    return _hex(widget.palette().color(role))
+
+
+def _pane_grounds(palette: dict[str, str]) -> list[str]:
+    """Every ground a pane label can be laid on, from the active theme's palette."""
+    return [palette[key] for key in PANE_GROUND_ROLES if palette.get(key)]
+
+
+def _needed(widget) -> float:
+    """The floor the audit applies to this widget's text."""
+    text = widget.text().replace("&", "").strip()
+    font = widget.font()
+    large = font.pointSizeF() >= 18 or (font.bold() and font.pointSizeF() >= 14)
+    return CONTRAST_LARGE if large or len(text) < 2 else CONTRAST_TEXT
+
+
+def _owner_name(widget) -> str:
+    """The nearest fpdb class above the widget, as the audit attributes it."""
+    node = widget
+    while node is not None:
+        if type(node).__module__.startswith("fpdb_3_legacy"):
+            return type(node).__name__
+        node = node.parentWidget()
+    return ""
+
+
+def _dominant_ground(image: QImage, widget, root) -> tuple[str, int] | None:
+    """The ground behind the widget's text: the dominant pixel of its visible rect.
+
+    A solid theme fill, so renderer-independent. ``None`` when the visible rect
+    is a sliver (a label scrolled out behind a sibling measures its clip, not
+    its ground -- the artefact that produced phantom findings in the audit).
+    Returns the ground and how many pixels differ from it (the painted glyphs).
+    """
+    visible = widget.visibleRegion().boundingRect()
+    if visible.width() < 4 or visible.height() < 4:
+        return None
+    rect = widget.contentsRect() if isinstance(widget, QLabel) else widget.rect()
+    top_left = widget.mapTo(root, rect.topLeft())
+    region = QRect(top_left, rect.size())
+    region = region.intersected(QRect(widget.mapTo(root, visible.topLeft()), visible.size()))
+    region = region.intersected(QRect(0, 0, image.width(), image.height()))
+    if region.width() < 4 or region.height() < 4:
+        return None
+    counts = Counter(
+        _hex(image.pixelColor(x, y))
+        for y in range(region.top(), region.bottom() + 1)
+        for x in range(region.left(), region.right() + 1)
+    )
+    ground, ground_count = counts.most_common(1)[0]
+    painted = region.width() * region.height() - ground_count
+    return ground, painted
+
+
+@pytest.fixture(scope="module")
+def research_db(tmp_path_factory):
+    """The golden-corpus database the other research browser tests build on."""
+    tmp = tmp_path_factory.mktemp("research-label-contrast")
+    config = golden.build_config(tmp)
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    db = Database(config)
+    db.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = db
+    for path in golden.golden_files():
+        importer.addImportFile(str(path), "PokerStars")
+    importer.runImport()
+    _MODULE_STATE.append(importer)
+    return db
+
+
+_MODULE_STATE: list[object] = []
+
+
+@pytest.fixture
+def themed():
+    """The application on each bundled theme in turn, put back as it was found."""
+    with application_state():
+        yield ThemeManager()
+
+
+@pytest.fixture
+def browser_surface(themed, qtbot, research_db, request):
+    """A real offscreen research browser built under the parametrized theme.
+
+    The theme is applied *before* construction because the inks are computed from
+    the active palette at build time, as the application computes them.
+    """
+    theme = request.param
+    themed.set_qt_material_theme(theme, QApplication.instance())
+    palette = get_theme_palette()
+    for role, expected in PALETTE_IDENTITY[theme].items():
+        assert palette.get(role, "").lower() == expected, (
+            f"{theme}: the palette read is not the theme asked for ({role}={palette.get(role)!r}, expected {expected!r}); "
+            "a silent ThemeManager fallback would measure the wrong theme"
+        )
+    browser = GuiResearchBrowser(None, None, None, db=research_db)
+    qtbot.addWidget(browser)
+    return SimpleNamespace(theme=theme, palette=palette, browser=browser)
+
+
+def _browser_sites(browser: GuiResearchBrowser) -> list[tuple[str, QLabel]]:
+    """The labels this slice re-inked, as (name, widget) pairs."""
+    sites: list[tuple[str, QLabel]] = [
+        ("add_filter_button '+'", browser.add_filter_button),
+        ("run_button '▶ Run'", browser.run_button),
+        ("stale_note", browser.stale_note),
+        ("advanced_link", browser.advanced_link),
+        ("breakdown add_button", browser.breakdown_picker.add_button),
+    ]
+    for row in browser.findChildren(_FilterRow):
+        sites.append((f"filter row remove ✕ ({row.name_label.text()!r})", row.remove_button))
+    browser.breakdown_picker.set_dimensions(["position", "street"])
+    for label in browser.breakdown_picker.findChildren(QLabel):
+        if label is browser.breakdown_picker.add_button:
+            continue
+        sites.append((f"breakdown chip {label.text()!r}", label))
+    for index in range(browser.example_layout.count()):
+        item = browser.example_layout.itemAt(index)
+        if item is not None and item.widget() is not None:
+            sites.append((f"example link {item.widget().text()!r}", item.widget()))
+    return sites
+
+
+@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
+def test_reinked_labels_declare_theme_ink_that_clears_every_pane_ground(
+    browser_surface, research_db, qtbot, tmp_path, monkeypatch
+) -> None:
+    """The declared-pair gate for every site this slice fixed, on every pane ground.
+
+    Pure function of the theme files and the stylesheets: identical on every OS.
+    Each site's declared ink must clear WCAG AA (4.5:1) on *every* ground the
+    widget can paint, not only the one it happens to sit on today, and no site
+    may declare one of the removed hardcoded literals.
+    """
+    theme, palette, browser = browser_surface.theme, browser_surface.palette, browser_surface.browser
+    grounds = _pane_grounds(palette)
+    sites = _browser_sites(browser)
+
+    explorer = GuiStudyExplorer(registry=builtin_studies(), state_path=tmp_path / "history.json")
+    qtbot.addWidget(explorer)
+    explorer.study_list.setCurrentRow(0)
+    explorer._render_selected()
+    assert explorer.availability_label.text(), "no study selected: the availability label never rendered"
+    monkeypatch.setattr(explorer, "_preview_selection", lambda: SimpleNamespace(available=True))
+    explorer._render_selected()
+    assert explorer.availability_label.text().startswith("Ready"), "the ready branch did not render"
+    sites.append(("explorer availability (ready state)", explorer.availability_label))
+    monkeypatch.setattr(
+        explorer, "_preview_selection", lambda: SimpleNamespace(available=False, unavailable_reason="no hands")
+    )
+    explorer._render_selected()
+    assert explorer.availability_label.text().startswith("Unavailable"), "the unavailable branch did not render"
+    sites.append(("explorer availability (unavailable state)", explorer.availability_label))
+
+    model = StudyExplorerModel(builtin_studies(), tmp_path / "history.json")
+    selection = model.open_study("srp_pfr_ip_flop", remember=False)
+    dashboard = GuiStudyDashboard(db=research_db, selection=selection)
+    qtbot.addWidget(dashboard)
+    sites.append(("dashboard stack_note_label", dashboard.stack_note_label))
+
+    chips = [name for name, _widget in sites if name.startswith("breakdown chip")]
+    assert len(chips) >= 4, f"the breakdown chips did not render: {chips}"
+
+    failures = []
+    worst = None
+    for name, widget in sites:
+        ink = _declared_ink(widget)
+        if ink in OLD_LITERALS:
+            failures.append(f"{name}: still declares the removed literal {ink}")
+        for ground in grounds:
+            ratio = color_contrast.contrast_ratio(ink, ground)
+            if worst is None or ratio < worst[0]:
+                worst = (ratio, name, ink, ground)
+            if ratio < CONTRAST_TEXT:
+                failures.append(
+                    f"{name}: declared {ink} on pane ground {ground} = {ratio:.2f}:1, needs {CONTRAST_TEXT}:1"
+                )
+
+    assert not failures, f"{theme}: {len(failures)} declared pair(s) under the floor: " + "; ".join(failures)
+    assert worst is not None
+    ratio, name, ink, ground = worst
+    print(
+        f"{theme}: worst declared pair over {len(sites)} sites x {len(grounds)} grounds: {name} {ink} on {ground} = {ratio:.2f}:1"
+    )
+
+
+@pytest.mark.parametrize("browser_surface", THEMES, indirect=True)
+def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_surface) -> None:
+    """The audit's own walk, gated on declared ink against the measured ground.
+
+    Every visible, enabled label and button whose nearest fpdb ancestor is one of
+    the slice's owner groups must clear the audit's floor against the ground it
+    actually paints (the dominant pixel of its visible rect -- a solid theme
+    fill, renderer-independent). The rendered ink is not sampled: pixel inks are
+    platform-dependent and are printed as a diagnostic only.
+    """
+    theme, browser = browser_surface.theme, browser_surface.browser
+    browser.breakdown_picker.set_dimensions(["position"])
+    browser.resize(1500, 950)
+    browser.show()
+    QApplication.processEvents()
+
+    image = browser.grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+    failures = []
+    measured = 0
+    worst = None
+    widgets = [
+        w for w in browser.findChildren(QLabel) + browser.findChildren(QAbstractButton) if w.isVisibleTo(browser)
+    ]
+    for widget in widgets:
+        if not widget.isEnabled() or _owner_name(widget) not in OWNER_NAMES:
+            continue
+        text = widget.text().replace("&", "").strip()
+        if not text or (isinstance(widget, QLabel) and widget.pixmap() is not None and not widget.pixmap().isNull()):
+            continue
+        sampled = _dominant_ground(image, widget, browser)
+        if sampled is None:
+            continue
+        ground, painted = sampled
+        measured += 1
+        ink = _declared_ink(widget)
+        ratio = color_contrast.contrast_ratio(ink, ground)
+        needed = _needed(widget)
+        if worst is None or ratio < worst[0]:
+            worst = (ratio, text, ink, ground)
+        print(
+            f"  diagnostic {text[:40]!r}: declared ink {ink} on ground {ground} = {ratio:.2f}:1 (needs {needed}:1, {painted} glyph pixels)"
+        )
+        if painted < 1:
+            failures.append(
+                f"{text[:40]!r}: no glyph pixel differs from the ground {ground} -- the label is not painted"
+            )
+        if ratio + 0.05 < needed:
+            failures.append(f"{text[:40]!r}: declared {ink} on {ground} = {ratio:.2f}:1, needs {needed}:1")
+
+    assert measured > 0, f"{theme}: no label in the owner groups was measurable"
+    assert not failures, f"{theme}: {len(failures)} label(s) under the floor: " + "; ".join(failures)
+    assert worst is not None
+    ratio, text, ink, ground = worst
+    print(f"{theme}: worst of {measured} walked labels: {text[:40]!r} declared {ink} on {ground} = {ratio:.2f}:1")

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.analytics_query import FILTERS
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -239,7 +240,7 @@ class GuiStudyDashboard(QWidget):
         self.stack_note_label = QLabel("")
         self.stack_note_label.setWordWrap(True)
         self.stack_note_label.setVisible(False)
-        self.stack_note_label.setStyleSheet("color: #e5c07b; font-weight: bold;")
+        self.stack_note_label.setStyleSheet(f"color: {theme_ink(colors, 'muted_text')}; font-weight: bold;")
         header_layout.addWidget(self.stack_note_label)
 
         # What the population is, before any panel draws a rate from it: the

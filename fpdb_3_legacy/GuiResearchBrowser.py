@@ -68,6 +68,7 @@ from fpdb_3_legacy import research_labels as rlabels
 from fpdb_3_legacy import research_presets as presets_lib
 from fpdb_3_legacy import research_views as rviews
 from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS
+from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.GuiDrillDown import (
     SourceHandsPane,
     install_card_image_delegates,
@@ -354,7 +355,7 @@ class _FilterRow(QWidget):
 
         self.remove_button = QLabel("✕")
         self.remove_button.setToolTip(_("Remove this filter"))
-        self.remove_button.setStyleSheet("color: #e06c75; font-weight: bold;")
+        self.remove_button.setStyleSheet(f"color: {theme_ink(get_theme_palette(), 'muted_text')}; font-weight: bold;")
         self.remove_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.remove_button.mousePressEvent = lambda _event: self.removed.emit(self)  # type: ignore[assignment,misc]
         layout.addWidget(self.remove_button)
@@ -509,7 +510,7 @@ class _BreakdownPicker(QWidget):
         self.add_combo = QComboBox()
         self.add_combo.setToolTip(_("Choose a dimension to split the result by."))
         self.add_button = QLabel(_("＋ Add breakdown"))
-        self.add_button.setStyleSheet("font-weight: bold; color: #98c379;")
+        self.add_button.setStyleSheet(f"font-weight: bold; color: {theme_ink(get_theme_palette(), 'text')};")
         self.add_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_button.setToolTip(_("Add the selected dimension to the breakdown."))
         self.add_button.mousePressEvent = lambda _event: self._add_current()  # type: ignore[assignment]
@@ -580,15 +581,18 @@ class _BreakdownPicker(QWidget):
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
+        palette = get_theme_palette()
+        chip_ink = theme_ink(palette, "text")
+        close_ink = theme_ink(palette, "muted_text")
         for name in self._dimensions:
             chip = QWidget()
             chip_layout = QHBoxLayout(chip)
             chip_layout.setContentsMargins(0, 0, 0, 0)
             chip_layout.setSpacing(4)
             label = QLabel(f"[ {rlabels.dimension_label(name)} ]")
-            label.setStyleSheet("color: #61afef;")
+            label.setStyleSheet(f"color: {chip_ink};")
             close = QLabel("✕")
-            close.setStyleSheet("color: #e06c75; font-weight: bold;")
+            close.setStyleSheet(f"color: {close_ink}; font-weight: bold;")
             close.setCursor(Qt.CursorShape.PointingHandCursor)
             close.setToolTip(_("Remove this breakdown"))
             close.mousePressEvent = lambda _event, name=name: self._remove(name)  # type: ignore[assignment,misc]
@@ -837,7 +841,9 @@ class GuiResearchBrowser(QWidget):
         add_layout.addWidget(self.filter_picker, 1)
         self.add_filter_button = QLabel("+")
         self.add_filter_button.setToolTip(_("Add this filter"))
-        self.add_filter_button.setStyleSheet("font-weight: bold; color: #98c379; font-size: 16px;")
+        self.add_filter_button.setStyleSheet(
+            f"font-weight: bold; color: {theme_ink(get_theme_palette(), 'text')}; font-size: 16px;"
+        )
         self.add_filter_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_filter_button.mousePressEvent = lambda _event: self._add_picked_filter()  # type: ignore[assignment]
         add_layout.addWidget(self.add_filter_button)
@@ -871,7 +877,9 @@ class GuiResearchBrowser(QWidget):
     def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:
         """Run and Cancel: the two controls over the query's lifetime."""
         self.run_button = QLabel(_("▶ Run"))
-        self.run_button.setStyleSheet("font-weight: bold; color: #98c379; font-size: 14px;")
+        self.run_button.setStyleSheet(
+            f"font-weight: bold; color: {theme_ink(get_theme_palette(), 'text')}; font-size: 14px;"
+        )
         self.run_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.run_button.mousePressEvent = lambda _event: self.run_query()  # type: ignore[assignment]
         self.cancel_button = QLabel(_("■ Cancel"))
@@ -1003,9 +1011,10 @@ class GuiResearchBrowser(QWidget):
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
 
+        palette = get_theme_palette()
         self.stale_note = QLabel("")
         self.stale_note.setWordWrap(True)
-        self.stale_note.setStyleSheet("color: #e5c07b; font-size: 11px;")
+        self.stale_note.setStyleSheet(f"color: {theme_ink(palette, 'muted_text')}; font-size: 11px;")
         self.stale_note.setVisible(False)
         layout.addWidget(self.stale_note)
 
@@ -1017,7 +1026,7 @@ class GuiResearchBrowser(QWidget):
         layout.addWidget(self.example_container)
 
         self.advanced_link = QLabel(_("Show technical query controls"))
-        self.advanced_link.setStyleSheet("color: #61afef; text-decoration: underline;")
+        self.advanced_link.setStyleSheet(f"color: {theme_ink(palette, 'text')}; text-decoration: underline;")
         self.advanced_link.setCursor(Qt.CursorShape.PointingHandCursor)
         self.advanced_link.setToolTip(_("Show the engine's own filter names and free-text values."))
         self.advanced_link.mousePressEvent = lambda _event: self._open_advanced_mode()  # type: ignore[assignment]
@@ -1989,9 +1998,10 @@ texture*. The label already existed; nothing called it. Technical names
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
+        link_ink = theme_ink(get_theme_palette(), "text")
         for question in rb.example_questions():
             link = QLabel(f"• {question.name}")
-            link.setStyleSheet("color: #61afef;")
+            link.setStyleSheet(f"color: {link_ink};")
             link.setCursor(Qt.CursorShape.PointingHandCursor)
             link.setToolTip(question.description)
             link.mousePressEvent = lambda _event, preset=question.preset: self._load_example(preset)  # type: ignore[assignment,misc]
