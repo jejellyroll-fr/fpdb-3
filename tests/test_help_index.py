@@ -103,7 +103,7 @@ def test_user_guides_populates_sections_for_installed_guides(tmp_path) -> None:
 
 def test_the_real_registry_resolves_against_the_real_docs() -> None:
     guides = help_index.user_guides(DOCS, help_topics.help_topics())
-    assert len(guides) == 5
+    assert len(guides) == len(help_topics.help_topics())
     assert all(g.installed for g in guides), [g.topic_id for g in guides if not g.installed]
     assert all(g.sections for g in guides)
 

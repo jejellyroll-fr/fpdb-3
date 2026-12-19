@@ -27,6 +27,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QMenu, QTableView
 
+from fpdb_3_legacy import help_links, stat_glossary
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -213,14 +214,35 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         reset = menu.addAction(_("Reset columns"))
         reset.triggered.connect(self.reset)
 
+    def add_stat_help_action(self, menu: QMenu, key: str) -> None:
+        """Add "What is this stat?" for a column the glossary documents (#1137).
+
+        The reports name their columns with stat aliases and legacy XML
+        titles, and the glossary resolves both to the reviewed page of the
+        stat. A column whose key the glossary cannot resolve to exactly one
+        page -- a header that is not a stat, or an abbreviation several stats
+        share -- gets no action rather than a guessed page. Opening the page
+        reads no configuration and no database.
+        """
+        result = stat_glossary.lookup(key)
+        if result.kind != stat_glossary.RESOLVED:
+            return
+        action = menu.addAction(_("What is this stat?"))
+        action.setToolTip(result.title)
+        action.triggered.connect(lambda: help_links.open_stat_help(key))
+
     def install_header_menu(self) -> None:
-        """A header menu with just the layout actions, for a table that has none."""
+        """A header menu with the layout actions, for a table that has none."""
         header = self.view.horizontalHeader()
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
         def show_menu(position) -> None:
             menu = QMenu(self.view)
             self.add_header_actions(menu)
+            logical = header.logicalIndexAt(position)
+            keys = self.keys()
+            if 0 <= logical < len(keys):
+                self.add_stat_help_action(menu, keys[logical])
             menu.exec(header.viewport().mapToGlobal(position))
 
         header.customContextMenuRequested.connect(show_menu)

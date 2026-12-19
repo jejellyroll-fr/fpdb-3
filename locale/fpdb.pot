@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 12:19+0100\n"
+"POT-Creation-Date: 2026-12-19 18:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -104,6 +104,7 @@ msgid "Stop the HUD on this table"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr ""
@@ -960,6 +961,7 @@ msgid "Player"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/help_search_ui.py
 msgid "Search"
 msgstr ""
 
@@ -1439,11 +1441,12 @@ msgstr ""
 msgid "Source hands"
 msgstr ""
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/help_search_ui.py
 msgid "◀ Previous"
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/help_search_ui.py
 msgid "Next ▶"
 msgstr ""
 
@@ -1866,7 +1869,7 @@ msgstr ""
 msgid "Load hands first"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/help_search_ui.py
 msgid "Search failed"
 msgstr ""
 
@@ -2369,7 +2372,7 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
 msgid "Results"
 msgstr ""
 
@@ -5145,6 +5148,14 @@ msgstr ""
 msgid "Include"
 msgstr ""
 
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/table_export.py
+msgid "Copy"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save..."
+msgstr ""
+
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Decision export"
 msgstr ""
@@ -5163,14 +5174,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Step"
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/table_export.py
-msgid "Copy"
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Save..."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
@@ -7385,8 +7388,16 @@ msgid "Search stats"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Open the glossary page of the selected stat"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, python-brace-format
 msgid "Showing {shown} of {total} stats"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "HUD Stats Guide"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
@@ -10320,6 +10331,18 @@ msgstr ""
 msgid "Not running."
 msgstr ""
 
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid ""
+"“{identifier}” names several stats: {candidates}. Use the code identifier to "
+"open one page."
+msgstr ""
+
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid "No glossary page knows the stat “{identifier}”."
+msgstr ""
+
 #: fpdb_3_legacy/stat_packs_dialog.py
 msgid "User installed"
 msgstr ""
@@ -10421,6 +10444,10 @@ msgstr ""
 
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"
+msgstr ""
+
+#: fpdb_3_legacy/table_columns.py
+msgid "What is this stat?"
 msgstr ""
 
 #: fpdb_3_legacy/table_export.py

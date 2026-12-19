@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 12:19+0100\n"
+"POT-Creation-Date: 2026-12-19 18:50+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -78,6 +78,7 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -1133,6 +1134,7 @@ msgid "Run"
 msgstr "运行"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Search"
 msgstr "搜索"
@@ -1698,6 +1700,7 @@ msgid "Loading hands…"
 msgstr "正在加载手牌…"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Next ▶"
 msgstr "下一个 ▶"
@@ -1729,7 +1732,7 @@ msgstr "你的行动"
 msgid "Your population"
 msgstr "你的样本群体"
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "◀ Previous"
 msgstr "◀ 上一个"
@@ -2145,7 +2148,7 @@ msgstr "看到河牌"
 msgid "Saw turn"
 msgstr "看到转牌"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Search failed"
 msgstr "搜索站点..."
@@ -2980,7 +2983,7 @@ msgstr "删除此筛选"
 msgid "Research browser"
 msgstr "研究浏览器"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Results"
 msgstr "结果"
@@ -8614,6 +8617,14 @@ msgid "stats.d"
 msgstr "统计"
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "HUD Stats Guide"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Open the glossary page of the selected stat"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, fuzzy
 msgid "Search stats"
 msgstr "搜索站点..."
@@ -11987,6 +11998,18 @@ msgstr "{label}: 不可用（有手牌没有大盲注）/ {threshold}"
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid "No glossary page knows the stat “{identifier}”."
+msgstr ""
+
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid ""
+"“{identifier}” names several stats: {candidates}. Use the code identifier to "
+"open one page."
+msgstr ""
+
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid ""
@@ -12111,6 +12134,10 @@ msgstr "用户安装"
 
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"
+msgstr ""
+
+#: fpdb_3_legacy/table_columns.py
+msgid "What is this stat?"
 msgstr ""
 
 #: fpdb_3_legacy/table_export.py

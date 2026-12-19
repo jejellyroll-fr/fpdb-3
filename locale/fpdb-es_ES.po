@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 12:19+0100\n"
+"POT-Creation-Date: 2026-12-19 18:50+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -80,6 +80,7 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -1100,6 +1101,7 @@ msgid "Run"
 msgstr "Ejecutar"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Search"
 msgstr "Buscar"
@@ -1666,6 +1668,7 @@ msgid "Loading hands…"
 msgstr "Manos"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Next ▶"
 msgstr "Siguiente ▶"
@@ -1699,7 +1702,7 @@ msgstr "Sus acciones"
 msgid "Your population"
 msgstr "Su población"
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "◀ Previous"
 msgstr "◀ Anterior"
@@ -2113,7 +2116,7 @@ msgstr "Vio el river"
 msgid "Saw turn"
 msgstr "Vio el turn"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/help_search_ui.py
 #, fuzzy
 msgid "Search failed"
 msgstr "Buscar salas..."
@@ -2939,7 +2942,7 @@ msgstr "Quitar este filtro"
 msgid "Research browser"
 msgstr "Research Browser"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
 msgid "Results"
 msgstr "Resultados"
 
@@ -8679,6 +8682,14 @@ msgid "stats.d"
 msgstr "Estadísticas"
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "HUD Stats Guide"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Open the glossary page of the selected stat"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, fuzzy
 msgid "Search stats"
 msgstr "Buscar salas..."
@@ -12078,6 +12089,18 @@ msgstr "{label}: no disponible (una mano no tiene ciega grande) / {threshold}"
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid "No glossary page knows the stat “{identifier}”."
+msgstr ""
+
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid ""
+"“{identifier}” names several stats: {candidates}. Use the code identifier to "
+"open one page."
+msgstr ""
+
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid ""
@@ -12203,6 +12226,10 @@ msgstr "Instalado por el usuario"
 
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"
+msgstr ""
+
+#: fpdb_3_legacy/table_columns.py
+msgid "What is this stat?"
 msgstr ""
 
 #: fpdb_3_legacy/table_export.py

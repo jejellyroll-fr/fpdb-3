@@ -334,7 +334,7 @@ class HelpReader(QWidget):
         """
         self._opener = opener
 
-    def show_topic(self, topic_id: str) -> bool:
+    def show_topic(self, topic_id: str, *, anchor: str = "") -> bool:
         """Show the guide *topic_id* names; answer whether the guide itself opened.
 
         An id no screen offers is a caller's mistake and only logs, the way
@@ -344,6 +344,10 @@ class HelpReader(QWidget):
         always sees why nothing was read. When a bundle resolver is wired
         (#1224), the document comes from the bundle's manifest rather than from
         the docs directory listing.
+
+        ``anchor`` is the section to scroll to inside the guide (the glossary
+        links of #1137 name one); empty shows the guide from the top, and an
+        anchor the document does not carry is ignored rather than erroring.
         """
         topic = help_topics.help_topic(topic_id)
         if topic is None:
@@ -359,10 +363,10 @@ class HelpReader(QWidget):
             self._present()
             return False
         self._begin_navigation()
-        shown = self._render(path)
+        shown = self._render(path, fragment=anchor)
         self.topic_id = topic.id if shown else None
         if shown:
-            self._record(path, topic_id=topic.id, title=topic.title)
+            self._record(path, fragment=anchor, topic_id=topic.id, title=topic.title)
         return shown
 
     def _topic_path(self, topic: help_topics.HelpTopic) -> Path | None:
@@ -934,13 +938,16 @@ class HelpReader(QWidget):
 _READER: HelpReader | None = None
 
 
-def show_help(topic_id: str, *, opener: Callable[[QUrl], bool] | None = None) -> bool:
+def show_help(topic_id: str, *, anchor: str = "", opener: Callable[[QUrl], bool] | None = None) -> bool:
     """Show *topic_id* in the application's one reader; answer whether it opened.
 
     The window is created on the first call and reused afterwards, so pressing
     Help on three screens leaves one window behind, not three. The answer is the
     one :meth:`HelpReader.show_topic` gives: ``False`` for an unknown topic or a
     guide this build does not carry, in both cases with the reason on screen.
+
+    ``anchor`` is the section of the guide to scroll to, passed through to
+    :meth:`HelpReader.show_topic`.
 
     ``opener`` routes the reader's external navigation (external links, "Open
     online"); when given on a later call it replaces the opener the reused
@@ -951,7 +958,7 @@ def show_help(topic_id: str, *, opener: Callable[[QUrl], bool] | None = None) ->
         _READER = HelpReader(opener=opener)
     elif opener is not None:
         _READER.set_opener(opener)
-    return _READER.show_topic(topic_id)
+    return _READER.show_topic(topic_id, anchor=anchor)
 
 
 def help_reader() -> HelpReader | None:

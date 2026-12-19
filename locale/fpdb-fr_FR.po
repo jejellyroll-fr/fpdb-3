@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 12:19+0100\n"
+"POT-Creation-Date: 2026-12-19 18:50+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -84,6 +84,7 @@ msgid "Choose one of this table's recent hands to bookmark"
 msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
+#: fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "Fermer"
@@ -1052,6 +1053,7 @@ msgid "Run"
 msgstr "Exécuter"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/filter_multiselect.py
+#: fpdb_3_legacy/help_search_ui.py
 msgid "Search"
 msgstr "Rechercher"
 
@@ -1539,6 +1541,7 @@ msgid "Loading hands…"
 msgstr "Chargement des mains…"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/help_search_ui.py
 msgid "Next ▶"
 msgstr "Suiv. ▶"
 
@@ -1567,7 +1570,7 @@ msgid "Your population"
 msgstr "Votre population"
 
 # --- Vague 2: hand/log viewers & auto notes ---
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/help_search_ui.py
 msgid "◀ Previous"
 msgstr "◀ Précédent"
 
@@ -1919,7 +1922,7 @@ msgstr "A vu la river"
 msgid "Saw turn"
 msgstr "A vu la turn"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/help_search_ui.py
 msgid "Search failed"
 msgstr "La recherche a échoué"
 
@@ -2663,7 +2666,7 @@ msgstr "Retirer ce filtre"
 msgid "Research browser"
 msgstr "Research Browser"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/help_search_ui.py
 msgid "Results"
 msgstr "Résultats"
 
@@ -5411,6 +5414,7 @@ msgid ""
 msgstr ""
 "Impossible d'enregistrer l'image :\n"
 "%s"
+
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Date and time"
 msgstr "Date et heure"
@@ -5422,7 +5426,9 @@ msgstr "Export de la décision"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
 msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
-msgstr "Export de la décision inclus : image PNG anonyme %d×%d et copie de forum en %s."
+msgstr ""
+"Export de la décision inclus : image PNG anonyme %d×%d et copie de forum en "
+"%s."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
@@ -5541,7 +5547,8 @@ msgstr "Cette main n'a aucune étape de rejeu à exporter."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "This step waits for no action: there is no decision to export."
-msgstr "Cette étape n'attend aucune action : il n'y a pas de décision à exporter."
+msgstr ""
+"Cette étape n'attend aucune action : il n'y a pas de décision à exporter."
 
 # --- Help Center: le lecteur de guides (#1127) ---
 #: fpdb_3_legacy/help_reader.py
@@ -7879,6 +7886,14 @@ msgstr "classique"
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 msgid "stats.d"
 msgstr "stats.d"
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "HUD Stats Guide"
+msgstr "Guide des statistiques du HUD"
+
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
+msgid "Open the glossary page of the selected stat"
+msgstr "Ouvrir la page du glossaire de la statistique sélectionnée"
 
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Search stats"
@@ -10982,6 +10997,18 @@ msgstr "{label} : indisponible (une main n'a pas de big blind) / {threshold}"
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid "No glossary page knows the stat “{identifier}”."
+msgstr "Aucune page du glossaire ne connaît la statistique « {identifier} »."
+
+#: fpdb_3_legacy/stat_glossary.py
+#, python-brace-format
+msgid ""
+"“{identifier}” names several stats: {candidates}. Use the code identifier to "
+"open one page."
+msgstr "« {identifier} » désigne plusieurs statistiques : {candidates}. Utilisez l'identifiant de code pour ouvrir une page."
+
 #: fpdb_3_legacy/stat_packs_dialog.py
 msgid ""
 "A stat pack adds declarative stats, and optionally Research presets, without "
@@ -11091,6 +11118,10 @@ msgstr "Installé par l'utilisateur"
 #: fpdb_3_legacy/table_columns.py
 msgid "Reset columns"
 msgstr "Réinitialiser les colonnes"
+
+#: fpdb_3_legacy/table_columns.py
+msgid "What is this stat?"
+msgstr "Qu'est-ce que cette statistique ?"
 
 #: fpdb_3_legacy/table_export.py
 msgid "Confirm overwrite"

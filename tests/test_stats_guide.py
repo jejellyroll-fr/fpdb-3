@@ -169,3 +169,32 @@ def test_no_stat_reads_an_input_the_hud_queries_do_not_select() -> None:
     assert [e["name"] for e in GUIDE["stats"] if e["status"] == "input-missing"] == []
     for name in ("bet_frequency_flop", "raise_frequency_turn", "cold_call", "fold_vs_4bet", "float_bet"):
         assert "not selected" not in _entry(name)["sql"], name
+
+
+def _generator():
+    spec = importlib.util.spec_from_file_location("gen_stats_guide", ROOT / "tools" / "gen_stats_guide.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["gen_stats_guide"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_free_text_escaping_neutralizes_html_tags() -> None:
+    """A free-text field must never reach the Markdown as a raw HTML tag (#1137).
+
+    Qt's Markdown importer treats ``<name>`` as a raw HTML tag and drops it,
+    swallowing the lines around it: the blank stat's ``<blank>`` tooltip ate
+    four bullets and truncated every following heading to its code identifier,
+    which broke the reader's section anchors.
+    """
+    module = _generator()
+    assert module._esc("<blank>") == "&lt;blank&gt;"
+    assert module._esc("a & b < c > d") == "a &amp; b &lt; c &gt; d"
+
+
+def test_the_generated_guide_carries_no_raw_html_tag_outside_code_spans() -> None:
+    import re
+
+    text = (ROOT / "docs" / "hud-stats-guide.md").read_text(encoding="utf-8")
+    outside_code = re.sub(r"`[^`\n]*`", "", text)
+    assert not re.search(r"<[A-Za-z][^>\n]*>", outside_code), "a raw HTML-looking tag reached the guide"

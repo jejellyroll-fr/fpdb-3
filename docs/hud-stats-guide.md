@@ -44,7 +44,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Description**: An empty cell used to space a HUD layout. It shows nothing.
 - **Formula (code)**: `an empty cell, used as a spacer in layouts`
 - **SQL database field / logic**: none
-- **Tooltip**: <blank>
+- **Tooltip**: &lt;blank&gt;
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: yes
@@ -524,7 +524,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Formula**: Number of open raises of less than 40% of the stack / Number of times the player could open an unopened pot × 100
 - **Formula (code)**: `gp_2x / gp_open_opp × 100`
 - **SQL database field / logic**: gp_open_opp = SUM(HudCache.cnt_gp_open_opp); gp_2x = SUM(HudCache.cnt_gp_2x)
-- **Tooltip**: % open-raise (<40% stack)
+- **Tooltip**: % open-raise (&lt;40% stack)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: yes
@@ -550,7 +550,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Formula**: Number of open shoves (open raises of 40% of the stack or more) / Number of times the player could open an unopened pot × 100
 - **Formula (code)**: `gp_os / gp_open_opp × 100`
 - **SQL database field / logic**: gp_open_opp = SUM(HudCache.cnt_gp_open_opp); gp_os = SUM(HudCache.cnt_gp_os)
-- **Tooltip**: % open-shove (>=40% stack)
+- **Tooltip**: % open-shove (&gt;=40% stack)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
 - **Stud / Razz**: yes
@@ -3828,7 +3828,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Description**: Percentage of the player's observable all-ins (hole cards and flop captured) where they held at least thirteen straight outs on the flop.
 - **Formula**: Number of observable all-ins with at least thirteen straight outs / Number of observable all-ins (decision all-in, hole cards and flop captured) × 100
 - **Formula (code)**: `aof_big_wrap13 / aof_obs × 100`
-- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_big_wrap13 = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.straightOuts>=13 then 1 else 0 end)
+- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_big_wrap13 = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.straightOuts&gt;=13 then 1 else 0 end)
 - **Tooltip**: % of observable all-ins with at least thirteen straight outs
 - **Detailed HUD text**: `big wrap 13+ 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
@@ -3927,7 +3927,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Description**: Percentage of the player's observable all-ins (hole cards and flop captured) where they held a made hand on the flop.
 - **Formula**: Number of observable all-ins with a made hand / Number of observable all-ins (decision all-in, hole cards and flop captured) × 100
 - **Formula (code)**: `aof_made / aof_obs × 100`
-- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_made = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.madeHand<>'no made hand' then 1 else 0 end)
+- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_made = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.madeHand&lt;&gt;'no made hand' then 1 else 0 end)
 - **Tooltip**: % of observable all-ins with a made hand
 - **Detailed HUD text**: `made hand 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
@@ -4054,7 +4054,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Description**: Percentage of splash-pot hands where the player took a share of the splash.
 - **Formula**: Number of splash-pot hands where the player took a share of the splash / Number of splash-pot hands played × 100
 - **Formula (code)**: `aof_splash_hit / aof_splash_seen × 100`
-- **SQL database field / logic**: aof_splash_seen = SUM(case when h.splashPot>0 then 1 else 0 end); aof_splash_hit = SUM(case when hp.splashWinnings>0 then 1 else 0 end)
+- **SQL database field / logic**: aof_splash_seen = SUM(case when h.splashPot&gt;0 then 1 else 0 end); aof_splash_hit = SUM(case when hp.splashWinnings&gt;0 then 1 else 0 end)
 - **Tooltip**: % of splash hands where the player took a share
 - **Detailed HUD text**: `splash taken`
 - **Games**: Cash tables of rooms that add splash pots
@@ -4167,7 +4167,7 @@ it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring 
 - **Description**: Percentage of the player's observable all-ins (hole cards and flop captured) where they held at least nine straight outs on the flop.
 - **Formula**: Number of observable all-ins with at least nine straight outs / Number of observable all-ins (decision all-in, hole cards and flop captured) × 100
 - **Formula (code)**: `aof_wrap9 / aof_obs × 100`
-- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_wrap9 = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.straightOuts>=9 then 1 else 0 end)
+- **SQL database field / logic**: aof_obs = SUM(case when d.decision='allin' and d.cardsObservable=TRUE then 1 else 0 end); aof_wrap9 = SUM(case when d.decision='allin' and d.cardsObservable=TRUE and d.straightOuts&gt;=9 then 1 else 0 end)
 - **Tooltip**: % of observable all-ins with at least nine straight outs
 - **Detailed HUD text**: `wrap 9+ 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)

@@ -753,6 +753,20 @@ def _render_module(data: dict[str, Any]) -> str:
     )
 
 
+def _esc(text: object) -> str:
+    """Escape a free-text field for Markdown and HTML (#1137).
+
+    The guide is rendered by Qt's Markdown importer, which -- like every
+    Markdown renderer -- treats ``<name>`` as a raw HTML tag and drops it,
+    swallowing the lines around it: the blank stat's ``<blank>`` tooltip used
+    to eat the four bullets after it and truncate every following heading to
+    its code identifier, which broke the reader's section anchors. Text written
+    inside backticks needs no escaping (a code span is literal); everything
+    else does.
+    """
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def _render_markdown(data: dict[str, Any]) -> str:  # noqa: C901, PLR0912
     lines = [
         "# HUD Stats Guide",
@@ -802,26 +816,26 @@ def _render_markdown(data: dict[str, Any]) -> str:  # noqa: C901, PLR0912
     for category, entries in by_category.items():
         lines += [f"## {data['categories'].get(category, category)}", ""]
         for entry in entries:
-            lines += [f"### {entry['title']} — `{entry['name']}`", ""]
+            lines += [f"### {_esc(entry['title'])} — `{entry['name']}`", ""]
             lines.append(
                 f"- **HUD abbreviation**: `{entry['abbr']}`" if entry["abbr"] else "- **HUD abbreviation**: (none)"
             )
-            lines.append(f"- **Description**: {entry['detail']}")
+            lines.append(f"- **Description**: {_esc(entry['detail'])}")
             if entry["formula_words"]:
-                lines.append(f"- **Formula**: {entry['formula_words']}")
+                lines.append(f"- **Formula**: {_esc(entry['formula_words'])}")
             lines.append(f"- **Formula (code)**: `{entry['formula']}`")
-            lines.append(f"- **SQL database field / logic**: {entry['sql']}")
+            lines.append(f"- **SQL database field / logic**: {_esc(entry['sql'])}")
             if entry["description"] != entry["detail"]:
-                lines.append(f"- **Tooltip**: {entry['description']}")
+                lines.append(f"- **Tooltip**: {_esc(entry['description'])}")
             if entry["detail_label"] and entry["detail_label"] != entry["abbr"]:
                 lines.append(f"- **Detailed HUD text**: `{entry['detail_label']}`")
             for label, value in stats_guide_games.applies_lines(entry, data["corpus"]):
-                lines.append(f"- **{label}**: {value}")
+                lines.append(f"- **{label}**: {_esc(value)}")
             if entry.get("pt4"):
                 pt4 = entry["pt4"]
-                lines.append(f"- **PT4 equivalent**: {pt4['stat']} — `{pt4['formula']}` ({pt4['parity']})")
+                lines.append(f"- **PT4 equivalent**: {_esc(pt4['stat'])} — `{pt4['formula']}` ({_esc(pt4['parity'])})")
                 if pt4["note"]:
-                    lines.append(f"- **PT4 difference**: {pt4['note']}")
+                    lines.append(f"- **PT4 difference**: {_esc(pt4['note'])}")
             if entry.get("pt4_tests"):
                 lines.append("- **PT4 derivation tests**: " + ", ".join(f"`{t}`" for t in entry["pt4_tests"]))
             if entry.get("xml_titles"):
@@ -829,11 +843,11 @@ def _render_markdown(data: dict[str, Any]) -> str:  # noqa: C901, PLR0912
             if entry["status"] != "active":
                 lines.append(f"- **Status**: {entry['status']}")
             if entry["note"]:
-                lines.append(f"- **Note**: {entry['note']}")
+                lines.append(f"- **Note**: {_esc(entry['note'])}")
             lines.append("")
     lines += ["## Legacy Ring Player Stats columns", "", "| Column | XML title | SQL logic |", "| --- | --- | --- |"]
     for row in data["ring_columns"]:
-        lines.append(f"| `{row['col_name']}` | {row['xml_title']} | `{row['sql'] or '—'}` |")
+        lines.append(f"| `{row['col_name']}` | {_esc(row['xml_title'])} | `{row['sql'] or '—'}` |")
     lines.append("")
     return "\n".join(lines)
 
