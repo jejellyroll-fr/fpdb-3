@@ -159,15 +159,69 @@ def test_an_action_stream_length_difference_is_reported() -> None:
     assert difference["pokerkit"][1] == "Ann"
 
 
-def test_stud_hands_skip_the_action_comparison() -> None:
-    """Stud and draw keep the money comparison only, until their own
-    canonicalization exists."""
-    from fpdb_3_legacy.pokerkit_diff import _action_difference
+STUD_DRAW_FIXTURES = (
+    "stud_hi.phh",
+    "stud_hilo_split.phh",
+    "razz.phh",
+    "single_draw.phh",
+    "triple_draw_all_in_runout.phh",
+    "triple_draw_yockey_arieh.phh",
+    "badugi.phh",
+)
+
+
+@pytest.mark.parametrize("fixture", STUD_DRAW_FIXTURES)
+def test_stud_and_draw_action_streams_agree_on_every_fixture(fixture: str) -> None:
+    """Both engines walk the same stud/draw actions, street by street.
+
+    The PokerKit side walks the state_actions pairs (its operations carry no
+    street label), the fpdb side its own action streets; bring-ins, completions,
+    stands pat and discard counts are canonicalized on both sides.
+    """
+    from fpdb_3_legacy.pokerkit_diff import fpdb_action_stream, pokerkit_action_stream
+
+    text = (FIXTURES / fixture).read_text(encoding="utf-8")
+    hand = pokerkit_diff._fpdb_hand(text)
+
+    assert pokerkit_action_stream(text) == fpdb_action_stream(hand)
+
+
+def test_a_stud_action_corruption_is_reported_with_its_street_and_player() -> None:
+    from fpdb_3_legacy.pokerkit_diff import compare_action_streams, fpdb_action_stream, pokerkit_action_stream
 
     text = (FIXTURES / "stud_hi.phh").read_text(encoding="utf-8")
     hand = pokerkit_diff._fpdb_hand(text)
+    left = pokerkit_action_stream(text)
+    right = fpdb_action_stream(hand)
+    index = next(i for i, entry in enumerate(right) if entry[0] == "THIRD" and entry[2] == "raise-to")
+    street, player, verb, amount = right[index]
+    right[index] = (street, player, verb, amount + Decimal(1))
 
-    assert _action_difference(text, hand) is None
+    difference = compare_action_streams(left, right)
+
+    assert difference is not None
+    assert difference["field"] == "actions"
+    assert difference["index"] == index
+    assert difference["fpdb"][0] == "THIRD"
+    assert difference["fpdb"][1] == player
+
+
+def test_a_draw_discard_corruption_is_reported() -> None:
+    from fpdb_3_legacy.pokerkit_diff import compare_action_streams, fpdb_action_stream, pokerkit_action_stream
+
+    text = (FIXTURES / "badugi.phh").read_text(encoding="utf-8")
+    hand = pokerkit_diff._fpdb_hand(text)
+    left = pokerkit_action_stream(text)
+    right = fpdb_action_stream(hand)
+    index = next(i for i, entry in enumerate(right) if entry[2] == "discard")
+    street, player, verb, amount = right[index]
+    right[index] = (street, player, verb, amount + Decimal(1))
+
+    difference = compare_action_streams(left, right)
+
+    assert difference is not None
+    assert difference["index"] == index
+    assert difference["fpdb"][2] == "discard"
 
 
 # -- forced-post canonicalization -----------------------------------------------------------

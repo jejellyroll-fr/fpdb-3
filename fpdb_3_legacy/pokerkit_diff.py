@@ -17,16 +17,20 @@ snapshot for debugging but not compared: their attribution conventions differ
 on a fold-out (see :func:`compare_snapshots`).
 
 When the money agrees, :func:`diff_hand` goes on to compare the action streams
-of hold'em-base games -- both engines canonicalized to (street, player, verb,
-amount) entries with the verb in post / raise-to / call / fold, so blind kind
-labels, the bets-raises distinction and check-versus-call-zero drop away as
-representation. Forced posts are canonicalized to the money both engines
-actually moved: zero-sized bookkeeping rows drop out, and a trimmed ante's
-returned excess is netted against its posting (PokerKit records the raw
-posting and returns the excess at the ante collection, while fpdb records the
-trimmed amount directly). A divergence reports the first differing entry with
-its street, player and amounts. Stud and draw games keep the money comparison
-only, until their street structure gets its own canonicalization.
+of both engines -- both canonicalized to (street, player, verb, amount) entries
+with the verb in post / bring-in / raise-to / call / fold / stand / discard, so
+blind kind labels, the bets-raises-completes distinction, check-versus-call-zero,
+all-in flags and the discarded cards' identities drop away as representation.
+Forced posts are canonicalized to the money both engines actually moved:
+zero-sized bookkeeping rows drop out, and a trimmed ante's returned excess is
+netted against its posting (PokerKit records the raw posting and returns the
+excess at the ante collection, while fpdb records the trimmed amount directly).
+A divergence reports the first differing entry with its street, player and
+amounts. Hold'em streets are told by the board deals; stud and draw streets are
+told by the street index of the state each action started from (PokerKit's
+operations carry no street label of their own), mapped to fpdb's street names.
+Discards compare as a count, not as card identities: the cards themselves are
+the semantic digest's job.
 
 PokerKit is optional: every entry point imports it lazily, and
 :func:`available` tells a caller whether the comparison can run at all.
@@ -66,6 +70,21 @@ def _money(value: Any) -> Decimal:
 
 #: Hold'em streets by board-deal ordinal, for the action stream comparison.
 _HOLDEM_STREETS = ("PREFLOP", "FLOP", "TURN", "RIVER")
+
+#: Stud and draw streets by PokerKit street index, named as fpdb names them.
+_STUD_STREETS = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+_DRAW_STREETS = ("DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE")
+
+#: Forced-post action kinds on the fpdb side, and the simple verbs with the
+#: position of their amount in the action tuple (None: no amount).
+_POST_KINDS = {"ante", "small blind", "big blind", "straddle", "button blind", "secondsb", "both"}
+_SIMPLE_VERBS = {
+    "bringin": ("bring-in", 2),
+    "calls": ("call", 2),
+    "folds": ("fold", None),
+    "stands pat": ("stand", None),
+    "discards": ("discard", 2),
+}
 
 
 def _document_names(data: dict[str, Any]) -> list[str]:
@@ -125,19 +144,43 @@ def _finish_posts(
     return kept
 
 
+def _fpdb_stream_entry(
+    street: str,
+    player: str,
+    kind: str,
+    action: tuple,
+) -> tuple[str, str, str, Decimal | None] | None:
+    """One non-post fpdb action canonicalized, or None when it is not a stream action."""
+    if kind in {"raises", "bets", "completes"}:
+        # 'raises' and 'completes' carry (by, to, to-call); 'bets' carries the
+        # bet size, which is the to-total when the street bet was zero.
+        amount = action[2] if kind == "bets" else action[3]
+        return (street, player, "raise-to", _money(amount))
+    if kind == "checks":
+        return (street, player, "call", Decimal(0))
+    simple = _SIMPLE_VERBS.get(kind)
+    if simple is None:
+        return None
+    verb, position = simple
+    return (street, player, verb, None if position is None else _money(action[position]))
+
+
 def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
-    """The hold'em action stream of an fpdb hand, in play order.
+    """The action stream of an fpdb hand, in play order.
 
     Each entry is ``(street, player, verb, amount)`` with the verb in
-    ``post`` / ``raise-to`` / ``call`` / ``fold`` -- the common vocabulary
-    both engines are canonicalized to. Blind kind labels, the bets-raises
-    distinction, check-versus-call-zero and all-in flags are representation
-    and are dropped. Dealing, showdown markers and chip movements are not
-    actions of the stream. Forced posts are sorted, as the round-trip
-    comparison sorts them: they are simultaneous. A forced post that moves
-    no money is bookkeeping, not an action -- when an ante exhausts a
-    stack the importer still books the blind as a zero row, which PokerKit
-    never posts -- so zero rows are dropped.
+    ``post`` / ``bring-in`` / ``raise-to`` / ``call`` / ``fold`` / ``stand`` /
+    ``discard`` -- the common vocabulary both engines are canonicalized to.
+    Blind kind labels, the bets-raises-completes distinction, check-versus-
+    call-zero, all-in flags and the discarded cards' identities are
+    representation and are dropped (a discard compares as a card count).
+    Dealing, showdown markers and chip movements are not actions of the
+    stream. Forced posts are sorted, as the round-trip comparison sorts
+    them: they are simultaneous; the bring-in is not a post and keeps its
+    place in the third-street order. A forced post that moves no money is
+    bookkeeping, not an action -- when an ante exhausts a stack the
+    importer still books the blind as a zero row, which PokerKit never
+    posts -- so zero rows are dropped.
     """
     stream: list[tuple[str, str, str, Decimal | None]] = []
     posts: list[tuple[str, str, str, Decimal | None]] = []
@@ -147,43 +190,52 @@ def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
                 continue
             player, kind = str(action[0]), str(action[1]).casefold()
             if street == "BLINDSANTES":
-                if kind in {"ante", "small blind", "big blind", "straddle", "button blind", "secondsb", "both"}:
+                if kind in _POST_KINDS:
                     posts.append((street, player, "post", _money(action[2])))
                 continue
-            if kind in {"raises", "bets"}:
-                # 'raises' carries (by, to, to-call); 'bets' carries the bet size,
-                # which is the to-total when the street bet was zero.
-                amount = action[3] if kind == "raises" else action[2]
-                stream.append((street, player, "raise-to", _money(amount)))
-            elif kind == "calls":
-                stream.append((street, player, "call", _money(action[2])))
-            elif kind == "checks":
-                stream.append((street, player, "call", Decimal(0)))
-            elif kind == "folds":
-                stream.append((street, player, "fold", None))
+            entry = _fpdb_stream_entry(street, player, kind, action)
+            if entry is not None:
+                stream.append(entry)
     return _finish_posts(posts) + stream
 
 
 def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | None]]:
-    """The hold'em action stream of a PHH hand as PokerKit plays it.
+    """The action stream of a PHH hand as PokerKit plays it.
 
-    Same shape as :func:`fpdb_action_stream`. The street of a betting action
-    is told by the board deals seen so far; forced posts are collected and
-    sorted like the fpdb side. Operations that are not betting actions
-    (dealing, burning, bet collection, showdown markers, chip movements,
-    runout-count selection) are not part of the stream. Ante postings are
-    the exception: PokerKit records the raw posting and returns the
-    unmatched excess at the ante collection (ante trimming), while fpdb's
-    importer records the trimmed amount directly, so the postings are netted
-    to the collected amounts -- the money both engines actually moved.
+    Same shape as :func:`fpdb_action_stream`. Hold'em streets are told by the
+    board deals seen so far, as before. Stud and draw operations carry no
+    street label of their own, so those games walk the ``state_actions``
+    pairs instead: each pair's state is the state the action left behind,
+    so an action belongs to the street of the *previous* pair's state --
+    verified against fpdb's own street recording on every stud and draw
+    fixture. Forced posts are collected and sorted like the fpdb side;
+    the bring-in keeps its place in the third-street order. Operations that
+    are not actions (dealing, burning, bet collection, showdown markers,
+    chip movements, runout-count selection) are not part of the stream.
+    Ante postings are the exception: PokerKit records the raw posting and
+    returns the unmatched excess at the ante collection (ante trimming),
+    while fpdb's importer records the trimmed amount directly, so the
+    postings are netted to the collected amounts -- the money both engines
+    actually moved.
     """
     import tomllib
 
     from pokerkit import HandHistory
 
+    from fpdb_3_legacy.phh_import import mapping_for
+
     data = tomllib.loads(text)
     names = _document_names(data)
     history = HandHistory.loads(text)
+    base = mapping_for(data.get("variant")).base
+    if base == "hold":
+        return _pokerkit_holdem_stream(history, names)
+    street_names = _STUD_STREETS if base == "stud" else _DRAW_STREETS
+    return _pokerkit_state_walk_stream(history, names, street_names)
+
+
+def _pokerkit_holdem_stream(history: Any, names: list[str]) -> list[tuple[str, str, str, Decimal | None]]:
+    """The hold'em stream: streets told by the board deals of the final state."""
     state = None
     for state, _action in history.state_actions:
         pass
@@ -213,6 +265,81 @@ def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | Non
         elif kind == "Folding":
             stream.append((street, names[operation.player_index], "fold", None))
     return _finish_posts(posts) + stream
+
+
+#: PokerKit operation kinds that are stream actions, and forced posts.
+_POST_OPERATIONS = {"AntePosting", "BlindOrStraddlePosting"}
+_ACTION_OPERATIONS = {
+    "BringInPosting",
+    "StandingPatOrDiscarding",
+    "CompletionBettingOrRaisingTo",
+    "CheckingOrCalling",
+    "Folding",
+}
+
+
+def _pokerkit_operation_entry(
+    street: str,
+    names: list[str],
+    operation: Any,
+) -> tuple[tuple[str, str, str, Decimal | None], bool] | None:
+    """One PokerKit operation canonicalized as (entry, is_post), or None."""
+    kind = type(operation).__name__
+    if kind in _POST_OPERATIONS:
+        return (("BLINDSANTES", names[operation.player_index], "post", _money(operation.amount)), True)
+    if kind not in _ACTION_OPERATIONS:
+        return None
+    player = names[operation.player_index]
+    entry: tuple[str, str, str, Decimal | None]
+    if kind == "BringInPosting":
+        entry = (street, player, "bring-in", _money(operation.amount))
+    elif kind == "StandingPatOrDiscarding":
+        if operation.cards:
+            entry = (street, player, "discard", Decimal(len(operation.cards)))
+        else:
+            entry = (street, player, "stand", None)
+    elif kind == "CompletionBettingOrRaisingTo":
+        entry = (street, player, "raise-to", _money(operation.amount))
+    elif kind == "CheckingOrCalling":
+        entry = (street, player, "call", _money(operation.amount))
+    else:
+        entry = (street, player, "fold", None)
+    return (entry, False)
+
+
+def _pokerkit_state_walk_stream(
+    history: Any,
+    names: list[str],
+    street_names: tuple[str, ...],
+) -> list[tuple[str, str, str, Decimal | None]]:
+    """The stud/draw stream: each action's street is its starting state's index.
+
+    PokerKit's operations carry no street label, but every ``state_actions``
+    pair holds the state the action left behind, and states log their
+    operations cumulatively: the operations a pair adds are that action's,
+    and the street the action started from is the previous pair's state
+    index. The first state already carries the document's forced posts
+    (antes, blinds), which is why the walk starts at operation zero. A state
+    whose index is None (the hand is over) keeps the previous index, since
+    no betting action follows it.
+    """
+    stream: list[tuple[str, str, str, Decimal | None]] = []
+    posts: list[tuple[str, str, str, Decimal | None]] = []
+    previous_index = 0
+    previous_operations = 0
+    for state, _action in history.state_actions:
+        street = street_names[min(previous_index, len(street_names) - 1)]
+        for operation in state.operations[previous_operations:]:
+            entry = _pokerkit_operation_entry(street, names, operation)
+            if entry is None:
+                continue
+            canonical, is_post = entry
+            (posts if is_post else stream).append(canonical)
+        if state.street_index is not None:
+            previous_index = state.street_index
+        previous_operations = len(state.operations)
+    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
+    return posts + stream
 
 
 def compare_action_streams(
@@ -343,18 +470,7 @@ def compare_snapshots(pokerkit: dict[str, Any], fpdb: dict[str, Any]) -> dict[st
 
 
 def _action_difference(text: str, hand: Any) -> dict[str, Any] | None:
-    """First action-stream difference for a hold'em-base hand, else None.
-
-    Stud and draw games are not compared yet: their street structure and
-    action vocabulary (bring-ins, discards) need their own canonicalization.
-    """
-    import tomllib
-
-    from fpdb_3_legacy.phh_import import mapping_for
-
-    data = tomllib.loads(text)
-    if mapping_for(data.get("variant")).base != "hold":
-        return None
+    """First action-stream difference between the two engines, else None."""
     return compare_action_streams(pokerkit_action_stream(text), fpdb_action_stream(hand))
 
 
