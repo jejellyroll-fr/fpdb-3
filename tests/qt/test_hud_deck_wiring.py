@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy import HUD_main  # pylint: disable=no-name-in-module  # the .pyw loads lazily through the package __getattr__
+from fpdb_3_legacy import (
+    HUD_main,  # pylint: disable=no-name-in-module  # the .pyw loads lazily through the package __getattr__
+)
 from fpdb_3_legacy import config_xml as cx
 from fpdb_3_legacy.Configuration import Config
 
