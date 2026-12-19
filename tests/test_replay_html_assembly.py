@@ -148,8 +148,8 @@ def test_the_document_is_well_formed() -> None:
     parser = Balance()
     parser.feed(document)
     parser.close()
-    assert parser.errors == []
-    assert parser.stack == []
+    assert not parser.errors
+    assert not parser.stack
 
 
 def test_save_to_writes_atomically_and_reports_failures(tmp_path: Path) -> None:
