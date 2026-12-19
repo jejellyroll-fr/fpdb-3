@@ -600,6 +600,29 @@ jobs:
           else
             dist/fpdb/fpdb --run-module fpdb_3_legacy.equity_smoke
           fi
+      - name: Smoke-test packaged deck preferences (#1187)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          # Re-verifies the #1187 deck chain inside the merged artifact:
+          # bundled artwork inventory, the picker widget, and the lazy
+          # HUD_main.pyw load. The smoke ships as a loose file copied onto
+          # the frozen sys.path (_internal/) so the build commands above
+          # stay untouched; it is removed again so it never lands in the
+          # packaged tarball. Its PROBE lines state whether GRAPHICS_PATH
+          # resolves inside the bundle — on Linux it is resolved from the
+          # process cwd (see the docstring of tools/frozen_smoke.py).
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            exe="dist/fpdb/fpdb.exe"
+          else
+            exe="dist/fpdb/fpdb"
+          fi
+          cp tools/frozen_smoke.py dist/fpdb/_internal/frozen_smoke.py
+          status=0
+          "$exe" --run-module frozen_smoke || status=$?
+          rm -f dist/fpdb/_internal/frozen_smoke.py
+          exit "$status"
       - name: Package build artifact
         shell: bash
         env:
@@ -833,6 +856,24 @@ jobs:
           find "$install_dir" -maxdepth 3 \( -name '*.libs' -o -name '*.dylibs' \) -print
           find "$install_dir" -name 'libscipy_openblas*' -print
           "$install_dir/${{ matrix.executable }}" --run-module numpy.__config__
+      - name: Smoke-test packaged deck preferences (#1187)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          # Same deck-chain smoke as the PyInstaller job, executed inside
+          # the PyOxidizer install tree on both matrix legs (Linux x64 and
+          # macOS ARM64) through the launcher's --run-module escape hatch.
+          # pyoxidizer.bzl's run_command puts the install root on sys.path,
+          # so the loose smoke file is importable there; it is removed
+          # again before the macOS .app is assembled so it never ships
+          # inside the bundle.
+          install_dir="build/${{ matrix.target }}/release/install"
+          cp tools/frozen_smoke.py "$install_dir/frozen_smoke.py"
+          status=0
+          "$install_dir/${{ matrix.executable }}" --run-module frozen_smoke || status=$?
+          rm -f "$install_dir/frozen_smoke.py"
+          exit "$status"
       - name: Assemble PyOxidizer macOS application
         if: runner.os == 'macOS'
         shell: bash
