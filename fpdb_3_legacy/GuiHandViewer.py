@@ -60,7 +60,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
+from fpdb_3_legacy import (
+    SQL,
+    Card,
+    Configuration,
+    Database,
+    Deck,
+    Filters,
+    GuiReplayer,
+    Hand,
+    deck_preferences,
+    gui_empty_state,
+)
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.annotation_cell import FAVORITE_MARK
 from fpdb_3_legacy.config_gui import HAND_VIEWER_PAGE_SIZES
@@ -249,7 +260,9 @@ class GuiHandViewer(QSplitter):
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
 
-        self.deck_instance = Deck.Deck(self.config, height=42, width=30)
+        self.deck_instance = Deck.Deck(
+            self.config, **deck_preferences.deck_kwargs(self.config, deck_preferences.HAND_VIEWER, 30, 42)
+        )
         self.cardImages = self.init_card_images()
 
         # !Dict of colnames and their column idx in the model/ListStore

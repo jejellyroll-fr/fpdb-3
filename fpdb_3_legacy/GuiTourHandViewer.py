@@ -40,7 +40,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Filters, GuiReplayer, Hand, gui_empty_state
+from fpdb_3_legacy import (
+    SQL,
+    Card,
+    Configuration,
+    Database,
+    Deck,
+    Filters,
+    GuiReplayer,
+    Hand,
+    deck_preferences,
+    gui_empty_state,
+)
 from fpdb_3_legacy.analytics_query import escape_literal_percent
 from fpdb_3_legacy.hand_annotation_actions import AnnotationActions
 from fpdb_3_legacy.hand_annotation_metadata import shared_tag_ids
@@ -144,7 +155,9 @@ class TourHandViewer(QSplitter):
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 1)
 
-        self.deck_instance = Deck.Deck(self.config, height=42, width=30)
+        self.deck_instance = Deck.Deck(
+            self.config, **deck_preferences.deck_kwargs(self.config, deck_preferences.TOUR_HAND_VIEWER, 30, 42)
+        )
         self.cardImages = self.init_card_images()
 
         # !Dict of colnames and their column idx in the model/ListStore
