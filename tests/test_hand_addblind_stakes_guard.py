@@ -40,6 +40,15 @@ The both-None ``both`` case is unchanged (parsed amount kept as the live bet,
 no common money -- already chip-conserved, pinned below). Each fix is pinned
 by a synthetic test that fails on the #1310 head with the measured
 conservation violation.
+
+Follow-up (#1319): the remaining partial-stakes branch -- ``both`` with
+``bb`` known but ``sb`` unknown -- debited the parsed total from the stack
+but recorded only the nominal bb as the live bet, dropping the dead portion
+(parsed - bb) instead of recording it as common money: stack -3, pot +1, two
+chips destroyed. The live bet is now capped at the parsed total and the dead
+portion is preserved as common money, so the stack delta equals the pot delta
+in every case. The existing pin below documented the dropping behavior and is
+updated to the conserved one (red on the parent head).
 """
 
 from __future__ import annotations
@@ -184,12 +193,32 @@ def test_addblind_both_sb_known_bb_none_parsed_below_sb_capped() -> None:
 
 
 def test_addblind_both_with_only_bb_on_file() -> None:
-    """Latent one-None case: bb present, sb None -- amount from bb, no sb recording."""
+    """#1319: bb present, sb None -- the dead portion (parsed - live) is
+    recorded as common money instead of being dropped. Red on the parent
+    head, where the sb-skip dropped it (stack -3, pot +1, two chips
+    destroyed)."""
     hand = make_blind_hand(sb=None, bb="1")
     hand.addBlind(PLAYER, "both", "3")
+    assert hand.stacks[PLAYER] == Decimal("97")
+    # the live bet stays the nominal bb (capped at the parsed total)
     assert hand.bets["PREFLOP"][PLAYER] == [Decimal("1")]
-    assert hand.bets["BLINDSANTES"][PLAYER] == []
+    assert hand.pot.committed[PLAYER] == Decimal("1")
+    # the dead portion is preserved as common money (was dropped)
+    assert hand.bets["BLINDSANTES"][PLAYER] == [Decimal("2")]
+    assert hand.pot.common[PLAYER] == Decimal("2")
+    assert_chip_conserved(hand, Decimal("100"))
+
+
+def test_addblind_both_only_bb_on_file_parsed_below_bb_capped() -> None:
+    """#1319 edge: parsed total below the nominal bb -- the live bet is capped
+    at the parsed total, so no bet above what was actually posted is recorded
+    and conservation still holds (dead portion 0). Red on the parent head."""
+    hand = make_blind_hand(sb=None, bb="5")
+    hand.addBlind(PLAYER, "both", "3")
+    assert hand.bets["PREFLOP"][PLAYER] == [Decimal("3")]
+    assert hand.pot.committed[PLAYER] == Decimal("3")
     assert hand.pot.common[PLAYER] == Decimal("0")
+    assert_chip_conserved(hand, Decimal("100"))
 
 
 def test_addblind_both_with_real_stakes_semantics_unchanged() -> None:
