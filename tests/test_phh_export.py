@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -371,3 +374,155 @@ def test_a_preserved_source_hand_keeps_its_own_stakes_on_export(tmp_path: Path) 
     del hand._phh_source_data
     with pytest.raises(PHHImportError, match="requires a raise to at least 2"):
         export_hand_to_phh(hand)
+
+
+def test_native_round_trip_matches_a_cumulative_bracket_stud_hand(tmp_path: Path) -> None:
+    """Cumulative-bracket hole cards compare by known cards, not by slot (#1220).
+
+    A parser that keeps every card known before a street in the open slot and
+    leaves the closed slot empty stores the same knowledge as the PHH adapter's
+    per-street entries; the native comparison canonicalizes both to the running
+    known cards, so the round trip matches. Each player's last street card is
+    absent from the mutation, as the convention only shows it in the next
+    street's bracket, and the export mirrors that exactly.
+    """
+    hand = _native_hand("stud_hi.phh")
+    hand.holecards = {
+        "THIRD": {"p1": ([], []), "p2": (["Ah", "Ad"], []), "p3": ([], [])},
+        "FOURTH": {"p2": (["Ah", "Ad", "9c"], []), "p3": (["Kd"], [])},
+        "FIFTH": {"p2": (["Ah", "Ad", "9c", "4h"], []), "p3": (["Kd", "Ks"], [])},
+        "SIXTH": {"p2": (["Ah", "Ad", "9c", "4h", "7s"], []), "p3": (["Kd", "Ks", "3d"], [])},
+    }
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert compare_native_round_trip(hand, rebuilt) is None
+
+
+def test_native_round_trip_canonicalizes_the_completion_kind_but_not_a_reraise(tmp_path: Path) -> None:
+    """A third-street raise facing only the bring-in is a completion (#1220).
+
+    Room parsers label it 'raises' where the PHH importer labels it
+    'completes'; the amounts already agree, so the native comparison
+    canonicalizes the label on both sides. The re-raise over the completion
+    faces a bet above the bring-in and keeps its 'raises' label on both
+    sides, so the normalization cannot blanket-rewrite third-street raises.
+    """
+    hand = _native_hand("razz.phh")
+    row = hand.actions["THIRD"][1]
+    assert row[1] == "completes"
+    hand.actions["THIRD"][1] = (row[0], "raises", *row[2:])  # a room parser's label
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert compare_native_round_trip(hand, rebuilt) is None
+    assert rebuilt.actions["THIRD"][1][1] == "completes"
+    assert rebuilt.actions["THIRD"][2][1] == "raises"  # the re-raise, on both sides
+
+
+def test_native_round_trip_ignores_unknown_card_placeholders(tmp_path: Path) -> None:
+    """An unknown card recorded as '0x' on one side and not recorded on the other (#1220)."""
+    hand = _native_hand("stud_hi.phh")
+    hand.holecards["THIRD"]["p1"] = (["2c"], [])  # the parser recorded no down cards
+
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+
+    assert rebuilt.holecards["THIRD"]["p1"] == (["2c"], ["0x", "0x"])
+    assert compare_native_round_trip(hand, rebuilt) is None
+
+
+def test_native_round_trip_still_diverges_on_different_known_cards(tmp_path: Path) -> None:
+    """The normalizations hide representation, never a different known card (#1220)."""
+    hand = _native_hand("stud_hi.phh")
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+    rebuilt.holecards["FOURTH"]["p2"][0][0] = "4s"  # was '4h'
+
+    difference = compare_native_round_trip(hand, rebuilt)
+
+    assert difference is not None
+    assert difference["field"].startswith("holecards.FOURTH")
+
+
+def test_native_round_trip_still_diverges_on_a_street_shift(tmp_path: Path) -> None:
+    """A card known one street later on one side is a real difference (#1220)."""
+    hand = _native_hand("stud_hi.phh")
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+    rebuilt.holecards["FOURTH"]["p2"], rebuilt.holecards["FIFTH"]["p2"] = (
+        rebuilt.holecards["FIFTH"]["p2"],
+        rebuilt.holecards["FOURTH"]["p2"],
+    )
+
+    difference = compare_native_round_trip(hand, rebuilt)
+
+    assert difference is not None
+    assert difference["field"].startswith("holecards.FOURTH")
+
+
+def test_native_round_trip_still_diverges_on_a_mislabeled_reraise(tmp_path: Path) -> None:
+    """Only a raise facing the bring-in is canonicalized; a re-raise label stands (#1220)."""
+    hand = _native_hand("razz.phh")
+    rebuilt = _reimport(export_hand_to_phh(hand), tmp_path)
+    row = rebuilt.actions["THIRD"][2]
+    assert row[1] == "raises"
+    rebuilt.actions["THIRD"][2] = (row[0], "completes", *row[2:])  # mislabel the re-raise
+
+    difference = compare_native_round_trip(hand, rebuilt)
+
+    assert difference is not None
+    assert difference["field"] == "actions.THIRD[2][1]"
+
+
+def test_stud_known_cards_ignore_the_up_down_split() -> None:
+    """The split is not compared: the hole-card conventions disagree on it (#1220).
+
+    Re-slotting the same known cards of the same streets — everything in the
+    open slot, closed empty — canonicalizes to the same running known cards.
+    """
+    from fpdb_3_legacy.phh_export import _stud_known_cards
+
+    hand = _native_hand("stud_hi.phh")
+    per_street = _stud_known_cards(hand)
+    for street, players in hand.holecards.items():
+        for name, (open_cards, closed_cards) in players.items():
+            hand.holecards[street][name] = (list(open_cards) + list(closed_cards), [])
+
+    assert _stud_known_cards(hand) == per_street
+
+
+def test_stud_first_difference_report_is_deterministic_across_hash_seeds() -> None:
+    """The reported first difference must not depend on PYTHONHASHSEED (#1220).
+
+    _stud_known_cards built its per-street player mapping by iterating a set,
+    so when several players' known cards differ, which player's difference was
+    reported first varied with the hash seed — and tools/corpus/run.py records
+    that report in the baseline, making identical runs look like changes.
+    """
+    code = (
+        "import sys; sys.path.insert(0, '.')\n"
+        "from types import SimpleNamespace\n"
+        "from fpdb_3_legacy.phh_export import _first_difference, _stud_known_cards\n"
+        "def hand(alice, bob):\n"
+        "    return SimpleNamespace(holecards={'THIRD': {'Alice': (alice, []), 'Bob': (bob, [])}})\n"
+        "left = _stud_known_cards(hand(['As'], ['Ks']))\n"
+        "right = _stud_known_cards(hand(['Ah'], ['Kd']))\n"
+        "print(_first_difference(left, right, 'holecards')['field'])\n"
+    )
+    root = Path(__file__).resolve().parent.parent
+    fields = set()
+    for seed in ("0", "1", "2", "3", "42"):
+        env = dict(
+            os.environ,
+            PYTHONHASHSEED=seed,
+            PYTHONPATH=str(root) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        )
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        result = subprocess.run(  # nosec B603 - fixed argv, no shell
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=root,
+            check=True,
+        )
+        fields.add(result.stdout.strip())
+    assert fields == {"holecards.THIRD.Alice[0]"}, fields

@@ -416,6 +416,82 @@ def _new_cards(cards: list[str], dealt: list[str]) -> list[str]:
     return new
 
 
+_STUD_STREETS = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+_UNKNOWN_CARDS = {"0x", "??"}
+
+
+def _stud_known_cards(hand: Any) -> dict[str, dict[str, list[str]]]:
+    """Each player's known cards by street, as running sorted lists.
+
+    Room parsers slot stud hole cards differently — per-street new cards with
+    a cumulative closed slot, or a cumulative open bracket with an empty
+    closed slot — so raw ``[open, closed]`` entries compare representation,
+    not meaning. What both conventions agree on is which cards a player is
+    known to hold by each street. Unknown cards carry no identity and are
+    dropped, and a street appears only where new cards became known, so an
+    all-unknown entry on one side and no entry on the other cannot diverge.
+    The up/down split is not compared: the conventions disagree on it, and
+    the cumulative bracket even files down cards in the open slot.
+    """
+    names = {str(name) for players in hand.holecards.values() for name in players}
+    streets = [street for street in _STUD_STREETS if street in hand.holecards]
+    streets += sorted(set(hand.holecards) - set(_STUD_STREETS))
+    known: dict[str, dict[str, list[str]]] = {}
+    # Sorted: the mapping's insertion order decides which player's difference
+    # _first_difference reports first, and that report is recorded in corpus
+    # baselines — it must not depend on the hash seed.
+    for name in sorted(names):
+        running: set[str] = set()
+        for street in streets:
+            entry = hand.holecards[street].get(name)
+            before = set(running)
+            if entry:
+                running |= {
+                    str(card) for card in (*entry[0], *entry[1]) if str(card) not in _UNKNOWN_CARDS
+                }
+            if running != before:
+                known.setdefault(street, {})[name] = sorted(running)
+    return known
+
+
+def _stud_completion_rows(actions: Mapping[str, list[list[Any]]]) -> set[tuple[str, int]]:
+    """The ``(street, row index)`` of third-street raises that are completions.
+
+    The PHH importer records a raise on third street that faces only the
+    bring-in as ``completes`` (:meth:`Hand.addComplete`); room parsers record
+    the same event as ``raises``. The amounts already agree — only the kind
+    label differs — so the label is canonicalized on both sides by mirroring
+    the importer's rule: no completion yet, and the bet level still at most
+    the bring-in. A re-raise over a completion keeps its ``raises`` label.
+    """
+    completions: set[tuple[str, int]] = set()
+    rows = actions.get("THIRD", [])
+    bring_in = next(
+        (_money(row[2]) for row in rows if len(row) > 2 and str(row[1]).casefold() == "bringin"),
+        None,
+    )
+    if not isinstance(bring_in, Decimal):
+        return completions
+    level = Decimal(0)
+    completed = False
+    for index, row in enumerate(rows):
+        if len(row) < 2:
+            continue
+        kind = str(row[1]).casefold()
+        if kind == "bringin":
+            amount = _money(row[2]) if len(row) > 2 else None
+            if isinstance(amount, Decimal):
+                level = max(level, amount)
+        elif kind in {"bets", "raises", "completes"}:
+            total = _money(row[3]) if kind in {"raises", "completes"} and len(row) > 3 else _money(row[2])
+            if kind == "raises" and not completed and level <= bring_in:
+                completions.add(("THIRD", index))
+                completed = True
+            if isinstance(total, Decimal):
+                level = max(level, total)
+    return completions
+
+
 def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], blinds: Mapping[str, Decimal]) -> list[str]:  # noqa: C901, PLR0912, PLR0915
     # The action state machine preserves PHH ordering across deal, draw, and betting events.
     game = hand.gametype
@@ -725,6 +801,20 @@ def _native_semantics(hand: Any) -> dict[str, Any]:
         if kept:
             holecards[street] = kept
     semantics["holecards"] = holecards
+    if hand.gametype.get("base") == "stud":
+        # Stud representation normalizations (#1220). Room parsers and the PHH
+        # adapter disagree on representation, not meaning, in two places:
+        # the kind label of a third-street completion ('raises' against the
+        # importer's 'completes', amounts identical), and the slotting of hole
+        # cards (per-street entries against cumulative brackets, unknown cards
+        # recorded as '0x' against not recorded at all). Both sides are
+        # canonicalized the same way, so a real difference still diverges:
+        # different known cards, a different street where a card became known,
+        # or a re-raise over a completion. What is no longer compared is the
+        # up/down split of the known cards and the count of unknown ones.
+        for street, index in _stud_completion_rows(semantics["actions"]):
+            semantics["actions"][street][index][1] = "completes"
+        semantics["holecards"] = _stud_known_cards(hand)
     folded = {
         str(action[0])
         for rows in hand.actions.values()
