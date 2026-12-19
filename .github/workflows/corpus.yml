@@ -8,9 +8,9 @@ name: Corpus regression
 #   written with — fails on any regression against it, and keeps the fresh
 #   report as an artifact to refresh the baseline from.
 # - schedule, weekly: tier 3 of the #384 CI strategy, a full run over the
-#   whole committed corpora with the import and round-trip stages. No
-#   baseline covers the full selection yet, so the run gates on completing
-#   without a crash and keeps the report as an artifact for trend
+#   whole committed corpora with the import, round-trip, replay and stats
+#   stages. No baseline covers the full selection yet, so the run gates on
+#   completing without a crash and keeps the report as an artifact for trend
 #   inspection; a full-corpus baseline can be layered on in phase 2.
 on:
   workflow_dispatch:
@@ -114,7 +114,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          python -m tools.corpus.run --corpus fpdb-native-fixtures --corpus fpdb-phh-fixtures --import-db --round-trip --output corpus-report/full.json
+          python -m tools.corpus.run --corpus fpdb-native-fixtures --corpus fpdb-phh-fixtures --import-db --round-trip --replay --stats --output corpus-report/full.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
