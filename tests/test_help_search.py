@@ -8,9 +8,11 @@ results with excerpts.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from fpdb_3_legacy import help_search
+from fpdb_3_legacy import help_search, help_topics
 from fpdb_3_legacy.help_search import SearchDocument, SearchIndex
 
 # --- normalize ---------------------------------------------------------------
@@ -188,3 +190,80 @@ def test_index_len_and_blank_documents() -> None:
     empty = SearchIndex([])
     assert len(empty) == 0
     assert not empty.search("anything")
+
+
+# --- corpus builder and shipped-set latency (#1133, tranche 2) -----------------
+
+
+def _write_docs(root: Path, guides: dict[str, str]) -> Path:
+    docs = root / "docs"
+    docs.mkdir(parents=True)
+    for filename, text in guides.items():
+        (docs / filename).write_text(text, encoding="utf-8")
+    return docs
+
+
+def test_corpus_documents_indexes_each_section_of_carried_guides(tmp_path) -> None:
+    docs = _write_docs(
+        tmp_path,
+        {
+            "filters.md": "# Filters\n\nintro\n\n## Period\n\nperiod body\n\n## Density\n\ndensity body\n",
+            "research-quick-start.md": "# Research\n\nquick body\n",
+        },
+    )
+    documents = help_search.corpus_documents(docs)
+    assert [d.doc_id for d in documents] == ["filters.md", "filters.md", "filters.md", "research-quick-start.md"]
+    filters = [d for d in documents if d.doc_id == "filters.md"]
+    assert [d.section_anchor for d in filters] == ["filters", "period", "density"]
+    assert all(d.guide_title == "Filters" for d in filters)
+    assert any("period body" in d.body for d in filters)
+
+
+def test_corpus_documents_skips_missing_guides(tmp_path) -> None:
+    docs = _write_docs(tmp_path, {"filters.md": "# Filters\n\nbody\n"})
+    documents = help_search.corpus_documents(docs)
+    assert {d.doc_id for d in documents} == {"filters.md"}
+
+
+def test_corpus_documents_uses_the_bundle_verdict_when_wired(tmp_path) -> None:
+    """A packaged build indexes exactly what its manifest carries intact (#1224)."""
+    from fpdb_3_legacy import help_manifest
+
+    docs = _write_docs(
+        tmp_path / "src",
+        {"filters.md": "# Filters\n\nbody\n", "research-quick-start.md": "# Research\n\nbody\n"},
+    )
+    manifest = help_manifest.build_manifest(docs, help_topics.TOPICS, version="test", revision="v1.0.0")
+    staged = help_manifest.stage_bundle(manifest, docs, tmp_path / "pkg" / "help")
+    resolver = help_manifest.BundleResolver.at(staged)
+    tampered = staged / "docs" / "filters.md"
+    tampered.write_text(tampered.read_text(encoding="utf-8") + "\ntampered\n", encoding="utf-8")
+
+    documents = help_search.corpus_documents(staged / "docs", resolver.carries)
+    assert {d.doc_id for d in documents} == {"research-quick-start.md"}, "the tampered guide is not indexed"
+
+
+def test_search_latency_on_the_shipped_set() -> None:
+    """The in-memory index builds and answers fast on the shipped guides (#1133).
+
+    Records the measurements the issue asks for: index build and one query over
+    the real shipped docs, with ceilings generous enough for any CI runner.
+    """
+    import time
+
+    docs = help_topics.DOCS_DIR
+    started = time.perf_counter()
+    documents = help_search.corpus_documents(docs)
+    built = time.perf_counter() - started
+    index = help_search.SearchIndex(documents)
+    started = time.perf_counter()
+    results = index.search("filters")
+    queried = time.perf_counter() - started
+    print(
+        f"\nshipped set: {len(documents)} sections from {docs} indexed in {built * 1000:.0f} ms; "
+        f"query 'filters' -> {len(results)} results in {queried * 1000:.1f} ms"
+    )
+    assert documents, "the shipped guides must index"
+    assert results, "a shipped-set query must answer"
+    assert built < 10.0, f"index build took {built:.2f}s on the shipped set"
+    assert queried < 0.5, f"query took {queried * 1000:.0f} ms on the shipped set"

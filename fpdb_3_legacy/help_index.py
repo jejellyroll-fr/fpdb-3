@@ -121,6 +121,41 @@ def sections_of(path: Path) -> tuple[Section, ...]:
     return tuple(sections)
 
 
+def section_bodies(path: Path) -> tuple[tuple[Section, str], ...]:
+    """Each section of *path* paired with its markdown body (#1133 search).
+
+    Headings are the ones :func:`sections_of` lists -- the same regex, and any
+    heading inside a fenced code block is skipped, so an example never opens a
+    section; a test pins the two lists to agree on every shipped guide. Bodies
+    keep the original markdown text between one heading line and the next;
+    text before the first heading is not indexed.
+    """
+    if not path.is_file():
+        return ()
+    text = _read(path)
+    fences = [match.span() for match in _FENCE.finditer(text)]
+    headings = [
+        match for match in _HEADING.finditer(text) if not any(start <= match.start() < end for start, end in fences)
+    ]
+    seen: dict[str, int] = {}
+    sections: list[tuple[Section, str]] = []
+    for index, match in enumerate(headings):
+        title = match.group("text").strip()
+        base = slugify(title)
+        if base in seen:
+            seen[base] += 1
+            anchor = f"{base}-{seen[base]}"
+        else:
+            seen[base] = 0
+            anchor = base
+        line_end = text.find("\n", match.start())
+        body_start = len(text) if line_end == -1 else line_end + 1
+        body_end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+        section = Section(title=title, anchor=anchor, level=len(match.group("hashes")))
+        sections.append((section, text[body_start:body_end]))
+    return tuple(sections)
+
+
 def title_of(path: Path) -> str:
     """A document's display title: its first level-1 heading, else its file stem."""
     if path.is_file():
