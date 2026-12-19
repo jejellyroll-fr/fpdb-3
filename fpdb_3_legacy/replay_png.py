@@ -362,16 +362,19 @@ def _fill_spot_hand(
 
 
 def _spot_parts(
-    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None
+    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None, hero: str | None = None
 ) -> tuple[Any, PublicHandView, dict[str, str]]:
     """The anonymous hand, the public view and the name-to-alias map of one spot.
 
     Raises :class:`PngRefused` -- fail closed, with every reason -- when a
     visibility rule of the hand is not modeled for images. :class:`PrefixRefused`
     and :class:`ExportRefused` from the #1113/#1111 layers propagate unchanged.
+    ``hero`` threads a caller-resolved hero through to the prefix (the Replayer
+    resolves it from the configuration for legacy hands; the hand is not
+    mutated).
     """
     options = export_options or ExportOptions()
-    prefix = PrefixHand(hand, cutoff)
+    prefix = PrefixHand(hand, cutoff, hero=hero)
     view = build_export_view(prefix, options)
     reasons: list[str] = []
 
@@ -409,16 +412,19 @@ def _spot_parts(
     return spot, view, alias_of_name
 
 
-def build_spot_hand(hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None = None) -> Any:
+def build_spot_hand(
+    hand: Any, cutoff: DecisionCutoff, export_options: ExportOptions | None = None, hero: str | None = None
+) -> Any:
     """The anonymous, renderable hand of one public spot (#1117).
 
     The returned object is a real :class:`~fpdb_3_legacy.Hand.Hand` subclass
     instance -- the renderer's own card logic applies unchanged -- built only
     from the #1113 prefix and the #1111 allowlisted view: seat aliases instead
     of names, neutral identifiers, no ending, no hidden cards, no history.
-    Inspect it freely: no private identifier can be found in it.
+    Inspect it freely: no private identifier can be found in it. ``hero``
+    threads a caller-resolved hero through to the prefix.
     """
-    spot, _view, _aliases = _spot_parts(hand, cutoff, export_options)
+    spot, _view, _aliases = _spot_parts(hand, cutoff, export_options, hero=hero)
     return spot
 
 
@@ -442,6 +448,7 @@ def render_spot_png(
     options: PngOptions | None = None,
     export_options: ExportOptions | None = None,
     cancel: Callable[[], bool] | None = None,
+    hero: str | None = None,
 ) -> SpotPng:
     """Render the anonymous PNG of one public spot -- the #1118 dialog path.
 
@@ -451,13 +458,17 @@ def render_spot_png(
     street's opening dealt, exactly like the desktop frame the player
     selected. Renders are serialized through ``_RENDER_LOCK`` (see the module
     docstring); the calling thread must be the GUI thread. Nothing is
-    uploaded and the source hand is only read, never mutated.
+    uploaded and the source hand is only read, never mutated. ``hero``
+    threads a caller-resolved hero through to the prefix, so the seat labels
+    and the hero-card visibility follow it.
     """
     options = options or PngOptions()
     effective_export = export_options or ExportOptions()
-    spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export)
+    spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export, hero=hero)
     header = _header_line(view, cutoff, alias_of_name)
-    hero_alias = alias_of_name.get(str(getattr(hand, "hero", "") or ""))
+    # spot.hero is the alias _fill_spot_hand derived from the prefix's hero:
+    # one derivation point, so the layout anchor always matches the cards.
+    hero_alias = spot.hero
     render_options = RenderOptions(
         logical_width=options.logical_width,
         logical_height=options.logical_height,

@@ -359,3 +359,34 @@ def test_share_clicked_passes_the_selected_step_and_preserves_the_state(
     assert replayer.stateSlider.value() == 5  # the selected step is preserved
     assert replayer.shared_hand is captured["hand"]  # the current hand is preserved
     assert replayer.review_pane.note.toPlainText() == "draft note kept across the share"  # draft preserved
+
+
+def test_the_decision_export_honors_the_resolved_hero(qtbot, legacy_config) -> None:
+    """A legacy hand with an empty hand.hero still exports with the resolved hero.
+
+    The Replayer resolves the hero from the configuration and passes it to the
+    dialog; both decision renderers must label that player Hero and keep their
+    hole cards when "Show my cards" is on, without mutating the hand.
+    """
+    hand = parse(legacy_config, "holdem/cash_nl_6max.txt")
+    hero_name = str(hand.players[0][1])
+    hand.hero = ""  # a legacy hand records no hero
+    dialog = HandShareDialog(hand, hero=hero_name)
+    qtbot.addWidget(dialog)
+    preflop = next(i for i in range(dialog.step_combo.count()) if dialog.step_combo.itemText(i).startswith("Preflop"))
+    dialog.step_combo.setCurrentIndex(preflop)
+
+    plain = dialog._forum.for_format("plain")
+    assert "\nHero:" in plain  # the resolved hero is labelled Hero, not Villain N
+    assert "Hero [" in plain  # their hole cards ride along when Show-my-cards is on
+    assert hand.hero == ""  # the original hand is only read, never mutated
+
+    without_hero = HandShareDialog(hand, hero=None)
+    qtbot.addWidget(without_hero)
+    without_hero.step_combo.setCurrentIndex(preflop)
+    assert without_hero._png.image != dialog._png.image  # the render follows the resolved hero too
+
+    dialog.hero_cards_check.setChecked(False)
+    plain_hidden = dialog._forum.for_format("plain")
+    assert "\nHero:" in plain_hidden  # the label does not depend on the card option
+    assert "Hero [" not in plain_hidden  # the option still hides the cards

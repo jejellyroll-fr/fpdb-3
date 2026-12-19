@@ -331,7 +331,10 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         export_options = ExportOptions(hero_cards=self.hero_cards_check.isChecked())
         try:
             cutoff = decision_cutoff(self.hand, self._model.states, self._model.steps, frame_index)
-            view = prefix_view(self.hand, cutoff, export_options)
+            # The Replayer resolves the hero from the configuration for legacy
+            # hands whose hand.hero is empty; both decision renderers must see
+            # that resolved hero, exactly like the whole-hand preview does.
+            view = prefix_view(self.hand, cutoff, export_options, hero=self.hero)
             self._forum = forum_copy(view)
             self._png = render_spot_png(
                 self.hand,
@@ -342,6 +345,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
                     dpr=self._render_dpr(),
                 ),
                 export_options,
+                hero=self.hero,
             )
         except (PrefixRefused, ExportRefused, PngRefused, RenderError, ForumRefused) as exc:
             log.info("Decision export refused for frame %s: %s", frame_index, exc)
