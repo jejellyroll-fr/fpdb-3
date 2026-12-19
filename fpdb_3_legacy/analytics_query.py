@@ -1050,6 +1050,10 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     # Cash or tournament as one label per decision (#1061), where the
     # ``tournament`` dimension above names the tournament id itself.
     "format": ("CASE WHEN H.tourneyId IS NULL THEN 'cash' ELSE 'tournament' END", ("H",)),
+    # The currency a decision was played in (#1062): money figures cannot be
+    # pooled across currencies, and a longitudinal window reports which
+    # currencies its population actually spans.
+    "currency": ("G.currency", ("G",)),
     "tournament": ("H.tourneyId", ("H",)),
     # Codex (#635): the same two groups as the lenient filter, so a drill-down opens the hands
     # it counted: 1 for a knockout, 0 for everything else, an unset flag and cash included.
