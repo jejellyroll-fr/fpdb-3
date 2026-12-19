@@ -1,10 +1,17 @@
 name: Corpus regression
 
-# The hand-history corpus runner (#384), started by hand only: it is kept out of
-# the pull-request CI, whose run time is budgeted (#1068). It reruns the
-# selection a stored baseline records — with the import and round-trip stages
-# the baseline was written with — fails on any regression against it, and
-# keeps the fresh report as an artifact to refresh the baseline from.
+# The hand-history corpus runner (#384), kept out of the pull-request CI,
+# whose run time is budgeted (#1068). Two triggers, two jobs:
+#
+# - workflow_dispatch, by hand: reruns the selection a stored baseline
+#   records — with the import and round-trip stages the baseline was
+#   written with — fails on any regression against it, and keeps the fresh
+#   report as an artifact to refresh the baseline from.
+# - schedule, weekly: tier 3 of the #384 CI strategy, a full run over the
+#   whole committed corpora with the import and round-trip stages. No
+#   baseline covers the full selection yet, so the run gates on completing
+#   without a crash and keeps the report as an artifact for trend
+#   inspection; a full-corpus baseline can be layered on in phase 2.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +19,8 @@ on:
         description: "Stored report to compare with"
         default: tools/corpus/baselines/tiny.json
         required: true
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -23,6 +32,7 @@ env:
 
 jobs:
   corpus:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,5 +62,38 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: corpus-report
+          path: corpus-report/
+          if-no-files-found: ignore
+
+  full-corpus:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39  # v3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install system dependencies
+        run: |
+          # The converters import QtGui: the same libraries ci.yml installs.
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+      - name: Install dependencies
+        run: |
+          uv pip install --system -e ".[test]"
+      - name: Run the full committed corpora
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m tools.corpus.run --corpus fpdb-native-fixtures --corpus fpdb-phh-fixtures --import-db --round-trip --output corpus-report/full.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-report-full
           path: corpus-report/
           if-no-files-found: ignore
