@@ -346,6 +346,7 @@ module = [
     "fpdb_3_legacy.research_longitudinal_paired",
     "fpdb_3_legacy.research_longitudinal_series",
     "fpdb_3_legacy.research_matrices",
+    "fpdb_3_legacy.research_preflop_opportunities",
     "fpdb_3_legacy.research_presets",
     "fpdb_3_legacy.research_studies",
     "fpdb_3_legacy.research_study_dashboard",
