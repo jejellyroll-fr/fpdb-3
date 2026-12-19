@@ -153,6 +153,15 @@ elif INSTALL_METHOD == "app":
     FPDB_ROOT_PATH = _frozen_resource_root()
 elif INSTALL_METHOD == "appimage":
     FPDB_ROOT_PATH = os.environ["APPDIR"]
+elif INSTALL_METHOD == "unknown":
+    # Frozen Linux without APPDIR (the PyInstaller onedir tarball): resolve
+    # from the bundle, not the process cwd — the cwd can be anywhere and can
+    # even hold an unrelated gfx/ that would shadow the bundled artwork
+    # (#1296). _frozen_resource_root() prefers sys._MEIPASS (PyInstaller
+    # onedir: the _internal directory that holds gfx/), then the executable
+    # directory (the PyOxidizer install tree, whose gfx/ sits at its root) —
+    # the same resolver the "exe" and "app" branches above already use.
+    FPDB_ROOT_PATH = _frozen_resource_root()
 elif sys.path[0] == "":  # we are probably running directly (>>>import Configuration)
     temp = os.getcwd()  # should be ./pyfpdb
     FPDB_ROOT_PATH = os.path.join(temp, os.pardir)  # go up one level (to fpdbroot)

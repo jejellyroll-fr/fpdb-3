@@ -7,6 +7,12 @@ GUITourStats). This drives a large share of Configuration.py without a DB.
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from fpdb_3_legacy import Configuration
@@ -233,3 +239,155 @@ def test_get_config_bootstraps_user_file_from_source_example(tmp_path, monkeypat
     assert example_path == example.as_posix()
     assert example_copy is True
     assert (config_dir / "isolated-config.xml").read_text(encoding="utf-8") == "<config/>"
+
+
+# --- Frozen/source path resolution (#1296) -------------------------------------
+#
+# Configuration computes its path constants at import time, so each simulated
+# platform/frozen context below runs in a fresh subprocess: the probe patches
+# platform.system / sys.frozen / sys._MEIPASS / APPDIR *before* importing
+# Configuration, which exercises the real resolution chain end to end.
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+_RESOLUTION_PROBE = """
+import json
+import os
+import platform
+import sys
+
+system = os.environ.get("FPDB_SIM_SYSTEM")
+if system:
+    platform.system = lambda: system
+if os.environ.get("FPDB_SIM_FROZEN"):
+    sys.frozen = True
+meipass = os.environ.get("FPDB_SIM_MEIPASS")
+if meipass:
+    sys._MEIPASS = meipass
+if os.environ.get("FPDB_SIM_NO_APPDIR"):
+    os.environ.pop("APPDIR", None)
+
+from fpdb_3_legacy import Configuration as C
+
+print(json.dumps({
+    "install_method": C.INSTALL_METHOD,
+    "os_family": C.OS_FAMILY,
+    "fpdb_root_path": C.FPDB_ROOT_PATH,
+    "graphics_path": C.GRAPHICS_PATH,
+    "pyfpdb_path": C.PYFPDB_PATH,
+    "source_root_path": str(C.SOURCE_ROOT_PATH),
+}))
+"""
+
+
+def _resolve_paths_in_subprocess(
+    tmp_path: Path,
+    *,
+    system: str | None = None,
+    frozen: bool = False,
+    meipass: Path | None = None,
+    appdir: Path | None = None,
+    cwd: Path | None = None,
+) -> dict[str, str]:
+    """Import Configuration in a subprocess under a simulated platform context."""
+    env = os.environ.copy()
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env["HOME"] = str(home)
+    env["PYTHONPATH"] = str(REPO_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env.pop("APPDIR", None)
+    if system:
+        env["FPDB_SIM_SYSTEM"] = system
+    if frozen:
+        env["FPDB_SIM_FROZEN"] = "1"
+        env["FPDB_SIM_NO_APPDIR"] = "1"
+    if meipass:
+        env["FPDB_SIM_MEIPASS"] = str(meipass)
+    if appdir:
+        env["APPDIR"] = str(appdir)
+        env.pop("FPDB_SIM_NO_APPDIR", None)
+    proc = subprocess.run(
+        [sys.executable, "-c", _RESOLUTION_PROBE],
+        capture_output=True,
+        text=True,
+        cwd=cwd or tmp_path,
+        env=env,
+        timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def test_linux_frozen_without_appdir_resolves_paths_inside_bundle(tmp_path: Path) -> None:
+    """#1296: frozen Linux without APPDIR must resolve from the bundle, not the cwd.
+
+    The PyInstaller onedir tarball sets sys._MEIPASS to its _internal directory,
+    which holds the bundled gfx/; the process cwd can be anywhere.
+    """
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+    cwd = tmp_path / "cwd"  # deliberately no gfx/ here
+    cwd.mkdir()
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
+
+    assert resolved["install_method"] == "unknown"
+    assert resolved["fpdb_root_path"] == str(bundle)
+    assert resolved["graphics_path"] == str(bundle / "gfx")
+
+
+def test_linux_frozen_ignores_cwd_gfx_when_bundle_has_artwork(tmp_path: Path) -> None:
+    """#1296: a cwd containing gfx/ must not shadow the bundled artwork."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+    cwd = tmp_path / "cwd"
+    (cwd / "gfx" / "cards").mkdir(parents=True)  # decoy artwork in the cwd
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, meipass=bundle, cwd=cwd)
+
+    assert resolved["graphics_path"] == str(bundle / "gfx")
+    assert resolved["graphics_path"] != str(cwd / "gfx")
+
+
+def test_source_resolution_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): source checkouts resolve exactly as before."""
+    resolved = _resolve_paths_in_subprocess(tmp_path)
+
+    assert resolved["install_method"] == "source"
+    assert resolved["fpdb_root_path"] == resolved["source_root_path"]
+    assert resolved["graphics_path"] == str(Path(resolved["source_root_path"]) / "gfx")
+
+
+def test_appimage_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the APPDIR branch keeps resolving from APPDIR."""
+    appdir = tmp_path / "appdir"
+    (appdir / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, appdir=appdir)
+
+    assert resolved["install_method"] == "appimage"
+    assert resolved["fpdb_root_path"] == str(appdir)
+    assert resolved["graphics_path"] == str(appdir / "gfx")
+
+
+def test_windows_exe_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the Windows frozen branch still uses _frozen_resource_root."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Windows", frozen=True, meipass=bundle)
+
+    assert resolved["install_method"] == "exe"
+    assert resolved["graphics_path"] == str(bundle / "gfx")
+
+
+def test_macos_app_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
+    """Blast-radius guard (#1296): the macOS frozen branch still uses _frozen_resource_root."""
+    bundle = tmp_path / "bundle"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
+
+    resolved = _resolve_paths_in_subprocess(tmp_path, system="Darwin", frozen=True, meipass=bundle)
+
+    assert resolved["install_method"] == "app"
+    assert resolved["fpdb_root_path"] == str(bundle)
+    assert resolved["graphics_path"] == str(bundle / "gfx")
