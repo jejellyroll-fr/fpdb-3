@@ -335,7 +335,10 @@ def _spot_parts(
     base = str(prefix.gametype.get("base", ""))
     spot_class = _SPOT_HAND_CLASSES.get(base)
     if spot_class is None:
-        reasons.append(f"the game base {base!r} has no anonymous render hand")
+        # Raised immediately rather than collected: without a render hand nothing
+        # else can be judged, and an explicit raise survives python -O (an assert
+        # would be stripped) while keeping the refusal pattern for the caller's input.
+        raise PngRefused([f"the game base {base!r} has no anonymous render hand"])
     category = str(prefix.gametype.get("category", ""))
     if category not in _CARD_GAMES:
         reasons.append(f"the game category {category!r} is not a known card game")
@@ -358,7 +361,6 @@ def _spot_parts(
     alias_of_name = {str(row[1]): seat_alias[int(row[0])] for row in prefix.players if int(row[0]) in seat_alias}
     if reasons:
         raise PngRefused(reasons)
-    assert spot_class is not None  # narrowed by the reasons check above
     spot = spot_class.from_prefix(prefix, alias_of_name, hand, bool(options.hero_cards))
     spot.maxseats = maxseats
     return spot, view, alias_of_name
