@@ -193,6 +193,8 @@ def test_case_from_record_round_trips():
         roundtrip_outcome="match",
         pokerkit_outcome="divergence",
         pokerkit_detail="{}",
+        replay_outcome="ok",
+        replay_detail='{"frames": 12}',
     )
     assert runner.Case.from_record(case.record()) == case
 
