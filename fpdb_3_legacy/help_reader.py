@@ -716,13 +716,32 @@ class HelpReader(QWidget):
         return candidate if candidate.is_file() else None
 
     def _navigate_to(self, path: Path, *, fragment: str = "") -> None:
-        """Follow a cross-file reference to *path*, recording the stop."""
+        """Follow a cross-file reference to *path*, recording the stop.
+
+        When a bundle resolver is wired (#1224), the target must be carried by
+        the bundle with intact bytes: a guide the manifest rejects cannot be
+        opened through another guide's link either. A rejected landing topic
+        shows the same not-installed page direct access shows; any other
+        rejected target is logged and left unopened.
+        """
+        if self._resolver is not None and not self._resolver.carries(path):
+            self._reject_bundle_target(path)
+            return
         self._remember_focus()
         self._begin_navigation()
         shown = self._render(path, fragment=fragment)
         if shown:
             self.topic_id = None
             self._record(path, fragment=fragment)
+
+    def _reject_bundle_target(self, path: Path) -> None:
+        """Refuse a cross-document target the wired bundle does not carry (#1224)."""
+        topic = next((t for t in help_topics.help_topics() if t.filename == path.name), None)
+        if topic is not None:
+            log.info("Help topic %r is not carried by this build's bundle", topic.id)
+            self.show_topic(topic.id)
+            return
+        log.warning("Guide reference %s is not carried by this build's bundle", path)
 
     def _follow_in_page_anchor(self, fragment: str) -> None:
         """Scroll to a section of the guide on screen, recording the stop (#1243).

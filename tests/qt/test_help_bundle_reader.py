@@ -150,3 +150,40 @@ def test_the_sidebar_trusts_the_manifest_over_the_directory_listing(tmp_path, qt
     assert not window.show_topic("filters")
     qtbot.wait(20)
     assert "not installed in this build" in window.browser.toPlainText()
+
+
+def test_a_rejected_guide_cannot_be_opened_through_another_guides_link(tmp_path, qtbot, recorder, monkeypatch) -> None:
+    """Cross-document navigation applies the same bundle verdict as show_topic.
+
+    Review thread on #1270: in a packaged bundle where a guide no longer matches
+    its manifest, direct access rejects it but following another guide's link
+    still rendered the rejected bytes. The link must show the same verdict.
+    """
+    docs = _write_docs(
+        tmp_path / "src",
+        {
+            "research-quick-start.md": "# Research\n\nSee [Omaha](research-omaha.md).\n",
+            "research-omaha.md": "# Omaha\n\nOMAHA-ORIGINAL-1224\n",
+        },
+    )
+    staged_root = tmp_path / "pkg"
+    staged = _stage(staged_root, docs)
+    tampered = staged / help_manifest.DOCS_SUBDIR / "research-omaha.md"
+    tampered.write_text(tampered.read_text(encoding="utf-8") + "\nOMAHA-TAMPERED-1224\n", encoding="utf-8")
+    _use_bundle(monkeypatch, staged_root)
+
+    window = help_reader.HelpReader(opener=recorder)
+    qtbot.addWidget(window)
+    assert not window.show_topic("research-omaha")  # direct access rejects it
+    qtbot.wait(20)
+    assert "not installed in this build" in window.browser.toPlainText()
+
+    assert window.show_topic("research")  # the quick-start guide is carried
+    qtbot.wait(20)
+    window.follow_link(QUrl.fromLocalFile(str(tampered)))  # the Omaha link
+    qtbot.wait(20)
+
+    page = window.browser.toPlainText()
+    assert "OMAHA-TAMPERED-1224" not in page, "a rejected guide must not render through another guide's link"
+    assert "OMAHA-ORIGINAL-1224" not in page
+    assert "not installed in this build" in page, "the link must show the same verdict as direct access"

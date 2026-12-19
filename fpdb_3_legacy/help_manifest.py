@@ -713,6 +713,33 @@ class BundleResolver:
                 resolutions.append(resolution)
         return resolutions
 
+    def carries(self, path: Path) -> bool:
+        """Whether *path* is carried by this bundle with intact bytes.
+
+        The verdict cross-document navigation needs (#1224): a file outside the
+        bundle's docs directory, absent, or -- in a packaged build -- unlisted
+        or no longer matching the manifest's hash is not carried, so a guide the
+        manifest rejects cannot be opened through another guide's link either.
+        A source checkout carries what its docs directory holds, which is what
+        its on-the-fly manifest describes.
+        """
+        if self.docs_dir is None:
+            return False
+        candidate = Path(path)
+        try:
+            relative = candidate.resolve().relative_to(self.docs_dir.resolve())
+        except (OSError, RuntimeError, ValueError):
+            return False
+        if not candidate.is_file():
+            return False
+        if not self._packaged:
+            return True
+        manifest = self.manifest
+        if manifest is None:
+            return False
+        entry = manifest.entry_for(relative.as_posix())
+        return entry is not None and _sha256(candidate) == entry.sha256
+
     def diagnostics(self) -> list[Diagnostic]:
         """Every missing or mismatched resource across all landing topics."""
         found: list[Diagnostic] = []
