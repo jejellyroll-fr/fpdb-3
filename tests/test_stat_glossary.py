@@ -133,11 +133,48 @@ def test_the_glossary_topic_is_registered_and_its_guide_exists() -> None:
 
 
 def test_a_build_without_the_guide_document_answers_no_anchor(monkeypatch, tmp_path) -> None:
+    """No bundle and no docs directory: the link opens the topic without scrolling."""
+
+    class _NoBundle:
+        found = False
+        docs_dir = None
+
+        def resolve_topic(self, topic_id):  # pylint: disable=unused-argument
+            return None
+
+    monkeypatch.setattr(stat_glossary.help_manifest, "BundleResolver", lambda *a, **k: _NoBundle())
     monkeypatch.setattr(help_topics, "DOCS_DIR", tmp_path)
     monkeypatch.setattr(stat_glossary, "_ANCHORS", None)
     result = stat_glossary.lookup("vpip")
     assert result.kind == stat_glossary.RESOLVED
     assert result.anchor == ""
+
+
+def test_anchors_come_from_the_installed_bundle(monkeypatch, tmp_path) -> None:
+    """A packaged build reads the anchors off the bundled guide, not the checkout (#1137)."""
+    bundled = tmp_path / "bundle" / "docs"
+    bundled.mkdir(parents=True)
+    (bundled / stat_glossary.GLOSSARY_FILENAME).write_text(
+        "# HUD Stats Guide\n\n### Voluntarily Put $ In Pot (VPIP) — `vpip`\n\n- **Description**: bundled.\n",
+        encoding="utf-8",
+    )
+
+    class _Resolution:
+        document = bundled / stat_glossary.GLOSSARY_FILENAME
+
+    class _Bundle:
+        found = True
+        docs_dir = bundled
+
+        def resolve_topic(self, topic_id):  # pylint: disable=unused-argument
+            return _Resolution()
+
+    monkeypatch.setattr(stat_glossary.help_manifest, "BundleResolver", lambda *a, **k: _Bundle())
+    monkeypatch.setattr(help_topics, "DOCS_DIR", tmp_path / "absent")
+    monkeypatch.setattr(stat_glossary, "_ANCHORS", None)
+    result = stat_glossary.lookup("vpip")
+    assert result.kind == stat_glossary.RESOLVED
+    assert result.anchor == "voluntarily-put--in-pot-vpip--vpip"
 
 
 def test_explain_says_why_nothing_opened() -> None:
@@ -175,3 +212,34 @@ def test_the_resolver_reads_no_configuration_and_no_database() -> None:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
+
+
+def test_qualified_keys_preserve_the_exact_case_of_the_name() -> None:
+    """BBper100 and bbper100 are different stats; a qualified key must not fold them (#1137 review)."""
+    assert stat_glossary.lookup("classic:BBper100").name == "BBper100"
+    assert stat_glossary.lookup("classic:bbper100").name == "bbper100"
+    wrong_case = stat_glossary.lookup("classic:BBPER100")
+    assert wrong_case.kind == stat_glossary.AMBIGUOUS
+    assert wrong_case.candidates == ("BBper100", "bbper100")
+
+
+def test_report_column_aliases_resolve_to_their_stat() -> None:
+    """The Ring Stats column aliases (conbet for the CBet column) reach the glossary (#1137 review).
+
+    One documented collision: the column alias ``rfi`` is also the code
+    identifier of a different stat, and a code identifier always wins over a
+    display form, so that column opens the ``rfi`` page rather than
+    ``rfi_total`` -- two implementations of the same RFI measure.
+    """
+    from fpdb_3_legacy.stats_guide_data import GUIDE
+
+    assert stat_glossary.lookup("conbet").name == "cbet"
+    collisions = {"rfi": "rfi"}
+    for row in GUIDE["ring_columns"]:
+        hud_stat = row.get("hud_stat") or ""
+        if not hud_stat:
+            continue
+        result = stat_glossary.lookup(row["col_name"])
+        assert result.kind == stat_glossary.RESOLVED, row["col_name"]
+        expected = collisions.get(row["col_name"], hud_stat)
+        assert result.name == expected, row["col_name"]

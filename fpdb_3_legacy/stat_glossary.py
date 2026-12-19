@@ -37,9 +37,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Final
 
-from fpdb_3_legacy import help_index, help_topics
+from fpdb_3_legacy import help_index, help_manifest, help_topics
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.stats_guide_data import GUIDE
 
@@ -119,7 +120,12 @@ def _canonical_name(entry: dict, by_name: dict[str, list[dict]]) -> str:
 
 
 _Indexes = tuple[
-    dict[tuple[str, str], dict], dict[str, set[str]], dict[str, set[str]], dict[str, set[str]], dict[str, dict]
+    dict[tuple[str, str], dict],
+    dict[tuple[str, str], list[dict]],
+    dict[str, set[str]],
+    dict[str, set[str]],
+    dict[str, set[str]],
+    dict[str, dict],
 ]
 
 
@@ -130,10 +136,17 @@ def _build_indexes() -> _Indexes:
     alias's names open its canonical stat's page. The origin-qualified index
     keeps one entry per ``(origin, name)`` -- the pair the catalogue itself
     uses as its key, because a classic stat and an analytics definition may
-    share a name and mean two different things.
+    share a name and mean two different things -- keyed by the *exact* name:
+    ``BBper100`` and ``bbper100`` are different stats, and folding the key
+    would let the later entry overwrite the earlier one. A folded index beside
+    it answers a wrongly-cased qualified key when exactly one entry matches.
+    The report column aliases of ``GUIDE["ring_columns"]`` join the secondary
+    forms through their ``hud_stat``, so right-clicking the continuation-bet
+    column (alias ``conbet``) offers the CBet page.
     """
     by_name = _entries_by_name()
     qualified: dict[tuple[str, str], dict] = {}
+    qualified_folded: dict[tuple[str, str], list[dict]] = {}
     exact_names: dict[str, set[str]] = {}
     names: dict[str, set[str]] = {}
     forms: dict[str, set[str]] = {}
@@ -143,7 +156,8 @@ def _build_indexes() -> _Indexes:
         canonical_entries.setdefault(canonical, by_name[canonical][0])
         origin = str(entry.get("origin") or "")
         name = str(entry.get("name") or "")
-        qualified[(origin, _normalize(name))] = entry
+        qualified[(origin, name)] = entry
+        qualified_folded.setdefault((origin, _normalize(name)), []).append(entry)
         exact_names.setdefault(name, set()).add(canonical)
         name_key = _normalize(name)
         if name_key:
@@ -158,7 +172,15 @@ def _build_indexes() -> _Indexes:
             key = _normalize(form)
             if key:
                 forms.setdefault(key, set()).add(canonical)
-    return qualified, exact_names, names, forms, canonical_entries
+    for row in GUIDE.get("ring_columns", []):
+        hud_stat = str(row.get("hud_stat") or "")
+        if not hud_stat or hud_stat not in by_name:
+            continue
+        canonical = _canonical_name(by_name[hud_stat][0], by_name)
+        key = _normalize(row.get("col_name"))
+        if key:
+            forms.setdefault(key, set()).add(canonical)
+    return qualified, qualified_folded, exact_names, names, forms, canonical_entries
 
 
 _INDEXES: _Indexes | None = None
@@ -174,6 +196,24 @@ def _indexes() -> _Indexes:
 _ANCHORS: dict[str, str] | None = None
 
 
+def _glossary_path() -> Path:
+    """The document the reader would show for the glossary topic (#1137).
+
+    Packaged builds carry the guides in the staged help bundle, not in the
+    source checkout's ``docs/``, so the path comes from the same bundle
+    discovery the reader uses; a source checkout (or a build with no bundle)
+    falls back to ``help_topics.DOCS_DIR``.
+    """
+    resolver = help_manifest.BundleResolver()
+    if resolver.found:
+        resolution = resolver.resolve_topic(GLOSSARY_TOPIC)
+        if resolution is not None and resolution.document is not None:
+            return resolution.document
+        if resolver.docs_dir is not None:
+            return resolver.docs_dir / GLOSSARY_FILENAME
+    return help_topics.DOCS_DIR / GLOSSARY_FILENAME
+
+
 def _anchors() -> dict[str, str]:
     """The section anchor of each canonical stat, read off the guide document.
 
@@ -186,8 +226,8 @@ def _anchors() -> dict[str, str]:
     global _ANCHORS  # pylint: disable=global-statement
     if _ANCHORS is None:
         _ANCHORS = {}
-        _, _, _, _, canonical = _indexes()
-        path = help_topics.DOCS_DIR / GLOSSARY_FILENAME
+        _, _, _, _, _, canonical = _indexes()
+        path = _glossary_path()
         seen: dict[str, int] = {}
         for section in help_index.sections_of(path):
             headings = _HEADING_NAME.findall(section.title)
@@ -229,16 +269,23 @@ def lookup(identifier: object) -> Lookup:
     key = _normalize(text)
     if not key:
         return Lookup(kind=UNKNOWN, identifier=key)
-    qualified, exact_names, names, forms, canonical = _indexes()
+    qualified, qualified_folded, exact_names, names, forms, canonical = _indexes()
 
-    # 1. An origin-qualified catalogue key names one entry exactly.
+    # 1. An origin-qualified catalogue key names one entry exactly; a
+    #    wrongly-cased name still answers when exactly one entry of that
+    #    origin folds to it, and stays ambiguous when several do.
     if ":" in text:
         origin_part, _, name_part = text.partition(":")
         origin = _ORIGIN_ALIASES.get(_normalize(origin_part))
         if origin is not None:
-            entry = qualified.get((origin, _normalize(name_part)))
+            entry = qualified.get((origin, name_part))
             if entry is None:
-                return Lookup(kind=UNKNOWN, identifier=key)
+                folded = qualified_folded.get((origin, _normalize(name_part)), [])
+                if len(folded) != 1:
+                    kind = UNKNOWN if not folded else AMBIGUOUS
+                    candidates = tuple(sorted({_canonical_name(e, _entries_by_name()) for e in folded}))
+                    return Lookup(kind=kind, identifier=key, candidates=candidates)
+                entry = folded[0]
             return _resolved(_canonical_name(entry, _entries_by_name()), canonical, key)
 
     # 2. A code identifier wins over any display text that reads the same,
@@ -249,10 +296,9 @@ def lookup(identifier: object) -> Lookup:
         matched = index.get(text if index is exact_names else key)
         if matched:
             break
-    if not matched:
-        return Lookup(kind=UNKNOWN, identifier=key)
-    if len(matched) > 1:
-        return Lookup(kind=AMBIGUOUS, identifier=key, candidates=tuple(sorted(matched)))
+    if not matched or len(matched) > 1:
+        kind = UNKNOWN if not matched else AMBIGUOUS
+        return Lookup(kind=kind, identifier=key, candidates=tuple(sorted(matched or ())))
     return _resolved(next(iter(matched)), canonical, key)
 
 
