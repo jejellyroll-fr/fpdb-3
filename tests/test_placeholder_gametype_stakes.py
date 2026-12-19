@@ -254,8 +254,10 @@ def _affected_gametype_rows(db: Database) -> list[tuple]:
     handids = [hid for hids in AFFECTED.values() for hid in hids]
     placeholders = ",".join("?" * len(handids))
     c = db.get_cursor()
+    # Only "?" placeholder marks are interpolated; the hand ids travel as
+    # bound parameters, never formatted into the SQL text.
     c.execute(
-        f"SELECT DISTINCT g.smallBlind, g.bigBlind, g.smallBet, g.bigBet "
+        f"SELECT DISTINCT g.smallBlind, g.bigBlind, g.smallBet, g.bigBet "  # nosec B608  # nosemgrep - "?" marks
         f"FROM Hands h JOIN Gametypes g ON h.gametypeId = g.id "
         f"WHERE h.siteHandNo IN ({placeholders})",
         handids,
@@ -297,15 +299,18 @@ def test_reimport_does_not_duplicate_null_stakes_gametypes(tmp_path: Any) -> Non
     before = c.fetchone()[0]
     # Clear every table that references hands (handId column or FK to Hands),
     # then Hands itself -- some child tables declare no FK in the sqlite schema.
+    # Table names come from sqlite_master of this throwaway test database, so
+    # the f-string SQL below interpolates test-controlled names only.
     c.execute("SELECT name FROM sqlite_master WHERE type='table'")
     tables = [row[0] for row in c.fetchall()]
     for table in tables:
         columns = [
-            row[1] for row in c.execute(f"PRAGMA table_info({table})").fetchall()
-        ]  # nosemgrep - test-controlled name
-        fks = c.execute(f"PRAGMA foreign_key_list({table})").fetchall()  # nosemgrep - test-controlled name
+            row[1]
+            for row in c.execute(f"PRAGMA table_info({table})").fetchall()  # nosec B608  # nosemgrep - test-controlled
+        ]
+        fks = c.execute(f"PRAGMA foreign_key_list({table})").fetchall()  # nosec B608  # nosemgrep - test-controlled
         if "handId" in columns or any(fk[2] == "Hands" for fk in fks) or table == "Hands":
-            c.execute(f"DELETE FROM {table}")  # nosemgrep - test-controlled name
+            c.execute(f"DELETE FROM {table}")  # nosec B608  # nosemgrep - test-controlled name
     db.commit()
     db.disconnect()
 
