@@ -281,6 +281,7 @@ files = [
     "tools/coverage_ratchet.py",
     "tools/fetch_pr_comments.py",
     "tools/fetch_pr_reviews.py",
+    "tools/frozen_smoke.py",
     "tools/prepare_briefcase_resources.py",
     "tools/todo_inventory.py",
     "tools/validate_migration.py",
