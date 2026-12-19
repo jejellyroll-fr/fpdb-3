@@ -63,6 +63,56 @@ def canonical_datetime_utc(value):
     return str(value)
 
 
+#: Display name of every game category, for the game line `Hand.writeHand()` writes.
+#: Every category `Card.games` defines must be named here: a missing entry made
+#: `writeHand()` raise `KeyError`, which broke "Copy hand history" in the hand viewers
+#: for those games (#1255). The sixteen names this table already had are unchanged, so
+#: the game line of every hand that used to export still exports identically; the names
+#: added for the previously missing categories follow `hand_share`'s display names.
+#: tests/test_hand_write_board.py pins this key set against `Card.games` so the table
+#: cannot drift out of step again.
+GAME_CATEGORY_NAMES = {
+    "holdem": "Hold'em",
+    "2_holdem": "Double Hold'em",
+    "6_holdem": "Short Deck Hold'em",
+    "omahahi": "Omaha",
+    "omahahilo": "Omaha Hi/Lo",
+    "5_omahahi": "5 Card Omaha",
+    "5_omaha8": "5 Card Omaha Hi/Lo",
+    "6_omahahi": "6 Card Omaha",
+    "6_omaha8": "6 Card Omaha Hi/Lo",
+    "fusion": "Fusion",
+    "irish": "Irish",
+    "cour_hi": "Courchevel",
+    "cour_hilo": "Courchevel Hi/Lo",
+    "razz": "Razz",
+    "27_razz": "2-7 Razz",
+    "studhi": "7 Card Stud",
+    "studhilo": "7 Card Stud Hi/Lo",
+    "5_studhi": "5 Card Stud",
+    "fivedraw": "5 Card Draw",
+    "27_1draw": "Single Draw 2-7 Lowball",
+    "27_3draw": "Triple Draw 2-7 Lowball",
+    "a5_1draw": "A-5 Single Draw",
+    "a5_3draw": "A-5 Triple Draw",
+    "badugi": "Badugi",
+    "badacey": "Badacey",
+    "badeucey": "Badeucey",
+    "drawmaha": "2-7 Drawmaha",
+    "aof_holdem": "All-in or Fold Hold'em",
+    "aof_omaha": "All-in or Fold Omaha",
+}
+
+#: Display name of every limit type, for the same game line.
+LIMIT_TYPE_NAMES = {
+    "nl": "No Limit",
+    "pl": "Pot Limit",
+    "fl": "Limit",
+    "cn": "Cap No Limit",
+    "cp": "Cap Pot Limit",
+}
+
+
 class Hand:
     allStreets: list[str]
     actionStreets: list[str]
@@ -1875,36 +1925,10 @@ class Hand:
     def getGameTypeAsString(self) -> str:
         """Map the tuple self.gametype onto the pokerstars string describing it."""
         # currently it appears to be something like ["ring", "hold", "nl", sb, bb]:
-        gs = {
-            "holdem": "Hold'em",
-            "omahahi": "Omaha",
-            "5_omahahi": "5 Card Omaha",
-            "6_omahahi": "6 Card Omaha",
-            "fusion": "Fusion",
-            "omahahilo": "Omaha Hi/Lo",
-            "razz": "Razz",
-            "studhi": "7 Card Stud",
-            "studhilo": "7 Card Stud Hi/Lo",
-            "fivedraw": "5 Card Draw",
-            "27_1draw": "Single Draw 2-7 Lowball",
-            "27_3draw": "Triple Draw 2-7 Lowball",
-            "5_studhi": "5 Card Stud",
-            "badugi": "Badugi",
-            "aof_omaha": "All-in or Fold Omaha",
-            "aof_holdem": "All-in or Fold Hold'em",
-        }
-        ls = {
-            "nl": "No Limit",
-            "pl": "Pot Limit",
-            "fl": "Limit",
-            "cn": "Cap No Limit",
-            "cp": "Cap Pot Limit",
-        }
-
         log.debug(f"gametype: {self.gametype}")
         return "{} {}".format(
-            gs[self.gametype["category"]],
-            ls[self.gametype["limitType"]],
+            GAME_CATEGORY_NAMES[self.gametype["category"]],
+            LIMIT_TYPE_NAMES[self.gametype["limitType"]],
         )
 
     def printHand(self) -> None:
@@ -2727,6 +2751,41 @@ class DrawHand(Hand):
             elif player in self.mucked:
                 fh.write(f"{player}: mucks hand\n")
 
+    def _board_street_header(self, board_street: str) -> str | None:
+        """The `*** FLOP/TURN/RIVER ***` line for a board street, as a flop game writes it.
+
+        Returns None when the street was not dealt, so the caller can fall back to the
+        round's generic marker. The cards already on the board are repeated in the first
+        bracket and the new cards in the second, exactly like HoldemOmahaHand.writeHand.
+        """
+        cards = self.board.get(board_street) or []
+        if not cards:
+            return None
+        streets = list(getattr(self, "communityStreets", None) or [])
+        if board_street not in streets:
+            return None
+        index = streets.index(board_street)
+        dealt_before = [card for street in streets[:index] for card in (self.board.get(street) or [])]
+        if not dealt_before:
+            return f"*** {board_street} *** [{' '.join(cards)}]\n"
+        return f"*** {board_street} *** [{' '.join(dealt_before)}] [{' '.join(cards)}]\n"
+
+    def _draw_round_header(self, street: str, marker: str) -> str:
+        """The header line of a draw round.
+
+        A board hybrid (Drawmaha and the other categories in Card.BOARD_DRAW_CATEGORIES)
+        deals a flop, turn or river on each of its rounds, so the round is headed by the
+        board street it deals rather than by a generic draw marker (#1255). A round whose
+        street was not dealt, and every other draw game, keeps its generic marker, so
+        their exported text is unchanged.
+        """
+        board_street = (getattr(self, "drawBoardStreets", None) or {}).get(street)
+        if board_street:
+            header = self._board_street_header(board_street)
+            if header is not None:
+                return header
+        return marker
+
     def writeHand(self, fh: TextIO | None = None) -> None:
         # PokerStars format.
         # HH output should not be translated
@@ -2757,7 +2816,7 @@ class DrawHand(Hand):
                 fh.write(f"{self.actionString(act, 'DEAL')}\n")
 
         if "DRAWONE" in self.actions:
-            fh.write("*** FIRST DRAW ***\n")
+            fh.write(self._draw_round_header("DRAWONE", "*** FIRST DRAW ***\n"))
             for act in self.actions["DRAWONE"]:
                 fh.write(f"{self.actionString(act, 'DRAWONE')}\n")
                 if act[0] == self.hero and act[1] == "discards":
@@ -2767,7 +2826,7 @@ class DrawHand(Hand):
                     fh.write(f"Dealt to {act[0]} [{' '.join(kc)}] [{' '.join(nc)}]\n")
 
         if "DRAWTWO" in self.actions:
-            fh.write("*** SECOND DRAW ***\n")
+            fh.write(self._draw_round_header("DRAWTWO", "*** SECOND DRAW ***\n"))
             for act in self.actions["DRAWTWO"]:
                 fh.write(f"{self.actionString(act, 'DRAWTWO')}\n")
                 if act[0] == self.hero and act[1] == "discards":
@@ -2777,7 +2836,7 @@ class DrawHand(Hand):
                     fh.write(f"Dealt to {act[0]} [{' '.join(kc)}] [{' '.join(nc)}]\n")
 
         if "DRAWTHREE" in self.actions:
-            fh.write("*** THIRD DRAW ***\n")
+            fh.write(self._draw_round_header("DRAWTHREE", "*** THIRD DRAW ***\n"))
             for act in self.actions["DRAWTHREE"]:
                 fh.write(f"{self.actionString(act, 'DRAWTHREE')}\n")
                 if act[0] == self.hero and act[1] == "discards":
