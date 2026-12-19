@@ -9,14 +9,28 @@ single space, so ``Déjà-vu!`` and ``deja vu`` normalize alike. Each emitted
 character remembers the original index it came from, so a match in the folded
 text maps back to the source for highlighting and excerpts. Only the bundled
 guides are indexed -- never player histories, and nothing touches a database.
+
+When a separate offline FTS index would be justified: the in-memory
+:class:`SearchIndex` scores every section on every query, which stays instant
+for the shipped corpus (the latency test on the shipped set pins it) but grows
+linearly with the number of sections. A dedicated FTS index (SQLite FTS5 or
+equivalent) becomes worth it when the corpus reaches thousands of sections,
+when queries need phrase or proximity ranking rather than term presence, or
+when p99 query latency measured on the shipped set approaches interactive
+thresholds. Until then the in-memory index keeps the Help Center fully offline
+with no extra artifact to bundle; adding FTS later is optional and must not
+change the reader's offline guarantee.
 """
 
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final
+
+from fpdb_3_legacy import help_index, help_topics
 
 #: How much original text an excerpt keeps on each side of the match.
 EXCERPT_RADIUS: Final = 70
@@ -175,11 +189,43 @@ class SearchIndex:
         return results
 
 
+def corpus_documents(docs_dir: Path, carried: Callable[[Path], bool] | None = None) -> list[SearchDocument]:
+    """One searchable document per section of every carried landing guide (#1133).
+
+    *carried* is the bundle verdict -- ``BundleResolver.carries`` when the
+    reader is wired to a resolver, so a packaged build indexes exactly what its
+    manifest carries with intact bytes; without it, file existence in
+    *docs_dir* decides, as the reader always has. Each document's ``doc_id`` is
+    the guide's registry filename, so a result maps back to its file, and its
+    ``section_anchor`` is the heading anchor the reader scrolls to.
+    """
+    documents: list[SearchDocument] = []
+    for topic in help_topics.help_topics():
+        path = docs_dir / topic.filename
+        if carried is not None:
+            if not carried(path):
+                continue
+        elif not path.is_file():
+            continue
+        for section, body in help_index.section_bodies(path):
+            documents.append(
+                SearchDocument(
+                    doc_id=topic.filename,
+                    guide_title=topic.title,
+                    section_anchor=section.anchor,
+                    section_title=section.title,
+                    body=body,
+                )
+            )
+    return documents
+
+
 __all__ = [
     "EXCERPT_RADIUS",
     "SearchDocument",
     "SearchIndex",
     "SearchResult",
+    "corpus_documents",
     "find_matches",
     "make_excerpt",
     "normalize",

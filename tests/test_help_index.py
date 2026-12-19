@@ -177,3 +177,54 @@ def test_advanced_references_on_the_real_docs_are_distinct_from_the_guides() -> 
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+# --- section bodies for search (#1133) ----------------------------------------
+
+
+def test_section_bodies_agree_with_sections_of_on_every_shipped_guide() -> None:
+    """The search sections are the tree's sections, on the real docs set (#1133)."""
+    guides = sorted(DOCS.rglob("*.md")) + sorted(DOCS.rglob("*.markdown"))
+    assert guides, "the shipped docs set must be present"
+    for path in guides:
+        expected = help_index.sections_of(path)
+        pairs = help_index.section_bodies(path)
+        assert [pair[0] for pair in pairs] == list(expected), path.name
+
+
+def test_section_bodies_keep_the_markdown_between_headings(tmp_path) -> None:
+    path = _write(
+        tmp_path,
+        "guide.md",
+        "# Title\n\nintro text\n\n## Alpha\n\nalpha body\n\n## Beta\n\nbeta body\n",
+    )
+    pairs = help_index.section_bodies(path)
+    assert [section.anchor for section, _ in pairs] == ["title", "alpha", "beta"]
+    bodies = {section.anchor: body for section, body in pairs}
+    assert "intro text" in bodies["title"]
+    assert "alpha body" in bodies["alpha"]
+    assert "beta body" in bodies["beta"]
+    assert "alpha body" not in bodies["beta"]
+
+
+def test_section_bodies_skip_headings_inside_fenced_code(tmp_path) -> None:
+    path = _write(
+        tmp_path,
+        "guide.md",
+        "# Title\n\n```\n## not a section\n```\n\n## Real\n\nbody\n",
+    )
+    pairs = help_index.section_bodies(path)
+    anchors = [section.anchor for section, _ in pairs]
+    assert anchors == [section.anchor for section in help_index.sections_of(path)]
+    assert anchors == ["title", "real"]
+
+
+def test_section_bodies_number_duplicate_headings_like_sections_of(tmp_path) -> None:
+    path = _write(tmp_path, "guide.md", "# T\n\n## Repeat\n\none\n\n## Repeat\n\ntwo\n")
+    pairs = help_index.section_bodies(path)
+    assert [section.anchor for section, _ in pairs] == ["t", "repeat", "repeat-1"]
+    assert [section.anchor for section, _ in pairs] == [s.anchor for s in help_index.sections_of(path)]
+
+
+def test_section_bodies_of_a_missing_file_are_empty(tmp_path) -> None:
+    assert not help_index.section_bodies(tmp_path / "absent.md")
