@@ -8,13 +8,15 @@ is the **descriptive** half of that question. It deliberately does not answer
 the causal one -- nothing in it reads observed profit or rising stakes as
 skill, coaching, or a recommendation to move up.
 
-These cover the **first three tranches**. The first (`research_longitudinal.py`)
+These cover the **first four tranches**. The first (`research_longitudinal.py`)
 is the fixed-window reports; the second (`research_longitudinal_series.py`,
 see *Series derivatives* below) reads the same series along its axis: dated
 stake-transition events, per-session bankroll quotes, incremental watermarks;
 the third (`research_longitudinal_export.py`, see *Versioned longitudinal
-export* below) lets a study leave the machine under the #1061 contract.
-Follow-ups (not yet in): the consented paired analysis and any UI.
+export* below) lets a study leave the machine under the #1061 contract; the
+fourth (`research_longitudinal_paired.py`, see *Consented paired analysis*
+below) compares two windows of one identity under explicit consent. Follow-ups
+(not yet in): any UI.
 
 ## Why this is not a second analytics engine
 
@@ -225,3 +227,52 @@ assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.docume
 * `write()` is safe to re-run into the same directory: a re-write that
   withholds the quote series removes a stale `quotes.csv`, so the directory
   never contradicts the manifest it just replaced.
+
+## Consented paired analysis (fourth tranche)
+
+`fpdb_3_legacy/research_longitudinal_paired.py` compares two fixed windows of
+**one identity** as dependent samples -- the pairing #1062 asks for. The
+pairing is the sensitive act (it asserts two windows belong to the same
+person, and #1061 redacts identity by default), so it is **opt-in**:
+
+```python
+from fpdb_3_legacy.research_longitudinal import Window
+from fpdb_3_legacy.research_longitudinal_paired import (
+    PairedConsent, compare_paired, export_paired,
+)
+from fpdb_3_legacy.research_export import verify_manifest
+import json
+
+consent = PairedConsent(granted=True, statement="the caller consents to this pairing")
+comparison = compare_paired(db, filters, before, after, consent=consent)  # refused without consent
+print(comparison.delta_bb_per_100, comparison.interval.low, comparison.interval.high)
+
+export = export_paired(db, filters, before, after, consent=consent)
+paths = export.write("~/research-exports/paired")   # paired.json + manifest.json
+assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.document)
+```
+
+* **Consent gate**: `compare_paired` and `export_paired` refuse without
+  `PairedConsent(granted=True)`; the grant and the caller's statement are
+  recorded in every export (`consent`, `disclosure_review.pairing_consented`),
+  and the reading gate refuses a document whose consent is not granted.
+* **Shared window checks**: ordered, disjoint, bounded -- extracted into
+  `research_longitudinal._check_comparison_windows` so the paired analysis
+  enforces exactly what `compare_windows` enforces; the series stays per
+  player, so the pairing is by construction one identity.
+* **Delta interval**: a deterministic percentile bootstrap (fixed seed, 2000
+  replicates, 95%) that resamples the sessions *within each window* -- the
+  documented unit -- and differences the two rates. Pairing cancels
+  identity-level effects in the difference; cross-window session dependence
+  is **not modeled**, and the limits say so. Fewer than two usable sessions
+  on either side gives an explicit `unsupported` with the reason.
+* **Export under the #1061 contract**: a new kind (`paired_window_comparison`)
+  in the same schema family -- same schema id, version gate, manifest shape
+  and `content_hash`, so #1061's `verify_manifest` verifies it unchanged.
+  Both reports go through the third tranche's `_exported_report` (hand ids
+  and exact hand timestamps stripped, `ExportConfig` permissions applied,
+  small windows withheld) under per-side prefixes; the delta and its interval
+  are withheld when either window is a small cell, because a delta over
+  withheld results would re-derive them. No raw identifiers, observed
+  timestamps coarsened to dates, deterministic bytes, independent validator
+  round-trip -- the same self-checks as the third tranche.

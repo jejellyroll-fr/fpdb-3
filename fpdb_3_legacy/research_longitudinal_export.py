@@ -48,8 +48,8 @@ that refusal exists because ``build_export`` must embed an engine-expressible
 query, and this document carries computed aggregates instead -- no hand is
 ever named either way.
 
-Out of scope for this tranche (#1062 follow-ups): the consented paired
-analysis and any UI.
+Out of scope for this tranche (#1062 follow-ups): any UI. The consented
+paired comparison lives in :mod:`research_longitudinal_paired`.
 """
 
 from __future__ import annotations
@@ -216,9 +216,12 @@ def _exported_report(
     config: ExportConfig,
     redactions: list[dict[str, str]],
     withheld: list[str],
+    prefix: str = "report",
 ) -> tuple[dict[str, Any], int, bool]:
     """The report dict with #1061's permissions applied, its suppressed cells, and whether the window is a small cell.
 
+    ``prefix`` names the report in redaction and withholding entries, so a
+    caller exporting two reports (the paired analysis) can tell them apart.
     Hand ids and the exact timestamps of individual hands are stripped, never
     redacted: they are not written at all. Rake, intervals and the per-stake
     exposure follow their permissions; exposure rows under the small-cell
@@ -234,7 +237,7 @@ def _exported_report(
     if not config.include_rake:
         redactions.append(
             {
-                "field": "report.rake_minor",
+                "field": f"{prefix}.rake_minor",
                 "reason": "rake figures are exported only when explicitly permitted (include_rake)",
             }
         )
@@ -243,7 +246,7 @@ def _exported_report(
     if not config.include_intervals:
         redactions.append(
             {
-                "field": "report.uncertainty.interval",
+                "field": f"{prefix}.uncertainty.interval",
                 "reason": "interval bounds travel only when permitted (include_intervals)",
             }
         )
@@ -253,11 +256,11 @@ def _exported_report(
     if not config.include_stakes:
         redactions.append(
             {
-                "field": "report.stake_exposure",
+                "field": f"{prefix}.stake_exposure",
                 "reason": "stake levels are exported only when permitted (include_stakes)",
             }
         )
-        withheld.append("report.stake_exposure")
+        withheld.append(f"{prefix}.stake_exposure")
         document["stake_exposure"] = []
     else:
         exposure = document["stake_exposure"]
@@ -268,11 +271,11 @@ def _exported_report(
     if small_window:
         redactions.append(
             {
-                "field": "report.results",
+                "field": f"{prefix}.results",
                 "reason": "the window holds fewer hands than the small-cell threshold; its result figures are withheld",
             }
         )
-        withheld.append("report.results")
+        withheld.append(f"{prefix}.results")
         for key in (
             "profit_minor",
             "profit_bb",
