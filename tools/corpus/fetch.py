@@ -47,6 +47,22 @@ class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+ERA_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+@dataclass(frozen=True)
+class Era:
+    """One historical format era of a corpus, modeled independently of the others.
+
+    Boundaries follow observed format changes of the room's client, not arbitrary dates.
+    """
+
+    id: str
+    label: str
+    date_range: str = ""
+    notes: str = ""
+
+
 # This record deliberately mirrors the reviewable provenance fields in the manifest.
 @dataclass(frozen=True)
 class Corpus:  # pylint: disable=too-many-instance-attributes
@@ -73,6 +89,10 @@ class Corpus:  # pylint: disable=too-many-instance-attributes
     caveats: str
     tags: tuple[str, ...]
     archive_format: str
+    # Schema v2 additions; empty on schema v1 entries.
+    expected_parser: str = ""
+    languages: tuple[str, ...] = ()
+    eras: tuple[Era, ...] = ()
 
     @property
     def downloadable(self) -> bool:
@@ -88,8 +108,9 @@ def load_registry(path: Path = MANIFEST_PATH) -> dict[str, Corpus]:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise CorpusError(f"Cannot read corpus manifest {path}: {exc}") from exc
-    if raw.get("schema_version") != 1 or not isinstance(raw.get("corpus"), list):
-        raise CorpusError("Corpus manifest must declare schema_version = 1 and [[corpus]] entries")
+    version = raw.get("schema_version")
+    if version not in (1, 2) or not isinstance(raw.get("corpus"), list):
+        raise CorpusError("Corpus manifest must declare schema_version = 1 or 2 and [[corpus]] entries")
     entries: dict[str, Corpus] = {}
     for item in raw["corpus"]:
         try:
@@ -117,6 +138,17 @@ def load_registry(path: Path = MANIFEST_PATH) -> dict[str, Corpus]:
                 caveats=item["caveats"],
                 tags=tuple(item["tags"]),
                 archive_format=item["archive_format"],
+                expected_parser=item.get("expected_parser", ""),
+                languages=tuple(item.get("languages", ())),
+                eras=tuple(
+                    Era(
+                        id=era["id"],
+                        label=era.get("label", ""),
+                        date_range=era.get("date_range", ""),
+                        notes=era.get("notes", ""),
+                    )
+                    for era in item.get("eras", ())
+                ),
             )
         except (KeyError, TypeError) as exc:
             raise CorpusError(f"Corpus entry is missing required metadata: {exc}") from exc
@@ -132,6 +164,13 @@ def _validate_entry(entry: Corpus) -> None:
         raise CorpusError(f"Invalid corpus id: {entry.id!r}")
     if entry.kind not in {"normalized", "raw-room-hh"}:
         raise CorpusError(f"{entry.id}: kind must be normalized or raw-room-hh")
+    era_ids = [era.id for era in entry.eras]
+    if any(not ERA_ID.fullmatch(era_id) for era_id in era_ids):
+        raise CorpusError(f"{entry.id}: era ids must match {ERA_ID.pattern}")
+    if len(set(era_ids)) != len(era_ids):
+        raise CorpusError(f"{entry.id}: duplicate era id")
+    if any(not era.label for era in entry.eras):
+        raise CorpusError(f"{entry.id}: every era needs a label")
     if not all((entry.title, entry.kind, entry.format, entry.upstream, entry.version, entry.license, entry.terms)):
         raise CorpusError(f"{entry.id}: title, kind, format, upstream, version, license, and terms are required")
     if not entry.source_urls or any(not isinstance(url, str) or not url for url in entry.source_urls):
