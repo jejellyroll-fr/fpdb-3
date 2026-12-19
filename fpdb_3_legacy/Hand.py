@@ -103,13 +103,20 @@ GAME_CATEGORY_NAMES = {
     "aof_omaha": "All-in or Fold Omaha",
 }
 
-#: Display name of every limit type, for the same game line.
+#: Display name of every limit type, for the same game line. Pinned against
+#: parser_contract.LIMIT_TYPES (the canonical set of limit types converters may
+#: emit) by tests/test_hand_write_name_tables.py so the table cannot drift (#1268).
 LIMIT_TYPE_NAMES = {
     "nl": "No Limit",
     "pl": "Pot Limit",
     "fl": "Limit",
     "cn": "Cap No Limit",
     "cp": "Cap Pot Limit",
+    "hp": "Half Pot Limit",
+    "al": "All-in or Fold",
+    # Hybrid pot-limit pre-flop / no-limit post-flop structure (GGPoker
+    # "(NL postflop)", PokerStars "PNL"); display string per PokerStarsSummary.
+    "pn": "Pot Limit Pre-Flop, No Limit Post-Flop",
 }
 
 
@@ -148,7 +155,9 @@ class Hand:
         "T$": "",
         "play": "",
     }
-    MS = {"horse": "HORSE", "8game": "8-Game", "hose": "HOSE", "ha": "HA"}
+    #: Mixed-game display names for the game line. Pinned against the values
+    #: WinamaxToFpdb.mixes can emit by tests/test_hand_write_name_tables.py (#1268).
+    MS = {"horse": "HORSE", "8game": "8-Game", "10game": "10-Game", "hose": "HOSE", "ha": "HA"}
     ACTION = {
         "ante": 1,
         "small blind": 2,
