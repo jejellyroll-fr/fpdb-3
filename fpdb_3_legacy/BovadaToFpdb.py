@@ -282,7 +282,8 @@ class Bovada(HandHistoryConverter):
         players = set(self.playersMap.keys())
         if not players <= self.compiledPlayers:  # x <= y means 'x is subset of y'
             self.compiledPlayers = players
-            subst["PLYR"] = "(?P<PNAME>" + "|".join(map(re.escape, players)) + ")"
+            ordered = sorted(players, key=lambda name: (-len(name), name))
+            subst["PLYR"] = "(?P<PNAME>" + "|".join(map(re.escape, ordered)) + ")"
             self.re_collect_pot2 = re.compile(
                 r"Seat[\+\s](?P<SEAT>[0-9]+):\s?{PLYR}"
                 r"(\sHI)?\s({LS})?(?P<POT1>[{NUM}]+)?"
