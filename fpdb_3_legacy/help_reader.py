@@ -638,11 +638,33 @@ class HelpReader(QWidget):
             self.topic_id = None
             self._record(path, fragment=fragment)
 
+    def _follow_in_page_anchor(self, fragment: str) -> None:
+        """Scroll to a section of the guide on screen, recording the stop (#1243).
+
+        Same bookkeeping as a tree click on another section of the current
+        document: an in-page link is a real navigation stop, so Back/Forward
+        restore the section the reader actually left instead of the stale
+        first anchor. Re-clicking the section already on screen only scrolls,
+        the duplicate guard in :meth:`_record` keeping the stack from growing.
+        """
+        if self._current_path is None:
+            self._scroll_to_fragment(fragment)
+            return
+        if fragment != self._current_anchor:
+            self._begin_navigation()
+            topic = help_topics.help_topic(self.topic_id) if self.topic_id else None
+            title = topic.title if topic is not None else help_index.title_of(self._current_path)
+            self._record(self._current_path, fragment=fragment, topic_id=self.topic_id, title=title)
+        self._current_anchor = fragment
+        self._scroll_to_fragment(fragment)
+        self._sync_tree_selection()
+
     def follow_link(self, url: QUrl) -> None:
         """Act on a clicked reference without ever blanking the page (#1130).
 
         External references are the reader's explicit choice, so they go to the
-        desktop opener. An in-page fragment scrolls to the heading it names. A
+        desktop opener. An in-page fragment scrolls to the heading it names and
+        records the section as a history stop (#1243). A
         reference into another guide is followed locally -- the target must be a
         Markdown file inside the docs directory, resolved against the document
         on screen -- landing on its section when a fragment is named. Anything
@@ -655,7 +677,7 @@ class HelpReader(QWidget):
         fragment = url.fragment()
         if not url.path():
             if fragment:
-                self._scroll_to_fragment(fragment)
+                self._follow_in_page_anchor(fragment)
             return
         target = self._resolve_local(url)
         if target is None:
