@@ -29,6 +29,14 @@ order the parser splits the file), and doubles as the selection that replays it:
 The same input gives a byte-identical report: cases are sorted, and the report holds
 neither timestamps nor absolute paths. A stored report is a baseline; ``--baseline``
 compares a run with one and exits 1 on any regression.
+
+With ``--pokerkit``, every read hand is also played by PokerKit, the independent
+reference engine, through :mod:`fpdb_3_legacy.pokerkit_diff`: a native hand reaches
+it through its own PHH export (an export refusal records ``unsupported``), a PHH
+record through its own text. The case records the differential outcome (``match``,
+``divergence``, ``fpdb-refused``, ``pokerkit-error``, ``pokerkit-missing``) and its
+first difference. PokerKit is not a dependency; without it every case records
+``pokerkit-missing``.
 """
 
 from __future__ import annotations
@@ -176,6 +184,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
     import_detail: str = ""
     roundtrip_outcome: str = ""
     roundtrip_detail: str = ""
+    pokerkit_outcome: str = ""
+    pokerkit_detail: str = ""
     # Captured at parse time for the import stage; never serialized.
     site: str = ""
     store_id: str = ""
@@ -206,6 +216,9 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.roundtrip_outcome:
             record["roundtrip"] = self.roundtrip_outcome
             record["roundtrip_detail"] = self.roundtrip_detail
+        if self.pokerkit_outcome:
+            record["pokerkit"] = self.pokerkit_outcome
+            record["pokerkit_detail"] = self.pokerkit_detail
         return record
 
 
@@ -417,6 +430,7 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
     room: str,
     scrub: _Scrubber,
     round_trip_path: Path | None = None,
+    pokerkit: bool = False,
 ) -> list[Case]:
     from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path  # noqa: PLC0415
     from fpdb_3_legacy.parser_registry import get_parser_class  # noqa: PLC0415
@@ -450,6 +464,8 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
         _capture(read, hand)
         if round_trip_path is not None:
             read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "native", round_trip_path, scrub)
+        if pokerkit:
+            read.pokerkit_outcome, read.pokerkit_detail = _pokerkit_native(hand, scrub)
         cases.append(read)
         return hand
 
@@ -470,7 +486,51 @@ def _run_native(  # noqa: C901 - the recording closure carries the per-hand outc
     return cases
 
 
-def _run_phh(corpus: str, name: str, path: Path, scrub: _Scrubber, round_trip_path: Path | None = None) -> list[Case]:
+def _pokerkit_native(hand: Any, scrub: _Scrubber) -> tuple[str, str]:
+    """The differential outcome of a native hand, through its own PHH export.
+
+    A native hand reaches PokerKit only through PHH, so an export refusal is
+    the same unsupported class the round-trip stage records.
+    """
+    from fpdb_3_legacy import phh_export, phh_import  # noqa: PLC0415
+
+    try:
+        exported = phh_export.export_hand_to_phh(hand)
+    except phh_import.PHHImportError as error:
+        return "unsupported", scrub(error.reason)
+    return _pokerkit(exported, scrub)
+
+
+def _pokerkit(text: str, scrub: _Scrubber) -> tuple[str, str]:
+    """Play one PHH text with both engines and classify the outcome for a case."""
+    from fpdb_3_legacy import pokerkit_diff  # noqa: PLC0415
+
+    result = pokerkit_diff.diff_hand(text)
+    detail = result["detail"]
+    if isinstance(detail, dict):
+        detail = json.dumps(detail, sort_keys=True, default=str)
+    return result["outcome"], scrub(str(detail))
+
+
+def _document_text(path: Path, item: Any) -> str:
+    """The PHH text of one document, for the differential stage.
+
+    A ``.phh`` file is one hand, so its raw text is fed to both engines --
+    the most independent input there is. A ``.phhs`` table is re-rendered
+    from its parsed data, the same path the exporter's PHH-to-PHH cycle
+    uses: TOML-level reading cancels between the engines, while the action
+    strings and the play stay independent.
+    """
+    if path.suffix.lower() == ".phhs":
+        from fpdb_3_legacy import phh_export  # noqa: PLC0415
+
+        return phh_export._render_document(item.data)  # noqa: SLF001 # pylint: disable=protected-access
+    return path.read_bytes().decode("utf-8")
+
+
+def _run_phh(
+    corpus: str, name: str, path: Path, scrub: _Scrubber, round_trip_path: Path | None = None, pokerkit: bool = False
+) -> list[Case]:
     from fpdb_3_legacy import phh_import  # noqa: PLC0415
 
     parser = "PHH"
@@ -498,6 +558,8 @@ def _run_phh(corpus: str, name: str, path: Path, scrub: _Scrubber, round_trip_pa
             _capture(read, hand)
             if round_trip_path is not None:
                 read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
+            if pokerkit:
+                read.pokerkit_outcome, read.pokerkit_detail = _pokerkit(_document_text(path, item), scrub)
             cases.append(read)
     except Exception as error:  # noqa: BLE001 - the reader itself failing is a crash, not a bad hand
         log.error("%s:%s crashed the PHH reader", corpus, name, exc_info=error)
@@ -619,13 +681,16 @@ def _run_file(
     scrub: _Scrubber,
     config: Any,
     round_trip_path: Path | None = None,
+    pokerkit: bool = False,
 ) -> list[Case]:
     if plan.adapter == "phh":
-        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path)
+        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit)
     room = room_for(name, plan.corpus)
     if room is None:
         return [Case(plan.corpus.id, name, None, SKIPPED, "unknown-room", "no room directory in its path")]
-    return _run_native(config(), plan.corpus.id, name, path, room, scrub, round_trip_path)
+    return _run_native(
+        config(), plan.corpus.id, name, path, room, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit
+    )
 
 
 def _verify_import(cursor: Any, case: Case, name: str, seen: dict[tuple[str, str], str]) -> None:
@@ -747,8 +812,13 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
     quiet: bool = True,
     import_db: bool = False,
     round_trip: bool = False,
+    pokerkit: bool = False,
 ) -> dict[str, Any]:
-    """Run the selected corpora and return the report (see :func:`dumps`)."""
+    """Run the selected corpora and return the report (see :func:`dumps`).
+
+    With ``pokerkit``, every read hand is also played by PokerKit through
+    :mod:`fpdb_3_legacy.pokerkit_diff` and the case records its outcome.
+    """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
@@ -788,7 +858,9 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
             if db_folder is not None:
                 scrub.add(db_folder)
             for name, path in plan.files:
-                found = _run_file(plan, name, path, scrub, native_config, round_trip_path)
+                found = _run_file(
+                    plan, name, path, scrub, native_config, round_trip_path=round_trip_path, pokerkit=pokerkit
+                )
                 if plan.selection.index is not None:
                     found = [case for case in found if case.index == plan.selection.index]
                     if not found:
@@ -867,7 +939,18 @@ def load_report(path: Path) -> dict[str, Any]:
 
 # -- comparing with a baseline ----------------------------------------------------------
 
-COMPARED_FIELDS = ("status", "category", "hand", "parser", "digest", "import", "roundtrip", "roundtrip_detail")
+COMPARED_FIELDS = (
+    "status",
+    "category",
+    "hand",
+    "parser",
+    "digest",
+    "import",
+    "roundtrip",
+    "roundtrip_detail",
+    "pokerkit",
+    "pokerkit_detail",
+)
 
 
 @dataclass
@@ -950,7 +1033,7 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
         f"{totals[READ]} read, {totals[SKIPPED]} skipped, {totals[REJECTED]} rejected"
     ]
     lines.extend(f"  {category}: {count}" for category, count in report["categories"].items())
-    for key, label in (("import", "import"), ("roundtrip", "round-trip")):
+    for key, label in (("import", "import"), ("roundtrip", "round-trip"), ("pokerkit", "pokerkit")):
         outcomes = Counter(record.get(key) for record in report["cases"] if record.get(key))
         if outcomes:
             lines.append(
@@ -993,6 +1076,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="export each read hand to PHH, re-import it and compare semantically",
     )
+    parser.add_argument(
+        "--pokerkit",
+        action="store_true",
+        help="also play every read hand with PokerKit and record the differential outcome (needs pokerkit installed)",
+    )
     parser.add_argument("--verbose", action="store_true", help="keep the converters' logging")
     return parser
 
@@ -1012,6 +1100,7 @@ def main(argv: list[str] | None = None) -> int:
             quiet=not args.verbose,
             import_db=args.import_db,
             round_trip=args.round_trip,
+            pokerkit=args.pokerkit,
         )
     except fetch.CorpusError as exc:
         print(f"corpus: error: {exc}", file=sys.stderr)
