@@ -1,0 +1,702 @@
+"""Headless, deterministic offscreen frame rendering for the replayer (#1115).
+
+Builds on the shared scene painter from #1112 (``fpdb_3_legacy.replay_scene``):
+given a parsed hand, an explicitly selected frame index and a :class:`RenderOptions`
+bundle, :func:`render_frame_image` prepares the frame, layout and scene options
+*without any visible replayer* -- it never shows, grabs or advances a window or its
+controls -- and paints the frame into a fresh caller-owned :class:`QImage`.
+
+Determinism comes from preparing every input up front: the logical size, the device
+pixel ratio, the colours, and crucially the fold/discard *animation phase* are taken
+as explicit values rather than read from a live clock, so equal inputs under pinned
+fonts and Qt settings render byte-identical images.
+
+The pure preparation logic (building the replay model and the per-frame
+:class:`ReplayFrame`) lives here as module-level functions so the desktop widget and
+this offscreen path share one source of truth; ``GuiReplayer`` delegates to them.
+
+Qt GUI resources (card pixmaps, the target image) are created on the calling thread,
+which must be the GUI thread -- :class:`Deck` enforces this itself.
+"""
+
+from __future__ import annotations
+
+import builtins
+import copy
+import gettext as gettext_module
+import os
+import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QFont, QImage, QPainter
+
+from fpdb_3_legacy import Card, Deck
+from fpdb_3_legacy.GuiReplayer import (
+    CARD_HEIGHT,
+    CARD_WIDTH,
+    FELT_INSET_X,
+    FELT_INSET_Y,
+    RUN_COLORS,
+    GuiReplayer,
+    ReplayFrame,
+    ReplayModel,
+    ReplayPlayer,
+    TableState,
+    best_hand,
+    best_hand_cards,
+    build_replay_layout,
+    format_replay_amount,
+    hand_category_name,
+    order_players_clockwise,
+    replay_street_groups,
+    stud_hilo_winners,
+)
+from fpdb_3_legacy.hand_share import game_name
+from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
+from fpdb_3_legacy.replay_context import STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
+from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
+from fpdb_3_legacy.replayer_money import table_money
+
+# Run-it-twice/three street names. Aliased to the widget's canonical set so the
+# grouping in replay_street_groups and the is-run-it check here can never drift apart.
+RUN_IT_STREETS = GuiReplayer._RUN_IT_STREETS
+
+
+# ---------------------------------------------------------------------------
+# Pure preparation, shared with the desktop widget (single source of truth).
+# ---------------------------------------------------------------------------
+
+
+def normalized_cards(cards: list[str]) -> list[str]:
+    """Map the unknown-card sentinels to a single token."""
+    return ["0" if card in {"0x", "0", None} else card for card in cards]
+
+
+def special_pot_suffix(hand: Any, blind: Decimal | None = None) -> str:
+    """Header markers for bomb pots and splash pots (amounts stored in cents)."""
+    currency = hand.gametype.get("currency", "")
+    markers = []
+    if getattr(hand, "bombPot", 0):
+        markers.append("Bomb pot")
+    splash = getattr(hand, "splashPot", 0)
+    if splash:
+        amount = Decimal(splash) / 100
+        shown = format_replay_amount(amount, currency, blind=blind) if blind else f"{amount:.2f}{currency}"
+        markers.append(f"Splash pot: {shown}")
+    return ("  ·  " + "  ·  ".join(markers)) if markers else ""
+
+
+_GAME_NAMES = {
+    "omahahilo": "Omaha Hi/Lo",
+    "fusion": "Fusion",
+    "27_1draw": "Single Draw 2-7 Lowball",
+    "27_3draw": "Triple Draw 2-7 Lowball",
+    "a5_3draw": "Triple Draw A-5 Lowball",
+    "5_studhi": "5 Card Stud",
+    "badugi": "Badugi",
+    "badacey": "Badacey",
+    "badeucey": "Badeucey",
+    "drawmaha": "2-7 Drawmaha",
+    "a5_1draw": "A-5 Single Draw",
+    "27_razz": "2-7 Razz",
+    "fivedraw": "5 Card Draw",
+    "holdem": "Hold'em",
+    "6_holdem": "Hold'em",
+    "omahahi": "Omaha",
+    "razz": "Razz",
+    "studhi": "7 Card Stud",
+    "studhilo": "7 Card Stud Hi/Lo",
+    "5_omahahi": "5 Card Omaha",
+    "5_omaha8": "5 Card Omaha Hi/Lo",
+    "cour_hi": "Courchevel",
+    "cour_hilo": "Courchevel Hi/Lo",
+    "2_holdem": "Double Hold'em",
+    "irish": "Irish",
+    "6_omahahi": "6 Card Omaha",
+}
+
+_LIMIT_NAMES = {
+    "fl": "Fixed Limit",
+    "nl": "No Limit",
+    "pl": "Pot Limit",
+    "cn": "Cap No Limit",
+    "cp": "Cap Pot Limit",
+}
+
+
+def format_hand_info(hand: Any, blind: Decimal | None = None) -> str:
+    """The one-line hand description shown in the replayer header."""
+    category = _GAME_NAMES.get(hand.gametype.get("category"), str(hand.gametype.get("category", "unknown")))
+    limit = _LIMIT_NAMES.get(hand.gametype.get("limitType"), str(hand.gametype.get("limitType", "unknown")))
+    info = (
+        f"{limit} {category} {hand.gametype['bb']}{hand.gametype['currency']} "
+        f"hand n° {hand.handid} played on {hand.sitename}"
+    )
+    return info + special_pot_suffix(hand, blind)
+
+
+def build_replay_model(hand: Any, *, info: str, run_it_streets: frozenset[str] = RUN_IT_STREETS) -> ReplayModel:
+    """Build the ordered replay states and steps for *hand* (no widget needed)."""
+    states = []
+    steps: list[ReplayStep] = []
+    applied = 0
+    seen_streets: list[str] = []
+    state = TableState(hand)
+    # Index of the last street worth showing: one that carries actions OR has
+    # board cards dealt. Keep showing up to this street even if an intermediate
+    # (or trailing) street has no betting -- e.g. an unbet DEAL before a draw, or
+    # a turn/river that were dealt to showdown with no further action (checks not
+    # recorded). Otherwise the replay stops at the flop and never reveals the
+    # turn/river even though the showdown is evaluated on the full board.
+    board = getattr(hand, "board", {}) or {}
+    last_shown_idx = -1
+    street_groups = replay_street_groups(hand)
+    for idx, group in enumerate(street_groups):
+        if any(hand.actions.get(street) or board.get(street) for street in group):
+            last_shown_idx = idx
+    for idx, group in enumerate(street_groups):
+        street = group[0]
+        if state.called > 0:
+            for player in list(state.players.values()):
+                if player.stack == 0:
+                    state.allin = True
+                    break
+        # Run-it streets (FLOP1/TURN1/.../RIVER3) carry no betting but must
+        # always be shown, even when the all-in could not be inferred from
+        # the reconstructed stacks.
+        is_run_it = any(item in run_it_streets for item in group)
+        # .get() guards a DB-reconstructed hand that lists a street in
+        # allStreets without an actions entry.
+        street_actions = [(item, action) for item in group for action in hand.actions.get(item, [])]
+        # Stop only once we are past the last street worth showing (and not
+        # all-in / run-it), not at the first empty intermediate street.
+        if not street_actions and not state.allin and not is_run_it and idx > last_shown_idx:
+            break
+        seen_streets.extend(group)
+        state = copy.deepcopy(state)
+        state.startPhase(street)
+        for parallel_street in group[1:]:
+            state.renderBoard.add(parallel_street)
+        if getattr(hand, "bombPot", 0) and is_run_it:
+            state.street = street.rstrip("123")
+            seen_streets.append(state.street)
+        states.append(state)
+        steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
+        for action_street, action in street_actions:
+            state = copy.deepcopy(state)
+            state.updateForAction(action)
+            states.append(state)
+            applied += 1
+            steps.append(
+                ReplayStep(
+                    STEP_ACTION,
+                    idx,
+                    state.street,
+                    applied,
+                    action_street=action_street,
+                    actor=str(action[0]),
+                    action=str(action[1]),
+                ),
+            )
+
+    state = copy.deepcopy(state)
+    state.endHand(hand.collectees, hand.pot.returned)
+    states.append(state)
+    steps.append(ReplayStep(STEP_END, len(street_groups), state.street, applied))
+    return ReplayModel(
+        hand=hand,
+        info=info,
+        states=states,
+        seen_streets=set(seen_streets),
+        steps=steps,
+    )
+
+
+def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]], base: str, category: str) -> list:
+    """For each run board, find the winner among shown players and record the
+    board/hole highlight colours. Mutates each winner's hole_run_colors so
+    a hole card used in N runs gets N nested outlines."""
+    contesting = [
+        p for p in players if p.action != "folds" and any(c not in ("0", "0x", None) for c in (p.holecards or []))
+    ]
+    runs_info = []
+    for i, run in enumerate(board_runs):
+        color = RUN_COLORS[i % len(RUN_COLORS)]
+        info: dict[str, Any] = {"color": color, "board_highlight": frozenset(), "winner": None, "combo": ""}
+        real_cards = sum(1 for c in run if c not in ("0", "0x", None))
+        if contesting and real_cards >= 5:
+            best_rank = winner = winner_cards = None
+            for p in contesting:
+                rank, cards = best_hand(normalized_cards(list(p.holecards or [])), run, base, category)
+                if rank is not None and (best_rank is None or rank > best_rank):
+                    best_rank, winner, winner_cards = rank, p, cards
+            if winner is not None:
+                info["winner"] = winner.name
+                info["combo"] = hand_category_name(best_rank)
+                # Outline only the board cards that form the winning
+                # combination (e.g. the 3 board cards of an Omaha hand),
+                # in the run's colour.
+                info["board_highlight"] = frozenset(c for c in (winner_cards or frozenset()) if c in run)
+                # The hole cards the winner uses, for nested outlines.
+                hole_used = frozenset(winner_cards or frozenset()) & frozenset(
+                    normalized_cards(list(winner.holecards or []))
+                )
+                for card in hole_used:
+                    winner.hole_run_colors.setdefault(card, []).append(color)
+        runs_info.append(info)
+    return runs_info
+
+
+def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
+    """Build the drawable frame for one replay *state* of *hand* (no widget)."""
+    is_showdown = getattr(state, "ended", False)
+    showdown_strings = getattr(hand, "showdownStrings", {}) or {}
+    winning_hands = getattr(hand, "winningHand", {}) or {}
+    collectees = getattr(hand, "collectees", {}) or {}
+    cashouts = getattr(hand, "cashOutAmounts", {}) or {}
+    splashes = getattr(hand, "splashWinnings", {}) or {}
+    base = hand.gametype.get("base", "")
+    category = hand.gametype.get("category", "")
+    # Build the board as separate runs (run-it-twice/three keeps each board
+    # apart so hands are evaluated against the correct run, never mixed).
+    board = state.board or {}
+    # Run-it boards first (FLOP1/2/3). The plain FLOP/TURN/RIVER are only a
+    # copy of run 1 for RIT hands, so use them only when there are no runs
+    # (normal hands). This keeps board_runs aligned with what _draw_board
+    # shows, so per-run winner/combination data is not shifted.
+    board_runs = []
+    for r in (1, 2, 3):
+        rc = []
+        for street in (f"FLOP{r}", f"TURN{r}", f"RIVER{r}"):
+            rc.extend(normalized_cards(board.get(street) or []))
+        if rc:
+            board_runs.append(rc)
+    if not board_runs:
+        single = []
+        for street in ("FLOP", "TURN", "RIVER"):
+            single.extend(normalized_cards(board.get(street) or []))
+        board_runs = [single] if single else [[]]
+    players = []
+    for player in state.players.values():
+        combination = None
+        winning_cards: frozenset[str] = frozenset()
+        is_winner = False
+        if is_showdown:
+            combination = showdown_strings.get(player.name)
+            is_winner = player.name in collectees
+            explicit = winning_hands.get(player.name)
+            hole = normalized_cards(list(player.holecards or []))
+            # PokerStars Stud Hi/Lo showdown rows may persist all seven
+            # exposed cards as the winning hand. Recompute the exact
+            # five-card high/low result below instead of highlighting all
+            # seven cards from that ambiguous payload.
+            if explicit and category.lower() != "studhilo":
+                winning_cards = frozenset(normalized_cards(explicit))
+            elif is_winner and category.lower() != "studhilo":
+                # Best hand per run (Omaha = 2 hole + 3 board), unioned so
+                # the highlight reflects every run the winner contests.
+                for run in board_runs:
+                    winning_cards |= best_hand_cards(hole, run, base, category)
+                if not winning_cards:
+                    winning_cards = frozenset(c for c in hole if c != "0")
+        players.append(
+            ReplayPlayer(
+                name=player.name,
+                seat=player.seat,
+                stack=player.stack,
+                chips=player.chips,
+                action=player.action,
+                justacted=player.justacted,
+                allin=player.allin,
+                holecards=list(player.holecards or []),
+                combination=combination,
+                winning_cards=winning_cards,
+                is_winner=is_winner,
+                cashout=cashouts.get(player.name) if is_showdown else None,
+                splash=splashes.get(player.name) if is_showdown else None,
+                discard_count=(
+                    getattr(player, "discardCount", 0)
+                    if player.justacted and (player.action or "").startswith("discards")
+                    else 0
+                ),
+                discard_cards=(
+                    list(getattr(player, "discardCards", []))
+                    if player.justacted and (player.action or "").startswith("discards")
+                    else []
+                ),
+            )
+        )
+    if is_showdown and category.lower() == "studhilo":
+        hi_winners, lo_winners, used_cards = stud_hilo_winners(
+            players,
+            getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,
+        )
+        for player in players:
+            player.hi_winner = player.name in hi_winners
+            player.lo_winner = player.name in lo_winners
+            # A low-only winner must not retain their losing high hand.
+            # The evaluator already unions both halves for a scoop.
+            player.winning_cards = used_cards.get(player.name, frozenset())
+    runs_info = []
+    if is_showdown and len(board_runs) > 1:
+        runs_info = compute_run_winners(players, board_runs, base, category)
+    return ReplayFrame(
+        street=state.street,
+        board=state.board,
+        render_board=set(state.renderBoard),
+        pot=state.newpot,
+        players=players,
+        pots=state.computePots(),
+        runs=runs_info,
+        board_mode=(
+            "double"
+            if getattr(hand, "bombPot", 0) and len(board_runs) > 1
+            else "run"
+            if len(board_runs) > 1
+            else "single"
+        ),
+        category=category,
+        base=base,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Offscreen render API (#1115).
+# ---------------------------------------------------------------------------
+
+
+class RenderError(Exception):
+    """A frame could not be rendered (bad index, size out of bounds, allocation failed)."""
+
+
+class RenderCancelled(RenderError):
+    """The caller cancelled the render via the ``cancel`` callback."""
+
+
+@dataclass
+class RenderOptions:  # pylint: disable=too-many-instance-attributes  # every render input is an explicit field
+    """Everything :func:`render_frame_image` needs, as explicit values.
+
+    The animation phase is given explicitly (``fold_progress``/``discard_progress``)
+    rather than read from a live clock, which is what makes repeated renders of equal
+    inputs byte-identical. Colours are explicit so a render does not depend on global
+    theme state; ``theme`` selects a bundled preset when the colours are left default.
+    """
+
+    logical_width: int = 1280
+    logical_height: int = 800
+    dpr: float = 1.0
+    theme: str = "dark_teal.xml"
+    locale: str = "en"
+    deck_type: str = "simple"
+    graphics_path: str = ""
+    show_cards: bool = True
+    hero_name: str | None = None
+    big_blind: Decimal | None = None
+    fold_progress: Mapping[str, float] = field(default_factory=dict)
+    discard_progress: Mapping[str, float | None] = field(default_factory=dict)
+    reserved_bottom: int = 0
+    background_color: str = ""
+    text_color: str = ""
+    skin: ReplaySkinRenderer | None = None
+    max_pixels: int = 16_777_216  # bound the target image (4096x4096)
+
+
+@dataclass
+class RenderResult:  # pylint: disable=too-many-instance-attributes  # the image plus its resource measurements
+    """The rendered frame and its resource measurements."""
+
+    image: QImage
+    logical_width: int
+    logical_height: int
+    dpr: float
+    frame_index: int
+    frame_count: int
+    elapsed_ms: float
+    memory_bytes: int
+
+
+# Bundled-theme colour presets (background, text), measured from the two shipped
+# themes so a headless render needs no global theme state. Explicit colours in
+# RenderOptions override these.
+_THEME_COLORS: dict[str, tuple[str, str]] = {
+    "dark_teal.xml": ("#20262b", "#eef3f7"),
+    "dark": ("#20262b", "#eef3f7"),
+    "light_blue.xml": ("#f4f4f4", "#17202a"),
+    "light": ("#f4f4f4", "#17202a"),
+}
+
+
+def _resolve_colors(options: RenderOptions) -> tuple[str, str]:
+    background = options.background_color or _THEME_COLORS.get(options.theme, _THEME_COLORS["dark_teal.xml"])[0]
+    text = options.text_color or _THEME_COLORS.get(options.theme, _THEME_COLORS["dark_teal.xml"])[1]
+    return background, text
+
+
+def _resolve_graphics_path(graphics_path: str) -> str:
+    """Resolve an empty *graphics_path* to the bundled graphics directory.
+
+    ``RenderOptions.graphics_path`` defaults to empty; left empty, ``Deck`` searches
+    ``./cards`` relative to the caller's working directory and silently renders
+    unknown-card placeholders for every face. Resolve to the shipped ``gfx/`` instead
+    -- the same directory ``Configuration.GRAPHICS_PATH`` points at -- so the default
+    options produce real card and dealer art regardless of the caller's CWD.
+    """
+    if graphics_path:
+        return graphics_path
+    try:
+        from fpdb_3_legacy.Configuration import GRAPHICS_PATH
+    except ImportError:
+        # Configuration is unavailable (e.g. a minimal embed); fall back to the
+        # source-checkout location below rather than failing the render.
+        GRAPHICS_PATH = ""
+    if GRAPHICS_PATH and Path(GRAPHICS_PATH).is_dir():
+        return GRAPHICS_PATH
+    return str(Path(__file__).resolve().parents[1] / "gfx")
+
+
+def _load_dealer_image(graphics_path: str) -> QImage:
+    """Load the dealer-button image from the resolved graphics path (GUI thread).
+
+    The desktop supplies ``gfx/dealer.png`` to the scene painter; the offscreen path
+    must too, or exported frames lose the positional button marker and diverge from
+    the desktop's layer placement. A missing asset yields a null ``QImage``, which
+    ``ReplayScenePainter`` treats as "no button", so a absent file degrades gracefully.
+    """
+    path = Path(graphics_path) / "dealer.png"
+    if not path.is_file():
+        return QImage()
+    return QImage(str(path))
+
+
+def _load_card_images(graphics_path: str, deck_type: str, dpr: float) -> list:
+    """Load the 53 card pixmaps headlessly at the requested DPR (GUI thread)."""
+    config = type("_RenderConfig", (), {"graphics_path": graphics_path})()
+    deck = Deck.Deck(config, deck_type=deck_type, width=CARD_WIDTH, height=CARD_HEIGHT, dpr=dpr)
+    images: list = [None] * 53
+    suits = ("s", "h", "d", "c")
+    ranks = (14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2)
+    for j in range(13):
+        for i in range(4):
+            index = Card.cardFromValueSuit(ranks[j], suits[i])
+            images[index] = deck.card(suits[i], ranks[j])
+    images[0] = deck.back()
+    return images
+
+
+def _build_header(hand: Any, state: Any, index: int, frame_count: int, width: int, text_color: str, blind) -> list:
+    """The header draw commands for an offscreen frame (no list/tourney chrome)."""
+    info = format_hand_info(hand, blind)
+    lines = [(info, QRectF(28, 18, width - 56, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
+    street = (getattr(state, "street", None) or "START").upper()
+    sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
+    lines.append(
+        (
+            f"{street}  ·  action {index + 1}/{max(1, frame_count)}",
+            QRectF(28, 48, width - 56, 24),
+            sub_font,
+            "#9aa5ad",
+        )
+    )
+    return lines
+
+
+def _render_frame_image_impl(
+    hand: Any,
+    frame_index: int,
+    options: RenderOptions,
+    *,
+    cancel: Callable[[], bool] | None = None,
+) -> RenderResult:
+    """Render one explicitly selected frame of *hand* into a fresh QImage.
+
+    Runs offscreen with no visible replayer: nothing is shown, grabbed or advanced.
+    The target is ``logical_size * dpr`` physical pixels; the painter is scaled by
+    ``dpr`` so layer placement matches the desktop at 1x and scales cleanly at 2x.
+
+    Raises:
+        RenderError: frame index out of range, size over the pixel bound, or the
+            target image allocation failed.
+        RenderCancelled: ``cancel()`` returned True during the render.
+    """
+    started = time.perf_counter()
+
+    def _cancelled() -> bool:
+        return cancel is not None and bool(cancel())
+
+    if _cancelled():
+        raise RenderCancelled("cancelled before prepare")
+
+    model = build_replay_model(hand, info=format_hand_info(hand, options.big_blind))
+    frame_count = len(model.states)
+    if frame_index < 0 or frame_index >= frame_count:
+        raise RenderError(f"frame index {frame_index} out of range 0..{frame_count - 1}")
+    if _cancelled():
+        raise RenderCancelled("cancelled after model build")
+
+    # Bound the target size before allocating anything.
+    dpr = min(max(float(options.dpr), 0.5), 4.0)
+    logical_width = max(1, int(options.logical_width))
+    logical_height = max(1, int(options.logical_height))
+    pixel_width = int(round(logical_width * dpr))
+    pixel_height = int(round(logical_height * dpr))
+    if pixel_width * pixel_height > options.max_pixels:
+        raise RenderError(f"target {pixel_width}x{pixel_height} exceeds the {options.max_pixels}-pixel bound")
+
+    state = model.states[frame_index]
+    frame = frame_from_state(hand, state)
+    frame.players = order_players_clockwise(frame.players, options.hero_name)
+    is_final_frame = frame_index == frame_count - 1
+
+    skin = options.skin
+    if skin is None and os.environ.get("FPDB_REPLAY_SKIN"):
+        skin = load_skin_renderer(os.environ.get("FPDB_REPLAY_SKIN"))
+    layout = build_replay_layout(
+        logical_width,
+        logical_height,
+        [player.name for player in frame.players],
+        options.hero_name,
+        hand.gametype.get("category", ""),
+        timeline=False,
+        reserved_bottom=options.reserved_bottom,
+        felt_shape=skin.felt_shape if skin is not None else "ellipse",
+        skin_felt=bool(skin is not None and skin.draws_table_felt),
+    )
+    if _cancelled():
+        raise RenderCancelled("cancelled after layout")
+
+    background, text = _resolve_colors(options)
+    graphics_path = _resolve_graphics_path(options.graphics_path)
+    card_images = _load_card_images(graphics_path, options.deck_type, dpr)
+    dealer_image = _load_dealer_image(graphics_path)
+    inner = layout.table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y)
+    gametype = hand.gametype or {}
+    scene_options = SceneOptions(
+        card_images=card_images,
+        card_width=CARD_WIDTH,
+        card_height=CARD_HEIGHT,
+        render_card_width=layout.card_width,
+        render_card_height=layout.card_height,
+        render_card_spacing=layout.card_spacing,
+        dealer_image=dealer_image,
+        skin=skin,
+        background_color=background,
+        text_color=text,
+        canvas_width=logical_width,
+        canvas_height=logical_height,
+        canvas_rect=QRectF(0, 0, logical_width, logical_height),
+        reserved_bottom=options.reserved_bottom,
+        felt_rect=inner,
+        frame_index=frame_index,
+        frame_count=frame_count,
+        is_final_frame=is_final_frame,
+        header_lines=_build_header(hand, state, frame_index, frame_count, logical_width, text, options.big_blind),
+        gametype=gametype,
+        button_seat=getattr(hand, "buttonpos", 0),
+        felt_game_label=game_name(gametype.get("category", "")) if gametype.get("category") else "",
+        heroes=options.hero_name,
+        show_cards_checked=options.show_cards,
+        currency_code=gametype.get("currency", ""),
+        big_blind=options.big_blind,
+        # Explicit animation phase -- never the live clock -- for determinism.
+        fold_progress=dict(options.fold_progress),
+        discard_progress=dict(options.discard_progress),
+        hud_obstacles=[],
+        is_tournament=bool(gametype.get("type") == "tour"),
+    )
+    if _cancelled():
+        raise RenderCancelled("cancelled before paint")
+
+    image = QImage(pixel_width, pixel_height, QImage.Format.Format_ARGB32_Premultiplied)
+    if image.isNull():
+        raise RenderError(f"failed to allocate target image {pixel_width}x{pixel_height}")
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.scale(dpr, dpr)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    try:
+        ReplayScenePainter(scene_options).paint(painter, layout, frame, table_money(state))
+    finally:
+        painter.end()
+
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    return RenderResult(
+        image=image,
+        logical_width=logical_width,
+        logical_height=logical_height,
+        dpr=dpr,
+        frame_index=frame_index,
+        frame_count=frame_count,
+        elapsed_ms=elapsed_ms,
+        memory_bytes=image.sizeInBytes(),
+    )
+
+
+def _install_locale(locale: str):
+    """Install *locale*'s ``fpdb`` catalog as the builtin ``_``; return the previous one.
+
+    ``i18n.gettext`` (used by the scene painter) reads ``builtins._`` at call time, so
+    installing the catalog here makes the render's translatable strings use *locale*.
+    A missing catalog falls back to the identity translation (deterministic).
+    """
+    localedir = Path(__file__).resolve().parents[1] / "locale"
+    try:
+        catalog = gettext_module.translation("fpdb", localedir=str(localedir), languages=[locale], fallback=True)
+    except Exception:  # noqa: BLE001 - a bad catalog must not break the render
+        catalog = gettext_module.NullTranslations()
+    previous = getattr(builtins, "_", None)
+    setattr(builtins, "_", catalog.gettext)  # gettext builtin convention
+    return previous
+
+
+def _restore_locale(previous) -> None:
+    """Restore the builtin ``_`` that was current before :func:`_install_locale`."""
+    if previous is None:
+        try:
+            delattr(builtins, "_")
+        except AttributeError:
+            pass
+    else:
+        setattr(builtins, "_", previous)
+
+
+def render_frame_image(
+    hand: Any,
+    frame_index: int,
+    options: RenderOptions,
+    *,
+    cancel: Callable[[], bool] | None = None,
+) -> RenderResult:
+    """Render one explicitly selected frame of *hand* into a fresh QImage (#1115).
+
+    Offscreen and deterministic: no visible replayer, no grabbed window, no advanced
+    controls. ``options.locale`` selects both the gettext catalog used for the frame's
+    translatable strings and the numeric-format locale used for stack/bet/pot amounts;
+    each is installed for the duration of the call and the previous value is restored
+    afterwards (including on failure). The format locale matters because
+    ``format_replay_amount`` reads the process-global locale in ``localized_formats``,
+    not gettext -- without scoping it the ambient desktop locale would leak into the
+    pixels and identical inputs would render differently after ``set_format_locale``
+    changes. Because this swaps process-wide state (the gettext builtin and the format
+    locale), call it on the GUI thread and not concurrently with other rendering.
+    """
+    previous_locale = None
+    previous_format: str | None = None
+    locale_installed = bool(options.locale)
+    if locale_installed:
+        previous_locale = _install_locale(options.locale)
+        previous_format = get_format_locale()
+        set_format_locale(options.locale)
+    try:
+        return _render_frame_image_impl(hand, frame_index, options, cancel=cancel)
+    finally:
+        if locale_installed:
+            _restore_locale(previous_locale)
+            if previous_format is not None:
+                set_format_locale(previous_format)

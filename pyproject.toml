@@ -244,6 +244,10 @@ ignore = [
 "fpdb_3_legacy/loggingFpdb.py" = ["C901", "PLR0912", "PLR0915"]
 "fpdb_3_legacy/pt4_import.py" = ["C901"]
 "fpdb_3_legacy/pt4hud.py" = ["C901", "PLR0912", "PLR0915"]
+# Relocated, not new: build_replay_model/frame_from_state moved here from
+# GuiReplayer.py (#1115). GuiReplayer drops by the same 3 violations, so the
+# repo-wide total is unchanged.
+"fpdb_3_legacy/replay_render.py" = ["C901", "PLR0912"]
 # Relocated, not new: _draw_board/_draw_player/_place_money moved here from
 # GuiReplayer.py (#1112). GuiReplayer drops by the same 7 violations (32 -> 25),
 # so the repo-wide total is unchanged (25 + 7 = 32).

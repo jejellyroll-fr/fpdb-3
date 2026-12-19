@@ -15,7 +15,6 @@ from __future__ import annotations
 # along with this program. If not, see <http://www.gnu.org/licenses/>.
 # In the "official" distribution you can find the license in agpl-3.0.txt.
 # Note that this now contains the replayer only! The list of hands has been moved to GuiHandViewer by zarturo.
-import copy
 import itertools
 import os
 import time
@@ -73,9 +72,6 @@ from fpdb_3_legacy.localized_formats import format_currency, format_number, form
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_context import (
-    STEP_ACTION,
-    STEP_END,
-    STEP_PHASE,
     ReplayContext,
     ReplayContexts,
     ReplayStep,
@@ -1745,62 +1741,16 @@ class GuiReplayer(QWidget):
         return self._hero_site_cache.get(str(sitename), "")
 
     def _format_hand_info(self, hand) -> str:
-        game_names = {
-            "omahahilo": "Omaha Hi/Lo",
-            "fusion": "Fusion",
-            "27_1draw": "Single Draw 2-7 Lowball",
-            "27_3draw": "Triple Draw 2-7 Lowball",
-            "a5_3draw": "Triple Draw A-5 Lowball",
-            "5_studhi": "5 Card Stud",
-            "badugi": "Badugi",
-            "badacey": "Badacey",
-            "badeucey": "Badeucey",
-            "drawmaha": "2-7 Drawmaha",
-            "a5_1draw": "A-5 Single Draw",
-            "27_razz": "2-7 Razz",
-            "fivedraw": "5 Card Draw",
-            "holdem": "Hold'em",
-            "6_holdem": "Hold'em",
-            "omahahi": "Omaha",
-            "razz": "Razz",
-            "studhi": "7 Card Stud",
-            "studhilo": "7 Card Stud Hi/Lo",
-            "5_omahahi": "5 Card Omaha",
-            "5_omaha8": "5 Card Omaha Hi/Lo",
-            "cour_hi": "Courchevel",
-            "cour_hilo": "Courchevel Hi/Lo",
-            "2_holdem": "Double Hold'em",
-            "irish": "Irish",
-            "6_omahahi": "6 Card Omaha",
-        }
-        limit_names = {
-            "fl": "Fixed Limit",
-            "nl": "No Limit",
-            "pl": "Pot Limit",
-            "cn": "Cap No Limit",
-            "cp": "Cap Pot Limit",
-        }
-        category = game_names.get(hand.gametype.get("category"), str(hand.gametype.get("category", "unknown")))
-        limit = limit_names.get(hand.gametype.get("limitType"), str(hand.gametype.get("limitType", "unknown")))
-        info = (
-            f"{limit} {category} {hand.gametype['bb']}{hand.gametype['currency']} "
-            f"hand n° {hand.handid} played on {hand.sitename}"
-        )
-        return info + self._special_pot_suffix(hand, self._active_big_blind())
+        from fpdb_3_legacy.replay_render import format_hand_info
+
+        return format_hand_info(hand, self._active_big_blind())
 
     @staticmethod
     def _special_pot_suffix(hand, blind: Decimal | None = None) -> str:
         """Header markers for bomb pots and splash pots (amounts stored in cents)."""
-        currency = hand.gametype.get("currency", "")
-        markers = []
-        if getattr(hand, "bombPot", 0):
-            markers.append("Bomb pot")
-        splash = getattr(hand, "splashPot", 0)
-        if splash:
-            amount = Decimal(splash) / 100
-            shown = format_replay_amount(amount, currency, blind=blind) if blind else f"{amount:.2f}{currency}"
-            markers.append(f"Splash pot: {shown}")
-        return ("  ·  " + "  ·  ".join(markers)) if markers else ""
+        from fpdb_3_legacy.replay_render import special_pot_suffix
+
+        return special_pot_suffix(hand, blind)
 
     _RUN_IT_STREETS = frozenset(f"{s}{n}" for s in ("FLOP", "TURN", "RIVER") for n in (1, 2, 3))
 
@@ -2219,226 +2169,31 @@ class GuiReplayer(QWidget):
         self._draw_ofc_timeline(painter, state)
 
     def _build_replay_model(self, hand) -> ReplayModel:
-        states = []
-        steps: list[ReplayStep] = []
-        applied = 0
-        seen_streets: list[str] = []
-        state = TableState(hand)
-        # Index of the last street worth showing: one that carries actions OR has
-        # board cards dealt. Keep showing up to this street even if an intermediate
-        # (or trailing) street has no betting — e.g. an unbet DEAL before a draw, or
-        # a turn/river that were dealt to showdown with no further action (checks not
-        # recorded). Otherwise the replay stops at the flop and never reveals the
-        # turn/river even though the showdown is evaluated on the full board.
-        board = getattr(hand, "board", {}) or {}
-        last_shown_idx = -1
-        street_groups = replay_street_groups(hand)
-        for idx, group in enumerate(street_groups):
-            if any(hand.actions.get(street) or board.get(street) for street in group):
-                last_shown_idx = idx
-        for idx, group in enumerate(street_groups):
-            street = group[0]
-            if state.called > 0:
-                for player in list(state.players.values()):
-                    if player.stack == 0:
-                        state.allin = True
-                        break
-            # Run-it streets (FLOP1/TURN1/.../RIVER3) carry no betting but must
-            # always be shown, even when the all-in could not be inferred from
-            # the reconstructed stacks.
-            is_run_it = any(item in self._RUN_IT_STREETS for item in group)
-            # .get() guards a DB-reconstructed hand that lists a street in
-            # allStreets without an actions entry.
-            street_actions = [(item, action) for item in group for action in hand.actions.get(item, [])]
-            # Stop only once we are past the last street worth showing (and not
-            # all-in / run-it), not at the first empty intermediate street.
-            if not street_actions and not state.allin and not is_run_it and idx > last_shown_idx:
-                break
-            seen_streets.extend(group)
-            state = copy.deepcopy(state)
-            state.startPhase(street)
-            for parallel_street in group[1:]:
-                state.renderBoard.add(parallel_street)
-            if getattr(hand, "bombPot", 0) and is_run_it:
-                state.street = street.rstrip("123")
-                seen_streets.append(state.street)
-            states.append(state)
-            steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
-            for action_street, action in street_actions:
-                state = copy.deepcopy(state)
-                state.updateForAction(action)
-                states.append(state)
-                applied += 1
-                steps.append(
-                    ReplayStep(
-                        STEP_ACTION,
-                        idx,
-                        state.street,
-                        applied,
-                        action_street=action_street,
-                        actor=str(action[0]),
-                        action=str(action[1]),
-                    ),
-                )
+        from fpdb_3_legacy.replay_render import build_replay_model
 
-        state = copy.deepcopy(state)
-        state.endHand(hand.collectees, hand.pot.returned)
-        states.append(state)
-        steps.append(ReplayStep(STEP_END, len(street_groups), state.street, applied))
-        return ReplayModel(
-            hand=hand,
+        return build_replay_model(
+            hand,
             info=self._format_hand_info(hand),
-            states=states,
-            seen_streets=set(seen_streets),
-            steps=steps,
+            run_it_streets=self._RUN_IT_STREETS,
         )
 
     def _frame_from_state(self, state) -> ReplayFrame:
-        hand = self.replay_model.hand
-        is_showdown = getattr(state, "ended", False)
-        showdown_strings = getattr(hand, "showdownStrings", {}) or {}
-        winning_hands = getattr(hand, "winningHand", {}) or {}
-        collectees = getattr(hand, "collectees", {}) or {}
-        cashouts = getattr(hand, "cashOutAmounts", {}) or {}
-        splashes = getattr(hand, "splashWinnings", {}) or {}
-        base = hand.gametype.get("base", "")
-        category = hand.gametype.get("category", "")
-        # Build the board as separate runs (run-it-twice/three keeps each board
-        # apart so hands are evaluated against the correct run, never mixed).
-        board = state.board or {}
-        # Run-it boards first (FLOP1/2/3). The plain FLOP/TURN/RIVER are only a
-        # copy of run 1 for RIT hands, so use them only when there are no runs
-        # (normal hands). This keeps board_runs aligned with what _draw_board
-        # shows, so per-run winner/combination data is not shifted.
-        board_runs = []
-        for r in (1, 2, 3):
-            rc = []
-            for street in (f"FLOP{r}", f"TURN{r}", f"RIVER{r}"):
-                rc.extend(self._normalized_cards(board.get(street) or []))
-            if rc:
-                board_runs.append(rc)
-        if not board_runs:
-            single = []
-            for street in ("FLOP", "TURN", "RIVER"):
-                single.extend(self._normalized_cards(board.get(street) or []))
-            board_runs = [single] if single else [[]]
-        players = []
-        for player in state.players.values():
-            combination = None
-            winning_cards: frozenset[str] = frozenset()
-            is_winner = False
-            if is_showdown:
-                combination = showdown_strings.get(player.name)
-                is_winner = player.name in collectees
-                explicit = winning_hands.get(player.name)
-                hole = self._normalized_cards(list(player.holecards or []))
-                # PokerStars Stud Hi/Lo showdown rows may persist all seven
-                # exposed cards as the winning hand. Recompute the exact
-                # five-card high/low result below instead of highlighting all
-                # seven cards from that ambiguous payload.
-                if explicit and category.lower() != "studhilo":
-                    winning_cards = frozenset(self._normalized_cards(explicit))
-                elif is_winner and category.lower() != "studhilo":
-                    # Best hand per run (Omaha = 2 hole + 3 board), unioned so
-                    # the highlight reflects every run the winner contests.
-                    for run in board_runs:
-                        winning_cards |= best_hand_cards(hole, run, base, category)
-                    if not winning_cards:
-                        winning_cards = frozenset(c for c in hole if c != "0")
-            players.append(
-                ReplayPlayer(
-                    name=player.name,
-                    seat=player.seat,
-                    stack=player.stack,
-                    chips=player.chips,
-                    action=player.action,
-                    justacted=player.justacted,
-                    allin=player.allin,
-                    holecards=list(player.holecards or []),
-                    combination=combination,
-                    winning_cards=winning_cards,
-                    is_winner=is_winner,
-                    cashout=cashouts.get(player.name) if is_showdown else None,
-                    splash=splashes.get(player.name) if is_showdown else None,
-                    discard_count=(
-                        getattr(player, "discardCount", 0)
-                        if player.justacted and (player.action or "").startswith("discards")
-                        else 0
-                    ),
-                    discard_cards=(
-                        list(getattr(player, "discardCards", []))
-                        if player.justacted and (player.action or "").startswith("discards")
-                        else []
-                    ),
-                )
-            )
-        if is_showdown and category.lower() == "studhilo":
-            hi_winners, lo_winners, used_cards = stud_hilo_winners(
-                players,
-                getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,
-            )
-            for player in players:
-                player.hi_winner = player.name in hi_winners
-                player.lo_winner = player.name in lo_winners
-                # A low-only winner must not retain their losing high hand.
-                # The evaluator already unions both halves for a scoop.
-                player.winning_cards = used_cards.get(player.name, frozenset())
-        runs_info = []
-        if is_showdown and len(board_runs) > 1:
-            runs_info = self._compute_run_winners(players, board_runs, base, category)
-        return ReplayFrame(
-            street=state.street,
-            board=state.board,
-            render_board=set(state.renderBoard),
-            pot=state.newpot,
-            players=players,
-            pots=state.computePots(),
-            runs=runs_info,
-            board_mode="double"
-            if getattr(hand, "bombPot", 0) and len(board_runs) > 1
-            else "run"
-            if len(board_runs) > 1
-            else "single",
-            category=category,
-            base=base,
-        )
+        from fpdb_3_legacy.replay_render import frame_from_state
+
+        return frame_from_state(self.replay_model.hand, state)
 
     def _compute_run_winners(self, players, board_runs, base, category) -> list:
         """For each run board, find the winner among shown players and record the
         board/hole highlight colours. Mutates each winner's hole_run_colors so
         a hole card used in N runs gets N nested outlines."""
-        contesting = [
-            p for p in players if p.action != "folds" and any(c not in ("0", "0x", None) for c in (p.holecards or []))
-        ]
-        runs_info = []
-        for i, run in enumerate(board_runs):
-            color = RUN_COLORS[i % len(RUN_COLORS)]
-            info: dict[str, Any] = {"color": color, "board_highlight": frozenset(), "winner": None, "combo": ""}
-            real_cards = sum(1 for c in run if c not in ("0", "0x", None))
-            if contesting and real_cards >= 5:
-                best_rank = winner = winner_cards = None
-                for p in contesting:
-                    rank, cards = best_hand(self._normalized_cards(list(p.holecards or [])), run, base, category)
-                    if rank is not None and (best_rank is None or rank > best_rank):
-                        best_rank, winner, winner_cards = rank, p, cards
-                if winner is not None:
-                    info["winner"] = winner.name
-                    info["combo"] = hand_category_name(best_rank)
-                    # Outline only the board cards that form the winning
-                    # combination (e.g. the 3 board cards of an Omaha hand),
-                    # in the run's colour.
-                    info["board_highlight"] = frozenset(c for c in (winner_cards or frozenset()) if c in run)
-                    # The hole cards the winner uses, for nested outlines.
-                    hole_used = frozenset(winner_cards or frozenset()) & frozenset(
-                        self._normalized_cards(list(winner.holecards or []))
-                    )
-                    for card in hole_used:
-                        winner.hole_run_colors.setdefault(card, []).append(color)
-            runs_info.append(info)
-        return runs_info
+        from fpdb_3_legacy.replay_render import compute_run_winners
+
+        return compute_run_winners(players, board_runs, base, category)
 
     def _normalized_cards(self, cards: list[str]) -> list[str]:
-        return ["0" if card in {"0x", "0", None} else card for card in cards]
+        from fpdb_3_legacy.replay_render import normalized_cards
+
+        return normalized_cards(cards)
 
     def _button_street_name(self, street: str | None) -> str:
         if street in ("BLINDSANTES", "PREFLOP", "DEAL"):
