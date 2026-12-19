@@ -273,3 +273,47 @@ def test_export_deals_the_hero_river_card_from_the_open_slot(tmp_path: Path) -> 
 
     assert _deals(exported, tmp_path)[-2:] == ["d dh p1 6h", "d dh p2 8d"]
     _reimport(exported, tmp_path)
+
+
+def test_a_call_above_the_street_level_is_refused_explicitly() -> None:
+    """A call putting in more than the street level has no bare-cc PHH form."""
+    document = next(item for item in iter_documents(FIXTURES / "nl_holdem_side_pots.phh") if isinstance(item, PHHDocument))
+    hand = build_hand(document)
+    del hand._phh_source_data
+    street = hand.actions["PREFLOP"]
+    index = next(i for i, action in enumerate(street) if action[1] == "calls")
+    player, _, amount, all_in = street[index]
+    street[index] = (player, "calls", amount + Decimal(1), all_in)
+
+    capability = phh_export_capability(hand)
+    assert not capability.supported
+    assert f"calls {amount + 1}" in capability.reason
+    assert "bare call as" in capability.reason
+    with pytest.raises(PHHImportError, match="bare call as"):
+        export_hand_to_phh(hand)
+
+
+def test_a_full_big_blind_call_over_a_short_all_in_blind_is_refused() -> None:
+    """The PartyPoker fixture calls the full big blind over a short all-in posted big blind.
+
+    PHH reads the street level from what was posted, so the native call has no lossless
+    form: a bare ``cc`` would come back as the shorter posted amount. The export refuses
+    it explicitly instead of emitting a document that reimports into a different hand.
+    """
+    from fpdb_3_legacy.Configuration import Config  # noqa: PLC0415
+    from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker  # noqa: PLC0415
+
+    path = (
+        Path(__file__).parent.parent
+        / "regression-test-files" / "cash" / "PartyPoker" / "Flop"
+        / "NLHE-USD-0.01-0.02-20100731.bigBlindIsForcedAllIn.txt"
+    )
+    parser = PartyPoker(config=Config(), in_path=str(path), autostart=True)
+    hand = parser.getProcessedHands()[0]
+
+    capability = phh_export_capability(hand)
+    assert not capability.supported
+    assert "calls 0.02" in capability.reason
+    assert "bare call as 0.01" in capability.reason
+    with pytest.raises(PHHImportError, match="bare call as 0.01"):
+        export_hand_to_phh(hand)
