@@ -4,8 +4,11 @@
 player compared as dependent samples, under #1061's contract. The pairing is
 the sensitive act -- it asserts that two windows belong to one person, and
 #1061 redacts identity by default -- so it is **opt-in**: every entry point
-refuses without an explicit :class:`PairedConsent`, and every export records
-the consent it ran under.
+refuses without an explicit :class:`PairedConsent`, every export records
+the consent it ran under, and the union of player ids across both series is
+verified to be a single identity before any comparison is constructed (each
+window alone holding one player is not enough -- the two could hold
+different players).
 
 What the analysis adds over :func:`research_longitudinal.compare_windows`:
 
@@ -253,8 +256,13 @@ def compare_paired(
     windows must be ordered, disjoint and bounded -- the same checks
     :func:`compare_windows` enforces, shared through
     ``_check_comparison_windows`` -- and the series stays per player, so the
-    pairing is by construction one identity. Local and unsuppressed, like
-    every local report; suppression is the export's job.
+    pairing is by construction one identity. That per-window check is not
+    enough on its own: each window may individually hold one player while
+    the two hold *different* players, so the union of player ids across both
+    series is verified before the comparison is constructed. An empty side
+    carries no identity evidence and does not breach the pairing; a side
+    with hands must be the same player on both sides. Local and unsuppressed,
+    like every local report; suppression is the export's job.
     """
     if not consent.granted:
         raise ValueError(
@@ -263,6 +271,13 @@ def compare_paired(
         )
     before_rows = read_series(db, filters, before)
     after_rows = read_series(db, filters, after)
+    players = {row.player_id for row in before_rows} | {row.player_id for row in after_rows}
+    if len(players) > 1:
+        raise ValueError(
+            f"a paired analysis links two windows to one identity, but these windows span "
+            f"{len(players)} different players: narrow the filters so both windows contain "
+            "the same single player"
+        )
     before_report = _report_from_rows(before_rows, before)
     after_report = _report_from_rows(after_rows, after)
     _check_comparison_windows(before, after, before_report, after_report)
@@ -275,8 +290,8 @@ def compare_paired(
         or before_report.formats != after_report.formats
     )
     notes: list[str] = [
-        "Paired analysis: both windows belong to one identity, linked under recorded consent; "
-        "identity-level effects cancel in the difference.",
+        "Paired analysis: both windows verified to contain the same single player, linked under "
+        "recorded consent; identity-level effects cancel in the difference.",
         "Descriptive comparison only: a paired bb/100 difference between fixed windows is not evidence "
         "of improvement, decline or a coaching effect.",
     ]

@@ -135,6 +135,33 @@ def test_the_room_clause_follows_its_permission(paired_db: Database) -> None:
     assert permitted.document["disclosure_review"]["room_disclosed"] is True
 
 
+def test_the_pairing_refuses_mismatched_identities(paired_db: Database) -> None:
+    # Empty filters can match several players: a before window holding only
+    # Villain's hands (16 and 17, at 10:30 and 10:35 on day 1) against
+    # DAY2_PLUS, which holds only Hero's hands, passed both per-window reads
+    # before the union check existed -- a supposedly same-identity comparison
+    # between two different people.
+    before = Window(start=datetime(2026, 3, 1, 10, 30), end=datetime(2026, 3, 1, 10, 40))
+    with pytest.raises(ValueError, match="one identity"):
+        compare_paired(paired_db, {}, before, DAY2_PLUS, consent=CONSENT)
+    with pytest.raises(ValueError, match="one identity"):
+        export_paired(paired_db, {}, before, DAY2_PLUS, consent=CONSENT)
+
+    # The same shape under a single-player filter is allowed: both sides are
+    # Villain's (the after side is empty, which carries no identity evidence).
+    villain = {"player": ["Villain"]}
+    comparison = compare_paired(
+        paired_db,
+        villain,
+        Window(start=datetime(2026, 3, 1), end=datetime(2026, 3, 1, 10, 40)),
+        Window(start=datetime(2026, 3, 1, 10, 40), end=datetime(2026, 3, 2)),
+        consent=CONSENT,
+    )
+    assert comparison.before.players == 1
+    assert comparison.after.hands == 0
+    assert comparison.delta_bb_per_100 is None
+
+
 def test_the_interval_is_deterministic_and_documents_its_unit(paired_db: Database) -> None:
     first = compare_paired(paired_db, HERO, DAY1, DAY2_PLUS, consent=CONSENT)
     second = compare_paired(paired_db, HERO, DAY1, DAY2_PLUS, consent=CONSENT)
