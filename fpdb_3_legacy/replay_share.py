@@ -65,7 +65,7 @@ from fpdb_3_legacy.hand_share import (
     big_blind,
     game_name,
 )
-from fpdb_3_legacy.replay_down_cards import FIVE_CARD_DOWN_SLOTS, SEVEN_CARD_DOWN_SLOTS, down_card_slots
+from fpdb_3_legacy.replay_down_cards import face_up_cards
 
 #: Bumped whenever the view's fields change meaning, so a consumer can refuse
 #: a view it was not written for.
@@ -595,20 +595,12 @@ class _Builder:  # pylint: disable=too-many-instance-attributes  # one builder r
     def _face_up_cards(self, street: str) -> int:
         """Face-up cards a stud street deals, from the canonical down slots (#1013).
 
-        ``replay_down_cards.down_card_slots`` is the replayer's own model of
-        which of a stud player's cards are dealt face down: slot 0 only in
-        five-card stud, slots 0, 1 and 6 in seven-card stud. Five-card stud
-        therefore deals one face-up card on every hole street -- FIFTH
-        included (``StudHand.addShownCards`` files that final card in the open
-        slot) -- while seven-card stud deals one on THIRD..SIXTH and none on
-        the SEVENTH, which is dealt face down.
+        Shared with the prefix derivation (#1113) as
+        :func:`fpdb_3_legacy.replay_down_cards.face_up_cards`; see that function
+        for the model -- seven-card stud's SEVENTH is dealt face down, unlike
+        five-card stud's FIFTH.
         """
-        slots = down_card_slots(self.base, str(self.gametype.get("category", "")))
-        if slots == FIVE_CARD_DOWN_SLOTS:
-            return 1 if street in ("SECOND", "THIRD", "FOURTH", "FIFTH") else 0
-        if slots == SEVEN_CARD_DOWN_SLOTS:
-            return 1 if street in ("THIRD", "FOURTH", "FIFTH", "SIXTH") else 0
-        return 0
+        return face_up_cards(self.base, str(self.gametype.get("category", "")), street)
 
     def _street_reveals(self, street: str) -> tuple[ExportReveal, ...]:
         hole_streets = list(getattr(self.hand, "holeStreets", None) or [])
