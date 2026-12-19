@@ -140,8 +140,8 @@ def test_the_stats_stage_schema_bump_is_recorded(tmp_path, registry):
 
     report = runner.run([runner.Selection("fpdb-phh-fixtures")], registry=entries, repository=tmp_path, stats=True)
 
-    assert report["schema"] == runner.SCHEMA_VERSION == 5
-    assert runner.REPORT_SCHEMAS == (1, 2, 3, 4, 5)
+    assert report["schema"] == runner.SCHEMA_VERSION == 6
+    assert runner.REPORT_SCHEMAS == (1, 2, 3, 4, 5, 6)
     # A no-flag report of the previous schema still loads and compares.
     path = tmp_path / "v4.json"
     path.write_text(json.dumps({"schema": 4, "cases": []}), encoding="utf-8")
