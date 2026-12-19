@@ -393,13 +393,25 @@ def probe_hand(text: str, classes: tuple[str, ...] = ALL_CLASSES) -> dict[str, A
     class the mutated outcome (``skipped`` when the class does not apply). Hands whose
     original outcome is not ``match`` record ``skipped: original-not-match``; hands
     whose re-render changes the outcome record ``skipped: renderer-unfaithful``.
+    A malformed original (invalid TOML) is classified by the chain, never raised:
+    it records ``skipped: original-not-match`` like any other non-match, so one
+    bad file cannot abort the whole sample.
     """
     from fpdb_3_legacy import phh_export, pokerkit_diff
 
-    data = tomllib.loads(text)
     original = pokerkit_diff.diff_hand(text)
-    record: dict[str, Any] = {"variant": data.get("variant", ""), "original": original["outcome"], "classes": {}}
-    if original["outcome"] != "match":
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        # The chain above already classified the malformed original
+        # (fpdb-refused or pokerkit-error), never match.
+        data = None
+    record: dict[str, Any] = {
+        "variant": data.get("variant", "") if data is not None else "",
+        "original": original["outcome"],
+        "classes": {},
+    }
+    if original["outcome"] != "match" or data is None:
         record["skipped"] = "original-not-match"
         return record
     gate = pokerkit_diff.diff_hand(phh_export._render_document(data))  # noqa: SLF001
