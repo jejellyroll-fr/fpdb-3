@@ -107,7 +107,49 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
     # own min_bet may differ (blinds [1, 2] with min_bet = 1) -- walking such a hand
     # would refuse documents that round-trip.
     preserved = getattr(hand, "_phh_source_data", None)
-    return None if isinstance(preserved, Mapping) else _unrepresentable_betting_reason(hand, game)
+    return (
+        None
+        if isinstance(preserved, Mapping)
+        else _stud_fixed_limit_levels_reason(game) or _unrepresentable_betting_reason(hand, game)
+    )
+
+
+def _stud_fixed_limit_levels_reason(game: Mapping[str, Any]) -> str | None:
+    """Refuse stud fixed-limit exports whose bet levels the hand cannot support (#1321).
+
+    The exporter maps small_bet = gametype bb and big_bet = 2 * bb for every
+    fixed-limit game. For stud that mapping is only honest when the parser read
+    real stakes from the hand text: Bovada, Merge, iPoker and PokerTracker write
+    the placeholder pair "1"/"2" into gametype sb/bb when the text carries no
+    stakes line (#1311), and the export then declares levels that contradict the
+    hand's own amounts (measured on the corpus: Bovada stud bets of 0.05/0.10
+    against declared 2/4), which the importer refuses at re-import. Refuse here
+    as unrepresentable instead of emitting the contradicting document.
+
+    The placeholder is matched on its exact written form, so genuine
+    decimal-formatted stakes ("1.00"/"2.00", e.g. the Fulltilt $2/$4 stud hands
+    that round-trip today) are never caught. #1311 tracks removing the
+    placeholder at the parser source; once parsers leave sb/bb unset, the
+    missing-levels branch below takes over. Non-stud or non-fixed-limit games
+    are not this guard's concern and return None.
+    """
+    if game.get("base") != "stud" or game.get("limitType") != "fl":
+        return None
+    bb = game.get("bb")
+    if bb is None:
+        return "stud fixed-limit bet levels are not derivable from the hand: gametype bb is missing"
+    try:
+        level = Decimal(str(bb))
+    except InvalidOperation:
+        return f"stud fixed-limit bet levels are not derivable from the hand: gametype bb {bb!r} is not a number"
+    if level <= 0:
+        return f"stud fixed-limit bet levels are not derivable from the hand: gametype bb is {bb!r}"
+    if str(game.get("sb")) == "1" and str(bb) == "2":
+        return (
+            "stud fixed-limit bet levels are the parser placeholder 1/2, not stakes read from the hand"
+            " (#1311); the declared levels contradict the hand's own amounts"
+        )
+    return None
 
 
 def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str | None:  # noqa: C901, PLR0912, PLR0915  # pylint: disable=too-many-return-statements
