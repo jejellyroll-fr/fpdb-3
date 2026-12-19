@@ -10,6 +10,7 @@ transitions. Every name is synthetic.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from typing import Any
 
@@ -271,3 +272,133 @@ def test_the_export_object_exposes_its_hash(export_db: Database) -> None:
 
     assert export.hash == export.manifest["content_hash"]
     assert export.hash.startswith("sha256:")
+
+
+# ---------------------------------------------------------------------------
+# The small-window boundary: a small cell cannot expose a single hand.
+# ---------------------------------------------------------------------------
+
+
+def test_a_small_window_withholds_its_results(export_db: Database) -> None:
+    # The last hand before day 2 is hand 8 (2026-03-01 11:10, -50 cents at
+    # bb 100): a one-hand window must not export that hand's result through
+    # the window-level fields.
+    export = export_longitudinal_study(export_db, HERO, Window(end=datetime(2026, 3, 2), hand_count=1))
+    report = export.document["report"]
+
+    assert export.document["sample"]["hands"] == 1
+    assert report["profit_minor"] is None
+    assert report["profit_bb"] is None
+    assert report["bb_per_100"] is None
+    assert report["max_drawdown_minor"] is None
+    assert report["max_drawdown_bb"] is None
+    assert report["ev"]["ev_bb_per_100"] is None
+    assert report["uncertainty"]["low"] is None and report["uncertainty"]["high"] is None
+    # Counts and composition stay: they are the document-level sample.
+    assert report["hands"] == 1
+    assert report["games"] == ["holdem"]
+    assert "report.results" in export.document["suppression"]["withheld_sections"]
+    assert any(entry["field"] == "report.results" for entry in export.document["redactions"])
+    assert verify_manifest(export.manifest, export.document)
+    validate_longitudinal_document(export.document)
+
+
+def test_a_small_window_withholds_its_events(export_db: Database) -> None:
+    # Hands 8 and 9 straddle a stake change (bb 100 -> bb 200): the bound sits
+    # at hand 10's timestamp (10:05), which the strict cutoff excludes, so the
+    # last two hands inside the window are exactly 8 (11:10 day 1) and 9
+    # (10:00 day 2). A two-hand window must not export the dated event either.
+    window = Window(end=datetime(2026, 3, 2, 10, 5), hand_count=2)
+    export = export_longitudinal_study(export_db, HERO, window)
+
+    assert export.document["sample"]["hands"] == 2
+    assert export.document["transitions"] == []
+    assert "transitions" in export.document["suppression"]["withheld_sections"]
+
+    # A threshold of 0 disables suppression explicitly: the event travels,
+    # date-coarsened.
+    permitted = export_longitudinal_study(export_db, HERO, window, config=ExportConfig(small_cell_threshold=0))
+    events = permitted.document["transitions"]
+    assert len(events) == 1
+    assert events[0]["at"] == "2026-03-02"
+    assert events[0]["direction"] == "up"
+    assert (events[0]["from_big_blind_minor"], events[0]["to_big_blind_minor"]) == (100.0, 200.0)
+
+
+def test_a_normal_window_still_exports_its_results(export_db: Database) -> None:
+    # Day 1 holds 8 hands, above the default threshold: nothing changes.
+    export = export_longitudinal_study(export_db, HERO, DAY1)
+    report = export.document["report"]
+
+    assert report["profit_minor"] == 350.0
+    assert report["profit_bb"] == pytest.approx(3.5)
+    assert report["bb_per_100"] == pytest.approx(43.75)
+    assert report["max_drawdown_minor"] == 200.0
+    assert report["ev"]["ev_bb_per_100"] == pytest.approx(300.0)
+    assert report["uncertainty"]["low"] is not None and report["uncertainty"]["high"] is not None
+    assert "report.results" not in export.document["suppression"]["withheld_sections"]
+
+
+# ---------------------------------------------------------------------------
+# Observed timestamps are coarsened to dates.
+# ---------------------------------------------------------------------------
+
+
+def test_transition_dates_are_coarsened(export_db: Database) -> None:
+    export = export_longitudinal_study(export_db, HERO, Window())
+    events = export.document["transitions"]
+
+    # The shared corpus changes stake three times: up at hand 9, down at
+    # hand 13, and a USD -> EUR change at hand 15.
+    assert len(events) == 3
+    for event in events:
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", event["at"])
+        assert "hand_id" not in event
+    assert events[0]["at"] == "2026-03-02"
+    assert events[0]["direction"] == "up"
+    assert (events[0]["from_big_blind_minor"], events[0]["to_big_blind_minor"]) == (100.0, 200.0)
+    assert events[2]["at"] == "2026-03-05"
+    assert events[2]["direction"] == "incomparable"
+
+
+def test_quote_bounds_are_coarsened_to_dates(export_db: Database, tmp_path: Any) -> None:
+    export = export_longitudinal_study(export_db, HERO, DAY1, config=ExportConfig(small_cell_threshold=3))
+    quotes = export.document["quotes"]
+
+    assert len(quotes) == 2
+    for quote in quotes:
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", quote["start"])
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", quote["end"])
+    assert quotes[0]["start"] == "2026-03-01"
+    assert quotes[1]["end"] == "2026-03-01"
+    # The CSV carries the same coarsened bounds: no exact hand time anywhere.
+    assert export.quotes_csv is not None
+    assert ":" not in export.quotes_csv
+    paths = export.write(tmp_path / "coarsened")
+    assert paths["quotes"].read_text(encoding="utf-8") == export.quotes_csv
+
+
+# ---------------------------------------------------------------------------
+# A re-write never leaves a stale quotes file behind.
+# ---------------------------------------------------------------------------
+
+
+def test_a_rewrite_removes_a_stale_quotes_file(export_db: Database, tmp_path: Any) -> None:
+    target = tmp_path / "shared-dir"
+    with_quotes = export_longitudinal_study(export_db, HERO, DAY1, config=ExportConfig(small_cell_threshold=3))
+    paths = with_quotes.write(target)
+    assert (target / "quotes.csv").exists()
+
+    # A subsequent export to the same directory withholds the quote series:
+    # the stale file must go, and the manifest must say so.
+    without_quotes = export_longitudinal_study(export_db, HERO, DAY1)
+    paths = without_quotes.write(target)
+    assert not (target / "quotes.csv").exists()
+    assert "quotes" not in paths
+    assert without_quotes.manifest["files"]["quotes"] is None
+    assert load_longitudinal_export(paths["document"]) == without_quotes.document
+    assert verify_manifest(without_quotes.manifest, without_quotes.document)
+
+    # And the reverse direction still writes the file when the series travels.
+    paths = with_quotes.write(target)
+    assert (target / "quotes.csv").read_text(encoding="utf-8") == with_quotes.quotes_csv

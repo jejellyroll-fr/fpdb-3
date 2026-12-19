@@ -12,9 +12,20 @@ What the format writes, and what it never writes
 Never: source hand ids, screen names, account identifiers, and the exact
 timestamps of individual hands (``hand_ids``, ``actual_start``,
 ``actual_end`` are stripped from the report; transition events keep their
-date but not their hand id). #1061 already exports the population's window
-start/end timestamps, so event-granularity dates (a transition's day, a
-session's bounds) stay inside that line; hand-level identifiers do not.
+date but not their hand id). Every *observed* timestamp in the export is
+coarsened to its date -- transition dates, session bounds -- so no exact
+hand time is written; the only time-precise values are the caller's own
+window bounds and cutoff, which are the question, not the data. #1061
+already exports the population's window start/end timestamps, so
+date-granularity event data stays inside that line; hand-level identifiers
+do not.
+
+Small windows: a window holding fewer hands than ``small_cell_threshold``
+is a small cell itself. Its result figures (profit, bb/100, drawdown, priced
+EV, interval bounds) and its dated events are withheld -- a one-hand window
+cannot expose a single hand's result through the window-level fields --
+while its counts and composition stay, as the document-level sample #1061
+always exports. A threshold of 0 disables suppression explicitly.
 
 Permissions, reusing #1061's :class:`ExportConfig` as-is:
 
@@ -78,6 +89,8 @@ LONGITUDINAL_LIMITS: Final[tuple[str, ...]] = (
     "All-in adjusted EV covers priced hands only; rewards/rakeback are not recorded and are never derived from profit.",
     "A withheld section or a suppressed cell is withheld by rule, not a zero: read the suppression "
     "counts and the redactions in the document and the manifest.",
+    "A window below the small-cell threshold exports counts and composition only: its result figures "
+    "and dated events are withheld.",
     "Offline research only: this export performs no network access, includes no tracking, and is not an "
     "automatic upload.",
 )
@@ -203,13 +216,17 @@ def _exported_report(
     config: ExportConfig,
     redactions: list[dict[str, str]],
     withheld: list[str],
-) -> tuple[dict[str, Any], int]:
-    """The report dict with #1061's permissions applied, and its suppressed cells.
+) -> tuple[dict[str, Any], int, bool]:
+    """The report dict with #1061's permissions applied, its suppressed cells, and whether the window is a small cell.
 
     Hand ids and the exact timestamps of individual hands are stripped, never
     redacted: they are not written at all. Rake, intervals and the per-stake
     exposure follow their permissions; exposure rows under the small-cell
-    threshold are withheld one by one and counted.
+    threshold are withheld one by one and counted. A window holding fewer
+    hands than the threshold is a small cell itself: its result figures are
+    withheld, so a one-hand window cannot expose a single hand's result
+    through the window-level fields. Counts and composition stay -- they are
+    the document-level sample #1061 always exports.
     """
     document = report.as_dict()
     for key in ("hand_ids", "actual_start", "actual_end"):
@@ -232,6 +249,7 @@ def _exported_report(
         )
         document["uncertainty"]["low"] = None
         document["uncertainty"]["high"] = None
+    suppressed = 0
     if not config.include_stakes:
         redactions.append(
             {
@@ -241,11 +259,34 @@ def _exported_report(
         )
         withheld.append("report.stake_exposure")
         document["stake_exposure"] = []
-        return document, 0
-    exposure = document["stake_exposure"]
-    kept = [row for row in exposure if row["hands"] >= config.small_cell_threshold]
-    document["stake_exposure"] = kept
-    return document, len(exposure) - len(kept)
+    else:
+        exposure = document["stake_exposure"]
+        kept = [row for row in exposure if row["hands"] >= config.small_cell_threshold]
+        document["stake_exposure"] = kept
+        suppressed = len(exposure) - len(kept)
+    small_window = 0 < report.hands < config.small_cell_threshold
+    if small_window:
+        redactions.append(
+            {
+                "field": "report.results",
+                "reason": "the window holds fewer hands than the small-cell threshold; its result figures are withheld",
+            }
+        )
+        withheld.append("report.results")
+        for key in (
+            "profit_minor",
+            "profit_bb",
+            "bb_per_100",
+            "max_drawdown_minor",
+            "max_drawdown_bb",
+            "rake_minor",
+            "rake_per_100_hands",
+        ):
+            document[key] = None
+        document["ev"]["ev_bb_per_100"] = None
+        document["uncertainty"]["low"] = None
+        document["uncertainty"]["high"] = None
+    return document, suppressed, small_window
 
 
 def _exported_transitions(
@@ -253,12 +294,15 @@ def _exported_transitions(
     config: ExportConfig,
     redactions: list[dict[str, str]],
     withheld: list[str],
+    small_window: bool,
 ) -> list[dict[str, Any]]:
-    """The dated transition events, gated on the stake permission.
+    """The dated transition events, gated on the stake permission and the window size.
 
     The events carry exact big-blind values, so they follow ``include_stakes``
-    like the exposure does. The hand id is stripped from every event: a dated
-    event stays, a named hand never does.
+    like the exposure does, and a small window withholds its events like its
+    results. The hand id is stripped from every event and the timestamp is
+    coarsened to its date: a dated event stays, a named hand and an exact
+    hand time never do.
     """
     if not config.include_stakes:
         redactions.append(
@@ -270,7 +314,22 @@ def _exported_transitions(
         )
         withheld.append("transitions")
         return []
-    return [{key: value for key, value in event.as_dict().items() if key != "hand_id"} for event in transitions]
+    if small_window:
+        redactions.append(
+            {
+                "field": "transitions",
+                "reason": "the window holds fewer hands than the small-cell threshold; its events are withheld",
+            }
+        )
+        withheld.append("transitions")
+        return []
+    return [
+        {
+            **{key: value for key, value in event.as_dict().items() if key not in ("hand_id", "at")},
+            "at": event.at.date().isoformat(),
+        }
+        for event in transitions
+    ]
 
 
 def _exported_quotes(
@@ -282,13 +341,21 @@ def _exported_quotes(
 
     The candles chain (a close is the next open), so withholding one session
     would let a reader subtract it out of its neighbours: the series travels
-    whole or not at all, and the withheld session count is stated.
+    whole or not at all, and the withheld session count is stated. Session
+    bounds are coarsened to their dates, like every observed timestamp in
+    this export.
     """
     small = [quote for quote in quotes if quote.hands < config.small_cell_threshold]
     if small:
         withheld.append("quotes")
         return [], len(quotes)
-    return [quote.as_dict() for quote in quotes], 0
+    exported = []
+    for quote in quotes:
+        data = quote.as_dict()
+        data["start"] = quote.start.date().isoformat()
+        data["end"] = quote.end.date().isoformat()
+        exported.append(data)
+    return exported, 0
 
 
 def _quotes_csv(quotes: Sequence[Mapping[str, Any]]) -> str:
@@ -351,7 +418,9 @@ class LongitudinalExport:
         """Write the files to a local directory, and nothing else.
 
         No network, no upload, no telemetry: the directory the caller chose is
-        the only place these bytes go.
+        the only place these bytes go. A re-write that withholds the quote
+        series removes a stale ``quotes.csv`` from the directory, so the
+        directory never contradicts the manifest it just replaced.
         """
         target = Path(directory)
         target.mkdir(parents=True, exist_ok=True)
@@ -370,6 +439,8 @@ class LongitudinalExport:
         if self.quotes_csv is not None:
             paths["quotes"] = target / QUOTES_FILE
             paths["quotes"].write_text(self.quotes_csv, encoding="utf-8")
+        else:
+            (target / QUOTES_FILE).unlink(missing_ok=True)
         return paths
 
 
@@ -396,8 +467,8 @@ def export_longitudinal_study(
     redactions: list[dict[str, str]] = []
     criteria = _redact_criteria(query.filters, "filters", config, redactions)
     withheld: list[str] = []
-    report_dict, suppressed_cells = _exported_report(report, config, redactions, withheld)
-    transitions_list = _exported_transitions(stake_transitions(rows), config, redactions, withheld)
+    report_dict, suppressed_cells, small_window = _exported_report(report, config, redactions, withheld)
+    transitions_list = _exported_transitions(stake_transitions(rows), config, redactions, withheld, small_window)
     quotes_list, quote_cells = _exported_quotes(session_quotes(rows), config, withheld)
     suppressed_cells += quote_cells
     document: dict[str, Any] = {

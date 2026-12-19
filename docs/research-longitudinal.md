@@ -194,8 +194,14 @@ assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.docume
 * **Never written**: source hand ids, screen names, account identifiers, and
   the exact timestamps of individual hands (`hand_ids`, `actual_start`,
   `actual_end` are stripped; transition events keep their date, not their
-  hand id). Event-granularity dates stay inside the line #1061 already draws
-  with its window start/end timestamps.
+  hand id). Every *observed* timestamp is coarsened to its date -- transition
+  dates, session bounds; the only time-precise values are the caller's own
+  window bounds and cutoff, which are the question, not the data.
+* **Small windows**: a window holding fewer hands than `small_cell_threshold`
+  is a small cell itself -- its result figures (profit, bb/100, drawdown,
+  priced EV, interval bounds) and its dated events are withheld, while its
+  counts and composition stay (the document-level sample #1061 always
+  exports). A threshold of 0 disables suppression explicitly.
 * **Permissions** reuse #1061's `ExportConfig` as-is: identity filters are
   redacted from the criteria by default; rake follows `include_rake` (off by
   default); the stake-carrying sections (per-stake exposure, dated
@@ -216,3 +222,6 @@ assert verify_manifest(json.loads(open(paths["manifest"]).read()), export.docume
   which refuses unknown schemas, newer versions and wrong kinds; the tests
   round-trip every export through an independent validator built on the
   shipped `LONGITUDINAL_JSON_SCHEMA`.
+* `write()` is safe to re-run into the same directory: a re-write that
+  withholds the quote series removes a stale `quotes.csv`, so the directory
+  never contradicts the manifest it just replaced.
