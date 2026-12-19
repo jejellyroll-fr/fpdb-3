@@ -489,8 +489,12 @@ The engine answers four, five and six hole cards, and the adapter reads all
 three — a batch of a board's hands is answered from one prepared board however
 many hole cards each holds. `CLAIMED_HOLE_COUNTS` is `{4}`: nothing in the
 store, the Study Explorer or a study may present a five- or six-card Omaha hand
-until each has its own rule fixtures and a holding-count performance gate
-(#1059), and `classify` still refuses both games with that reason.
+until each has its own rule fixtures, production mapping/storage validation and
+holding-count performance gate (#1059), and `classify` still refuses both games
+with that reason. The [PLO5 slice-1 validation](hand-state-plo5-validation.md)
+records independent fixtures and a measured projection, but deliberately does
+not satisfy those remaining production gates or change this claim. PLO6 has no
+such validation yet.
 
 Both games find the nut card the same way, the suit's highest card not on the
 board (#1075). Some names still mean different things in the two games, and
