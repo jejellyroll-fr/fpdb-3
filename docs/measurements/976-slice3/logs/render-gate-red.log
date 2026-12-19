@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.13, pytest-9.1.1, pluggy-1.6.0
+PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
+rootdir: /private/tmp/wt976c
+configfile: pytest.ini
+plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
+collected 2 items
+
+tests/test_hand_review_certification_tooling.py FF                       [100%]
+
+=================================== FAILURES ===================================
+_________________ test_comparison_rejects_failed_rendered_rows _________________
+tests/test_hand_review_certification_tooling.py:316: in test_comparison_rejects_failed_rendered_rows
+    assert not result["pass"]
+E   assert not True
+_______ test_comparison_fails_closed_when_rendering_evidence_is_missing ________
+tests/test_hand_review_certification_tooling.py:330: in test_comparison_fails_closed_when_rendering_evidence_is_missing
+    assert not result["pass"]
+E   assert not True
+=========================== short test summary info ============================
+FAILED tests/test_hand_review_certification_tooling.py::test_comparison_rejects_failed_rendered_rows
+FAILED tests/test_hand_review_certification_tooling.py::test_comparison_fails_closed_when_rendering_evidence_is_missing
+========================= 2 failed, 1 warning in 0.18s =========================

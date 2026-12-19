@@ -1,0 +1,25 @@
+=== baseline cash_pages START ===
+2026-12-19T18:52:28Z
+19:52  up 32 days, 15:42, 3 users, load averages: 6.65 6.32 6.36
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-page queue_wait=0ms duration=1487ms
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-page queue_wait=0ms duration=1378ms
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+baseline: 260 samples -> /tmp/fpdb976-final/baseline/sections/cash_pages
+2026-12-19T18:53:14Z
+19:53  up 32 days, 15:43, 3 users, load averages: 7.17 6.47 6.41
+=== baseline cash_pages END ===

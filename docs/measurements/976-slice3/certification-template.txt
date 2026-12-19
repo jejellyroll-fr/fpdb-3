@@ -4,13 +4,14 @@
 
 **NOT CERTIFIED — maintainer decisions and follow-up fixes are required.**
 
-- The bounded-query, exact-population, zero-paint-query, stale-response,
-  invalidation, filter-before-paging, and export-privacy evidence passes.
-- The pre-declared latency budget **fails on 5 of 21 applicable rows** against
-  the approved baseline. All samples and exceedances are retained below. The
-  identical-source current-control comparisons pass with 0 failures, but the
-  repeat-control comparison has 2 and the approved baseline comparison still
-  fails; this is not a clean latency certification.
+- The bounded-query, exact-population, rendered-row, zero-paint-query,
+  stale-response, invalidation, filter-before-paging, and export-privacy
+  evidence passes.
+- The pre-declared latency budget **fails on 1 of 21 applicable rows** against
+  the approved baseline: the `combined` full load. All samples and the
+  exceedance are retained below. Candidate/current-control, candidate/repeat-
+  control, and control repeatability comparisons pass with 0 failures; the
+  approved-baseline budget still fails, so this is not a clean certification.
 - The visual certification **fails**. The cash skill audit has 54 new findings,
   including a new 8 px pager spill and three modal calls. The tournament skill
   audit has 42 new findings, 24 of which are blank-factory `empty_view` results.
@@ -27,6 +28,10 @@ required full Ruff gate was red on the direct base. The certification harness
 also required a duplicate-cell fix: the first matrix measured two cells twice;
 those runs were excluded, both sides received red regression tests, and only
 the affected sections were rerun before every comparison was regenerated.
+Two subsequent review findings were also fixed with red tests: deletion repeats
+now start from the same fresh-clone assignment population, and every rendering
+workload must prove exact expected-versus-actual model IDs rather than relying
+on population hashes alone.
 
 The raw evidence is published on the companion branch
 [`docs/feature-issues-976-certification-screenshots`](https://github.com/jejellyroll-fr/fpdb-3/tree/docs/feature-issues-976-certification-screenshots),
@@ -45,12 +50,15 @@ This report adds #976 evidence; it does not replace or weaken those records.
 | `baseline` | `f53706b37ae752c202e30564693a8d5c273a66a2` | approved pre-#976 comparison baseline | 1,300 |
 | `parent` | `a505d851ffa0fa55a91b0a710acf4a4f5441de6c` | direct parent of merged slice 1 (`8b2a9900a`); core workloads | 1,040 |
 | `control` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` | current development when measurement began | 1,940 |
-| `candidate` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` plus certification tooling; application source unchanged | measured candidate | 1,940 |
+| `candidate` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` in `/tmp/wt976c-candidate-base`, with certification tools overlaid | measured candidate | 1,940 |
 | `control_repeat` | `65845ecb697d0a90d6ff25aeb0be84490436fdf8` | repeatability control; core workloads | 1,520 |
 
 `diff -qr --exclude=__pycache__ /tmp/wt976c-control/fpdb_3_legacy
-/tmp/wt976c/fpdb_3_legacy` exited 0 with no output. Thus `control` and
-`candidate` have identical application source. The separate
+/tmp/wt976c-candidate-base/fpdb_3_legacy` exited 0 with no output. Thus `control`
+and `candidate` have identical application source. Candidate was measured in the
+detached `/tmp/wt976c-candidate-base` worktree at the same application revision,
+with only certification tools overlaid, so tooling commits cannot mix provenance.
+The separate
 [`import-provenance.json`](https://github.com/jejellyroll-fr/fpdb-3/blob/docs/feature-issues-976-certification-screenshots/docs/measurements/976-slice3/import-provenance.json)
 probe records the effective module path for every checkout: each run loaded its
 own `GuiHandViewer.py` and `GuiTourHandViewer.py`. The baseline lacks the bounded
@@ -113,6 +121,19 @@ revisions; the unaffected population/page sections were retained. The final
 agreement with each raw sample count. Replacement section logs include UTC and
 load average before and after each run.
 
+Review then exposed two more harness defects. The old deletion loop alternated
+fixture-wide deletion with one-hand restoration; raw samples alternated 5- and
+8-statement operations and the red test observed populations `[3, 1]`. Deletion
+now uses a fresh clone and identical setup for every repeat, outside the timed
+operation. The final candidate has one identical `edit_delete` query/row
+signature across all 20 repeats. The old comparison also accepted failed or
+missing rendering evidence with `pass=True`. Every applicable sample now records
+expected and actual model ID sets/counts, `render_ok`, and filter request status;
+missing evidence fails closed. `render-validation.json` records **3,060**
+applicable samples with zero failures, every full-load request `displayed`, and
+`rendered_rows_match=True` in all seven comparisons. Red/green logs and the
+complete provenance are in `review-fixes.json`.
+
 The recorder wraps the DB-API connection and records normalized statement
 labels, phases, row counts, execute/fetch time, and errors, never bind values.
 Wall-clock workloads stay out of the correctness suite. The committed tests use
@@ -138,13 +159,14 @@ raw JSON sections, and comparison outputs are on the companion branch.
 | --- | --- | --- |
 | Bounded metadata, independent of rows and page number | **PASS** | Candidate metadata is 1 statement on pages without bookmarks and at most 2 otherwise, at page sizes 100/500/1000 and first/middle/last positions. No per-row metadata query exists. New Qt test: `test_painting_is_query_free_and_metadata_is_bounded`. |
 | Exact IDs and counts with combined filters | **PASS** | 62 equivalent baseline/candidate rows compared, 0 ID mismatches. `test_filter_ids_match_an_independent_relational_calculation` checks every review/tag mode against an independent relational calculation. |
+| Expected hands actually rendered | **PASS** | 3,060 applicable samples have nonempty exact expected/actual model ID sets and counts, successful render status, and displayed full-load requests; missing evidence fails closed in every comparison. |
 | Zero DB statements during painting | **PASS** | 0 paint-phase statements in all 7,740 final raw samples across the five runs; new cash and tournament real-viewer tests also pass. |
 | Stale worker cannot overwrite a newer edit | **PASS** | `test_a_read_that_started_before_an_edit_never_overwrites_the_row` in `tests/qt/test_hand_viewer_annotations.py`. |
 | Exact invalidation on tag rename/deletion | **PASS** | Cash `test_a_tag_rename_and_a_tag_deletion_repaint_the_page`; tournament rename/delete tests reload the required page or population. |
 | Review filter decided before paging/row construction | **PASS** | Independent population calculation plus tournament `test_the_review_filter_narrows_the_query_before_a_row_is_built` and draft/applied reload-count tests. |
 | No note text or tag names in default export/copy | **PASS** | 0 samples with private leaks in all final runs; cash and tournament export tests pass. Accessible tooltips intentionally name tags, but never note text. |
 | Source fixture isolated from edits | **PASS** | Source SHA-256 unchanged; `test_an_edit_session_never_modifies_the_source_fixture` passes. |
-| Latency budget | **FAIL** | 5 of 21 applicable rows exceed the declared median/p95 budget; complete table below. |
+| Latency budget | **FAIL** | 1 of 21 applicable rows exceeds the declared median/p95 budget; complete table below. |
 
 `GuiTourHandViewer` exposes no paging API. Tournament `reload_hands` workloads
 are therefore explicitly capped by the harness and are **not** represented as
@@ -171,35 +193,35 @@ The budget applies only to equivalent plain-page workloads
 worse p95**. Other workloads remain visible without that budget. Values below
 are wall-clock milliseconds over 20 repeats; negative deltas are improvements.
 
-**Result: FAIL — 5 exceedances among 21 applicable rows.** No exceedance is
+**Result: FAIL — 1 exceedance among 21 applicable rows.** No exceedance is
 removed or reclassified.
 
 {{LATENCY_TABLE}}
 
-The five failures are the first 1000-row cached page (median +10.09%), and the
-`combined` (median +173.00%, p95 +131.89%), `reviewed` (+34.28%, +35.44%),
-`tag_all` (+12.03%, +10.71%), and `to_review` (+23.87%, +4.38%) full loads.
-Every unfiltered full-load row passes, as do the `favorites` and `tag_any`
-filtered loads and the other eight cached-page rows. `combined` and `reviewed`
-fail both bounds; the cached first page, `tag_all`, and `to_review` fail the
-median bound only.
+The only failure is the `combined` full load: baseline p50/p95 **124.84/183.63
+ms**, candidate **261.31/318.32 ms**, deltas **+109.31% median** and **+73.34%
+p95**. The other 20 applicable rows pass, including every unfiltered full load,
+every cached page, and the `favorites`, `reviewed`, `tag_all`, `tag_any`, and
+`to_review` filtered loads.
 
 ### Controls and unresolved timing drift
 
 {{CONTROLS_TABLE}}
 
 The candidate and current-development control have identical application source.
-Their cleaned `control-candidate` and `control-repeat-candidate` comparisons both
-pass with 0 budget failures. The control repeatability comparison itself has 2,
-while baseline-control has 7 and baseline-control-repeat has 8. External pytest,
-Rust build/integration, browser, and desktop load was observed on the shared
-macOS machine. CPU/load was not sampled before every retained historical
-section; the replacement sections do have before/after load logs, but they also
-show varying external load. The cause of baseline drift therefore remains
-**unresolved**. The identical-source passes do not erase the five failures
-against the approved baseline, and the baseline-control spread prevents honest
-attribution of every delta to #976. A quiet dedicated runner with per-section
-load sampling is still required for a clean latency certification.
+`control-candidate` passes all 21 budget rows, while `control-repeat-candidate`
+and control repeatability pass their 12 full-load rows with 0 failures.
+Baseline-control has 11 failures across 21 rows; baseline-control-repeat has 1
+across its 12 full-load rows, and parent-candidate has 1 across 12. Parent and
+repeat control have no cash-page section, so their denominator is deliberately
+different. External pytest, Rust build/integration, browser, and desktop load
+was observed on the shared macOS machine. Final section load marks range from
+3.11 to 8.70, and retained population-only sections do not all have equivalent
+sampling. Timing order and external load therefore remain confounders; the cause
+of baseline drift is **unresolved**. The identical-source passes do not erase
+the one approved-baseline failure, and the baseline-control spread prevents
+honest attribution of every delta to #976. A quiet dedicated runner with
+per-section load sampling is still required for a clean latency certification.
 
 ### Candidate-only and baseline-only workloads
 
@@ -208,10 +230,12 @@ is invented for controls that did not exist on the baseline.
 
 {{CANDIDATE_ONLY_TABLE}}
 
-Three baseline-only legacy rows are also retained: `column_legacy` p50/p95
-90.74/118.51 ms, `export_csv_legacy` 4.51/19.18 ms, and `export_tsv_legacy`
-4.49/5.58 ms. The comparison contains 100 rows in total: 62 compared, 35
-candidate-only, and 3 baseline-only.
+The invalid alternating deletion timings are replaced by fresh-clone samples:
+`edit_delete` p50/p95 is **15.95/18.28 ms**, with one query/row signature across
+all 20 repeats. Three baseline-only legacy rows are also retained:
+`column_legacy` p50/p95 **49.31/53.54 ms**, `export_csv_legacy` **3.07/4.78 ms**,
+and `export_tsv_legacy` **4.27/4.50 ms**. The comparison contains 100 rows in
+total: 62 compared, 35 candidate-only, and 3 baseline-only.
 
 ## Visual certification
 
@@ -325,28 +349,28 @@ interaction was not reached.
 
 | Command | Result |
 | --- | --- |
-| `pytest tests/test_hand_review_certification.py tests/test_hand_review_certification_tooling.py -q` | **21 passed** in 9.02 s |
-| `pytest tests/qt/test_hand_viewer_annotations.py tests/qt/test_tour_hand_viewer_annotations.py tests/qt/test_hand_review_measurements.py -m "qt and not perf" -q` | **31 passed** in 14.62 s |
+| `pytest tests/test_hand_review_certification.py tests/test_hand_review_certification_tooling.py -q` | **23 passed** in 11.44 s |
+| `pytest tests/qt/test_hand_viewer_annotations.py tests/qt/test_tour_hand_viewer_annotations.py tests/qt/test_hand_review_measurements.py -m "qt and not perf" -q` | **33 passed** in 18.93 s |
 | `pytest tests/qt/test_hud_deck_wiring.py -m "qt and not perf" -q` | **3 passed** in 0.95 s after the import-order fix |
 
 An initial Qt target without `-m` deselected all 30 then-existing tests and
 exited 5; it is not counted as a pass. The required marker expression was then
-supplied. After the matrix regression test was added, the final target ran all
-31 tests and passed.
+supplied. After the matrix and review regression tests were added, the final
+target ran all 33 tests and passed.
 
 ### Red-on-base evidence
 
 | Base | Tooling tests | New real-viewer tests | Interpretation |
 | --- | --- | --- | --- |
-| `f53706b37` pre-Annotations baseline | **12 passed** | **2 failed, 3 passed**: cash and tournament lack `annotation_column` | proves the two paint/metadata gates fail without the earlier feature |
-| `65845ecb6` direct base | **12 passed** | **5 passed** | expected: slice 3 certifies already-merged product code and adds no product change |
+| `f53706b37` pre-Annotations baseline | **14 passed** | **3 failed, 4 passed**: cash and tournament lack `annotation_column`; extended deletion is unavailable | proves the paint/metadata gates fail without the earlier feature and the delete test does not run there |
+| `65845ecb6` direct base | **14 passed** | **7 passed** | expected: slice 3 certifies already-merged product code and adds no product change |
 | `65845ecb6` direct base, full Ruff | **1 I001 failure** in `test_hud_deck_wiring.py` | — | the mechanical import fix turns the required gate green; its 3 tests pass |
 
 The revision-neutral tooling tests are expected to pass on both bases. No
 product defect is claimed to be fixed by this slice, so no fictitious
 product-red test is claimed on the direct base.
 
-The harness defect has its own red/green evidence:
+The harness defects have their own red/green evidence:
 
 - `test_combine_rejects_duplicate_repeat_within_a_section` failed on the old
   combiner with `Failed: DID NOT RAISE ValueError`; it passes after duplicate
@@ -354,9 +378,17 @@ The harness defect has its own red/green evidence:
 - `test_load_matrix_never_repeats_a_workload_cell` failed with the old loops on
   `AssertionError: cash measured one workload cell twice` (`9` samples versus
   `8` unique keys); it passes after the unfiltered cell gets one owner.
-- The final targeted suites above include both tests. The stopped first full
-  suite (15%, intentionally stopped because the harness changed) is retained as
-  `full-nonqt-stopped-at-15-percent.log` and is not counted as a gate result.
+- `test_delete_repeats_start_with_the_same_assignment_population` observed
+  `[3, 1]` and only two delete calls in three repeats before the fresh-clone
+  fix; all repeats now see one identical population and query/row signature.
+- Failed and missing rendering evidence both returned `pass=True` before the
+  gate was added. `test_recorder_detects_a_hand_that_did_not_render` initially
+  raised `KeyError: rendered_ids_match`; it now proves both a complete page and
+  a real skipped `addHandRow` case.
+- The final targeted suites above include all of these tests. The stopped first
+  full suite (15%, intentionally stopped because the harness changed) is
+  retained as `full-nonqt-stopped-at-15-percent.log` and is not counted as a
+  gate result.
 
 ### Static gates
 
@@ -389,8 +421,8 @@ in the PR, not guessed here.
 ## What remains
 
 1. **Latency:** reproduce on a quiet dedicated runner with per-section CPU/load
-   sampling; investigate the 5 approved-baseline exceedances and the control
-   repeatability spread without discarding either result.
+   sampling; investigate the remaining `combined` approved-baseline exceedance
+   and the baseline-control spread without discarding either result.
 2. **Visual:** fix or explicitly accept the new 8 px cash pager spill and three
    modal calls; resolve the tournament blank audit factory; decide the
    pre-existing combo spill and selection-contrast failures; decide whether the

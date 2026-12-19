@@ -1,0 +1,21 @@
+{
+  "status": "RESOLVED_IN_CODE_AND_FINAL_RAW_ARTIFACTS",
+  "threads": [
+    {
+      "id": "PRRT_kwDOGzxMPs7GiiB2",
+      "finding": "edit_delete alternated deletion with one-hand restoration instead of measuring the original assignment population",
+      "red_evidence": "harness-review-red.log: populations [3, 1], only two delete calls in three repeats; raw pre-review samples alternated 5-statement deletions and 8-statement restorations",
+      "fix": "run_delete_edits uses a fresh fixture clone and the same setup for every repeat; setup is outside the timed operation",
+      "green_evidence": "harness-review-green.log passes; final render-validation.json records one identical edit_delete query/row signature across all 20 candidate repeats; new p50/p95 is 15.95/18.28 ms and replaces the invalid alternating timings"
+    },
+    {
+      "id": "PRRT_kwDOGzxMPs7GiiB3",
+      "finding": "population ID hashes did not prove that expected hands rendered",
+      "red_evidence": "render-gate-red.log: failed and missing rendering evidence both returned pass=True; harness-review-red.log: KeyError rendered_ids_match",
+      "fix": "record expected and actual model ID sets/counts, render_ok and filter request status; require nonempty exact ID sets and successful display; summarize and fail closed in every compared revision",
+      "green_evidence": "render-gate-green.log and harness-review-green.log pass, including a real skipped addHandRow case; final render-validation.json records 3,060 applicable samples with zero failures and every comparison has rendered_rows_match=True"
+    }
+  ],
+  "provenance": "Candidate was rerun in detached /tmp/wt976c-candidate-base at 65845ecb697d0a90d6ff25aeb0be84490436fdf8 with only certification tools overlaid. Accidental parent non-core cash_pages and mixed-head candidate launches are excluded in exclusions.json.",
+  "remeasurement": "Final valid sections are cash_loads, cash_pages and tournament for every applicable revision, plus all four candidate sections for consistent provenance. Population-only sections retained for other revisions are explicitly non-rendering."
+}

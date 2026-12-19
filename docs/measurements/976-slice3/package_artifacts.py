@@ -88,7 +88,8 @@ def main() -> None:
     root_files = (
         "fixture-validation.json", "infrastructure.json", "environment-limitations.json",
         "backend-probe.json", "display-probe.json", "import-provenance.json", "load-summary.json",
-        "hard-gates-validation.json", "repeat-validation.json", "report-validation.json", "duplicate-matrix-finding.json",
+        "hard-gates-validation.json", "repeat-validation.json", "render-validation.json", "report-validation.json",
+        "review-fixes.json", "duplicate-matrix-finding.json",
         "visual-summary.json", "query-tables.md", "latency-table.md", "candidate-only-table.md", "controls-table.md",
         "visual-cases-table.md", "build_report.py", "validate_hard_gates.py",
         "import_provenance.py", "compose_certification.py",
@@ -137,6 +138,7 @@ def main() -> None:
         "combine.log", "comparisons.log", "hard-gates-validation.log",
         "pylint-certification-pythonpath.log", "pylint-certification-clean.log", "pylint-tests.log",
         "bandit-certification.log", "bandit-certification-clean.log",
+        "render-gate-red.log", "render-gate-green.log", "harness-review-red.log", "harness-review-green.log",
     )
     for name in log_names:
         copy(FINAL / name, MEASUREMENTS / "logs" / name)
@@ -170,7 +172,7 @@ def main() -> None:
         """# #976 slice-3 measurement artifacts
 
 **Verdict: NOT CERTIFIED.** Bounded-query, exact-ID, zero-paint-query and
-privacy gates pass. The declared latency budget fails on 12 of 21 applicable
+privacy gates pass. The declared latency budget fails on 1 of 21 applicable
 rows. Visual audits fail. Local PostgreSQL/MySQL integration is NOT VERIFIED.
 
 - `runs/<run>/combined/`: raw combined CSVs, summaries and run manifests.
@@ -229,6 +231,9 @@ findings, measurements, NOT VERIFIED cases, and maintainer decisions remaining.
             "/tmp/fpdb976-measure-full-baseline (pilot, superseded by section layout)",
         ],
         "duplicate_matrix_runs": "/tmp/fpdb976-final-duplicate excluded after repeat validation found two 40-sample cells per run; finding and red tests published, stale raw runs not published",
+        "pre_review_measurements": "/tmp/fpdb976-final-pre-review excluded after the deletion-population and rendered-row review findings; superseded raw runs are not published as final",
+        "accidental_parent_non_core_cash_pages": "/tmp/fpdb976-final-pre-review/parent-cash-pages-not-core excluded because the parent has no approved core cash-pages workload",
+        "mixed_head_candidate_launches": "/tmp/fpdb976-final-pre-review/candidate-mixed-revision excluded; final candidate sections were rerun in the detached application-base worktree with only certification tools overlaid",
         "superseded_visual_directories": sorted(
             path.name for path in VISUAL.iterdir()
             if path.is_dir()

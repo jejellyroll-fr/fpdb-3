@@ -82,5 +82,6 @@
     "hands_without_players": 0,
     "hands_without_actions": 0
   },
-  "replacement_sections_validated": true
+  "replacement_sections_validated": true,
+  "review_rerun_validated": true
 }

@@ -101,14 +101,15 @@ def controls_table() -> list[str]:
         "control-repeat-candidate", "control-repeatability", "baseline-control-repeat",
     )
     lines = [
-        "| Comparison | Budget failures | ID mismatches | Overall verdict (hard gates + budget) |",
-        "| --- | ---: | ---: | --- |",
+        "| Comparison | Budget rows | Budget failures | ID mismatches | Overall verdict (hard gates + budget) |",
+        "| --- | ---: | ---: | ---: | --- |",
     ]
     for name in names:
         payload = load(ROOT / f"comparison-{name}/comparison.json")
+        applicable = sum(row.get("budget_applicable") is True and row["status"] == "compared" for row in payload["comparisons"])
         failures = sum(row.get("budget_pass") is False for row in payload["comparisons"])
         mismatches = sum(row.get("ids_match") is False for row in payload["comparisons"])
-        lines.append(f"| {name} | {failures} | {mismatches} | {'PASS' if payload['pass'] else '**FAIL**'} |")
+        lines.append(f"| {name} | {applicable} | {failures} | {mismatches} | {'PASS' if payload['pass'] else '**FAIL**'} |")
     return lines
 
 

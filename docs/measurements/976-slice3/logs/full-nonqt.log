@@ -4,7 +4,7 @@ PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
 rootdir: /private/tmp/wt976c
 configfile: pytest.ini
 plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
-collected 21424 items / 2661 deselected / 1 skipped / 18763 selected
+collected 21428 items / 2663 deselected / 1 skipped / 18765 selected
 
 tests/qt/test_gui_bulk_import.py .                                                                               [  0%]
 tests/qt/test_gui_version_info.py .....                                                                          [  0%]
@@ -265,7 +265,7 @@ tests/test_hand_history_converter_errors.py ..                                  
 tests/test_hand_icm.py ........................                                                                  [ 23%]
 tests/test_hand_review_actions.py .....................                                                          [ 23%]
 tests/test_hand_review_certification.py .........                                                                [ 23%]
-tests/test_hand_review_certification_tooling.py ............                                                     [ 23%]
+tests/test_hand_review_certification_tooling.py ..............                                                   [ 23%]
 tests/test_hand_review_filter.py ..............                                                                  [ 23%]
 tests/test_hand_review_full.py ............                                                                      [ 23%]
 tests/test_hand_review_handoff.py .........                                                                      [ 23%]
@@ -330,7 +330,7 @@ tests/test_hud_drag_platform.py ...                                             
 tests/test_hud_editor_roundtrip.py ......................                                                        [ 31%]
 tests/test_hud_editor_state.py ...................................                                               [ 31%]
 tests/test_hud_editor_translatable_texts.py ..............................                                       [ 31%]
-tests/test_hud_editor_undo.py ........                                                                           [ 31%]
+tests/test_hud_editor_undo.py ........                                                                           [ 32%]
 tests/test_hud_grid_padding.py ........................                                                          [ 32%]
 tests/test_hud_hand_bookmark.py ...........                                                                      [ 32%]
 tests/test_hud_hero_anchor_ring_fit.py .....                                                                     [ 32%]
@@ -373,7 +373,7 @@ tests/test_i18n_no_hardcoded_strings.py ..                                      
 tests/test_icm.py ....................................                                                           [ 37%]
 tests/test_identify_site.py .........................................                                            [ 37%]
 tests/test_identify_site_imports.py .......                                                                      [ 37%]
-tests/test_import_failure_cache.py .................                                                             [ 37%]
+tests/test_import_failure_cache.py .................                                                             [ 38%]
 tests/test_import_log_noise.py ..............                                                                    [ 38%]
 tests/test_import_prefetch.py ..............                                                                     [ 38%]
 tests/test_import_round_trips.py ...........................                                                     [ 38%]
@@ -502,7 +502,7 @@ tests/test_phh_hero_identity.py .....                                           
 tests/test_phh_import.py ....................................................................................... [ 61%]
 ................................................................................................................ [ 62%]
 ................................................................................................................ [ 62%]
-.........................................................                                                        [ 62%]
+.........................................................                                                        [ 63%]
 tests/test_pkr_parser_debt.py ............                                                                       [ 63%]
 tests/test_platform_abstraction.py ...                                                                           [ 63%]
 tests/test_player_profiler.py ...............                                                                    [ 63%]
@@ -865,5 +865,5 @@ tests/unit_legacy/test_stat_adapters_grid.py ...........                        
 tests/unit_legacy/test_stat_registry.py ............................                                             [ 99%]
 tests/unit_legacy/test_tourneysummary.py ..............................                                          [100%]
 
-============== 18678 passed, 85 skipped, 2661 deselected, 1 xfailed, 97083 warnings in 848.21s (0:14:08) ===============
+============== 18680 passed, 85 skipped, 2663 deselected, 1 xfailed, 97083 warnings in 724.40s (0:12:04) ===============
 PYTEST_EXIT:0

@@ -4,7 +4,7 @@ PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
 rootdir: /private/tmp/wt976c
 configfile: pytest.ini
 plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
-collected 1672 items / 7 deselected / 1665 selected
+collected 1674 items / 7 deselected / 1667 selected
 
 tests/qt/test_active_filter_bar.py ..............................                                                [  1%]
 tests/qt/test_card_pixmaps.py ......                                                                             [  2%]
@@ -14,7 +14,7 @@ tests/qt/test_db_worker_lifetime.py ...                                         
 tests/qt/test_deck_picker.py ....................                                                                [  3%]
 tests/qt/test_deck_preferences_viewers.py .........                                                              [  4%]
 tests/qt/test_empty_data_popups.py .................                                                             [  5%]
-tests/qt/test_filter_bar_toggle_contrast.py ........                                                             [  6%]
+tests/qt/test_filter_bar_toggle_contrast.py ........                                                             [  5%]
 tests/qt/test_filter_builtin_presets_ui.py ........................                                              [  7%]
 tests/qt/test_filter_button_arguments.py ....                                                                    [  7%]
 tests/qt/test_filter_checkbox_mirror.py ......                                                                   [  8%]
@@ -44,7 +44,7 @@ tests/qt/test_gui_study_plo.py ...                                              
 tests/qt/test_gui_version_info.py .......                                                                        [ 25%]
 tests/qt/test_hand_review_batch_export.py ....                                                                   [ 25%]
 tests/qt/test_hand_review_dialog.py ..................                                                           [ 26%]
-tests/qt/test_hand_review_measurements.py .....                                                                  [ 27%]
+tests/qt/test_hand_review_measurements.py .......                                                                [ 27%]
 tests/qt/test_hand_review_pane_playback.py .........                                                             [ 27%]
 tests/qt/test_hand_share_dialog.py ........                                                                      [ 28%]
 tests/qt/test_hand_viewer_annotations.py ..............                                                          [ 29%]
@@ -83,7 +83,7 @@ tests/qt/test_parser_debugger_dialog.py .................                       
 tests/qt/test_pt4hud_dialogs.py ........                                                                         [ 54%]
 tests/qt/test_pyside6_migration_regressions.py ..                                                                [ 54%]
 tests/qt/test_recreate_hudcache_dialog.py ....                                                                   [ 54%]
-tests/qt/test_reference_hud_preview.py .........                                                                 [ 54%]
+tests/qt/test_reference_hud_preview.py .........                                                                 [ 55%]
 tests/qt/test_replay_png.py ............................                                                         [ 56%]
 tests/qt/test_replay_render.py ............                                                                      [ 57%]
 tests/qt/test_replay_scene_painter.py ..                                                                         [ 57%]
@@ -119,17 +119,17 @@ tests/qt/test_ring_stats_views.py ......                                        
 tests/qt/test_session_guard_dialog.py ...............                                                            [ 89%]
 tests/qt/test_starting_hands_cell_contrast.py ......                                                             [ 89%]
 tests/qt/test_stat_packs_dialog.py ......                                                                        [ 90%]
-tests/qt/test_tab_auto_load.py .............                                                                     [ 90%]
+tests/qt/test_tab_auto_load.py .............                                                                     [ 91%]
 tests/qt/test_table_columns_and_export.py .....................                                                  [ 92%]
 tests/qt/test_tag_widgets.py .......................................................                             [ 95%]
 tests/qt/test_text_scale_app.py ..........                                                                       [ 96%]
 tests/qt/test_tour_hand_viewer_annotations.py ............                                                       [ 96%]
-tests/qt/test_tourney_graph_icm_line.py ..                                                                       [ 96%]
+tests/qt/test_tourney_graph_icm_line.py ..                                                                       [ 97%]
 tests/qt/test_tourney_payouts_dialog.py .......                                                                  [ 97%]
 tests/qt/test_tourney_results_view.py ............                                                               [ 98%]
 tests/qt/test_tracker_migration_wizard.py ...................                                                    [ 99%]
 tests/qt/test_tracker_notes_dialog.py .....                                                                      [ 99%]
 tests/qt/test_update_notice.py .......                                                                           [100%]
 
-============================ 1665 passed, 7 deselected, 14116 warnings in 367.16s (0:06:07) ============================
+============================ 1667 passed, 7 deselected, 14191 warnings in 277.83s (0:04:37) ============================
 PYTEST_EXIT:0

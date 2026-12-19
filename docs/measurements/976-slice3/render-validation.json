@@ -1,0 +1,88 @@
+{
+  "baseline": {
+    "rendered_samples": 580,
+    "non_rendered_samples": 720,
+    "failures": [],
+    "request_statuses": {
+      "cash_full_load /displayed": 240,
+      "cash_cached_page /": 180,
+      "column_legacy /": 20,
+      "export_csv_legacy /": 20,
+      "export_tsv_legacy /": 20,
+      "edit_favorite /": 20,
+      "tournament_capped_reload /": 80
+    },
+    "edit_delete_signature_count": 0,
+    "pass": true
+  },
+  "parent": {
+    "rendered_samples": 320,
+    "non_rendered_samples": 720,
+    "failures": [],
+    "request_statuses": {
+      "cash_full_load /displayed": 240,
+      "tournament_capped_reload /": 80
+    },
+    "edit_delete_signature_count": 0,
+    "pass": true
+  },
+  "control": {
+    "rendered_samples": 860,
+    "non_rendered_samples": 1080,
+    "failures": [],
+    "request_statuses": {
+      "cash_full_load /displayed": 240,
+      "cash_cached_page /": 180,
+      "column_visible /": 20,
+      "export_csv_visible /": 20,
+      "export_tsv_visible /": 20,
+      "column_hidden /": 20,
+      "export_csv_hidden /": 20,
+      "export_tsv_hidden /": 20,
+      "edit_favorite /": 20,
+      "edit_note /": 20,
+      "edit_review /": 20,
+      "edit_tag /": 20,
+      "edit_rename /": 20,
+      "edit_delete /": 20,
+      "tournament_capped_reload /": 200
+    },
+    "edit_delete_signature_count": 1,
+    "pass": true
+  },
+  "candidate": {
+    "rendered_samples": 860,
+    "non_rendered_samples": 1080,
+    "failures": [],
+    "request_statuses": {
+      "cash_full_load /displayed": 240,
+      "cash_cached_page /": 180,
+      "column_visible /": 20,
+      "export_csv_visible /": 20,
+      "export_tsv_visible /": 20,
+      "column_hidden /": 20,
+      "export_csv_hidden /": 20,
+      "export_tsv_hidden /": 20,
+      "edit_favorite /": 20,
+      "edit_note /": 20,
+      "edit_review /": 20,
+      "edit_tag /": 20,
+      "edit_rename /": 20,
+      "edit_delete /": 20,
+      "tournament_capped_reload /": 200
+    },
+    "edit_delete_signature_count": 1,
+    "pass": true
+  },
+  "control_repeat": {
+    "rendered_samples": 440,
+    "non_rendered_samples": 1080,
+    "failures": [],
+    "request_statuses": {
+      "cash_full_load /displayed": 240,
+      "tournament_capped_reload /": 200
+    },
+    "edit_delete_signature_count": 0,
+    "pass": true
+  }
+}

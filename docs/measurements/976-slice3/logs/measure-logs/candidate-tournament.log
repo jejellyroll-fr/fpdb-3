@@ -1,6 +1,6 @@
-=== candidate tournament START ===
-2026-12-19T17:30:30Z
-18:30  up 32 days, 14:20, 3 users, load averages: 3.42 4.36 5.08
+=== candidate-base tournament START ===
+2026-12-19T19:21:11Z
+20:21  up 32 days, 16:11, 3 users, load averages: 4.05 4.30 5.20
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
@@ -41,6 +41,6 @@ This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 candidate: 740 samples -> /tmp/fpdb976-final/candidate/sections/tournament
 NOTE: GuiTourHandViewer has no paging API; tournament reloads are capped by the harness and are not page measurements.
-2026-12-19T17:33:04Z
-18:33  up 32 days, 14:23, 3 users, load averages: 5.58 4.94 5.19
-=== candidate tournament END ===
+2026-12-19T19:23:55Z
+20:23  up 32 days, 16:14, 3 users, load averages: 5.13 4.67 5.18
+=== candidate-base tournament END ===

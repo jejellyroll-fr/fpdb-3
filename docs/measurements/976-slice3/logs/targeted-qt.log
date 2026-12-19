@@ -4,10 +4,10 @@ PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
 rootdir: /private/tmp/wt976c
 configfile: pytest.ini
 plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
-collected 31 items
+collected 33 items
 
-tests/qt/test_hand_viewer_annotations.py ..............                  [ 45%]
-tests/qt/test_tour_hand_viewer_annotations.py ............               [ 83%]
-tests/qt/test_hand_review_measurements.py .....                          [100%]
+tests/qt/test_hand_viewer_annotations.py ..............                  [ 42%]
+tests/qt/test_tour_hand_viewer_annotations.py ............               [ 78%]
+tests/qt/test_hand_review_measurements.py .......                        [100%]
 
-====================== 31 passed, 2362 warnings in 14.62s ======================
+====================== 33 passed, 2406 warnings in 18.93s ======================

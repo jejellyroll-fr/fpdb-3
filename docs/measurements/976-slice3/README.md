@@ -1,7 +1,7 @@
 # #976 slice-3 measurement artifacts
 
 **Verdict: NOT CERTIFIED.** Bounded-query, exact-ID, zero-paint-query and
-privacy gates pass. The declared latency budget fails on 12 of 21 applicable
+privacy gates pass. The declared latency budget fails on 1 of 21 applicable
 rows. Visual audits fail. Local PostgreSQL/MySQL integration is NOT VERIFIED.
 
 - `runs/<run>/combined/`: raw combined CSVs, summaries and run manifests.

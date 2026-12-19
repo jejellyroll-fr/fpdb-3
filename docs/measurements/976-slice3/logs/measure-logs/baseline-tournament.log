@@ -1,6 +1,6 @@
 === baseline tournament START ===
-2026-12-19T17:19:37Z
-18:19  up 32 days, 14:09, 3 users, load averages: 4.59 5.20 5.83
+2026-12-19T18:53:14Z
+19:53  up 32 days, 15:43, 3 users, load averages: 7.17 6.47 6.41
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
@@ -29,6 +29,6 @@ This plugin does not support propagateSizeHints()
 This plugin does not support propagateSizeHints()
 baseline: 260 samples -> /tmp/fpdb976-final/baseline/sections/tournament
 NOTE: GuiTourHandViewer has no paging API; tournament reloads are capped by the harness and are not page measurements.
-2026-12-19T17:21:27Z
-18:21  up 32 days, 14:11, 3 users, load averages: 4.25 4.92 5.65
+2026-12-19T18:55:57Z
+19:55  up 32 days, 15:46, 3 users, load averages: 8.70 7.72 6.94
 === baseline tournament END ===

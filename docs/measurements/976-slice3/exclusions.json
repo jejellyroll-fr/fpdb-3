@@ -8,6 +8,9 @@
     "/tmp/fpdb976-measure-full-baseline (pilot, superseded by section layout)"
   ],
   "duplicate_matrix_runs": "/tmp/fpdb976-final-duplicate excluded after repeat validation found two 40-sample cells per run; finding and red tests published, stale raw runs not published",
+  "pre_review_measurements": "/tmp/fpdb976-final-pre-review excluded after the deletion-population and rendered-row review findings; superseded raw runs are not published as final",
+  "accidental_parent_non_core_cash_pages": "/tmp/fpdb976-final-pre-review/parent-cash-pages-not-core excluded because the parent has no approved core cash-pages workload",
+  "mixed_head_candidate_launches": "/tmp/fpdb976-final-pre-review/candidate-mixed-revision excluded; final candidate sections were rerun in the detached application-base worktree with only certification tools overlaid",
   "superseded_visual_directories": [
     "__pycache__",
     "supplemental-native-retina-cocoa",

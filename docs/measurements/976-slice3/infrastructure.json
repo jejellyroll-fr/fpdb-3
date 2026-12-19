@@ -1,5 +1,5 @@
 {
-  "final_method": "Retain the validated cash_population and cash_pages sections; rerun cash_loads and tournament after removing duplicate workload cells; combine disjoint sections without resampling; verify exactly 20 repeats per workload.",
+  "final_method": "Combine disjoint sections without resampling and verify exactly 20 repeats per workload. After review findings, rerun every rendering-dependent section with expected/actual rendered-ID evidence and fresh-clone deletion repeats. Candidate uses a detached application-base worktree with only certification tools overlaid.",
   "sections": [
     "cash_population",
     "cash_loads",
@@ -11,35 +11,55 @@
     "cash_loads",
     "tournament"
   ],
-  "replacement_sections": [
+  "review_rerun_sections": [
     "cash_loads",
+    "cash_pages",
     "tournament"
   ],
-  "replacement_processes": 10,
-  "replacement_exit_code": 0,
-  "repeat_validation": "repeat-validation.json: every workload in every final run has exactly 20 repeats and summary counts equal raw manifest counts",
-  "reason": "Section processes avoid runtime limits without resetting warm connections or alternating edit state. The first matrix duplicated all/warm/100 in cash_loads and tournament and the old combiner accepted it; that run was excluded and only the affected sections were rerun.",
+  "candidate_provenance_sections": [
+    "cash_population",
+    "cash_loads",
+    "cash_pages",
+    "tournament"
+  ],
+  "candidate_repo": "/tmp/wt976c-candidate-base",
+  "candidate_application_revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
+  "final_valid_section_processes": 14,
+  "repeat_validation": "repeat-validation.json: exactly 20 repeats per workload and summary counts equal raw counts",
+  "render_validation": "render-validation.json: 3,060 applicable rendering samples, zero failures; all full-load requests displayed; one edit_delete signature across 20 candidate repeats",
   "excluded_runs": [
     {
       "label": "control-single-process",
       "path": "/tmp/fpdb976-measure-full-control",
       "exit_code": -15,
-      "artifacts_written": false,
       "used_in_comparisons": false
     },
     {
       "label": "baseline-single-process-pilot",
       "path": "/tmp/fpdb976-measure-full-baseline",
-      "exit_code": 0,
-      "artifacts_written": true,
       "used_in_comparisons": false,
-      "reason": "Retained as a pilot; final baseline uses the same workload-section layout as every other revision."
+      "reason": "Pilot superseded by the common section layout"
     },
     {
       "label": "duplicate-matrix-first-final",
       "path": "/tmp/fpdb976-final-duplicate",
       "used_in_comparisons": false,
-      "reason": "Two 40-sample cells per run; duplicate-matrix-finding.json and both red regression tests are published, stale raw runs are not."
+      "reason": "Two 40-sample cells per run; fixed and rerun before review"
+    },
+    {
+      "label": "pre-review-measurements",
+      "path": "/tmp/fpdb976-final-pre-review",
+      "used_in_comparisons": false,
+      "reason": "Superseded after deletion-population and rendered-row review findings"
+    },
+    {
+      "label": "accidental-parent-non-core-and-mixed-head-candidate",
+      "paths": [
+        "/tmp/fpdb976-final-pre-review/parent-cash-pages-not-core",
+        "/tmp/fpdb976-final-pre-review/candidate-mixed-revision"
+      ],
+      "used_in_comparisons": false,
+      "reason": "Parent extra section is outside the approved core; candidate mixed tooling-head/application-base provenance was rerun in the detached base worktree"
     }
   ],
   "fixture_sha256": "34f8eec1294fd824680de4c8ea50fe2d8befe0de980c8268cc06bca75599e05c"

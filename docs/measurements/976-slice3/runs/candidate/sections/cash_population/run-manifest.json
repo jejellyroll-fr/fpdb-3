@@ -1,6 +1,6 @@
 {
   "environment": {
-    "PYTHONPATH": "/tmp/wt976c",
+    "PYTHONPATH": "/tmp/wt976c-candidate-base",
     "QT_LOGGING_RULES": "qt.svg.warning=false;qt.qpa.*.warning=false",
     "QT_QPA_PLATFORM": "offscreen"
   },
@@ -113,7 +113,7 @@
   "python": "3.13.13",
   "qt": "6.11.1",
   "repeats": 20,
-  "repo": "/tmp/wt976c",
+  "repo": "/tmp/wt976c-candidate-base",
   "results": 540,
   "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
   "suite": "cash_population"

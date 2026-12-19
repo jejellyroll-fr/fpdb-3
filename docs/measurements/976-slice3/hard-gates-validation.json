@@ -34,7 +34,7 @@
   },
   "candidate": {
     "revision": "65845ecb697d0a90d6ff25aeb0be84490436fdf8",
-    "repo": "/tmp/wt976c",
+    "repo": "/tmp/wt976c-candidate-base",
     "samples": 1940,
     "driver_errors": 0,
     "samples_with_private_leaks": 0,
@@ -60,6 +60,7 @@
       "equivalent_ids_match": true,
       "latency_budget": false,
       "no_private_leaks": true,
+      "rendered_rows_match": true,
       "zero_paint_statements": true
     },
     "rows": 100,
@@ -67,7 +68,7 @@
     "candidate_only": 35,
     "baseline_only": 3,
     "id_mismatches": 0,
-    "budget_failures": 5,
+    "budget_failures": 1,
     "pass": false
   }
 }

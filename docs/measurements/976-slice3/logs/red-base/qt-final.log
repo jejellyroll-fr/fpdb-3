@@ -4,9 +4,9 @@ PySide6 6.11.1 -- Qt runtime 6.11.1 -- Qt compiled 6.11.1
 rootdir: /private/tmp/wt976c-base
 configfile: pytest.ini
 plugins: platformdirs-4.16.0, cov-7.1.0, timeout-2.4.0, anyio-4.14.2, qt-4.5.0, hypothesis-6.155.7, xdist-3.9.0
-collected 5 items
+collected 7 items
 
-tests/qt/test_hand_review_measurements.py FF...                          [100%]
+tests/qt/test_hand_review_measurements.py FF.F...                        [100%]
 
 =================================== FAILURES ===================================
 _____________ test_painting_is_query_free_and_metadata_is_bounded ______________
@@ -15,7 +15,7 @@ tests/qt/test_hand_review_measurements.py:59: in test_painting_is_query_free_and
     ^^^^^^^^^^^^^^^^^^^^^^^^
 E   AttributeError: 'GuiHandViewer' object has no attribute 'annotation_column'
 ----------------------------- Captured Qt messages -----------------------------
-QtWarningMsg: Populating font family aliases took 141 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
+QtWarningMsg: Populating font family aliases took 152 ms. Replace uses of missing font family "Sans Serif" with one that exists to avoid this cost. 
 QtWarningMsg: This plugin does not support propagateSizeHints()
 ---------------------------- Captured stdout setup -----------------------------
 Progress: |████████████████████████████████████████| 100.0% Complete - NLHE-6max-EUR-0.05-0.10-200911.txt
@@ -29,7 +29,17 @@ tests/qt/test_hand_review_measurements.py:95: in test_tournament_painting_is_als
 E   AttributeError: 'TourHandViewer' object has no attribute 'annotation_column'
 ----------------------------- Captured Qt messages -----------------------------
 QtWarningMsg: This plugin does not support propagateSizeHints()
+________ test_delete_repeats_start_with_the_same_assignment_population _________
+tests/qt/test_hand_review_measurements.py:139: in test_delete_repeats_start_with_the_same_assignment_population
+    assert len(populations) == 3
+E   assert 0 == 3
+E    +  where 0 = len([])
+----------------------------- Captured Qt messages -----------------------------
+QtWarningMsg: This plugin does not support propagateSizeHints()
+QtWarningMsg: This plugin does not support propagateSizeHints()
+QtWarningMsg: This plugin does not support propagateSizeHints()
 =========================== short test summary info ============================
 FAILED tests/qt/test_hand_review_measurements.py::test_painting_is_query_free_and_metadata_is_bounded
 FAILED tests/qt/test_hand_review_measurements.py::test_tournament_painting_is_also_query_free
-================== 2 failed, 3 passed, 517 warnings in 5.11s ===================
+FAILED tests/qt/test_hand_review_measurements.py::test_delete_repeats_start_with_the_same_assignment_population
+================== 3 failed, 4 passed, 533 warnings in 5.56s ===================

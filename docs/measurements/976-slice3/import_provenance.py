@@ -17,7 +17,7 @@ def main() -> None:
         ("baseline", Path("/tmp/wt976c-base")),
         ("parent", Path("/tmp/wt976c-parent")),
         ("control", Path("/tmp/wt976c-control")),
-        ("candidate", CANDIDATE),
+        ("candidate", Path("/tmp/wt976c-candidate-base")),
         ("control_repeat", Path("/tmp/wt976c-control")),
     ):
         for name in list(sys.modules):

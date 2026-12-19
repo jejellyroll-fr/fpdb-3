@@ -126,19 +126,19 @@
       "suite": "cash_population"
     },
     {
-      "measurements_sha256": "675955d46aa2f2fd011ebe8d9230548cab1bba83e06babb6681f1643e5f443b7",
+      "measurements_sha256": "b873c7fbf49e6aee99fc29e7f046032729b29b996563f106074cf9d41a2d89cd",
       "path": "/tmp/fpdb976-final/control/sections/cash_loads",
       "results": 240,
       "suite": "cash_loads"
     },
     {
-      "measurements_sha256": "df657655970f081be108b909effb02ea257a090938f4bba04d7fbfb2790f9498",
+      "measurements_sha256": "b82fb556fb3406bee6609bd0cef499d02f6511b7c8d8ce2226ca77ff80438a36",
       "path": "/tmp/fpdb976-final/control/sections/cash_pages",
       "results": 420,
       "suite": "cash_pages"
     },
     {
-      "measurements_sha256": "dc8812ebb7fb42adb313bbffd4f6c366f64316e276a89190f3e0166324822d06",
+      "measurements_sha256": "6d8daffef467a63624b60e669e4ecd9b5d2f20117e931db052988999a3bb1c7f",
       "path": "/tmp/fpdb976-final/control/sections/tournament",
       "results": 740,
       "suite": "tournament"

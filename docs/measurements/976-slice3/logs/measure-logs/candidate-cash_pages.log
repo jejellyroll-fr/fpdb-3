@@ -1,0 +1,39 @@
+=== candidate-base cash_pages START ===
+2026-12-19T19:20:25Z
+20:20  up 32 days, 16:10, 3 users, load averages: 3.94 4.34 5.26
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+[PERF] interactive-work name=hand-viewer-page queue_wait=0ms duration=1048ms
+[PERF] interactive-work name=hand-viewer-page queue_wait=0ms duration=1139ms
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+candidate: 420 samples -> /tmp/fpdb976-final/candidate/sections/cash_pages
+2026-12-19T19:21:11Z
+20:21  up 32 days, 16:11, 3 users, load averages: 4.05 4.30 5.20
+=== candidate-base cash_pages END ===

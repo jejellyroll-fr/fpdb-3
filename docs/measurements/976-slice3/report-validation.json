@@ -1,10 +1,13 @@
 {
   "pass": true,
-  "budget_failures": 5,
+  "budget_failures": 1,
   "budget_applicable_rows": 21,
   "raw_samples": 7740,
+  "rendered_samples": 3060,
+  "rendered_failures": 0,
+  "edit_delete_signature_count": 1,
   "latency_table_rows": 21,
-  "latency_table_failures": 5,
+  "latency_table_failures": 1,
   "repeat_runs": {
     "baseline": 1300,
     "parent": 1040,
@@ -12,6 +15,6 @@
     "candidate": 1940,
     "control_repeat": 1520
   },
-  "doc_lines": 588,
+  "doc_lines": 620,
   "stale_claims_absent": true
 }
