@@ -1,4 +1,4 @@
-# Longitudinal performance windows (#1062, first tranche)
+# Longitudinal performance windows (#1062)
 
 #1061 made it possible to take a population's aggregates out of the application
 safely. #1062 asks what those aggregates mean *over time*: did realized results
@@ -8,9 +8,12 @@ is the **descriptive** half of that question. It deliberately does not answer
 the causal one -- nothing in it reads observed profit or rising stakes as
 skill, coaching, or a recommendation to move up.
 
-This is the **first tranche**. Follow-ups (not in this PR): dated stake-transition
-events and time-series quotes, incremental watermarks, a versioned longitudinal
-export format, the optional consented paired analysis, and any UI.
+These cover the **first two tranches**. The first (`research_longitudinal.py`)
+is the fixed-window reports; the second (`research_longitudinal_series.py`,
+see *Series derivatives* below) reads the same series along its axis: dated
+stake-transition events, per-session bankroll quotes, incremental watermarks.
+Follow-ups (not yet in): a versioned longitudinal export format, the optional
+consented paired analysis, deterministic demos, and any UI.
 
 ## Why this is not a second analytics engine
 
@@ -116,3 +119,55 @@ the report's `hand_ids` instead.
 * EV figures cover priced hands only; rewards/rakeback are not recorded.
 * Local data, post-session only: nothing here monitors a live session, calls a
   network, or scores anything.
+
+## Series derivatives (second tranche)
+
+`fpdb_3_legacy/research_longitudinal_series.py` reads the *same* per-hand
+series along its axis. Every function takes the rows `read_series` returns
+(or reads them itself) and adds no population definition of its own.
+
+```python
+from fpdb_3_legacy.research_longitudinal import Window, read_series
+from fpdb_3_legacy.research_longitudinal_series import (
+    SeriesWatermark, read_series_since, session_quotes, stake_transitions,
+)
+
+rows = read_series(db, filters, Window())       # the whole history, per player
+
+for event in stake_transitions(rows):            # dated stake changes
+    print(event.at, event.direction, event.from_big_blind_minor, "->", event.to_big_blind_minor)
+
+for quote in session_quotes(rows):               # one bankroll candle per session
+    print(quote.number, quote.open_bb, quote.high_bb, quote.low_bb, quote.close_bb)
+
+rows, mark = read_series_since(db, filters, SeriesWatermark())   # incremental refresh
+# store mark.as_dict() with the study; next refresh reads only the new hands
+rows, mark = read_series_since(db, filters, SeriesWatermark.from_dict(stored))
+```
+
+* **Stake transitions** fire when the big blind, the currency or the game
+  category changes between two consecutive hands -- a move from NLHE to PLO
+  at the same big blind is a transition too. `direction` orders the big blinds
+  within one currency only (`up`/`down`/`flat`); a currency change, or a side
+  without a usable big blind, is `incomparable` rather than a guessed order.
+  A window opening mid-stake does not invent a transition at its first hand.
+* **Session quotes** are one open/high/low/close candle per session in bb,
+  chaining across the window (a close is the next open). The segmentation is
+  the Session Viewer's own (`build_sessions`); the candles only reshape its
+  figures. A session with no usable big blind carries null bb figures and
+  does not advance the curve; high/low are null in a mixed session, because
+  the extremes would be partial. bb figures are unitless and stay across a
+  currency change, as in the window report.
+* **Watermarks** make a stored study refresh incrementally: the lower bound
+  goes to the engine as the inclusive `date_from` at the watermark's
+  timestamp, and the rows at that exact timestamp are dropped in Python
+  against the (start time, hand id) position -- hands sharing a timestamp
+  are ordered by hand id, the same order the series SQL uses. An empty
+  watermark reads the whole history; a watermark past the last hand returns
+  nothing and stays unchanged. Filters must not carry their own date bounds,
+  as with windows, and the series stays per player.
+
+Descriptive only, as everywhere here: an observed transition or a rising
+quote curve is not evidence of skill, coaching, or a recommendation to move
+up. Local data, post-session only: nothing here monitors a live session or
+calls a network.
