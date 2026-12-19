@@ -39,7 +39,16 @@ from typing import Any, Final
 
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from fpdb_3_legacy import Deck, deck_preferences
 from fpdb_3_legacy.i18n import N_
@@ -257,3 +266,52 @@ class DeckPickerWidget(QWidget):
         finally:
             painter.end()
         return canvas
+
+
+class DeckPickerDialog(QDialog):
+    """Modal dialog wrapping :class:`DeckPickerWidget` with OK / Cancel / Reset (#1187).
+
+    Generic on purpose: the dialog knows nothing about *where* a choice is
+    persisted — the caller connects ``applied`` / ``reset_requested`` and
+    decides (per-screen overrides, shared node, …). OK emits ``applied`` with
+    the raw (face, back) names and accepts; Cancel rejects without emitting
+    (the issue's "cancel" semantics); Reset emits ``reset_requested`` and
+    stays open so the caller can re-resolve and update the picker.
+
+    Strings: the title reuses the existing "Card deck" msgid, OK/Cancel reuse
+    the existing "OK"/"Cancel" msgids; only "Reset" is new.
+    """
+
+    applied = Signal(str, str)  # (face, back) raw preference names, on OK
+    reset_requested = Signal()  # on Reset
+
+    def __init__(self, config: Any, screen: str = deck_preferences.HAND_VIEWER, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(_("Card deck"))
+        self.setModal(True)
+
+        self.picker = DeckPickerWidget(config, screen=screen, parent=self)
+
+        self.ok_button = QPushButton(_("OK"))
+        self.ok_button.setDefault(True)
+        self.cancel_button = QPushButton(_("Cancel"))
+        self.reset_button = QPushButton(_("Reset"))
+
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.reset_button)
+        buttons.addStretch(1)
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.ok_button)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.picker)
+        layout.addLayout(buttons)
+
+        self.ok_button.clicked.connect(self._on_ok)
+        self.cancel_button.clicked.connect(self.reject)
+        self.reset_button.clicked.connect(self.reset_requested.emit)
+
+    def _on_ok(self) -> None:
+        face, back = self.picker.selected_choice()
+        self.applied.emit(face, back)
+        self.accept()

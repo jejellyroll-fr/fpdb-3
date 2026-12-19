@@ -183,6 +183,29 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "{structure}{bb} (BB {amount})": "{structure}{bb} (BB {amount})",
     "{title}: none": "{title} : aucune sélection",
     "{total} ({buyin} + {fee})": "{total} ({buyin} + {fee} de frais)",
+    # #1187 deck picker / preferences strings (phase 2 + embedding): the wordings
+    # this epic owns, pinned so a drift fails the gate until the pin is updated.
+    "Apply to all screens": "Appliquer à tous les écrans",
+    "Write the choice to the shared card deck setting instead of this screen only": "Écrire le choix dans le réglage partagé du jeu de cartes, au lieu de cet écran seulement",
+    "Back 03": "Dos 03",
+    "Back 03 (old)": "Dos 03 (ancien)",
+    "Back 04": "Dos 04",
+    "Back 04 (old)": "Dos 04 (ancien)",
+    "Bordered": "Bordé",
+    "Card back": "Dos de carte",
+    "Colour": "Couleur",
+    "Face-down placeholder (no usable back)": "Face cachée de secours (aucun dos utilisable)",
+    "Goodall": "Goodall",
+    "List of complete card face sets. Use the up and down arrow keys to change the selection.": "Liste des jeux de faces complets. Utilisez les flèches haut et bas pour changer la sélection.",
+    "List of usable card backs. Use the up and down arrow keys to change the selection.": "Liste des dos de cartes utilisables. Utilisez les flèches haut et bas pour changer la sélection.",
+    "Preview of the selected deck: A, K, Q, J and the ten at real size, the card back, and an overlapping six-card hand.": "Aperçu du jeu sélectionné : A, K, Q, J et le dix à taille réelle, le dos de carte, et une main de six cartes superposées.",
+    "Simple": "Simple",
+    "Simple flat four-colour": "Simple quatre couleurs plat",
+    "Simple four-colour": "Simple quatre couleurs",
+    "Unknown (placeholder)": "Inconnu (secours)",
+    "White": "Blanc",
+    "Deck preferences…": "Préférences du jeu de cartes…",
+    "Reset": "Réinitialiser",
 }
 
 

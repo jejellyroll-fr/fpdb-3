@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 03:26+0100\n"
+"POT-Creation-Date: 2026-12-19 07:59+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -2493,6 +2493,11 @@ msgstr "Voorbeeld van het huidige kaartspel"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "Deck preferences…"
+msgstr "HUD-voorkeuren"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 msgid "Deck:"
 msgstr "Kaartspel:"
 
@@ -2566,11 +2571,6 @@ msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Main: %s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Next"
 msgstr "Volgende"
@@ -2615,11 +2615,6 @@ msgid "Playback speed"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Pot: %s"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Prev"
 msgstr "Vorige"
@@ -2638,11 +2633,6 @@ msgstr "Vorige actie"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "Alleen handen geïmporteerd voor deze hand-id."
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Returned %s"
-msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2673,11 +2663,6 @@ msgstr ""
 msgid ""
 "Show your HUD on the replayed table, with the statistics each player had "
 "before this hand was dealt"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Side %(number)d: %(amount)s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2728,11 +2713,6 @@ msgstr "Drie of meer spelers zagen de beslissing."
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-format
-msgid "Won %s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4144,7 +4124,7 @@ msgstr "Wijzigingen automatisch opslaan"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -4673,11 +4653,22 @@ msgid ""
 "selection."
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "OK"
+msgstr "OK"
+
 #: fpdb_3_legacy/deck_picker.py
 msgid ""
 "Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
 "back, and an overlapping six-card hand."
 msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Reset"
+msgstr "Vorige actie"
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -6955,12 +6946,6 @@ msgid ""
 "Minimum width of each statistic cell; Automatic keeps the legacy default"
 msgstr ""
 "Minimale breedte van elke statcel; Automatisch behoudt de oude standaard"
-
-#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "OK"
-msgstr "OK"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -9551,6 +9536,31 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "aantal acties"
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Main: %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Pot: %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Returned %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Side %(number)d: %(amount)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "Won %s"
+msgstr ""
 
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format

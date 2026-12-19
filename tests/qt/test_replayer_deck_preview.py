@@ -244,6 +244,7 @@ class _SwitchFake:
 
     _deck_type_changed = GuiReplayer._deck_type_changed
     _persist_deck_choice = GuiReplayer._persist_deck_choice
+    _apply_deck_choice = GuiReplayer._apply_deck_choice
     _update_deck_preview = GuiReplayer._update_deck_preview
     _ensure_replayer_assets = GuiReplayer._ensure_replayer_assets
 
