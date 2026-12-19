@@ -21,7 +21,7 @@
   },
   "bovada/zone_poker.txt": {
     "hand_count": 277,
-    "sha256": "b2f438143c43b446e3a8dd8688b545f831aa2b28d0cf5f08beee8c9ed17c9797"
+    "sha256": "c6f22e4abe1b9913255675050c5a8d736b147cc1f6dfa88725dc4dc13344601e"
   },
   "cake/cash_nlhe.txt": {
     "hand_count": 20,
@@ -241,11 +241,11 @@
   },
   "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Holdem (Double-Up Turbo) - $10-$0.50 - 201502.txt": {
     "hand_count": 46,
-    "sha256": "cc6f16c890a11a9f0933ae152fb84f73484937d7651db19b6a3666ab84179355"
+    "sha256": "6039c7056ffe9da7d8a418270df2a1d82042debfd3f80f5d626e53274427d856"
   },
   "regression-tour/Bovada/Flop/NLHE-6max-USD-STT - Hyper Turbo (500 Chips) - $25-$1.25 - 201706.txt": {
     "hand_count": 11,
-    "sha256": "e998f010443a2d5ad41e00a82a272b5a12cb0387bc8cc5fe0ce3693667dfb198"
+    "sha256": "10295ba23e9434ac37d7653303e73c7cc9e413d0d3770c0a0f2484f1bc53fe20"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-Freeroll-201207.disconnect.timeout.txt": {
     "hand_count": 1,
@@ -253,11 +253,11 @@
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD - $10-$0.60 - 201212.all.in.blind.antes.txt": {
     "hand_count": 1,
-    "sha256": "5b189a7bcb2d34b454b103e9e5b326e10785f7bf7106cf142ef9a304b77dd8e2"
+    "sha256": "508954ae4e8fe11922e4124cf1c605d5f9f7292fee98bc491efe54c78a69e957"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-10-201211.ante.all.in.txt": {
     "hand_count": 1,
-    "sha256": "3b8b675c9a0a79768119a0525c77a6ddeb16a5aafd3e5991621189fd55163c57"
+    "sha256": "1f0ebfe286563cbf162b089d021a0716a21b4dea7e38ad598bf0c66be1bdc294"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-15-201207.allin.raise.timeout.txt": {
     "hand_count": 1,
@@ -273,47 +273,47 @@
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT (Rebuy) - $3-$0.30 - 201211.txt": {
     "hand_count": 157,
-    "sha256": "92ddc5f3c4f680931c26fa91eda483a893a5e880eb5112a396a29fade8aa4905"
+    "sha256": "12157c2445ebb552b6c0735f53d55efd84b604f02416474e3563c6ec0a7db8df"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $1.000 Guaranteed (Rebuy) - $3-$0.30 - 201211.txt": {
     "hand_count": 157,
-    "sha256": "92ddc5f3c4f680931c26fa91eda483a893a5e880eb5112a396a29fade8aa4905"
+    "sha256": "12157c2445ebb552b6c0735f53d55efd84b604f02416474e3563c6ec0a7db8df"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $2.000 Guaranteed (10.000 Chips) - $3-$0.30 - 201606.MTT.max.seats.txt": {
     "hand_count": 172,
-    "sha256": "496d036b5f4ed6d907e08dd03cf66bedce356811eb4df1123ca78f821e64710d"
+    "sha256": "bc97969e250aabea7962a7e83d840515d40ce32c2b7f067d091eee20418faf97"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $25-$2.50 - 202104.Ignititon.MVS.txt": {
     "hand_count": 1,
-    "sha256": "467bc558d663ccbe89aff227f0b52061b68e59ef42a4f478aaff404aabe79a2e"
+    "sha256": "d7010f3b7e58736cd581301732e5e563153b94382dc0051ce78593ab4b9712a2"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - $9.000 Guaranteed (DS) - $20-$2 - 201408.corrupted.lines.txt": {
     "hand_count": 87,
-    "sha256": "8a88275178d1aa447389404d3355db3059f28d0173dec298f62816f8b027420a"
+    "sha256": "bf4e3230640de8c0a668080ba4b6defac472425369d87deee09e85eef4928c41"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - GSPO9 High Roller Tune-Up - $50.000 Gtd - $300-$25 - 202110.txt": {
     "hand_count": 84,
-    "sha256": "050ae80beed30fb474eb1269847ef3f21abefdd7fea783e33b8d44f62dd92deb"
+    "sha256": "21d069bef6c97d227fca855cfa7ee70e0dcc2e61b2b6f7cf9523ee430d103abd"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly - $1.000.000 Guaranteed - TT$500-$35 - 202106.txt": {
     "hand_count": 164,
-    "sha256": "a5798046b1022023d967077ec0ba83d35581561068e915cf29929d5b1ce342b8"
+    "sha256": "4a057c50d1357525df931e585b9f117499ee32d6b6d9459c799f07c530c56fb2"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - Monthly Milly Satellite 10 Seats Gtd (Turbo) - $55-$5 - 202105.txt": {
     "hand_count": 94,
-    "sha256": "3bece0c0d2502b61d70f838d5f68c8253969ebaa66c84dd26283f611559818ad"
+    "sha256": "273c2c6f5410bcf1a889ef2a20c692718e6726eb641320b235c27e6878df44cb"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - No Limit Holdem (Rebuy) - $2-$0.25 - 201301.allin.ante.txt": {
     "hand_count": 1,
-    "sha256": "db4150670ff8d28781a2d98b3ca83e07d415795f1d1ac8b382eaa854a3e0b5e5"
+    "sha256": "5bc9a20de99ff8f4458e4b5c1de4dcdd0ace88742fa33053183740e10befae4f"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT - SMPO Super Duper High Roller No.145 - $150.000 Gtd - $1,000-$55 - 202108.txt": {
     "hand_count": 4,
-    "sha256": "21f07ddd7a42082f8733f7746716aa73a53bb9a639d194973b8fa933f31793ee"
+    "sha256": "72339dedab09a9249aa43214018d511be08c219253e14222dac6b9c1c9dda65b"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-MTT-201301.all.in.blind.txt": {
     "hand_count": 1,
-    "sha256": "9d1b7f4c46262659ebd28ee2335c3cb52a30ac7021f4cedb5a6c88cf980d8ce2"
+    "sha256": "631e9fba51bed7a87da10d9f6f634f2e5a0eed8bf2b445bc48b55e68c92bac6a"
   },
   "regression-tour/Bovada/Flop/NLHE-9max-USD-STT - $3-$0.30 - 201601.out.of.order.seats.txt": {
     "hand_count": 1,
@@ -329,7 +329,7 @@
   },
   "regression-tour/Bovada/Flop/NLHE-USD-1.00-STT-201208. - $1-$0.10 - .txt": {
     "hand_count": 1,
-    "sha256": "9e928f2b03e36f92c3a451873870c7a6eac2cdc41ccce6df4ee09804bd116f96"
+    "sha256": "73dbf979c5897208f267ffa5c84cdd189751412773495be10447caac0949938f"
   },
   "regression-tour/Bovada/Flop/NLHE-USD-MTT - ($5 Knockout) - $10-$1 - 201512.KO.txt": {
     "hand_count": 1,
@@ -1437,7 +1437,7 @@
   },
   "regression/Bovada/Flop/LHE-2max-USD - $30-$60 - 201301.HU.all.in.big.txt": {
     "hand_count": 1,
-    "sha256": "390fca60eb7db76656ca9054c9d2ebe57c150f69fabf5f252731cb080e2e5775"
+    "sha256": "8de768691e47d6a0d2aea98f228e6565123cf19aead52e23764ac2b49e16a417"
   },
   "regression/Bovada/Flop/LHE-9max-USD - $20-$40 - 201204.limit.blinds.txt": {
     "hand_count": 1,
@@ -1453,7 +1453,7 @@
   },
   "regression/Bovada/Flop/NLHE-6max-USD - $0.10-$0.25 - 202104.ZonePoker.txt": {
     "hand_count": 277,
-    "sha256": "b2f438143c43b446e3a8dd8688b545f831aa2b28d0cf5f08beee8c9ed17c9797"
+    "sha256": "c6f22e4abe1b9913255675050c5a8d736b147cc1f6dfa88725dc4dc13344601e"
   },
   "regression/Bovada/Flop/NLHE-6max-USD - $0.25-$0.50 - 201804.bodog.eu.txt": {
     "hand_count": 1,
@@ -1489,7 +1489,7 @@
   },
   "regression/Bovada/Flop/NLHE-USD-0.10-0.25-201209.RING - $0.10-$0.25 - .post.both.txt": {
     "hand_count": 49,
-    "sha256": "07e0d0c8ad0206bef665942f1e0cb4162d7c590817d4fe5808825c8cbec0044e"
+    "sha256": "b5c1930f5cc97ef4e85495bbf7ed1c5415e69bf1718a2f91e4b76207523723ed"
   },
   "regression/Bovada/Flop/NLHE-USD-5-10-201511.concatenated.partial.txt": {
     "hand_count": 0,
@@ -1509,7 +1509,7 @@
   },
   "regression/Bovada/Flop/PLO8-9max-USD-0.02-0.05-201408.corrupted.lines.txt": {
     "hand_count": 51,
-    "sha256": "1e8f0fe6a6997fe4bd7e6a26814714e87fa9facabed7e5f513962c93061a0516"
+    "sha256": "aa75518ff4a22e27c97f4e07e843fe5df0eb8f5a7e8971fa929bfd421b5ce0fc"
   },
   "regression/Bovada/Stud/7-Stud-USD-2.00-4.00-201205.txt": {
     "hand_count": 4,
