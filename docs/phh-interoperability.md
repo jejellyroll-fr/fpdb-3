@@ -20,6 +20,15 @@ Irish, Fusion, five-card Stud/Draw, ace-to-five draw, and mixed games without a 
 mapping. Tournament hands, run-it-twice boards, and hands with a separately recorded rake
 are also refused until the importer and PHH mapping can preserve those details.
 
+Action amounts that PHH's betting forms cannot express are refused the same way. The
+exporter writes every check or call as a bare `cc`, which the importer reads as matching
+the street's posted level (capped by the player's remaining stack), and every bet, raise
+or completion as `cbr <total>`, which must exceed that level and, no/pot limit, raise by
+at least the minimum. A native action outside those forms — calling a full big blind when
+the posted big blind is a short all-in, say — would reimport as a different hand, so the
+capability check walks the hand's betting, mirrors the importer's level and stack state,
+and refuses the first inexpressible action with its street, player and amounts.
+
 The PHH specification's current optional-field list has no separate rake amount; it defines
 `winnings` as the post-rake collected values. See the [PHH field specification](https://phh.readthedocs.io/en/stable/spec.html)
 and [optional fields](https://phh.readthedocs.io/en/stable/optional.html).
