@@ -1,0 +1,34 @@
+PokerStars Hand #2810000103:  Omaha Pot Limit ($0.25/$0.50 USD) - 2026/09/02 20:10:00 ET
+Table 'Spot BB vs BU' 6-max Seat #1 is the button
+Seat 1: Player1 ($50.00 in chips)
+Seat 2: Player2 ($50.00 in chips)
+Seat 3: Hero ($50.00 in chips)
+Seat 4: Player4 ($50.00 in chips)
+Seat 5: Player5 ($50.00 in chips)
+Seat 6: Player6 ($50.00 in chips)
+Player2: posts small blind $0.25
+Hero: posts big blind $0.50
+*** HOLE CARDS ***
+Dealt to Hero [As Ad Kh Qh]
+Player4: folds
+Player5: folds
+Player6: folds
+Player1: raises $1.25 to $1.75
+Player2: folds
+Hero: calls $1.25
+*** FLOP *** [Ac 9d 4s]
+Hero: checks
+Player1: bets $2.00
+Hero: folds
+Uncalled bet ($2.00) returned to Player1
+Player1 collected $4.50 from pot
+Player1: doesn't show hand
+*** SUMMARY ***
+Total pot $4.50 | Rake $0
+Board [Ac 9d 4s]
+Seat 1: Player1 (button) collected ($4.50)
+Seat 2: Player2 (small blind) folded before Flop
+Seat 3: Hero (big blind) folded on the Flop
+Seat 4: Player4 folded before Flop (didn't bet)
+Seat 5: Player5 folded before Flop (didn't bet)
+Seat 6: Player6 folded before Flop (didn't bet)

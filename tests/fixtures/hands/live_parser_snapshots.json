@@ -171,6 +171,18 @@
     "hand_count": 1,
     "sha256": "55f629def7131aaa361b0b642e5f78ed0a1dae3bb52752ad7ab4ae9dd7a69da7"
   },
+  "pokerstars/review/plo_bb_vs_bu_open_6max.txt": {
+    "hand_count": 1,
+    "sha256": "8104ab448b9a3bc64bf93d3bba572be905adb733760c89835802ff901c6ec578"
+  },
+  "pokerstars/review/plo_bu_facing_limpers_6max.txt": {
+    "hand_count": 1,
+    "sha256": "964fbcbf3e13155615a69384985e85b2946175df3a8123eea7d8667b744d4972"
+  },
+  "pokerstars/review/plo_bu_unopened_6max.txt": {
+    "hand_count": 1,
+    "sha256": "a510325b6bdea1367a43dd2e18bc27bf463a851affa4549ab920227791196a98"
+  },
   "pokerstars/stud/7stud.txt": {
     "hand_count": 1,
     "sha256": "7489b9e59b3e3a5a70668fcb52709ee21b9e793e719b67f1a2934c8018263010"
