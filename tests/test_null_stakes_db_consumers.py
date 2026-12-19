@@ -182,3 +182,28 @@ def test_graph_bb_rows_skip_unknown_stakes() -> None:
     ]
     assert _bb_plot_rows(rows) == [rows[0], rows[2]]
     assert _bb_plot_rows([]) == []
+
+
+
+def test_gametype_null_check_params_carry_an_explicit_type() -> None:
+    """Review P1 (sql_queries_game_types): the params used only in an
+    ``IS NULL`` check give psycopg 3 no type context under server-side
+    binding, so the lookup raises IndeterminateDatatype on PostgreSQL.
+    Each backend must render those params with an explicit type cast."""
+    from fpdb_3_legacy.sql_queries_game_types import game_type_queries
+
+    pg = game_type_queries("postgresql")["getGametypeNL"]
+    assert "<nullblind>" not in pg, "token must be replaced before the query is used"
+    assert "%s::bigint IS NULL" in pg or "CAST(%s AS" in pg, (
+        "NULL-only params need an explicit type for psycopg 3 server-side binding"
+    )
+    my = game_type_queries("mysql")["getGametypeNL"]
+    assert "CAST(%s AS SIGNED) IS NULL" in my
+    lite = game_type_queries("sqlite")["getGametypeNL"]
+    assert "%s IS NULL" in lite  # sqlite placeholders need no cast
+    # The bind sites (Database.gtinfo, tools/repair_wpn_cash_gametypes.py)
+    # pass 17 params: the cast must not change the placeholder count.
+    assert pg.count("%s") == 17
+    assert my.count("%s") == 17
+    assert lite.count("%s") == 17
+
