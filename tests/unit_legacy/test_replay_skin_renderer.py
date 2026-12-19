@@ -2,10 +2,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QRect, QRectF
+from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QImage, QPainter
 
-from fpdb_3_legacy.GuiReplayer import GuiReplayer
+from fpdb_3_legacy.GuiReplayer import FELT_INSET_X, FELT_INSET_Y
+from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replay_skin_renderer import (
     CACHE_LIMIT,
     ReplaySkin,
@@ -105,16 +106,18 @@ def test_the_replayer_paints_the_table_layers_the_skin_lacks(
     if skin is not None:
         monkeypatch.setattr(skin, "draw_table_felt", lambda *_args: painted.append("skin felt"))
         monkeypatch.setattr(skin, "draw_table_frame", lambda *_args: painted.append("skin frame"))
-    replayer = SimpleNamespace(
-        _replay_skin=lambda: skin,
-        _canvas_rect=lambda: QRect(0, 0, 200, 100),
-        _draw_builtin_table_frame=lambda *_args: painted.append("built-in frame"),
-        _draw_builtin_table_felt=lambda *_args: painted.append("built-in felt"),
-        _draw_felt_game_label=lambda *_args: None,
+    layout = SimpleNamespace(table_rect=QRectF(0, 0, 200, 100))
+    inner = layout.table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y)
+    # The scene painter draws from prepared options, not the widget (#1112).
+    scene = ReplayScenePainter(
+        SceneOptions(skin=skin, canvas_rect=QRectF(0, 0, 200, 100), felt_rect=inner, felt_game_label="")
     )
+    monkeypatch.setattr(scene, "_draw_builtin_table_frame", lambda *_args: painted.append("built-in frame"))
+    monkeypatch.setattr(scene, "_draw_builtin_table_felt", lambda *_args: painted.append("built-in felt"))
+    monkeypatch.setattr(scene, "_draw_felt_game_label", lambda *_args: None)
     _image, painter = _canvas()
 
-    GuiReplayer._draw_table(replayer, painter, SimpleNamespace(table_rect=QRectF(0, 0, 200, 100)))
+    scene._draw_table(painter, layout)
     painter.end()
 
     assert painted == expected
