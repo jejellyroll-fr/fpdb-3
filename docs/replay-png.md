@@ -37,11 +37,16 @@ selected frame ──#1113──▶ DecisionCutoff + PrefixHand ──#1111─�
   stored cards.
 * **#1115** (`replay_render`) paints the decision frame offscreen through
   the shared scene painter: no widget, no grabbed window, no live clock.
-  The export passes three additive, default-off inputs: an explicit public
+  The export passes additive, default-off inputs: an explicit public
   `header_info` line (variant, stakes, street, who is to act), `skin_from_env
-  = False` (the built-in theme; no ambient skin reaches a shared image), and
+  = False` (the built-in theme; no ambient skin reaches a shared image),
   `open_streets` (the cutoff street's opening is dealt even when the model
-  would stop before it -- a stud street dealt but not yet bet on).
+  would stop before it -- a stud street dealt but not yet bet on), and
+  `hero_cards_visible` (the #1111 `hero_cards` option threaded to the
+  painter: with `hero_cards=False` the hero's cards become unknown-card
+  sentinels in the anonymous hand -- structure preserved, so the right
+  number of backs is drawn -- and the painter stops special-casing the hero
+  for card visibility; opponents' public face-up stud cards stay).
 
 ## Serial rendering (design constraint)
 
@@ -83,6 +88,12 @@ Verified by `tests/qt/test_replay_png.py` (offscreen, deterministic):
   metadata, the file name, the header or the anonymous hand's data;
 * opponents keep only face-up stud cards; hold'em/PLO opponents get card
   backs only; the hero keeps their own cards;
+* `ExportOptions(hero_cards=False)` is honored end to end: the text view
+  drops the hero's reveals, the anonymous hand carries only unknown-card
+  sentinels for the hero (structure preserved), and the rendered PNG
+  differs from the hero_cards=True render **exactly in the hero card
+  region** (pixel-diff bounded by the layout's own cards_rect); in stud the
+  hero's up cards hide too, while opponents' public up cards remain;
 * atomic save, reported write failures, cancellation without partial files;
 * renders are serialized through the module lock (4 concurrent requests,
   peak concurrency 1);

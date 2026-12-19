@@ -431,6 +431,10 @@ class RenderOptions:  # pylint: disable=too-many-instance-attributes  # every re
     #: the built-in theme is used. Exports pin this so no ambient skin --
     #: potentially private artwork -- can reach a shared image.
     skin_from_env: bool = True
+    #: Whether the hero's own cards are drawn face up. Exports pass their
+    #: hero_cards option through so a PNG shared with hero cards disabled
+    #: hides them behind backs, exactly like the text export (#1117).
+    hero_cards_visible: bool = True
 
 
 @dataclass
@@ -638,6 +642,7 @@ def _render_frame_image_impl(
         button_seat=getattr(hand, "buttonpos", 0),
         felt_game_label=game_name(gametype.get("category", "")) if gametype.get("category") else "",
         heroes=options.hero_name,
+        hero_cards_visible=options.hero_cards_visible,
         show_cards_checked=options.show_cards,
         currency_code=gametype.get("currency", ""),
         big_blind=options.big_blind,

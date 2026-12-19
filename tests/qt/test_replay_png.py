@@ -497,3 +497,98 @@ def test_the_source_hand_is_not_mutated(config: Any) -> None:
     assert hand.handText == before["handText"]
     assert hand.handid == before["handid"]
     assert hand.sitename == before["sitename"]
+
+
+# -- the hero_cards visibility option (Codex P1: the anonymous hand must honor it) -------------------------------
+
+
+def _rgba(image: QImage) -> Any:
+    import numpy as np
+
+    converted = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    arr = np.frombuffer(bytes(converted.constBits()), dtype=np.uint8)
+    return arr.reshape(converted.height(), converted.bytesPerLine())[:, : converted.width() * 4].reshape(
+        converted.height(), converted.width(), 4
+    )
+
+
+def hero_cards_rect(hand: Any, cutoff: Any, width: int, height: int) -> Any:
+    """The hero seat's card rectangle, computed with the render's own public functions."""
+    from fpdb_3_legacy.GuiReplayer import build_replay_layout, order_players_clockwise
+    from fpdb_3_legacy.replay_render import frame_from_state
+
+    spot = build_spot_hand(hand, cutoff)
+    model = build_replay_model(spot, info="", open_streets=(cutoff.street,))
+    frame = frame_from_state(spot, model.states[-2])
+    players = order_players_clockwise(frame.players, spot.hero or None)
+    layout = build_replay_layout(
+        width,
+        height,
+        [player.name for player in players],
+        spot.hero or None,
+        spot.gametype.get("category", ""),
+        timeline=False,
+        reserved_bottom=0,
+    )
+    return layout.seats[spot.hero].cards_rect
+
+
+def test_hero_cards_false_hides_the_hero_cards(config: Any) -> None:
+    """ExportOptions(hero_cards=False) must hide the hero's cards like the text export does."""
+    import numpy as np
+
+    from fpdb_3_legacy.replay_share import ExportOptions, render_export
+
+    hand, _model, cutoff = load_spot(config, HOLDEM, "TURN")
+    hidden = ExportOptions(hero_cards=False)
+
+    # text-export parity, at the view level: the hero's reveals disappear
+    view_shown = prefix_view(hand, cutoff)
+    view_hidden = prefix_view(hand, cutoff, hidden)
+    hero_seat = next(seat.seat for seat in view_shown.seats if seat.alias == "Hero")
+    shown_reveals = [r for s in view_shown.streets for r in s.reveals if r.seat == hero_seat]
+    hidden_reveals = [r for s in view_hidden.streets for r in s.reveals if r.seat == hero_seat]
+    assert shown_reveals and not hidden_reveals
+    hero_cards = [card for reveal in shown_reveals for card in reveal.cards]
+    text_shown = render_export(view_shown, "text")
+    text_hidden = render_export(view_hidden, "text")
+    assert all(card in text_shown for card in hero_cards)
+    assert all(card not in text_hidden for card in hero_cards)
+
+    # data level: the anonymous hand carries no hero card, only unknown sentinels
+    spot = build_spot_hand(hand, cutoff, hidden)
+    assert set(spot.join_holecards(spot.hero, asList=True)) <= {"0", "0x", "??"}
+    strings: set[str] = set()
+    _strings_of(vars(spot), strings)
+    assert not [card for card in hero_cards if any(card in text for text in strings)]
+
+    # pixel level: the renders differ, and the difference is exactly the hero card region
+    shown = render_spot_png(hand, cutoff, SMALL)
+    hidden_png = render_spot_png(hand, cutoff, SMALL, hidden)
+    assert shown.png_bytes() != hidden_png.png_bytes()
+    diff = (_rgba(shown.image) != _rgba(hidden_png.image)).any(axis=2)
+    ys, xs = np.nonzero(diff)
+    assert len(xs) > 0
+    rect = hero_cards_rect(hand, cutoff, SMALL.logical_width, SMALL.logical_height)
+    margin_x, margin_top = 12, 0.35 * rect.height() + 12  # card lift + antialiasing
+    assert xs.min() >= rect.left() - margin_x and xs.max() <= rect.right() + margin_x
+    assert ys.min() >= rect.top() - margin_top and ys.max() <= rect.bottom() + margin_x
+
+
+def test_hero_cards_false_hides_stud_hero_cards(config: Any) -> None:
+    """Stud: the hero's up cards hide too (text parity); opponents' up cards stay public."""
+    from fpdb_3_legacy.replay_share import ExportOptions
+
+    hand, _model, cutoff = load_spot(config, STUD8, "FIFTH")
+    hidden = ExportOptions(hero_cards=False)
+    spot = build_spot_hand(hand, cutoff, hidden)
+    assert set(spot.join_holecards(spot.hero, asList=True)) <= {"0", "0x", "??"}
+    villain = next(row[1] for row in spot.players if row[1] != spot.hero)
+    villain_cards = spot.join_holecards(villain, asList=True)
+    assert any(card not in {"0", "0x", "??"} for card in villain_cards)  # public up cards remain
+    view_hidden = prefix_view(hand, cutoff, hidden)
+    hero_seat = next(seat.seat for seat in view_hidden.seats if seat.alias == "Hero")
+    assert not [r for s in view_hidden.streets for r in s.reveals if r.seat == hero_seat]
+    shown = render_spot_png(hand, cutoff, SMALL)
+    hidden_png = render_spot_png(hand, cutoff, SMALL, hidden)
+    assert shown.png_bytes() != hidden_png.png_bytes()

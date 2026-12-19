@@ -82,6 +82,10 @@ _REQUIRED_GAMETYPE_KEYS: Final = ("category", "base", "limitType", "bb", "curren
 #: process-global gettext builtin and format locale (see the module docstring).
 _RENDER_LOCK: Final = threading.Lock()
 
+#: The canonical unknown-card token (one of replay_share.UNKNOWN_CARDS), written
+#: in place of a hidden card so the renderer draws a back at the right position.
+_UNKNOWN_CARD: Final = "0x"
+
 
 class PngRefused(ValueError):
     """The PNG export was refused: fail closed, with every reason listed."""
@@ -253,6 +257,48 @@ def _anon_actions(prefix: PrefixHand, alias_of_name: dict[str, str], hero_cards:
     return actions
 
 
+def _anon_card_data(
+    prefix: PrefixHand, alias_of_name: dict[str, str], hero_cards: bool
+) -> tuple[dict[str, dict[str, list[list[str]]]], dict[str, dict[str, set[str]]]]:
+    """The hole cards and retained discards of the anonymous hand, per the visibility options.
+
+    With hero_cards=False the hero's cards become unknown-card sentinels --
+    structure preserved, so the renderer draws the right number of backs --
+    exactly what the #1111 text view hides (Codex P1 on #1284), and the hero's
+    retained discards drop out entirely. Opponents' face-up stud cards are
+    public table facts and stay.
+    """
+    hero_alias = alias_of_name.get(str(prefix.hero))
+
+    def card_pair(name: Any, pair: Any) -> list[list[str]] | None:
+        """The hole-card pair to store for *name*, or None when it may not ride along."""
+        alias = alias_of_name.get(str(name))
+        if alias is None:
+            return None
+        if not hero_cards and alias == hero_alias:
+            return [[_UNKNOWN_CARD] * len(pair[0]), [_UNKNOWN_CARD] * len(pair[1])]
+        return [list(pair[0]), list(pair[1])]
+
+    holecards: dict[str, dict[str, list[list[str]]]] = {}
+    for street, rows in prefix.holecards.items():
+        row: dict[str, list[list[str]]] = {}
+        for name, pair in rows.items():
+            data = card_pair(name, pair)
+            if data is not None:
+                row[alias_of_name[str(name)]] = data
+        if row:
+            holecards[str(street)] = row
+    discards = {
+        str(street): {
+            alias_of_name[str(name)]: set(cards)
+            for name, cards in rows.items()
+            if str(name) in alias_of_name and (hero_cards or alias_of_name[str(name)] != hero_alias)
+        }
+        for street, rows in prefix.discards.items()
+    }
+    return holecards, discards
+
+
 def _fill_spot_hand(
     spot: Any, prefix: PrefixHand, alias_of_name: dict[str, str], source: Any, hero_cards: bool
 ) -> None:
@@ -282,20 +328,7 @@ def _fill_spot_hand(
     spot.discardStreets = list(getattr(source, "discardStreets", None) or [])
     spot.actions = _anon_actions(prefix, alias_of_name, hero_cards)
     spot.board = {str(street): list(cards) for street, cards in prefix.board.items()}
-    spot.holecards = {
-        str(street): {
-            alias_of_name[str(name)]: [list(pair[0]), list(pair[1])]
-            for name, pair in rows.items()
-            if str(name) in alias_of_name
-        }
-        for street, rows in prefix.holecards.items()
-    }
-    spot.discards = {
-        str(street): {
-            alias_of_name[str(name)]: set(cards) for name, cards in rows.items() if str(name) in alias_of_name
-        }
-        for street, rows in prefix.discards.items()
-    }
+    spot.holecards, spot.discards = _anon_card_data(prefix, alias_of_name, hero_cards)
     spot.shown = set()
     spot.mucked = set()
     pot = Pot()
@@ -411,7 +444,8 @@ def render_spot_png(
     uploaded and the source hand is only read, never mutated.
     """
     options = options or PngOptions()
-    spot, view, alias_of_name = _spot_parts(hand, cutoff, export_options)
+    effective_export = export_options or ExportOptions()
+    spot, view, alias_of_name = _spot_parts(hand, cutoff, effective_export)
     header = _header_line(view, cutoff, alias_of_name)
     hero_alias = alias_of_name.get(str(getattr(hand, "hero", "") or ""))
     render_options = RenderOptions(
@@ -424,6 +458,7 @@ def render_spot_png(
         header_info=header,
         skin_from_env=False,  # the built-in theme: no ambient skin reaches a shared image
         hero_name=hero_alias,
+        hero_cards_visible=effective_export.hero_cards,  # hero_cards=False hides them behind backs
         big_blind=big_blind(spot) if supports_bb_amounts(spot) else None,
     )
     with _RENDER_LOCK:

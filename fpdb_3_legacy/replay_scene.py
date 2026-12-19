@@ -102,6 +102,11 @@ class SceneOptions:  # pylint: disable=too-many-instance-attributes  # one frame
     felt_game_label: str = ""
     heroes: str | None = None
     show_cards_checked: bool = False
+    #: Whether the hero's own cards are drawn face up. False hides them behind
+    #: backs like any other player's down cards -- the anonymous export's
+    #: hero_cards=False option (#1117). Default True: the desktop always shows
+    #: the hero their own cards.
+    hero_cards_visible: bool = True
     # formatting
     currency_code: str = ""
     big_blind: Decimal | None = None
@@ -338,10 +343,11 @@ class ReplayScenePainter:
         category = gametype.get("category", "")
         base = gametype.get("base", "")
         is_hero = player.name == options.heroes
-        show_all_known = not options.show_cards_checked or is_hero or is_final_frame
+        hero_cards_shown = is_hero and options.hero_cards_visible
+        show_all_known = not options.show_cards_checked or hero_cards_shown or is_final_frame
         visible_count = visible_hole_card_count(category, street, is_final_frame)
         actual_cards = self._normalized_cards(player.holecards[:visible_count])
-        if is_hero:
+        if hero_cards_shown:
             # The hero's own cards are always known, so a trailing unknown card
             # means the history is missing it (e.g. a stud 7th-street down card
             # absent from an anonymized/converted hand). Drop it instead of drawing
