@@ -1365,16 +1365,38 @@ class Hand:
             if blindtype == "both":
                 # work with the real amount. limit games are listed as $1, $2, where
                 # the SB 0.50 and the BB is $1, after the turn the minimum bet amount is $2....
-                amount = Decimal(str(self.bb))
-                sb = Decimal(str(self.sb))
-                self.bets["BLINDSANTES"][player].append(sb)
-                self.pot.addCommonMoney(player, sb)
+                # (#1300) the gametype stakes can be None when the parser never read
+                # them; fall back to the amount parsed from the action text instead
+                # of crashing on Decimal(str(None)).
+                if self.bb is not None:
+                    amount = Decimal(str(self.bb))
+                else:
+                    log.warning(
+                        "Hand.addBlind: 'both' blind with no bb on file (hand %s); keeping parsed amount %s",
+                        self.handid,
+                        amount,
+                    )
+                if self.sb is not None:
+                    sb = Decimal(str(self.sb))
+                    self.bets["BLINDSANTES"][player].append(sb)
+                    self.pot.addCommonMoney(player, sb)
+                else:
+                    log.warning(
+                        "Hand.addBlind: 'both' blind with no sb on file (hand %s); skipping sb common money",
+                        self.handid,
+                    )
 
             if blindtype == "secondsb":
                 amount = Decimal(0)
-                sb = Decimal(str(self.sb))
-                self.bets["BLINDSANTES"][player].append(sb)
-                self.pot.addCommonMoney(player, sb)
+                if self.sb is not None:
+                    sb = Decimal(str(self.sb))
+                    self.bets["BLINDSANTES"][player].append(sb)
+                    self.pot.addCommonMoney(player, sb)
+                else:
+                    log.warning(
+                        "Hand.addBlind: 'secondsb' blind with no sb on file (hand %s); skipping sb common money",
+                        self.handid,
+                    )
 
             street = "BLAH"
 
