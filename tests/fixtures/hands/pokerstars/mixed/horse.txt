@@ -10,8 +10,8 @@ Dealt to Player2 [2s 3s]
 Player2: brings-in low for 2
 Player1: folds
 Uncalled bet (2) returned to Player2
-Player2 collected 8 from pot
+Player2 collected 4 from pot
 *** SUMMARY ***
-Total pot 8 | Rake 0
+Total pot 4 | Rake 0
 Seat 1: Player1 folded on 3rd Street
-Seat 2: Player2 collected (8)
+Seat 2: Player2 collected (4)
