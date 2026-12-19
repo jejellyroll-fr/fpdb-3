@@ -521,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
     if not files:
         print(f"corruption probe: {args.corpus} selects no .phh file", file=sys.stderr)
         return 2
-    rng = random.Random(args.seed)
+    rng = random.Random(args.seed)  # nosec B311 - seeded selection for reproducible reports, not security
     sample = sorted(rng.sample(files, args.limit)) if args.limit < len(files) else files
     records = []
     for index, (name, path) in enumerate(sample, start=1):
