@@ -115,7 +115,8 @@ def test_alternation_is_identical_across_hash_seeds() -> None:
             PYTHONHASHSEED=seed,
             PYTHONPATH=str(REPO_ROOT) + os.pathsep + os.environ.get("PYTHONPATH", ""),
         )
-        result = subprocess.run(
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        result = subprocess.run(  # nosec B603 - fixed argv, no shell
             [sys.executable, str(Path(__file__).resolve())],
             capture_output=True,
             text=True,
