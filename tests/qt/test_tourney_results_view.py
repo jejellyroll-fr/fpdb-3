@@ -245,3 +245,25 @@ def test_a_drill_down_starts_unsearched_and_back_restores_the_search(tab) -> Non
     assert tab.search_edit.text() == "0.25"
     assert tab.proxy.rowCount() == 1
     assert tab._selected_key() == ("EUR", 0.25)
+
+
+def test_a_deferred_rerender_after_disposal_is_a_no_op(qtbot) -> None:  # pylint: disable=unused-argument  # qtbot guarantees the QApplication; the window is disposed manually below
+    """A re-render armed by a theme switch must not crash once the window is gone (#1325).
+
+    ``changeEvent`` arms ``_rerender_colors`` with a zero-delay timer on every
+    palette or style change. The old guard (``if self.results``) reads a plain
+    Python attribute, so it stays true after the C++ object is deleted and the
+    deferred call crashed on the deleted table -- a contrast test running soon
+    after another file's theme switch tripped it deterministically. The guard
+    now asks shiboken whether the objects are still alive. ``qtbot`` is requested
+    for the QApplication it guarantees, not for widget registration: the window
+    is disposed manually below.
+    """
+    import shiboken6
+
+    with patch.object(module.Filters, "Filters", lambda *_a, **_k: _Filters()):
+        page = module.GuiTourneyPlayerStats(MagicMock(), MagicMock(), MagicMock(), None)
+    page.results = list(RESULTS)
+    shiboken6.delete(page)  # what Qt does to a closed tab's widgets
+    assert not shiboken6.isValid(page)
+    page._rerender_colors()  # must not raise on the disposed window

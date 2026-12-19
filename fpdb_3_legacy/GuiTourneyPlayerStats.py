@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from time import time
 from typing import Any
 
+import shiboken6
 from PySide6.QtCore import QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTimer
 from PySide6.QtGui import QColor, QKeySequence, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
@@ -1488,7 +1489,14 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
             QTimer.singleShot(0, self._rerender_colors)
 
     def _rerender_colors(self) -> None:
-        if self.results:
+        # changeEvent arms this with a zero-delay timer on every palette or style
+        # change. By the time it fires the window may already be disposed -- a test
+        # running soon after another file's theme switch tripped the crash
+        # deterministically (#1151). ``self.results`` is a plain Python attribute,
+        # so the truthiness guard cannot see a dead C++ object; ask shiboken
+        # whether the objects are still alive, the same guard GuiDrillDown uses
+        # for its workers.
+        if self.results and shiboken6.isValid(self) and shiboken6.isValid(self.table):
             self._render(select_key=self._selected_key())
 
     # ------------------------------------------------------------------ #
