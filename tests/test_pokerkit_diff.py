@@ -113,3 +113,58 @@ def test_the_snapshot_reads_the_play_not_the_declaration() -> None:
     corrupted = text.replace("winnings = [720, 0, 0, 0]", "winnings = [999, 0, 0, 0]")
 
     assert pokerkit_snapshot(corrupted)["payoffs"] == pokerkit_snapshot(text)["payoffs"]
+
+
+# -- the action stream -------------------------------------------------------------------
+
+
+def test_action_streams_agree_on_a_fixture() -> None:
+    """Both engines walk the same betting actions, in the same order."""
+    from fpdb_3_legacy.pokerkit_diff import fpdb_action_stream, pokerkit_action_stream
+
+    text = (FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
+    hand = pokerkit_diff._fpdb_hand(text)
+
+    assert pokerkit_action_stream(text) == fpdb_action_stream(hand)
+
+
+def test_an_action_corruption_is_reported_with_its_street_player_and_amount() -> None:
+    from fpdb_3_legacy.pokerkit_diff import compare_action_streams, fpdb_action_stream, pokerkit_action_stream
+
+    text = (FIXTURES / "nl_holdem_heads_up.phh").read_text(encoding="utf-8")
+    hand = pokerkit_diff._fpdb_hand(text)
+    left = pokerkit_action_stream(text)
+    right = fpdb_action_stream(hand)
+    index = next(i for i, entry in enumerate(right) if entry[2] == "raise-to")
+    street, player, verb, amount = right[index]
+    right[index] = (street, player, verb, amount + Decimal(1))
+
+    difference = compare_action_streams(left, right)
+
+    assert difference is not None
+    assert difference["field"] == "actions"
+    assert difference["index"] == index
+    assert difference["fpdb"][1] == player
+    assert difference["pokerkit"][3] == str(amount)
+
+
+def test_an_action_stream_length_difference_is_reported() -> None:
+    from fpdb_3_legacy.pokerkit_diff import compare_action_streams
+
+    stream = [("PREFLOP", "Ann", "fold", None)]
+    difference = compare_action_streams(stream, [])
+
+    assert difference is not None
+    assert difference["fpdb"] is None
+    assert difference["pokerkit"][1] == "Ann"
+
+
+def test_stud_hands_skip_the_action_comparison() -> None:
+    """Stud and draw keep the money comparison only, until their own
+    canonicalization exists."""
+    from fpdb_3_legacy.pokerkit_diff import _action_difference
+
+    text = (FIXTURES / "stud_hi.phh").read_text(encoding="utf-8")
+    hand = pokerkit_diff._fpdb_hand(text)
+
+    assert _action_difference(text, hand) is None

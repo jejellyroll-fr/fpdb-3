@@ -16,6 +16,14 @@ the comparison. The gross totals each engine also derives are kept in the
 snapshot for debugging but not compared: their attribution conventions differ
 on a fold-out (see :func:`compare_snapshots`).
 
+When the money agrees, :func:`diff_hand` goes on to compare the action streams
+of hold'em-base games -- both engines canonicalized to (street, player, verb,
+amount) entries with the verb in post / raise-to / call / fold, so blind kind
+labels, the bets-raises distinction and check-versus-call-zero drop away as
+representation. A divergence reports the first differing entry with its
+street, player and amounts. Stud and draw games keep the money comparison
+only, until their street structure gets its own canonicalization.
+
 PokerKit is optional: every entry point imports it lazily, and
 :func:`available` tells a caller whether the comparison can run at all.
 
@@ -47,6 +55,117 @@ def available() -> bool:
 
 def _money(value: Any) -> Decimal:
     return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+#: Hold'em streets by board-deal ordinal, for the action stream comparison.
+_HOLDEM_STREETS = ("PREFLOP", "FLOP", "TURN", "RIVER")
+
+
+def _document_names(data: dict[str, Any]) -> list[str]:
+    """Player names of a PHH document, by fpdb's own naming rule."""
+    from fpdb_3_legacy.phh_import import _player_names
+
+    starting = data["starting_stacks"]
+    given = data.get("players")
+    return _player_names(given if given is not None else [""] * len(starting))
+
+
+def fpdb_action_stream(hand: Any) -> list[tuple[str, str, str, Decimal | None]]:
+    """The hold'em action stream of an fpdb hand, in play order.
+
+    Each entry is ``(street, player, verb, amount)`` with the verb in
+    ``post`` / ``raise-to`` / ``call`` / ``fold`` -- the common vocabulary
+    both engines are canonicalized to. Blind kind labels, the bets-raises
+    distinction, check-versus-call-zero and all-in flags are representation
+    and are dropped. Dealing, showdown markers and chip movements are not
+    actions of the stream. forced posts are sorted, as the round-trip
+    comparison sorts them: they are simultaneous.
+    """
+    stream: list[tuple[str, str, str, Decimal | None]] = []
+    posts: list[tuple[str, str, str, Decimal | None]] = []
+    for street in hand.actionStreets:
+        for action in hand.actions.get(street, []):
+            if len(action) < 2:
+                continue
+            player, kind = str(action[0]), str(action[1]).casefold()
+            if street == "BLINDSANTES":
+                if kind in {"ante", "small blind", "big blind", "straddle", "button blind", "secondsb", "both"}:
+                    posts.append((street, player, "post", _money(action[2])))
+                continue
+            if kind in {"raises", "bets"}:
+                # 'raises' carries (by, to, to-call); 'bets' carries the bet size,
+                # which is the to-total when the street bet was zero.
+                amount = action[3] if kind == "raises" else action[2]
+                stream.append((street, player, "raise-to", _money(amount)))
+            elif kind == "calls":
+                stream.append((street, player, "call", _money(action[2])))
+            elif kind == "checks":
+                stream.append((street, player, "call", Decimal(0)))
+            elif kind == "folds":
+                stream.append((street, player, "fold", None))
+    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
+    return posts + stream
+
+
+def pokerkit_action_stream(text: str) -> list[tuple[str, str, str, Decimal | None]]:
+    """The hold'em action stream of a PHH hand as PokerKit plays it.
+
+    Same shape as :func:`fpdb_action_stream`. The street of a betting action
+    is told by the board deals seen so far; forced posts are collected and
+    sorted like the fpdb side. Operations that are not betting actions
+    (dealing, burning, bet collection, showdown markers, chip movements,
+    runout-count selection) are not part of the stream.
+    """
+    import tomllib
+
+    from pokerkit import HandHistory
+
+    data = tomllib.loads(text)
+    names = _document_names(data)
+    history = HandHistory.loads(text)
+    state = None
+    for state, _action in history.state_actions:
+        pass
+    if state is None:
+        raise ValueError("PokerKit played no final state")
+    stream: list[tuple[str, str, str, Decimal | None]] = []
+    posts: list[tuple[str, str, str, Decimal | None]] = []
+    deals = 0
+    for operation in state.operations:
+        kind = type(operation).__name__
+        if kind == "BoardDealing":
+            deals += 1
+            continue
+        if kind in {"AntePosting", "BlindOrStraddlePosting"}:
+            posts.append(("BLINDSANTES", names[operation.player_index], "post", _money(operation.amount)))
+            continue
+        street = _HOLDEM_STREETS[min(deals, len(_HOLDEM_STREETS) - 1)] if deals else "PREFLOP"
+        if kind == "CompletionBettingOrRaisingTo":
+            stream.append((street, names[operation.player_index], "raise-to", _money(operation.amount)))
+        elif kind == "CheckingOrCalling":
+            stream.append((street, names[operation.player_index], "call", _money(operation.amount)))
+        elif kind == "Folding":
+            stream.append((street, names[operation.player_index], "fold", None))
+    posts.sort(key=lambda entry: (entry[1], str(entry[3])))
+    return posts + stream
+
+
+def compare_action_streams(
+    pokerkit: list[tuple[str, str, str, Decimal | None]],
+    fpdb: list[tuple[str, str, str, Decimal | None]],
+) -> dict[str, Any] | None:
+    """First difference between two action streams, or None when they agree."""
+    for index in range(max(len(pokerkit), len(fpdb))):
+        left = pokerkit[index] if index < len(pokerkit) else None
+        right = fpdb[index] if index < len(fpdb) else None
+        if left != right:
+            return {
+                "field": "actions",
+                "index": index,
+                "pokerkit": None if left is None else [str(part) for part in left],
+                "fpdb": None if right is None else [str(part) for part in right],
+            }
+    return None
 
 
 def pokerkit_snapshot(text: str) -> dict[str, Any]:
@@ -93,21 +212,16 @@ def pokerkit_snapshot(text: str) -> dict[str, Any]:
     }
 
 
-def fpdb_snapshot(text: str) -> dict[str, Any]:
-    """Import a PHH hand with fpdb and snapshot what its derivation gives.
-
-    The importer verifies the declared winnings against its own pot derivation
-    first, so a hand it refuses raises before any snapshot exists. Payoffs are
-    computed from the money fields -- collected, committed net of returns, and
-    common money (pooled antes and dead posts) -- never from the declaration
-    alone. Raises :class:`PHHImportError` on a hand fpdb refuses.
-    """
+def _fpdb_hand(text: str) -> Any:
+    """Build the fpdb hand of a PHH document; raises on a hand fpdb refuses."""
     import tomllib
 
     from fpdb_3_legacy.phh_import import PHHDocument, build_hand
 
-    document = PHHDocument("memory.phh", "hand", 1, tomllib.loads(text))
-    hand = build_hand(document)
+    return build_hand(PHHDocument("memory.phh", "hand", 1, tomllib.loads(text)))
+
+
+def _fpdb_snapshot_of(hand: Any) -> dict[str, Any]:
     derived = _money(hand.totalPot())
     payoffs = {}
     for player in hand.players:
@@ -122,6 +236,18 @@ def fpdb_snapshot(text: str) -> dict[str, Any]:
         "total_pushed": _money(hand.totalcollected),
         "derived_pot": derived,
     }
+
+
+def fpdb_snapshot(text: str) -> dict[str, Any]:
+    """Import a PHH hand with fpdb and snapshot what its derivation gives.
+
+    The importer verifies the declared winnings against its own pot derivation
+    first, so a hand it refuses raises before any snapshot exists. Payoffs are
+    computed from the money fields -- collected, committed net of returns, and
+    common money (pooled antes and dead posts) -- never from the declaration
+    alone. Raises :class:`PHHImportError` on a hand fpdb refuses.
+    """
+    return _fpdb_snapshot_of(_fpdb_hand(text))
 
 
 def compare_snapshots(pokerkit: dict[str, Any], fpdb: dict[str, Any]) -> dict[str, Any] | None:
@@ -145,13 +271,29 @@ def compare_snapshots(pokerkit: dict[str, Any], fpdb: dict[str, Any]) -> dict[st
     return None
 
 
+def _action_difference(text: str, hand: Any) -> dict[str, Any] | None:
+    """First action-stream difference for a hold'em-base hand, else None.
+
+    Stud and draw games are not compared yet: their street structure and
+    action vocabulary (bring-ins, discards) need their own canonicalization.
+    """
+    import tomllib
+
+    from fpdb_3_legacy.phh_import import mapping_for
+
+    data = tomllib.loads(text)
+    if mapping_for(data.get("variant")).base != "hold":
+        return None
+    return compare_action_streams(pokerkit_action_stream(text), fpdb_action_stream(hand))
+
+
 def diff_hand(text: str) -> dict[str, Any]:
     """Play a PHH hand with both engines and classify the outcome.
 
     Returns ``outcome`` -- ``match``, ``divergence``, ``fpdb-refused`` (the
     importer refused the hand, with ``detail``), ``pokerkit-error`` (PokerKit
     could not play it) or ``pokerkit-missing`` -- plus the first difference
-    for a divergence.
+    for a divergence: the money snapshot first, then the action stream.
     """
     if not available():
         return {"outcome": "pokerkit-missing", "detail": "pokerkit is not installed"}
@@ -160,10 +302,13 @@ def diff_hand(text: str) -> dict[str, Any]:
     except Exception as error:  # noqa: BLE001 - any PokerKit failure is a finding
         return {"outcome": "pokerkit-error", "detail": f"{type(error).__name__}: {error}"}
     try:
-        right = fpdb_snapshot(text)
+        hand = _fpdb_hand(text)
     except Exception as error:  # noqa: BLE001 - the importer's refusal is a finding
         return {"outcome": "fpdb-refused", "detail": f"{type(error).__name__}: {error}"}
+    right = _fpdb_snapshot_of(hand)
     difference = compare_snapshots(left, right)
+    if difference is None:
+        difference = _action_difference(text, hand)
     if difference is None:
         return {"outcome": "match", "detail": ""}
     return {"outcome": "divergence", "detail": difference}
