@@ -19,8 +19,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from pathlib import Path
 from typing import Any
 
+import tools.regenerate_hand_review_fixtures as generator
+from fpdb_3_legacy.hand_review_payload import dumps
 from tools.regenerate_hand_review_fixtures import (
     FIXTURE_DIR,
     REVISION,
@@ -87,20 +90,56 @@ def test_the_manifest_pins_the_schema_version_and_revision() -> None:
 
 
 def test_the_manifest_digests_match_the_pinned_bytes() -> None:
+    """The documented consumer procedure: digests over the raw file bytes."""
     manifest = load("manifest")
     for name, entry in manifest["fixtures"].items():
-        text = (FIXTURE_DIR / name).read_text(encoding="utf-8")
-        assert hashlib.sha256(text.encode("utf-8")).hexdigest() == entry["sha256"], name
-        assert len(text.encode("utf-8")) == entry["bytes"], name
+        raw = (FIXTURE_DIR / name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == entry["sha256"], name
+        assert len(raw) == entry["bytes"], name
 
 
 def test_the_pinned_bytes_match_a_fresh_regeneration() -> None:
     """Drift detection: the builder's current output must equal the pinned bytes."""
     serialized = serialize(build_documents())
     for name, text in serialized.items():
-        pinned = (FIXTURE_DIR / name).read_text(encoding="utf-8")
-        assert pinned == text, f"{name} drifted: re-run python -m tools.regenerate_hand_review_fixtures"
+        pinned = (FIXTURE_DIR / name).read_bytes()
+        assert pinned == text.encode("utf-8"), f"{name} drifted: re-run python -m tools.regenerate_hand_review_fixtures"
     assert json.loads((FIXTURE_DIR / "manifest.json").read_text(encoding="utf-8")) == build_manifest(serialized)
+
+
+def test_the_write_path_emits_the_serialized_bytes_exactly(tmp_path: Path, monkeypatch: Any) -> None:
+    """No platform newline translation: the file bytes are the serialized bytes.
+
+    Simulates a Windows write, where text-mode output translates LF to CRLF:
+    whatever the platform does to text writes, the pinned bytes must land on
+    disk exactly as serialized, or the fixtures would not match their own
+    manifest on that platform.
+    """
+    monkeypatch.setattr(generator, "FIXTURE_DIR", tmp_path)
+    real_write_bytes = Path.write_bytes
+
+    def windows_write_text(  # pylint: disable=unused-argument  # mirrors Path.write_text's signature for the simulation
+        self: Path, data: str, encoding: str | None = None, errors: str | None = None, newline: str | None = None
+    ) -> int:
+        # What Windows does to a text-mode write: LF becomes CRLF on disk.
+        return real_write_bytes(self, data.replace("\n", "\r\n").encode(encoding or "utf-8"))
+
+    monkeypatch.setattr(Path, "write_text", windows_write_text)
+    assert generator.main([]) == 0
+    serialized = serialize(build_documents())
+    expected = {**serialized, "manifest.json": dumps(build_manifest(serialized))}
+    for name, text in expected.items():
+        assert (tmp_path / name).read_bytes() == text.encode("utf-8"), name
+
+
+def test_check_detects_fixtures_whose_bytes_were_translated(tmp_path: Path, monkeypatch: Any, capsys: Any) -> None:
+    """--check compares raw bytes: a newline-translated fixture is drift."""
+    monkeypatch.setattr(generator, "FIXTURE_DIR", tmp_path)
+    assert generator.main([]) == 0
+    corrupted = tmp_path / "limp_check.json"
+    corrupted.write_bytes(corrupted.read_bytes().replace(b"\n", b"\r\n"))
+    assert generator.main(["--check"]) == 1
+    assert "DRIFT limp_check.json" in capsys.readouterr().out
 
 
 def test_no_private_fields_and_only_synthetic_names() -> None:

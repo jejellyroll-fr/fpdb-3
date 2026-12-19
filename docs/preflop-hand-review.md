@@ -276,7 +276,10 @@ name, note or tag appears in them.
 | `full_v2.json` | One whole-hand document, pinned as its own schema (`fpdb-3/hand-review`, version 2) so a version 1 reader never meets it. |
 
 `manifest.json` records the revision, the schema and version pins, and the
-SHA-256 and byte count of every fixture.
+SHA-256 and byte count of every fixture. Fixtures are written and verified as
+explicit UTF-8 bytes, never through text-mode I/O, so the pinned bytes are
+identical on every platform -- no newline translation can make a fixture
+written on Windows differ from its own manifest.
 
 **Regenerating** (after an intentional, reviewed change to the builder):
 

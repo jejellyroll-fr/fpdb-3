@@ -450,6 +450,17 @@ def serialize(documents: dict[str, dict[str, Any]]) -> dict[str, str]:
     return {f"{name}.json": dumps(document) for name, document in documents.items()}
 
 
+def _utf8(text: str) -> bytes:
+    """The pinned bytes of a serialized document.
+
+    Everything that writes or verifies a fixture goes through this, so the
+    bytes on disk are the serialized UTF-8 exactly, on every platform: no
+    text-mode newline translation may ever touch them, or a fixture written
+    on Windows would not match its own manifest.
+    """
+    return text.encode("utf-8")
+
+
 def build_manifest(serialized: dict[str, str]) -> dict[str, Any]:
     """The manifest a consumer vendors to detect drift: revision and digests."""
     return {
@@ -461,7 +472,7 @@ def build_manifest(serialized: dict[str, str]) -> dict[str, Any]:
         "source": SOURCE,
         "generated_at": FIXED_GENERATED_AT,
         "fixtures": {
-            name: {"sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "bytes": len(text.encode("utf-8"))}
+            name: {"sha256": hashlib.sha256(_utf8(text)).hexdigest(), "bytes": len(_utf8(text))}
             for name, text in sorted(serialized.items())
         },
     }
@@ -477,7 +488,7 @@ def main(argv: list[str]) -> int:
         drift = [
             name
             for name, text in expected.items()
-            if not (FIXTURE_DIR / name).is_file() or (FIXTURE_DIR / name).read_text(encoding="utf-8") != text
+            if not (FIXTURE_DIR / name).is_file() or (FIXTURE_DIR / name).read_bytes() != _utf8(text)
         ]
         extra = sorted(path.name for path in FIXTURE_DIR.glob("*.json") if path.name not in expected)
         for name in drift:
@@ -488,7 +499,9 @@ def main(argv: list[str]) -> int:
         return 1 if drift or extra else 0
     FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
     for name, text in expected.items():
-        (FIXTURE_DIR / name).write_text(text, encoding="utf-8")
+        # Explicit bytes, never a text-mode write: the pinned bytes must be
+        # identical on every platform, with no newline translation.
+        (FIXTURE_DIR / name).write_bytes(_utf8(text))
         print(f"wrote {FIXTURE_DIR / name}")
     return 0
 
