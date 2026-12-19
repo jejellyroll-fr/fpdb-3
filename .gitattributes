@@ -10,3 +10,12 @@
 # still versioned, still reviewable on demand, and still diffable with
 # `git diff --text -- uv.lock`.
 uv.lock linguist-generated=true -diff
+
+# The preflop review contract fixtures are byte-pinned (#1279): manifest.json
+# records the SHA-256 of each file, and the contract tests compare the
+# working-tree bytes against a fresh regeneration. Text-mode checkout
+# translation (core.autocrlf on Windows) would turn the committed LF bytes
+# into CRLF in the working tree, breaking both the manifest digests and the
+# drift check on that platform -- the Windows CI leg failed exactly this way.
+# -text makes git hand out these files exactly as committed, everywhere.
+tests/fixtures/hand_review_contract/** -text
