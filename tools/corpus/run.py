@@ -688,7 +688,8 @@ def _plan(
             # A seeded sample is drawn from the name-ordered files and kept in
             # name order, so the selection is deterministic and independent of
             # the walk; the same seed applies to every selection of the run.
-            files = sorted(random.Random(seed).sample(files, min(limit, len(files))))
+            rng = random.Random(seed)  # nosec B311 - seeded sampling for reproducible reports, not security
+            files = sorted(rng.sample(files, min(limit, len(files))))
         else:
             files = files[:limit]
     return _Plan(selection, corpus, adapter, base, files)
@@ -907,8 +908,12 @@ def run(  # noqa: C901 - the orchestration of selections, stages and files
 def _git_commit(repository: Path) -> str | None:
     """The HEAD commit of the repository the run reads from, or None outside a git checkout."""
     try:
+        git = shutil.which("git")
+        if git is None:
+            raise OSError("git executable not found on PATH")
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         completed = subprocess.run(  # nosec B603 - fixed argv, no shell
-            ["git", "-C", str(repository), "rev-parse", "HEAD"],
+            [git, "-C", str(repository), "rev-parse", "HEAD"],
             capture_output=True,
             text=True,
             timeout=10,
