@@ -26,6 +26,7 @@ frame) are stretched to the same rectangle and so stay aligned.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from collections import OrderedDict
@@ -35,7 +36,12 @@ from PySide6.QtCore import QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
+from fpdb_3_legacy.replay_felt import ELLIPSE, SHAPES
+
 log = logging.getLogger(__name__)
+
+#: Optional metadata file in a skin folder declaring the shape of its felt artwork.
+SKIN_METADATA_FILE = "skin.json"
 
 LAYER_FILES: dict[str, str] = {
     "background": "background.svg",
@@ -56,16 +62,19 @@ MAX_SIDE = 8192
 class ReplaySkin:
     """The layers of one skin folder, loaded and validated."""
 
-    def __init__(self, layers: dict[str, QSvgRenderer], source: Path | None = None) -> None:
+    def __init__(self, layers: dict[str, QSvgRenderer], source: Path | None = None, felt_shape: str = ELLIPSE) -> None:
         self.layers = layers
         self.source = source
+        self.felt_shape = felt_shape if felt_shape in SHAPES else ELLIPSE
 
     @classmethod
     def from_directory(cls, directory: str | Path) -> ReplaySkin:
         """Load the layers found in ``directory``.
 
         A file that is missing is skipped silently: a layer is optional. A file that is there but is not a usable SVG
-        is skipped with a warning, so one broken layer does not take the whole skin down.
+        is skipped with a warning, so one broken layer does not take the whole skin down. An optional ``skin.json``
+        may declare the shape of the felt artwork (``{"felt_shape": "stadium"}``) so seat geometry can follow it
+        (#1110); a missing or invalid declaration leaves the default ellipse.
         """
         folder = Path(directory)
         layers: dict[str, QSvgRenderer] = {}
@@ -78,7 +87,23 @@ class ReplaySkin:
                 log.warning("Replayer skin: %s is not a usable SVG, layer %s skipped", path, name)
                 continue
             layers[name] = renderer
-        return cls(layers, folder)
+        return cls(layers, folder, cls._declared_felt_shape(folder))
+
+    @staticmethod
+    def _declared_felt_shape(folder: Path) -> str:
+        """The felt shape declared in ``skin.json``, or the default ellipse."""
+        metadata = folder / SKIN_METADATA_FILE
+        if not metadata.is_file():
+            return ELLIPSE
+        try:
+            declared = json.loads(metadata.read_text(encoding="utf-8")).get("felt_shape", ELLIPSE)
+        except (OSError, ValueError, AttributeError):
+            log.warning("Replayer skin: %s is not readable, felt shape defaults to ellipse", metadata)
+            return ELLIPSE
+        if declared not in SHAPES:
+            log.warning("Replayer skin: %s declares unknown felt shape %r, using ellipse", metadata, declared)
+            return ELLIPSE
+        return declared
 
     def has(self, *names: str) -> bool:
         return all(name in self.layers for name in names)
@@ -99,6 +124,11 @@ class ReplaySkinRenderer:
     @property
     def draws_table_felt(self) -> bool:
         return self.skin.has("table_felt")
+
+    @property
+    def felt_shape(self) -> str:
+        """The shape of the skin's felt artwork, declared in ``skin.json`` (#1110)."""
+        return self.skin.felt_shape
 
     @property
     def draws_table_frame(self) -> bool:

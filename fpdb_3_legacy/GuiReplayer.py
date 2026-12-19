@@ -82,6 +82,7 @@ from fpdb_3_legacy.replay_context import (
     stored_table_size,
 )
 from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
+from fpdb_3_legacy.replay_felt import FeltContour
 from fpdb_3_legacy.replay_history import ACTION, PHASE, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_hud_reader import HUD_ERROR, ReplayHudService, live_session_reason
@@ -145,6 +146,14 @@ MAX_VISIBLE_HOLE_CARDS = 7
 MIN_CARD_SCALE = 0.58
 CONTROL_BUTTON_MIN_WIDTH = 118
 DEALER_BUTTON_BASE_SIZE = 32
+
+#: The playable felt contour is the table rectangle inset by the frame rail (#1110).
+FELT_INSET_X = 26
+FELT_INSET_Y = 24
+#: When a skin supplies the felt, its artwork fills the whole table rectangle and the
+#: seat ring is placed on that contour at this fraction of the inscribed radius, pulled
+#: slightly inside the artwork so cards and panels rest on it rather than on its edge.
+SKIN_RING_FRACTION = 0.92
 
 #: Button ink is aimed this far above the WCAG text floor (#1151). Measured on the
 #: offscreen renderer: aiming at exactly TEXT_MIN leaves the thinnest declared pair
@@ -453,6 +462,10 @@ class ReplayLayout:
     card_height: int
     card_spacing: float
     seats: dict[str, SeatLayout] = field(default_factory=dict)
+    #: The playable felt contour's bounding box and shape ("ellipse" or "stadium"),
+    #: explicit so seat and chip geometry can be aligned to the visible felt (#1110).
+    felt_rect: QRectF = field(default_factory=QRectF)
+    felt_shape: str = "ellipse"
 
 
 @dataclass
@@ -664,11 +677,21 @@ def build_replay_layout(
     *,
     timeline: bool = True,
     reserved_bottom: int = CONTROL_RESERVED_HEIGHT,
+    felt_shape: str = "ellipse",
+    skin_felt: bool = False,
 ) -> ReplayLayout:
     """Compute a responsive table layout independent from the old fixed pixels.
 
     The replayer paints the table in a canvas of its own beside the inspector
     (#872): no timeline to leave room for, and the controls are below it.
+
+    The playable felt contour is explicit on the returned layout (#1110):
+    ``felt_rect`` is the bounding box of the visible felt and ``felt_shape`` its
+    shape. Without a skin the felt is the built-in ellipse inset from the frame
+    and the seat ring is the long-standing one, retained unchanged. When a skin
+    supplies the felt (``skin_felt``) its artwork fills the whole table rectangle
+    and the ring is placed on that contour -- ellipse or stadium -- so seats follow
+    the artwork that is actually visible.
     """
     usable_bottom = height - reserved_bottom
     has_timeline = timeline and width >= TIMELINE_MIN_WINDOW_WIDTH
@@ -721,8 +744,17 @@ def build_replay_layout(
         ordered_names = ordered_names[hero_index:] + ordered_names[:hero_index]
 
     seats = {}
-    rx = table_rect.width() * 0.56
-    ry = table_rect.height() * 0.62
+    felt_rect = table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y)
+    contour = FeltContour(QRectF(table_rect), felt_shape) if skin_felt else None
+    if contour is not None:
+        # A skin's felt artwork fills the whole table rectangle (#1110).
+        felt_rect = QRectF(table_rect)
+        rx = table_rect.width() * 0.5 * SKIN_RING_FRACTION
+        ry = table_rect.height() * 0.5 * SKIN_RING_FRACTION
+    else:
+        # Built-in table: the long-standing ring, retained unchanged (#1110).
+        rx = table_rect.width() * 0.56
+        ry = table_rect.height() * 0.62
 
     panel_w = max(130, int(PLAYER_PANEL_WIDTH * card_scale))
     panel_h = max(38, int(PLAYER_PANEL_HEIGHT * card_scale))
@@ -736,10 +768,13 @@ def build_replay_layout(
 
     for index, name in enumerate(ordered_names):
         anchor = seat_anchors(len(ordered_names))[index]
-        center = QPointF(
-            table_rect.center().x() + anchor.x * rx,
-            table_rect.center().y() + anchor.y * ry,
-        )
+        if contour is not None:
+            center = contour.ring_point(anchor.x, anchor.y, rx, ry)
+        else:
+            center = QPointF(
+                table_rect.center().x() + anchor.x * rx,
+                table_rect.center().y() + anchor.y * ry,
+            )
         panel_rect = QRectF(center.x() - panel_w / 2, center.y() + panel_offset_y, panel_w, panel_h)
         cards_rect = QRectF(center.x() - card_w / 2, center.y() - card_h / 2, card_w, card_h)
         if anchor.y > 0.6:
@@ -825,6 +860,8 @@ def build_replay_layout(
         card_height=card_height,
         card_spacing=card_spacing,
         seats=seats,
+        felt_rect=felt_rect,
+        felt_shape=felt_shape if skin_felt else "ellipse",
     )
 
 
@@ -2566,7 +2603,7 @@ class GuiReplayer(QWidget):
         # Each layer comes from the skin when it has it, and from the built-in painting otherwise (#1013).
         skin_frame = skin is not None and skin.draws_table_frame
         skin_felt = skin is not None and skin.draws_table_felt
-        inner = layout.table_rect.adjusted(26, 24, -26, -24)
+        inner = layout.table_rect.adjusted(FELT_INSET_X, FELT_INSET_Y, -FELT_INSET_X, -FELT_INSET_Y)
         if not skin_frame:
             self._draw_builtin_table_frame(painter, layout)
         if skin is not None and skin_felt:
@@ -3737,7 +3774,13 @@ class GuiReplayer(QWidget):
         self._draw_money(painter, layout)
 
     def _canvas_layout(self, frame: ReplayFrame) -> ReplayLayout:
-        """Where the table and the seats of a frame go on the canvas, its players in drawing order."""
+        """Where the table and the seats of a frame go on the canvas, its players in drawing order.
+
+        When a skin supplies the felt, its declared contour shape is passed through so
+        the seat ring follows the artwork that is actually visible (#1110); without one
+        the built-in geometry is retained.
+        """
+        skin = self._replay_skin()
         return build_replay_layout(
             self._canvas_width(),
             self._canvas_height(),
@@ -3746,6 +3789,8 @@ class GuiReplayer(QWidget):
             self.replay_model.hand.gametype.get("category", ""),
             timeline=False,
             reserved_bottom=self._reserved_bottom(),
+            felt_shape=skin.felt_shape if skin is not None else "ellipse",
+            skin_felt=bool(skin is not None and skin.draws_table_felt),
         )
 
     def play_hand(self, handidx) -> None:  # noqa: F811
