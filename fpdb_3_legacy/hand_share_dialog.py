@@ -3,13 +3,21 @@
 The Hand Viewer and the Replayer both offer the same share actions; this
 module holds them so the two screens cannot drift apart. The rendering itself
 lives in :mod:`fpdb_3_legacy.hand_share` and has no Qt dependency.
+
+#1118 adds the decision export to the same dialog: the selected step (passed
+explicitly by the Replayer's ``share_clicked``, chosen from a combo where
+there is no active slider, as in the Hand Viewer) is exported through the
+#1113 prefix, the #1111 allowlist view, the #1119 forum copy and the #1117
+anonymous PNG -- always from the sanitized scene, never from the raw hand.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -21,9 +29,11 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QLabel,
     QMenu,
     QMessageBox,
     QPlainTextEdit,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -32,6 +42,21 @@ from fpdb_3_legacy.hand_share import ShareOptions, render_hand, supports_bb_amou
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_context import ReplayContexts
+from fpdb_3_legacy.replay_forum import ForumRefused, forum_copy
+from fpdb_3_legacy.replay_prefix import PrefixRefused, decision_cutoff, prefix_view
+from fpdb_3_legacy.replay_share import (
+    _STREET_TITLES,  # private import; precedent: replay_png imports it too
+    ExportOptions,
+    ExportRefused,
+)
+
+# replay_render and replay_png import GuiReplayer, which imports this module:
+# importing them here would be circular, so they are imported lazily inside the
+# methods that use them (the GuiReplayer._build_replay_model precedent). The
+# TYPE_CHECKING import only feeds the annotations.
+if TYPE_CHECKING:
+    from fpdb_3_legacy.replay_png import SpotPng
 
 log = get_logger("hand_share_dialog")
 
@@ -61,6 +86,14 @@ _METADATA = (
     ("cashout", N_("EV cashout")),
 )
 
+#: The compact decision preview: logical size of the rendered spot image and
+#: the box the preview label scales it into (logical pixels, HiDPI-crisp via
+#: the device pixel ratio).
+_PREVIEW_LOGICAL_WIDTH = 480
+_PREVIEW_LOGICAL_HEIGHT = 300
+_PREVIEW_BOX_WIDTH = 320
+_PREVIEW_BOX_HEIGHT = 200
+
 
 def copy_rendered(hand: Any, parent: QWidget | None = None, **options: Any) -> bool:
     """Render *hand* and put it on the clipboard; report failures to the user."""
@@ -84,10 +117,24 @@ def add_share_actions(menu: QMenu, hand: Any, parent: QWidget | None = None) -> 
     menu.addAction(_("Share...")).triggered.connect(lambda: HandShareDialog(hand, parent).exec())
 
 
-class HandShareDialog(QDialog):
-    """Pick a format, what to hide, and copy or save the result."""
+class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes  # Qt dialog: one attribute per widget
+    """Pick a format, what to hide, and copy or save the result.
 
-    def __init__(self, hand: Any, parent: QWidget | None = None, hero: str | None = None) -> None:
+    #1118 adds the decision export below the whole-hand preview: the selected
+    step (passed explicitly by the Replayer, chosen from the combo where no
+    slider exists) renders as a compact anonymous PNG preview plus a forum
+    copy, each clearly labelled as included or unavailable with its reason.
+    """
+
+    def __init__(
+        self,
+        hand: Any,
+        parent: QWidget | None = None,
+        hero: str | None = None,
+        *,
+        model: Any = None,
+        frame_index: int | None = None,
+    ) -> None:
         super().__init__(parent)
         self.hand = hand
         self.hero = hero
@@ -121,6 +168,9 @@ class HandShareDialog(QDialog):
         self.preview.setReadOnly(True)
         self.preview.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
 
+        # -- the decision export (#1118) ------------------------------------------------------
+        self._build_decision_ui(model)
+
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         copy_button = buttons.addButton(_("Copy"), QDialogButtonBox.ButtonRole.ActionRole)
         save_button = buttons.addButton(_("Save..."), QDialogButtonBox.ButtonRole.ActionRole)
@@ -134,11 +184,14 @@ class HandShareDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addLayout(top)
         layout.addWidget(self.preview, 1)
+        layout.addWidget(self.decision_group)
         layout.addWidget(buttons)
 
         for combo in (self.format_combo, self.anonymize_combo, self.amounts_combo):
             combo.currentIndexChanged.connect(self.refresh)
         self.refresh()
+        self._populate_steps(frame_index)
+        self._refresh_decision()
 
     @staticmethod
     def _combo(choices: tuple[tuple[str, str], ...]) -> QComboBox:
@@ -146,6 +199,219 @@ class HandShareDialog(QDialog):
         for value, label in choices:
             combo.addItem(_(label), value)
         return combo
+
+    # -- the decision export (#1118) -----------------------------------------------------------
+
+    def _build_decision_ui(self, model: Any) -> None:
+        """Build the decision-export section and wire its signals.
+
+        Kept out of ``__init__`` so the constructor stays under the statement
+        limit: the section is one cohesive widget tree built in one place.
+        """
+        self._model_error = ""
+        self._model = model if model is not None else self._build_model()
+        self._contexts: ReplayContexts | None = None
+        self._forum: Any = None
+        self._png: SpotPng | None = None
+        self.decision_group = QGroupBox(_("Decision export"))
+        self.step_combo = QComboBox()
+        self.hero_cards_check = QCheckBox(_("Show my cards"))
+        self.hero_cards_check.setChecked(True)
+        self.image_label = QLabel()
+        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image_label.setFixedSize(_PREVIEW_BOX_WIDTH, _PREVIEW_BOX_HEIGHT)
+        self.decision_status = QLabel()
+        self.decision_status.setWordWrap(True)
+        self.copy_decision_button = QPushButton(_("Copy decision"))
+        self.save_png_button = QPushButton(_("Save PNG..."))
+
+        step_row = QHBoxLayout()
+        step_row.addWidget(QLabel(_("Step")))
+        step_row.addWidget(self.step_combo, 1)
+        decision_buttons = QVBoxLayout()
+        decision_buttons.addWidget(self.decision_status, 1)
+        decision_buttons.addWidget(self.copy_decision_button)
+        decision_buttons.addWidget(self.save_png_button)
+        decision_body = QHBoxLayout()
+        decision_body.addWidget(self.image_label)
+        decision_body.addLayout(decision_buttons, 1)
+        decision_layout = QVBoxLayout(self.decision_group)
+        decision_layout.addLayout(step_row)
+        decision_layout.addWidget(self.hero_cards_check)
+        decision_layout.addLayout(decision_body)
+
+        self.format_combo.currentIndexChanged.connect(self._refresh_decision)
+        self.step_combo.currentIndexChanged.connect(self._refresh_decision)
+        self.hero_cards_check.toggled.connect(self._refresh_decision)
+        self.copy_decision_button.clicked.connect(self.copy_decision)
+        self.save_png_button.clicked.connect(self.save_png)
+
+    def _build_model(self) -> Any:
+        """The replay model for the step combo when the caller did not pass one.
+
+        The Hand Viewer has no active slider, so the dialog builds the model
+        itself (the same Qt-free preparation the Replayer delegates to).
+        Imported lazily: replay_render imports GuiReplayer, which imports this
+        module -- a top-level import would be circular.
+        """
+        from fpdb_3_legacy.replay_render import build_replay_model
+
+        try:
+            return build_replay_model(self.hand, info="")
+        except Exception as exc:  # noqa: BLE001 - the decision section reports the failure
+            log.exception("Could not build the replay model for the decision export")
+            self._model_error = str(exc)
+            return None
+
+    def _contexts_once(self) -> ReplayContexts | None:
+        if self._contexts is not None or self._model is None:
+            return self._contexts
+        try:
+            self._contexts = ReplayContexts(self.hand, self._model.states, self._model.steps)
+        except Exception as exc:  # noqa: BLE001 - reported in the status label
+            log.exception("Could not build the replay contexts for the decision export")
+            self._model_error = str(exc)
+        return self._contexts
+
+    def _populate_steps(self, frame_index: int | None) -> None:
+        """Fill the step combo with every frame, mirroring the Replayer's slider."""
+        self.step_combo.blockSignals(True)
+        self.step_combo.clear()
+        contexts = self._contexts_once()
+        total = len(self._model.states) if self._model is not None else 0
+        if contexts is not None:
+            for context in contexts.all():
+                street = context.street or "START"
+                title = _STREET_TITLES.get(street, street.capitalize())
+                self.step_combo.addItem(f"{title} · step {context.frame_index + 1}/{total}", context.frame_index)
+        self.step_combo.blockSignals(False)
+        if self.step_combo.count() == 0:
+            return
+        selected = 0
+        if frame_index is not None:
+            index = self.step_combo.findData(frame_index)
+            if index >= 0:
+                selected = index
+        self.step_combo.setCurrentIndex(selected)
+
+    def _selected_frame(self) -> int | None:
+        data = self.step_combo.currentData()
+        return int(data) if data is not None else None
+
+    def _render_dpr(self) -> float:
+        """The preview render DPR: crisp on HiDPI, capped so files stay small."""
+        try:
+            return min(2.0, max(1.0, float(self.devicePixelRatioF())))
+        except Exception:  # noqa: BLE001 - a duck-typed screen still gets a sane DPR
+            return 1.0
+
+    def _refresh_decision(self) -> None:
+        """Re-render the decision export for the selected step and label it."""
+        # Lazy imports: replay_png and replay_render import GuiReplayer, which
+        # imports this module -- a top-level import would be circular.
+        from fpdb_3_legacy.replay_png import PngOptions, PngRefused, render_spot_png
+        from fpdb_3_legacy.replay_render import RenderError
+
+        self._forum = None
+        self._png = None
+        self.image_label.clear()
+        frame_index = self._selected_frame()
+        contexts = self._contexts_once()
+        if self._model is None or contexts is None:
+            reason = self._model_error or "replay model unavailable"
+            self._decision_unavailable(_("Decision export not included: %s") % reason)
+            return
+        if frame_index is None:
+            self._decision_unavailable(_("This hand has no replay steps to export."))
+            return
+        context = contexts.at(frame_index)
+        if context is None or context.next_action is None:
+            self._decision_unavailable(_("This step waits for no action: there is no decision to export."))
+            return
+        export_options = ExportOptions(hero_cards=self.hero_cards_check.isChecked())
+        try:
+            cutoff = decision_cutoff(self.hand, self._model.states, self._model.steps, frame_index)
+            view = prefix_view(self.hand, cutoff, export_options)
+            self._forum = forum_copy(view)
+            self._png = render_spot_png(
+                self.hand,
+                cutoff,
+                PngOptions(
+                    logical_width=_PREVIEW_LOGICAL_WIDTH,
+                    logical_height=_PREVIEW_LOGICAL_HEIGHT,
+                    dpr=self._render_dpr(),
+                ),
+                export_options,
+            )
+        except (PrefixRefused, ExportRefused, PngRefused, RenderError, ForumRefused) as exc:
+            log.info("Decision export refused for frame %s: %s", frame_index, exc)
+            reasons = getattr(exc, "reasons", None) or [str(exc)]
+            self._decision_unavailable(_("Decision export not included: %s") % "; ".join(str(r) for r in reasons))
+            return
+        except Exception as exc:  # noqa: BLE001 - the status label shows it, never a blank panel
+            log.exception("Could not render the decision export")
+            self._decision_unavailable(_("Decision export not included: %s") % exc)
+            return
+        self._show_decision(self._png)
+
+    def _decision_unavailable(self, message: str) -> None:
+        """Label why the decision result is NOT included and disable its actions."""
+        self.decision_status.setText(message)
+        self.copy_decision_button.setEnabled(False)
+        self.save_png_button.setEnabled(False)
+
+    def _show_decision(self, png: SpotPng) -> None:
+        """Show the rendered decision image and label exactly what is included."""
+        # Scale in the label's own device pixels (capped like the render DPR) so
+        # the preview stays crisp and box-sized on HiDPI screens; QLabel resets a
+        # pixmap's ratio to the label's own, so the two must agree.
+        label_dpr = min(2.0, max(1.0, float(self.image_label.devicePixelRatioF()) or 1.0))
+        pixmap = QPixmap.fromImage(png.image)
+        scaled = pixmap.scaled(
+            int(_PREVIEW_BOX_WIDTH * label_dpr),
+            int(_PREVIEW_BOX_HEIGHT * label_dpr),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        scaled.setDevicePixelRatio(label_dpr)
+        self.image_label.setPixmap(scaled)
+        self.decision_status.setText(
+            _("Decision export included: anonymous PNG %d×%d, forum copy in %s.")
+            % (png.image.width(), png.image.height(), self.format_combo.currentText())
+        )
+        self.copy_decision_button.setEnabled(True)
+        self.save_png_button.setEnabled(True)
+
+    def copy_decision(self) -> None:
+        """Copy the forum copy of the selected step, in the chosen format."""
+        if self._forum is None:
+            return
+        QApplication.clipboard().setText(self._forum.for_format(self.format_combo.currentData()))
+
+    def save_png(self) -> None:
+        """Save the anonymous decision image where the user chooses."""
+        if self._png is None:
+            return
+        path, _selected = QFileDialog.getSaveFileName(
+            self,
+            _("Save decision image"),
+            self._png.filename,
+            "*.png",
+        )
+        if not path:
+            return
+        # Imported lazily: replay_png imports GuiReplayer, which imports this
+        # module -- a top-level import would be circular.
+        from fpdb_3_legacy.replay_png import PngRefused
+
+        try:
+            written = self._png.save_to(path)
+        except (PngRefused, OSError) as exc:
+            QMessageBox.warning(self, _("Share hand"), _("Could not save the image:\n%s") % exc)
+            return
+        self.decision_status.setText(_("Saved the decision image to %s") % written)
+
+    # -- the whole-hand share (#400), unchanged ------------------------------------------------
 
     def options(self) -> ShareOptions:
         return ShareOptions(

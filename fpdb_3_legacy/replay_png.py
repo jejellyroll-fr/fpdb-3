@@ -145,7 +145,17 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
         return data
 
     def save(self, directory: str | Path, cancel: Callable[[], bool] | None = None) -> Path:
-        """Write the PNG into *directory* atomically; return the written path.
+        """Write the PNG into *directory* under its neutral name, atomically.
+
+        Delegates to :meth:`save_to`; a missing directory is refused up front.
+        """
+        target_dir = Path(directory)
+        if not target_dir.is_dir():
+            raise PngRefused([f"the target directory {target_dir} does not exist"])
+        return self.save_to(target_dir / self.filename, cancel=cancel)
+
+    def save_to(self, path: str | Path, cancel: Callable[[], bool] | None = None) -> Path:
+        """Write the PNG to an explicit file *path*, atomically; return the path.
 
         The bytes go to a temporary file in the same directory and are moved
         into place with ``os.replace``, so a reader never sees a partial
@@ -153,12 +163,12 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
         cancellation as :class:`RenderCancelled`; in both cases the temporary
         file is removed -- no partial file is ever left behind.
         """
-        target_dir = Path(directory)
-        if not target_dir.is_dir():
-            raise PngRefused([f"the target directory {target_dir} does not exist"])
+        target = Path(path)
+        if not target.parent.is_dir():
+            raise PngRefused([f"the target directory {target.parent} does not exist"])
         data = self.png_bytes()
         try:
-            fd, tmp_name = tempfile.mkstemp(dir=target_dir, prefix=".fpdb-spot-", suffix=".part")
+            fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=".fpdb-spot-", suffix=".part")
         except OSError as error:
             raise PngRefused([f"the image could not be written: {error}"]) from error
         tmp = Path(tmp_name)
@@ -169,14 +179,14 @@ class SpotPng:  # pylint: disable=too-many-instance-attributes  # the image plus
                 os.fsync(handle.fileno())
             if cancel is not None and bool(cancel()):
                 raise RenderCancelled("cancelled before the atomic rename")
-            os.replace(tmp, target_dir / self.filename)
+            os.replace(tmp, target)
         except RenderCancelled:
             tmp.unlink(missing_ok=True)
             raise
         except OSError as error:
             tmp.unlink(missing_ok=True)
             raise PngRefused([f"the image could not be written: {error}"]) from error
-        return target_dir / self.filename
+        return target
 
 
 class _SpotHoldemHand(HoldemOmahaHand):

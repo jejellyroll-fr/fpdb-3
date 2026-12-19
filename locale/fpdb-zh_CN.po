@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 07:59+0100\n"
+"POT-Creation-Date: 2026-12-19 12:19+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -5944,6 +5944,11 @@ msgid "Copy as text"
 msgstr "复制为文本"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Copy decision"
+msgstr "决策"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
 "Could not save the hand:\n"
@@ -5951,9 +5956,31 @@ msgid ""
 msgstr "无法解码：“%s”\n"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
+"Could not save the image:\n"
+"%s"
+msgstr "无法解码：“%s”\n"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Date and time"
 msgstr "日期和时间"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Decision export"
+msgstr "决策"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export not included: %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6017,6 +6044,15 @@ msgstr "抽水"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "Save PNG..."
+msgstr "保存..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision image"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Save hand"
 msgstr "保存手牌"
 
@@ -6026,9 +6062,19 @@ msgid "Save..."
 msgstr "保存..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision image to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Share hand"
 msgstr "分享手牌"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Show my cards"
+msgstr "手数"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6039,6 +6085,10 @@ msgstr "摊牌与结果"
 #, fuzzy
 msgid "Stacks"
 msgstr "筹码量"
+
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Step"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -6058,6 +6108,15 @@ msgid ""
 msgstr ""
 "无法渲染此手牌:\n"
 "%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "This hand has no replay steps to export."
+msgstr "此手牌无法发送到 PreflopAdvisor。"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This step waits for no action: there is no decision to export."
+msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 msgid "Close the guide and go back to the screen it explains"
@@ -9130,10 +9189,6 @@ msgstr "来源手牌"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Status colours"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Step"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py

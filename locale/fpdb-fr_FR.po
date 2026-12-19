@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 07:59+0100\n"
+"POT-Creation-Date: 2026-12-19 12:19+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -5391,6 +5391,10 @@ msgid "Copy as text"
 msgstr "Copier en texte"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Copy decision"
+msgstr "Copier la décision"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
 msgid ""
 "Could not save the hand:\n"
@@ -5400,8 +5404,30 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid ""
+"Could not save the image:\n"
+"%s"
+msgstr ""
+"Impossible d'enregistrer l'image :\n"
+"%s"
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Date and time"
 msgstr "Date et heure"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Decision export"
+msgstr "Export de la décision"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export included: anonymous PNG %d×%d, forum copy in %s."
+msgstr "Export de la décision inclus : image PNG anonyme %d×%d et copie de forum en %s."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Decision export not included: %s"
+msgstr "Export de la décision non inclus : %s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "EV cashout"
@@ -5452,6 +5478,14 @@ msgid "Rake"
 msgstr "Rake"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save PNG..."
+msgstr "Enregistrer en PNG..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision image"
+msgstr "Enregistrer l'image de la décision"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save hand"
 msgstr "Enregistrer la main"
 
@@ -5460,8 +5494,17 @@ msgid "Save..."
 msgstr "Enregistrer..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision image to %s"
+msgstr "Image de la décision enregistrée dans %s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Share hand"
 msgstr "Partager la main"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Show my cards"
+msgstr "Afficher mes cartes"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Showdown and results"
@@ -5470,6 +5513,10 @@ msgstr "Abattage et résultats"
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Stacks"
 msgstr "Tapis"
+
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Step"
+msgstr "Étape"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Table name"
@@ -5487,6 +5534,14 @@ msgid ""
 msgstr ""
 "Impossible de mettre en forme cette main :\n"
 "%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This hand has no replay steps to export."
+msgstr "Cette main n'a aucune étape de rejeu à exporter."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "This step waits for no action: there is no decision to export."
+msgstr "Cette étape n'attend aucune action : il n'y a pas de décision à exporter."
 
 # --- Help Center: le lecteur de guides (#1127) ---
 #: fpdb_3_legacy/help_reader.py
@@ -8364,10 +8419,6 @@ msgstr "Fichier source"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Status colours"
 msgstr "Couleurs des statuts"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Step"
-msgstr "Étape"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Step / check"
@@ -13455,11 +13506,6 @@ msgstr ""
 #~ "Cette erreur n'est pas forcément catastrophique mais il est hautement "
 #~ "préférable que vous recréiez les tables en passant par le menu Base de "
 #~ "Données."
-
-#~ msgid "This frame waits for no decision, so no seat has a spot to show."
-#~ msgstr ""
-#~ "Cette image n'attend aucune décision : aucun siège n'a de situation à "
-#~ "montrer."
 
 #~ msgid ""
 #~ "This hand's variant has no positional situation model: only core "
