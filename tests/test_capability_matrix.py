@@ -98,3 +98,29 @@ def test_main_writes_json_and_markdown(tmp_path: Path) -> None:
     assert report["tool"] == "tools.capability_matrix"
     assert len(report["categories"]) == 29
     assert markdown.read_text(encoding="utf-8").startswith("# Capability matrix per game category")
+
+
+def test_regeneration_command_preserves_the_scan_options(tmp_path: Path) -> None:
+    """Replaying the embedded command must reproduce the scan that produced the doc."""
+    markdown = tmp_path / "matrix.md"
+    assert capability_matrix.main(["--no-native-scan", "--limit", "7", "--markdown", str(markdown)]) == 0
+    text = markdown.read_text(encoding="utf-8")
+    assert "--no-native-scan --limit 7 --markdown" in text
+
+
+def test_bounded_scan_is_labelled_in_markdown_and_json(tmp_path: Path) -> None:
+    output = tmp_path / "matrix.json"
+    markdown = tmp_path / "matrix.md"
+    assert capability_matrix.main(["--limit", "7", "--output", str(output), "--markdown", str(markdown)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["scan"] == {"native": True, "limit": 7}
+    assert "BOUNDED scan (--limit 7)" in markdown.read_text(encoding="utf-8")
+
+
+def test_skipped_scan_is_labelled_in_markdown_and_json(tmp_path: Path) -> None:
+    output = tmp_path / "matrix.json"
+    markdown = tmp_path / "matrix.md"
+    assert capability_matrix.main(["--no-native-scan", "--output", str(output), "--markdown", str(markdown)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["scan"] == {"native": False, "limit": None}
+    assert "scan SKIPPED (--no-native-scan)" in markdown.read_text(encoding="utf-8")

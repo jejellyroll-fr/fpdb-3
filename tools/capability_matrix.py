@@ -150,7 +150,11 @@ def build_matrix(limit: int | None = None, *, scan_native: bool = True) -> dict[
             "replay": f"model-level ({BASE_HAND_CLASS[base]})",
             "stats": "model-level (generic over recorded actions)",
         }
-    return {"tool": "tools.capability_matrix", "categories": categories}
+    return {
+        "tool": "tools.capability_matrix",
+        "scan": {"native": scan_native, "limit": limit},
+        "categories": categories,
+    }
 
 
 def render_markdown(matrix: dict[str, Any], *, command: str) -> str:
@@ -175,6 +179,19 @@ def render_markdown(matrix: dict[str, Any], *, command: str) -> str:
         "  base; the stats modules are generic over recorded actions). Corpus-level",
         "  certification of both is #384 phase 2 — these cells do not overclaim it.",
         "",
+    ]
+    scan = matrix.get("scan") or {}
+    if not scan.get("native", True):
+        lines += [
+            "> Native corpus column: scan SKIPPED (--no-native-scan) — 'none' means unobserved, not measured missing coverage.",
+            "",
+        ]
+    elif scan.get("limit") is not None:
+        lines += [
+            f"> Native corpus column: BOUNDED scan (--limit {scan['limit']}) — counts are lower bounds; 'none' means unobserved within the bound.",
+            "",
+        ]
+    lines += [
         "| Category | Base | Import PHH | Export PHH | Round-trip | PokerKit oracle | Native corpus | Replay | Stats |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
@@ -230,6 +247,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.markdown:
         args.markdown.parent.mkdir(parents=True, exist_ok=True)
         command = "python -m tools.capability_matrix"
+        if args.no_native_scan:
+            command += " --no-native-scan"
+        if args.limit is not None:
+            command += f" --limit {args.limit}"
         command += f" --markdown {args.markdown}"
         if args.output:
             command += f" --output {args.output}"
