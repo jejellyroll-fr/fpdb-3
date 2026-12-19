@@ -397,6 +397,40 @@ winnings = [3, 0]
     assert dict(hand.collectees) == {"p1": 3}
 
 
+def test_a_short_small_blind_all_in_runout_returns_the_unmatched_big_blind() -> None:
+    """Heads-up, the small blind is all in for less: the big blind's excess is returned.
+
+    Only a fold-out turns the blind difference into pot. Here nobody folds -- p2 is
+    all in for 0.5 against p1's big blind of 2 -- so the runout deals on and p1's
+    unmatched 1.5 comes back to him as a return, not as winnings: reading it as
+    winnings would have p1, who mucked, collect 1.5 and refuse the valid hand.
+    """
+    hand = build_hand(
+        document(
+            """
+variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [100, 0.5]
+actions = [
+  "d dh p1 ????",
+  "d dh p2 ????",
+  "d db AsKsQs",
+  "d db 2c",
+  "d db 3c",
+  "p1 sm",
+]
+finishing_stacks = [99.5, 1]
+"""
+        )
+    )
+    hand.totalPot()
+
+    assert dict(hand.pot.returned) == {"p1": Decimal("1.5")}
+    assert dict(hand.collectees) == {"p2": Decimal("1")}
+
+
 def test_stud_brings_in_completes_and_deals_by_street() -> None:
     hand = build_hand(next(iter_documents(FIXTURES / "stud_hi.phh")))
 

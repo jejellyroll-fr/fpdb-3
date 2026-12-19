@@ -1917,16 +1917,19 @@ class _Builder:
     def _street_surplus(self) -> dict[str, Decimal]:
         """What the current street's top bettor put in above anyone else's bet on it.
 
-        Bets, not whole contributions: antes are dead money nobody has to match, and neither
-        is a forced post -- when everybody folds to the big blind, the difference between the
-        blinds is pot the big blind wins, not an uncalled bet returned to him. The surplus is
-        therefore measured above the second-highest bet and the largest forced post alike:
-        only what the top bettor added voluntarily, above what anyone was forced or chose to
-        match, comes back to him.
+        Bets, not whole contributions: antes are dead money nobody has to match. A forced
+        post only counts as matched money in a fold-out -- when everybody folds to the big
+        blind, the difference between the blinds is pot the big blind wins, not an uncalled
+        bet returned to him. When someone is merely all in for less, nobody folded, and the
+        difference is still returned to the top bettor. The surplus is therefore measured
+        above the second-highest bet, and above the largest forced post too but only when
+        every other player folded.
         """
         ordered = sorted(self.street_bets.items(), key=lambda item: item[1], reverse=True)
         (top, top_bet), (_second, second_bet) = ordered[0], ordered[1]
-        floor = max(second_bet, max(self.forced_bets.values(), default=Decimal(0)))
+        floor = second_bet
+        if all(seat.folded for seat in self.seats if seat.name != top):
+            floor = max(second_bet, max(self.forced_bets.values(), default=Decimal(0)))
         return {top: top_bet - floor} if top_bet > floor else {}
 
     def _returned(self) -> dict[str, Decimal]:
