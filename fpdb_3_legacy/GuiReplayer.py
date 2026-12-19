@@ -58,8 +58,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, color_contrast
+from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, color_contrast, deck_preferences
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
+from fpdb_3_legacy.deck_picker import deck_display_name
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
 from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
@@ -1171,14 +1172,27 @@ class GuiReplayer(QWidget):
         self.deckLabel.setStyleSheet("font-weight: 600; color: #9aa5ad; margin-left: 10px;")
         self.buttonBox2.addWidget(self.deckLabel)
 
-        self.deckType = getattr(getattr(self.conf, "ui", None), "deck_type", "simple") or "simple"
+        # The preferred face and back resolve through the shared precedence
+        # (#1187): per-screen override, then the opt-in shared choice, then
+        # the current behaviour (the hud_ui node for the faces, the default
+        # back) — so an upgrade changes nothing until the user opts in.
+        choice = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER)
+        self.deckType = choice.face
+        self.deckBack = choice.back
         self.deckTypeCombo = QComboBox()
         self.deckTypeCombo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.deckTypeCombo.setToolTip(_("Card deck"))
         self._populate_deck_selector()
-        self.deckTypeCombo.currentTextChanged.connect(self._deck_type_changed)
+        self.deckTypeCombo.currentIndexChanged.connect(self._deck_combo_changed)
         self.deckTypeCombo.setMaximumWidth(140)
         self.buttonBox2.addWidget(self.deckTypeCombo)
+
+        # Unchecked by default and not persisted: the safe default is a
+        # per-screen override; checking writes the shared hud_ui node instead.
+        self.deckShareAll = QCheckBox(_("Apply to all screens"))
+        self.deckShareAll.setToolTip(_("Write the choice to the shared card deck setting instead of this screen only"))
+        self.deckShareAll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.buttonBox2.addWidget(self.deckShareAll)
 
         self.deckPreview = QLabel()
         self.deckPreview.setObjectName("deckPreviewLabel")
@@ -1326,7 +1340,9 @@ class GuiReplayer(QWidget):
         self.playerBackdrop = None
 
         self.cardImages: list[Any] | None = None
-        self.deck_inst = Deck.Deck(self.conf, deck_type=self.deckType, height=CARD_HEIGHT, width=CARD_WIDTH)
+        self.deck_inst = Deck.Deck(
+            self.conf, deck_type=self.deckType, card_back=self.deckBack, height=CARD_HEIGHT, width=CARD_WIDTH
+        )
         self._apply_replayer_style()
         self._update_deck_preview()
         self._install_shortcuts()
@@ -1479,18 +1495,60 @@ class GuiReplayer(QWidget):
 
     def _populate_deck_selector(self) -> None:
         decks = self._available_deck_types()
-        self.deckTypeCombo.addItems(decks)
+        for deck_id in decks:
+            # The localized display name is what the user sees; the raw id
+            # stays the underlying value (#1187, one vocabulary with the picker).
+            self.deckTypeCombo.addItem(deck_display_name(deck_id), userData=deck_id)
         # A stale preference resolves to the complete deck actually loaded;
         # the selector shows that real choice, not the broken request (#1183).
         self.deckType = Deck.resolve_deck_type(self._deck_inventory, self.deckType)
-        if self.deckType in decks:
-            self.deckTypeCombo.setCurrentText(self.deckType)
+        index = self.deckTypeCombo.findData(self.deckType)
+        if index >= 0:
+            self.deckTypeCombo.setCurrentIndex(index)
+
+    def _deck_combo_changed(self, index: int) -> None:
+        """The combo's pick, read back as the raw id held in ``userData`` (#1187)."""
+        deck_type = self.deckTypeCombo.itemData(index)
+        if isinstance(deck_type, str):
+            self._deck_type_changed(deck_type)
+
+    def _persist_deck_choice(self, deck_type: str) -> None:
+        """Persist the combo's choice (#1187): a per-screen override by default.
+
+        With « apply to all screens » checked, the choice goes to the shared
+        hud_ui node instead — what the HUD reads natively and opted-in screens
+        inherit — and the local face override is cleared so the shared value
+        applies to this screen too. Duck-typed configs without the override
+        setter keep the #1186 shared-node path.
+        """
+        share_all = getattr(self, "deckShareAll", None)
+        share_all = bool(share_all is not None and share_all.isChecked())
+        override = getattr(self.conf, "set_deck_override", None)
+        shared = getattr(self.conf, "set_deck_type", None)
+        try:
+            if share_all and callable(shared):
+                if callable(override):
+                    override(deck_preferences.REPLAYER, face=None)
+                shared(deck_type)
+            elif callable(override):
+                override(deck_preferences.REPLAYER, face=deck_type)
+            elif callable(shared):
+                shared(deck_type)
+        except OSError as exc:
+            # Only the preference could not be written; the replay itself is unaffected.
+            log.warning("Could not save the replayer's deck setting: %s", exc)
 
     def _deck_type_changed(self, deck_type: str) -> None:
         if not deck_type or deck_type == getattr(self, "deckType", None):
             return
         self.deckType = deck_type
-        self.deck_inst = Deck.Deck(self.conf, deck_type=self.deckType, height=CARD_HEIGHT, width=CARD_WIDTH)
+        self._persist_deck_choice(deck_type)
+        # The back is an independent aspect (#1187): the face pick never
+        # disturbs it, so it re-resolves to whatever precedence gives.
+        self.deckBack = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER).back
+        self.deck_inst = Deck.Deck(
+            self.conf, deck_type=self.deckType, card_back=self.deckBack, height=CARD_HEIGHT, width=CARD_WIDTH
+        )
         self.cardImages = None
         self._update_deck_preview()
         # The table is a child widget with its own paint event: the window's
@@ -1500,14 +1558,6 @@ class GuiReplayer(QWidget):
         if canvas is not None:
             canvas.update()
         self.update()
-        # Remember the choice so reopening the replayer keeps it (#1186).
-        setter = getattr(self.conf, "set_deck_type", None)
-        if callable(setter):
-            try:
-                setter(deck_type)
-            except OSError as exc:
-                # Only the preference could not be written; the replay itself is unaffected.
-                log.warning("Could not save the replayer's deck setting: %s", exc)
 
     def _update_deck_preview(self) -> None:
         """Paint the selector's preview: one face and the back, never clipped (#1186).

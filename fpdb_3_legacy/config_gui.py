@@ -38,6 +38,13 @@ _COL_ATTRIBUTES = ("col_name", "col_title", "disp_all", "disp_posn", "field_form
 
 HAND_VIEWER_PAGE_SIZES = (25, 50, 100, 200, 500)
 
+
+class _Unset:
+    """Sentinel type: an argument omitted from a call, distinct from ``None``."""
+
+
+_UNSET = _Unset()
+
 #: The application text sizes offered in View > Text size (#946).
 TEXT_SCALES: tuple[float, ...] = (0.9, 1.0, 1.15, 1.25, 1.5)
 DEFAULT_TEXT_SCALE = 1.0
@@ -350,6 +357,50 @@ class ConfigGuiMixin(ConfigBase):
         an unknown screen name.
         """
         return deck_preferences.parse_override(self.general, screen)
+
+    def set_deck_share(self, tokens: set[str] | frozenset[str] | list[str] | tuple[str, ...]) -> None:
+        """Persist the opt-in deck-sharing tokens in ``<general>`` (#1187 phase 2).
+
+        An empty collection clears the attribute, returning every screen to
+        its current behaviour. Validation of the token shapes happens at
+        resolution time; this setter only stores what it is given.
+        """
+        names = ",".join(sorted(token.strip() for token in tokens if isinstance(token, str) and token.strip()))
+        if names:
+            self.general[deck_preferences.SHARE_ATTR] = names
+        else:
+            self.general.pop(deck_preferences.SHARE_ATTR, None)
+        for general_node in cx.find_all(self.doc, "general"):
+            if names:
+                cx.set_attr(general_node, deck_preferences.SHARE_ATTR, names)
+            else:
+                cx.del_attr(general_node, deck_preferences.SHARE_ATTR)
+        self.save()
+
+    def set_deck_override(
+        self, screen: str, face: str | None | _Unset = _UNSET, back: str | None | _Unset = _UNSET
+    ) -> None:
+        """Persist a per-screen deck override in ``<general>`` (#1187 phase 2).
+
+        Each aspect takes a name to set, ``None`` to clear it (returning the
+        screen to the shared choice and then the current behaviour), or is
+        left unchanged when omitted — so writing the face never disturbs a
+        configured back. Raises ValueError for an unknown screen name.
+        """
+        deck_preferences.parse_override(self.general, screen)  # validates the screen name
+        for attr, value in ((f"{screen}_deck_type", face), (f"{screen}_card_back", back)):
+            if isinstance(value, _Unset):
+                continue
+            if value is None:
+                self.general.pop(attr, None)
+            else:
+                self.general[attr] = str(value)
+            for general_node in cx.find_all(self.doc, "general"):
+                if value is None:
+                    cx.del_attr(general_node, attr)
+                else:
+                    cx.set_attr(general_node, attr, str(value))
+        self.save()
 
     def get_filter_density(self) -> str:
         """The filter sidebar density (#951), the default when unset or unknown."""

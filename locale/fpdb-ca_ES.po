@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -487,6 +487,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Format"
 msgstr "Format"
@@ -2464,6 +2465,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Desa els canvis automàticament"
@@ -2474,7 +2479,7 @@ msgstr "Desa els canvis automàticament"
 msgid "Big blinds"
 msgstr "Cegues grans"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card deck"
 msgstr "Baralla de cartes"
@@ -2484,7 +2489,7 @@ msgstr "Baralla de cartes"
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copia o desa aquesta mà com a text, Markdown o codi de fòrum"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Current card deck preview"
 msgstr "Previsualització de la baralla actual"
@@ -2731,6 +2736,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4611,6 +4621,85 @@ msgstr "SwC Poker - Consola de captura i reproductor"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Baralla de cartes"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Colour"
+msgstr "Acoloreix per:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple"
+msgstr "Mostra mín."
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple four-colour"
+msgstr "Columna de mostra"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Unknown (placeholder)"
+msgstr "Sala desconeguda"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -10556,6 +10645,11 @@ msgstr ""
 msgid "Raises before"
 msgstr "Pujades prèvies"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+#, fuzzy
+msgid "Rake paid"
+msgstr "Rake pagat"
+
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Range holdings"
@@ -11629,11 +11723,6 @@ msgstr "Benefici per mà"
 #, fuzzy
 msgid "Profit per hand excluding rake"
 msgstr "Benefici per mà sense rake"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-#, fuzzy
-msgid "Rake paid"
-msgstr "Rake pagat"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

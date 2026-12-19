@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -486,6 +486,7 @@ msgstr "Евро"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Format"
 msgstr "Формат"
@@ -2442,6 +2443,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Автосохранение изменений"
@@ -2452,7 +2457,7 @@ msgstr "Автосохранение изменений"
 msgid "Big blinds"
 msgstr "Большие блайнды"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card deck"
 msgstr "Колода карт"
@@ -2463,7 +2468,7 @@ msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr ""
 "Скопировать или сохранить эту раздачу как текст, Markdown или код форума"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Current card deck preview"
 msgstr "Предпросмотр текущей колоды"
@@ -2711,6 +2716,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4585,6 +4595,86 @@ msgstr "SwC Poker - Консоль захвата и проигрыватель"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Colour"
+msgstr "Раскрасить по:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple"
+msgstr "Мин. выборка"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple four-colour"
+msgstr "Столбец выборки"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown (placeholder)"
+msgstr "Неизвестный сайт"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -10517,6 +10607,11 @@ msgstr "Радужный, двухмастный, одномастный и бо
 msgid "Raises before"
 msgstr "Рейзов до этого"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+#, fuzzy
+msgid "Rake paid"
+msgstr "Уплаченный рейк"
+
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Range holdings"
@@ -11584,11 +11679,6 @@ msgstr "Прибыль на раздачу"
 #, fuzzy
 msgid "Profit per hand excluding rake"
 msgstr "Прибыль на раздачу без рейка"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-#, fuzzy
-msgid "Rake paid"
-msgstr "Уплаченный рейк"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

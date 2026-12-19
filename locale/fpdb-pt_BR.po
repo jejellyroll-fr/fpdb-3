@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:15+0100\n"
+"POT-Creation-Date: 2026-12-19 03:26+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -486,6 +486,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiPrefs.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Format"
 msgstr "Formato"
@@ -2450,6 +2451,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Apply to all screens"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Salvar alterações automaticamente"
@@ -2460,7 +2465,7 @@ msgstr "Salvar alterações automaticamente"
 msgid "Big blinds"
 msgstr "Big blinds"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Card deck"
 msgstr "Baralho"
@@ -2470,7 +2475,7 @@ msgstr "Baralho"
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copiar ou salvar esta mão como texto, Markdown ou código de fórum"
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
 msgid "Current card deck preview"
 msgstr "Prévia do baralho atual"
@@ -2719,6 +2724,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "Won %s"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4597,6 +4607,85 @@ msgstr "SwC Poker - Console de captura e replayer"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 03 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Back 04 (old)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Bordered"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Baralho"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Colour"
+msgstr "Colorir por:"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Goodall"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple"
+msgstr "Amostra mín."
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Simple flat four-colour"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Simple four-colour"
+msgstr "Coluna de amostra"
+
+#: fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Unknown (placeholder)"
+msgstr "Sala desconhecida"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "White"
+msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
 #, fuzzy
@@ -10531,6 +10620,11 @@ msgstr "Rainbow, dois naipes, monotone e os boards de flush mais fortes."
 msgid "Raises before"
 msgstr "Aumentos antes"
 
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/ring_stats/controller.py
+#, fuzzy
+msgid "Rake paid"
+msgstr "Rake pago"
+
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Range holdings"
@@ -11601,11 +11695,6 @@ msgstr "Lucro por mão"
 #, fuzzy
 msgid "Profit per hand excluding rake"
 msgstr "Lucro por mão sem rake"
-
-#: fpdb_3_legacy/ring_stats/controller.py
-#, fuzzy
-msgid "Rake paid"
-msgstr "Rake pago"
 
 #: fpdb_3_legacy/ring_stats/controller.py
 msgid ""

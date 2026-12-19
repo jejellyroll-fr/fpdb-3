@@ -545,6 +545,30 @@ def _check_deck_type(config: Config) -> None:
     assert config.get_hud_ui_parameters()["deck_type"] == DECK_TYPE
 
 
+DECK_SHARE_TOKENS = ("hand_viewer.all", "replayer.back")
+
+
+def _set_deck_share(config: Config) -> None:
+    config.set_deck_share(DECK_SHARE_TOKENS)
+
+
+def _check_deck_share(config: Config) -> None:
+    """The opt-in share tokens read back through the public getter (#1187)."""
+    assert config.get_deck_share() == frozenset(DECK_SHARE_TOKENS)
+
+
+DECK_OVERRIDE = ("hand_viewer", "goodall", "back03")
+
+
+def _set_deck_override(config: Config) -> None:
+    config.set_deck_override(DECK_OVERRIDE[0], face=DECK_OVERRIDE[1], back=DECK_OVERRIDE[2])
+
+
+def _check_deck_override(config: Config) -> None:
+    """The per-screen override reads back through the public getter (#1187)."""
+    assert config.get_deck_override(DECK_OVERRIDE[0]) == (DECK_OVERRIDE[1], DECK_OVERRIDE[2])
+
+
 def _check_import_filters(config: Config) -> None:
     assert config.imp.importFilters == ["holdem", "razz"]
 
@@ -676,6 +700,8 @@ EDITS = (
         _check_deck_type,
         {"hud_ui": None},
     ),
+    Edit("set_deck_share", _set_deck_share, _check_deck_share, {"general": None}),
+    Edit("set_deck_override", _set_deck_override, _check_deck_override, {"general": None}),
     Edit(
         "editImportFilters",
         lambda config: config.editImportFilters("holdem,razz"),
