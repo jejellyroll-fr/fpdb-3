@@ -143,7 +143,13 @@ def test_the_pre_existing_names_are_unchanged() -> None:
     """The game line of every hand that used to export must not move."""
     for category, name in LEGACY_CATEGORY_NAMES.items():
         assert hand_module.GAME_CATEGORY_NAMES[category] == name
-    assert hand_module.LIMIT_TYPE_NAMES == LEGACY_LIMIT_NAMES
+    # Subset, not equality: #1268 legitimately extends LIMIT_TYPE_NAMES with
+    # the other values parser_contract.LIMIT_TYPES allows ('hp', 'al'); what
+    # must not move is the rendering of the names that already existed.
+    # Coverage of the full canonical set is pinned in
+    # tests/test_hand_write_name_tables.py against parser_contract.LIMIT_TYPES.
+    for limit_type, name in LEGACY_LIMIT_NAMES.items():
+        assert hand_module.LIMIT_TYPE_NAMES[limit_type] == name
 
 
 @pytest.mark.parametrize("path, game_line_name", PREVIOUSLY_CRASHING_DRAW)

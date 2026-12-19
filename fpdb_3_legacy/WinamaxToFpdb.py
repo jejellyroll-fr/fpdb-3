@@ -459,11 +459,16 @@ class Winamax(HandHistoryConverter):
         return handlers.get(key)
 
     def _set_mixed_game_type(self, hand: Hand) -> None:
-        """Set mixed game type if this is a mixed game."""
-        if hasattr(hand, "gametype") and hand.gametype.get("mix"):
-            hand.mixed = hand.gametype["mix"]
-        else:
-            hand.mixed = None
+        """Set mixed game type if this is a mixed game.
+
+        The converter defaults gametype['mix'] to the string 'none' for hands
+        that are not mixed (HandHistoryConverter.py, 'mix' in (site specific,
+        or 'none')); that is not a mixed game, so hand.mixed stays None and
+        the game line takes the non-mixed branch instead of looking up a
+        nonexistent MS entry (#1268).
+        """
+        mix = hand.gametype.get("mix") if hasattr(hand, "gametype") else None
+        hand.mixed = mix if mix and mix != "none" else None
 
     def _parse_datetime(self, hand: Hand, value: str) -> None:
         """Parses and sets the hand's start time from a date-time string.
