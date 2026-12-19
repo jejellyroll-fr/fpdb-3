@@ -208,4 +208,41 @@ covers `tests/fixtures/hands` and the PHH fixtures, with both stages on. The
 runner is not part of the pytest suite, which only tests the runner itself on a
 few fixtures. The *Corpus regression* workflow runs it on demand (Actions ▸
 Corpus regression ▸ Run workflow) against a baseline and keeps the fresh report
-as an artifact.
+as an artifact, and once a week runs the full committed corpora with both
+stages — see the tiers below.
+
+## Test tiers
+
+The #384 CI strategy separates three tiers. This section records what each one
+validates and what it does not; the policy status is decided in the
+stabilization sequence and tracked on #384.
+
+| Tier | Trigger | Selection | Stages | Gate |
+| --- | --- | --- | --- | --- |
+| 1 — tiny fixtures | pull_request — **deferred** | the `tiny.json` baseline selection | import + round-trip | baseline comparison |
+| 2 — sampled external | extended CI — **not built** | a seeded sample of downloaded corpora | import + round-trip | sample baseline |
+| 3 — full committed corpora | schedule, weekly | every file of both committed corpora | import + round-trip | crash-free completion, report artifact |
+
+**Tier 1 — tiny committed fixtures in normal CI — deferred.** Would validate
+every hand of `tests/fixtures/hands` and the PHH fixtures through the parser,
+the throwaway-database import and the PHH round-trip, compared against the
+stored `tiny.json` baseline: regressions and changes fail the run. Does not
+validate anything outside that selection — no `regression-test-files` cash or
+tournament directories, no downloaded corpora, no stats or replayer. Deferred
+under the #1068 pull-request CI budget policy; the deferral and its rationale
+are recorded on #384, to be revisited when runner provisioning stabilizes.
+
+**Tier 2 — sampled external corpora in extended CI — not built.** Would
+validate a seeded, reproducible sample of a downloaded corpus (`phh-dataset-v4`
+today), so external data gets regression-gated without full-corpus cost. Does
+not validate the unsampled remainder. Blocked on the stratified-sampling-with-
+seed runner feature (phase 2), a sample baseline, and network fetch in CI.
+
+**Tier 3 — full committed corpora, weekly — this workflow.** Validates every
+hand of `fpdb-native-fixtures` and `fpdb-phh-fixtures` through the parser, the
+throwaway-database import and the PHH round-trip, once a week, keeping the
+report as an artifact. Gates on crash-free completion only: no baseline covers
+the full selection yet, so divergences and refusals are recorded, not failed —
+triage them from the artifact. Does not validate downloaded external corpora
+(the job uses no network), stats or replayer stages, and regression gating
+until a full-corpus baseline exists (phase 2).
