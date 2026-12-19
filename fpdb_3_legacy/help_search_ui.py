@@ -54,6 +54,7 @@ def make_search_button(slot: Callable[[], None]) -> QPushButton:
     """The footer button that opens the global search, with its catalogued label."""
     button = QPushButton(_("Search"))
     button.setObjectName("helpReaderSearchButton")
+    button.setAccessibleName(_("Search"))
     button.clicked.connect(slot)
     return button
 
@@ -81,15 +82,21 @@ class FindBar(QWidget):
         self.field = QLineEdit(self)
         self.field.setObjectName("helpFindField")
         self.field.setPlaceholderText(_("Search"))
+        self.field.setAccessibleName(_("Search"))
         self.counter = QLabel("", self)
         self.counter.setObjectName("helpFindCounter")
         previous_button = QPushButton(_("◀ Previous"), self)
         previous_button.setObjectName("helpFindPrevious")
+        previous_button.setAccessibleName(_("◀ Previous"))
         next_button = QPushButton(_("Next ▶"), self)
         next_button.setObjectName("helpFindNext")
+        next_button.setAccessibleName(_("Next ▶"))
         close_button = QPushButton(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogCloseButton), "", self)
         close_button.setObjectName("helpFindClose")
         close_button.setToolTip(_("Close"))
+        # The only icon-only control of the bar: without an explicit name a
+        # screen reader announces nothing at all for it (#1134).
+        close_button.setAccessibleName(_("Close"))
         close_button.setFlat(True)
         layout.addWidget(self.field, 1)
         layout.addWidget(self.counter)
@@ -190,8 +197,10 @@ class SearchDialog(QDialog):
         self.field = QLineEdit(self)
         self.field.setObjectName("helpSearchField")
         self.field.setPlaceholderText(_("Search"))
+        self.field.setAccessibleName(_("Search"))
         self.results = QListWidget(self)
         self.results.setObjectName("helpSearchResults")
+        self.results.setAccessibleName(_("Results"))
         self.status = QLabel("", self)
         self.status.setObjectName("helpSearchStatus")
         layout.addWidget(self.field)
