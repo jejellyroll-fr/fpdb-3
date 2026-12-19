@@ -43,9 +43,57 @@ currency and date coverage.
 | Winning | Winning | 61 | 170 | 168 | 2 | 6_holdem 2, holdem 121, omahahi 8, omahahilo 22, studhi 10, studhilo 5 | ring 97 / tour 71 | T$, USD, play | 2015-04-28 | 2026-07-17 |
 | iPoker | iPoker | 45 | 637 | 637 | 0 | 5_omahahi 6, 5_studhi 1, 6_holdem 1, holdem 436, omahahi 69, studhi 119, studhilo 5 | ring 174 / tour 463 | EUR, GBP, RSD, T$, USD | 2010-09-05 | 2026-08-05 |
 
-## Parsers registered without any local fixture
+## Parsers registered without any local fixture (49 of 80)
 
-- none
+- BarriereIPoker (Barrière Poker)
+- Bet365FrIPoker (Bet365.fr Poker)
+- Bet365IPoker (Bet365 Poker)
+- BetAtHomeIPoker (Bet-at-home Poker)
+- BetclicIPoker (Betclic Poker)
+- BetfairIPoker (Betfair Poker)
+- BetfredIPoker (Betfred Poker)
+- BetsafeIPoker (Betsafe Poker)
+- BetssonIPoker (Betsson Poker)
+- BwinFrIPoker (Bwin.fr Poker)
+- CasinoBarcelonaIPoker (Casino Barcelona Poker)
+- ChilipokerIPoker (Chilipoker)
+- CoolbetIPoker (Coolbet Poker)
+- CoralIPoker (Coral Poker)
+- DafabetIPoker (Dafabet Poker)
+- EurobetIPoker (Eurobet Poker)
+- EverestIPoker (Everest Poker)
+- ExpektIPoker (Expekt Poker)
+- FDJIPoker (FDJ Poker)
+- Fun88IPoker (Fun88 Poker)
+- GentingIPoker (Genting Poker)
+- GoldbetIPoker (Goldbet Poker)
+- GutsIPoker (Guts Poker)
+- LadbrokesIPoker (Ladbrokes Poker)
+- LeovegasIPoker (LeoVegas Poker)
+- LottomaticaIPoker (Lottomatica Poker)
+- MansionIPoker (Mansion Poker)
+- MarcaIPoker (Marca Apuestas Poker)
+- MariaIPoker (Maria Casino Poker)
+- MrGreenIPoker (Mr Green Poker)
+- MultipokerIPoker (MultiPoker)
+- MybetIPoker (Mybet Poker)
+- NetbetIPoker (NetBet Poker)
+- NordicbetIPoker (NordicBet Poker)
+- PMUIPoker (PMU Poker)
+- PaddyPowerIPoker (Paddy Power Poker)
+- PartyPokerFrIPoker (PartyPoker.fr)
+- Poker770IPoker (Poker770)
+- RedStarIPoker (Red Star Poker)
+- RedbetIPoker (Redbet Poker)
+- SisalIPoker (Sisal Poker)
+- SkyIPoker (Sky Poker)
+- SnaiIPoker (Snai Poker)
+- SportingbetIPoker (Sportingbet Poker)
+- SportiumIPoker (Sportium Poker)
+- TitanIPoker (Titan Poker)
+- UnibetIPoker (Unibet Poker)
+- WilliamHillIPoker (William Hill Poker)
+- Win2dayIPoker (Win2day Poker)
 
 ## Coverage gaps
 
@@ -54,6 +102,8 @@ currency and date coverage.
 - BetRivers (BetRivers): Hold'em only, no other variant
 - Betfair (Betfair): weak coverage, 1 accepted hands
 - Betfair (Betfair): no tournament hand
+- ChampionPokerIPoker (ChampionPoker): weak coverage, 8 accepted hands
+- ChampionPokerIPoker (ChampionPoker): no tournament hand
 - CoinPoker (CoinPoker): no tournament hand
 - Enet (Enet): weak coverage, 6 accepted hands
 - Enet (Enet): no tournament hand
@@ -61,6 +111,9 @@ currency and date coverage.
 - KingsClub (KingsClub): no tournament hand
 - Microgaming (Microgaming): weak coverage, 16 accepted hands
 - SealsWithClubs (SealsWithClubs): weak coverage, 11 accepted hands
+- WinnerIPoker (Winner Poker): weak coverage, 1 accepted hands
+- WinnerIPoker (Winner Poker): no tournament hand
+- WinnerIPoker (Winner Poker): Hold'em only, no other variant
 
 ## Files that could not be attributed to a parser
 

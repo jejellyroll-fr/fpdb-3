@@ -142,15 +142,19 @@ def test_build_matrix_aggregates_per_parser() -> None:
         _record(),
         _record(index=2, kind="tour", currency="T$", date="2020-01-01", variant="omahahi"),
         _record(index=3, file="f2.txt", status="rejected", category="parse-error"),
+        _record(index=None, file="f3.txt", status="rejected", category="crash"),
+        _record(index=None, file="f4.txt", status="skipped", category="no-hands"),
         _record(file="other.txt", parser="Fulltilt", room="Fulltilt"),
         _record(file="unknown.txt", parser="", room=""),
     ]
     matrix = coverage.build_matrix(records)
     stars = matrix["parsers"]["PokerStars"]
-    assert stars["files"] == 2
+    assert stars["files"] == 4
     assert stars["hands"] == 3
     assert stars["accepted"] == 2
-    assert stars["rejected"] == {"parse-error": 1}
+    # A file-level crash is a rejection, not a skip; a file-level skip stays a skip.
+    assert stars["rejected"] == {"crash": 1, "parse-error": 1}
+    assert stars["skipped"] == {"no-hands": 1}
     assert stars["variants"] == {"holdem": 1, "omahahi": 1}
     assert stars["kinds"] == {"ring": 1, "tour": 1}
     assert stars["currencies"] == ["T$", "USD"]
@@ -161,7 +165,7 @@ def test_build_matrix_aggregates_per_parser() -> None:
     assert matrix["unattributed_files"] == ["c:unknown.txt"]
 
 
-def test_find_gaps_flags_missing_weak_and_narrow_parsers() -> None:
+def test_find_gaps_flags_weak_and_narrow_parsers() -> None:
     matrix = coverage.build_matrix(
         [
             _record(parser="PokerStars", variant="holdem", kind="ring"),
@@ -170,11 +174,22 @@ def test_find_gaps_flags_missing_weak_and_narrow_parsers() -> None:
     )
     registered = {"PokerStars": "PokerStars", "Boss": "Boss", "Fulltilt": "Fulltilt"}
     gaps = coverage.find_gaps(matrix, registered, min_hands=20)
-    assert any("Boss" in gap and "no local fixture" in gap for gap in gaps)
-    assert any("Fulltilt" in gap and "no local fixture" in gap for gap in gaps)
+    assert not any("no local fixture" in gap for gap in gaps)
     assert any("PokerStars" in gap and "weak coverage" in gap for gap in gaps)
     assert any("PokerStars" in gap and "no tournament hand" in gap for gap in gaps)
     assert any("PokerStars" in gap and "Hold'em only" in gap for gap in gaps)
+
+
+def test_missing_parsers_lists_registered_parsers_without_fixtures() -> None:
+    matrix = coverage.build_matrix([_record(parser="PokerStars")])
+    assert coverage.missing_parsers(matrix, {"PokerStars": "PokerStars"}) == []
+    assert coverage.missing_parsers(matrix, {"Boss": "Boss", "PokerStars": "PokerStars"}) == ["Boss"]
+
+
+def test_registered_parsers_include_dispatched_ipoker_skins() -> None:
+    registered = coverage.registered_parsers()
+    assert registered["WinnerIPoker"] == "Winner Poker"
+    assert registered["ChampionPokerIPoker"] == "ChampionPoker"
 
 
 def test_find_gaps_stays_quiet_on_a_well_covered_parser() -> None:
@@ -194,8 +209,21 @@ def test_parser_aliases_accept_class_and_module_names() -> None:
     assert "base" not in aliases
 
 
+def test_parser_aliases_accept_dispatched_ipoker_skin_classes() -> None:
+    aliases = coverage.parser_aliases()
+    assert aliases["WinnerIPoker"] == "WinnerIPoker"
+    assert aliases["ChampionPokerIPoker"] == "ChampionPokerIPoker"
+
+
 def test_emit_selections_filters_by_parser_alias(capsys: pytest.CaptureFixture[str]) -> None:
     assert coverage.main(["--emit-selections", "--parser", "PokerStarsToFpdb"]) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines
+    assert all(line.startswith("fpdb-native-fixtures:") for line in lines)
+
+
+def test_emit_selections_filters_by_dispatched_skin_class(capsys: pytest.CaptureFixture[str]) -> None:
+    assert coverage.main(["--emit-selections", "--parser", "WinnerIPoker"]) == 0
     lines = capsys.readouterr().out.strip().splitlines()
     assert lines
     assert all(line.startswith("fpdb-native-fixtures:") for line in lines)

@@ -36,7 +36,7 @@ from tools.corpus import run as corpus_run
 
 
 @dataclass
-class HandRecord:
+class HandRecord:  # pylint: disable=too-many-instance-attributes
     """The coverage metadata of one hand (or, when no hand could be told apart, of one file)."""
 
     corpus: str
@@ -169,7 +169,10 @@ def _accumulate(entry: dict[str, Any], record: HandRecord) -> None:
     """Fold one hand record into its parser's running totals."""
     entry["files"].add(f"{record.corpus}:{record.file}")
     if record.index is None:
-        entry["skipped"][record.category or "file"] += 1
+        # A file-level outcome (converter crash, summary file, no hands found):
+        # preserve its status -- a crash is a rejection, not a skip.
+        bucket = entry["rejected"] if record.status == corpus_run.REJECTED else entry["skipped"]
+        bucket[record.category or "file"] += 1
         return
     entry["hands"] += 1
     if record.status == corpus_run.READ:
@@ -229,11 +232,26 @@ def build_matrix(records: Iterable[HandRecord]) -> dict[str, Any]:
     return matrix
 
 
+def _dispatched_skins() -> list[tuple[type, str]]:
+    """Every (converter class, room name) the iPoker skin dispatcher can return.
+
+    Skins are dispatched per path instead of being registered one by one, so
+    their classes never appear in PARSER_CLASS_REGISTRY -- yet the scan
+    attributes their files to them (e.g. WinnerIPoker, ChampionPokerIPoker).
+    """
+    from fpdb_3_legacy.iPoker.dispatcher import IPOKER_SKINS, get_parser_class_for_skin  # noqa: PLC0415
+
+    return [(get_parser_class_for_skin(skin), skin.site_name) for skin in IPOKER_SKINS]
+
+
 def registered_parsers() -> dict[str, str]:
-    """Every parser class the registry knows, as {class name: room name}."""
+    """Every parser class fpdb can dispatch, as {class name: room name}."""
     from fpdb_3_legacy.parser_registry import PARSER_CLASS_REGISTRY  # noqa: PLC0415
 
-    return {cls.__name__: room for room, cls in PARSER_CLASS_REGISTRY.items()}
+    registered = {cls.__name__: room for room, cls in PARSER_CLASS_REGISTRY.items()}
+    for cls, room in _dispatched_skins():
+        registered.setdefault(cls.__name__, room)
+    return registered
 
 
 def parser_aliases() -> dict[str, str]:
@@ -241,6 +259,8 @@ def parser_aliases() -> dict[str, str]:
 
     The matrix and the runner name parsers by class (``PokerStars``); the
     module spelling (``PokerStarsToFpdb``) is accepted too, as #386 uses it.
+    Dispatched iPoker skin classes are accepted by class name as well,
+    otherwise their files could not be selected with --parser.
     """
     from fpdb_3_legacy.parser_registry import PARSER_CLASS_REGISTRY  # noqa: PLC0415
 
@@ -250,16 +270,28 @@ def parser_aliases() -> dict[str, str]:
         module = cls.__module__.rsplit(".", 1)[-1]
         if module.endswith("ToFpdb"):
             aliases[module] = cls.__name__
+    for cls, _room in _dispatched_skins():
+        aliases.setdefault(cls.__name__, cls.__name__)
     return aliases
 
 
+def missing_parsers(matrix: Mapping[str, Any], registered: Mapping[str, str]) -> list[str]:
+    """Registered parsers with no fixture in the matrix, sorted by class name."""
+    return sorted(parser for parser in registered if parser not in matrix["parsers"])
+
+
 def find_gaps(matrix: Mapping[str, Any], registered: Mapping[str, str], *, min_hands: int = 20) -> list[str]:
-    """The coverage questions of #386, answered from the matrix."""
+    """The actionable coverage questions of #386, answered from the matrix.
+
+    Parsers with no fixture at all are reported by :func:`missing_parsers`
+    (and the Markdown section built on it) rather than here: with every
+    dispatchable iPoker skin in the inventory that list is long, and the gap
+    report stays focused on parsers whose fixtures exist but are thin.
+    """
     gaps: list[str] = []
     for parser, room in sorted(registered.items()):
         entry = matrix["parsers"].get(parser)
         if entry is None:
-            gaps.append(f"{parser} ({room}): no local fixture at all")
             continue
         if entry["accepted"] < min_hands:
             gaps.append(f"{parser} ({room}): weak coverage, {entry['accepted']} accepted hands")
@@ -296,8 +328,8 @@ def render_markdown(report: Mapping[str, Any], *, command: str) -> str:
             f"| {rejected} | {variants} | {kinds} | {', '.join(entry['currencies']) or '-'} "
             f"| {entry['first_hand_date'] or '-'} | {entry['last_hand_date'] or '-'} |"
         )
-    lines += ["", "## Parsers registered without any local fixture", ""]
-    missing = [parser for parser in report["registered_parsers"] if parser not in report["parsers"]]
+    missing = missing_parsers(report, report["registered_parsers"])
+    lines += ["", f"## Parsers registered without any local fixture ({len(missing)} of {len(report['registered_parsers'])})", ""]
     lines += [f"- {parser} ({report['registered_parsers'][parser]})" for parser in missing] or ["- none"]
     lines += ["", "## Coverage gaps", ""]
     lines += [f"- {gap}" for gap in report["gaps"]] or ["- none"]
@@ -329,10 +361,8 @@ def _resolve(plans: Iterable[Any]) -> list[tuple[Any, str, Path, str, str]]:
             room = corpus_run.room_for(name, plan.corpus)
             parser_name = ""
             if room is not None:
-                try:
+                with contextlib.suppress(Exception):  # scan_file records the finding itself
                     parser_name = _parser_class_for(room, name).__name__
-                except Exception:  # noqa: BLE001 - scan_file records the finding itself
-                    pass
             resolved.append((plan, name, path, room or "", parser_name))
     return resolved
 
