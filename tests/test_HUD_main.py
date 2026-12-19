@@ -680,7 +680,6 @@ def test_identity_snapshot_contains_a_loading_hud_failure_per_hand(hud_main) -> 
     def fail_first(hand_id: str) -> None:
         if hand_id == "101":
             raise KeyError("PokerStars.COM")
-        return None
 
     snapshot = HUD_main.HudBatchSnapshot(
         6,
