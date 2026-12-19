@@ -46,9 +46,11 @@ WARNING: Final = "warning"
 #: ``gametype['type']``
 GAME_TYPES: Final = frozenset({"ring", "tour"})
 #: ``gametype['limitType']``: no limit, capped no limit, pot limit, capped pot limit, fixed limit,
-#: and Merge's half pot limit.
+#: Merge's half pot limit, and the pot-limit-preflop/no-limit-postflop hybrid.
 # "al" is All-in or Fold, which Winning stores as a limit type.
-LIMIT_TYPES: Final = frozenset({"nl", "cn", "pl", "cp", "fl", "hp", "al"})
+# "pn" is the hybrid PokerStars, GGPoker, KingsClub and Unibet declare for
+# "Pot Limit Pre-Flop, No Limit Post-Flop" games.
+LIMIT_TYPES: Final = frozenset({"nl", "cn", "pl", "cp", "fl", "hp", "al", "pn"})
 #: ``gametype['base']``
 BASES: Final = frozenset({"hold", "stud", "draw"})
 #: ``gametype['category']``: the games fpdb can store and evaluate (:data:`Card.games`).

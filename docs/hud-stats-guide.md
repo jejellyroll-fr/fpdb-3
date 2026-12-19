@@ -34,7 +34,7 @@ So a "flop" stat is a 4th-street stat in stud and an after-the-first-draw stat i
 
 Whether a stat has data in a family is measured, not assumed: every regression hand history of the
 project is parsed and run through DerivedStats, and a stat applies to a family when all the columns
-it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring stud, 1 tour draw, 476 tour hold hands. "No data" for a family means those columns stayed empty on every test hand of it.
+it reads get a value there. The corpus: 178 ring draw, 2689 ring hold, 171 ring stud, 257 tour draw, 4052 tour hold, 235 tour stud hands. "No data" for a family means those columns stayed empty on every test hand of it.
 
 ## Player
 
@@ -137,8 +137,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: Hands seen at this table
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: Hold'em only (the query is limited to holdem)
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: Meant for popups: it reads one history file, not the cache, so it ignores the HUD's aggregation settings.
 
 ## Preflop
@@ -153,8 +153,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a preflop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Call vs Preflop 4-Bet — `call_vs_preflop_4bet`
@@ -167,8 +167,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a preflop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Preflop Squeeze — `call_vs_preflop_squeeze`
 
@@ -180,8 +180,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a preflop squeeze
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Called a Raise Preflop — `car0`
 
@@ -238,7 +238,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `call3B`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 
 ### Fold to Preflop 3-Bet — `f_3bet`
@@ -252,7 +252,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `F3B_pf`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: Fold to PF 3Bet — `(street0_FoldTo3BDone / street0_FoldTo3BChance) * 100` (same formula)
 - **XML titles**: `PFF3`
@@ -339,8 +339,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold to squeeze
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 derivation tests**: `test_calc_squeeze_defense.py`
 
 ### Fold to Preflop 4-Bet — `fold_vs_4bet`
@@ -367,8 +367,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a preflop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
@@ -382,8 +382,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a preflop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Preflop Squeeze — `fold_vs_preflop_squeeze`
@@ -396,8 +396,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a preflop squeeze
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Preflop 4-Bet — `four_B`
@@ -436,7 +436,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % 4B BB preflop
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 
 ### 4-Bet from Button — `four_bet_btn`
@@ -606,8 +606,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 2bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_preflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -621,8 +621,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 3bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_preflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -636,8 +636,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 4bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of Preflop 5-Bet Faced — `p_5bet_facing`
@@ -650,8 +650,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 5bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -665,8 +665,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg preflop raise faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`, `test_calc_preflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -680,8 +680,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg preflop raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`, `test_calc_raise_made.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -695,8 +695,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 2nd preflop raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -741,8 +741,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a preflop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Raise vs Preflop 4-Bet — `raise_vs_preflop_4bet`
@@ -755,8 +755,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a preflop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Preflop Squeeze — `raise_vs_preflop_squeeze`
 
@@ -768,8 +768,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a preflop squeeze
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise first in (open raise). — `rfi`
 
@@ -864,7 +864,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % SQZ BB preflop
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 derivation tests**: `test_player_situations.py`
 
@@ -962,8 +962,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % straddle
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_special_blinds.py`
 - **Note**: The HUD abbreviation `Str` is shared with: `aof_straight`.
 
@@ -1006,7 +1006,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % 3B BB preflop
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, preflop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 derivation tests**: `test_pt4_adapter.py`
 
@@ -1169,7 +1169,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `fBB_s`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 
 ### Fold Small Blind to Steal — `f_SB_steal`
@@ -1197,7 +1197,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `fB_s`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **PT4 equivalent**: Fold to Steal — `((foldedSbToSteal + foldedBbToSteal) / (foldSbToStealChance + foldBbToStealChance)) * 100` (same formula)
 
@@ -1344,8 +1344,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a flop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Flop 4-Bet — `call_vs_flop_4bet`
 
@@ -1357,8 +1357,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a flop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Flop C-Bet — `call_vs_flop_cbet`
 
@@ -1370,8 +1370,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a flop c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Call vs Flop Donk Bet — `call_vs_flop_donk`
@@ -1384,8 +1384,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a flop donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Flop Continuation Bet — `cb1`
 
@@ -1460,7 +1460,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
 - **Stud / Razz**: yes, on 4th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Flop Bet/Raise when not the C-Bettor — `dbr1`
 
@@ -1486,8 +1486,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop 2bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`, `test_calc_postflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1501,8 +1501,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop 3bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_postflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1516,8 +1516,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop 4bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of Flop Bet Faced — `f_bet_facing`
@@ -1530,8 +1530,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_flop_bet_facing.py`, `test_calc_postflop_raise_facing.py`, `test_calc_turn_river_bet_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1545,8 +1545,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop bet made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_made.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1589,8 +1589,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop raise faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1604,8 +1604,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_raise_made.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -1619,8 +1619,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 2nd flop raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Flop Stack-to-Pot Ratio — `f_spr`
@@ -1633,8 +1633,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop SPR
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Faced a Raise on the Flop — `face_raise_flop`
 
@@ -1741,8 +1741,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold to flop 3bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_3bet_postflop.py`
 
 ### Fold vs Flop 3-Bet — `fold_vs_flop_3bet`
@@ -1755,8 +1755,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a flop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Flop 4-Bet — `fold_vs_flop_4bet`
@@ -1769,8 +1769,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a flop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Flop C-Bet — `fold_vs_flop_cbet`
@@ -1783,8 +1783,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a flop c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
@@ -1798,8 +1798,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a flop donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Flop 4-Bet — `four_B_flop`
@@ -1870,8 +1870,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a flop 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Flop 4-Bet — `raise_vs_flop_4bet`
 
@@ -1883,8 +1883,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a flop 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Flop C-Bet — `raise_vs_flop_cbet`
 
@@ -1896,8 +1896,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a flop c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Raise vs Flop Donk Bet — `raise_vs_flop_donk`
@@ -1910,8 +1910,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a flop donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Flop 3-Bet — `three_B_flop`
 
@@ -1982,8 +1982,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing the turn barrel, having called the flop c-bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Call vs Turn 3-Bet — `call_vs_turn_3bet`
@@ -1996,8 +1996,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a turn 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Turn 4-Bet — `call_vs_turn_4bet`
 
@@ -2009,8 +2009,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a turn 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Turn C-Bet — `call_vs_turn_cbet`
 
@@ -2022,8 +2022,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a turn c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs Turn Donk Bet — `call_vs_turn_donk`
 
@@ -2035,8 +2035,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a turn donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Turn Continuation Bet — `cb2`
@@ -2077,7 +2077,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
 - **Stud / Razz**: yes, on 5th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Turn Bet/Raise when not the C-Bettor — `dbr2`
 
@@ -2197,8 +2197,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % float turn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold vs Turn Barrel after Float — `fold_float_turn`
 
@@ -2210,8 +2210,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing the turn barrel, having called the flop c-bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
@@ -2240,8 +2240,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold to turn 3bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the second draw (triple draw)
 
 ### Turn Fold — `fold_turn`
 
@@ -2253,8 +2253,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold turn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold vs Turn 3-Bet — `fold_vs_turn_3bet`
 
@@ -2266,8 +2266,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a turn 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Turn 4-Bet — `fold_vs_turn_4bet`
@@ -2280,8 +2280,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a turn 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Turn C-Bet — `fold_vs_turn_cbet`
@@ -2294,8 +2294,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a turn c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs Turn Donk Bet — `fold_vs_turn_donk`
@@ -2308,8 +2308,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a turn donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
@@ -2376,8 +2376,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing the turn barrel, having called the flop c-bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Turn Raise Frequency — `raise_frequency_turn`
@@ -2405,8 +2405,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a turn 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Turn 4-Bet — `raise_vs_turn_4bet`
 
@@ -2418,8 +2418,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a turn 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Turn C-Bet — `raise_vs_turn_cbet`
 
@@ -2431,8 +2431,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a turn c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs Turn Donk Bet — `raise_vs_turn_donk`
 
@@ -2444,8 +2444,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a turn donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Price of Turn Raise Faced — `t_2bet_facing`
@@ -2458,8 +2458,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn 2bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_postflop_raise_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -2473,8 +2473,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn 3bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of Turn 4-Bet Faced — `t_4bet_facing`
@@ -2487,8 +2487,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn 4bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of Turn Bet Faced — `t_bet_facing`
@@ -2501,8 +2501,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_turn_river_bet_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -2516,8 +2516,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn bet made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_made.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -2531,8 +2531,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn raise faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Average Turn Raise Size — `t_raise_made`
@@ -2545,8 +2545,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Average Turn Raise Size (2nd raise) — `t_raise_made_2`
@@ -2559,8 +2559,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 2nd turn raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Turn Stack-to-Pot Ratio — `t_spr`
@@ -2573,8 +2573,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn SPR
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Turn 3-Bet — `three_B_turn`
 
@@ -2630,8 +2630,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing the river barrel, having called the turn bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Call vs River 3-Bet — `call_vs_river_3bet`
@@ -2644,8 +2644,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a river 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs River 4-Bet — `call_vs_river_4bet`
 
@@ -2657,8 +2657,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a river 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs River C-Bet — `call_vs_river_cbet`
 
@@ -2670,8 +2670,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a river c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Call vs River Donk Bet — `call_vs_river_donk`
 
@@ -2683,8 +2683,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % calling facing a river donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### River Continuation Bet — `cb3`
 
@@ -2711,8 +2711,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `cr_3`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### River Bet/Raise when not the C-Bettor — `dbr3`
 
@@ -2818,8 +2818,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing the river barrel, having called the turn bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
@@ -2861,8 +2861,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold to river 3bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold vs River 3-Bet — `fold_vs_river_3bet`
 
@@ -2874,8 +2874,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a river 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs River 4-Bet — `fold_vs_river_4bet`
@@ -2887,9 +2887,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **SQL database field / logic**: cnt_r_face_4bet = SUM(HudCache.cnt_r_face_4bet); cnt_r_call_4bet = SUM(HudCache.cnt_r_call_4bet); cnt_r_raise_4bet = SUM(HudCache.cnt_r_raise_4bet)
 - **Tooltip**: % folding facing a river 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs River C-Bet — `fold_vs_river_cbet`
@@ -2902,8 +2902,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a river c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### Fold vs River Donk Bet — `fold_vs_river_donk`
@@ -2916,8 +2916,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % folding facing a river donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The fold leg is computed as faced − called − raised: a faced spot ends in exactly one of fold, call or raise.
 
 ### River 4-Bet — `four_B_river`
@@ -2931,7 +2931,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
 - **Stud / Razz**: yes, on 6th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
 
 ### River Open (first bet) — `open_river`
 
@@ -2971,8 +2971,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river 2bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of River 3-Bet Faced — `r_3bet_facing`
@@ -2985,8 +2985,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river 3bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of River 4-Bet Faced — `r_4bet_facing`
@@ -2999,8 +2999,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river 4bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Price of River Bet Faced — `r_bet_facing`
@@ -3013,8 +3013,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river bet faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_turn_river_bet_facing.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -3028,8 +3028,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river bet made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_made.py`
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
@@ -3043,8 +3043,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river raise faced (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Average River Raise Size — `r_raise_made`
@@ -3057,8 +3057,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### Average River Raise Size (2nd raise) — `r_raise_made_2`
@@ -3071,8 +3071,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg 2nd river raise made (% pot)
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The numerator is stored in basis points of the pot (10 000 = one pot), so the result is a percentage of the pot.
 
 ### River Stack-to-Pot Ratio — `r_spr`
@@ -3085,8 +3085,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river SPR
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs River Barrel after Float — `raise_float_river`
 
@@ -3098,8 +3098,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing the river barrel, having called the turn bet in position
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_action_enum_hud_stats.py`
 
 ### Raise vs River 3-Bet — `raise_vs_river_3bet`
@@ -3112,8 +3112,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a river 3-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs River 4-Bet — `raise_vs_river_4bet`
 
@@ -3124,9 +3124,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **SQL database field / logic**: cnt_r_face_4bet = SUM(HudCache.cnt_r_face_4bet); cnt_r_raise_4bet = SUM(HudCache.cnt_r_raise_4bet)
 - **Tooltip**: % raising facing a river 4-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs River C-Bet — `raise_vs_river_cbet`
 
@@ -3138,8 +3138,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a river c-bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Raise vs River Donk Bet — `raise_vs_river_donk`
 
@@ -3151,8 +3151,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % raising facing a river donk bet
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### River Call Efficiency — `river_call_efficiency`
 
@@ -3179,7 +3179,7 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes, on the river
 - **Stud / Razz**: yes, on 6th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, after the third draw (triple draw)
 - **PT4 derivation tests**: `test_calc_3bet_postflop.py`
 
 ## 7th street
@@ -3194,9 +3194,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: Aggression frequency 7th street
 - **Detailed HUD text**: `a_fq_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### 7Th Street Continuation Bet — `cb4`
 
@@ -3208,9 +3208,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % continuation bet 7th street
 - **Detailed HUD text**: `cb_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### 7Th Street Check-Raise — `cr4`
 
@@ -3222,9 +3222,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % check-raise 7th street
 - **Detailed HUD text**: `cr_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold to 7Th Street Continuation Bet — `f_cb4`
 
@@ -3236,9 +3236,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold to continuation bet 7th street
 - **Detailed HUD text**: `f_cb_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### 7Th Street Fold to Bet or Raise — `ffreq4`
 
@@ -3250,9 +3250,9 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: % fold frequency 7th street
 - **Detailed HUD text**: `ff_4`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
 - **Stud / Razz**: yes, on 7th street
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ## Postflop, all streets
 
@@ -3333,8 +3333,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `CheckRaiseFreq`
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold to All-In — `fold_to_allin`
 
@@ -3393,8 +3393,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg flop invested
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both); amounts are tournament chips there, not money
 - **Hold'em / Omaha (flop games)**: yes, on the flop
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 
 ### Average Preflop Investment — `amt_bet_p`
@@ -3421,8 +3421,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg river invested
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both); amounts are tournament chips there, not money
 - **Hold'em / Omaha (flop games)**: yes, on the river
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 
 ### Average Turn Investment — `amt_bet_t`
@@ -3435,8 +3435,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Tooltip**: avg turn invested
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both); amounts are tournament chips there, not money
 - **Hold'em / Omaha (flop games)**: yes, on the turn
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_calc_bet_sizing_extra.py`
 
 ### Average Total Investment — `amt_bet_ttl`
@@ -3817,8 +3817,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `all-in`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_pt4_adapter.py`
 - **Note**: Gives the same value as `vpip` (same counters, same formula).
 
@@ -3833,8 +3833,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `big wrap 13+ 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Decision EV (bb) — `aof_decision_ev`
 
@@ -3847,8 +3847,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `Decision EV`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with a flush — `aof_flush`
 
@@ -3861,8 +3861,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `flush 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Fold (AoF) — `aof_fold`
 
@@ -3875,8 +3875,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `fold`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **PT4 derivation tests**: `test_pt4_adapter.py`
 
 ### All-ins with a full house — `aof_full_house`
@@ -3890,8 +3890,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `full house 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Equity vs Callers — `aof_known_equity`
 
@@ -3904,8 +3904,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `known-card equity`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### EV vs Callers (bb) — `aof_known_ev`
 
@@ -3918,8 +3918,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `EV vs actual callers`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with a made hand — `aof_made`
 
@@ -3932,8 +3932,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `made hand 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with the nut flush draw — `aof_nfd`
 
@@ -3946,8 +3946,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `nut flush draw 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with no made hand — `aof_no_made`
 
@@ -3960,8 +3960,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `no made hand 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with a non-nut flush draw — `aof_non_nfd`
 
@@ -3974,8 +3974,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `non-nut flush draw 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Observed All-ins — `aof_observed`
 
@@ -3988,8 +3988,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `observed all-ins`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with one pair — `aof_pair`
 
@@ -4002,8 +4002,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `pair 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with quads — `aof_quads`
 
@@ -4016,8 +4016,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `quads 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Equity vs Range — `aof_range_equity`
 
@@ -4030,8 +4030,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `population-range equity`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Showdowns (AoF) — `aof_showdowns`
 
@@ -4059,8 +4059,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `splash taken`
 - **Games**: Cash tables of rooms that add splash pots
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Splash Collected — `aof_splash_won`
 
@@ -4073,8 +4073,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `splash collected`
 - **Games**: Cash tables of rooms that add splash pots
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: Money the room adds to the pot from outside; read it together with profit.
 
 ### All-ins with a straight — `aof_straight`
@@ -4088,8 +4088,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `straight 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 - **Note**: The HUD abbreviation `Str` is shared with: `straddle`.
 
 ### All-ins with a straight flush — `aof_straight_flush`
@@ -4103,8 +4103,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `straight flush 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-in Profile — `aof_summary`
 
@@ -4116,8 +4116,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `NFD×1 W13×1 W9×1 fd×1 3k×1 2p×1 1p×1 air×1 over 1 observed all-ins`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with trips — `aof_trips`
 
@@ -4130,8 +4130,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `trips 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with two pair — `aof_two_pair`
 
@@ -4144,8 +4144,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `two pair 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### Weak All-ins — `aof_weak`
 
@@ -4158,8 +4158,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `Weak AI`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ### All-ins with at least nine straight outs — `aof_wrap9`
 
@@ -4172,8 +4172,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Detailed HUD text**: `wrap 9+ 1/1 100.0%`
 - **Games**: All-in or Fold cash tables (AoF Hold'em and AoF Omaha)
 - **Hold'em / Omaha (flop games)**: yes
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
-- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 179 Draw test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
 
 ## Other
 
@@ -4184,8 +4184,8 @@ it reads get a value there. The corpus: 178 ring draw, 2688 ring hold, 171 ring 
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
 - **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'action_taken': ['discards', 'stands pat']}; grouped by draw_number, cards_drawn
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
-- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 3164 Hold'em / Omaha test hands)
-- **Stud / Razz**: no data (its columns stay empty on all 171 Stud / Razz test hands)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6741 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
 
