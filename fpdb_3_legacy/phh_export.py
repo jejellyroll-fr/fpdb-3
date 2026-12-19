@@ -132,6 +132,8 @@ def _unrepresentable_betting_reason(hand: Any, game: Mapping[str, Any]) -> str |
         return None
     stacks = {str(player[1]): _decimal(player[2]) for player in seats}
     base = game.get("base")
+    streets: tuple[str, ...]
+    amount: Decimal | None
     if base == "hold":
         streets = ("PREFLOP", "FLOP", "TURN", "RIVER")
     elif base == "stud":
