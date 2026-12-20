@@ -102,6 +102,11 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
     return hand_ids
 
 
+#: What the table shows first until the user moves a column: the hand and its result fit
+#: next to the filters on half a 1920 px screen (#1378). The others follow in their order.
+DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
+
+
 class TourHandViewer(QSplitter):
     def __init__(self, config, querylist, mainwin) -> None:
         QSplitter.__init__(self, mainwin)
@@ -273,6 +278,7 @@ class TourHandViewer(QSplitter):
             "tourney_hand_viewer",
             self.config,
             key_for=lambda logical: self.column_keys[logical] if logical < len(self.column_keys) else None,
+            default_order=DEFAULT_COLUMN_ORDER,
         )
         self._columns.install_header_menu()
         self._columns.restore()

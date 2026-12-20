@@ -1,6 +1,6 @@
 """The frameless main window's title bar must be its top row (#823).
 
-On Linux and Windows fpdb draws its own title bar. The menu bar used to be
+On Linux fpdb draws its own title bar, as it did on Windows until #1378. The menu bar used to be
 installed with ``QLayout.setMenuBar``, which reserves a strip *above* the layout
 contents, so the menu bar sat over the title bar: the window buttons were not on
 the top row and the row users drag had no move handler.
@@ -21,6 +21,8 @@ from typing import Any
 
 import pytest
 from PySide6 import QtCore, QtWidgets
+
+from fpdb_3_legacy import window_frame
 
 pytestmark = pytest.mark.qt
 
@@ -57,11 +59,12 @@ def _namespace(platform: str) -> dict:
         _=lambda text: text,
         WINDOW_TITLE=WINDOW_TITLE,
         BUILD=SimpleNamespace(detail=BUILD_DETAIL),
+        window_frame=window_frame,
     )
     return namespace
 
 
-_WINDOW_METHODS = ("_add_title_and_menu_bars", "_apply_window_title", "menuBar")
+_WINDOW_METHODS = ("_add_title_and_menu_bars", "_apply_window_title", "menuBar", "update_title_bar_theme")
 
 
 def _compiled_methods(
@@ -112,6 +115,7 @@ class _Window(QtWidgets.QMainWindow):
     custom_title_bar: Any
     _add_title_and_menu_bars: Callable[[], None]
     _apply_window_title: Callable[[], None]
+    update_title_bar_theme: Callable[[], None]
 
 
 def _window_class(platform: str) -> type[_Window]:
@@ -128,6 +132,7 @@ def _window_class(platform: str) -> type[_Window]:
         _add_title_and_menu_bars = methods["_add_title_and_menu_bars"]
         _apply_window_title = methods["_apply_window_title"]
         menuBar = methods["menuBar"]
+        update_title_bar_theme = methods["update_title_bar_theme"]
 
     window_cell.cell_contents = _PlatformWindow
     return _PlatformWindow
@@ -136,7 +141,7 @@ def _window_class(platform: str) -> type[_Window]:
 def _build_window(platform: str) -> _Window:
     """Lay the window out the way ``fpdb.__init__`` does, down to the tab widget."""
     window = _window_class(platform)()
-    window.setWindowFlags(QtCore.Qt.WindowType.FramelessWindowHint)
+    window_frame.apply_frame(window, platform)
     window.central_widget = QtWidgets.QWidget(window)
     window.central_layout = QtWidgets.QVBoxLayout(window.central_widget)
     window.central_layout.setContentsMargins(0, 0, 0, 0)
@@ -218,12 +223,62 @@ def test_macos_branch_leaves_the_menu_bar_to_the_window() -> None:
         QtWidgets.QApplication.processEvents()
 
 
+@pytest.fixture
+def windows_window():
+    win = _build_window("win32")
+    yield win
+    win.close()
+    win.deleteLater()
+    QtWidgets.QApplication.processEvents()
+
+
+def test_windows_keeps_the_native_frame_and_draws_no_second_title_bar(windows_window) -> None:
+    """Without its native frame the window cannot snap to half of the screen (#1378)."""
+    assert not windows_window.windowFlags() & QtCore.Qt.WindowType.FramelessWindowHint
+    assert windows_window.custom_title_bar is None
+    # The build is still named, by the native title and the window's tooltip (#1146).
+    assert windows_window.windowTitle() == WINDOW_TITLE
+    assert windows_window.toolTip() == BUILD_DETAIL
+
+
+def test_windows_has_one_menu_bar_at_the_top_of_the_window(windows_window) -> None:
+    menu_bar = windows_window.menuBar()
+    assert windows_window.findChildren(QtWidgets.QMenuBar) == [menu_bar]
+    assert [action.text() for action in menu_bar.actions()] == ["Main", "Viewers"]
+    assert _top_in_window(windows_window, menu_bar) == 0
+    assert _top_in_window(windows_window, windows_window.central_widget) >= menu_bar.height()
+
+
+def test_a_theme_change_does_not_need_a_drawn_title_bar(window, windows_window) -> None:
+    window.update_title_bar_theme()
+    windows_window.update_title_bar_theme()
+
+
+def test_linux_stays_frameless(window) -> None:
+    assert window.windowFlags() & QtCore.Qt.WindowType.FramelessWindowHint
+
+
+def test_the_maximize_button_follows_what_the_system_did(window) -> None:
+    """A window the system maximized is restored by the first click, not the second (#1378)."""
+    button = window.custom_title_bar.btn_maximize
+
+    window.showMaximized()  # what a shortcut or a window manager does
+    button.click()
+    assert not window.isMaximized()
+
+    button.click()
+    assert window.isMaximized()
+    window.showNormal()  # and what it undoes
+    button.click()
+    assert window.isMaximized()
+
+
 def test_the_drawn_title_bar_and_the_window_carry_one_title(window) -> None:
     """A screenshot must name the build, and both rows must agree (#1146).
 
     The window title is what the task bar, a window manager and a screenshot of
-    the frame show; the label is what the frameless bar shows on Linux and
-    Windows. Two different strings is how a report ends up matching neither the
+    the frame show; the label is what the frameless bar shows on
+    Linux. Two different strings is how a report ends up matching neither the
     Help > Version tab nor the build that produced it.
     """
     assert window.windowTitle() == WINDOW_TITLE

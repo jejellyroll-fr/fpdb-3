@@ -123,6 +123,10 @@ QUICK_FLAG_CONDITIONS = (
     ("flagDoubleBoard", "h.bombPot > 0 AND (SELECT COUNT(*) FROM Boards b WHERE b.handId = h.id) >= 2"),
 )
 
+#: What the table shows first until the user moves a column: the hand and its result fit
+#: next to the filters on half a 1920 px screen (#1378). The others follow in their order.
+DEFAULT_COLUMN_ORDER = ("Date", "Stakes", "Pos", "Street0", "Net")
+
 
 class StartingHandPickerDialog(QDialog):
     """A multi-select 13x13 Hold'em class picker with common shortcuts."""
@@ -469,7 +473,13 @@ class GuiHandViewer(QSplitter):
 
         self._apply_visible_columns()
         # Dragged and resized columns survive a reload and a restart; Ctrl+C copies (#944).
-        self._columns = ColumnLayout(self.view, "hand_viewer", self.config, key_for=self._column_key)
+        self._columns = ColumnLayout(
+            self.view,
+            "hand_viewer",
+            self.config,
+            key_for=self._column_key,
+            default_order=DEFAULT_COLUMN_ORDER,
+        )
         self._columns.restore()
         self._fit_columns()
         install_copy_shortcut(self.view)
