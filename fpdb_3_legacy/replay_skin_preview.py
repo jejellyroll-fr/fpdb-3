@@ -43,7 +43,13 @@ GAP = 12
 class SyntheticHand(SimpleNamespace):
     """The part of a parsed hand the replay model reads, with invented players."""
 
-    def join_holecards(self, player: str, asList: bool = False, street: str | None = None) -> Any:  # noqa: N803
+    # The name of the real hand's argument: the replay model passes it.
+    def join_holecards(
+        self,
+        player: str,
+        asList: bool = False,  # noqa: N803  # pylint: disable=invalid-name
+        street: str | None = None,
+    ) -> Any:
         """The player's cards; face-down ones for a player who never showed any."""
         del street  # these games deal once
         cards = list(self.cards.get(player, ["0x"] * self.dealt))
@@ -390,6 +396,14 @@ def side_by_side(comparison: Comparison) -> QImage:
     return sheet
 
 
+def record_path_of(image_path: Path) -> Path:
+    """Where a comparison's record goes: beside the picture, and never over a skin's own ``skin.json``."""
+    record_path = image_path.with_suffix(".json")
+    if record_path.name.lower() == SKIN_METADATA_FILE:
+        return image_path.with_suffix(".preview.json")
+    return record_path
+
+
 def save_comparison(comparison: Comparison, path: str | Path) -> tuple[Path, Path]:
     """Save the sheet as a PNG and how it was made as a JSON file beside it."""
     image_path = Path(path)
@@ -398,6 +412,6 @@ def save_comparison(comparison: Comparison, path: str | Path) -> tuple[Path, Pat
     image_path.parent.mkdir(parents=True, exist_ok=True)
     if not side_by_side(comparison).save(str(image_path), "PNG"):
         raise OSError(f"could not write {image_path.name}")
-    record_path = image_path.with_suffix(".json")
+    record_path = record_path_of(image_path)
     record_path.write_text(json.dumps(comparison.record(), indent=2) + "\n", encoding="utf-8")
     return image_path, record_path

@@ -99,7 +99,7 @@ def test_mismatched_origins_and_sizes(tmp_path: Path) -> None:
     text = _messages(check.check_skin(folder), check.WARNING)
 
     assert "viewBox starts at -40, -20" in text
-    assert "will not line up" in text
+    assert "line up only if" in text
 
 
 def test_another_size_with_the_same_proportions_is_accepted(tmp_path: Path) -> None:
@@ -243,9 +243,9 @@ def test_a_folder_with_no_usable_layer_is_labelled(tmp_path: Path) -> None:
 
 
 def test_a_single_layer_change_is_seen_where_it_is(tmp_path: Path) -> None:
-    bar = "<rect width='{}' height='88' fill='#ff00ff'/>"
-    before = _skin(tmp_path / "a", player_frame=_svg(bar.format(100), box="0 0 240 88"))
-    after = _skin(tmp_path / "b", player_frame=_svg(bar.format(140), box="0 0 240 88"))
+    stripe = "<rect width='{}' height='88' fill='#ff00ff'/>"
+    before = _skin(tmp_path / "a", player_frame=_svg(stripe.format(100), box="0 0 240 88"))
+    after = _skin(tmp_path / "b", player_frame=_svg(stripe.format(140), box="0 0 240 88"))
 
     comparison = preview.compare_skins(before, after, SMALL)
 
@@ -277,6 +277,27 @@ def test_the_saved_comparison_can_be_rendered_again(tmp_path: Path) -> None:
     assert record["settings"]["scenario"] == "cash-6max"
     assert list(record["after"]["layers"]) == ["table_felt.svg"]
     assert str(tmp_path) not in record_path.read_text(encoding="utf-8")
+
+
+def test_a_preview_saved_in_the_skin_keeps_its_metadata(tmp_path: Path) -> None:
+    """``skin.png`` has ``skin.json`` beside it, which is the skin's own file."""
+    folder = _skin(tmp_path, {"felt_shape": "stadium"}, table_felt=_svg(STADIUM_FELT))
+    metadata = (folder / "skin.json").read_text(encoding="utf-8")
+
+    for name in ("skin.png", "Skin.PNG"):
+        image_path, record_path = preview.save_comparison(preview.compare_skins(None, folder, SMALL), folder / name)
+        assert image_path.is_file() and "settings" in json.loads(record_path.read_text(encoding="utf-8"))
+        assert (folder / "skin.json").read_text(encoding="utf-8") == metadata
+
+
+@pytest.mark.parametrize(
+    ("frame_box", "reported"),
+    [("0 0 600 310", False), ("0 0 2400 1240", False), ("60 60 1200 620", True), ("0 0 1200 700", True)],
+)
+def test_one_page_at_two_scales_lines_up(tmp_path: Path, frame_box: str, reported: bool) -> None:
+    folder = _skin(tmp_path, table_felt=_svg(ELLIPSE_FELT), table_frame=_svg(ELLIPSE_FELT, box=frame_box))
+
+    assert ("line up" in _messages(check.check_skin(folder), check.WARNING)) is reported
 
 
 # -- the command line ----------------------------------------------------------------------------------------

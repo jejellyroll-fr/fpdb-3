@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import math
 import re
 import sys
 from collections.abc import Iterator, Sequence
@@ -325,48 +326,55 @@ def _article(shape: str) -> str:
     return f"an {shape}" if shape[0] in "aeiou" else f"a {shape}"
 
 
+def _parse_layer(path: Path) -> tuple[bytes, Any] | Finding:
+    """The file and its ``<svg>`` element, or why it is not a drawing."""
+    try:
+        content = path.read_bytes()
+        root = SafeElementTree.fromstring(content)
+    except ParseError as exc:
+        return Finding(
+            ERROR, f"is not well-formed XML: {exc}", "Export it again (Inkscape: File > Save As > Plain SVG)."
+        )
+    except DefusedXmlException:
+        return Finding(ERROR, "declares XML entities, which are refused", "Save it again as Plain SVG from Inkscape.")
+    except (OSError, ValueError) as exc:
+        return Finding(ERROR, f"cannot be read: {type(exc).__name__}", "Check the file's permissions.")
+    if _local_name(root.tag) != "svg":
+        return Finding(ERROR, f"is XML but not an SVG drawing (<{_local_name(root.tag)}>)", "Export it as Plain SVG.")
+    return content, root
+
+
+def _refusal(name: str, renderer: QSvgRenderer) -> Finding | None:
+    """Why the replayer would skip the layer, in the terms it uses itself; None when it draws it."""
+    if not renderer.isValid():
+        return Finding(ERROR, "is refused by Qt's SVG renderer", "Save it as Plain SVG.")
+    if renderer.viewBoxF().isEmpty():
+        width, height = LAYER_REFERENCE_SIZES[name]
+        return Finding(
+            ERROR,
+            "has an empty viewBox, so it has no size",
+            f'Set viewBox="0 0 {width} {height}" (Inkscape: File > Document Properties).',
+        )
+    return None
+
+
 def _check_layer(folder: Path, name: str, filename: str, felt_shape: str) -> LayerReport:
     report = LayerReport(name, filename)
     path = folder / filename
     if not path.is_file():
         return report
     report.state = UNUSABLE
-    try:
-        content = path.read_bytes()
-        root = SafeElementTree.fromstring(content)
-    except ParseError as exc:
-        report.findings.append(
-            Finding(ERROR, f"is not well-formed XML: {exc}", "Export it again (Inkscape: File > Save As > Plain SVG).")
-        )
+    parsed = _parse_layer(path)
+    if isinstance(parsed, Finding):
+        report.findings.append(parsed)
         return report
-    except DefusedXmlException:
-        report.findings.append(
-            Finding(ERROR, "declares XML entities, which are refused", "Save it again as Plain SVG from Inkscape.")
-        )
-        return report
-    except (OSError, ValueError) as exc:
-        report.findings.append(Finding(ERROR, f"cannot be read: {type(exc).__name__}", "Check the file's permissions."))
-        return report
-    if _local_name(root.tag) != "svg":
-        report.findings.append(
-            Finding(ERROR, f"is XML but not an SVG drawing (<{_local_name(root.tag)}>)", "Export it as Plain SVG.")
-        )
-        return report
+    content, root = parsed
     renderer = QSvgRenderer(QByteArray(content))
+    refusal = _refusal(name, renderer)
+    if refusal is not None:
+        report.findings.append(refusal)
+        return report
     box = renderer.viewBoxF()
-    if not renderer.isValid():
-        report.findings.append(Finding(ERROR, "is refused by Qt's SVG renderer", "Save it as Plain SVG."))
-        return report
-    if box.isEmpty():
-        width, height = LAYER_REFERENCE_SIZES[name]
-        report.findings.append(
-            Finding(
-                ERROR,
-                "has an empty viewBox, so it has no size",
-                f'Set viewBox="0 0 {width} {height}" (Inkscape: File > Document Properties).',
-            )
-        )
-        return report
     report.state = USABLE
     report.view_box = (box.x(), box.y(), box.width(), box.height())
     report.findings += _view_box_findings(name, box, root.get("viewBox") is not None)
@@ -415,17 +423,23 @@ def _name_findings(folder: Path) -> list[Finding]:
     return findings
 
 
+def _same_page(one: tuple[float, float, float, float], other: tuple[float, float, float, float]) -> bool:
+    """Whether two viewBoxes are one page drawn at two scales."""
+    scale = other[2] / one[2]
+    return all(math.isclose(a * scale, b, abs_tol=other[2] / 1000) for a, b in zip(one, other, strict=True))
+
+
 def _alignment_findings(layers: dict[str, LayerReport]) -> list[Finding]:
-    """Felt and frame are stretched to one rectangle: they line up only with one viewBox."""
+    """Felt and frame are stretched to one rectangle: one page at two scales is the same page."""
     felt, frame = layers["table_felt"], layers["table_frame"]
-    if felt.view_box is None or frame.view_box is None or felt.view_box == frame.view_box:
+    if felt.view_box is None or frame.view_box is None or _same_page(felt.view_box, frame.view_box):
         return []
     boxes = [" ".join(f"{value:g}" for value in layer.view_box or ()) for layer in (felt, frame)]
     return [
         Finding(
             WARNING,
             f"{felt.filename} and {frame.filename} have different viewBoxes ({boxes[0]} and {boxes[1]}): "
-            "they are stretched to the same rectangle and will not line up",
+            "they are stretched to the same rectangle, and line up only if both pages show the same area",
             "Export both from the same page, with the same viewBox.",
         )
     ]
