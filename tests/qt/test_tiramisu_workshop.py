@@ -224,3 +224,19 @@ def test_with_this_fpdb_for_real(open_dialog, tmp_path: Path, qtbot) -> None:
         assert "[ OK ] table_felt.svg" in dialog.report.toPlainText()
         assert not dialog._drawn.isNull()
     assert not (tmp_path / "home" / ".fpdb").exists()
+
+
+def test_a_comparison_kept_in_the_skin_leaves_its_metadata(tmp_path: Path) -> None:
+    """``skin.png`` would have ``skin.json`` beside it, which is the artist's own file."""
+    drawn = tmp_path / "comparison.png"
+    drawn.write_bytes(b"picture")
+    drawn.with_suffix(".json").write_text('{"settings": {}}', encoding="utf-8")
+    folder = tmp_path / "art"
+    folder.mkdir()
+    (folder / "skin.json").write_text('{"felt_shape": "stadium"}', encoding="utf-8")
+
+    workshop.keep(drawn, folder / "skin.png")
+
+    assert (folder / "skin.png").read_bytes() == b"picture"
+    assert (folder / "skin.preview.json").read_text(encoding="utf-8") == '{"settings": {}}'
+    assert (folder / "skin.json").read_text(encoding="utf-8") == '{"felt_shape": "stadium"}'
