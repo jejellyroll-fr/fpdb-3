@@ -96,6 +96,7 @@ from fpdb_3_legacy import (
     ModernHudPreferences,
     Options,
     version_info,
+    window_frame,
 )
 from fpdb_3_legacy import __version__ as PACKAGE_VERSION
 from fpdb_3_legacy.ConfigInitializer import ensure_config_initialized
@@ -1549,7 +1550,7 @@ class fpdb(QMainWindow):
         One method for both, because they disagreeing is how a screenshot stops
         matching the Help > Version tab: the window title is what the task bar and
         a window manager show, and the label is what the frameless bar shows on
-        Linux and Windows. The tooltip carries what the compact title rests on.
+        Linux. The tooltip carries what the compact title rests on.
         """
         self.setWindowTitle(WINDOW_TITLE)
         self.setToolTip(BUILD.detail)
@@ -1561,7 +1562,9 @@ class fpdb(QMainWindow):
     def _add_title_and_menu_bars(self) -> None:
         """Stack the replacement title bar and the menu bar on the central layout.
 
-        On macOS the menu bar is the native one. Everywhere else the window is
+        On Windows the frame is the native one (#1378), so there is no title bar to
+        draw and the menu bar is the window's own, right under the native title. On
+        macOS the menu bar is the native one. On Linux the window is
         frameless, so the title bar must be the topmost row: it carries the
         window buttons and the drag handler. ``QLayout.setMenuBar`` reserves a
         strip above the layout's contents and used to put the menu bar over the
@@ -1573,16 +1576,18 @@ class fpdb(QMainWindow):
         is the bar ``createMenuBar`` would then fill. ``menuBar`` is overridden
         below to return this one.
         """
-        self.custom_title_bar = CustomTitleBar(self)
-        self.central_layout.addWidget(self.custom_title_bar)
-        if sys.platform == "darwin":
-            self.setMenuBar(self.menuBar())
-        else:
+        self.custom_title_bar = None
+        if sys.platform != "win32":
+            self.custom_title_bar = CustomTitleBar(self)
+            self.central_layout.addWidget(self.custom_title_bar)
+        if window_frame.draws_own_title_bar(sys.platform):
             self.menu_bar = QMenuBar(self.central_widget)
             self.central_layout.addWidget(self.menu_bar)
+        else:
+            self.setMenuBar(self.menuBar())
 
     def menuBar(self) -> QMenuBar:
-        """The menu bar in the central layout off macOS, the window's otherwise."""
+        """The menu bar in the central layout on Linux, the window's otherwise."""
         menu_bar = getattr(self, "menu_bar", None)
         return menu_bar if menu_bar is not None else super().menuBar()
 
@@ -2685,8 +2690,9 @@ class fpdb(QMainWindow):
             log.exception(f"Error changing theme: {e}")
 
     def update_title_bar_theme(self) -> None:
-        # Apply the stylesheet to the custom title bar
-        self.custom_title_bar.update_theme()
+        # Apply the stylesheet to the custom title bar, which Windows does without (#1378)
+        if self.custom_title_bar is not None:
+            self.custom_title_bar.update_theme()
 
     def close_tab(self, index) -> None:
         item = self.nb.widget(index)
@@ -2712,10 +2718,7 @@ class fpdb(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        if sys.platform == "darwin":
-            pass
-        else:
-            self.setWindowFlags(Qt.FramelessWindowHint)
+        window_frame.apply_frame(self)
         cards = os.path.join(Configuration.GRAPHICS_PATH, "tribal.jpg")
         if os.path.exists(cards):
             self.setWindowIcon(QIcon(cards))
@@ -2764,6 +2767,7 @@ class fpdb(QMainWindow):
         defx = min(sg.width(), defx)
         defy = min(sg.height(), defy)
         self.resize(defx, defy)
+        window_frame.open_inside_the_screen(self, placed=options.xloc is not None or options.yloc is not None)
 
         # Create central widget and layout
         self.central_widget = QWidget(self)
@@ -2902,19 +2906,13 @@ class CustomTitleBar(QWidget):
         layout.addWidget(self.btn_close)
         self.setLayout(layout)
 
-        self.is_maximized = False
-        if sys.platform == "darwin":
-            pass
-        else:
-            self.moving = False
-            self.offset = None
-
     def toggle_maximize_restore(self) -> None:
-        if self.is_maximized:
+        # Ask the window: the system can maximize and restore it too, and a flag kept
+        # here was wrong from then on, so the next click did nothing (#1378).
+        if self.main_window.isMaximized():
             self.main_window.showNormal()
         else:
             self.main_window.showMaximized()
-        self.is_maximized = not self.is_maximized
 
     def update_theme(self) -> None:
         app = QApplication.instance()
