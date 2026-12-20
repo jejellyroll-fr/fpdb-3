@@ -12,7 +12,7 @@ File                      Reference size         Drawn by
 ``table_frame.svg``       1200 x 620             the table rectangle, over the felt
 ``player_frame.svg``      240 x 88               a seat panel
 ``player_active_frame.svg``  240 x 88            the panel of the player who just acted
-``tournament_header.svg``  680 x 116             the tournament header
+``tournament_header.svg``  680 x 116             behind the header text, in tournaments only
 ========================  =====================  ===================================
 
 This module only paints. It receives the rectangles the replayer has already
@@ -118,6 +118,7 @@ class ReplaySkinRenderer:
     def __init__(self, skin: ReplaySkin) -> None:
         self.skin = skin
         self._cache: OrderedDict[tuple[str, int, int, float, int | None], QImage] = OrderedDict()
+        self._header_ground: tuple[tuple[float, float, str], str] | None = None
 
     # -- what the skin provides ------------------------------------------------------------------------------------
 
@@ -172,8 +173,37 @@ class ReplaySkinRenderer:
     def draw_header(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "tournament_header", rect)
 
+    def header_ground(self, rect: QRectF, backdrop: str) -> str:
+        """The colour the header's text is read on, as ``#rrggbb``: the middle of the artwork over ``backdrop``.
+
+        The middle, without the borders: those are often bright lines that no text is written on.
+        """
+        key = (rect.width(), rect.height(), backdrop)
+        if self._header_ground is None or self._header_ground[0] != key:
+            self._header_ground = (key, self._measure_header_ground(rect, backdrop))
+        return self._header_ground[1]
+
+    def _measure_header_ground(self, rect: QRectF, backdrop: str) -> str:
+        renderer = self.skin.layers.get("tournament_header")
+        image = None if renderer is None or rect.isEmpty() else self._image("tournament_header", renderer, rect.size())
+        if image is None:
+            return QColor(backdrop).name()
+        width, height = image.width(), image.height()
+        middle = image.copy(width // 8, height // 4, max(1, width * 3 // 4), max(1, height // 2))
+        ground = QImage(middle.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        ground.fill(QColor(backdrop))
+        painter = QPainter(ground)
+        painter.drawImage(0, 0, middle)
+        painter.end()
+        return (
+            ground.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            .pixelColor(0, 0)
+            .name()
+        )
+
     def clear_cache(self) -> None:
         self._cache.clear()
+        self._header_ground = None
 
     # -- internals -------------------------------------------------------------------------------------------------
 
@@ -181,7 +211,9 @@ class ReplaySkinRenderer:
         renderer = self.skin.layers.get(name)
         if renderer is None or rect.isEmpty():
             return False
-        image = self._image(name, renderer, rect.size(), painter.device().devicePixelRatio(), tint)
+        # An offscreen frame at 2x scales its painter rather than its device (#1115): both count.
+        ratio = painter.device().devicePixelRatio() * (abs(painter.worldTransform().m11()) or 1.0)
+        image = self._image(name, renderer, rect.size(), ratio, tint)
         if image is None:
             return False
         painter.drawImage(rect.topLeft(), image)

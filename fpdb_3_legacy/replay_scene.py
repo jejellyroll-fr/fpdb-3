@@ -17,11 +17,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+from math import ceil
 
 from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QLinearGradient, QPainter, QPen
 
 from fpdb_3_legacy import Card, Deck
+from fpdb_3_legacy.color_contrast import readable_on
 from fpdb_3_legacy.GuiReplayer import (
     CARD_HEIGHT,
     CARD_SPACING_RATIO,
@@ -59,6 +61,13 @@ from fpdb_3_legacy.replayer_chip_painter import (
 )
 from fpdb_3_legacy.replayer_chips import chip_stacks, composition_text, replay_quantum
 from fpdb_3_legacy.replayer_money import MAIN, POT, RETURNED, SIDE, WON, Pot, SeatMoney, TableMoney
+
+#: The skin's tournament header around its text (#1353): the margin kept to the canvas
+#: edges, the padding around the lines, and the steps its width grows by.
+HEADER_ART_MARGIN = 4
+HEADER_ART_PAD_X = 20
+HEADER_ART_PAD_Y = 8
+HEADER_ART_WIDTH_STEP = 40
 
 
 @dataclass
@@ -231,9 +240,48 @@ class ReplayScenePainter:
 
     # -- header ---------------------------------------------------------------------------------
 
+    def _header_area(self) -> QRectF:
+        """Where the skin's tournament header goes: around the prepared text, above the seats (#1353).
+
+        The height is the header lines' own, kept above :data:`HEADER_HEIGHT` where the
+        seats start. The width fits the widest line and changes by steps, so a street
+        name one letter longer does not resize the artwork at every action.
+        """
+        lines = [line for line in self.options.header_lines if line[0]]
+        if not lines:
+            return QRectF()
+        left = min(rect.left() for _text, rect, _font, _color in lines)
+        top = min(rect.top() for _text, rect, _font, _color in lines)
+        right = max(rect.left() + QFontMetrics(font).horizontalAdvance(text) for text, rect, font, _color in lines)
+        bottom = max(rect.bottom() for _text, rect, _font, _color in lines)
+        canvas = self.options.canvas_rect
+        area = QRectF(
+            max(canvas.left() + HEADER_ART_MARGIN, left - HEADER_ART_PAD_X),
+            max(canvas.top() + HEADER_ART_MARGIN, top - HEADER_ART_PAD_Y),
+            0,
+            0,
+        )
+        width = ceil((right + HEADER_ART_PAD_X - area.left()) / HEADER_ART_WIDTH_STEP) * HEADER_ART_WIDTH_STEP
+        area.setWidth(max(0.0, min(width, canvas.right() - HEADER_ART_MARGIN - area.left())))
+        area.setHeight(max(0.0, min(bottom + HEADER_ART_PAD_Y, HEADER_HEIGHT) - area.top()))
+        return area
+
     def _draw_header(self, painter: QPainter) -> None:
-        """Draw the prepared header lines; their text is computed outside the painter."""
+        """Draw the prepared header lines; their text is computed outside the painter.
+
+        In a tournament, a skin with a ``tournament_header`` layer is painted once behind
+        them (#1353). The text stays live, and keeps its colour unless the artwork makes it
+        unreadable: a dark header under a light theme's dark ink, or the reverse.
+        """
+        skin = self.options.skin
+        ground = None
+        if self.options.is_tournament and skin is not None and skin.draws_header:
+            area = self._header_area()
+            if skin.draw_header(painter, area):
+                ground = skin.header_ground(area, self.options.background_color)
         for text, rect, font, color in self.options.header_lines:
+            if ground is not None:
+                color = readable_on(QColor(color).name(), ground)
             painter.setPen(QColor(color))
             painter.setFont(font)
             painter.drawText(rect, Qt.AlignmentFlag.AlignLeft, text)
