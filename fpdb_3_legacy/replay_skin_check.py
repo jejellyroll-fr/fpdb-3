@@ -41,7 +41,7 @@ from typing import Any
 from defusedxml import ElementTree as SafeElementTree
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import ParseError
-from PySide6.QtCore import QByteArray, QRectF, Qt
+from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
@@ -326,11 +326,10 @@ def _article(shape: str) -> str:
     return f"an {shape}" if shape[0] in "aeiou" else f"a {shape}"
 
 
-def _parse_layer(path: Path) -> tuple[bytes, Any] | Finding:
-    """The file and its ``<svg>`` element, or why it is not a drawing."""
+def _parse_layer(path: Path) -> Any | Finding:
+    """The ``<svg>`` element of the file, or why it is not a drawing."""
     try:
-        content = path.read_bytes()
-        root = SafeElementTree.fromstring(content)
+        root = SafeElementTree.fromstring(path.read_bytes())
     except ParseError as exc:
         return Finding(
             ERROR, f"is not well-formed XML: {exc}", "Export it again (Inkscape: File > Save As > Plain SVG)."
@@ -341,7 +340,7 @@ def _parse_layer(path: Path) -> tuple[bytes, Any] | Finding:
         return Finding(ERROR, f"cannot be read: {type(exc).__name__}", "Check the file's permissions.")
     if _local_name(root.tag) != "svg":
         return Finding(ERROR, f"is XML but not an SVG drawing (<{_local_name(root.tag)}>)", "Export it as Plain SVG.")
-    return content, root
+    return root
 
 
 def _refusal(name: str, renderer: QSvgRenderer) -> Finding | None:
@@ -364,12 +363,12 @@ def _check_layer(folder: Path, name: str, filename: str, felt_shape: str) -> Lay
     if not path.is_file():
         return report
     report.state = UNUSABLE
-    parsed = _parse_layer(path)
-    if isinstance(parsed, Finding):
-        report.findings.append(parsed)
+    root = _parse_layer(path)
+    if isinstance(root, Finding):
+        report.findings.append(root)
         return report
-    content, root = parsed
-    renderer = QSvgRenderer(QByteArray(content))
+    # By its path, as the replayer does: an image beside the file is found from there.
+    renderer = QSvgRenderer(str(path))
     refusal = _refusal(name, renderer)
     if refusal is not None:
         report.findings.append(refusal)

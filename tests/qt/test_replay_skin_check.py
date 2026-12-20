@@ -147,6 +147,21 @@ def test_an_unused_clip_path_is_not_reported(tmp_path: Path) -> None:
     assert "clipping" not in _messages(check.check_skin(_skin(tmp_path, background=_svg(body, box="0 0 1920 1080"))))
 
 
+def test_an_image_beside_the_layer_is_seen(tmp_path: Path, monkeypatch) -> None:
+    """The replayer finds it from the layer's folder, wherever the check is run from."""
+    folder = _skin(tmp_path / "skin", table_felt=_svg('<image href="texture.png" width="1200" height="620"/>'))
+    texture = QImage(60, 31, QImage.Format.Format_RGB32)
+    texture.fill(0xFF0A5C36)
+    assert texture.save(str(folder / "texture.png"))
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+
+    report = check.check_skin(folder)
+
+    assert not _messages(report, check.ERROR)
+    assert "outside the SVG" in _messages(report, check.WARNING)
+
+
 def test_an_external_file_is_not_named_in_the_report(tmp_path: Path) -> None:
     """The report is meant to be shared: the path of an image on the artist's disk stays out of it."""
     body = '<rect width="9" height="9"/><image href="file:///home/yourname/secret.png" width="9" height="9"/>'
