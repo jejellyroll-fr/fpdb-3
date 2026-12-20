@@ -114,7 +114,8 @@ def _painted(part: QWidget) -> tuple[str, str]:
     image.fill(QColor("#ff00ff"))  # nothing of the part is transparent inside its border
     part.render(image, QPoint(0, 0))
     inside = QRect(QPoint(0, 0), image.size()).adjusted(SIDES * ZOOM, ENDS * ZOOM, -SIDES * ZOOM, -ENDS * ZOOM)
-    pixels = memoryview(image.copy(inside).constBits()).cast("B").cast("I")  # one 0xffRRGGBB each
+    cropped = image.copy(inside)
+    pixels = memoryview(cropped.constBits()).cast("B").cast("I")  # one 0xffRRGGBB each
     colours = Counter({f"#{value & 0xFFFFFF:06x}": count for value, count in Counter(pixels).items()})
     ground = colours.most_common(1)[0][0]
     ink = max(colours, key=lambda colour: color_contrast.contrast_ratio(colour, ground))
