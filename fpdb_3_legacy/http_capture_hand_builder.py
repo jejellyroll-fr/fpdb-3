@@ -206,7 +206,14 @@ def build_hand_operations(hand_data: dict[str, Any]) -> list[dict[str, Any]]:
 
     operations.extend(_build_card_operations(hand_data))
 
+    previous_street = None
     for action in hand_data.get("actions", []):
+        street = action.get("street")
+        if street and previous_street is not None and street != previous_street:
+            operations.append({"method": "markPotTotal", "args": [previous_street], "source": "street-boundary"})
+        if street:
+            previous_street = street
+
         action_type = action.get("type")
         method = ACTION_METHOD_BY_TYPE.get(action_type)
         if not method:
@@ -292,6 +299,9 @@ def build_hand_operations(hand_data: dict[str, Any]) -> list[dict[str, Any]]:
                     "source": "actions",
                 }
             )
+
+    if previous_street is not None:
+        operations.append({"method": "markPotTotal", "args": [previous_street], "source": "street-boundary"})
 
     for collection in _iter_collections(hand_data):
         operations.append(
@@ -505,6 +515,9 @@ def validate_hand_operations(operations: list[dict[str, Any]]) -> list[str]:
         elif method in {"addHoleCards", "addPlayerCards"}:
             if len(args) < 2 or args[0] in (None, "") or args[1] in (None, ""):
                 errors.append(f"operation {index}: {method} requires street/player and cards")
+        elif method == "markPotTotal":
+            if len(args) != 1 or args[0] in (None, "", "UNKNOWN"):
+                errors.append(f"operation {index}: markPotTotal requires a street")
         elif method == "addBringIn":
             if len(args) < 2 or args[0] in (None, ""):
                 errors.append(f"operation {index}: addBringIn requires player")
@@ -522,7 +535,10 @@ def execute_hand_operations(hand: Any, operations: list[dict[str, Any]]) -> Any:
         method_name = operation.get("method")
         if not method_name:
             continue
-        method = getattr(hand, method_name, None)
+        if method_name == "markPotTotal":
+            method = getattr(getattr(hand, "pot", None), "markTotal", None)
+        else:
+            method = getattr(hand, method_name, None)
         if not callable(method):
             errors.append(f"operation {index}: hand object has no callable {method_name}")
 
@@ -530,7 +546,10 @@ def execute_hand_operations(hand: Any, operations: list[dict[str, Any]]) -> Any:
         raise CaptureNotImportableError("; ".join(errors))
 
     for operation in operations:
-        method = getattr(hand, operation["method"])
+        if operation["method"] == "markPotTotal":
+            method = hand.pot.markTotal
+        else:
+            method = getattr(hand, operation["method"])
         method(*operation.get("args", []), **operation.get("kwargs", {}))
 
     return hand

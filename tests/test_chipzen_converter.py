@@ -182,6 +182,8 @@ def test_build_real_fpdb_hand_from_chipzen_record() -> None:
     assert hand.board["FLOP"] == ["Qs", "7h", "3d"]
     assert hand.collected == [["Bot A", "100"]]
     assert hand.bets["FLOP"]["Bot A"] == [40]
+    assert hand.pot.streettotals["PREFLOP"] == 60
+    assert hand.pot.streettotals["FLOP"] == 100
 
 
 def test_process_hand_finalizes_total_pot_for_file_import_pipeline() -> None:
