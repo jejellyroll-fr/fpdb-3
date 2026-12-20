@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 88" width="240" height="88">
+  <defs>
+    <!-- Opaque dark-violet-slate core pod -->
+    <linearGradient id="paf_bodyFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#282038"/>
+      <stop offset="48%" stop-color="#1b1629"/>
+      <stop offset="100%" stop-color="#130f1e"/>
+    </linearGradient>
+
+    <!-- Brushed-steel outer octagonal frame (1.8px) -->
+    <linearGradient id="paf_steelFrame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="30%" stop-color="#94a3b8"/>
+      <stop offset="70%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+
+    <!-- Bottom action/timer line: pale lavender ends -> vivid deep purple middle -->
+    <linearGradient id="paf_bottomLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.35"/>
+      <stop offset="18%" stop-color="#d8b4fe" stop-opacity="0.88"/>
+      <stop offset="38%" stop-color="#823bbb" stop-opacity="1.0"/>
+      <stop offset="50%" stop-color="#52267f" stop-opacity="1.0"/>
+      <stop offset="62%" stop-color="#823bbb" stop-opacity="1.0"/>
+      <stop offset="82%" stop-color="#d8b4fe" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#f3e8ff" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- The drawing is enlarged to fill the page: it left 8 units empty left and right, 5 top and bottom. -->
+  <g transform="scale(1.0714 1.1282) translate(-8 -5)">
+
+  <!-- 1. Solid #823bbb exterior octagonal brackets -->
+  <g id="bracket-left" fill="none" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4">
+    <polyline points="76,7.0 27.2,7.0 10.0,24.2 10.0,63.8 27.2,81.0 76,81.0"
+              stroke="#823bbb" stroke-width="2.3"/>
+  </g>
+
+  <g id="bracket-right" fill="none" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4">
+    <polyline points="164,7.0 212.8,7.0 230.0,24.2 230.0,63.8 212.8,81.0 164,81.0"
+              stroke="#823bbb" stroke-width="2.3"/>
+  </g>
+
+  <!-- 2. Solid #823bbb octagonal ring filling the entire 8-sided channel with zero gaps -->
+  <polygon points="29.85,13.05 210.15,13.05 223.95,26.85 223.95,61.15 210.15,74.95 29.85,74.95 16.05,61.15 16.05,26.85"
+           fill="none" stroke="#823bbb" stroke-width="2.5" stroke-linejoin="miter" stroke-miterlimit="4"/>
+
+  <!-- 3. Outer brushed-steel octagonal frame kissing the purple channel ring -->
+  <polygon points="29.00,11.00 211.00,11.00 226.00,26.00 226.00,62.00 211.00,77.00 29.00,77.00 14.00,62.00 14.00,26.00"
+           fill="none" stroke="url(#paf_steelFrame)" stroke-width="1.8" stroke-linejoin="miter" stroke-miterlimit="4"/>
+
+  <!-- 4. Inner opaque dark-violet-slate core pod kissing the purple ring on all 8 sides -->
+  <polygon points="30.33,14.20 209.67,14.20 222.80,27.33 222.80,60.67 209.67,73.80 30.33,73.80 17.20,60.67 17.20,27.33"
+           fill="url(#paf_bodyFill)"/>
+
+  <!-- 5. Bottom action/timer line inside core pod -->
+  <rect x="31" y="69.8" width="178" height="3.0" rx="1.5" fill="url(#paf_bottomLineGrad)"/>
+  </g>
+</svg>

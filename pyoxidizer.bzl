@@ -221,6 +221,9 @@ def make_install(exe):
             CWD + "/gfx/**/*.ico",
             CWD + "/gfx/**/*.icns",
             CWD + "/gfx/**/*.eps",
+            # A replayer skin declares its table in skin.json, and its README carries its credit and licence (#1354).
+            CWD + "/gfx/replay-skins/**/*.json",
+            CWD + "/gfx/replay-skins/**/*.md",
             CWD + "/icons/**/*.png",
             CWD + "/icons/**/*.svg",
             CWD + "/icons/**/*.jpg",
