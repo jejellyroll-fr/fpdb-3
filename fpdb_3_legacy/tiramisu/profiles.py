@@ -231,6 +231,19 @@ def _hold(file: IO[bytes]) -> None:
         fcntl.flock(file, fcntl.LOCK_EX)
 
 
+def _hold(file: IO[bytes]) -> None:
+    """Wait for the file to be ours alone; closing it, or dying, gives it back."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(file, fcntl.LOCK_EX)
+
+
 def _process_note(pid: int) -> dict[str, Any]:
     try:
         started = psutil.Process(pid).create_time()
@@ -383,6 +396,11 @@ def escapes(own: Profile, example: Path | None = None) -> list[str]:
         reasons.append(
             f"The settings of test profile “{own.name}” hold a path that does not say where it starts: "
             f"{', '.join(targets.relative)}. {repair}, or write it in full."
+        )
+    if targets.relative:
+        reasons.append(
+            f"The settings of test profile “{own.name}” hold a path that does not say where it starts: "
+            f"{', '.join(targets.relative)}. Write it in full, or reset the profile."
         )
     places = {"data": own.data, "home": own.home, "temporary files": own.temp, **targets.paths}
     outside = [label for label, path in places.items() if not _inside(path, own.root)]
