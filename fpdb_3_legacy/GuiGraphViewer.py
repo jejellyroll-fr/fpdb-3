@@ -295,7 +295,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             return color_map.get(val, val)
 
         if mixed_currency_profit:
-            graphops = set()
+            graphops = []
 
         if "showdown" in graphops and len(blue) > 0:
             self.plot_widget.plot(
