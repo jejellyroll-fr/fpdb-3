@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QFontMetrics, QPalette
+from PySide6.QtGui import QBrush, QColor, QFontMetrics, QIcon, QPalette
 from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
 
@@ -48,28 +48,38 @@ class HandViewerSelectionDelegate(QStyledItemDelegate):
 
     def __init__(self, parent=None, selection_background: QColor | None = None) -> None:
         super().__init__(parent)
-        self._selection_background = selection_background or _selection_background()
+        # A supplied colour is useful for deterministic tests; production delegates
+        # read the active theme at paint time so an open viewer follows theme changes.
+        self._selection_background_override = selection_background
 
     def paint(self, painter, option: QStyleOptionViewItem, index) -> None:
+        super().paint(painter, option, index)
         if not option.state & QStyle.StateFlag.State_Selected:
-            super().paint(painter, option, index)
             return
 
         selected = QStyleOptionViewItem(option)
         super().initStyleOption(selected, index)
-        foreground = _selection_foreground(self._selection_background)
-        selected.backgroundBrush = QBrush(self._selection_background)
+        background = self._selection_background_override or _selection_background()
+        foreground = _selection_foreground(background)
+        selected.backgroundBrush = QBrush(background)
         selected.palette.setBrush(QPalette.ColorRole.Text, QBrush(foreground))
         selected.palette.setBrush(QPalette.ColorRole.HighlightedText, QBrush(foreground))
         for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Disabled):
             selected.palette.setColor(group, QPalette.ColorRole.Text, foreground)
             selected.palette.setColor(group, QPalette.ColorRole.HighlightedText, foreground)
         painter.save()
-        painter.fillRect(selected.rect, self._selection_background)
-        # Draw the item's decoration and other content after the selection fill.
-        # Street cards and annotations are image-only DecorationRole items; painting
-        # a solid rectangle after the base delegate would erase them.
-        super().paint(painter, selected, index)
+        painter.fillRect(selected.rect, background)
+        # The selection fill covers the base paint. Restore image-only card and
+        # annotation cells explicitly; their DisplayRole is empty, so text painting
+        # below cannot bring them back.
+        decoration = index.data(Qt.ItemDataRole.DecorationRole)
+        if decoration is not None:
+            widget = selected.widget
+            style = widget.style() if widget is not None else QApplication.style()
+            decoration_rect = style.subElementRect(QStyle.SubElement.SE_ItemViewItemDecoration, selected, widget)
+            icon = decoration if isinstance(decoration, QIcon) else QIcon(decoration)
+            if not icon.isNull() and not decoration_rect.isEmpty():
+                icon.paint(painter, decoration_rect, selected.decorationAlignment, QIcon.Mode.Normal, QIcon.State.Off)
         if not selected.text:
             painter.restore()
             return

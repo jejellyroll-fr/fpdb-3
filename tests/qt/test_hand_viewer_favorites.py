@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QContextMenuEvent, QStandardItem
+from PySide6.QtGui import QColor, QContextMenuEvent, QIcon, QPixmap, QStandardItem
 from PySide6.QtWidgets import QApplication, QMenu
 
 from fpdb_3_legacy.Configuration import Config
@@ -168,6 +168,35 @@ def test_selected_rows_meet_contrast_in_both_themes(viewer, qtbot, theme, select
         f"{theme} selected text contrast is {ratio:.2f}:1 (background={rendered_background.name()}, "
         f"dark pixels={dark_text_pixels}, light pixels={light_text_pixels}, cell={row_rect}, dpr={scale})"
     )
+
+
+def test_selected_row_keeps_image_only_card_decorations(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    assert viewer.reload_hands([viewer.hand_ids[0]])
+    cell = viewer.model.index(0, viewer.colnum["Street0"])
+    card = QPixmap(18, 18)
+    card.fill(QColor("#d02020"))
+    viewer.model.setData(cell, QIcon(card), Qt.ItemDataRole.DecorationRole)
+    viewer.view.setColumnHidden(viewer.colnum["Street0"], False)
+    viewer.view.setColumnWidth(viewer.colnum["Street0"], 48)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    proxy_cell = viewer.view.model().mapFromSource(cell)
+    viewer.view.scrollTo(proxy_cell, viewer.view.ScrollHint.PositionAtCenter)
+    viewer.view.selectRow(proxy_cell.row())
+    qtbot.wait(30)
+
+    rendered = viewer.view.viewport().grab().toImage()
+    cell_rect = viewer.view.visualRect(proxy_cell)
+    scale = rendered.devicePixelRatio()
+    visible_decoration = any(
+        (pixel := rendered.pixelColor(x, y)).red() > 160 and pixel.green() < 80 and pixel.blue() < 80
+        for x in range(round(cell_rect.left() * scale), round((cell_rect.right() + 1) * scale))
+        for y in range(round(cell_rect.top() * scale), round((cell_rect.bottom() + 1) * scale))
+    )
+
+    assert visible_decoration, "the selected row hid its image-only card decoration"
 
 
 def test_favorites_show_a_star_in_flags_when_the_page_loads(viewer) -> None:
@@ -798,3 +827,30 @@ def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
     assert not viewer.pager_scroll.horizontalScrollBar().isVisible(), "the row had to scroll at 1400px"
     for control in (viewer.review_bar, viewer.flag_tags, viewer.row_tags):
         assert control.x() + control.width() <= row.width(), f"{type(control).__name__} hangs out of the annotation row"
+
+
+def test_open_viewer_selection_tracks_a_theme_change(viewer, qtbot) -> None:
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    theme_manager = ThemeManager()
+    assert theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=True)
+    qtbot.addWidget(viewer)
+    assert viewer.reload_hands(viewer.hand_ids)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    viewer.view.selectRow(0)
+    assert theme_manager.set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
+    QApplication.processEvents()
+
+    index = viewer.view.model().index(0, viewer.colnum["Flags"])
+    rect = viewer.view.visualRect(index)
+    image = viewer.view.viewport().grab().toImage()
+    scale = image.devicePixelRatio()
+    expected = QColor(theme_manager.get_legacy_palette()["selection"])
+    actual = image.pixelColor(round((rect.right() - 8) * scale), round(rect.center().y() * scale))
+
+    try:
+        assert actual == expected, f"open viewer kept {actual.name()} after theme changed to {expected.name()}"
+    finally:
+        theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=True)
