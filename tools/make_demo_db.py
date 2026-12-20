@@ -897,10 +897,12 @@ DEMO_SITES: Final = {"PokerStars": "hands", "PokerStars.COM": "hands", "Winamax"
 
 
 def write_config(out_dir: Path, source: Path | None = None) -> Path:
-    """Copy the real HUD_config.xml, or ``source``, and repoint its SQLite database at the demo.
+    """Copy the shipped configuration (or ``source``) with only the demo's SQLite database.
 
     A copy, never the original: the reader's own configuration and their own
-    database have to come out of this untouched.
+    database have to come out of this untouched. Their databases are left out of
+    the copy: the import empties the one it opens, and a configuration that only
+    names a PostgreSQL or MySQL server would have had it open that one.
     """
     from xml.etree.ElementTree import SubElement
 
@@ -914,12 +916,14 @@ def write_config(out_dir: Path, source: Path | None = None) -> Path:
     shutil.copy(source, destination)
 
     tree = DefusedElementTree.parse(destination)
-    for database in tree.getroot().iter("database"):
-        database.set("default", "False")
-        if database.get("db_server") == "sqlite":
-            database.set("db_name", "demo.db3")
-            database.set("db_path", str(out_dir))
-            database.set("default", "True")
+    for parent in list(tree.getroot().iter()):
+        for database in parent.findall("database"):
+            parent.remove(database)
+    databases = next(tree.getroot().iter("supported_databases"), None)
+    if databases is None:
+        databases = SubElement(tree.getroot(), "supported_databases")
+    demo = {"db_server": "sqlite", "db_name": "demo.db3", "db_path": str(out_dir), "default": "True"}
+    SubElement(databases, "database", demo)
     for site in tree.getroot().iter("site"):
         site_name = site.get("site_name")
         is_demo_site = site_name in DEMO_SITES
