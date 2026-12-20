@@ -18,6 +18,7 @@ from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_filter import FILTER_ALL, FILTER_FAVORITES, FILTER_REVIEWED, FILTER_TO_REVIEW
 from fpdb_3_legacy.Importer import Importer
 from tests.bookmark_db import user_tags
+from tests.helpers.qt_application_state import application_state
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -764,17 +765,18 @@ def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
 def test_pager_row_stays_inside_its_scroll_content_at_1400(viewer, qtbot) -> None:
     from fpdb_3_legacy.ThemeManager import ThemeManager
 
-    assert ThemeManager().set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
-    qtbot.addWidget(viewer)
-    viewer.resize(1400, 820)
-    viewer.show()
-    QApplication.processEvents()
-    content = viewer.pager_scroll.widget()
-    assert content is not None
-    row = content.findChild(QWidget, "handViewerPagerRow")
-    assert row is not None
+    with application_state():
+        assert ThemeManager().set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
+        qtbot.addWidget(viewer)
+        viewer.resize(1400, 820)
+        viewer.show()
+        QApplication.processEvents()
+        content = viewer.pager_scroll.widget()
+        assert content is not None
+        row = content.findChild(QWidget, "handViewerPagerRow")
+        assert row is not None
 
-    assert row.geometry().right() <= content.rect().right(), "pager row spills beyond its scroll content"
+        assert row.geometry().right() <= content.rect().right(), "pager row spills beyond its scroll content"
 
 
 def test_pager_label_keeps_its_full_page_count_text(viewer, qtbot) -> None:
