@@ -86,6 +86,18 @@ def test_pyoxidizer_dependency_file_matches_project(pyproject, pyoxidizer_requir
     assert pyoxidizer_requirements == wanted
 
 
+def test_pyoxidizer_poker_eval_pin_matches_project(pyproject) -> None:
+    """The native build must package the same evaluator revision as Python installs."""
+    project_pins = [
+        spec for spec in pyproject["project"]["dependencies"] if requirement_name(spec) == "pypoker-eval"
+    ]
+    manifest = (ROOT / "pyoxidizer.bzl").read_text()
+    build_pins = re.findall(r'"(pypoker-eval @ git\+[^"\n]+)"', manifest)
+
+    assert len(project_pins) == 1, "expected one pypoker-eval project dependency"
+    assert build_pins == project_pins, "PyOxidizer and Python installs must use the same pypoker-eval pin"
+
+
 @pytest.mark.parametrize("package", ["beautifulsoup4", "pymysql", "defusedxml"])
 def test_a_dependency_imported_at_runtime_is_packaged(briefcase_app, package) -> None:
     # The three that were missing when this test was written.
