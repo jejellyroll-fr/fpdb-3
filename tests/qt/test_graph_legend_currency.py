@@ -66,7 +66,7 @@ def _mixed_currency_note(plot_widget) -> str:
     )
 
 
-def test_a_population_of_two_currencies_hides_every_money_curve_and_says_why(graph, corpus) -> None:
+def test_a_population_of_two_currencies_hides_every_money_curve_and_says_why(graph) -> None:
     """-51.20 USD added to +1.98 EUR is -49.22 of nothing: no curve may draw it."""
     checked = {name for name, box in graph.page.filters.cbCurrencies.items() if box.isChecked()}
     assert {"EUR", "USD"} <= checked, "the corpus no longer mixes two currencies"
