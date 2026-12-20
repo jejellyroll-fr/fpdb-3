@@ -52,6 +52,17 @@ LAYER_FILES: dict[str, str] = {
     "tournament_header": "tournament_header.svg",
 }
 
+#: The size each layer is designed at. A reference, not a requirement: a layer is stretched to
+#: the rectangle the replayer gives it, so another size of the same proportions is as good.
+LAYER_REFERENCE_SIZES: dict[str, tuple[int, int]] = {
+    "background": (1920, 1080),
+    "table_felt": (1200, 620),
+    "table_frame": (1200, 620),
+    "player_frame": (240, 88),
+    "player_active_frame": (240, 88),
+    "tournament_header": (680, 116),
+}
+
 # The images kept at once. A layer is rendered at one size per canvas size, so a handful is enough; the limit only
 # stops a window being dragged through many sizes from holding every one of them.
 CACHE_LIMIT = 24
