@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QContextMenuEvent, QIcon, QPixmap, QStandardItem
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QWidget
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
@@ -23,6 +23,7 @@ from fpdb_3_legacy.hand_viewer_selection import (
 )
 from fpdb_3_legacy.Importer import Importer
 from tests.bookmark_db import user_tags
+from tests.helpers.qt_application_state import application_state
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -814,6 +815,26 @@ def test_the_review_filter_keeps_its_own_row_above_the_paging(viewer) -> None:
     assert viewer.pagerBox.indexOf(viewer.row_tags) == -1
 
 
+def test_pager_flag_checkboxes_keep_their_full_width(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+
+    checkboxes = (
+        viewer.flagAllIn,
+        viewer.flagShowdown,
+        viewer.flagRunItTwice,
+        viewer.flagCashout,
+        viewer.flagBombPot,
+        viewer.flagDoubleBoard,
+    )
+    for checkbox in checkboxes:
+        assert checkbox.sizePolicy().horizontalPolicy() is QSizePolicy.Policy.Fixed
+    for left, right in zip(checkboxes, checkboxes[1:]):
+        assert not left.geometry().intersects(right.geometry()), f"{left.text()} overlaps {right.text()}"
+
+
 def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
     """At the audit's 1400px the whole row is in view: no control is pushed out (#976)."""
     qtbot.addWidget(viewer)
@@ -827,6 +848,34 @@ def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
     assert not viewer.pager_scroll.horizontalScrollBar().isVisible(), "the row had to scroll at 1400px"
     for control in (viewer.review_bar, viewer.flag_tags, viewer.row_tags):
         assert control.x() + control.width() <= row.width(), f"{type(control).__name__} hangs out of the annotation row"
+
+
+def test_pager_row_stays_inside_its_scroll_content_at_1400(viewer, qtbot) -> None:
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    with application_state():
+        assert ThemeManager().set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
+        qtbot.addWidget(viewer)
+        viewer.resize(1400, 820)
+        viewer.show()
+        QApplication.processEvents()
+        content = viewer.pager_scroll.widget()
+        assert content is not None
+        row = content.findChild(QWidget, "handViewerPagerRow")
+        assert row is not None
+
+        assert row.geometry().right() <= content.rect().right(), "pager row spills beyond its scroll content"
+
+
+def test_pager_label_keeps_its_full_page_count_text(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    viewer.all_handids = list(range(3332))
+    viewer._update_pager()
+    viewer.resize(1024, 640)
+    viewer.show()
+    QApplication.processEvents()
+
+    assert viewer.pageLabel.width() >= viewer.pageLabel.sizeHint().width()
 
 
 def test_open_viewer_selection_tracks_a_theme_change(viewer, qtbot) -> None:

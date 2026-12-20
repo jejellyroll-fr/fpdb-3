@@ -393,6 +393,10 @@ class GuiHandViewer(QSplitter):
         self._sort_keys_ids: frozenset[Any] = frozenset()
 
         self.pagerBox = QHBoxLayout()
+        self.pagerBox.setSpacing(2)
+        # This row sits inside a resizable scroll-area child; the default 9 px
+        # layout margins extend it 8 px past its parent at the 1400 px audit size.
+        self.pagerBox.setContentsMargins(0, 0, 0, 0)
         self.prevPageButton = QPushButton(_("◀ Prev"))
         self.nextPageButton = QPushButton(_("Next ▶"))
         self.pageLabel = QLabel("")
@@ -444,6 +448,10 @@ class GuiHandViewer(QSplitter):
             self.flagBombPot,
             self.flagDoubleBoard,
         ):
+            # Keep each label at its style's full check-box width. The scroll row
+            # carries excess controls; shrinking adjacent boxes overlaps their text.
+            cb.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            cb.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect, True)
             cb.setToolTip(_("Filter: ") + _flag_tips[cb.text()])
             cb.stateChanged.connect(lambda _state: self.loadHands(None))
             self.pagerBox.addWidget(cb)
@@ -1266,7 +1274,8 @@ class GuiHandViewer(QSplitter):
     def _update_pager(self) -> None:
         total = len(self.all_handids)
         pages = self.page_count()
-        self.pageLabel.setText(f"Page {self.page + 1}/{pages}  ·  {total} hands")
+        self.pageLabel.setText(f"Page {self.page + 1}/{pages} · {total}")
+        self.pageLabel.setMinimumWidth(self.pageLabel.sizeHint().width())
         self.prevPageButton.setEnabled(self.page > 0)
         self.nextPageButton.setEnabled(self.page < pages - 1)
 
