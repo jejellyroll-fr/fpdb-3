@@ -84,6 +84,19 @@ class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attribu
                 self.board_areas.append(area)
         super()._draw_cards(painter, cards, rect, overlap, **kwargs)
 
+    def _draw_cards_multi_outline(self, painter: Any, cards: list[str], rect: QRectF, card_colors: Any, lift_up: bool = True) -> None:
+        """Record winning hole cards in run-it-twice hands as well as ordinary hands."""
+        if cards and self._seat:
+            spacing = self.options.render_card_spacing
+            width = self.options.render_card_width + spacing * (len(cards) - 1)
+            self.card_areas[self._seat] = QRectF(
+                rect.center().x() - width / 2,
+                rect.y(),
+                width,
+                self.options.render_card_height,
+            )
+        super()._draw_cards_multi_outline(painter, cards, rect, card_colors, lift_up)
+
 
 @dataclass
 class View:

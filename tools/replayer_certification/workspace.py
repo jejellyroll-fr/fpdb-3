@@ -52,6 +52,14 @@ def build(root: Path, *, demo_hands: int = DEMO_HANDS) -> dict[str, int]:
     # The first start would ask whether to look for a new release: no, and no request is sent.
     text = text.replace("<general ", '<general check_for_updates="False" ', 1)
     config_path.write_text(text, encoding="utf-8")
+    # Certification chooses each skin explicitly; don't inherit the host's saved choice.
+    from defusedxml import ElementTree as DefusedElementTree
+
+    tree = DefusedElementTree.parse(config_path)
+    general = next(iter(tree.getroot().iter("general")), None)
+    if general is not None:
+        general.set("replayer_skin", "")
+        tree.write(config_path, encoding="utf-8", xml_declaration=True)
     total = make_demo_db.import_hands(config_path, hands_dir)
     certified = len(hand_ids(root))
     expected = sum(text.count("PokerStars Hand #") for text in hands.histories().values())
