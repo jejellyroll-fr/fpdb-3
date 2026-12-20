@@ -56,6 +56,55 @@ def test_read_batch_keeps_only_latest_primary_hand_and_finishes_transaction() ->
     database.connection.rollback.assert_called_once()
 
 
+def test_read_batch_carries_stored_boards_separately_from_seat_cards() -> None:
+    database = _database()
+    database.get_table_info.side_effect = lambda hand_id: _table_info("table-a")
+    database.get_cards_many.return_value = {"101": {1: (1, 2), 2: (3, 4)}}
+    database.get_common_cards_many.return_value = {"101": [5, 6, 7, 8, 9]}
+    database.get_board_cards_many.return_value = {
+        "101": [(1, 5, 6, 7, 8, 9), (2, 5, 6, 10, 11, 12)],
+    }
+    service = HudReadService(_config(), database, hand_factory=lambda *_args: None)
+
+    snapshot = service.read_batch(
+        HudBatchReadRequest(sequence=1, hand_ids=("101",), hud_params={"hud_days": 30, "h_hud_days": 90}),
+    )
+
+    prepared = snapshot.hands["101"]
+    assert prepared.cards == {1: (1, 2), 2: (3, 4), "common": [5, 6, 7, 8, 9]}
+    assert prepared.boards == [(1, 5, 6, 7, 8, 9), (2, 5, 6, 10, 11, 12)]
+
+
+def test_missing_bulk_board_read_falls_back_to_the_individual_read() -> None:
+    database = _database()
+    database.get_table_info.side_effect = lambda hand_id: _table_info("table-a")
+    database.get_board_cards_many.return_value = None
+    database.get_board_cards.return_value = [(1, 5, 6, 7, 8, 9), (2, 5, 6, 10, 11, 12)]
+    service = HudReadService(_config(), database, hand_factory=lambda *_args: None)
+
+    snapshot = service.read_batch(
+        HudBatchReadRequest(sequence=1, hand_ids=("101",), hud_params={"hud_days": 30, "h_hud_days": 90}),
+    )
+
+    assert snapshot.hands["101"].boards == database.get_board_cards.return_value
+    database.get_board_cards.assert_called_once_with("101")
+
+
+def test_non_board_game_does_not_read_stored_boards() -> None:
+    database = _database()
+    service = HudReadService(_config(), database)
+
+    assert service._boards("101", "studhi", {"boards": {"101": [(1, 2, 3)]}}) == []
+    database.get_board_cards.assert_not_called()
+
+
+def test_one_stored_board_keeps_the_legacy_common_card_contract() -> None:
+    service = HudReadService(_config(), _database())
+    single_board = [(1, 5, 6, 7, 8, 9)]
+
+    assert service._boards("101", "omahahi", {"boards": {"101": single_board}}) == []
+
+
 def _tour_table_info(tour_number: int, table: str) -> tuple:
     return ("tour-table", 9, "holdem", "tour", False, 1, "site", 9, tour_number, f"Table {table}", None)
 
@@ -190,10 +239,10 @@ def test_missing_mucked_action_query_does_not_fail_the_primary_hud() -> None:
 def test_table_identity_is_emitted_before_hero_or_statistics_queries() -> None:
     order: list[str] = []
     database = _database()
-    database.get_table_info.side_effect = lambda _hand_id: (order.append("table_info") or _table_info("table-a"))
-    database.get_stats_from_hand.side_effect = lambda *_args, **_kwargs: (order.append("stats") or {})
+    database.get_table_info.side_effect = lambda _hand_id: order.append("table_info") or _table_info("table-a")
+    database.get_stats_from_hand.side_effect = lambda *_args, **_kwargs: order.append("stats") or {}
     config = _config()
-    config.get_supported_sites.side_effect = lambda: (order.append("hero") or [])
+    config.get_supported_sites.side_effect = lambda: order.append("hero") or []
     service = HudReadService(config, database, hand_factory=lambda *_args: None)
 
     def on_progress(snapshot: HudBatchSnapshot) -> None:

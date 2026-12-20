@@ -95,6 +95,7 @@ class Hud:
         so it must not touch the GUI.
         """
         self._winamax_live_hand_id: str | None = None
+        self.common_boards: list[tuple[Any, ...]] = []
         self.parent = parent
         self.table = table
         self.config = config
@@ -446,6 +447,7 @@ class Hud:
         *,
         prepared: bool = False,
         cards: dict[str, Any] | None = None,
+        boards: list[tuple[Any, ...]] | None = None,
         hand_instance: Any = None,
     ) -> None:
         """Update this hud, to the stats and players as of "hand".
@@ -455,6 +457,7 @@ class Hud:
         self.stat_dict = stat_dict  # stat_dict from HUD_main.read_stdin is mapped here
         if prepared:
             self.cards = cards or {}
+            self.common_boards = boards or []
             self.hand_instance = hand_instance
         # the db_connection created in HUD_Main is NOT available to the
         #  hud.py and aux handlers, so create a fresh connection in this class
@@ -468,6 +471,7 @@ class Hud:
                 self.db_hud_connection = None
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_boards = self.get_board_cards(hand)
         if not prepared and self.db_hud_connection is not None:
             try:
                 self.hand_instance = Hand.hand_factory(hand, config, self.db_hud_connection)
@@ -485,12 +489,14 @@ class Hud:
         *,
         prepared: bool = False,
         cards: dict[str, Any] | None = None,
+        boards: list[tuple[Any, ...]] | None = None,
         hand_instance: Any = None,
     ) -> None:
         """Re-load a hand instance and refresh the aux windows for ``hand``."""
         if prepared:
             self.hand_instance = hand_instance
             self.cards = cards or {}
+            self.common_boards = boards or []
         # re-load a hand instance (factory will load correct type for this hand)
         elif self.db_hud_connection is not None:
             self.hand_instance = Hand.hand_factory(hand, config, self.db_hud_connection)
@@ -500,6 +506,7 @@ class Hud:
         # Get updated cards
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_boards = self.get_board_cards(hand)
 
         self._update_live_state_from_import(hand)
 
@@ -596,6 +603,17 @@ class Hud:
         except Exception:  # intentional broad catch: HUD card lookup spans DB backends.
             log.exception("Error getting cards for hand %d", hand)
             return {}
+
+    def get_board_cards(self, hand: int | str) -> list[tuple[Any, ...]]:
+        """Get stored board rows for a hand without adding them to seat cards."""
+        if self.db_hud_connection is None or not Card.has_board(self.poker_game):
+            return []
+        try:
+            boards = self.db_hud_connection.get_board_cards(hand)
+            return [tuple(board) for board in boards] if len(boards) > 1 else []
+        except Exception:  # intentional broad catch: HUD board lookup spans DB backends.
+            log.exception("Error getting board cards for hand %d", hand)
+            return []
 
 
 def rebuild_with_stat_set(hud: Hud, stat_set: Any) -> None:

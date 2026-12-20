@@ -277,6 +277,23 @@ class DatabaseHudStatsMixin:
             result[str(row[0])] = list(row[1:])
         return result
 
+    def get_board_cards_many(self, hand_ids: list) -> dict[Any, list[tuple[Any, ...]]]:
+        """Return stored board rows for a batch, grouped by hand and boardId."""
+        result: dict[Any, list[tuple[Any, ...]]] = {str(hand): [] for hand in hand_ids}
+        hand_ids = list(dict.fromkeys(hand_ids))
+        if not hand_ids:
+            return result
+        in_sql, in_params = self._in_tuple(hand_ids)
+        q = (
+            "SELECT handId, boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 "
+            f"FROM Boards WHERE handId IN {in_sql} ORDER BY handId, boardId"
+        )
+        c = self.connection.cursor()
+        c.execute(q, in_params)  # nosemgrep
+        for row in c.fetchall():
+            result.setdefault(str(row[0]), []).append(tuple(row[1:]))
+        return result
+
     def get_table_min_stack_bb_many(self, hand_ids: list) -> dict[Any, float | None]:
         """get_table_min_stack_bb for many hands in two statements (#680)."""
         result: dict[Any, float | None] = {str(hand): None for hand in hand_ids}

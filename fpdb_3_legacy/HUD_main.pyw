@@ -945,6 +945,7 @@ class HudMain(
                 args.stat_dict,
                 prepared=str(args.new_hand_id) in self._prepared_hands,
                 cards=args.cards,
+                boards=args.boards,
                 hand_instance=args.hand_instance,
             )
             if args.loading:
