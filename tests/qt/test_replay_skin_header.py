@@ -179,6 +179,20 @@ def test_each_line_is_read_on_its_own_band(tmp_path: Path, monkeypatch) -> None:
     assert all(color_contrast.contrast_ratio(line, "#06080e") >= color_contrast.TEXT_MIN for line in used[1:])
 
 
+def test_a_cut_title_is_read_on_the_part_that_shows(tmp_path: Path, monkeypatch) -> None:
+    """The rest of a long title is off the canvas, where there is no artwork to read it on."""
+    used: list[str] = []
+    readable = color_contrast.readable_on
+    monkeypatch.setattr(
+        "fpdb_3_legacy.replay_scene.readable_on", lambda *args: used.append(readable(*args)) or used[-1]
+    )
+
+    title = "A very long tournament name " * 8
+    _paint_header(_skin(tmp_path, _header_svg("#ffffff")), width=560, title=title, colour="#eef3f7")
+
+    assert color_contrast.contrast_ratio(used[0], "#ffffff") >= color_contrast.TEXT_MIN
+
+
 def test_the_ground_is_measured_where_the_text_is(tmp_path: Path) -> None:
     """Light at the top and dark below, the theme showing through."""
     half = (

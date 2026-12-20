@@ -285,7 +285,9 @@ class ReplayScenePainter:
         for text, rect, font, color in self.options.header_lines:
             if skin is not None and under:
                 # Each line on what is behind it: a header may have a light band and a dark one.
+                # Only what shows counts: a long title is cut by its rectangle and by the canvas.
                 written = QRectF(rect.topLeft(), QSizeF(QFontMetrics(font).horizontalAdvance(text), rect.height()))
+                written = written.intersected(QRectF(rect)).intersected(QRectF(self.options.canvas_rect))
                 color = readable_on(QColor(color).name(), skin.ground(under, written, self.options.background_color))
             painter.setPen(QColor(color))
             painter.setFont(font)
