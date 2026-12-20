@@ -89,11 +89,11 @@ def test_a_relative_path_is_refused(own: profiles.Profile, database: str, extra:
     assert named in profiles.shared(targets, profiles.Targets())
 
 
-def test_the_local_copy_is_beside_the_database(own: profiles.Profile) -> None:
+def test_the_local_copy_uses_the_effective_database_folder(own: profiles.Profile) -> None:
     folder = own.data / "elsewhere"
     _settings(own, f'db_server="sqlite" db_name="a.db3" db_path="{folder}" local_first="True" local_path="b.db3"')
 
-    assert profiles.effective_targets(own.data, own.home).paths["local copy"] == folder / "b.db3"
+    assert profiles.effective_targets(own.data, own.home).paths["local copy"] == own.data / "database" / "b.db3"
     assert not profiles.escapes(own)
 
 

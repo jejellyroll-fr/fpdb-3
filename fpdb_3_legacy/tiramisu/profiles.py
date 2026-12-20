@@ -304,8 +304,11 @@ def _database_targets(node: Any, data: Path) -> tuple[dict[str, Path | None], st
     paths: dict[str, Path | None] = {"database": folder / name if folder and kind == "sqlite" and name else folder}
     if _flag(node.get("local_first")):
         local = node.get("local_path") or "fpdb-local.sqlite3"
-        # Resolved under the folder above, unlike the others.
-        paths["local copy"] = folder / local if folder else None
+        # get_db_parameters() clears db-path for local-first and Configuration uses
+        # data/database for the resulting SQLite connection, regardless of the
+        # configured server database folder above.
+        local_folder = data / "database"
+        paths["local copy"] = local_folder / local
     if kind == "sqlite":
         return paths, None
     host = (node.get("db_ip") or "localhost").strip().lower()
