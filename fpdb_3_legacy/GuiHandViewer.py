@@ -390,6 +390,7 @@ class GuiHandViewer(QSplitter):
         self._sort_keys_ids: frozenset[Any] = frozenset()
 
         self.pagerBox = QHBoxLayout()
+        self.pagerBox.setSpacing(2)
         # This row sits inside a resizable scroll-area child; the default 9 px
         # layout margins extend it 8 px past its parent at the 1400 px audit size.
         self.pagerBox.setContentsMargins(0, 0, 0, 0)
@@ -502,10 +503,6 @@ class GuiHandViewer(QSplitter):
         stack.addWidget(self._annotation_row())  # the filter this release adds, first
         stack.addWidget(row)
         rows.setLayout(stack)
-        # Preserve the full control widths when the quick row's minimum is slightly
-        # wider than the viewport. The scroll area can then move the whole content;
-        # without this minimum, the row itself paints 8 px outside its rows widget.
-        rows.setMinimumWidth(stack.sizeHint().width())
         scroll = QScrollArea()
         scroll.setObjectName("handViewerPager")
         scroll.setWidget(rows)
@@ -1270,7 +1267,7 @@ class GuiHandViewer(QSplitter):
     def _update_pager(self) -> None:
         total = len(self.all_handids)
         pages = self.page_count()
-        self.pageLabel.setText(f"Page {self.page + 1}/{pages}  ·  {total} hands")
+        self.pageLabel.setText(f"Page {self.page + 1}/{pages} · {total}")
         self.pageLabel.setMinimumWidth(self.pageLabel.sizeHint().width())
         self.prevPageButton.setEnabled(self.page > 0)
         self.nextPageButton.setEnabled(self.page < pages - 1)
