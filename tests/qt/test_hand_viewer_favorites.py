@@ -833,24 +833,25 @@ def test_open_viewer_selection_tracks_a_theme_change(viewer, qtbot) -> None:
     from fpdb_3_legacy.ThemeManager import ThemeManager
 
     theme_manager = ThemeManager()
-    assert theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=True)
-    qtbot.addWidget(viewer)
-    assert viewer.reload_hands(viewer.hand_ids)
-    viewer.resize(1400, 820)
-    viewer.show()
-    QApplication.processEvents()
-    viewer.view.selectRow(0)
-    assert theme_manager.set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
-    QApplication.processEvents()
-
-    index = viewer.view.model().index(0, viewer.colnum["Flags"])
-    rect = viewer.view.visualRect(index)
-    image = viewer.view.viewport().grab().toImage()
-    scale = image.devicePixelRatio()
-    expected = QColor(theme_manager.get_legacy_palette()["selection"])
-    actual = image.pixelColor(round((rect.right() - 8) * scale), round(rect.center().y() * scale))
+    original_theme = theme_manager.get_qt_material_theme()
 
     try:
+        assert theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=False)
+        qtbot.addWidget(viewer)
+        assert viewer.reload_hands(viewer.hand_ids)
+        viewer.resize(1400, 820)
+        viewer.show()
+        QApplication.processEvents()
+        viewer.view.selectRow(0)
+        assert theme_manager.set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=False)
+        QApplication.processEvents()
+
+        index = viewer.view.model().index(0, viewer.colnum["Flags"])
+        rect = viewer.view.visualRect(index)
+        image = viewer.view.viewport().grab().toImage()
+        scale = image.devicePixelRatio()
+        expected = QColor(theme_manager.get_legacy_palette()["selection"])
+        actual = image.pixelColor(round((rect.right() - 8) * scale), round(rect.center().y() * scale))
         assert actual == expected, f"open viewer kept {actual.name()} after theme changed to {expected.name()}"
     finally:
-        theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=True)
+        theme_manager.set_qt_material_theme(original_theme, save=False, apply_to_ui=False)
