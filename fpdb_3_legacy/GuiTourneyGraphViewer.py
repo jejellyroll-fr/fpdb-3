@@ -189,6 +189,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         starttime = time()
         green, population = self.getData(playerids, sitenos, games)
         log.info(f"Graph generated in: {time() - starttime}")
+        mixed_currency_profit = len(population) > 1
 
         self.clearGraphData()  # the previous canvas goes once a new answer is in
         if green is None or len(green) == 0:
@@ -220,9 +221,8 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(
-            f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Tournament Results{names}</span>"
-        )
+        title = "Tournament Results" if mixed_currency_profit else f"Tournament Results{names}"
+        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>{title}</span>")
         self.plot_widget.setLabel("bottom", "Tournaments", **{"color": fg_color, "font-size": "9pt"})
         self.plot_widget.setLabel("left", graph_money.axis_label(population), **{"color": fg_color, "font-size": "9pt"})
         # At the application text size, now and after every size change (#946).
@@ -237,11 +237,25 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
         self.plot_widget.getAxis("left").setTextPen(pg.mkPen(color=fg_color))
         self.plot_widget.getAxis("bottom").setTextPen(pg.mkPen(color=fg_color))
 
-        legend = self.plot_widget.addLegend(offset=(10, 10))
-        legend.setBrush(pg.mkBrush(color=bg_color))
-        legend.setPen(pg.mkPen(color=border_color))
+        if not mixed_currency_profit:
+            legend = self.plot_widget.addLegend(offset=(10, 10))
+            legend.setBrush(pg.mkBrush(color=bg_color))
+            legend.setPen(pg.mkPen(color=border_color))
 
         self.plot_widget.addLine(y=0, pen=pg.mkPen(color=zero_color, width=1, style=Qt.PenStyle.DashLine))
+
+        if mixed_currency_profit:
+            note = pg.TextItem(
+                text=_("Profit curves hidden: mixed currencies\n%(tournaments)d tournaments")
+                % {"tournaments": len(green)},
+                color=fg_color,
+                anchor=(0.5, 0.5),
+            )
+            note.setPos(max(len(green) - 1, 1) / 2, 0)
+            self.plot_widget.addItem(note)
+            self.plot_widget.setXRange(0, max(len(green) - 1, 1), padding=0.1)
+            self.plot_widget.setYRange(-1, 1, padding=0.1)
+            self.plot_widget.getAxis("left").setTicks([[]])
 
         if is_dark:
             line_hands_color = "#22c55e"
@@ -252,13 +266,14 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
             if "line_hands" in self.colors and self.colors["line_hands"] not in ("c", "g"):
                 line_hands_color = self.colors["line_hands"]
 
-        self.plot_widget.plot(
-            green,
-            pen=pg.mkPen(color=line_hands_color, width=2.5),
-            name=f"Tournaments: {format_number(len(green), 0)} | Profit: {graph_money.money_figure(green[-1], population)}",
-        )
+        if not mixed_currency_profit:
+            self.plot_widget.plot(
+                green,
+                pen=pg.mkPen(color=line_hands_color, width=2.5),
+                name=f"Tournaments: {format_number(len(green), 0)} | Profit: {graph_money.money_figure(green[-1], population)}",
+            )
 
-        chipev_curves = getattr(self, "chipev_curves", [])
+        chipev_curves = [] if mixed_currency_profit else getattr(self, "chipev_curves", [])
         if chipev_curves:
             curve_palette = ["#ff9f43", "#54a0ff", "#a55eea", "#fc5c65", "#00d2d3", "#fed330"]
             for idx, (label, values) in enumerate(chipev_curves):
@@ -268,7 +283,7 @@ class GuiTourneyGraphViewer(AutoLoadedTab, QSplitter):
                     name=f"{label}: {format_number(values[-1], 0)}",
                 )
 
-        if self.icmCheck.isChecked():
+        if self.icmCheck.isChecked() and not mixed_currency_profit:
             self.plot_icm_line(playerids, population, "#38bdf8" if is_dark else "#0369a1")
 
         # The stretch, not the bar, takes whatever height is left over (#1084).

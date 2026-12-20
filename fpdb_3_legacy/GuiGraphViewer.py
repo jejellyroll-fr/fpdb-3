@@ -197,6 +197,7 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         )
         log.debug(f"Graph generated in: {time() - starttime}")
         big_blinds = display_in == "BB"
+        mixed_currency_profit = not big_blinds and len(population) > 1
 
         def money_text(value: float) -> str:
             """The figure the legend may write for a cumulated amount of this population."""
@@ -232,9 +233,8 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.plot_widget.setBackground(bg_color)
         self.plot_widget.showGrid(x=True, y=True, alpha=0.3)
         enable_large_curve_rendering(self.plot_widget)
-        self.plot_widget.setTitle(
-            f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>Profit graph for ring games{names}</span>"
-        )
+        title = "Profit graph for ring games" if mixed_currency_profit else f"Profit graph for ring games{names}"
+        self.plot_widget.setTitle(f"<span style='color:{fg_color}; font-size:11pt; font-weight:bold;'>{title}</span>")
         self.plot_widget.setLabel("bottom", "Hands", **{"color": fg_color, "font-size": "9pt"})
         self.plot_widget.setLabel(
             "left", graph_money.axis_label(population, big_blinds=big_blinds), **{"color": fg_color, "font-size": "9pt"}
@@ -251,11 +251,25 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         self.plot_widget.getAxis("left").setTextPen(pg.mkPen(color=fg_color))
         self.plot_widget.getAxis("bottom").setTextPen(pg.mkPen(color=fg_color))
 
-        legend = self.plot_widget.addLegend(offset=(10, 10))
-        legend.setBrush(pg.mkBrush(color=bg_color))
-        legend.setPen(pg.mkPen(color=border_color))
+        if not mixed_currency_profit:
+            legend = self.plot_widget.addLegend(offset=(10, 10))
+            legend.setBrush(pg.mkBrush(color=bg_color))
+            legend.setPen(pg.mkPen(color=border_color))
 
         self.plot_widget.addLine(y=0, pen=pg.mkPen(color=zero_color, width=1, style=Qt.PenStyle.DashLine))
+
+        if mixed_currency_profit:
+            hand_count = max(len(green) - 1, 0)
+            note = pg.TextItem(
+                text=_("Profit curves hidden: mixed currencies\n%(hands)d hands") % {"hands": hand_count},
+                color=fg_color,
+                anchor=(0.5, 0.5),
+            )
+            note.setPos(max(hand_count, 1) / 2, 0)
+            self.plot_widget.addItem(note)
+            self.plot_widget.setXRange(0, max(hand_count, 1), padding=0.1)
+            self.plot_widget.setYRange(-1, 1, padding=0.1)
+            self.plot_widget.getAxis("left").setTicks([[]])
 
         if is_dark:
             color_map = {
@@ -279,6 +293,9 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         def get_modern_color(key: str, fallback: str) -> str:
             val = self.colors.get(key, fallback)
             return color_map.get(val, val)
+
+        if mixed_currency_profit:
+            graphops = set()
 
         if "showdown" in graphops and len(blue) > 0:
             self.plot_widget.plot(
@@ -309,14 +326,12 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
             )
 
         hand_count = max(len(green) - 1, 0)
-        self.plot_widget.plot(
-            green,
-            pen=pg.mkPen(color=get_modern_color("line_hands", "c"), width=2.5),
-            name=_("Hands")
-            + f": {format_number(hand_count, 0)} | "
-            + _("Profit")
-            + f": {money_text(green[-1])}",
-        )
+        if not mixed_currency_profit:
+            self.plot_widget.plot(
+                green,
+                pen=pg.mkPen(color=get_modern_color("line_hands", "c"), width=2.5),
+                name=_("Hands") + f": {format_number(hand_count, 0)} | " + _("Profit") + f": {money_text(green[-1])}",
+            )
 
         # The stretch, not the bar, takes whatever height is left over (#1084).
         self.report_layout.set_results(self.plot_widget)

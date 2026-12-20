@@ -45,7 +45,11 @@ def tourney_graph(corpus):
 
 def _profit_entry(assembly) -> str:
     """The legend entry of the profit curve, the one that counts the hands."""
-    entries = [entry for entry in (item.name() for item in assembly.page.plot_widget.listDataItems()) if entry.startswith("Hands:")]
+    entries = [
+        entry
+        for entry in (item.name() for item in assembly.page.plot_widget.listDataItems())
+        if entry.startswith("Hands:")
+    ]
     assert len(entries) == 1, f"the profit curve has {len(entries)} legend entries"
     return entries[0]
 
@@ -54,19 +58,36 @@ def _left_label(assembly) -> str:
     return assembly.page.plot_widget.getPlotItem().getAxis("left").labelText
 
 
-def test_a_population_of_two_currencies_shows_no_total_and_says_why(graph, corpus) -> None:
-    """-51.20 USD added to +1.98 EUR is -49.22 of nothing: the legend refuses it."""
+def _mixed_currency_note(plot_widget) -> str:
+    import pyqtgraph as pg
+
+    return "\n".join(
+        item.textItem.toPlainText() for item in plot_widget.getPlotItem().items if isinstance(item, pg.TextItem)
+    )
+
+
+def test_a_population_of_two_currencies_hides_every_money_curve_and_says_why(graph, corpus) -> None:
+    """-51.20 USD added to +1.98 EUR is -49.22 of nothing: no curve may draw it."""
     checked = {name for name, box in graph.page.filters.cbCurrencies.items() if box.isChecked()}
     assert {"EUR", "USD"} <= checked, "the corpus no longer mixes two currencies"
 
-    profit = _profit_entry(graph)
-    assert "49.22" not in profit, f"the two currencies are still added: {profit!r}"
-    assert str(corpus.hero_net["USD"]) not in profit and str(corpus.hero_net["EUR"]) not in profit
-    assert "USD" in profit and "EUR" in profit, "the legend names neither of the currencies it refused to add"
-    assert "no total" in profit, f"the legend gives no reason for the missing figure: {profit!r}"
+    assert graph.page.plot_widget.listDataItems() == [], "a mixed-currency money curve is still being plotted"
+    note = _mixed_currency_note(graph.page.plot_widget)
+    assert "6 hands" in note
+    assert "Profit curves hidden: mixed currencies" in note
     assert _left_label(graph) == "Mixed currencies", "the y axis still claims one currency"
-    # Counting hands is not adding money: the hand count stays, as it was.
-    assert profit.startswith("Hands: 6 | ")
+
+
+def test_switching_back_to_mixed_currencies_clears_the_single_currency_curve(graph) -> None:
+    screens.select_currency(graph.page.filters, "USD")
+    screens.reload(graph)
+    assert _profit_entry(graph).startswith("Hands: 4 | ")
+
+    graph.page.filters.cbCurrencies["EUR"].setChecked(True)
+    screens.reload(graph)
+
+    assert graph.page.plot_widget.listDataItems() == [], "the old USD curve stayed after switching to mixed currencies"
+    assert "Profit curves hidden: mixed currencies" in _mixed_currency_note(graph.page.plot_widget)
 
 
 def test_a_population_of_one_currency_still_shows_its_figure(graph) -> None:
@@ -91,3 +112,15 @@ def test_the_tournament_graph_labels_its_profit_with_its_own_currency(tourney_gr
     )
     assert entry == "Tournaments: 2 | Profit: +$21.50"
     assert _left_label(tourney_graph) == "$"
+
+
+def test_the_tournament_graph_hides_a_mixed_currency_profit_curve(tourney_graph, monkeypatch) -> None:
+    page = tourney_graph.page
+    monkeypatch.setattr(page, "getData", lambda *_args: ([0.0, -51.20, -49.22], ("EUR", "USD")))
+    page.chipev_curves = []
+
+    page.generateGraph(None)
+
+    assert page.plot_widget.listDataItems() == [], "the tournament viewer plotted a mixed-currency total"
+    assert _left_label(tourney_graph) == "Mixed currencies"
+    assert "Profit curves hidden: mixed currencies" in _mixed_currency_note(page.plot_widget)
