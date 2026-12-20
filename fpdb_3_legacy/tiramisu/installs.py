@@ -158,7 +158,7 @@ def _capabilities(package: Path | None) -> Capabilities:
     return Capabilities(data_dir=data_dir, replay_skin=replay_skin)
 
 
-def _git(root: Path, *args: str) -> str | None:
+def run_git(root: Path, *args: str) -> str | None:
     """What git says about ``root``, or None.
 
     A downloaded folder may bring its own ``.git/config``, which can name a program for
@@ -180,6 +180,8 @@ def _git(root: Path, *args: str) -> str | None:
             errors="replace",
             check=True,
             cwd=root,
+            # A partial clone would otherwise fetch what it lacks: reading is local.
+            env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"},
             timeout=_GIT_TIMEOUT_SECONDS,
             creationflags=flags,
         )
@@ -196,10 +198,10 @@ def git_describe(root: Path) -> tuple[str, str] | None:
     """
     if not (root / ".git").exists():
         return None
-    revision = _git(root, "rev-parse", "HEAD")
+    revision = run_git(root, "rev-parse", "HEAD")
     if revision is None or not _REVISION.match(revision):
         return None
-    described = _git(root, "describe", "--tags", "--always", "--dirty", "--abbrev=7") or revision[:7]
+    described = run_git(root, "describe", "--tags", "--always", "--dirty", "--abbrev=7") or revision[:7]
     return described, revision
 
 

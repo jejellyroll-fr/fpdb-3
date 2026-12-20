@@ -35,6 +35,8 @@ class Settings:
     test_profiles: list[str] = field(default_factory=lambda: [DEVELOPMENT])
     #: Check the folders when the launcher opens. Never uses the network.
     check_on_start: bool = True
+    #: Ask GitHub about new versions when the launcher opens. Off until the user turns it on.
+    updates_on_start: bool = False
 
 
 def settings_file() -> Path:

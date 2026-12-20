@@ -29,6 +29,8 @@ or point **Choose its Python…** at a Python that has them.
 | `3` | opens both, each in its own test profile |
 | `4` | checks the folders |
 | `5` | turns the check at the start on or off |
+| `6` | looks for new versions |
+| `7` | turns the look at the start on or off |
 | `8`, `Esc` | closes the launcher; the copies it opened stay open |
 
 ## What it says about a copy
@@ -76,6 +78,18 @@ the computer, which two copies cannot share: the second HUD would not start, or 
 the hands of the first. On Windows, the lock fpdb takes around an import is probably shared
 by the whole computer too, so that two imports would take turns.
 
+## New versions
+
+**Look for new versions** sends two anonymous requests to GitHub: the latest release, and
+the commit at the tip of `development`. Nothing about your copies is in them. Nothing is
+downloaded or installed: the two buttons open the project's pages. The look at the start is
+off until you turn it on, is made at most once a day, and is separate from fpdb's own.
+
+A checkout is compared with `development` through the history git already has, so it can be
+behind, ahead, or both. A source ZIP has no commit to compare: the tip is shown, and the
+comparison stays unknown. It stays unknown too when git cannot order two
+commits: a different commit is not an older one. Without a network, everything else works.
+
 ## Where it keeps things
 
 | System | Folder |
@@ -84,8 +98,8 @@ by the whole computer too, so that two imports would take turns.
 | macOS | `~/Library/Application Support/fpdb-tiramisu` |
 | Linux | `$XDG_DATA_HOME/fpdb-tiramisu`, usually `~/.local/share/fpdb-tiramisu` |
 
-It holds `launcher.json` (your choices), `profiles/` and `logs/` (what each copy printed
-the last time). Nothing is written beside the launcher, which can sit in a read-only
+It holds `launcher.json` (your choices), `updates.json` (GitHub's last answer), `profiles/`
+and `logs/` (what each copy printed the last time). Nothing is written beside the launcher, which can sit in a read-only
 folder. Set `FPDB_TIRAMISU_HOME` to use another one.
 
 **Empty the test profiles…** deletes the profiles and nothing else. To remove the launcher,
@@ -100,3 +114,41 @@ delete its folder above; your fpdb data is not in it.
 | Its environment points to a Python that is gone | the same: an environment does not survive its Python being removed |
 | This build is for another operating system | download the archive for yours |
 | Ended with an error | open the file it names: it holds what fpdb printed |
+
+## Ask for help
+
+**Report for support…** shows a text you can read, then copy or save. It is never sent.
+It holds no path, name, hand, setting or log, so it can go on Discord or in an issue:
+
+```text
+fpdb Tiramisu launcher report
+It holds no path, name, hand, setting or log.
+
+launcher: fpdb 3.11.1
+system: Windows 11, AMD64
+Python: 3.12.4
+
+[release]
+kind: packaged build
+version: 3.11.1
+channel: packaged
+commit: unknown
+can use a test profile: no
+can draw table skins: no
+last start: running
+data: normal fpdb data
+
+[development]
+kind: source copy
+version: 3.11.1
+channel: source
+commit: unknown
+can use a test profile: yes
+can draw table skins: yes
+Python: found
+unknown: Source without git: the version it declares is known, its exact revision is not.
+last start: failed, exit code 1
+data: test profile
+profile isolated: yes
+Python error: ModuleNotFoundError
+```

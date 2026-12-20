@@ -49,7 +49,9 @@ def preserve_global_logging():
     """Snapshot and restore the logging state these tests necessarily mutate."""
     root = logging.getLogger()
     saved_handlers, saved_level, saved_disable = root.handlers[:], root.level, logging.root.manager.disable
-    saved_levels = {name: lg.level for name, lg in logging.root.manager.loggerDict.items() if isinstance(lg, logging.Logger)}
+    saved_levels = {
+        name: lg.level for name, lg in logging.root.manager.loggerDict.items() if isinstance(lg, logging.Logger)
+    }
     yield
     for handler in root.handlers[:]:
         if handler not in saved_handlers:
@@ -195,9 +197,7 @@ def test_a_message_reaches_the_log_file(tmp_path) -> None:
     for handler in logging.getLogger().handlers:
         handler.flush()
 
-    assert "a message that must be written" in (tmp_path / "fpdb-log.txt").read_text(
-        encoding="utf-8", errors="replace"
-    )
+    assert "a message that must be written" in (tmp_path / "fpdb-log.txt").read_text(encoding="utf-8", errors="replace")
 
 
 def test_a_new_logger_inherits_warning_and_drops_its_info(tmp_path) -> None:
@@ -313,6 +313,17 @@ def test_a_saved_configuration_can_be_read_back(tmp_path, registry) -> None:
     data = config.load_config_data()
     assert "loggers" in data
     assert "fpdb.test.saved" in data["loggers"]
+
+
+def test_the_folder_is_made_by_a_save_and_not_by_a_look(tmp_path, registry) -> None:
+    """Importing a module that logs must not leave a folder in the user's home."""
+    folder = tmp_path / "logs"
+    config = logging_fpdb.LogConfig(config_dir=str(folder))
+
+    assert config.load_config_data() == {}
+    assert not folder.exists()
+    assert config.save_config(registry)
+    assert (folder / "logger_config.json").is_file()
 
 
 def test_a_save_that_fails_halfway_leaves_the_previous_file_whole(tmp_path, registry, monkeypatch) -> None:

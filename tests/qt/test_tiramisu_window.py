@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox
 
-from fpdb_3_legacy.tiramisu import launch, profiles, settings, window
+from fpdb_3_legacy.tiramisu import launch, profiles, settings, updates, window
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
 from tests.helpers.tiramisu_copies import make_packaged, make_source
 
@@ -271,3 +271,66 @@ def test_a_folder_name_is_text_not_markup(open_window, tmp_path: Path) -> None:
 
     assert made.panels[DEVELOPMENT].path_label.text() == str(root)
     assert made.panels[DEVELOPMENT].path_label.textFormat() == Qt.TextFormat.PlainText
+
+
+# -- new versions and the report (#1361, #1364) ---------------------------------------------------------------
+
+
+def test_github_is_not_asked_unless_wanted(open_window, monkeypatch) -> None:
+    monkeypatch.setattr(window.updates, "ask", lambda **_options: pytest.fail("GitHub was asked"))
+
+    made = open_window()
+
+    assert not made.updates_on_start.isChecked()
+    assert made.updates_label.text() == ""
+
+
+def test_a_click_asks_and_compares_each_copy(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    answer = updates.Upstream(release="v3.13.0", release_at="2026-05-04T12:00:00+00:00", development="a" * 40)
+    monkeypatch.setattr(window.updates, "ask", lambda **_options: answer)
+    release = make_packaged(tmp_path / "build", describe="v3.12.0")
+    made = open_window(release=release, development=make_source(tmp_path / "source"))
+
+    qtbot.mouseClick(made.updates_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: "Release:" in made.updates_label.text())
+
+    assert "Release 3.13.0 is out. This copy is 3.12.0." in made.updates_label.text()
+    assert "Development: development is at aaaaaaa" in made.updates_label.text()
+
+
+def test_a_failed_question_leaves_every_start_available(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    def fail(**_options) -> None:
+        raise OSError("offline")
+
+    monkeypatch.setattr(window.updates, "ask", fail)
+    made = open_window(development=make_source(tmp_path / "source"))
+
+    qtbot.mouseClick(made.updates_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(made.updates_button.isEnabled)
+
+    assert made.panels[DEVELOPMENT].open_button.isEnabled()
+
+
+def test_only_the_projects_pages_are_opened(open_window, qtbot, monkeypatch) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr(window.QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    made = open_window()
+
+    for button in (made.releases_button, made.development_button):
+        qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+
+    assert opened == [updates.RELEASES_PAGE, updates.DEVELOPMENT_PAGE]
+
+
+def test_the_report_is_read_then_copied_or_saved(qtbot, tmp_path: Path, monkeypatch) -> None:
+    dialog = window.ReportDialog("version: 3.12.0\n")
+    qtbot.addWidget(dialog)
+    saved = tmp_path / "report.txt"
+    monkeypatch.setattr(window.QFileDialog, "getSaveFileName", lambda *_args: (str(saved), ""))
+
+    qtbot.mouseClick(dialog.copy_button, Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(dialog.save_button, Qt.MouseButton.LeftButton)
+
+    assert window.QGuiApplication.clipboard().text() == "version: 3.12.0\n"
+    assert saved.read_text(encoding="utf-8") == "version: 3.12.0\n"
+    assert dialog.text.isReadOnly()

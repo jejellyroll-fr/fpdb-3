@@ -12,10 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
+    QDialog,
     QFileDialog,
     QFrame,
     QGroupBox,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -30,7 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.tiramisu import installs, launch, profiles
+from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
 
@@ -169,6 +171,18 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_on_start = QCheckBox("Check the folders when the launcher opens")
         self.check_on_start.setChecked(self.settings.check_on_start)
         self.reset_button = QPushButton("Empty the test profiles…")
+        self.report_button = QPushButton("Report for support…")
+        self.updates_button = QPushButton("Look for new versions")
+        self.updates_on_start = QCheckBox("Look when the launcher opens")
+        self.updates_on_start.setChecked(self.settings.updates_on_start)
+        asked = "Asks GitHub for the latest release and the tip of development. Nothing about your copies is sent."
+        for widget in (self.updates_button, self.updates_on_start):
+            widget.setToolTip(asked)
+        self.releases_button = QPushButton("Releases page")
+        self.development_button = QPushButton("Development page")
+        self.updates_label = CopyPanel._text()
+        self.upstream = updates.load()
+        self._asked = False
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
         self._lay_out()
@@ -184,6 +198,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._timer.timeout.connect(self.refresh_states)
         self._timer.start()
         self.open_folders()
+        if self.settings.updates_on_start:
+            self.look_for_updates(automatic=True)
 
     # -- building --------------------------------------------------------------------------------------------------
 
@@ -202,14 +218,24 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.tools = tools
         for widget in (self.check_button, self.check_on_start, self.reset_button):
             tools.addWidget(widget)
+        news = QHBoxLayout()
+        for widget in (self.updates_button, self.updates_on_start, self.releases_button, self.development_button):
+            news.addWidget(widget)
+        news.addStretch(1)
         tools.addStretch(1)
-        tools.addWidget(self.quit_button)
+        last = QHBoxLayout()
+        last.addWidget(self.report_button)
+        last.addStretch(1)
+        last.addWidget(self.quit_button)
         self.body = QVBoxLayout(self)
         self.body.addWidget(self.scroll, 1)
         for widget in (self.both_button, self.both_label, self.message):
             self.body.addWidget(widget)
+        self.body.addWidget(self.updates_label)
+        self.body.addLayout(news)
         self.body.addLayout(tools)
-        self.resize(920, 600)
+        self.body.addLayout(last)
+        self.resize(920, 700)
 
     def _connect(self) -> None:
         for slot, panel in self.panels.items():
@@ -222,6 +248,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_button.clicked.connect(self.check_folders)
         self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
         self.reset_button.clicked.connect(self._reset_profiles)
+        self.report_button.clicked.connect(self.show_report)
+        self.updates_button.clicked.connect(lambda: self.look_for_updates())
+        self.updates_on_start.toggled.connect(lambda on: self._remember(updates_on_start=on))
+        self.releases_button.clicked.connect(lambda: self._browse(self.upstream.release_page))
+        self.development_button.clicked.connect(lambda: self._browse(updates.DEVELOPMENT_PAGE))
         self.quit_button.clicked.connect(self.close)
         # The numbers of the original launcher's menu, for the hands that know them.
         self._shortcuts = [QShortcut(QKeySequence(key), self, action) for key, action in self.shortcuts().items()]
@@ -233,6 +264,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             "3": self.both_button.click,
             "4": self.check_button.click,
             "5": self.check_on_start.toggle,
+            "6": self.updates_button.click,
+            "7": self.updates_on_start.toggle,
             "8": self.close,
             "Esc": self.close,
         }
@@ -286,6 +319,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         for slot, panel in self.panels.items():
             panel.show_installation(found.get(slot))
         self.refresh_states()
+        self._compare_with_upstream()
 
     def _choose_folder(self, slot: str) -> None:
         start = self.settings.folders.get(slot) or str(nearby_folders()[1])
@@ -372,6 +406,51 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             except (profiles.ProfileError, OSError) as exc:
                 problems.append(str(exc))
         self.message.setText(" ".join(problems) or "The test profiles are empty.")
+
+    # -- new versions ----------------------------------------------------------------------------------------------
+
+    def look_for_updates(self, *, automatic: bool = False) -> None:
+        """Ask GitHub on the worker thread; every start stays available meanwhile."""
+        self.updates_button.setEnabled(False)
+        self.updates_label.setText("Asking GitHub…")
+        self._run(lambda: updates.ask(automatic=automatic), self._updates_answered)
+
+    def _updates_answered(self, known: updates.Upstream | Exception) -> None:
+        self.updates_button.setEnabled(True)
+        self._asked = True
+        if not isinstance(known, Exception):
+            self.upstream = known
+        self._compare_with_upstream()
+
+    def _compare_with_upstream(self) -> None:
+        """What the last answer means for each copy. git reads the history: on the worker thread."""
+        if not self._asked:
+            return
+        known = self.upstream
+        copies = {slot: panel.installation for slot, panel in self.panels.items()}
+
+        def compare() -> list[str]:
+            return [
+                f"{TITLES[slot]}: {updates.compare(KINDS[slot], found, known).message}"
+                for slot, found in copies.items()
+                if found is not None and found.kind != installs.UNKNOWN
+            ]
+
+        self._run(compare, lambda lines: self._show_comparison(known, lines))
+
+    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception) -> None:
+        told = [] if isinstance(lines, Exception) else lines
+        if not told:
+            told = [f"Latest release: {known.release or 'not known'}."]
+        self.updates_label.setText("\n".join([updates.checked(known), *told]))
+
+    @staticmethod
+    def _browse(page: str) -> None:
+        QDesktopServices.openUrl(QUrl(page))
+
+    def show_report(self) -> None:
+        text = report.build({slot: panel.installation for slot, panel in self.panels.items()}, self.starter)
+        ReportDialog(text, self).exec()
 
     # -- opening ---------------------------------------------------------------------------------------------------
 
