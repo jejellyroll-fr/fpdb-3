@@ -72,13 +72,11 @@ def test_painting_is_query_free_and_metadata_is_bounded(session: ViewerSession) 
             assert metadata_call(session, page_ids)
             statements = session.recorder.statements
             counts.append(len(statements))
-            assert 1 <= len(statements) <= 2
+            assert len(statements) == 1
             assert all(statement.phase == "metadata" for statement in statements)
             assert len({statement.label for statement in statements}) == len(statements)
-    # Pages without a bookmark need only the first read; pages with bookmarks need
-    # the tag read too. Neither case may grow with the number of rows or the page.
-    assert 2 in counts
-    assert max(counts) == 2
+    # One joined read covers pages with or without tags and stays bounded as pages grow.
+    assert set(counts) == {1}
 
 
 def test_tournament_painting_is_also_query_free(runner: Runner) -> None:

@@ -178,9 +178,9 @@ def test_a_page_costs_two_statements_whatever_it_holds(viewer, monkeypatch) -> N
     second_page = list(seen)
     monkeypatch.undo()
 
-    assert one_row == ["bookmark_annotations_in_range", "tag_rows_of_bookmark_range"]
+    assert one_row == ["bookmark_annotations_for_ids"]
     assert six_rows == one_row, f"the page cost {len(six_rows)} statements for six rows, {len(one_row)} for one"
-    assert first_page == one_row and second_page == one_row, "a second page costs the same two statements"
+    assert first_page == one_row and second_page == one_row, "a second page costs the same one statement"
 
 
 def test_a_note_is_reported_as_present_or_absent_and_never_by_its_text(viewer) -> None:

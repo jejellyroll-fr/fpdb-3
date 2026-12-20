@@ -236,7 +236,13 @@ class HandBookmarkRepository:
 
     def _run(self, name: str, params: tuple = ()) -> Any:
         cursor = self.db.get_cursor()
-        cursor.execute(self._sql[name], params)  # nosemgrep: statements are the constants of sql_queries_bookmarks
+        sql = self._sql[name]
+        if "<ids>" in sql:
+            if not params:
+                raise BookmarkError("An exact-id query needs at least one id")
+            placeholder = self.db.sql.query["placeholder"]
+            sql = sql.replace("<ids>", ", ".join([placeholder] * len(params)))
+        cursor.execute(sql, params)  # nosemgrep: statements are the constants of sql_queries_bookmarks
         return cursor
 
     def _transaction(self, work: Any) -> Any:
@@ -849,13 +855,13 @@ class HandBookmarkRepository:
     # -- reading a page of annotations ------------------------------------
 
     def annotations_for_hand_ids(self, hand_ids: Collection[int]) -> dict[int, HandAnnotations]:
-        """The annotations of every bookmarked hand of ``hand_ids``, in two statements.
+        """The annotations of every bookmarked hand of ``hand_ids``, in one statement.
 
         A page of the Hand Viewer needs a favorite mark, the tags a hand carries,
         whether it holds a note and its review state (#976). Reading those per row
         would be one query per hand and one more while painting; this reads the
-        bookmarks of the ids' span and then the tag rows of the bookmark ids it
-        found, so a page costs two statements whatever number of rows it holds.
+        bookmark and tag rows of the exact ids together, so a page costs one
+        statement whatever number of rows it holds.
 
         A hand that is not bookmarked has no entry at all, and a bookmarked hand
         holding nothing maps to an instance with no tags, no note and the
@@ -866,29 +872,33 @@ class HandBookmarkRepository:
         wanted = {_valid_hand_id(hand_id) for hand_id in hand_ids}
         if not wanted:
             return {}
-        rows = self._run("bookmark_annotations_in_range", (min(wanted), max(wanted))).fetchall()
-        found: dict[int, tuple[int, bool, str]] = {
-            int(row[1]): (int(row[0]), bool(int(row[2] or 0)), str(row[3])) for row in rows if int(row[1]) in wanted
-        }
-        if not found:
-            return {}
-        tags = self._tags_of_bookmark_ids([bookmark_id for bookmark_id, _note, _status in found.values()])
+        hand_ids = tuple(sorted(wanted))
+        rows = self._run("bookmark_annotations_for_ids", hand_ids).fetchall()
+        found: dict[int, tuple[int, bool, str, list[HandTag]]] = {}
+        for row in rows:
+            bookmark_id, hand_id = int(row[0]), int(row[1])
+            if hand_id not in wanted:
+                continue
+            if hand_id not in found:
+                found[hand_id] = (bookmark_id, bool(int(row[2] or 0)), str(row[3]), [])
+            if row[4] is not None:
+                found[hand_id][3].append(_tag_from_row(row[4:]))
         return {
             hand_id: HandAnnotations(
                 hand_id=hand_id,
-                tags=tags.get(bookmark_id, ()),
+                tags=tuple(tags),
                 has_note=has_note,
                 review_status=status,
             )
-            for hand_id, (bookmark_id, has_note, status) in found.items()
+            for hand_id, (_bookmark_id, has_note, status, tags) in found.items()
         }
 
     def _tags_of_bookmark_ids(self, bookmark_ids: Collection[int]) -> dict[int, tuple[HandTag, ...]]:
-        """The tags of a span of bookmark ids, in the one statement ``_tags_of_span`` uses."""
-        ids = [int(bookmark_id) for bookmark_id in bookmark_ids]
+        """The tags of exactly these bookmark ids, read in one statement."""
+        ids = tuple(sorted({int(bookmark_id) for bookmark_id in bookmark_ids}))
         if not ids:
             return {}
-        rows = self._run("tag_rows_of_bookmark_range", (min(ids), max(ids))).fetchall()
+        rows = self._run("tag_rows_of_bookmark_ids", ids).fetchall()
         by_bookmark: dict[int, list[HandTag]] = {}
         for row in rows:
             by_bookmark.setdefault(int(row[0]), []).append(_tag_from_row(row[1:]))
@@ -903,10 +913,10 @@ class HandBookmarkRepository:
     ) -> dict[int, tuple[HandTag, ...]]:
         """The tags of every bookmarked hand of ``hand_ids``, read in bounded batches.
 
-        Two statements per batch -- the live bookmarks of an id span, then the tag
-        rows of the bookmark ids just found -- so a list of hands costs a handful
-        of queries whatever its length, and a surface can render a page without one
-        query per row and without reading anything at paint time (#1083).
+        Two statements per batch -- the live bookmarks of the requested ids, then
+        the tag rows of the bookmark ids just found -- so a list of hands costs a
+        handful of queries whatever its length, and a surface can render a page
+        without one query per row and without reading anything at paint time (#1083).
 
         A bookmarked hand with no tags maps to an empty tuple; a hand that is not
         bookmarked has no entry at all, which is what a picker needs to tell "no
@@ -921,12 +931,17 @@ class HandBookmarkRepository:
         found: dict[int, tuple[HandTag, ...]] = {}
         for start in range(0, len(ordered), batch):
             chunk = ordered[start : start + batch]
-            found.update(self._tags_of_span(chunk[0], chunk[-1]))
+            found.update(self._tags_for_hand_ids(chunk))
         return {hand_id: found[hand_id] for hand_id in ordered if hand_id in found}
 
-    def _tags_of_span(self, low: int, high: int) -> dict[int, tuple[HandTag, ...]]:
-        """The tags of the bookmarked hands between two ids, in two statements."""
-        bookmarks = {int(row[1]): int(row[0]) for row in self._run("bookmark_ids_for_hands", (low, high)).fetchall()}
+    def _tags_for_hand_ids(self, hand_ids: Collection[int]) -> dict[int, tuple[HandTag, ...]]:
+        """The tags of the bookmarked hands among these exact ids, in two statements."""
+        ids = tuple(sorted({int(hand_id) for hand_id in hand_ids}))
+        if not ids:
+            return {}
+        bookmarks = {
+            int(row[1]): int(row[0]) for row in self._run("bookmark_ids_for_hand_ids", ids).fetchall()
+        }
         if not bookmarks:
             return {}
         tags = self._tags_of_bookmark_ids(bookmarks.values())

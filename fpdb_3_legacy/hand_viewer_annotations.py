@@ -22,7 +22,8 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItem
+from PySide6.QtGui import QPixmap, QStandardItem
+from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.annotation_cell import annotations_pixmap, annotations_words, exported_annotations
 from fpdb_3_legacy.hand_annotation_metadata import STAR_IN_FLAGS_COLUMN, AnnotationGeneration, HandAnnotations
@@ -60,6 +61,11 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         self._database = database
         self._star_in_flags = star_in_flags
         self._colors = colors or (lambda: None)
+        # A page often repeats the same visual annotation state across many rows.
+        # Reuse its pixmap and accessible text instead of drawing the same cell for
+        # every hand; the key includes the palette and device ratio so theme/DPI
+        # changes still produce the right image.
+        self._cell_cache: dict[tuple[Any, ...], QPixmap] = {}
         # The annotations of the page on screen, replaced as a whole per page so a
         # cell never has to look at a half-updated map.
         self.annotations: dict[int, HandAnnotations] = {}
@@ -90,6 +96,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
 
     def load(self, hand_ids: Sequence[Any]) -> None:
         """Read the annotations of a whole page in one bounded read and replace them."""
+        self._cell_cache.clear()
         found = self.read([int(hand_id) for hand_id in hand_ids])
         # A read that straddled an edit is not applied at all: the page then shows
         # no annotation rather than one the database may no longer hold, and the
@@ -125,6 +132,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
     def reload_page(self, hand_ids: Sequence[Any]) -> None:
         """Read the page again and repaint it, for a change to the tag catalogue."""
         page = [int(hand_id) for hand_id in hand_ids]
+        self._cell_cache.clear()
         found = self.read(page)
         if found is None:
             return
@@ -136,7 +144,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         """Re-read the metadata of a few rows and repaint only those (#976).
 
         An edit touches the hands it was made on and nothing else: what they carry
-        is read back (two statements for the lot), the generation is bumped so a
+        is read back in one joined statement, the generation is bumped so a
         page read started before the edit is dropped, and the visible rows named
         here are repainted. The filters are the caller's business: this cannot know
         whether the change altered the population the query describes.
@@ -144,6 +152,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         ids = [int(hand_id) for hand_id in hand_ids]
         if not ids:
             return
+        self._cell_cache.clear()
         self.generation.bump()
         found = self.read(ids)
         if found is not None:
@@ -160,11 +169,13 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
     def forget(self, hand_id: Any) -> None:
         """Drop one hand's annotations, for a removal that deleted them with the bookmark."""
         self.generation.bump()
+        self._cell_cache.clear()
         self.annotations.pop(int(hand_id), None)
 
     def remember(self, hand_id: Any) -> None:
         """Record the edit of one hand; the generation says reads before it are stale."""
         self.generation.bump()
+        self._cell_cache.clear()
         self.annotations.setdefault(int(hand_id), HandAnnotations(hand_id=int(hand_id)))
 
     # -- what a row shows -------------------------------------------------
@@ -187,9 +198,27 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         or a private note never leaves through an export.
         """
         annotations = self.of(hand_id)
+        colors = self._colors()
+        palette_key = tuple(
+            sorted((name, value.rgba() if hasattr(value, "rgba") else str(value)) for name, value in (colors or {}).items())
+        )
+        app = QApplication.instance()
+        ratio = float(app.devicePixelRatio()) if app is not None else 1.0
+        key = (
+            annotations is not None,
+            () if annotations is None else annotations.tags,
+            False if annotations is None else annotations.has_note,
+            "" if annotations is None else annotations.review_status,
+            palette_key,
+            ratio,
+        )
+        pixmap = self._cell_cache.get(key)
+        if pixmap is None:
+            pixmap = annotations_pixmap(annotations, colors=colors, ratio=ratio)
+            self._cell_cache[key] = pixmap
         item = QStandardItem("")
         item.setEditable(False)
-        item.setData(annotations_pixmap(annotations, colors=self._colors()), Qt.ItemDataRole.DecorationRole)
+        item.setData(pixmap, Qt.ItemDataRole.DecorationRole)
         words = annotations_words(annotations)
         if words:
             item.setData(words, Qt.ItemDataRole.AccessibleTextRole)
