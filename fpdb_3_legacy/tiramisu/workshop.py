@@ -84,7 +84,7 @@ def check_command(found: Installation, wanted: Render, output: Path) -> tuple[st
     return tuple(command)
 
 
-def prepare() -> profiles.Profile:
+def prepare(found: Installation) -> profiles.Profile:
     """The workshop's test profile, made and checked; :class:`LaunchRefusedError` when it leads elsewhere."""
     own = profiles.profile(WORKSHOP)
     reasons = launch.prepare(own)

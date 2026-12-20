@@ -170,7 +170,7 @@ def test_fpdb_opens_with_the_skin_or_without_any(open_dialog, tmp_path: Path, qt
         assert "no hands yet" in dialog.message.text()
         assert not dialog.builtin_button.isEnabled()
         assert plan.profile is not None
-        plan.profile.unlock()
+        (plan.profile.root / "in-use.json").unlink()
 
 
 def test_the_built_in_table_is_not_faked_by_a_saved_skin(tmp_path: Path) -> None:

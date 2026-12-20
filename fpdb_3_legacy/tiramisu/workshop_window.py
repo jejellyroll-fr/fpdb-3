@@ -202,7 +202,7 @@ class WorkshopDialog(QDialog):
     # -- the tools -------------------------------------------------------------------------------------------------
 
     def _start(self, found: Installation, command: tuple[str, ...], then: Callable[[int, str], None]) -> None:
-        own = workshop.prepare()
+        own = workshop.prepare(found)
         environment = QProcessEnvironment()
         for name, value in launch.child_environment(found, own).items():
             environment.insert(name, value)
@@ -316,7 +316,7 @@ class WorkshopDialog(QDialog):
         if found is None or self._then is not None:
             return
         try:
-            command = workshop.demo_command(found, workshop.prepare())
+            command = workshop.demo_command(found, workshop.prepare(found))
             if command is None:
                 self.message.setText("Only a source copy can invent hands.")
                 return
