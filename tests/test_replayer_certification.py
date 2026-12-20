@@ -13,11 +13,21 @@ import pytest
 from PySide6.QtCore import QRect, QRectF
 from PySide6.QtGui import QColor, QImage
 
+from fpdb_3_legacy import Deck, deck_preferences
+from fpdb_3_legacy.replay_render import RenderOptions
+from tools import make_demo_db
 from tools.replayer_certification import __main__ as command_line
 from tools.replayer_certification import campaign, hands, report, scenes, skins, workspace
 from tools.replayer_certification.hand_text import HandText, InventedHandError, Table
 
 SCENARIO = hands.Scenario(1, "a test", 2)
+#: The general settings every campaign runs with.
+SETTLED = {
+    "check_for_updates": "False",
+    "replayer_skin": "",
+    "replayer_deck_type": "simple",
+    "replayer_card_back": "back04",
+}
 
 
 def _hand(stacks: dict[str, int]) -> HandText:
@@ -211,7 +221,7 @@ def test_a_skin_without_a_revision_is_refused(value: str, tmp_path: Path) -> Non
     assert not (tmp_path / "root").exists()
 
 
-@pytest.mark.parametrize("saved", ["", 'check_for_updates="True" replayer_skin="mine" '])
+@pytest.mark.parametrize("saved", ["", 'check_for_updates="True" replayer_skin="mine" replayer_deck_type="colour" '])
 def test_a_saved_preference_does_not_reach_the_campaign(tmp_path: Path, saved: str) -> None:
     config = tmp_path / "HUD_config.xml"
     config.write_text(
@@ -221,7 +231,7 @@ def test_a_saved_preference_does_not_reach_the_campaign(tmp_path: Path, saved: s
     )
     workspace.settle(config, "demo")
     root = DefusedElementTree.parse(config).getroot()
-    assert root.find("general").attrib == {"version": "1", "check_for_updates": "False", "replayer_skin": ""}
+    assert root.find("general").attrib == {"version": "1", **SETTLED}
     assert [site.get("screen_name") for site in root.iter("site")] == [workspace.HERO, "bob"]
 
 
@@ -230,7 +240,22 @@ def test_a_configuration_without_general_settings_gets_them(tmp_path: Path) -> N
     config.write_text("<FreePokerToolsConfig/>", encoding="utf-8")
     workspace.settle(config, "demo")
     general = DefusedElementTree.parse(config).getroot().find("general")
-    assert general.attrib == {"check_for_updates": "False", "replayer_skin": ""}
+    assert general.attrib == SETTLED
+
+
+def test_the_windows_draw_the_deck_of_the_offscreen_tables() -> None:
+    hud_deck = {"deck_type": "colour", "card_back": "back03"}
+    config = SimpleNamespace(general={**SETTLED, "deck_share": "replayer.all"}, get_hud_ui_parameters=lambda: hud_deck)
+    choice = deck_preferences.resolve_deck_choice(config, deck_preferences.REPLAYER)
+    assert (choice.face, choice.back) == (RenderOptions().deck_type, Deck.DEFAULT_CARD_BACK)
+
+
+def test_the_configuration_is_the_shipped_one_not_the_saved_one(tmp_path: Path) -> None:
+    assert workspace.SHIPPED_CONFIG.name == "HUD_config.xml.example"
+    shipped = tmp_path / "shipped.xml"
+    shipped.write_text('<FreePokerToolsConfig><general version="7"/></FreePokerToolsConfig>', encoding="utf-8")
+    copied = make_demo_db.write_config(tmp_path, shipped)
+    assert DefusedElementTree.parse(copied).getroot().find("general").attrib == {"version": "7"}
 
 
 @pytest.mark.parametrize(

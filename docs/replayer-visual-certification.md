@@ -31,6 +31,7 @@ the last one named, so put the skin to certify last.
 | font | Helvetica asked, Helvetica found |
 | fpdb | development at `9b112f0d8`, which has the work of [#1352](https://github.com/jejellyroll-fr/fpdb-3/issues/1352), [#1353](https://github.com/jejellyroll-fr/fpdb-3/issues/1353), [#1110](https://github.com/jejellyroll-fr/fpdb-3/issues/1110), [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114), [#1354](https://github.com/jejellyroll-fr/fpdb-3/issues/1354) and [#1378](https://github.com/jejellyroll-fr/fpdb-3/issues/1378) |
 | deck, theme | `simple`; dark (`dark_teal`) and light (`light_blue`) |
+| settings | `HUD_config.xml.example`, as shipped: nothing fpdb saved on the machine is used |
 | canvas | 1280 x 800 at 1x and 2x; 560 x 426, the canvas of the smallest window |
 | windows | 1440 x 900, 960 x 1040 (half of 1920), 900 x 620 (the minimum) |
 | tables drawn | 280: 14 hands, 4 looks, up to 3 steps and 3 canvases |

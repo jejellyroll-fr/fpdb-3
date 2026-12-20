@@ -19,6 +19,8 @@ from tools.replayer_certification import hands
 DEMO_HANDS = 400
 DEMO_SEED = 1116
 HERO = "alice"
+#: What fpdb ships. ``HUD_config.xml`` beside it is the file fpdb saves to when run from the repository.
+SHIPPED_CONFIG = Path(__file__).resolve().parents[2] / "HUD_config.xml.example"
 
 
 def isolate(root: Path) -> None:
@@ -34,6 +36,8 @@ def settle(config_path: Path, demo_hero: str) -> None:
     """Make the copied configuration the same on every machine, whatever its owner had saved in it."""
     from defusedxml import ElementTree as DefusedElementTree
 
+    from fpdb_3_legacy.deck_preferences import DEFAULT_BACK, DEFAULT_FACE, REPLAYER
+
     tree = DefusedElementTree.parse(config_path)
     root = tree.getroot()
     if root.find("general") is None:
@@ -46,6 +50,9 @@ def settle(config_path: Path, demo_hero: str) -> None:
         general.set("check_for_updates", "False")
         # Each look is chosen by the campaign: a saved skin would be drawn in place of the built-in table.
         general.set("replayer_skin", "")
+        # The deck of the offscreen tables: without it the windows would draw the cards of the HUD.
+        general.set(f"{REPLAYER}_deck_type", DEFAULT_FACE)
+        general.set(f"{REPLAYER}_card_back", DEFAULT_BACK)
     tree.write(config_path, encoding="utf-8", xml_declaration=True)
 
 
@@ -64,7 +71,7 @@ def build(root: Path, *, demo_hands: int = DEMO_HANDS) -> dict[str, int]:
         history.write_text(text, encoding="utf-8")
     for name, text in hands.histories().items():
         (hands_dir / name).write_text(text, encoding="utf-8")
-    config_path = make_demo_db.write_config(data)
+    config_path = make_demo_db.write_config(data, SHIPPED_CONFIG)
     settle(config_path, make_demo_db.HERO)
     total = make_demo_db.import_hands(config_path, hands_dir)
     certified = len(hand_ids(root))
