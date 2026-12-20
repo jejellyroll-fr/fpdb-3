@@ -41,7 +41,7 @@ def _pack_label(name: str) -> str:
     return name.replace("-", " ").replace("_", " ").strip().title()
 
 
-class ReplaySkinDialog(QDialog):
+class ReplaySkinDialog(QDialog):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
     """Choose the built-in table, a skin shipped with fpdb, or a folder.
 
     OK emits ``applied`` with the value to save (None for the built-in table); Cancel

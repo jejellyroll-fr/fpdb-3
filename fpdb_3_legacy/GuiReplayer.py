@@ -2434,6 +2434,8 @@ class GuiReplayer(QWidget):
             log.warning("Could not save the replayer's skin: %s", exc)
         self._replay_skin_loaded = False
         self.canvas.update()
+        # A skin's felt has seats of its own: the HUD's windows follow them, as when the canvas is resized.
+        self.canvas_resized()
 
     def _skin_preview(self, skin: ReplaySkinRenderer | None) -> QImage | None:
         """The frame on screen drawn with another skin, or None when no hand is open.

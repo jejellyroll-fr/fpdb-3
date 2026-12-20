@@ -241,6 +241,11 @@ class ReplayStatWindow(ClassicStatWindow):
         super().button_press_middle(event)
 
 
+def _panels(table_layout: Any) -> dict[str, Any]:
+    """Where each player's panel is."""
+    return {name: seat.panel_rect for name, seat in table_layout.seats.items()}
+
+
 class ReplayStatHud(ClassicHud):  # pylint: disable=too-many-instance-attributes  # a HUD and its placement
     """The classic HUD, with its windows beside the seats the replayer draws."""
 
@@ -368,6 +373,18 @@ class ReplayStatHud(ClassicHud):  # pylint: disable=too-many-instance-attributes
         width = max(x + window.width() for window, (x, _y) in offsets.items())
         height = max(y + window.height() for window, (_x, y) in offsets.items())
         return offsets, (width, height)
+
+    def follow(self, table_layout: Any) -> None:
+        """Place the windows on another layout of the table.
+
+        On a canvas of the same size they keep their places where they can, so that a frame
+        does not move them. When the seats themselves moved, as with another table skin, the
+        old places are beside nobody: they are chosen again (#1114).
+        """
+        if self.table_layout is None or _panels(table_layout) != _panels(self.table_layout):
+            self._placed_on = None
+        self.table_layout = table_layout
+        self.move_windows()
 
     def move_windows(self) -> None:
         """Put every window on show beside its seat, or where the user dragged it."""
@@ -563,8 +580,7 @@ class ReplayHudLayer:
         if scaled_text(windows.profile_font_size, scale) != windows.font_size:
             self.show(**self._shown, context=windows.context, table_layout=table_layout, scale=scale)
             return
-        windows.table_layout = table_layout
-        windows.move_windows()
+        windows.follow(table_layout)
 
     def clear(self) -> None:
         """Take the HUD down."""

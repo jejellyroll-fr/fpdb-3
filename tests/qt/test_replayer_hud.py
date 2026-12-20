@@ -190,6 +190,30 @@ def test_the_text_shrinks_with_the_table_and_grows_back(qtbot, replayer) -> None
     assert replayer.hud_layer.windows.font_size == full
 
 
+def test_the_windows_follow_the_seats_of_another_table_skin(qtbot, replayer, monkeypatch, tmp_path) -> None:
+    """A skin's felt has seats of its own: the windows stayed beside the old ones until a resize (#1114)."""
+    monkeypatch.delenv("FPDB_REPLAY_SKIN", raising=False)
+    monkeypatch.setattr(replayer.conf, "save", lambda *_args, **_kwargs: None)
+    (tmp_path / "table_felt.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620"><rect width="1200" height="620" rx="310"/></svg>',
+        encoding="utf-8",
+    )
+    (tmp_path / "skin.json").write_text('{"felt_shape": "stadium"}', encoding="utf-8")
+    switch_on(qtbot, replayer)
+    replayer.grab()
+    builtin = replayer.hud_layer.occupied()
+
+    replayer._apply_skin_choice(str(tmp_path))
+    skinned = replayer.hud_layer.occupied()
+    replayer.canvas_resized()
+
+    assert skinned != builtin
+    assert skinned == replayer.hud_layer.occupied(), "a resize has nothing left to move"
+
+    replayer._apply_skin_choice(None)
+    assert replayer.hud_layer.occupied() == builtin
+
+
 def test_stepping_through_the_hand_reads_nothing_and_moves_nothing(qtbot, replayer, monkeypatch) -> None:
     switch_on(qtbot, replayer)
     before = replayer.hud_layer.occupied()
