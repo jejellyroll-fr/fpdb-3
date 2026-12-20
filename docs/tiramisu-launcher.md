@@ -90,6 +90,30 @@ behind, ahead, or both. A source ZIP has no commit to compare: the tip is shown,
 comparison stays unknown. It stays unknown too when git cannot order two
 commits: a different commit is not an older one. Without a network, everything else works.
 
+## Work on a table skin
+
+**Table skin workshop…** is for the artist of a replayer skin. Choose the folder that holds
+the SVG files, then **Check and draw**:
+
+![The workshop, with a synthetic skin beside the built-in table](images/tiramisu-workshop.png)
+
+The report says which layers are used, which are missing and what to fix, with the wording
+and the rules of [the skin guide](replay-skins.md). The picture shows the same invented
+hand twice, at the same step and size, so that only the artwork differs. Compare with the
+built-in table, or with another folder: the version before a correction. The files are read
+again each time, and never written.
+
+**Save the comparison…** keeps the picture and, beside it, a `.json` with the hand, the
+size, the colours, the build that drew it and a fingerprint of each layer. No path is in it.
+
+**Open fpdb with this skin** opens the real replayer, in a test profile of its own. That
+profile has no hands at first: **Add invented hands** makes some, with fpdb's demo
+generator. After changing an SVG, reopen the replayer window to see it. The skin goes to
+that one fpdb only: your settings and your own fpdb keep the table they have.
+
+Checking, drawing and inventing hands need a source copy that has the skin check. A
+packaged build can still be opened with a skin when it knows table skins.
+
 ## Where it keeps things
 
 | System | Folder |
@@ -99,11 +123,41 @@ commits: a different commit is not an older one. Without a network, everything e
 | Linux | `$XDG_DATA_HOME/fpdb-tiramisu`, usually `~/.local/share/fpdb-tiramisu` |
 
 It holds `launcher.json` (your choices), `updates.json` (GitHub's last answer), `profiles/`
-and `logs/` (what each copy printed the last time). Nothing is written beside the launcher, which can sit in a read-only
+and `logs/` (what each copy printed the last time), and `workshop/` (the last comparison drawn). Nothing is written beside the launcher, which can sit in a read-only
 folder. Set `FPDB_TIRAMISU_HOME` to use another one.
 
 **Empty the test profiles…** deletes the profiles and nothing else. To remove the launcher,
 delete its folder above; your fpdb data is not in it.
+
+## Make a program of it
+
+The launcher can be packaged, so that it needs no Python of its own. Build it on the system
+it is for, from a source copy:
+
+```bash
+uv sync --extra build
+uv run python -m PyInstaller --noconfirm --onedir --windowed --name Tiramisu --paths . fpdb_3_legacy/tiramisu/__main__.py
+```
+
+The result is the folder `dist/Tiramisu` (and `dist/Tiramisu.app` on macOS). Move it where
+you like, whole. A development copy still needs its own Python and packages. fpdb's
+releases do not include the launcher.
+
+## What has been tried
+
+| System | What | Result |
+| --- | --- | --- |
+| macOS 27, Apple silicon | two source copies side by side, in two test profiles | each kept to its own database and logs; the user's folder did not change |
+| macOS 27, Apple silicon | the packaged fpdb 3.11.1, alone | opens on the normal data; refused in a test profile |
+| macOS 27, Apple silicon | the launcher packaged, moved to a read-only folder with a non-ASCII name | starts; writes nothing beside itself |
+| macOS 27, Apple silicon | the skin workshop, with synthetic layers | checks, draws, and opens fpdb with the skin |
+| Windows | | not tried yet |
+| Linux | | not tried yet |
+| Any | two packaged builds side by side | not tried: no release after 3.11.1 exists yet |
+
+These runs had no screen (Qt's offscreen mode). The automated tests cover Unicode, spaces,
+moved and missing folders, a crash, a double click and a failed start; those that start a
+process are skipped on Windows.
 
 ## When a copy does not open
 

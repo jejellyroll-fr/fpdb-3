@@ -35,6 +35,8 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
+from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
+from fpdb_3_legacy.tiramisu.workshop_window import WorkshopDialog
 
 TITLES = {RELEASE: "Release", DEVELOPMENT: "Development"}
 KINDS = {RELEASE: installs.PACKAGED, DEVELOPMENT: installs.SOURCE}
@@ -172,6 +174,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_on_start.setChecked(self.settings.check_on_start)
         self.reset_button = QPushButton("Empty the test profiles…")
         self.report_button = QPushButton("Report for support…")
+        self.workshop_button = QPushButton("Table skin workshop…")
+        self._workshop: WorkshopDialog | None = None
         self.updates_button = QPushButton("Look for new versions")
         self.updates_on_start = QCheckBox("Look when the launcher opens")
         self.updates_on_start.setChecked(self.settings.updates_on_start)
@@ -224,6 +228,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         news.addStretch(1)
         tools.addStretch(1)
         last = QHBoxLayout()
+        last.addWidget(self.workshop_button)
         last.addWidget(self.report_button)
         last.addStretch(1)
         last.addWidget(self.quit_button)
@@ -249,6 +254,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
         self.reset_button.clicked.connect(self._reset_profiles)
         self.report_button.clicked.connect(self.show_report)
+        self.workshop_button.clicked.connect(self.open_workshop)
         self.updates_button.clicked.connect(lambda: self.look_for_updates())
         self.updates_on_start.toggled.connect(lambda on: self._remember(updates_on_start=on))
         self.releases_button.clicked.connect(lambda: self._browse(self.upstream.release_page))
@@ -395,7 +401,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         )
 
     def _reset_profiles(self) -> None:
-        own = [profiles.profile(slot) for slot in SLOTS]
+        own = [profiles.profile(slot) for slot in (*SLOTS, WORKSHOP)]
         question = "Delete everything in the launcher's test profiles? Your normal fpdb data is not in them."
         if QMessageBox.question(self, "Empty the test profiles", question) != QMessageBox.StandardButton.Yes:
             return
@@ -519,7 +525,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         reason = self._why_not_both()
         self.both_button.setEnabled(not reason)
         self.both_label.setText(reason)
-        self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in SLOTS))
+        self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in self.starter.instances))
+
+    def open_workshop(self) -> None:
+        """The skin workshop, beside this window: fpdb is opened from both."""
+        if self._workshop is None:
+            self._workshop = WorkshopDialog(self.settings, self.starter, self._remember, self)
+        self._workshop.offer([panel.installation for panel in reversed(self.panels.values())])
+        self._workshop.show()
+        self._workshop.raise_()
 
     def _state_text(self, instance: launch.Instance) -> str:
         state = instance.state(self.starter.now())
@@ -533,5 +547,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """Closing the launcher closes the launcher: the copies it opened stay open."""
         self._timer.stop()
+        if self._workshop is not None:
+            self._workshop.close()
         self._pool.waitForDone(10_000)
         super().closeEvent(event)

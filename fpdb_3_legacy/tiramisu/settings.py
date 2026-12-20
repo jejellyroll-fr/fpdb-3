@@ -33,6 +33,8 @@ class Settings:
     interpreters: dict[str, str] = field(default_factory=dict)
     #: The slots started in their test profile rather than on the normal data.
     test_profiles: list[str] = field(default_factory=lambda: [DEVELOPMENT])
+    #: The folder of the table skin being worked on.
+    skin: str = ""
     #: Check the folders when the launcher opens. Never uses the network.
     check_on_start: bool = True
     #: Ask GitHub about new versions when the launcher opens. Off until the user turns it on.
@@ -48,7 +50,7 @@ def _valid(name: str, value: Any) -> bool:
         return isinstance(value, dict) and all(slot in SLOTS and isinstance(path, str) for slot, path in value.items())
     if name == "test_profiles":
         return isinstance(value, list) and all(slot in SLOTS for slot in value)
-    return isinstance(value, bool)
+    return isinstance(value, str if name == "skin" else bool)
 
 
 def load(path: Path | None = None) -> Settings:
