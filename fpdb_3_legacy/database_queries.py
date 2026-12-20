@@ -377,13 +377,8 @@ class DatabaseQueriesMixin:
     @reconnect_on_connection_loss
     def get_board_cards(self, hand: Any) -> list[tuple[Any, ...]]:
         """Return every stored board row for a hand, ordered by boardId."""
-        placeholder = self.sql.query.get("placeholder", "%s")
-        q = (
-            "SELECT boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 "
-            "FROM Boards WHERE handId = %s ORDER BY boardId"
-        ).replace("%s", placeholder)
         c = self.connection.cursor()
-        c.execute(q, (hand,))  # nosemgrep
+        c.execute(self.sql.query["get_board_cards"], (hand,))  # nosemgrep
         return [tuple(row) for row in c.fetchall()]
 
     def get_action_from_hand(self, hand_no: Any) -> Any:

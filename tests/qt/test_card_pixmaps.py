@@ -155,9 +155,9 @@ class TestViewerCardStrips:
 
 class TestMuckedScratch:
     @pytest.mark.parametrize("dpr", [1.0, 2.0], ids=["standard", "hidpi"])
+    @pytest.mark.usefixtures("qapp")
     def test_multiple_board_rows_render_in_order_and_clear_on_single_board(
         self,
-        qapp,
         dpr: float,
     ) -> None:  # pylint: disable=unused-argument
         images = {suit: {} for suit in "shdc"}

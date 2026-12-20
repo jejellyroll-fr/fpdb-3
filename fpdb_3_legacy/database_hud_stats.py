@@ -286,7 +286,7 @@ class DatabaseHudStatsMixin:
         in_sql, in_params = self._in_tuple(hand_ids)
         q = (
             "SELECT handId, boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5 "
-            f"FROM Boards WHERE handId IN {in_sql} ORDER BY handId, boardId"
+            f"FROM Boards WHERE handId IN {in_sql} ORDER BY handId, boardId"  # nosec B608  # nosemgrep
         )
         c = self.connection.cursor()
         c.execute(q, in_params)  # nosemgrep
