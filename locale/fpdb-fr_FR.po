@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 15:37+0100\n"
+"POT-Creation-Date: 2026-12-20 19:57+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2333,6 +2333,12 @@ msgid "HUD closed: {reason}"
 msgstr "HUD fermé : {reason}"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py
+msgid "HUD profile"
+msgstr "Profil de HUD"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "HUD profile shown on the replayed table. The panels it has in HUD "
 "Preferences > Dynamic Panels follow the hand here, even when they are off at "
@@ -2372,6 +2378,10 @@ msgstr "%(game)s limit"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr "Lister les actions de la main et aller à l'une d'elles (A)"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "More options…"
+msgstr "Plus d’options…"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Next"
@@ -2432,6 +2442,10 @@ msgstr "Main précédente"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Reading the hands played before this one..."
 msgstr "Lecture des mains jouées avant celle-ci..."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Secondary replay controls and table options"
+msgstr "Commandes secondaires du replay et options de table"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
@@ -7093,11 +7107,6 @@ msgstr "Configuration du HUD enregistrée !"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "HUD imported — refresh required"
 msgstr "HUD importé — actualisation nécessaire"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py
-msgid "HUD profile"
-msgstr "Profil de HUD"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format

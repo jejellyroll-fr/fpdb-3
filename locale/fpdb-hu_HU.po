@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 15:37+0100\n"
+"POT-Creation-Date: 2026-12-20 19:57+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -2573,6 +2573,13 @@ msgid "HUD closed: {reason}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py
+#, fuzzy
+msgid "HUD profile"
+msgstr "HUD-profil"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "HUD profile shown on the replayed table. The panels it has in HUD "
 "Preferences > Dynamic Panels follow the hand here, even when they are off at "
@@ -2611,6 +2618,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "More options…"
+msgstr "Termek keresése..."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2679,6 +2691,10 @@ msgstr "Előző lépés"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "Csak az ezen leosztás-azonosító előtt importált leosztások."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Secondary replay controls and table options"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -7809,12 +7825,6 @@ msgstr "Az egyéni automatikus jegyzetszabályok mentve!"
 #, fuzzy
 msgid "HUD imported — refresh required"
 msgstr "HUD importálva — frissítés szükséges"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py
-#, fuzzy
-msgid "HUD profile"
-msgstr "HUD-profil"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format

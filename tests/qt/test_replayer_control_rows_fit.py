@@ -33,6 +33,8 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import QEvent, QPoint
+from PySide6.QtGui import QFontMetrics, QHelpEvent
 from PySide6.QtWidgets import QAbstractButton, QScrollArea
 
 from fpdb_3_legacy import i18n_compile
@@ -122,6 +124,52 @@ def test_no_control_is_squeezed_at_the_window_minimum(make_replayer) -> None:
     assert not _squeezed(replayer)
 
 
+def test_half_screen_folds_the_inspector_and_restores_it(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.stateSlider.setValue(min(4, replayer.stateSlider.maximum()))
+    state = replayer.stateSlider.value()
+
+    for width in (960, 768, 640):
+        replayer.resize(width, 620 if width == 960 else 480)
+        QApplication.processEvents()
+        assert replayer.width() == width
+        assert replayer.inspector.collapsed
+        assert replayer.canvas.width() >= 560
+        assert replayer.stateSlider.value() == state
+
+    replayer.resize(1200, 1040)
+    QApplication.processEvents()
+    assert not replayer.inspector.collapsed
+    assert replayer.stateSlider.value() == state
+
+
+def test_long_hand_header_fits_and_keeps_its_full_text_on_the_canvas(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.resize(640, 480)
+    QApplication.processEvents()
+    replayer.info = "Fixed Limit 7 Card Stud Hi/Lo 1.0USD hand n° 7008 played on PokerStars.COM"
+
+    title, bounds, font, _color = replayer._header_lines(0)[0]
+
+    assert QFontMetrics(font).horizontalAdvance(title) <= bounds.width()
+    assert replayer.canvas.toolTip().startswith(replayer.info)
+    assert "Player1:" in replayer.canvas.toolTip()
+    assert replayer.canvas.accessibleDescription() == replayer.canvas.toolTip()
+
+
+def test_long_hand_header_tooltip_is_not_swallowed_by_canvas(make_replayer) -> None:
+    replayer = make_replayer()
+    replayer.canvas.setToolTip("Full hand title and player stacks")
+    event = QHelpEvent(QEvent.Type.ToolTip, QPoint(10, 10), QPoint(10, 10))
+
+    assert replayer.canvas.event(event)
+    assert event.isAccepted()
+
+
 def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     """The issue's own scenario: the real French wording at the same minimum."""
     replayer = make_replayer()
@@ -132,46 +180,100 @@ def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     assert not _squeezed(replayer)
 
 
-def test_the_rows_scroll_instead_of_clipping(make_replayer) -> None:
-    """The mechanism: each row sits in a scroll area whose content cannot be shaved.
-
-    The content's horizontal policy is ``Minimum``, which makes its size hint its
-    floor: the scroll area resizes the content but never below the width its
-    controls need, so the view scrolls sideways instead of squeezing a label. The
-    narrow-window part proves it on the real replayer -- below the width the rows
-    need, the bars appear and every control of the rows keeps its own hint.
-    """
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication, QSizePolicy
+def test_compact_canvas_does_not_cover_playback_controls(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
 
     replayer = make_replayer()
-    for name in SCROLLING_ROWS:
-        area = replayer.findChild(QScrollArea, name)
-        assert area is not None, f"no scroll area named {name}: the row can only clip"
-        assert area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        assert area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        content = area.widget()
-        assert content is not None
-        assert content.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Minimum, (
-            "without a Minimum horizontal policy the content can be shaved below the width its controls need"
-        )
+    replayer.resize(640, 480)
+    QApplication.processEvents()
+    QApplication.processEvents()
 
-    # A window narrower than the rows: the bars appear and nothing is squeezed.
-    replayer.setMinimumWidth(0)
-    replayer.resize(500, replayer.height())
+    canvas_bottom = replayer.canvas.mapTo(replayer, QPoint(0, replayer.canvas.height())).y()
+    slider_top = replayer.stateSlider.mapTo(replayer, QPoint(0, 0)).y()
+    frame = replayer._frame_from_state(replayer.states[replayer._frame_on_screen()])
+    layout = replayer._canvas_layout(frame)
+
+    assert replayer.size().width() == 640
+    assert replayer.size().height() == 480
+    assert canvas_bottom <= slider_top
+    assert layout.table_rect.bottom() <= replayer.canvas.height()
+    for row_name in SCROLLING_ROWS:
+        row = replayer.findChild(QScrollArea, row_name)
+        assert row is not None
+        row_bottom = row.mapTo(replayer, QPoint(0, row.height())).y()
+        assert row_bottom <= replayer.height()
+
+
+def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_replayer) -> None:
+    """At half width, transport stays visible while secondary controls move to More."""
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.resize(640, 480)
     app = QApplication.instance()
     app.processEvents()
-    app.processEvents()
+    assert replayer.moreOptionsButton.isVisible()
+    assert not replayer.inspector.isVisible() or replayer.inspector.collapsed
+    replayer.handlist.append(replayer.handlist[0])
+    replayer._sync_hand_controls()
+    assert replayer.prevHandButton.isVisible()
+    assert replayer.nextHandButton.isVisible()
+    assert not replayer.autoPlayBox.isVisible()
+    for button in (
+        replayer.startButton,
+        replayer.prevButton,
+        replayer.playPauseButton,
+        replayer.nextButton,
+        replayer.endButton,
+    ):
+        assert button.isVisible() and button.width() >= button.sizeHint().width(), button.text()
     for name in SCROLLING_ROWS:
         area = replayer.findChild(QScrollArea, name)
-        content = area.widget()
-        assert area.horizontalScrollBar().isVisible(), f"{name} does not scroll at 500 px"
-        assert content.width() >= content.sizeHint().width()
-        for button in content.findChildren(QAbstractButton):
-            if not button.isVisible() or not button.text():
-                continue
-            hint = button.sizeHint()
-            assert button.width() >= hint.width() and button.height() >= hint.height(), (
-                f"{button.text()!r} squeezed to {button.width()}x{button.height()} "
-                f"for a hint of {hint.width()}x{hint.height()}"
-            )
+        assert area is not None
+        assert not area.horizontalScrollBar().isVisible(), f"{name} still needs sideways scrolling"
+
+    actions = {action.text(): action for action in replayer.moreOptionsMenu.actions()}
+    hide_cards = actions[replayer.showCards.text()]
+    previous = replayer.showCards.isChecked()
+    hide_cards.trigger()
+    assert replayer.showCards.isChecked() != previous
+    actions[replayer.speedButtons[2.0].text()].trigger()
+    assert replayer.speed_multiplier == 2.0
+    assert replayer._compact_speed_actions[2.0].isChecked()
+
+
+def test_overflow_profile_menu_follows_a_profile_chosen_by_the_hand(make_replayer) -> None:
+    """A profile set without signals, as ``_hud_load`` does, is the one the menu checks.
+
+    In compact mode the selector is hidden, so the overflow menu is the only place
+    that names the profile supplying the HUD. Loading a hand changes the selector
+    with its signals blocked; the menu must still check that profile, and offer the
+    list as it is now rather than as it was when the window was built.
+    """
+    replayer = make_replayer()
+    combo = replayer.hud_profile_combo
+    combo.blockSignals(True)
+    combo.clear()
+    combo.addItems(["Alpha", "Bravo", "Charlie"])
+    combo.setCurrentText("Alpha")
+    combo.blockSignals(False)
+    menu = replayer._hud_profile_menu
+    combo.setEnabled(False)
+    menu.aboutToShow.emit()
+    assert [action.text() for action in menu.actions()] == ["Alpha", "Bravo", "Charlie"]
+    assert not any(action.isEnabled() for action in menu.actions()), "the HUD is off: no profile to pick"
+
+    combo.setEnabled(True)
+
+    combo.blockSignals(True)
+    combo.setCurrentText("Charlie")
+    combo.blockSignals(False)
+    menu.aboutToShow.emit()
+
+    checked = [action.text() for action in menu.actions() if action.isChecked()]
+    assert checked == ["Charlie"]
+
+    next(action for action in menu.actions() if action.text() == "Bravo").trigger()
+    assert combo.currentText() == "Bravo"
+    menu.aboutToShow.emit()
+    assert [action.text() for action in menu.actions() if action.isChecked()] == ["Bravo"]

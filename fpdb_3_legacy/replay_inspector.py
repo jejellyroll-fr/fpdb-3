@@ -55,7 +55,7 @@ from fpdb_3_legacy.replayer_panel import DecisionPanel, PanelRow, PanelSection
 __all__ = ["INSPECTOR_COLLAPSED_WIDTH", "INSPECTOR_MIN_WIDTH", "ReplayInspector", "TimelineDelegate", "TimelineRow"]
 
 INSPECTOR_MIN_WIDTH = 300
-INSPECTOR_COLLAPSED_WIDTH = 40
+INSPECTOR_COLLAPSED_WIDTH = 44
 _TILES_PER_ROW = 3
 
 # Qt's largest widget size: what lifts a maximum width set while collapsed.
@@ -322,6 +322,10 @@ class ReplayInspector(QFrame):  # pylint: disable=too-many-instance-attributes  
         self.body.setVisible(not collapsed)
         self.title_label.setVisible(not collapsed)
         self.step_label.setVisible(not collapsed)
+        header = self.findChild(QWidget, "inspectorHeader")
+        if header is not None and header.layout() is not None:
+            side = 2 if collapsed else 14
+            header.layout().setContentsMargins(side, 10, side, 10)
         if collapsed:
             self.setMinimumWidth(INSPECTOR_COLLAPSED_WIDTH)
             self.setMaximumWidth(INSPECTOR_COLLAPSED_WIDTH)

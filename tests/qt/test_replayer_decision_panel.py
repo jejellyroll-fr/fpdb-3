@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
+from fpdb_3_legacy.replay_inspector import INSPECTOR_COLLAPSED_WIDTH
 
 pytestmark = pytest.mark.qt
 
@@ -185,10 +186,10 @@ def test_the_inspector_folds_to_a_strip(qtbot, config, importer, fresh_db, tmp_p
 
     replayer.inspector.set_collapsed(True)
     qtbot.wait(20)
-    assert replayer.inspector.maximumWidth() <= 40
+    assert replayer.inspector.maximumWidth() <= INSPECTOR_COLLAPSED_WIDTH
     # The table takes the room: the strip sits against the window's right edge, not mid-window.
     table, strip = replayer.main_splitter.sizes()
-    assert strip <= 40
+    assert strip <= INSPECTOR_COLLAPSED_WIDTH
     splitter = replayer.main_splitter
     assert table + strip + splitter.handleWidth() >= splitter.width() - 1
     assert replayer.inspector.geometry().right() >= splitter.width() - 2

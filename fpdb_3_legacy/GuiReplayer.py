@@ -31,6 +31,7 @@ from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt,
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontMetrics,
     QImage,
     QKeySequence,
     QLinearGradient,
@@ -46,12 +47,14 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollArea,
     QSizePolicy,
     QSlider,
     QSpacerItem,
     QSplitter,
+    QToolButton,
     QToolTip,
     QVBoxLayout,
     QWidget,
@@ -142,6 +145,7 @@ PLAYER_PANEL_WIDTH = 184
 PLAYER_PANEL_HEIGHT = 50
 CONTROL_RESERVED_HEIGHT = 175
 INSPECTOR_DEFAULT_WIDTH = 370
+REPLAYER_COMPACT_WIDTH = 1000
 CANVAS_BOTTOM_MARGIN = 12  # under the table in its own canvas: the controls are below it
 HEADER_HEIGHT = 92
 TIMELINE_WIDTH = 280
@@ -825,7 +829,8 @@ def build_replay_layout(
     timeline_width = min(340, max(260, int(width * 0.16))) if has_timeline else 0
     right_reserved = timeline_width + TABLE_MARGIN * 2 if has_timeline else TABLE_MARGIN
     table_area_width = max(360, width - TABLE_MARGIN - right_reserved)
-    table_area_height = max(300, usable_bottom - HEADER_HEIGHT - TABLE_MARGIN)
+    minimum_table_area_height = 180 if height < 360 else 300
+    table_area_height = max(minimum_table_area_height, usable_bottom - HEADER_HEIGHT - TABLE_MARGIN)
 
     table_width = min(table_area_width * 0.72, table_area_height * 1.62)
     table_width = max(420, table_width)
@@ -988,7 +993,7 @@ class ReplayCanvas(QWidget):
         super().__init__(replayer)
         self._replayer = replayer
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setMinimumSize(560, 420)
+        self.setMinimumSize(560, 300)
 
     def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         self._replayer.paint_canvas(self)
@@ -1004,10 +1009,11 @@ class ReplayCanvas(QWidget):
             text = self._replayer.chip_tooltip_at(event.pos())
             if text:
                 QToolTip.showText(event.globalPos(), text, self)
-            else:
+                return True
+            if not self.toolTip():
                 QToolTip.hideText()
                 event.ignore()
-            return True
+                return True
         return super().event(event)
 
 
@@ -1100,7 +1106,9 @@ class GuiReplayer(QWidget):
     def __init__(self, config, querylist, mainwin, handlist, db=None) -> None:
         QWidget.__init__(self, None)
         self.resize(1800, 1080)
-        self.setMinimumSize(900, 620)
+        # A half-screen replay keeps its table usable by folding the inspector.
+        # The folded strip, splitter and margins leave at least 560 px for the table.
+        self.setMinimumSize(640, 480)
         self.conf = config
         self.main_window = mainwin
         self.sql = querylist
@@ -1371,6 +1379,7 @@ class GuiReplayer(QWidget):
         self.hud_profile_combo.setEnabled(False)
         self.hud_profile_combo.currentTextChanged.connect(self.hud_profile_changed)
         self._populate_hud_profiles()
+        self._setup_compact_options()
 
         # The two HUD controls join the transport row: the options row below the
         # table is already as wide as the window at its default size, so a control
@@ -1405,6 +1414,7 @@ class GuiReplayer(QWidget):
         self.main_splitter.setStretchFactor(1, 0)
         self.main_splitter.setSizes([900, INSPECTOR_DEFAULT_WIDTH])
         self._inspector_open_width = INSPECTOR_DEFAULT_WIDTH
+        self._inspector_auto_collapsed = False
         self.main_splitter.splitterMoved.connect(self._inspector_resized)
         self.replayBox.addWidget(self.main_splitter, 1)
         self.replayBox.addWidget(self.stateSlider, False)
@@ -2434,6 +2444,93 @@ class GuiReplayer(QWidget):
         self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
         self._refresh_inspector()
 
+    def _setup_compact_options(self) -> None:
+        """Keep the half-screen rows to transport, deck choice and one overflow button."""
+        self.moreOptionsButton = QToolButton(self)
+        self.moreOptionsButton.setObjectName("replayerMoreOptions")
+        self.moreOptionsButton.setText(_("More options…"))
+        self.moreOptionsButton.setToolTip(_("Secondary replay controls and table options"))
+        self.moreOptionsButton.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.moreOptionsMenu = QMenu(self.moreOptionsButton)
+        self.moreOptionsButton.setMenu(self.moreOptionsMenu)
+
+        self._compact_option_widgets = [
+            self.autoPlayBox,
+            self.showCards,
+            self.bb_amounts_box,
+            self.all_decisions,
+            self.detailed_analysis,
+            self.deckShareAll,
+            self.deckPreview,
+            self.deckPrefsButton,
+            self.skinButton,
+            self.history_button,
+            self.shareButton,
+            self.reviewButton,
+            self.payoutsButton,
+            self.dynamic_hud_box,
+            *self.speedButtons.values(),
+        ]
+        self._compact_speed_actions = {}
+        speeds_by_button = {button: speed for speed, button in self.speedButtons.items()}
+        for widget in self._compact_option_widgets:
+            if isinstance(widget, QLabel):
+                continue
+            label = widget.text() if hasattr(widget, "text") else widget.toolTip()
+            action = self.moreOptionsMenu.addAction(label)
+            if isinstance(widget, QCheckBox):
+                action.setCheckable(True)
+                action.setChecked(widget.isChecked())
+                widget.toggled.connect(action.setChecked)
+                action.toggled.connect(widget.setChecked)
+            elif widget in speeds_by_button:
+                speed = speeds_by_button[widget]
+                action.setCheckable(True)
+                action.setChecked(speed == self.speed_multiplier)
+                self._compact_speed_actions[speed] = action
+                action.triggered.connect(widget.click)
+                widget.clicked.connect(
+                    lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
+                        item is self.speedButtons[self.speed_multiplier]
+                    )
+                )
+            else:
+                action.triggered.connect(widget.click)
+        # Built each time it opens: loading a hand changes the selector with its
+        # signals blocked, and the list itself is repopulated, so a menu filled
+        # once would name a profile the HUD no longer uses.
+        self._hud_profile_menu = self.moreOptionsMenu.addMenu(_("HUD profile"))
+        self._hud_profile_menu.aboutToShow.connect(self._fill_hud_profile_menu)
+        self._compact_option_widgets.append(self.hud_profile_combo)
+        self.buttonBox2.addWidget(self.moreOptionsButton)
+        self._compact_layout = None
+        self._sync_compact_layout()
+
+    def _fill_hud_profile_menu(self) -> None:
+        """List the selector's profiles in the overflow menu and check the one it shows."""
+        menu = self._hud_profile_menu
+        menu.clear()
+        combo = self.hud_profile_combo
+        selected = combo.currentText()
+        for profile in (combo.itemText(index) for index in range(combo.count())):
+            action = menu.addAction(profile)
+            action.setCheckable(True)
+            action.setChecked(profile == selected)
+            action.setEnabled(combo.isEnabled())
+            action.triggered.connect(lambda _checked=False, name=profile: combo.setCurrentText(name))
+
+    def _sync_compact_layout(self) -> None:
+        """Move secondary controls behind the overflow button when the replay is narrow."""
+        if not hasattr(self, "moreOptionsButton"):
+            return
+        compact = self.width() < REPLAYER_COMPACT_WIDTH
+        if compact == self._compact_layout:
+            return
+        self._compact_layout = compact
+        for widget in self._compact_option_widgets:
+            widget.setVisible(not compact)
+        self.moreOptionsButton.setVisible(compact)
+
     def _draw_cards(
         self,
         painter: QPainter,
@@ -2971,6 +3068,18 @@ class GuiReplayer(QWidget):
         width = INSPECTOR_COLLAPSED_WIDTH if collapsed else self._inspector_open_width
         self.main_splitter.setSizes([max(total - width, 0), width])
 
+    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt API
+        super().resizeEvent(event)
+        self._sync_compact_layout()
+        if not hasattr(self, "inspector"):
+            return
+        if self.width() < REPLAYER_COMPACT_WIDTH and not self.inspector.collapsed:
+            self._inspector_auto_collapsed = True
+            self.inspector.set_collapsed(True)
+        elif self.width() >= REPLAYER_COMPACT_WIDTH and self._inspector_auto_collapsed:
+            self._inspector_auto_collapsed = False
+            self.inspector.set_collapsed(False)
+
     def _inspector_resized(self, *_args) -> None:
         # The width the user dragged the open inspector to, given back when it opens again.
         if not self.inspector.collapsed:
@@ -3268,8 +3377,18 @@ class GuiReplayer(QWidget):
         """
         width = self._canvas_width() - 56
         text_color = getattr(self, "_replayer_text_color", "#eef3f7")
-        lines = [(self.info, QRectF(28, 18, width, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
+        title_font = QFont("Helvetica", 14, QFont.Weight.Bold)
+        while title_font.pointSize() > 9 and QFontMetrics(title_font).horizontalAdvance(self.info) > width:
+            title_font.setPointSize(title_font.pointSize() - 1)
+        title = QFontMetrics(title_font).elidedText(self.info, Qt.TextElideMode.ElideRight, width)
+        lines = [(title, QRectF(28, 18, width, 28), title_font, text_color)]
         state = self.states[index] if self.states else None
+        details = [self.info]
+        if state is not None:
+            details.extend(f"{player.name}: {self._amount(player.stack)}" for player in state.players.values())
+        full_details = "\n".join(details)
+        self.canvas.setToolTip(full_details)
+        self.canvas.setAccessibleDescription(full_details)
         step = step_heading(self._button_street_name(getattr(state, "street", None)), index, len(self.states))
         sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
         lines.append(
@@ -3572,6 +3691,8 @@ class GuiReplayer(QWidget):
             button.setProperty("streetActive", speed == multiplier)
             button.style().unpolish(button)
             button.style().polish(button)
+        for speed, action in getattr(self, "_compact_speed_actions", {}).items():
+            action.setChecked(speed == multiplier)
         self._restart_play_timer()
 
     def prev_hand_clicked(self, _checked: bool = False) -> None:
@@ -3583,8 +3704,9 @@ class GuiReplayer(QWidget):
     def _sync_hand_controls(self) -> None:
         """The hand list controls, shown only when there is more than one hand to move through."""
         several = len(self.handlist) > 1
-        for widget in (self.prevHandButton, self.nextHandButton, self.autoPlayBox):
+        for widget in (self.prevHandButton, self.nextHandButton):
             widget.setVisible(several)
+        self.autoPlayBox.setVisible(several and not self._compact_layout)
         self.prevHandButton.setEnabled(self.handidx > 0)
         self.nextHandButton.setEnabled(self.handidx < len(self.handlist) - 1)
 

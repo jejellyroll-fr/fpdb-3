@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 15:37+0100\n"
+"POT-Creation-Date: 2026-12-20 19:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2316,6 +2316,20 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "This hand has no big blind to count amounts in"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "More options…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Secondary replay controls and table options"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py
+msgid "HUD profile"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -7089,11 +7103,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Panel"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py
-msgid "HUD profile"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py

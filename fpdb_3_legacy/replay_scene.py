@@ -71,6 +71,8 @@ HEADER_ART_MARGIN = 4
 HEADER_ART_PAD_X = 20
 HEADER_ART_PAD_Y = 8
 HEADER_ART_WIDTH_STEP = 40
+#: The smallest size a seat's name and stack are written in, before the name is shortened.
+SEAT_LINE_MIN_POINT_SIZE = 7
 
 
 @dataclass
@@ -631,11 +633,18 @@ class ReplayScenePainter:
         """The name and the stack of a seat in ``width``: a long name is shortened, the stack never is.
 
         The two are centred in the panel, so a line too long loses both its ends, and a
-        stack without its last figures is another number. Where no letter of the name
-        fits, the stack is written alone.
+        stack without its last figures is another number. The font is first made smaller,
+        down to :data:`SEAT_LINE_MIN_POINT_SIZE`, and ``font`` is left at the size the line
+        needs, to be drawn with; the end of the name goes only when that is not enough.
+        Where no letter of the name fits, the stack is written alone.
         """
         stack = self._amount(player.stack)
         metrics = QFontMetrics(font)
+        while (
+            font.pointSize() > SEAT_LINE_MIN_POINT_SIZE and metrics.horizontalAdvance(f"{player.name}  {stack}") > width
+        ):
+            font.setPointSize(font.pointSize() - 1)
+            metrics = QFontMetrics(font)
         room = int(width - metrics.horizontalAdvance(f"  {stack}"))
         name = metrics.elidedText(player.name, Qt.TextElideMode.ElideRight, max(0, room))
         return stack if name in {"", "…"} else f"{name}  {stack}"
@@ -718,14 +727,15 @@ class ReplayScenePainter:
 
         painter.setPen(text)
         name_font = QFont("Helvetica", name_font_size, QFont.Weight.Bold)
-        painter.setFont(name_font)
         name_rect = QRectF(
             seat.panel_rect.x() + 6,
             seat.panel_rect.y() + 2,
             seat.panel_rect.width() - 12,
             seat.panel_rect.height() * 0.48,
         )
-        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, self.seat_line(player, name_rect.width(), name_font))
+        name_text = self.seat_line(player, name_rect.width(), name_font)
+        painter.setFont(name_font)
+        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, name_text)
 
         # The word is translated here only: the code compares and colours ``player.action``.
         action_text = action_label(player.action)
