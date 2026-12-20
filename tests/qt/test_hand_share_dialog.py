@@ -169,7 +169,7 @@ def test_the_dialog_lists_every_step_and_exports_the_selected_one(qtbot, legacy_
     assert "included" in dialog.decision_status.text()
     assert dialog.copy_decision_button.isEnabled() and dialog.save_png_button.isEnabled()
     assert dialog._png is not None and not dialog._png.image.isNull()
-    assert (dialog._png.image.width(), dialog._png.image.height()) == (480, 300)
+    assert (dialog._png.image.width(), dialog._png.image.height()) == (1280, 800)
     assert not dialog.image_label.pixmap().isNull()
 
 
@@ -237,6 +237,16 @@ def test_save_png_writes_the_neutral_file_atomically(qtbot, legacy_config, tmp_p
     assert target.read_bytes() == dialog._png.png_bytes()
     assert sorted(p.name for p in tmp_path.iterdir()) == ["spot.png"]  # no partial file left
     assert str(target) in dialog.decision_status.text()
+
+
+def test_dialog_previews_the_export_without_reducing_its_saved_resolution(qtbot, legacy_config) -> None:
+    dialog = HandShareDialog(parse(legacy_config, "holdem/cash_nl_6max.txt"))
+    qtbot.addWidget(dialog)
+
+    assert (dialog._png.image.width(), dialog._png.image.height()) == (1280, 800)
+    preview = dialog.image_label.pixmap()
+    assert preview.width() <= 320 and preview.height() <= 200
+    assert preview.width() * 5 == preview.height() * 8
 
 
 def test_unchecking_my_cards_changes_the_exported_image(qtbot, legacy_config) -> None:
@@ -312,7 +322,7 @@ def test_a_hidpi_screen_renders_the_preview_at_double_density(  # pylint: disabl
     assert result.returncode == 0, result.stderr
     dpr, width, height, pixmap_dpr = result.stdout.strip().splitlines()[-1].split()
     assert float(dpr) == 2.0
-    assert (int(width), int(height)) == (960, 600)  # 480x300 logical at DPR 2
+    assert (int(width), int(height)) == (1280, 800)  # export resolution does not follow screen DPR
     assert float(pixmap_dpr) == 2.0
 
 

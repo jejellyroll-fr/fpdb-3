@@ -184,6 +184,19 @@ def test_renders_the_decision_frame_offscreen(config: Any) -> None:
     assert png.elapsed_ms >= 0 and png.memory_bytes > 0
 
 
+def test_nine_max_first_flop_exports_at_desktop_resolution(config: Any) -> None:
+    """The preview and forum export may scale differently but use the same spot."""
+    hand, _model, cutoff = load_spot(config, HOLDEM, "FLOP")
+    compact = render_spot_png(hand, cutoff, PngOptions(logical_width=480, logical_height=300))
+    export = render_spot_png(hand, cutoff, PngOptions(logical_width=1200, logical_height=800))
+
+    assert compact.frame_index == export.frame_index
+    assert compact.header == export.header and "Flop" in export.header
+    assert (compact.image.width(), compact.image.height()) == (480, 300)
+    assert (export.image.width(), export.image.height()) == (1200, 800)
+    assert export.png_bytes()  # a complete PNG survives export encoding at the desktop size
+
+
 def test_preview_matches_saved_pixels_at_requested_resolution(config: Any, tmp_path: Path) -> None:
     hand, _model, cutoff = load_spot(config, HOLDEM, "TURN")
     png = render_spot_png(hand, cutoff, PngOptions(logical_width=400, logical_height=300, dpr=2.0))

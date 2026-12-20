@@ -89,8 +89,6 @@ _METADATA = (
 #: The compact decision preview: logical size of the rendered spot image and
 #: the box the preview label scales it into (logical pixels, HiDPI-crisp via
 #: the device pixel ratio).
-_PREVIEW_LOGICAL_WIDTH = 480
-_PREVIEW_LOGICAL_HEIGHT = 300
 _PREVIEW_BOX_WIDTH = 320
 _PREVIEW_BOX_HEIGHT = 200
 
@@ -298,13 +296,6 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         data = self.step_combo.currentData()
         return int(data) if data is not None else None
 
-    def _render_dpr(self) -> float:
-        """The preview render DPR: crisp on HiDPI, capped so files stay small."""
-        try:
-            return min(2.0, max(1.0, float(self.devicePixelRatioF())))
-        except Exception:  # noqa: BLE001 - a duck-typed screen still gets a sane DPR
-            return 1.0
-
     def _refresh_decision(self) -> None:
         """Re-render the decision export for the selected step and label it."""
         # Lazy imports: replay_png and replay_render import GuiReplayer, which
@@ -339,11 +330,9 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
             self._png = render_spot_png(
                 self.hand,
                 cutoff,
-                PngOptions(
-                    logical_width=_PREVIEW_LOGICAL_WIDTH,
-                    logical_height=_PREVIEW_LOGICAL_HEIGHT,
-                    dpr=self._render_dpr(),
-                ),
+                # Render once at export resolution. The preview scales this
+                # same image down, while Save PNG keeps all of its pixels.
+                PngOptions(),
                 export_options,
                 hero=self.hero,
             )
