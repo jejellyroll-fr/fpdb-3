@@ -587,6 +587,31 @@ class ThemeManager:  # pylint: disable=too-many-public-methods  # the themes' wh
                 background-color: {c["accent"]};
                 color: {c["highlighted_text"]};
             }}
+            /* The chips of the applied filters and the report's own actions. They took
+               their ground from palette(base), the system's palette, under the theme's
+               ink: white on white for a dark theme on a light system. Both come from the
+               theme here, the pair the toggle is drawn with (#1385). */
+            QToolButton#filterChip, QLabel#filterChipFixed, QToolButton#filterBarAction {{
+                background-color: {c["input"]};
+                color: {c["text"]};
+                border: 1px solid {c["border"]};
+                border-radius: 10px;
+                padding: 1px 8px;
+            }}
+            QToolButton#filterBarAction {{
+                border-radius: 4px;
+            }}
+            QToolButton#filterChip:hover, QToolButton#filterBarAction:hover {{
+                background-color: {c["input_hover"]};
+                border-color: {c["accent_indicator"]};
+            }}
+            QToolButton#filterChip:focus, QToolButton#filterBarAction:focus {{
+                border-color: {c["text"]};
+            }}
+            QToolButton#filterChip:pressed, QToolButton#filterBarAction:pressed {{
+                background-color: {c["accent"]};
+                color: {c["highlighted_text"]};
+            }}
             /* Results overview (Tourney Stats): titles, summary cards,
                segmented group-by buttons and the drill-down breadcrumb. */
             QLabel#viewTitle {{

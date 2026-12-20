@@ -124,19 +124,8 @@ class ActiveFilterBar(QWidget):
         self._status_label.setObjectName("mutedLabel")
         self._status = ""
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-        # Theme-aware through the palette; nothing here is a fixed colour.
-        self.setStyleSheet(
-            "QToolButton#filterChip, QLabel#filterChipFixed {"
-            " border: 1px solid palette(mid); border-radius: 10px;"
-            " padding: 1px 8px; background: palette(base); }"
-            "QToolButton#filterChip:hover, QToolButton#filterChip:focus {"
-            " border-color: palette(highlight); }"
-            "QToolButton#filterBarAction {"
-            " border: 1px solid palette(mid); border-radius: 4px;"
-            " padding: 1px 8px; background: palette(base); }"
-            "QToolButton#filterBarAction:hover, QToolButton#filterBarAction:focus {"
-            " border-color: palette(highlight); }",
-        )
+        # No stylesheet of its own: the chips and the actions are drawn by the theme's
+        # (``ThemeManager``), ink and ground together. A sheet set here would win over it.
         self.hide()
 
     def add_action(self, text: str, tooltip: str, callback: Callable[[], None]) -> QToolButton:
