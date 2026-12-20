@@ -12,10 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
+    QDialog,
     QFileDialog,
     QFrame,
     QGroupBox,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -30,9 +32,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.tiramisu import installs, launch, profiles
+from fpdb_3_legacy.tiramisu import installs, launch, profiles, report, updates
 from fpdb_3_legacy.tiramisu import settings as store
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
+from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
+from fpdb_3_legacy.tiramisu.workshop_window import WorkshopDialog
 
 TITLES = {RELEASE: "Release", DEVELOPMENT: "Development"}
 KINDS = {RELEASE: installs.PACKAGED, DEVELOPMENT: installs.SOURCE}
@@ -149,6 +153,39 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
         return self.test_profile.isChecked()
 
 
+class ReportDialog(QDialog):
+    """The support report, to read before it is copied or saved. Nothing is sent."""
+
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Report for support")
+        self.text = QPlainTextEdit(text)
+        self.text.setReadOnly(True)
+        self.copy_button = QPushButton("Copy")
+        self.save_button = QPushButton("Save…")
+        close_button = QPushButton("Close")
+        self.copy_button.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.text.toPlainText()))
+        self.save_button.clicked.connect(self._save)
+        close_button.clicked.connect(self.accept)
+        buttons = QHBoxLayout()
+        for button in (self.copy_button, self.save_button):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        buttons.addWidget(close_button)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.text)
+        layout.addLayout(buttons)
+        self.resize(620, 480)
+
+    def _save(self) -> None:
+        name, _filter = QFileDialog.getSaveFileName(self, "Save the report", "tiramisu-report.txt", "Text (*.txt)")
+        if name:
+            try:
+                Path(name).write_text(self.text.toPlainText(), encoding="utf-8")
+            except OSError as exc:
+                QMessageBox.warning(self, "Save the report", f"It could not be saved: {exc.strerror}.")
+
+
 class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
     """Choose a copy, see what it would touch, open it."""
 
@@ -169,6 +206,20 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_on_start = QCheckBox("Check the folders when the launcher opens")
         self.check_on_start.setChecked(self.settings.check_on_start)
         self.reset_button = QPushButton("Empty the test profiles…")
+        self.report_button = QPushButton("Report for support…")
+        self.workshop_button = QPushButton("Table skin workshop…")
+        self._workshop: WorkshopDialog | None = None
+        self.updates_button = QPushButton("Look for new versions")
+        self.updates_on_start = QCheckBox("Look when the launcher opens")
+        self.updates_on_start.setChecked(self.settings.updates_on_start)
+        asked = "Asks GitHub for the latest release and the tip of development. Nothing about your copies is sent."
+        for widget in (self.updates_button, self.updates_on_start):
+            widget.setToolTip(asked)
+        self.releases_button = QPushButton("Releases page")
+        self.development_button = QPushButton("Development page")
+        self.updates_label = CopyPanel._text()
+        self.upstream = updates.load()
+        self._asked = False
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
         self._lay_out()
@@ -184,6 +235,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._timer.timeout.connect(self.refresh_states)
         self._timer.start()
         self.open_folders()
+        if self.settings.updates_on_start:
+            self.look_for_updates(automatic=True)
 
     # -- building --------------------------------------------------------------------------------------------------
 
@@ -202,14 +255,25 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.tools = tools
         for widget in (self.check_button, self.check_on_start, self.reset_button):
             tools.addWidget(widget)
+        news = QHBoxLayout()
+        for widget in (self.updates_button, self.updates_on_start, self.releases_button, self.development_button):
+            news.addWidget(widget)
+        news.addStretch(1)
         tools.addStretch(1)
-        tools.addWidget(self.quit_button)
+        last = QHBoxLayout()
+        last.addWidget(self.workshop_button)
+        last.addWidget(self.report_button)
+        last.addStretch(1)
+        last.addWidget(self.quit_button)
         self.body = QVBoxLayout(self)
         self.body.addWidget(self.scroll, 1)
         for widget in (self.both_button, self.both_label, self.message):
             self.body.addWidget(widget)
+        self.body.addWidget(self.updates_label)
+        self.body.addLayout(news)
         self.body.addLayout(tools)
-        self.resize(920, 600)
+        self.body.addLayout(last)
+        self.resize(920, 700)
 
     def _connect(self) -> None:
         for slot, panel in self.panels.items():
@@ -222,6 +286,12 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_button.clicked.connect(self.check_folders)
         self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
         self.reset_button.clicked.connect(self._reset_profiles)
+        self.report_button.clicked.connect(self.show_report)
+        self.workshop_button.clicked.connect(self.open_workshop)
+        self.updates_button.clicked.connect(self.look_for_updates)
+        self.updates_on_start.toggled.connect(lambda on: self._remember(updates_on_start=on))
+        self.releases_button.clicked.connect(lambda: self._browse(self.upstream.release_page))
+        self.development_button.clicked.connect(lambda: self._browse(updates.DEVELOPMENT_PAGE))
         self.quit_button.clicked.connect(self.close)
         # The numbers of the original launcher's menu, for the hands that know them.
         self._shortcuts = [QShortcut(QKeySequence(key), self, action) for key, action in self.shortcuts().items()]
@@ -233,6 +303,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             "3": self.both_button.click,
             "4": self.check_button.click,
             "5": self.check_on_start.toggle,
+            "6": self.updates_button.click,
+            "7": self.updates_on_start.toggle,
             "8": self.close,
             "Esc": self.close,
         }
@@ -286,6 +358,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         for slot, panel in self.panels.items():
             panel.show_installation(found.get(slot))
         self.refresh_states()
+        self._compare_with_upstream()
 
     def _choose_folder(self, slot: str) -> None:
         start = self.settings.folders.get(slot) or str(nearby_folders()[1])
@@ -361,7 +434,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         )
 
     def _reset_profiles(self) -> None:
-        own = [profiles.profile(slot) for slot in SLOTS]
+        own = [profiles.profile(slot) for slot in (*SLOTS, WORKSHOP)]
         question = "Delete everything in the launcher's test profiles? Your normal fpdb data is not in them."
         if QMessageBox.question(self, "Empty the test profiles", question) != QMessageBox.StandardButton.Yes:
             return
@@ -372,6 +445,51 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             except (profiles.ProfileError, OSError) as exc:
                 problems.append(str(exc))
         self.message.setText(" ".join(problems) or "The test profiles are empty.")
+
+    # -- new versions ----------------------------------------------------------------------------------------------
+
+    def look_for_updates(self, _checked: bool = False, *, automatic: bool = False) -> None:
+        """Ask GitHub on the worker thread; every start stays available meanwhile."""
+        self.updates_button.setEnabled(False)
+        self.updates_label.setText("Asking GitHub…")
+        self._run(lambda: updates.ask(automatic=automatic), self._updates_answered)
+
+    def _updates_answered(self, known: updates.Upstream | Exception) -> None:
+        self.updates_button.setEnabled(True)
+        self._asked = True
+        if not isinstance(known, Exception):
+            self.upstream = known
+        self._compare_with_upstream()
+
+    def _compare_with_upstream(self) -> None:
+        """What the last answer means for each copy. git reads the history: on the worker thread."""
+        if not self._asked:
+            return
+        known = self.upstream
+        copies = {slot: panel.installation for slot, panel in self.panels.items()}
+
+        def compare() -> list[str]:
+            return [
+                f"{TITLES[slot]}: {updates.compare(KINDS[slot], found, known).message}"
+                for slot, found in copies.items()
+                if found is not None and found.kind != installs.UNKNOWN
+            ]
+
+        self._run(compare, lambda lines: self._show_comparison(known, lines))
+
+    def _show_comparison(self, known: updates.Upstream, lines: list[str] | Exception) -> None:
+        told = [] if isinstance(lines, Exception) else lines
+        if not told:
+            told = [f"Latest release: {known.release or 'not known'}."]
+        self.updates_label.setText("\n".join([updates.checked(known), *told]))
+
+    @staticmethod
+    def _browse(page: str) -> None:
+        QDesktopServices.openUrl(QUrl(page))
+
+    def show_report(self) -> None:
+        text = report.build({slot: panel.installation for slot, panel in self.panels.items()}, self.starter)
+        ReportDialog(text, self).exec()
 
     # -- opening ---------------------------------------------------------------------------------------------------
 
@@ -440,7 +558,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         reason = self._why_not_both()
         self.both_button.setEnabled(not reason)
         self.both_label.setText(reason)
-        self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in SLOTS))
+        self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in self.starter.instances))
+
+    def open_workshop(self) -> None:
+        """The skin workshop, beside this window: fpdb is opened from both."""
+        if self._workshop is None:
+            self._workshop = WorkshopDialog(self.settings, self.starter, self._remember, self)
+        self._workshop.offer([panel.installation for panel in reversed(self.panels.values())])
+        self._workshop.show()
+        self._workshop.raise_()
 
     def _state_text(self, instance: launch.Instance) -> str:
         state = instance.state(self.starter.now())
@@ -454,5 +580,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         """Closing the launcher closes the launcher: the copies it opened stay open."""
         self._timer.stop()
+        if self._workshop is not None:
+            self._workshop.close()
         self._pool.waitForDone(10_000)
         super().closeEvent(event)

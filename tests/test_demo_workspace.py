@@ -31,8 +31,29 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from defusedxml import ElementTree as DefusedElementTree
 
 from tools import make_demo_db, make_demo_workspace
+
+
+def test_the_demo_never_opens_a_database_of_the_user(tmp_path: Path, monkeypatch) -> None:
+    """The import empties the database it opens: settings that only name a server must not lead to it."""
+    repository, out = tmp_path / "repository", tmp_path / "out"
+    repository.mkdir()
+    out.mkdir()
+    (repository / "HUD_config.xml").write_text(
+        '<FreePokerToolsConfig><supported_databases><database db_server="mysql" db_name="mine" db_pass="hunter2"'
+        ' default="True"/></supported_databases></FreePokerToolsConfig>',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(make_demo_db, "REPO", repository)
+
+    written = make_demo_db.write_config(out)
+
+    databases = list(DefusedElementTree.parse(written).getroot().iter("database"))
+    assert [(each.get("db_server"), each.get("db_path")) for each in databases] == [("sqlite", str(out))]
+    assert "hunter2" not in written.read_text(encoding="utf-8")
+
 
 # Big enough that every view has something to say, small enough that the whole
 # workspace builds in seconds -- the point is coverage, not volume.
@@ -232,17 +253,17 @@ def test_the_demo_preset_file_round_trips_through_the_real_store(workspace) -> N
 
 def test_the_corpus_produces_every_behaviour_the_views_need(demo_db) -> None:
     labels = _labels(demo_db)
-    missing = {
-        label: (labels[label], floor)
-        for label, floor in MINIMUM_COVERAGE.items()
-        if labels[label] < floor
-    }
+    missing = {label: (labels[label], floor) for label, floor in MINIMUM_COVERAGE.items() if labels[label] < floor}
     assert missing == {}, f"label: (produced, floor) -- {missing}"
 
 
 def test_the_corpus_reaches_the_turn_and_the_river(demo_db) -> None:
     streets = dict(demo_db.execute("SELECT street, COUNT(*) FROM HandsSituations GROUP BY street"))
-    short = {street: (streets.get(street, 0), floor) for street, floor in MINIMUM_STREET_COVERAGE.items() if streets.get(street, 0) < floor}
+    short = {
+        street: (streets.get(street, 0), floor)
+        for street, floor in MINIMUM_STREET_COVERAGE.items()
+        if streets.get(street, 0) < floor
+    }
     assert short == {}, f"street: (situations, floor) -- {short}"
 
 
@@ -333,9 +354,7 @@ def test_a_seats_name_comes_from_where_it_sits() -> None:
 
     seats = [make_demo_db.Player(make_demo_db.HERO_STYLE, index + 1) for index in range(6)]
     button_first = make_demo_db.HandWriter(random.Random(11), seats, button=0, table="T")
-    assert [
-        button_first._position(player) for player in seats
-    ] == ["BTN", "SB", "BB", "UTG", "HJ", "CO"]
+    assert [button_first._position(player) for player in seats] == ["BTN", "SB", "BB", "UTG", "HJ", "CO"]
     # The order still follows the button when it moves: the seat three along
     # from it acts first preflop, which is what makes it UTG.
     moved = make_demo_db.HandWriter(random.Random(11), seats, button=3, table="T")
@@ -395,11 +414,7 @@ def test_the_same_seed_produces_the_same_hands(tmp_path) -> None:
         assert (first / name).read_bytes() == (second / name).read_bytes()
     # A different seed has to actually deal different hands, or "deterministic"
     # would be satisfied by a generator that ignores its seed.
-    assert any(
-        (first / name).read_bytes() != (other / name).read_bytes()
-        for name in names
-        if (other / name).exists()
-    )
+    assert any((first / name).read_bytes() != (other / name).read_bytes() for name in names if (other / name).exists())
 
 
 def test_the_workspace_never_writes_outside_its_own_directory(tmp_path, monkeypatch) -> None:

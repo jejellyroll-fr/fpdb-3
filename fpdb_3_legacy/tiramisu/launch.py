@@ -35,6 +35,9 @@ from fpdb_3_legacy.tiramisu.profiles import (
     shared,
 )
 
+#: The folder of a table skin, for one fpdb and without changing its settings.
+SKIN_ENV = "FPDB_REPLAY_SKIN"
+
 STARTING = "starting"
 RUNNING = "running"
 CLOSED = "closed"
@@ -109,7 +112,8 @@ def _unpackaged(child: dict[str, str]) -> None:
             child.pop(name, None)
 
 
-def _environment(installation: Installation, own: Profile | None) -> dict[str, str]:
+def child_environment(installation: Installation, own: Profile | None) -> dict[str, str]:
+    """The environment of a copy, and of the tools in its source; the launcher's own is not touched."""
     child = dict(os.environ) if own is None else own.environment()
     _unpackaged(child)
     if child.get("FPDB_DATA_DIR", "").strip():
@@ -125,8 +129,11 @@ def _environment(installation: Installation, own: Profile | None) -> dict[str, s
     return child
 
 
-def plan(slot: str, installation: Installation, own: Profile | None = None) -> Plan:
-    """How ``installation`` will start, checked; raises :class:`LaunchRefusedError` when it must not."""
+def plan(slot: str, installation: Installation, own: Profile | None = None, *, skin: Path | None = None) -> Plan:
+    """How ``installation`` will start, checked; raises :class:`LaunchRefusedError` when it must not.
+
+    ``skin`` is the folder of a table skin to show, in a test profile only.
+    """
     reasons = [f"{check.message} {check.repair}".strip() for check in installation.problems]
     capabilities = installation.capabilities
     if own is not None and capabilities.data_dir is not True:
@@ -135,16 +142,34 @@ def plan(slot: str, installation: Installation, own: Profile | None = None) -> P
             f"This build ({installation.label}) {known} keep its data in a test profile. "
             "Start it alone with your normal data, or choose a build made after 3.11.1."
         )
+    reasons += _skin_reasons(installation, own, skin)
     if not reasons and own is not None:
-        reasons = _prepare(own, first_settings(installation))
+        reasons = prepare(own, first_settings(installation))
     if reasons:
         raise LaunchRefusedError(reasons)
     command, folder = command_for(installation)
     log = launcher_home() / "logs" / f"{slot}.log"
-    return Plan(slot, installation, own, command, folder, _environment(installation, own), log)
+    environment = child_environment(installation, own)
+    if skin is not None:
+        environment[SKIN_ENV] = os.path.abspath(skin)
+    return Plan(slot, installation, own, command, folder, environment, log)
 
 
-def _prepare(own: Profile, example: Path | None) -> list[str]:
+def _skin_reasons(installation: Installation, own: Profile | None, skin: Path | None) -> list[str]:
+    """Why a skin cannot safely be shown in this copy's test profile."""
+    if skin is None:
+        return []
+    reasons = []
+    if own is None:
+        reasons.append("A skin is shown in a test profile, never on your normal data.")
+    if installation.capabilities.replay_skin is not True:
+        reasons.append(f"This build ({installation.label}) is not known to draw table skins. Choose a later build.")
+    if not skin.is_dir():
+        reasons.append("The skin's folder is not there any more. Choose it again.")
+    return reasons
+
+
+def prepare(own: Profile, example: Path | None = None) -> list[str]:
     """Make the profile and look at where it leads; the reasons to refuse it."""
     if meets_user_data(own, [normal_data_dir(False), normal_data_dir(True)]):
         return [f"Test profile “{own.name}” is inside your normal fpdb data. Choose another launcher folder."]

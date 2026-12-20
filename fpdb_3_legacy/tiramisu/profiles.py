@@ -286,10 +286,24 @@ def _flag(value: str | None) -> bool:
     return (value or "").strip().lower() in {"1", "true", "t"}
 
 
+def _databases(root: Any) -> list[Any]:
+    """The databases fpdb reads from its settings."""
+    databases = [node for group in root.iter("supported_databases") for node in group.iter("database")]
+    return databases or root.findall("database")
+
+
+def names_sqlite(settings: Path) -> bool:
+    """Whether settings name a SQLite database, in the spelling fpdb's own tools look for."""
+    try:
+        root = SafeElementTree.parse(settings).getroot()
+    except (OSError, ParseError, DefusedXmlException, ValueError):
+        return False
+    return any(node.get("db_server") == "sqlite" for node in _databases(root))
+
+
 def _selected_database(root: Any) -> Any | None:
     """The database fpdb opens, chosen as ``Configuration`` does: the last default, else the first."""
-    databases = [node for group in root.iter("supported_databases") for node in group.iter("database")]
-    databases = databases or root.findall("database")
+    databases = _databases(root)
     defaults = [node for node in databases if _flag(node.get("default"))]
     return defaults[-1] if defaults else next(iter(databases), None)
 
@@ -359,6 +373,15 @@ def effective_targets(data: Path, home: Path, example: Path | None = None) -> Ta
                 found[label] = _expand(value, home)
     paths.update({label: path for label, path in found.items() if path is not None})
     return Targets(paths, server, relative=tuple(label for label, path in found.items() if path is None))
+
+
+def saved_setting(own: Profile, tag: str, attribute: str) -> str:
+    """One attribute of a profile's settings; empty when it is absent or unreadable."""
+    try:
+        root = SafeElementTree.parse(own.data / CONFIG_NAME).getroot()
+    except (OSError, ParseError, DefusedXmlException, ValueError):
+        return ""
+    return next((node.get(attribute) or "" for node in root.iter(tag)), "").strip()
 
 
 def escapes(own: Profile, example: Path | None = None) -> list[str]:

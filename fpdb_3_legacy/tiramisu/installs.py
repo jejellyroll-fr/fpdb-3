@@ -115,7 +115,7 @@ def first_settings(found: Installation) -> Path | None:
 # -- reading files ---------------------------------------------------------------------------------------------
 
 
-def _source(path: Path) -> str:
+def read_source(path: Path) -> str:
     """The text of a module, or "" when it cannot be read or is too large to be one of ours."""
     try:
         if path.stat().st_size > _MAX_SOURCE_BYTES:
@@ -131,7 +131,7 @@ def module_constant(path: Path, name: str) -> Any:
     Parsed, never imported: importing a module runs it.
     """
     try:
-        tree = ast.parse(_source(path))
+        tree = ast.parse(read_source(path))
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
     for node in tree.body:
@@ -154,11 +154,11 @@ def _capabilities(package: Path | None) -> Capabilities:
         return Capabilities()
     data_dir = module_constant(package / "startup_paths.py", "DATA_DIR_ENV") == "FPDB_DATA_DIR"
     readers = ("replay_skin_preferences.py", "GuiReplayer.py")
-    replay_skin = any("FPDB_REPLAY_SKIN" in _source(package / reader) for reader in readers)
+    replay_skin = any("FPDB_REPLAY_SKIN" in read_source(package / reader) for reader in readers)
     return Capabilities(data_dir=data_dir, replay_skin=replay_skin)
 
 
-def _git(root: Path, *args: str) -> str | None:
+def run_git(root: Path, *args: str) -> str | None:
     """What git says about ``root``, or None.
 
     A downloaded folder may bring its own ``.git/config``, which can name a program for
@@ -180,6 +180,8 @@ def _git(root: Path, *args: str) -> str | None:
             errors="replace",
             check=True,
             cwd=root,
+            # A partial clone would otherwise fetch what it lacks: reading is local.
+            env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"},
             timeout=_GIT_TIMEOUT_SECONDS,
             creationflags=flags,
         )
@@ -196,10 +198,10 @@ def git_describe(root: Path) -> tuple[str, str] | None:
     """
     if not (root / ".git").exists():
         return None
-    revision = _git(root, "rev-parse", "HEAD")
+    revision = run_git(root, "rev-parse", "HEAD")
     if revision is None or not _REVISION.match(revision):
         return None
-    described = _git(root, "describe", "--tags", "--always", "--dirty", "--abbrev=7") or revision[:7]
+    described = run_git(root, "describe", "--tags", "--always", "--dirty", "--abbrev=7") or revision[:7]
     return described, revision
 
 
@@ -220,7 +222,7 @@ def _environment_of(interpreter: Path) -> Path | None:
 
 
 def _python_version(environment: Path) -> tuple[int, ...] | None:
-    for line in _source(environment / "pyvenv.cfg").splitlines():
+    for line in read_source(environment / "pyvenv.cfg").splitlines():
         key, _equals, value = line.partition("=")
         if key.strip().lower() in {"version", "version_info"}:
             numbers = re.findall(r"\d+", value)[:3]
@@ -266,7 +268,7 @@ def _interpreter_checks(root: Path, chosen: Path | None) -> tuple[Path | None, l
 def _declared_version(root: Path) -> str:
     """The version ``pyproject.toml`` declares: the release the source started from."""
     try:
-        project = tomllib.loads(_source(root / "pyproject.toml")).get("project")
+        project = tomllib.loads(read_source(root / "pyproject.toml")).get("project")
     except tomllib.TOMLDecodeError:
         return UNKNOWN
     version = project.get("version") if isinstance(project, dict) else None

@@ -508,7 +508,7 @@ class LogConfig:
     def __init__(self, config_dir: str | None = None) -> None:
         """Initialize the LogConfig instance and set up configuration file paths.
 
-        Sets the directory and file path for logger configuration, creating the directory if it does not exist. If no directory is provided, defaults to a 'fpdb_logs' folder in the user's home directory.
+        Sets the directory and file path for logger configuration. If no directory is provided, defaults to a 'fpdb_logs' folder in the user's home directory. The directory is created when something is saved: a program that only imports a logger leaves the home directory as it was.
 
         Args:
             config_dir: Optional path to the directory where the configuration file will be stored.
@@ -517,7 +517,6 @@ class LogConfig:
             config_dir = os.path.join(os.path.expanduser("~"), "fpdb_logs")
         self.config_dir = config_dir
         self.config_file = os.path.join(config_dir, "logger_config.json")
-        os.makedirs(config_dir, exist_ok=True)
 
     def save_config(self, registry: LoggerRegistry) -> bool:
         """Save the current logger configuration to a JSON file.
@@ -544,6 +543,7 @@ class LogConfig:
                     "original_level": info.original_level,
                 }
 
+            os.makedirs(self.config_dir, exist_ok=True)
             _write_json_atomically(self.config_file, config_data)
             return True
 

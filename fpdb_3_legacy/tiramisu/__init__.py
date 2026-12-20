@@ -7,7 +7,9 @@ outside this package imports it.
 * :mod:`.profiles` -- disposable test profiles, and the check that two do not meet;
 * :mod:`.launch` -- how a copy is started, and what became of it;
 * :mod:`.settings` -- the launcher's own choices, apart from every fpdb profile;
-* :mod:`.window` -- the window over the four above, the only one that needs Qt.
+* :mod:`.updates` and :mod:`.report` -- newer versions, and a report safe to share;
+* :mod:`.workshop` -- a table skin, checked and drawn by the copy's own tools;
+* :mod:`.window` and :mod:`.workshop_window` -- what is seen, and all that needs Qt.
 
 Nothing here may import ``Configuration``: it fixes the data folder of the process that
 imports it, and creates it.

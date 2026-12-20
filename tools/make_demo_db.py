@@ -896,31 +896,32 @@ def generate(out_dir: Path, hand_count: int, seed: int, *, anchor: datetime | No
 DEMO_SITES: Final = {"PokerStars": "hands", "PokerStars.COM": "hands", "Winamax": "hands_expresso"}
 
 
-def write_config(out_dir: Path, source: Path | None = None) -> Path:
-    """Copy the real HUD_config.xml, or ``source``, and repoint its SQLite database at the demo.
-
-    A copy, never the original: the reader's own configuration and their own
-    database have to come out of this untouched.
-    """
-    from xml.etree.ElementTree import SubElement
-
-    from defusedxml import ElementTree as DefusedElementTree
-
+def _configuration_source(source: Path | None) -> Path:
+    """Use the requested configuration, otherwise the repository's local one."""
     if source is None:
         source = REPO / "HUD_config.xml"
         if not source.is_file():
             source = REPO / "HUD_config.xml.example"
-    destination = out_dir / "HUD_config.xml"
-    shutil.copy(source, destination)
+    return source
 
-    tree = DefusedElementTree.parse(destination)
-    for database in tree.getroot().iter("database"):
-        database.set("default", "False")
-        if database.get("db_server") == "sqlite":
-            database.set("db_name", "demo.db3")
-            database.set("db_path", str(out_dir))
-            database.set("default", "True")
-    for site in tree.getroot().iter("site"):
+
+def _replace_demo_database(root, out_dir: Path) -> None:
+    """Remove every configured backend and add the one disposable demo database."""
+    from xml.etree.ElementTree import SubElement
+
+    for parent in list(root.iter()):
+        for database in parent.findall("database"):
+            parent.remove(database)
+    databases = next(root.iter("supported_databases"), None)
+    if databases is None:
+        databases = SubElement(root, "supported_databases")
+    demo = {"db_server": "sqlite", "db_name": "demo.db3", "db_path": str(out_dir), "default": "True"}
+    SubElement(databases, "database", demo)
+
+
+def _configure_demo_sites(root, out_dir: Path) -> None:
+    """Point enabled demo sites at the disposable hand folders."""
+    for site in root.iter("site"):
         site_name = site.get("site_name")
         is_demo_site = site_name in DEMO_SITES
         site.set("enabled", "True" if is_demo_site else "False")
@@ -929,10 +930,11 @@ def write_config(out_dir: Path, source: Path | None = None) -> Path:
             site.set("HH_path", str(out_dir / DEMO_SITES[site_name]))
             site.set("TS_path", "")
 
-    # The source profile may leave the Hold'em rule sets disabled. Enable a
-    # representative set in the disposable copy so the Auto Notes screenshot
-    # demonstrates real matches instead of an empty workbench.
-    root = tree.getroot()
+
+def _enable_demo_autonotes(root) -> None:
+    """Enable representative rules so the demo's Auto Notes view is populated."""
+    from xml.etree.ElementTree import SubElement
+
     autonotes = next(iter(root.iter("autonotes")), None)
     if autonotes is None:
         autonotes = SubElement(root, "autonotes")
@@ -943,6 +945,25 @@ def write_config(out_dir: Path, source: Path | None = None) -> Path:
         if node is None:
             node = SubElement(autonotes, "ruleset", name=rule_set_name)
         node.set("enabled", "True")
+
+
+def write_config(out_dir: Path, source: Path | None = None) -> Path:
+    """Copy a configuration with only the demo's SQLite database.
+
+    A copy, never the original: the reader's own configuration and database
+    have to come out of this untouched. Server-only configurations cannot
+    redirect the demo import away from the user's database, so they are removed.
+    """
+    from defusedxml import ElementTree as DefusedElementTree
+
+    destination = out_dir / "HUD_config.xml"
+    shutil.copy(_configuration_source(source), destination)
+
+    tree = DefusedElementTree.parse(destination)
+    root = tree.getroot()
+    _replace_demo_database(root, out_dir)
+    _configure_demo_sites(root, out_dir)
+    _enable_demo_autonotes(root)
     tree.write(destination, encoding="utf-8", xml_declaration=True)
     return destination
 

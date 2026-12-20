@@ -31,11 +31,13 @@ log = get_logger("update_check")
 
 __all__ = [
     "CHECK_INTERVAL",
+    "DEVELOPMENT_URL",
     "LATEST_RELEASE_URL",
     "RELEASES_URL",
     "Release",
     "asset_for",
     "check_due",
+    "fetch_development_revision",
     "fetch_release",
     "is_newer",
     "newer_release",
@@ -47,6 +49,8 @@ __all__ = [
 LATEST_RELEASE_URL = "https://api.github.com/repos/jejellyroll-fr/fpdb-3/releases/latest"
 # /releases/latest never returns a pre-release, so the opt-in reads the list.
 RELEASES_URL = "https://api.github.com/repos/jejellyroll-fr/fpdb-3/releases?per_page=20"
+# The tip of the branch development builds come from; the launcher compares with it (#1361).
+DEVELOPMENT_URL = "https://api.github.com/repos/jejellyroll-fr/fpdb-3/commits/development"
 
 # At most one automatic check a day; the Help menu's manual check ignores it.
 CHECK_INTERVAL = timedelta(days=1)
@@ -160,6 +164,19 @@ def fetch_release(
     except Exception as exc:  # noqa: BLE001 - any failure means "no answer"
         log.debug(f"Update check failed: {exc}")
         return None
+
+
+def fetch_development_revision(
+    *, reader: Callable[[str, float], Any] = _read_json, timeout: float = _TIMEOUT_SECONDS
+) -> str | None:
+    """The full revision at the tip of ``development``, or None when it cannot be read."""
+    try:
+        data = reader(DEVELOPMENT_URL, timeout)
+        revision = str(data["sha"])
+    except Exception as exc:  # noqa: BLE001 - any failure means "no answer"
+        log.debug(f"Development check failed: {exc}")
+        return None
+    return revision if re.fullmatch(r"[0-9a-f]{40}", revision) else None
 
 
 def newer_release(
