@@ -727,8 +727,9 @@ class ReplayScenePainter:
             seat.panel_rect.width() - 12,
             seat.panel_rect.height() * 0.48,
         )
+        name_text = self.seat_line(player, name_rect.width(), name_font)
         painter.setFont(name_font)
-        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, self.seat_line(player, name_rect.width(), name_font))
+        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, name_text)
 
         # The word is translated here only: the code compares and colours ``player.action``.
         action_text = action_label(player.action)
