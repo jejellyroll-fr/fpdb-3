@@ -3493,7 +3493,7 @@ class GuiReplayer(QWidget):
             skin_felt=skin_felt,
         )
         self._canvas_layout_cache_key = cache_key
-        self._canvas_layout_cache = layout
+        self._canvas_layout_cache: ReplayLayout = layout
         return layout
 
     def play_hand(self, handidx) -> None:  # noqa: F811
