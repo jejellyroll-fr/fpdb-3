@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fpdb_3_legacy import __version__
 from fpdb_3_legacy.tiramisu import launch, profiles
-from fpdb_3_legacy.tiramisu.installs import OK, PACKAGED, PROBLEM, SOURCE, Installation
+from fpdb_3_legacy.tiramisu.installs import OK, PACKAGED, PROBLEM, SOURCE, Installation, first_settings
 from fpdb_3_legacy.version_info import (
     CHANNEL_DEVELOPMENT,
     CHANNEL_PACKAGED,
@@ -86,7 +86,8 @@ def _launch_lines(instance: launch.Instance | None, now: float) -> list[str]:
         f"data: {'normal fpdb data' if own is None else 'test profile'}",
     ]
     if own is not None:
-        lines.append(f"profile isolated: {'no' if profiles.escapes(own) else 'yes'}")
+        example = first_settings(instance.plan.installation)
+        lines.append(f"profile isolated: {'no' if profiles.escapes(own, example) else 'yes'}")
     if state == launch.FAILED:
         lines.append(f"Python error: {error_name(instance.plan.log) or 'none recognised'}")
     return lines
