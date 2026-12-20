@@ -50,7 +50,9 @@ class CardTracer:
     def __getattr__(self, name: str) -> Any:
         return getattr(self._painter, name)
 
-    def drawPixmap(self, target: Any, pixmap: Any) -> None:  # noqa: N802  # Qt's own name
+    def drawPixmap(  # noqa: N802  # pylint: disable=invalid-name  # Qt's own name
+        self, target: Any, pixmap: Any
+    ) -> None:
         self.area = self.area.united(QRectF(target))
         self._painter.drawPixmap(target, pixmap)
 

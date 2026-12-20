@@ -32,17 +32,16 @@ def isolate(root: Path) -> None:
 
 def settle(config_path: Path, demo_hero: str) -> None:
     """Make the copied configuration the same on every machine, whatever its owner had saved in it."""
-    from xml.etree.ElementTree import SubElement
-
     from defusedxml import ElementTree as DefusedElementTree
 
     tree = DefusedElementTree.parse(config_path)
-    if tree.getroot().find("general") is None:
-        SubElement(tree.getroot(), "general")
-    for site in tree.getroot().iter("site"):
+    root = tree.getroot()
+    if root.find("general") is None:
+        root.append(root.makeelement("general", {}))
+    for site in root.iter("site"):
         if site.get("screen_name") == demo_hero:
             site.set("screen_name", HERO)
-    for general in tree.getroot().iter("general"):
+    for general in root.iter("general"):
         # The first start would ask whether to look for a new release: no, and no request is sent.
         general.set("check_for_updates", "False")
         # Each look is chosen by the campaign: a saved skin would be drawn in place of the built-in table.
