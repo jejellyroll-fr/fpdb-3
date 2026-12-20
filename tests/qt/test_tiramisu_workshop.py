@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import unicodedata
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -240,3 +241,88 @@ def test_a_comparison_kept_in_the_skin_leaves_its_metadata(tmp_path: Path) -> No
     assert (folder / "skin.png").read_bytes() == b"picture"
     assert (folder / "skin.preview.json").read_text(encoding="utf-8") == '{"settings": {}}'
     assert (folder / "skin.json").read_text(encoding="utf-8") == '{"felt_shape": "stadium"}'
+
+
+#: Stands for the generator of hands: works until it is told to stop.
+FAKE_GENERATOR = """
+import sys, time
+from pathlib import Path
+out = Path(sys.argv[sys.argv.index("--out") + 1])
+end = time.monotonic() + 30
+while not (out / "stop").exists() and time.monotonic() < end:
+    time.sleep(0.02)
+"""
+
+
+def _generator(root: Path, server: str = "sqlite") -> installs.Installation:
+    found = _source(root)
+    (root / "tools").mkdir()
+    (root / "tools" / "make_demo_workspace.py").write_text(FAKE_GENERATOR, encoding="utf-8")
+    (root / "HUD_config.xml").write_text(
+        f'<c><supported_databases><database db_server="{server}" db_name="x"/></supported_databases></c>',
+        encoding="utf-8",
+    )
+    return found
+
+
+def test_a_tool_keeps_the_profile_while_it_works(open_dialog, tmp_path: Path, qtbot) -> None:
+    """Emptying the profiles, or another launcher, would pull the database from under the import."""
+    dialog = open_dialog(None, _generator(tmp_path / "source"))
+    own = profiles.profile(workshop.WORKSHOP)
+
+    qtbot.mouseClick(dialog.hands_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: own.holder() == dialog.process.processId() != 0, timeout=20_000)
+    for attempt in (own.reset, own.lock):
+        with pytest.raises(profiles.ProfileError, match="use"):
+            attempt()
+
+    (own.data / "stop").touch()
+    qtbot.waitUntil(dialog.hands_button.isEnabled, timeout=20_000)
+    assert own.holder() is None
+
+
+def test_a_tool_stopped_with_the_window_frees_the_profile(open_dialog, tmp_path: Path, qtbot) -> None:
+    dialog = open_dialog(None, _generator(tmp_path / "source"))
+    own = profiles.profile(workshop.WORKSHOP)
+    qtbot.mouseClick(dialog.hands_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: own.holder() is not None, timeout=20_000)
+
+    dialog.close()
+
+    assert own.holder() is None
+
+
+def test_a_tool_that_does_not_start_frees_the_profile(open_dialog, tmp_path: Path, qtbot) -> None:
+    found = replace(_source(tmp_path / "source"), interpreter=tmp_path / "gone")
+    dialog = open_dialog(_skin(tmp_path / "skin"), found)
+
+    qtbot.mouseClick(dialog.draw_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: "could not be started" in dialog.message.text(), timeout=20_000)
+
+    assert profiles.profile(workshop.WORKSHOP).holder() is None
+
+
+def test_an_open_fpdb_allows_a_drawing_but_no_new_hands(open_dialog, tmp_path: Path, qtbot) -> None:
+    """The artist edits with the replayer open; the import would empty the database it shows."""
+    dialog = open_dialog(_skin(tmp_path / "skin"), _generator(tmp_path / "source"))
+    own = profiles.profile(workshop.WORKSHOP)
+    own.create()
+    own.lock()
+
+    _draw(dialog, qtbot)
+    assert not dialog.image.pixmap().isNull()
+    assert own.holder() is not None, "the drawing did not free what it did not take"
+
+    qtbot.mouseClick(dialog.hands_button, Qt.MouseButton.LeftButton)
+    assert "already used" in dialog.message.text()
+    assert dialog._then is None
+
+
+def test_hands_are_not_made_when_a_server_would_be_emptied(open_dialog, tmp_path: Path, qtbot) -> None:
+    """The generator of an older copy opens the only database its settings name, and empties it."""
+    dialog = open_dialog(None, _generator(tmp_path / "source", "postgresql"))
+
+    qtbot.mouseClick(dialog.hands_button, Qt.MouseButton.LeftButton)
+
+    assert "names no SQLite database" in dialog.message.text()
+    assert dialog._then is None

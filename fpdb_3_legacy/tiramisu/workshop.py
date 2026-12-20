@@ -127,11 +127,27 @@ def plan(found: Installation, skin: Path | None) -> launch.Plan:
     return made
 
 
+def _copy_settings(found: Installation) -> tuple[Path, Path]:
+    """The settings a copy's own tools start from, the first that exists."""
+    return found.root / CONFIG_NAME, found.root / f"{CONFIG_NAME}.example"
+
+
 def demo_command(found: Installation, own: profiles.Profile) -> tuple[str, ...] | None:
-    """The copy's own generator of invented hands, aimed at the workshop's profile; None without it."""
+    """The copy's own generator of invented hands, aimed at the workshop's profile; None without it.
+
+    The generator starts from the copy's own settings, sends their SQLite database to the
+    profile and empties the database it opens. In an older copy whose settings only name a
+    server, that is the server: refused.
+    """
     tool = found.root / "tools" / "make_demo_workspace.py"
     if found.kind != SOURCE or found.interpreter is None or not tool.is_file():
         return None
+    settings = next((path for path in _copy_settings(found) if path.is_file()), None)
+    if settings is not None and not profiles.names_sqlite(settings):
+        reason = (
+            f"{settings.name} in this copy names no SQLite database, and making hands would empty the one it names."
+        )
+        raise launch.LaunchRefusedError([reason, "Add a SQLite database to it, or choose another copy."])
     return (str(found.interpreter), str(tool), "--out", str(own.data), "--hands", str(DEMO_HANDS))
 
 

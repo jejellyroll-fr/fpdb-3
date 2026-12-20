@@ -299,10 +299,24 @@ def _flag(value: str | None) -> bool:
     return (value or "").strip().lower() in {"1", "true", "t"}
 
 
+def _databases(root: Any) -> list[Any]:
+    """The databases fpdb reads from its settings."""
+    databases = [node for group in root.iter("supported_databases") for node in group.iter("database")]
+    return databases or root.findall("database")
+
+
+def names_sqlite(settings: Path) -> bool:
+    """Whether settings name a SQLite database, in the spelling fpdb's own tools look for."""
+    try:
+        root = SafeElementTree.parse(settings).getroot()
+    except (OSError, ParseError, DefusedXmlException, ValueError):
+        return False
+    return any(node.get("db_server") == "sqlite" for node in _databases(root))
+
+
 def _selected_database(root: Any) -> Any | None:
     """The database fpdb opens, chosen as ``Configuration`` does: the last default, else the first."""
-    databases = [node for group in root.iter("supported_databases") for node in group.iter("database")]
-    databases = databases or root.findall("database")
+    databases = _databases(root)
     defaults = [node for node in databases if _flag(node.get("default"))]
     return defaults[-1] if defaults else next(iter(databases), None)
 

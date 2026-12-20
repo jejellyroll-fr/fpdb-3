@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.tiramisu import launch, workshop
+from fpdb_3_legacy.tiramisu import launch, profiles, workshop
 from fpdb_3_legacy.tiramisu.installs import Installation
 from fpdb_3_legacy.tiramisu.settings import Settings
 
@@ -48,10 +49,13 @@ class WorkshopDialog(QDialog):
         self._other: Path | None = None
         self._drawn = QPixmap()
         self._then: Callable[[int, str], None] | None = None
+        #: The profile a running tool holds, and what frees it.
+        self._held: tuple[profiles.Profile, str] | None = None
 
         # One tool at a time, off the window's thread: a drawing takes seconds, the hands a minute.
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.process.started.connect(self._tool_holds)
         self.process.finished.connect(lambda code, _status: self._ended(code))
         self.process.errorOccurred.connect(self._not_started)
 
@@ -201,7 +205,33 @@ class WorkshopDialog(QDialog):
 
     # -- the tools -------------------------------------------------------------------------------------------------
 
-    def _start(self, found: Installation, command: tuple[str, ...], then: Callable[[int, str], None]) -> None:
+    def _hold(self, own: profiles.Profile, *, alone: bool) -> None:
+        """Take the profile, so that nothing empties it or opens it under a tool.
+
+        A drawing leaves the profile's hands alone, and can share it with the fpdb that is
+        open on it: that one already keeps it from being emptied.
+        """
+        try:
+            self._held = own, own.lock()
+        except profiles.ProfileError as exc:
+            if alone or own.holder() is None:
+                raise launch.LaunchRefusedError([str(exc)]) from exc
+
+    def _tool_holds(self) -> None:
+        if self._held is not None:
+            own, claim = self._held
+            with contextlib.suppress(OSError):  # the tool runs; the profile stays this process's
+                own.hand_over(self.process.processId(), claim)
+
+    def _free(self) -> None:
+        if self._held is not None:
+            own, claim = self._held
+            self._held = None
+            own.unlock(claim)
+
+    def _start(
+        self, found: Installation, command: tuple[str, ...], then: Callable[[int, str], None], *, alone: bool = False
+    ) -> None:
         own = workshop.prepare(found)
         environment = QProcessEnvironment()
         for name, value in launch.child_environment(found, own).items():
@@ -209,6 +239,7 @@ class WorkshopDialog(QDialog):
         environment.insert("PYTHONIOENCODING", "utf-8")
         if command[2].endswith(workshop.CHECK_MODULE):
             environment.insert("QT_QPA_PLATFORM", os.environ.get("QT_QPA_PLATFORM", "offscreen"))
+        self._hold(own, alone=alone)
         self._then = then
         self.process.setProcessEnvironment(environment)
         self.process.setWorkingDirectory(str(found.root))
@@ -216,6 +247,7 @@ class WorkshopDialog(QDialog):
         self.refresh()
 
     def _ended(self, code: int) -> None:
+        self._free()
         then, self._then = self._then, None
         printed = bytes(self.process.readAll().data()).decode("utf-8", "replace")
         if then is not None:
@@ -224,6 +256,7 @@ class WorkshopDialog(QDialog):
 
     def _not_started(self, error: QProcess.ProcessError) -> None:
         if error == QProcess.ProcessError.FailedToStart:
+            self._free()
             self._then = None
             self.message.setText("The copy's Python could not be started.")
             self.refresh()
@@ -321,7 +354,7 @@ class WorkshopDialog(QDialog):
                 self.message.setText("Only a source copy can invent hands.")
                 return
             self.message.setText("Inventing hands and importing them: about a minute…")
-            self._start(found, command, self._hands_added)
+            self._start(found, command, self._hands_added, alone=True)
         except launch.LaunchRefusedError as exc:
             self.message.setText(str(exc))
 
