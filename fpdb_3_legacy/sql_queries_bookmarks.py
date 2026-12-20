@@ -80,16 +80,19 @@ def bookmark_queries() -> dict[str, str]:
         "bookmark_ids_for_hand_ids": """SELECT b.id, b.handId FROM HandBookmarks b
             WHERE b.handId IN (<ids>) AND EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)""",
-        # The annotations column of #976 reads exactly one page of hand ids: the bookmark rows
-        # with *whether* each holds a note, never the note itself, so a cell that only
-        # shows presence cannot leak the text. With tag_rows_of_bookmark_ids it makes
-        # the two statements a page costs, whatever number of rows the page holds.
+        # A page's bookmark facts and tag metadata are read together. Only whether a note
+        # exists is selected, never the note itself. The left joins retain bookmarks with
+        # no tags and avoid an extra round trip for every page (#976, #1341).
         "bookmark_annotations_for_ids": """SELECT b.id, b.handId,
-                   CASE WHEN b.note IS NULL OR b.note = '' THEN 0 ELSE 1 END, b.reviewStatus
+                   CASE WHEN b.note IS NULL OR b.note = '' THEN 0 ELSE 1 END, b.reviewStatus,
+                   t.id, t.name, t.color, t.description, t.iconKey, t.presetKey, t.origin,
+                   t.sortOrder, t.pinned, t.hidden
             FROM HandBookmarks b
+            LEFT JOIN HandBookmarkTags bt ON (bt.bookmarkId = b.id)
+            LEFT JOIN HandTags t ON (t.id = bt.tagId)
             WHERE b.handId IN (<ids>) AND EXISTS (SELECT 1 FROM Hands h INNER JOIN Gametypes g ON (g.id = h.gametypeId)
                 WHERE h.id = b.handId AND g.siteId = b.siteId AND h.siteHandNo = b.siteHandNo)
-            ORDER BY b.id""",
+            ORDER BY b.id, t.sortOrder, t.nameKey""",
         "tag_rows_of_bookmark_ids": """SELECT bt.bookmarkId, t.id, t.name, t.color, t.description, t.iconKey,
                    t.presetKey, t.origin, t.sortOrder, t.pinned, t.hidden
             FROM HandBookmarkTags bt INNER JOIN HandTags t ON (t.id = bt.tagId)

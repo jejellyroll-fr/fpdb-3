@@ -31,8 +31,8 @@ def _annotations(repo: HandBookmarkRepository, hand_ids: list[int]) -> dict[int,
     return repo.annotations_for_hand_ids(hand_ids)
 
 
-def test_a_page_of_annotations_is_read_in_exactly_two_statements(db: Database, monkeypatch) -> None:
-    """Whatever the page holds, its annotations cost two statements, not one per row (#976)."""
+def test_a_page_of_annotations_is_read_in_one_statement(db: Database, monkeypatch) -> None:
+    """Whatever the page holds, its annotations cost one statement, not one per row (#976)."""
     ids = _hand_ids(db)
     repo = HandBookmarkRepository(db)
     for hand_id in ids[:4]:
@@ -56,8 +56,8 @@ def test_a_page_of_annotations_is_read_in_exactly_two_statements(db: Database, m
     one_row = statements_for([ids[0]])
     whole_page = statements_for(ids)
 
-    assert one_row == ["bookmark_annotations_for_ids", "tag_rows_of_bookmark_ids"]
-    assert whole_page == one_row, "the page costs the same two statements however many rows it holds"
+    assert one_row == ["bookmark_annotations_for_ids"]
+    assert whole_page == one_row, "the page costs the same one statement however many rows it holds"
 
 
 def test_sparse_page_reads_only_its_hand_and_bookmark_ids(db: Database, monkeypatch) -> None:
@@ -83,10 +83,7 @@ def test_sparse_page_reads_only_its_hand_and_bookmark_ids(db: Database, monkeypa
     found = repo.annotations_for_hand_ids(page)
 
     assert set(found) == set(page)
-    assert seen == [
-        ("bookmark_annotations_for_ids", tuple(page)),
-        ("tag_rows_of_bookmark_ids", tuple(bookmark_ids[hand_id] for hand_id in page)),
-    ]
+    assert seen == [("bookmark_annotations_for_ids", tuple(page))]
 
 
 def test_the_note_is_never_read_only_whether_one_is_there(db: Database) -> None:

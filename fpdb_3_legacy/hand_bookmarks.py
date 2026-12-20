@@ -855,13 +855,13 @@ class HandBookmarkRepository:
     # -- reading a page of annotations ------------------------------------
 
     def annotations_for_hand_ids(self, hand_ids: Collection[int]) -> dict[int, HandAnnotations]:
-        """The annotations of every bookmarked hand of ``hand_ids``, in two statements.
+        """The annotations of every bookmarked hand of ``hand_ids``, in one statement.
 
         A page of the Hand Viewer needs a favorite mark, the tags a hand carries,
         whether it holds a note and its review state (#976). Reading those per row
         would be one query per hand and one more while painting; this reads the
-        bookmarks of the exact ids and then the tag rows of those bookmark ids,
-        so a page costs two statements whatever number of rows it holds.
+        bookmark and tag rows of the exact ids together, so a page costs one
+        statement whatever number of rows it holds.
 
         A hand that is not bookmarked has no entry at all, and a bookmarked hand
         holding nothing maps to an instance with no tags, no note and the
@@ -874,20 +874,23 @@ class HandBookmarkRepository:
             return {}
         hand_ids = tuple(sorted(wanted))
         rows = self._run("bookmark_annotations_for_ids", hand_ids).fetchall()
-        found: dict[int, tuple[int, bool, str]] = {
-            int(row[1]): (int(row[0]), bool(int(row[2] or 0)), str(row[3])) for row in rows if int(row[1]) in wanted
-        }
-        if not found:
-            return {}
-        tags = self._tags_of_bookmark_ids([bookmark_id for bookmark_id, _note, _status in found.values()])
+        found: dict[int, tuple[int, bool, str, list[HandTag]]] = {}
+        for row in rows:
+            bookmark_id, hand_id = int(row[0]), int(row[1])
+            if hand_id not in wanted:
+                continue
+            if hand_id not in found:
+                found[hand_id] = (bookmark_id, bool(int(row[2] or 0)), str(row[3]), [])
+            if row[4] is not None:
+                found[hand_id][3].append(_tag_from_row(row[4:]))
         return {
             hand_id: HandAnnotations(
                 hand_id=hand_id,
-                tags=tags.get(bookmark_id, ()),
+                tags=tuple(tags),
                 has_note=has_note,
                 review_status=status,
             )
-            for hand_id, (bookmark_id, has_note, status) in found.items()
+            for hand_id, (_bookmark_id, has_note, status, tags) in found.items()
         }
 
     def _tags_of_bookmark_ids(self, bookmark_ids: Collection[int]) -> dict[int, tuple[HandTag, ...]]:
