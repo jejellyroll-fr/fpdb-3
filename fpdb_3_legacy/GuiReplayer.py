@@ -101,6 +101,15 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_labels import (
+    action_label,
+    collected_text,
+    named_line,
+    seat_result,
+    step_heading,
+    street_label,
+    with_all_in,
+)
 from fpdb_3_legacy.replay_skin_picker import ReplaySkinDialog
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
@@ -2624,41 +2633,35 @@ class GuiReplayer(QWidget):
                 if player.hi_winner or player.lo_winner:
                     combinations.setdefault(player.name, "")
         for name, combo in combinations.items():
-            suffix = " (wins)" if name in collectees else ""
+            text = _("%s (wins)") % combo if combo and name in collectees else combo
             shown = evaluated_players.get(name)
             if shown is not None and (shown.hi_winner or shown.lo_winner):
-                result = " / ".join(
-                    part for part, won in (("HI winner", shown.hi_winner), ("LO winner", shown.lo_winner)) if won
-                )
-                if combo:
-                    suffix = f" ({result})"
-                else:
-                    combo, suffix = result, ""
-            if combo:
-                entries.append((last, f"{name}: {combo}{suffix}", "result"))
+                result = seat_result(shown.hi_winner, shown.lo_winner)
+                text = f"{combo} ({result})" if combo else result
+            if text:
+                entries.append((last, named_line(name, text), "result"))
         for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
-            entries.append((last, f"{name}: cashout {self._amount(amount)}", "result"))
+            entries.append((last, named_line(name, _("cashout %s") % self._amount(amount)), "result"))
         # The splash is added by the room, not won from the other players,
         # so it is its own line rather than part of what was collected --
         # the collected figure balances against the bets and would stop
         # balancing if this were folded into it.
         for name, amount in (getattr(hand, "splashWinnings", {}) or {}).items():
             if amount:
-                entries.append((last, f"{name}: splash +{self._amount(amount)}", "result"))
+                entries.append((last, named_line(name, _("splash +%s") % self._amount(amount)), "result"))
         return entries
 
     def _current_action_summary(self, frame: ReplayFrame) -> str:
         acted = [player for player in frame.players if player.justacted and player.action]
         if not acted:
-            return "Start of hand"
+            return _("Start of hand")
         player = acted[-1]
-        allin_suffix = " (all-in)" if player.allin and player.action != "collected" else ""
         if player.action == "collected" and player.chips:
-            return f"{player.name} collected {self._amount(player.chips)}"
+            return f"{player.name} {collected_text(self._amount(player.chips))}"
+        text = f"{player.name} {action_label(player.action)}"
         if player.chips and player.action not in {"folds", "checks"}:
-            amount = self._amount(player.chips)
-            return f"{player.name} {player.action} {amount}{allin_suffix}"
-        return f"{player.name} {player.action}{allin_suffix}"
+            text = f"{text} {self._amount(player.chips)}"
+        return with_all_in(text, player.allin and player.action != "collected")
 
     def _next_actor_name(self, current_index: int) -> str | None:
         if not getattr(self, "states", None):
@@ -2980,9 +2983,8 @@ class GuiReplayer(QWidget):
         """The step the inspector names: the frame on screen, not the slider's."""
         index = self._frame_on_screen()
         state = self.states[index] if self.states else None
-        street = self._button_street_name(getattr(state, "street", None)) or "START"
         return _("%(street)s · action %(step)s/%(total)s") % {
-            "street": street.capitalize(),
+            "street": street_label(self._button_street_name(getattr(state, "street", None))),
             "step": index + 1,
             "total": max(1, len(self.states)),
         }
@@ -3261,11 +3263,11 @@ class GuiReplayer(QWidget):
         text_color = getattr(self, "_replayer_text_color", "#eef3f7")
         lines = [(self.info, QRectF(28, 18, width, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
         state = self.states[index] if self.states else None
-        street = self._button_street_name(getattr(state, "street", None)) or "START"
+        step = step_heading(self._button_street_name(getattr(state, "street", None)), index, len(self.states))
         sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
         lines.append(
             (
-                f"{self._header_prefix()}{street}  ·  action {index + 1}/{max(1, len(self.states))}",
+                f"{self._header_prefix()}{step}",
                 QRectF(28, 48, width, 24),
                 sub_font,
                 "#9aa5ad",
@@ -3403,7 +3405,7 @@ class GuiReplayer(QWidget):
                 except (ValueError, IndexError):
                     label = street.replace("ROUND", "Step ")
             else:
-                label = street.capitalize()
+                label = street_label(street)
             btn = QPushButton(label)
             btn.clicked.connect(lambda checked=False, s=street: self.street_clicked(checked, s))
             btn.setEnabled(street in self.replay_model.seen_streets)
@@ -3543,7 +3545,7 @@ class GuiReplayer(QWidget):
                 self.playTimer.start(self._delay_ms(self.SHOWDOWN_DELAY_MS))
             return
         self.playing = False
-        self.playPauseButton.setText("Play")
+        self.playPauseButton.setText(_("Play"))
         if getattr(self, "playTimer", None):
             self.playTimer.stop()
 
@@ -3981,10 +3983,10 @@ class GuiReplayer(QWidget):
             self.playTimer = QTimer()
             self.playTimer.timeout.connect(self.increment_state)
         if self.playing:
-            self.playPauseButton.setText("Pause")
+            self.playPauseButton.setText(_("Pause"))
             self._restart_play_timer()
         else:
-            self.playPauseButton.setText("Play")
+            self.playPauseButton.setText(_("Play"))
             self.playTimer.stop()
 
     def keyPressEvent(self, event) -> None:  # noqa: F811

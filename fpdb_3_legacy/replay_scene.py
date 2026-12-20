@@ -45,6 +45,7 @@ from fpdb_3_legacy.GuiReplayer import (
 )
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
+from fpdb_3_legacy.replay_labels import action_label, collected_text, seat_result
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
@@ -598,9 +599,7 @@ class ReplayScenePainter:
         metrics = QFontMetrics(combo_font)
         combo_text = player.combination or ""
         if player.hi_winner or player.lo_winner:
-            result = " / ".join(
-                part for part, won in (("HI winner", player.hi_winner), ("LO winner", player.lo_winner)) if won
-            )
+            result = seat_result(player.hi_winner, player.lo_winner)
             combo_text = f"{combo_text} · {result}" if combo_text else result
         pad_x, pad_y = 10, 5
         pill_w = metrics.horizontalAdvance(combo_text) + pad_x * 2
@@ -713,18 +712,19 @@ class ReplayScenePainter:
         )
         painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, stack_text)
 
-        action_text = player.action or ""
+        # The word is translated here only: the code compares and colours ``player.action``.
+        action_text = action_label(player.action)
         if player.justacted and player.action == "collected" and player.chips:
-            action_text = f"collected {self._amount(player.chips)}"
+            action_text = collected_text(self._amount(player.chips))
         elif player.allin and player.action not in (None, "collected", "folds"):
-            action_text = f"{action_text} all-in".strip()
+            action_text = _("%s all-in") % action_text
         if is_final_frame and player.cashout is not None:
-            action_text = f"cashout {self._amount(player.cashout)}"
+            action_text = _("cashout %s") % self._amount(player.cashout)
         if is_final_frame and player.splash:
             # Appended rather than substituted: the seat has to show both, or
             # the amount read off the box no longer matches what the player
             # actually took off the table.
-            splash_text = f"+{self._amount(player.splash)} splash"
+            splash_text = _("+%s splash") % self._amount(player.splash)
             action_text = f"{action_text}  {splash_text}".strip()
         painter.setPen(accent if player.justacted else QColor("#9aa5ad"))
         painter.setFont(QFont("Helvetica", action_font_size, QFont.Weight.DemiBold))

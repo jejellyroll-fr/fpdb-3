@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:26+0100\n"
+"POT-Creation-Date: 2026-12-20 15:37+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -680,7 +680,8 @@ msgstr "Sitios"
 msgid "Some filter values are no longer available."
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1716,7 +1717,8 @@ msgstr "Exportar a archivo"
 msgid "FPDB 3 info"
 msgstr "Información de FPDB 3"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
@@ -1810,7 +1812,7 @@ msgstr "Todas las manos iniciales"
 msgid "Analytics data unavailable"
 msgstr "Datos de análisis no disponibles"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Annotations"
 msgstr "Acciones"
@@ -1836,7 +1838,7 @@ msgstr "Cualquier tamaño"
 msgid "Apply review filters"
 msgstr "Aplicar filtros de revisión"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Bet"
 msgstr "Apuesta"
@@ -1845,6 +1847,12 @@ msgstr "Apuesta"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "Tamaño de apuesta / subida"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Board"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1890,6 +1898,12 @@ msgstr "Apuesta de continuación"
 #, fuzzy
 msgid "Copy hand history"
 msgstr "Copiar historial de la mano"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#, fuzzy
+#| msgid "Date:"
+msgid "Date"
+msgstr "Fecha:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1953,9 +1967,20 @@ msgid "Find hand #"
 msgstr "Mano hecha"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Flags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
 msgstr "Se retiró"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Game"
+msgstr "Juego"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hand is not among the loaded hands (check the filters)"
@@ -1976,6 +2001,11 @@ msgstr "no encontrado"
 #, python-brace-format
 msgid "Hand {} on page {}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "HandId"
+msgstr "Mano"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hands shown per page"
@@ -2010,6 +2040,22 @@ msgstr "Manos"
 #, fuzzy
 msgid "Loading hands"
 msgstr "Manos"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Made hand"
+msgstr "Mano hecha"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+#| msgid "Players"
+msgid "Nb Players"
+msgstr "Jugadores"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Net"
+msgstr "Siguiente"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2051,16 +2097,32 @@ msgstr ""
 msgid "Players in hand"
 msgstr "Nombre del jugador"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Position"
+msgstr "Posición"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Postflop"
 msgstr "Postflop"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Postflop Action"
+msgstr "Postflop"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Preflop Action"
+msgstr "Subida preflop"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2071,6 +2133,12 @@ msgstr "RFI"
 #, fuzzy
 msgid "Raised"
 msgstr "Subió"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Rake"
+msgstr "Rake"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh cancelled; activate this tab to retry"
@@ -2121,10 +2189,18 @@ msgstr "Vio el turn"
 msgid "Search failed"
 msgstr "Buscar salas..."
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+msgid "SiteHandId"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Sorting failed"
 msgstr "Error de exportación"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Splash"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2204,6 +2280,11 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Total Pot"
+msgstr "Beneficio neto total"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Type a hand number"
@@ -2235,6 +2316,11 @@ msgstr "VPIP"
 #, fuzzy
 msgid "Went all-in"
 msgstr "Fue all-in"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Won"
+msgstr "Ganado"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2405,6 +2491,11 @@ msgid "%(street)s · action %(step)s/%(total)s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "%s (wins)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -2552,6 +2643,10 @@ msgid "Odds for all players"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Pause"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Payouts..."
 msgstr ""
 
@@ -2630,10 +2725,15 @@ msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Inicio"
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Start of hand"
+msgstr "Nombre del jugador"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2678,6 +2778,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Write the choice to the shared card deck setting instead of this screen only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "cashout %s"
+msgstr "Cashout por EV"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "splash +%s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -3408,12 +3518,6 @@ msgid "Curves show the %(currency)s tournaments only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-#, fuzzy
-#| msgid "Date:"
-msgid "Date"
-msgstr "Fecha:"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "Description"
@@ -3636,10 +3740,6 @@ msgstr "Torneo"
 #| msgid "Unknown Site"
 msgid "Unknown date"
 msgstr "Sitio desconocido"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Won"
-msgstr "Ganado"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "← Back"
@@ -5219,6 +5319,10 @@ msgstr "Filtros"
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
 
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Help"
+msgstr "Ayuda"
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 #, fuzzy
 msgid "Live capture"
@@ -5285,6 +5389,11 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 msgid "This backup is for SQLite databases."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Tourney Viewer"
+msgstr "Visor de manos de torneo"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Unknown Site"
@@ -6060,11 +6169,6 @@ msgstr "Texto plano"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
-msgid "Rake"
-msgstr "Rake"
-
-#: fpdb_3_legacy/hand_share_dialog.py
-#, fuzzy
 msgid "Save PNG..."
 msgstr "Guardar..."
 
@@ -6501,10 +6605,6 @@ msgstr "Auto Importación"
 #, fuzzy
 msgid "Hand Viewer"
 msgstr "Visores"
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Help"
-msgstr "Ayuda"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Help Tab"
@@ -7666,12 +7766,6 @@ msgstr "Tamaño de apuesta"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Foreground:"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Game"
-msgstr "Juego"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9573,6 +9667,115 @@ msgstr ""
 msgid "Tournament chip graph — %s"
 msgstr "Torneos"
 
+#: fpdb_3_legacy/replay_history.py
+#, python-format
+msgid "%(phase)s (run %(run)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
+msgid "Blinds and antes"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Cards dealt"
+msgstr "Board repartido"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fifth street"
+msgstr "calle"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "First draw"
+msgstr "Cartas cambiadas"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Flop dealt"
+msgstr "Board repartido"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fourth street"
+msgstr "calle"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Hand complete"
+msgstr "Manos después de"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "River dealt"
+msgstr "% 3-bet en el river"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "Second draw"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Second street"
+msgstr "Calle del board"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Seventh street"
+msgstr "calle"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Sixth street"
+msgstr "calle"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third draw"
+msgstr "Cartas cambiadas"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third street"
+msgstr "Calle del board"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Turn dealt"
+msgstr "Board repartido"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "brings in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+msgid "posts ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "posts big blind"
+msgstr "Stake (ciegas grandes)"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "posts small & big blind"
+msgstr "No ciega pequeña"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "posts small blind"
+msgstr "No ciega pequeña"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy, python-format
+#| msgid "%s %s raise %s"
+msgid "raises to %s"
+msgstr "%s %s sube %s"
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -9616,6 +9819,174 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "cuántas acciones"
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "%(name)s: %(text)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+msgid "%s (all-in)"
+msgstr "Fue all-in"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Deal"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 1"
+msgstr "Dibujo"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 2"
+msgstr "Dibujo"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 3"
+msgstr "Dibujo"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fifth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Flop"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fourth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "HI winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "LO winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "River"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Second"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Seventh"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Sixth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Third"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Turn"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "action %(step)s/%(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bets"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "big blind"
+msgstr "Ciegas grandes"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "both blinds"
+msgstr "Ciegas grandes"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bring-in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "calls"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "%s %s checks"
+msgid "checks"
+msgstr "%s %s pasa"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "connected ok"
+msgid "collected"
+msgstr "conectado bien"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+#| msgid "connected ok"
+msgid "collected %s"
+msgstr "conectado bien"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "cards ="
+msgid "discards"
+msgstr "cartas ="
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+#| msgid "cards ="
+msgid "discards %s"
+msgstr "cartas ="
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "folds"
+msgstr "Carpeta"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "raises"
+msgstr "Subió"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "small blind"
+msgstr "No ciega pequeña"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "stands pat"
+msgstr "Manos después de"
+
+#: fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "%s all-in"
+msgstr "Fue all-in"
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "+%s splash"
+msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
 #, python-format
@@ -10334,11 +10705,6 @@ msgstr "Bloqueadores que el actor debe tener todos."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Board"
-msgstr "Board"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Board connectivity"
 msgstr "Conectividad del board"
 
@@ -10649,11 +11015,6 @@ msgstr "Identidad de jugador vinculada"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Made hand"
-msgstr "Mano hecha"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Made hand rank"
 msgstr "Rango de la mano hecha"
 
@@ -10766,10 +11127,6 @@ msgstr "Nombre del jugador"
 #, fuzzy
 msgid "Poker room"
 msgstr "Sala de póker"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Position"
-msgstr "Posición"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12787,17 +13144,11 @@ msgstr ""
 #~ msgid "%s %s calls %s"
 #~ msgstr "%s %s iguala %s"
 
-#~ msgid "%s %s checks"
-#~ msgstr "%s %s pasa"
-
 #~ msgid "%s %s completes %s"
 #~ msgstr "%s %s completa %s"
 
 #~ msgid "%s %s folds"
 #~ msgstr "%s %s se tira"
-
-#~ msgid "%s %s raise %s"
-#~ msgstr "%s %s sube %s"
 
 #, fuzzy
 #~ msgid "%s Unsupported game type: %s"
@@ -13244,9 +13595,6 @@ msgstr ""
 
 #~ msgid "Do you want to try again?"
 #~ msgstr "Quieres probar de nuevo?"
-
-#~ msgid "Draw"
-#~ msgstr "Dibujo"
 
 #~ msgid "Drop HudCache:"
 #~ msgstr "eliminar HudCache:"
@@ -14554,9 +14902,6 @@ msgstr ""
 #~ msgid "bulk import aborted - global lock not available"
 #~ msgstr "importación abortada - lock global no disponible"
 
-#~ msgid "cards ="
-#~ msgstr "cartas ="
-
 #~ msgid "character encoding"
 #~ msgstr "codificación de caracteres"
 
@@ -14574,9 +14919,6 @@ msgstr ""
 
 #~ msgid "config.general: adding %s = %s"
 #~ msgstr "config.general: añadiendo %s = %s"
-
-#~ msgid "connected ok"
-#~ msgstr "conectado bien"
 
 #~ msgid "database error: skipping %s"
 #~ msgstr "error de base de datos: omitir %s"
