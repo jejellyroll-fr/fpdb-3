@@ -135,6 +135,48 @@ def test_the_text_reads_on_the_artwork_in_both_themes(tmp_path: Path, artwork: s
     assert best >= color_contrast.TEXT_MIN
 
 
+@pytest.mark.parametrize("tournament", [False, True])
+@pytest.mark.parametrize(("artwork", "ink"), [("#06080e", "#17202a"), ("#f4f4f4", "#eef3f7"), ("#06080e", "#eef3f7")])
+def test_the_text_reads_on_the_background_of_the_skin(
+    tmp_path: Path, artwork: str, ink: str, tournament: bool, monkeypatch
+) -> None:
+    """A cash game has no header artwork: its title is written straight on the skin's background (#1354)."""
+    skin = _skin(
+        tmp_path,
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9">'
+        f'<rect width="16" height="9" fill="{artwork}"/></svg>',
+        layer="background",
+    )
+    used: list[str] = []
+    readable = color_contrast.readable_on
+    monkeypatch.setattr(
+        "fpdb_3_legacy.replay_scene.readable_on", lambda *args: used.append(readable(*args)) or used[-1]
+    )
+
+    _paint_header(skin, colour=ink, tournament=tournament)
+
+    assert len(used) == 3
+    assert all(color_contrast.contrast_ratio(colour, artwork) >= color_contrast.TEXT_MIN for colour in used)
+    if ink == "#eef3f7" and artwork == "#06080e":
+        assert used[0] == ink, "a colour that already reads is left alone"
+
+
+def test_the_background_is_measured_where_the_text_is(tmp_path: Path) -> None:
+    """Light at the top and dark below: the header is written on the light part."""
+    skin = _skin(
+        tmp_path,
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+        '<rect width="10" height="10" fill="#000000"/><rect width="10" height="3" fill="#ffffff"/></svg>',
+        layer="background",
+    )
+
+    assert skin is not None
+    canvas = QRectF(0, 0, 1000, 1000)
+    assert skin.background_ground(canvas, QRectF(10, 10, 400, 100), GROUND) == "#ffffff"
+    assert skin.background_ground(canvas, QRectF(10, 700, 400, 100), GROUND) == "#000000"
+    assert skin.background_ground(canvas, QRectF(), GROUND) == GROUND
+
+
 def _hand(qtbot, legacy_config, importer, fresh_db, tmp_path, name: str):
     copy = tmp_path / name
     copy.write_bytes((FIXTURES / name).read_bytes())

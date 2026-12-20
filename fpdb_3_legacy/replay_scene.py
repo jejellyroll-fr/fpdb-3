@@ -271,14 +271,17 @@ class ReplayScenePainter:
 
         In a tournament, a skin with a ``tournament_header`` layer is painted once behind
         them (#1353). The text stays live, and keeps its colour unless the artwork makes it
-        unreadable: a dark header under a light theme's dark ink, or the reverse.
+        unreadable: a dark skin under a light theme's dark ink, or the reverse. In a cash
+        game, or without that layer, the artwork is the skin's background.
         """
         skin = self.options.skin
         ground = None
-        if self.options.is_tournament and skin is not None and skin.draws_header:
+        if skin is not None:
             area = self._header_area()
-            if skin.draw_header(painter, area):
-                ground = skin.header_ground(area, self.options.background_color)
+            if skin.draws_background:
+                ground = skin.background_ground(QRectF(self.options.canvas_rect), area, self.options.background_color)
+            if self.options.is_tournament and skin.draws_header and skin.draw_header(painter, area):
+                ground = skin.header_ground(area, ground or self.options.background_color)
         for text, rect, font, color in self.options.header_lines:
             if ground is not None:
                 color = readable_on(QColor(color).name(), ground)

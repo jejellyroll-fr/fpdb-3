@@ -119,6 +119,7 @@ class ReplaySkinRenderer:
         self.skin = skin
         self._cache: OrderedDict[tuple[str, int, int, float, int | None], QImage] = OrderedDict()
         self._header_ground: tuple[tuple[float, float, str], str] | None = None
+        self._background_ground: tuple[tuple[float, ...], str, str] | None = None
 
     # -- what the skin provides ------------------------------------------------------------------------------------
 
@@ -139,6 +140,10 @@ class ReplaySkinRenderer:
     def draws_player_frame(self) -> bool:
         """Whether the skin has a seat panel, the plain one or the active one."""
         return self.skin.has("player_frame") or self.skin.has("player_active_frame")
+
+    @property
+    def draws_background(self) -> bool:
+        return self.skin.has("background")
 
     @property
     def draws_header(self) -> bool:
@@ -190,10 +195,30 @@ class ReplaySkinRenderer:
             return QColor(backdrop).name()
         width, height = image.width(), image.height()
         middle = image.copy(width // 8, height // 4, max(1, width * 3 // 4), max(1, height // 2))
-        ground = QImage(middle.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        return self._average_over(middle, backdrop)
+
+    def background_ground(self, canvas: QRectF, area: QRectF, backdrop: str) -> str:
+        """The colour of the skin's background behind ``area`` of the canvas, as ``#rrggbb``, over ``backdrop``."""
+        key = (canvas.width(), canvas.height(), area.x(), area.y(), area.width(), area.height())
+        if self._background_ground is None or self._background_ground[:2] != (key, backdrop):
+            renderer = self.skin.layers.get("background")
+            shown = area.intersected(canvas)
+            image = None
+            if renderer is not None and not shown.isEmpty():
+                image = self._image("background", renderer, canvas.size())
+            ground = QColor(backdrop).name()
+            if image is not None:
+                ground = self._average_over(image.copy(shown.translated(-canvas.topLeft()).toAlignedRect()), backdrop)
+            self._background_ground = (key, backdrop, ground)
+        return self._background_ground[2]
+
+    @staticmethod
+    def _average_over(image: QImage, backdrop: str) -> str:
+        """The average colour of ``image`` painted over ``backdrop``."""
+        ground = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
         ground.fill(QColor(backdrop))
         painter = QPainter(ground)
-        painter.drawImage(0, 0, middle)
+        painter.drawImage(0, 0, image)
         painter.end()
         return (
             ground.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
@@ -204,6 +229,7 @@ class ReplaySkinRenderer:
     def clear_cache(self) -> None:
         self._cache.clear()
         self._header_ground = None
+        self._background_ground = None
 
     # -- internals -------------------------------------------------------------------------------------------------
 
