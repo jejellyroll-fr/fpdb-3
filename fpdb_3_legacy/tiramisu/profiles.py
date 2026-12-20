@@ -17,6 +17,7 @@ database given by path, a PostgreSQL or MySQL server, an alias that resolves els
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -156,7 +157,7 @@ class Profile:
     def holder(self) -> int | None:
         """The process using the profile, or None. A note left by one that is gone does not count."""
         try:
-            note = json.loads((self.root / _LOCK).read_text(encoding="utf-8"))
+            note = self._read_note()
             pid, started = int(note["pid"]), float(note["started"])
         except (OSError, ValueError, KeyError, TypeError):
             return None
@@ -182,27 +183,39 @@ class Profile:
         except OSError as exc:
             raise ProfileError(f"Test profile “{self.name}” cannot be locked: {exc.strerror}.") from exc
 
-    def lock(self) -> None:
-        """Take the profile for this process, or say who has it."""
+    def lock(self) -> str:
+        """Take the profile for this process, or say who has it; the claim returned is what frees it."""
+        claim = uuid.uuid4().hex
         with self._one_launcher():
             if self.holder() is not None:
                 raise ProfileError(f"Test profile “{self.name}” is already used by a running fpdb. Close it first.")
             # No holder: there is no note, or one that a crash left behind.
-            self._write_note(os.getpid())
+            self._write_note(os.getpid(), claim)
+        return claim
 
-    def hand_over(self, pid: int) -> None:
+    def hand_over(self, pid: int, claim: str) -> None:
         """Make the child the holder, so the lock outlives the launcher and dies with fpdb."""
-        self._write_note(pid)
+        self._write_note(pid, claim)
 
-    def _write_note(self, pid: int) -> None:
+    def _read_note(self) -> Any:
+        return json.loads((self.root / _LOCK).read_text(encoding="utf-8"))
+
+    def _write_note(self, pid: int, claim: str) -> None:
         """Say who has the profile, in one move: nobody reads half a note."""
         path = self.root / _LOCK
         draft = path.with_name(f"{_LOCK}.{uuid.uuid4().hex}")
-        draft.write_text(json.dumps(_process_note(pid)), encoding="utf-8")
+        draft.write_text(json.dumps({**_process_note(pid), "claim": claim}), encoding="utf-8")
         os.replace(draft, path)
 
-    def unlock(self) -> None:
-        (self.root / _LOCK).unlink(missing_ok=True)
+    def unlock(self, claim: str) -> None:
+        """Free the profile, unless another launcher has taken it since our fpdb ended.
+
+        A note that cannot be removed names a process that is gone, and blocks nobody.
+        """
+        with contextlib.suppress(ProfileError, ValueError), self._one_launcher():
+            note = self._read_note()
+            if isinstance(note, dict) and note.get("claim") == claim:
+                (self.root / _LOCK).unlink(missing_ok=True)
 
 
 def _hold(file: IO[bytes]) -> None:
@@ -300,18 +313,37 @@ def _database_targets(node: Any, data: Path) -> tuple[dict[str, Path | None], st
     return paths, f"{kind}://{host}:{node.get('db_port') or 'default'}/{name}"
 
 
-def effective_targets(data: Path, home: Path) -> Targets:
-    """What a copy writes to when its data folder is ``data``, from the settings it will read."""
+def _settings(config: Path, example: Path | None) -> Any | None:
+    """The settings a copy will read, or None when nothing says what they are.
+
+    fpdb copies its example over missing settings, and takes from it the sections that
+    existing ones do not have: a database may come from there.
+    """
+    if not config.exists():
+        return SafeElementTree.parse(example).getroot() if example is not None else None
+    root = SafeElementTree.parse(config).getroot()
+    with contextlib.suppress(OSError, ParseError, DefusedXmlException, ValueError):  # fpdb then does without it
+        for section in SafeElementTree.parse(example).getroot() if example is not None else ():
+            if root.find(f".//{section.tag}") is None:
+                root.append(section)
+    return root
+
+
+def effective_targets(data: Path, home: Path, example: Path | None = None) -> Targets:
+    """What a copy writes to when its data folder is ``data``, from the settings it will read.
+
+    ``example`` is the file the copy makes its first settings from.
+    """
     data = Path(os.path.realpath(data))
     config = data / CONFIG_NAME
     paths = {"settings": config, "logs": data / "log", "database": data / "database"}
     found: dict[str, Path | None] = {}
-    if not config.exists():
-        return Targets(paths)  # a first start: fpdb creates its defaults, all inside
     try:
-        root = SafeElementTree.parse(config).getroot()
+        root = _settings(config, example)
     except (OSError, ParseError, DefusedXmlException, ValueError) as exc:
         return Targets(paths, unreadable=type(exc).__name__)
+    if root is None:
+        return Targets(paths)  # a first start, on defaults that are all inside
     server = None
     database = _selected_database(root)
     if database is not None:
@@ -326,27 +358,33 @@ def effective_targets(data: Path, home: Path) -> Targets:
     return Targets(paths, server, relative=tuple(label for label, path in found.items() if path is None))
 
 
-def escapes(own: Profile) -> list[str]:
-    """Why a test profile is not isolated; empty when everything it writes stays inside it."""
-    targets = effective_targets(own.data, own.home)
+def escapes(own: Profile, example: Path | None = None) -> list[str]:
+    """Why a test profile is not isolated; empty when everything it writes stays inside it.
+
+    ``example`` is the file the chosen copy makes its first settings from.
+    """
+    targets = effective_targets(own.data, own.home, example)
+    repair = "Reset the profile"
+    if example is not None and not (own.data / CONFIG_NAME).exists():
+        repair = f"Its first settings come from the chosen copy: correct {example.name} there"
     if targets.unreadable:
-        return [f"The settings of test profile “{own.name}” cannot be read. Reset the profile."]
+        return [f"The settings of test profile “{own.name}” cannot be read. {repair}."]
     reasons = []
     if targets.server:
         kind = targets.server.partition(":")[0]
         reasons.append(
             f"Test profile “{own.name}” is set to a {kind} server, which other copies share. "
-            "Reset the profile, or choose a SQLite database in it."
+            f"{repair}, or choose a SQLite database."
         )
     if targets.relative:
         reasons.append(
             f"The settings of test profile “{own.name}” hold a path that does not say where it starts: "
-            f"{', '.join(targets.relative)}. Write it in full, or reset the profile."
+            f"{', '.join(targets.relative)}. {repair}, or write it in full."
         )
     places = {"data": own.data, "home": own.home, "temporary files": own.temp, **targets.paths}
     outside = [label for label, path in places.items() if not _inside(path, own.root)]
     if outside:
-        reasons.append(f"Test profile “{own.name}” leads outside its folder: {', '.join(outside)}. Reset the profile.")
+        reasons.append(f"Test profile “{own.name}” leads outside its folder: {', '.join(outside)}. {repair}.")
     return reasons
 
 

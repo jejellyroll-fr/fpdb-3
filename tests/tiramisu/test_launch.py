@@ -171,6 +171,48 @@ def test_a_crash_is_told_and_frees_the_profile(tmp_path: Path, starter: launch.S
     _stop(starter.start(_plan("development", root)))
 
 
+def test_a_late_look_at_a_closed_copy_leaves_the_next_one_its_profile(tmp_path: Path, starter: launch.Starter) -> None:
+    """Two launcher windows: the second starts in the profile before the first sees its own fpdb gone."""
+    root = make_source(tmp_path / "source")
+    ended = starter.start(_plan("development", root))
+    _stop(ended)
+    (ended.plan.data_dir / "stop").unlink()
+    other = launch.Starter()
+    running = other.start(_plan("development", root))
+
+    assert ended.state(starter.now()) == launch.CLOSED
+
+    assert running.plan.profile is not None
+    assert running.plan.profile.holder() == running.process.pid
+    _stop(running)
+
+
+def test_a_relative_data_folder_is_the_one_shown(tmp_path: Path, starter: launch.Starter, monkeypatch) -> None:
+    """The child runs from another folder, and would have looked for it there."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FPDB_DATA_DIR", "my data")
+
+    instance = starter.start(_plan("development", make_source(tmp_path / "source"), test=False))
+
+    assert instance.plan.data_dir == Path.cwd() / "my data"
+    assert _written(instance.plan.data_dir)["env"]["FPDB_DATA_DIR"] == str(instance.plan.data_dir)
+    _stop(instance)
+
+
+def test_a_copy_that_brings_a_shared_database_is_refused(tmp_path: Path, monkeypatch) -> None:
+    """The example beside the program wins over the one at the top, as in fpdb."""
+    monkeypatch.setattr(installs, "_SYSTEM_SETTINGS", tmp_path / "none")
+    root = make_source(tmp_path / "source")
+    line = '<c><supported_databases><database db_server="{}" db_name="fpdb"/></supported_databases></c>'
+    (root / "fpdb_3_legacy" / "HUD_config.xml.example").write_text(line.format("sqlite"), encoding="utf-8")
+    (root / "HUD_config.xml.example").write_text(line.format("mysql"), encoding="utf-8")
+    _plan("release", root)
+
+    (root / "fpdb_3_legacy" / "HUD_config.xml.example").unlink()
+    with pytest.raises(launch.LaunchRefusedError, match="mysql server"):
+        _plan("release", root)
+
+
 def test_a_program_that_does_not_start_leaves_nothing_behind(tmp_path: Path, starter: launch.Starter) -> None:
     plan = _plan("development", make_source(tmp_path / "source"))
     broken = replace(plan, command=(str(tmp_path / "gone"),))

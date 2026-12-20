@@ -36,6 +36,10 @@ PACKAGE = "fpdb_3_legacy"
 #: The oldest Python fpdb runs on, as in ``pyproject.toml``.
 MINIMUM_PYTHON = (3, 11, 5)
 
+#: The settings a copy starts with, and where a Linux package may have put them.
+_EXAMPLE = "HUD_config.xml.example"
+_SYSTEM_SETTINGS = Path("/usr/share/python-fpdb")
+
 _GIT_TIMEOUT_SECONDS = 5
 #: A module larger than this is not one of ours; a folder with more entries is not searched whole.
 _MAX_SOURCE_BYTES = 4_000_000
@@ -93,6 +97,19 @@ class Installation:  # pylint: disable=too-many-instance-attributes  # a record 
         if self.kind == SOURCE and not self.git_checkout:
             return f"{self.identity.label}, commit unknown"
         return self.identity.label
+
+
+def first_settings(found: Installation) -> Path | None:
+    """The example a copy makes its first settings from, looked for as ``Configuration`` does.
+
+    Its working folder comes before its own files: a source copy runs from its package.
+    """
+    folders = [_SYSTEM_SETTINGS, found.entry.parent]
+    if found.package is not None:
+        if found.kind == SOURCE:
+            folders[1] = found.package
+        folders += [found.package.parent, found.package]
+    return next((folder / _EXAMPLE for folder in folders if (folder / _EXAMPLE).exists()), None)
 
 
 # -- reading files ---------------------------------------------------------------------------------------------

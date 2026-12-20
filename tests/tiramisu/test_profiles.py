@@ -97,6 +97,24 @@ def test_the_local_copy_is_beside_the_database(own: profiles.Profile) -> None:
     assert not profiles.escapes(own)
 
 
+@pytest.mark.parametrize("settings", [None, "<c><general/></c>"], ids=["none yet", "without a database"])
+def test_the_settings_a_copy_brings_are_checked(own: profiles.Profile, tmp_path: Path, settings: str | None) -> None:
+    """fpdb fills what a profile does not have from its example, which a source copy may have changed."""
+    example = tmp_path / "HUD_config.xml.example"
+    line = '<c><supported_databases><database db_name="fpdb.db3" {}/></supported_databases></c>'
+    if settings is not None:
+        (own.data / "HUD_config.xml").write_text(settings, encoding="utf-8")
+
+    example.write_text(line.format(""), encoding="utf-8")
+    assert not profiles.escapes(own, example)
+
+    for changed, said in ((f'db_path="{tmp_path}"', "leads outside"), ('db_server="mysql"', "mysql server")):
+        example.write_text(line.format(changed), encoding="utf-8")
+        (reason,) = profiles.escapes(own, example)
+        assert said in reason
+        assert ("correct HUD_config.xml.example" in reason) is (settings is None)
+
+
 @pytest.mark.parametrize("server", ["postgresql", "mysql"])
 def test_a_shared_server_is_refused_without_its_password(own: profiles.Profile, server: str) -> None:
     _settings(own, f'db_server="{server}" db_name="fpdb" db_ip="db.example.test" db_user="alice" db_pass="hunter2"')
@@ -216,14 +234,14 @@ def test_a_profile_inside_the_users_data_is_noticed(tmp_path: Path) -> None:
 
 
 def test_a_profile_is_used_by_one_process(own: profiles.Profile) -> None:
-    own.lock()
+    claim = own.lock()
 
     assert own.holder() == os.getpid()
     with pytest.raises(profiles.ProfileError, match="already used"):
         own.lock()
     with pytest.raises(profiles.ProfileError, match="in use"):
         own.reset()
-    own.unlock()
+    own.unlock(claim)
     own.lock()
 
 
@@ -239,6 +257,19 @@ def test_a_note_left_behind_does_not_block(own: profiles.Profile, note: str) -> 
     assert own.holder() is None
     own.lock()
     assert own.holder() == os.getpid()
+
+
+def test_a_late_unlock_leaves_the_next_holder(own: profiles.Profile) -> None:
+    """Our fpdb ended, and another launcher took the profile before we looked."""
+    ended = own.lock()
+    own.hand_over(999999999, ended)
+    taken = own.lock()
+
+    own.unlock(ended)
+
+    assert own.holder() == os.getpid()
+    own.unlock(taken)
+    assert own.holder() is None
 
 
 def test_two_launchers_do_not_both_take_a_profile(own: profiles.Profile, monkeypatch) -> None:

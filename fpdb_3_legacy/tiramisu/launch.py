@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fpdb_3_legacy.tiramisu.installs import PACKAGE, PACKAGED, Installation
+from fpdb_3_legacy.tiramisu.installs import PACKAGE, PACKAGED, Installation, first_settings
 from fpdb_3_legacy.tiramisu.profiles import (
     Profile,
     ProfileError,
@@ -79,7 +79,7 @@ class Plan:
 
     def targets(self) -> Targets:
         home = self.profile.home if self.profile is not None else self.data_dir.parent
-        return effective_targets(self.data_dir, home)
+        return effective_targets(self.data_dir, home, first_settings(self.installation))
 
 
 def command_for(installation: Installation) -> tuple[tuple[str, ...], Path]:
@@ -112,6 +112,9 @@ def _unpackaged(child: dict[str, str]) -> None:
 def _environment(installation: Installation, own: Profile | None) -> dict[str, str]:
     child = dict(os.environ) if own is None else own.environment()
     _unpackaged(child)
+    if child.get("FPDB_DATA_DIR", "").strip():
+        # A relative one starts from this process's folder, and the child has another.
+        child["FPDB_DATA_DIR"] = str(normal_data_dir(True, child))
     # What this process was itself started with must not reach another copy's Python.
     for name in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "__PYVENV_LAUNCHER__"):
         child.pop(name, None)
@@ -133,7 +136,7 @@ def plan(slot: str, installation: Installation, own: Profile | None = None) -> P
             "Start it alone with your normal data, or choose a build made after 3.11.1."
         )
     if not reasons and own is not None:
-        reasons = _prepare(own)
+        reasons = _prepare(own, first_settings(installation))
     if reasons:
         raise LaunchRefusedError(reasons)
     command, folder = command_for(installation)
@@ -141,7 +144,7 @@ def plan(slot: str, installation: Installation, own: Profile | None = None) -> P
     return Plan(slot, installation, own, command, folder, _environment(installation, own), log)
 
 
-def _prepare(own: Profile) -> list[str]:
+def _prepare(own: Profile, example: Path | None) -> list[str]:
     """Make the profile and look at where it leads; the reasons to refuse it."""
     if meets_user_data(own, [normal_data_dir(False), normal_data_dir(True)]):
         return [f"Test profile “{own.name}” is inside your normal fpdb data. Choose another launcher folder."]
@@ -149,7 +152,7 @@ def _prepare(own: Profile) -> list[str]:
         own.create()
     except ProfileError as exc:
         return [str(exc)]
-    return escapes(own)
+    return escapes(own, example)
 
 
 def check_pair(first: Plan, second: Plan) -> None:
@@ -170,8 +173,9 @@ def check_pair(first: Plan, second: Plan) -> None:
 class Instance:
     """One started fpdb: watched, never ended."""
 
-    def __init__(self, started: Plan, process: subprocess.Popen[bytes], clock: float) -> None:
+    def __init__(self, started: Plan, process: subprocess.Popen[bytes], clock: float, claim: str = "") -> None:
         self.plan = started
+        self._claim = claim
         self.process = process
         self.started_at = clock
         self._ended = False
@@ -185,7 +189,7 @@ class Instance:
         if not self._ended:
             self._ended = True
             if self.plan.profile is not None:
-                self.plan.profile.unlock()
+                self.plan.profile.unlock(self._claim)
         return CLOSED if code == 0 else FAILED
 
     @property
@@ -221,23 +225,23 @@ class Starter:
             if self.running(wanted.slot):
                 raise LaunchRefusedError(["This copy is already running."])
             self._refuse_shared_data(wanted)
-            own = wanted.profile
+            own, claim = wanted.profile, ""
             if own is not None:
                 try:
-                    own.lock()
+                    claim = own.lock()
                 except ProfileError as exc:
                     raise LaunchRefusedError([str(exc)]) from exc
             try:
                 process = self._spawn(wanted)
             except (OSError, ValueError) as exc:
                 if own is not None:
-                    own.unlock()
+                    own.unlock(claim)
                 reason = getattr(exc, "strerror", None) or type(exc).__name__
                 raise LaunchRefusedError([f"fpdb could not be started: {reason}."]) from exc
             if own is not None:
                 with contextlib.suppress(OSError):  # fpdb runs; the lock stays this process's
-                    own.hand_over(process.pid)
-            instance = Instance(wanted, process, self.now())
+                    own.hand_over(process.pid, claim)
+            instance = Instance(wanted, process, self.now(), claim)
             self.instances[wanted.slot] = instance
             return instance
 

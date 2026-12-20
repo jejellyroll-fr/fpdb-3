@@ -61,8 +61,9 @@ the same settings and the same database. So each copy is started in one of two w
 **Open both** always uses two test profiles. Both are checked before either starts, and
 the launch is refused, with the reason, when:
 
-- a profile's settings lead outside it: a database given by path, a PostgreSQL or MySQL
-  server, a link to another folder;
+- a profile's settings, or the `HUD_config.xml.example` a copy makes the first ones from, lead
+  outside it: a database given by path, a relative path, a PostgreSQL or MySQL server, a link to
+  another folder;
 - a profile is already in use;
 - a build cannot keep its data in a profile. **fpdb 3.11.1 and earlier cannot**: they open
   alone, on your normal data.
