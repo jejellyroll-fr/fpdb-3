@@ -9,13 +9,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QContextMenuEvent, QStandardItem
+from PySide6.QtGui import QColor, QContextMenuEvent, QIcon, QPixmap, QStandardItem
 from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QWidget
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.hand_review_filter import FILTER_ALL, FILTER_FAVORITES, FILTER_REVIEWED, FILTER_TO_REVIEW
+from fpdb_3_legacy.hand_viewer_selection import (
+    HandViewerSelectionDelegate,
+    _relative_luminance,
+    apply_hand_viewer_selection_style,
+)
 from fpdb_3_legacy.Importer import Importer
 from tests.bookmark_db import user_tags
 from tests.helpers.qt_application_state import application_state
@@ -109,6 +114,90 @@ def viewer(database, monkeypatch):
 def _flags(widget: Any) -> list[str]:
     col = widget.colnum["Flags"]
     return [widget.model.item(r, col).text() for r in range(widget.model.rowCount())]
+
+
+@pytest.mark.parametrize(
+    ("theme", "selection_background"),
+    [("dark_teal.xml", "#6effe8"), ("light_blue.xml", "#75a7ff")],
+)
+def test_selected_rows_meet_contrast_in_both_themes(viewer, qtbot, theme, selection_background) -> None:
+    background = QColor(selection_background)
+    assert viewer.reload_hands(viewer.hand_ids)
+    view = viewer.view
+    view.setItemDelegate(HandViewerSelectionDelegate(view, background))
+    apply_hand_viewer_selection_style(view, background)
+    proxy_index = view.model().index(0, viewer.colnum["Flags"])
+    source_row = view.model().mapToSource(proxy_index).row()
+    for column in range(viewer.model.columnCount()):
+        item = viewer.model.item(source_row, column)
+        if item is not None:
+            item.setBackground(QColor("#6effe8"))
+            item.setForeground(QColor("#00ff00"))
+    qtbot.addWidget(viewer)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    view.horizontalScrollBar().setValue(0)
+    view.selectRow(0)
+    qtbot.wait(30)
+
+    row_rect = view.visualRect(proxy_index)
+    image = view.viewport().grab().toImage()
+    scale = image.devicePixelRatio()
+    left = round(row_rect.left() * scale)
+    right = round(row_rect.right() * scale)
+    top = round(row_rect.top() * scale)
+    bottom = round(row_rect.bottom() * scale)
+    rendered_background = image.pixelColor(right - round(8 * scale), (top + bottom) // 2)
+    text_left = left + round(10 * scale)
+    text_right = min(right - round(8 * scale), left + round(90 * scale))
+    middle = (top + bottom) // 2
+    dark_text_pixels = light_text_pixels = 0
+    for y in range(middle - round(7 * scale), middle + round(7 * scale)):
+        for x in range(text_left, text_right):
+            pixel = image.pixelColor(x, y)
+            if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
+                dark_text_pixels += 1
+            if pixel.red() > 235 and pixel.green() > 235 and pixel.blue() > 235:
+                light_text_pixels += 1
+    assert dark_text_pixels or light_text_pixels, "selected text was not visible in its cell"
+    foreground = QColor("#000000" if dark_text_pixels > light_text_pixels else "#ffffff")
+    light = max(_relative_luminance(rendered_background), _relative_luminance(foreground))
+    dark = min(_relative_luminance(rendered_background), _relative_luminance(foreground))
+    ratio = (light + 0.05) / (dark + 0.05)
+    assert ratio >= 4.5, (
+        f"{theme} selected text contrast is {ratio:.2f}:1 (background={rendered_background.name()}, "
+        f"dark pixels={dark_text_pixels}, light pixels={light_text_pixels}, cell={row_rect}, dpr={scale})"
+    )
+
+
+def test_selected_row_keeps_image_only_card_decorations(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    assert viewer.reload_hands([viewer.hand_ids[0]])
+    cell = viewer.model.index(0, viewer.colnum["Street0"])
+    card = QPixmap(18, 18)
+    card.fill(QColor("#d02020"))
+    viewer.model.setData(cell, QIcon(card), Qt.ItemDataRole.DecorationRole)
+    viewer.view.setColumnHidden(viewer.colnum["Street0"], False)
+    viewer.view.setColumnWidth(viewer.colnum["Street0"], 48)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    proxy_cell = viewer.view.model().mapFromSource(cell)
+    viewer.view.scrollTo(proxy_cell, viewer.view.ScrollHint.PositionAtCenter)
+    viewer.view.selectRow(proxy_cell.row())
+    qtbot.wait(30)
+
+    rendered = viewer.view.viewport().grab().toImage()
+    cell_rect = viewer.view.visualRect(proxy_cell)
+    scale = rendered.devicePixelRatio()
+    visible_decoration = any(
+        (pixel := rendered.pixelColor(x, y)).red() > 160 and pixel.green() < 80 and pixel.blue() < 80
+        for x in range(round(cell_rect.left() * scale), round((cell_rect.right() + 1) * scale))
+        for y in range(round(cell_rect.top() * scale), round((cell_rect.bottom() + 1) * scale))
+    )
+
+    assert visible_decoration, "the selected row hid its image-only card decoration"
 
 
 def test_favorites_show_a_star_in_flags_when_the_page_loads(viewer) -> None:
@@ -713,7 +802,6 @@ def test_the_review_filter_keeps_its_own_row_above_the_paging(viewer) -> None:
     French they pushed the flag checkboxes past the right edge of a 1400px window.
     """
     row = viewer.review_bar.parentWidget()
-
     assert row is not None
     assert row.objectName() == "handViewerAnnotationRow"
     stack = row.parentWidget().layout()
@@ -788,3 +876,31 @@ def test_pager_label_keeps_its_full_page_count_text(viewer, qtbot) -> None:
     QApplication.processEvents()
 
     assert viewer.pageLabel.width() >= viewer.pageLabel.sizeHint().width()
+
+
+def test_open_viewer_selection_tracks_a_theme_change(viewer, qtbot) -> None:
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    theme_manager = ThemeManager()
+    original_theme = theme_manager.get_qt_material_theme()
+
+    try:
+        assert theme_manager.set_qt_material_theme("light_blue.xml", save=False, apply_to_ui=False)
+        qtbot.addWidget(viewer)
+        assert viewer.reload_hands(viewer.hand_ids)
+        viewer.resize(1400, 820)
+        viewer.show()
+        QApplication.processEvents()
+        viewer.view.selectRow(0)
+        assert theme_manager.set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=False)
+        QApplication.processEvents()
+
+        index = viewer.view.model().index(0, viewer.colnum["Flags"])
+        rect = viewer.view.visualRect(index)
+        image = viewer.view.viewport().grab().toImage()
+        scale = image.devicePixelRatio()
+        expected = QColor(theme_manager.get_legacy_palette()["selection"])
+        actual = image.pixelColor(round((rect.right() - 8) * scale), round(rect.center().y() * scale))
+        assert actual == expected, f"open viewer kept {actual.name()} after theme changed to {expected.name()}"
+    finally:
+        theme_manager.set_qt_material_theme(original_theme, save=False, apply_to_ui=False)
