@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:26+0100\n"
+"POT-Creation-Date: 2026-12-20 15:37+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -711,7 +711,8 @@ msgstr "站点"
 msgid "Some filter values are no longer available."
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1747,7 +1748,8 @@ msgstr "导出到文件"
 msgid "FPDB 3 info"
 msgstr "关于 FPDB 3"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -1844,7 +1846,7 @@ msgstr "所有起手牌"
 msgid "Analytics data unavailable"
 msgstr "分析数据不可用"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Annotations"
 msgstr "行动"
@@ -1870,7 +1872,7 @@ msgstr "任意尺度"
 msgid "Apply review filters"
 msgstr "应用分析筛选"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Bet"
 msgstr "下注"
@@ -1879,6 +1881,12 @@ msgstr "下注"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "下注 / 加注尺度"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "公共牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1924,6 +1932,11 @@ msgstr "持续下注"
 #, fuzzy
 msgid "Copy hand history"
 msgstr "处理输入历史记录"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#, fuzzy
+msgid "Date"
+msgstr "日期:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1987,9 +2000,20 @@ msgid "Find hand #"
 msgstr "成牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Flags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
 msgstr "弃牌"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Game"
+msgstr "游戏"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hand is not among the loaded hands (check the filters)"
@@ -2009,6 +2033,11 @@ msgstr "文件%s无法找到"
 #, python-brace-format
 msgid "Hand {} on page {}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "HandId"
+msgstr "手牌"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hands shown per page"
@@ -2043,6 +2072,21 @@ msgstr "加载手牌"
 #, fuzzy
 msgid "Loading hands"
 msgstr "正在加载手牌…"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Made hand"
+msgstr "成牌"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Nb Players"
+msgstr "人数"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Net"
+msgstr "下一个"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2083,16 +2127,33 @@ msgstr ""
 msgid "Players in hand"
 msgstr "文件名：%s"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Position"
+msgstr "位置"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Postflop"
 msgstr "翻牌后"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Postflop Action"
+msgstr "翻牌后"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
 #, fuzzy
 msgid "Preflop"
 msgstr "翻牌前"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Preflop Action"
+msgstr "翻牌前加注"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2103,6 +2164,12 @@ msgstr "RFI"
 #, fuzzy
 msgid "Raised"
 msgstr "加注"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Rake"
+msgstr "抽水"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh cancelled; activate this tab to retry"
@@ -2153,10 +2220,18 @@ msgstr "看到转牌"
 msgid "Search failed"
 msgstr "搜索站点..."
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+msgid "SiteHandId"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Sorting failed"
 msgstr "导出失败"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Splash"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2231,6 +2306,11 @@ msgstr "这些筛选需要缺失或过时的分析数据: {names}。"
 msgid "This column sorts the current page only"
 msgstr ""
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Total Pot"
+msgstr "总净利润"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Type a hand number"
@@ -2260,6 +2340,11 @@ msgstr "VPIP"
 #, fuzzy
 msgid "Went all-in"
 msgstr "全下"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Won"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2451,6 +2536,11 @@ msgid "%(street)s · action %(step)s/%(total)s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "%s (wins)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -2596,6 +2686,10 @@ msgid "Odds for all players"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Pause"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Payouts..."
 msgstr ""
 
@@ -2674,10 +2768,15 @@ msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "开头"
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Start of hand"
+msgstr "文件名：%s"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2722,6 +2821,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Write the choice to the shared card deck setting instead of this screen only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "cashout %s"
+msgstr "EV 兑现"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "splash +%s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -3440,11 +3549,6 @@ msgid "Curves show the %(currency)s tournaments only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-#, fuzzy
-msgid "Date"
-msgstr "日期:"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #: fpdb_3_legacy/pack_share_dialog.py
 #, fuzzy
@@ -3661,10 +3765,6 @@ msgstr "锦标赛"
 #, fuzzy
 msgid "Unknown date"
 msgstr "未知站点"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Won"
-msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "← Back"
@@ -5224,6 +5324,11 @@ msgstr "筛选"
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
 
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Help"
+msgstr "帮助"
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 #, fuzzy
 msgid "Live capture"
@@ -5292,6 +5397,11 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 msgid "This backup is for SQLite databases."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Tourney Viewer"
+msgstr "锦标赛手牌查看器"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, fuzzy
@@ -6057,11 +6167,6 @@ msgstr "纯文本"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
-msgid "Rake"
-msgstr "抽水"
-
-#: fpdb_3_legacy/hand_share_dialog.py
-#, fuzzy
 msgid "Save PNG..."
 msgstr "保存..."
 
@@ -6495,11 +6600,6 @@ msgstr "HUD 与自动导入"
 #, fuzzy
 msgid "Hand Viewer"
 msgstr "手牌查看器"
-
-#: fpdb_3_legacy/menu_layout.py
-#, fuzzy
-msgid "Help"
-msgstr "帮助"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -7631,12 +7731,6 @@ msgstr "下注尺度"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Foreground:"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Game"
-msgstr "游戏"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9496,6 +9590,112 @@ msgstr ""
 msgid "Tournament chip graph — %s"
 msgstr "文件%s无法找到"
 
+#: fpdb_3_legacy/replay_history.py
+#, python-format
+msgid "%(phase)s (run %(run)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
+msgid "Blinds and antes"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Cards dealt"
+msgstr "已发公共牌"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fifth street"
+msgstr "街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "First draw"
+msgstr "换掉的牌"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Flop dealt"
+msgstr "已发公共牌"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fourth street"
+msgstr "街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Hand complete"
+msgstr "此手牌之后"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "River dealt"
+msgstr "% 河牌 3-bet"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "Second draw"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Second street"
+msgstr "公共牌所在街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Seventh street"
+msgstr "街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Sixth street"
+msgstr "街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third draw"
+msgstr "换掉的牌"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third street"
+msgstr "公共牌所在街"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Turn dealt"
+msgstr "已发公共牌"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "brings in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+msgid "posts ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "posts big blind"
+msgstr "级别（大盲注）"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "posts small & big blind"
+msgstr "没有小盲注"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "posts small blind"
+msgstr "没有小盲注"
+
+#: fpdb_3_legacy/replay_history.py
+#, python-format
+msgid "raises to %s"
+msgstr ""
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -9539,6 +9739,160 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "行动数"
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "%(name)s: %(text)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+msgid "%s (all-in)"
+msgstr "全下"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Deal"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Draw 1"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Draw 2"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Draw 3"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fifth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Flop"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fourth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "HI winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "LO winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "River"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Second"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Seventh"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Sixth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Third"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Turn"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "action %(step)s/%(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bets"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "big blind"
+msgstr "大盲注"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "both blinds"
+msgstr "大盲注"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bring-in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "calls"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "checks"
+msgstr "过牌"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "collected"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "collected %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "discards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "discards %s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "folds"
+msgstr "文件夹"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "raises"
+msgstr "加注"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "small blind"
+msgstr "没有小盲注"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "stands pat"
+msgstr "此手牌之后"
+
+#: fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "%s all-in"
+msgstr "全下"
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "+%s splash"
+msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
 #, python-format
@@ -10256,11 +10610,6 @@ msgstr "行动者必须全部具备的阻断牌。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Board"
-msgstr "公共牌"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Board connectivity"
 msgstr "公共牌连接性"
 
@@ -10564,11 +10913,6 @@ msgstr "关联的玩家身份"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Made hand"
-msgstr "成牌"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Made hand rank"
 msgstr "成牌等级"
 
@@ -10680,11 +11024,6 @@ msgstr "文件名：%s"
 #, fuzzy
 msgid "Poker room"
 msgstr "扑克室"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Position"
-msgstr "位置"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

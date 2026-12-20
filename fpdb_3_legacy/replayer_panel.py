@@ -39,6 +39,7 @@ from typing import Any
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.replay_labels import action_label
 
 __all__ = [
     "CallFigures",
@@ -378,7 +379,7 @@ def bet_section(
         )
     elif multiway:
         rows.append(PanelRow(_("MDF and fold equity: heads-up only."), detail=True, muted=True))
-    return PanelSection(_("%(name)s %(action)s") % {"name": name, "action": action}, tuple(rows))
+    return PanelSection(_("%(name)s %(action)s") % {"name": name, "action": action_label(action)}, tuple(rows))
 
 
 def _unavailable(title: str, reason: str, tooltip: str) -> PanelSection:

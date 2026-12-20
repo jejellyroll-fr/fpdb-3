@@ -2341,7 +2341,10 @@ class fpdb(QMainWindow):
         )
 
     def tab_tourney_viewer_stats(self, widget, data=None) -> None:
-        self.open_tab("Tourney Viewer", lambda: GuiTourHandViewer.TourHandViewer(self.config, self.sql, self))
+        self.open_tab(
+            _("Tourney Viewer"),
+            lambda: GuiTourHandViewer.TourHandViewer(self.config, self.sql, self),
+        )
 
     # def tab_positional_stats(self, widget, data=None):
     #     new_ps_thread = GuiPositionalStats.GuiPositionalStats(self.config, self.sql)
@@ -2576,7 +2579,7 @@ class fpdb(QMainWindow):
                         and mit.txt in the fpdb installation directory."""
             ),
         )
-        self.open_tab("Help", lambda: mh_tab)
+        self.open_tab(_("Help"), lambda: mh_tab)
 
     def get_theme_colors(self):
         """Returns a dictionary containing the theme colors used in the application.

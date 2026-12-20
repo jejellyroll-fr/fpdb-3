@@ -21,37 +21,41 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from fpdb_3_legacy.i18n import N_
+from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.replay_labels import action_label, collected_text, named_line, street_label, with_all_in
+
 PHASE = "phase"
 ACTION = "action"
 RESULT = "result"
 END = "end"
 
 _PHASE_LABELS = {
-    "BLINDSANTES": "Blinds and antes",
-    "PREFLOP": "Preflop",
-    "FLOP": "Flop dealt",
-    "TURN": "Turn dealt",
-    "RIVER": "River dealt",
-    "DEAL": "Cards dealt",
-    "DRAWONE": "First draw",
-    "DRAWTWO": "Second draw",
-    "DRAWTHREE": "Third draw",
-    "SECOND": "Second street",
-    "THIRD": "Third street",
-    "FOURTH": "Fourth street",
-    "FIFTH": "Fifth street",
-    "SIXTH": "Sixth street",
-    "SEVENTH": "Seventh street",
+    "BLINDSANTES": N_("Blinds and antes"),
+    "PREFLOP": N_("Preflop"),
+    "FLOP": N_("Flop dealt"),
+    "TURN": N_("Turn dealt"),
+    "RIVER": N_("River dealt"),
+    "DEAL": N_("Cards dealt"),
+    "DRAWONE": N_("First draw"),
+    "DRAWTWO": N_("Second draw"),
+    "DRAWTHREE": N_("Third draw"),
+    "SECOND": N_("Second street"),
+    "THIRD": N_("Third street"),
+    "FOURTH": N_("Fourth street"),
+    "FIFTH": N_("Fifth street"),
+    "SIXTH": N_("Sixth street"),
+    "SEVENTH": N_("Seventh street"),
 }
 
 # What a posted amount is called; the amount shown is what left the stack.
 _POSTS = {
-    "small blind": "posts small blind",
-    "secondsb": "posts small blind",
-    "big blind": "posts big blind",
-    "both": "posts small & big blind",
-    "ante": "posts ante",
-    "bringin": "brings in",
+    "small blind": N_("posts small blind"),
+    "secondsb": N_("posts small blind"),
+    "big blind": N_("posts big blind"),
+    "both": N_("posts small & big blind"),
+    "ante": N_("posts ante"),
+    "bringin": N_("brings in"),
 }
 
 
@@ -135,14 +139,14 @@ def format_history_amount(value: Decimal | int | float, currency: str, blind: De
 def phase_label(street: str | None) -> str:
     """The history line for the start of *street* (``Flop dealt``, ``Flop dealt (run 2)``...)."""
     if not street:
-        return "Start of hand"
+        return _("Start of hand")
     label = _PHASE_LABELS.get(street)
     if label is not None:
-        return label
+        return _(label)
     base, run = street.rstrip("123"), street[len(street.rstrip("123")) :]
     if run and base in _PHASE_LABELS:
-        return f"{_PHASE_LABELS[base]} (run {run})"
-    return street.capitalize()
+        return _("%(phase)s (run %(run)s)") % {"phase": _(_PHASE_LABELS[base]), "run": run}
+    return street_label(street)
 
 
 def _is_run_board(name: str, street: str, board: dict[str, Any]) -> bool:
@@ -166,7 +170,7 @@ def _phase_text(state: Any) -> str:
     boards = _phase_cards(state)
     if not boards:
         return label
-    return f"{label}: " + " | ".join(" ".join(cards) for cards in boards)
+    return named_line(label, " | ".join(" ".join(cards) for cards in boards))
 
 
 def phase_heading(state: Any) -> str:
@@ -216,13 +220,15 @@ def _action_text(verb: str, action: str, player: Any, amount: str | None, cards:
     if cards and amount is not None and verb not in _POSTS:
         # A known hand is shown as its cards in the history, not as the bet's amount (#872);
         # posts keep their amount: the blind or ante is the point of the line.
-        return f"{player.name}: {verb} [{' '.join(cards)}]"
+        return named_line(player.name, f"{action_label(verb)} [{' '.join(cards)}]")
     if verb == "raises":
-        return f"{player.name}: raises to {amount}"
+        return named_line(player.name, _("raises to %s") % amount)
     if amount is not None:
-        return f"{player.name}: {_POSTS.get(verb, verb)} {amount}"
+        post = _POSTS.get(verb)
+        return named_line(player.name, f"{_(post) if post else action_label(verb)} {amount}")
     discard_cards = list(getattr(player, "discardCards", None) or []) if verb == "discards" else []
-    return f"{player.name}: {action}" + (f" [{' '.join(discard_cards)}]" if discard_cards else "")
+    shown = f" [{' '.join(discard_cards)}]" if discard_cards else ""
+    return named_line(player.name, f"{action_label(action)}{shown}")
 
 
 def _action_entry(
@@ -242,7 +248,7 @@ def _action_entry(
     return ReplayHistoryEntry(
         index=index,
         kind=ACTION,
-        text=text + (" (all-in)" if became_allin else ""),
+        text=with_all_in(text, became_allin),
         player=player.name,
         action=verb,
         amount=amount,
@@ -252,7 +258,7 @@ def _action_entry(
 
 def _end_entries(index: int, state: Any, money: Callable[[Decimal], str]) -> list[ReplayHistoryEntry]:
     """``Hand complete``, then what each winner collected, all seeking to the last state."""
-    entries = [ReplayHistoryEntry(index=index, kind=END, text="Hand complete")]
+    entries = [ReplayHistoryEntry(index=index, kind=END, text=_("Hand complete"))]
     for player in _players(state):
         if getattr(player, "justacted", False) and player.action == "collected" and player.chips:
             amount = Decimal(player.chips)
@@ -260,7 +266,7 @@ def _end_entries(index: int, state: Any, money: Callable[[Decimal], str]) -> lis
                 ReplayHistoryEntry(
                     index=index,
                     kind=RESULT,
-                    text=f"{player.name}: collected {money(amount)}",
+                    text=named_line(player.name, collected_text(money(amount))),
                     player=player.name,
                     action="collected",
                     amount=amount,

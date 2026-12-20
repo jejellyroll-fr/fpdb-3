@@ -372,3 +372,21 @@ def test_format_stays_greppable(qtbot, with_monitor: bool) -> None:
     assert "construct=" in line
     assert "total=" in line
     assert ("max_stall=" in line) is with_monitor
+
+
+@pytest.mark.parametrize(
+    ("method", "shown"),
+    [("tab_main_help", "Aide"), ("tab_tourney_viewer_stats", "Visionneuse de mains de tournoi")],
+)
+def test_the_tab_titles_are_read_in_the_language_of_the_interface(method: str, shown: str) -> None:
+    """The replayer's certification in French found these two titles in English (#1116)."""
+    from fpdb_3_legacy import i18n_compile
+
+    messages = i18n_compile.parse_po(SOURCE.parents[1] / "locale" / "fpdb-fr_FR.po")
+    titles: list[str] = []
+    function = _load_fpdb_method(method)
+    function.__globals__.update(_=lambda text: messages.get(text, text), QLabel=MagicMock(), VERSION="1.0")
+
+    function(SimpleNamespace(open_tab=lambda title, _build: titles.append(title)), None, None)
+
+    assert titles == [shown]

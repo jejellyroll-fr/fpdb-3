@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:26+0100\n"
+"POT-Creation-Date: 2026-12-20 15:37+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -679,7 +679,8 @@ msgstr "Termek"
 msgid "Some filter values are no longer available."
 msgstr ""
 
-#: fpdb_3_legacy/Filters.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
 msgid "Stakes"
 msgstr ""
 
@@ -1716,7 +1717,8 @@ msgstr "Exportálás fájlba"
 msgid "FPDB 3 info"
 msgstr "FPDB 3 információ"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
@@ -1808,7 +1810,7 @@ msgstr "Minden kezdőkéz"
 msgid "Analytics data unavailable"
 msgstr "Az elemzési adatok nem érhetők el"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Annotations"
 msgstr "Műveletek"
@@ -1834,7 +1836,7 @@ msgstr "Bármilyen méret"
 msgid "Apply review filters"
 msgstr "Elemzési szűrők alkalmazása"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #, fuzzy
 msgid "Bet"
 msgstr "Tét"
@@ -1843,6 +1845,12 @@ msgstr "Tét"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "Tét / emelés mérete"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Board"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1888,6 +1896,12 @@ msgstr "Folytatási tét"
 #, fuzzy
 msgid "Copy hand history"
 msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#, fuzzy
+#| msgid "Date:"
+msgid "Date"
+msgstr "Dátum:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -1951,9 +1965,20 @@ msgid "Find hand #"
 msgstr "Kész kéz"
 
 #: fpdb_3_legacy/GuiHandViewer.py
+msgid "Flags"
+msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Folded"
 msgstr "Bedobta"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Game"
+msgstr "Játék"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hand is not among the loaded hands (check the filters)"
@@ -1974,6 +1999,11 @@ msgstr "nem található"
 #, python-brace-format
 msgid "Hand {} on page {}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "HandId"
+msgstr "Leosztás"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Hands shown per page"
@@ -2008,6 +2038,22 @@ msgstr "Leosztások"
 #, fuzzy
 msgid "Loading hands"
 msgstr "Leosztások"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Made hand"
+msgstr "Kész kéz"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+#| msgid "Players"
+msgid "Nb Players"
+msgstr "Játékosok"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Net"
+msgstr "Következő"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2049,16 +2095,32 @@ msgstr ""
 msgid "Players in hand"
 msgstr "Játékosok a leosztásban"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Position"
+msgstr "Pozíció"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Postflop"
 msgstr "Postflop"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Postflop Action"
+msgstr "Postflop"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
 #, fuzzy
 msgid "Preflop"
 msgstr "Preflop"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Preflop Action"
+msgstr "Preflop emelés"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2069,6 +2131,12 @@ msgstr "RFI"
 #, fuzzy
 msgid "Raised"
 msgstr "Emelt"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Rake"
+msgstr "Rake"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Refresh cancelled; activate this tab to retry"
@@ -2119,10 +2187,18 @@ msgstr "Látta a turnt"
 msgid "Search failed"
 msgstr "Termek keresése..."
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+msgid "SiteHandId"
+msgstr ""
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Sorting failed"
 msgstr "Sikertelen exportálás"
+
+#: fpdb_3_legacy/GuiHandViewer.py
+msgid "Splash"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2201,6 +2277,11 @@ msgstr ""
 msgid "This column sorts the current page only"
 msgstr ""
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#, fuzzy
+msgid "Total Pot"
+msgstr "Teljes nettó nyereség"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Type a hand number"
@@ -2232,6 +2313,11 @@ msgstr "VPIP"
 #, fuzzy
 msgid "Went all-in"
 msgstr "All-in ment"
+
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Won"
+msgstr "Nyert"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2400,6 +2486,11 @@ msgid "%(street)s · action %(step)s/%(total)s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "%s (wins)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -2548,6 +2639,10 @@ msgid "Odds for all players"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Pause"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Payouts..."
 msgstr ""
 
@@ -2626,10 +2721,15 @@ msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/replay_labels.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Start"
 msgstr "Eleje"
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Start of hand"
+msgstr "Játékosok a leosztásban"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2674,6 +2774,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Write the choice to the shared card deck setting instead of this screen only"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "cashout %s"
+msgstr "EV-kifizetés"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-format
+msgid "splash +%s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -3407,12 +3517,6 @@ msgid "Curves show the %(currency)s tournaments only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-#, fuzzy
-#| msgid "Date:"
-msgid "Date"
-msgstr "Dátum:"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #: fpdb_3_legacy/pack_share_dialog.py
 msgid "Description"
@@ -3636,10 +3740,6 @@ msgstr "Versenyek"
 #| msgid "Unknown Site"
 msgid "Unknown date"
 msgstr "Ismeretlen terem"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Won"
-msgstr "Nyert"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "← Back"
@@ -5223,6 +5323,10 @@ msgstr "Szűrők"
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
 
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Help"
+msgstr "Súgó"
+
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/live_capture_dialog.py
 #, fuzzy
 msgid "Live capture"
@@ -5290,6 +5394,11 @@ msgstr ""
 #: fpdb_3_legacy/fpdb.pyw
 msgid "This backup is for SQLite databases."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Tourney Viewer"
+msgstr "Versenyleosztás-néző"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Unknown Site"
@@ -6071,11 +6180,6 @@ msgstr "Egyszerű szöveg"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
-msgid "Rake"
-msgstr "Rake"
-
-#: fpdb_3_legacy/hand_share_dialog.py
-#, fuzzy
 msgid "Save PNG..."
 msgstr "Mentés..."
 
@@ -6513,10 +6617,6 @@ msgstr "Auto Import"
 #, fuzzy
 msgid "Hand Viewer"
 msgstr "Nézetek"
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Help"
-msgstr "Súgó"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Help Tab"
@@ -7669,12 +7769,6 @@ msgstr "Tétméret"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Foreground:"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Game"
-msgstr "Játék"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9585,6 +9679,115 @@ msgstr ""
 msgid "Tournament chip graph — %s"
 msgstr "Versenyek"
 
+#: fpdb_3_legacy/replay_history.py
+#, python-format
+msgid "%(phase)s (run %(run)s)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py fpdb_3_legacy/replay_labels.py
+msgid "Blinds and antes"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Cards dealt"
+msgstr "Kiosztott board"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fifth street"
+msgstr "utca"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "First draw"
+msgstr "Cserélt lapok"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Flop dealt"
+msgstr "Kiosztott board"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Fourth street"
+msgstr "utca"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Hand complete"
+msgstr "Leosztások ez után"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "River dealt"
+msgstr "% river 3-bet"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "Second draw"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Second street"
+msgstr "A board utcája"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Seventh street"
+msgstr "utca"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Sixth street"
+msgstr "utca"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third draw"
+msgstr "Cserélt lapok"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Third street"
+msgstr "A board utcája"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "Turn dealt"
+msgstr "Kiosztott board"
+
+#: fpdb_3_legacy/replay_history.py
+msgid "brings in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+msgid "posts ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+msgid "posts big blind"
+msgstr "Tét (nagyvakok)"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "posts small & big blind"
+msgstr "Nincs kisvak"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "posts small blind"
+msgstr "Nincs kisvak"
+
+#: fpdb_3_legacy/replay_history.py
+#, fuzzy, python-format
+#| msgid "activesite set to %s"
+msgid "raises to %s"
+msgstr "aktív terem: %s"
+
 #: fpdb_3_legacy/replay_history_dialog.py fpdb_3_legacy/replay_inspector.py
 msgid "Action history"
 msgstr ""
@@ -9628,6 +9831,174 @@ msgstr ""
 #, fuzzy
 msgid "Show the advanced calculations"
 msgstr "hány lépés"
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "%(name)s: %(text)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+msgid "%s (all-in)"
+msgstr "All-in ment"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Deal"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 1"
+msgstr "Draw"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 2"
+msgstr "Draw"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "Draw"
+msgid "Draw 3"
+msgstr "Draw"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fifth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Flop"
+msgstr "Flop"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Fourth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "HI winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "LO winner"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "River"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Second"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Seventh"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Sixth"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Third"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "Turn"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
+msgid "action %(step)s/%(total)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "ante"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bets"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "big blind"
+msgstr "Nagyvakok"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "both blinds"
+msgstr "Nagyvakok"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "bring-in"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "calls"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "%s %s checks"
+msgid "checks"
+msgstr "%s utcán %s játékos passzol"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "connected ok"
+msgid "collected"
+msgstr "kapcsolódás OK"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+#| msgid "connected ok"
+msgid "collected %s"
+msgstr "kapcsolódás OK"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "cards ="
+msgid "discards"
+msgstr "kezdőkéz ="
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy, python-format
+#| msgid "cards ="
+msgid "discards %s"
+msgstr "kezdőkéz ="
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "folds"
+msgstr "Mappa"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "raises"
+msgstr "Emelt"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+#| msgid "No small blind"
+msgid "small blind"
+msgstr "Nincs kisvak"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "stands pat"
+msgstr "Leosztások ez után"
+
+#: fpdb_3_legacy/replay_scene.py
+#, fuzzy, python-format
+msgid "%s all-in"
+msgstr "All-in ment"
+
+#: fpdb_3_legacy/replay_scene.py
+#, python-format
+msgid "+%s splash"
+msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
 #, python-format
@@ -10347,11 +10718,6 @@ msgstr "Blokkolók, amelyekkel a lépőnek mind rendelkeznie kell."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Board"
-msgstr "Board"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Board connectivity"
 msgstr "A board összefüggése"
 
@@ -10665,11 +11031,6 @@ msgstr "Összekapcsolt játékosazonosság"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Made hand"
-msgstr "Kész kéz"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Made hand rank"
 msgstr "A kész kéz rangja"
 
@@ -10782,10 +11143,6 @@ msgstr "Játékosok a leosztásban"
 #, fuzzy
 msgid "Poker room"
 msgstr "Pókerterem"
-
-#: fpdb_3_legacy/research_labels.py
-msgid "Position"
-msgstr "Pozíció"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13043,9 +13400,6 @@ msgstr ""
 #~ msgid "%s %s calls %s"
 #~ msgstr "%s utcán %s játékos ennyit megad: %s"
 
-#~ msgid "%s %s checks"
-#~ msgstr "%s utcán %s játékos passzol"
-
 #~ msgid "%s %s completes %s"
 #~ msgstr "%s utcán %s játékos kiegészít erre: %s"
 
@@ -13849,9 +14203,6 @@ msgstr ""
 #~ msgid "Do you want to try again?"
 #~ msgstr "Meg akarod próbálni újból?"
 
-#~ msgid "Draw"
-#~ msgstr "Draw"
-
 #~ msgid "Drop HudCache:"
 #~ msgstr "HUD gyorstár eldobása:"
 
@@ -14156,9 +14507,6 @@ msgstr ""
 
 #~ msgid "First 100 characters: %s"
 #~ msgstr "Első 100 karakter: %s"
-
-#~ msgid "Flop"
-#~ msgstr "Flop"
 
 #~ msgid ""
 #~ "Flop Aggression\n"
@@ -16016,9 +16364,6 @@ msgstr ""
 #~ msgid "calling main"
 #~ msgstr "main hívása"
 
-#~ msgid "cards ="
-#~ msgstr "kezdőkéz ="
-
 #~ msgid "changeTimeZone: offset="
 #~ msgstr "changeTimeZone: offszet="
 
@@ -16051,9 +16396,6 @@ msgstr ""
 
 #~ msgid "config.general: adding %s = %s"
 #~ msgstr "config.general: %s = %s hozzáadása"
-
-#~ msgid "connected ok"
-#~ msgstr "kapcsolódás OK"
 
 #~ msgid "constraint %s_%s_fkey not dropped: %s, continuing ..."
 #~ msgstr "%s_%s_fkey megkötés nem lett eldobva: %s, folytatás ..."

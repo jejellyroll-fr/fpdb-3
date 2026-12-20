@@ -59,6 +59,7 @@ from fpdb_3_legacy.GuiReplayer import (
 from fpdb_3_legacy.hand_share import game_name
 from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
 from fpdb_3_legacy.replay_context import STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_labels import step_heading
 from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replayer_money import table_money
@@ -532,11 +533,10 @@ def _build_header(
     """The header draw commands for an offscreen frame (no list/tourney chrome)."""
     info = info_override if info_override is not None else format_hand_info(hand, blind)
     lines = [(info, QRectF(28, 18, width - 56, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
-    street = (getattr(state, "street", None) or "START").upper()
     sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
     lines.append(
         (
-            f"{street}  ·  action {index + 1}/{max(1, frame_count)}",
+            step_heading(getattr(state, "street", None), index, frame_count),
             QRectF(28, 48, width - 56, 24),
             sub_font,
             "#9aa5ad",
