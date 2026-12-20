@@ -49,17 +49,19 @@ def build(root: Path, *, demo_hands: int = DEMO_HANDS) -> dict[str, int]:
     text = config_path.read_text(encoding="utf-8").replace(
         f'screen_name="{make_demo_db.HERO}"', f'screen_name="{HERO}"'
     )
-    # The first start would ask whether to look for a new release: no, and no request is sent.
-    text = text.replace("<general ", '<general check_for_updates="False" ', 1)
-    config_path.write_text(text, encoding="utf-8")
-    # Certification chooses each skin explicitly; don't inherit the host's saved choice.
+    # Certification chooses each skin explicitly; don't inherit host preferences.
+    # Set attributes on the parsed element so saved attributes are never duplicated.
+    from xml.etree.ElementTree import SubElement
+
     from defusedxml import ElementTree as DefusedElementTree
 
     tree = DefusedElementTree.parse(config_path)
     general = next(iter(tree.getroot().iter("general")), None)
-    if general is not None:
-        general.set("replayer_skin", "")
-        tree.write(config_path, encoding="utf-8", xml_declaration=True)
+    if general is None:
+        general = SubElement(tree.getroot(), "general")
+    general.set("check_for_updates", "False")
+    general.set("replayer_skin", "")
+    tree.write(config_path, encoding="utf-8", xml_declaration=True)
     total = make_demo_db.import_hands(config_path, hands_dir)
     certified = len(hand_ids(root))
     expected = sum(text.count("PokerStars Hand #") for text in hands.histories().values())

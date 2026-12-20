@@ -23,7 +23,7 @@ from fpdb_3_legacy import replay_render
 from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, contrast_ratio
 from fpdb_3_legacy.GuiReplayer import HEADER_HEIGHT, MIN_CARD_SCALE, TABLE_MARGIN
 from fpdb_3_legacy.replay_context import STEP_ACTION
-from fpdb_3_legacy.replay_scene import ReplayScenePainter
+from fpdb_3_legacy.replay_scene import DOWN_CARD_DROP, ReplayScenePainter
 from fpdb_3_legacy.replay_skin_renderer import load_skin_renderer
 from fpdb_3_legacy.replayer_money import table_money
 from tools.replayer_certification.hands import BUSY, END, LAST_ACTION, Scenario
@@ -76,8 +76,21 @@ class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attribu
         if cards:
             options = self.options
             spacing = options.render_card_spacing if overlap else options.render_card_width + 4
+            card_height = options.render_card_height
             width = options.render_card_width + spacing * (len(cards) - 1)
-            area = QRectF(rect.center().x() - width / 2, rect.y(), width, options.render_card_height)
+            y = rect.y()
+            highlight = kwargs.get("highlight") or frozenset()
+            down_indices = kwargs.get("down_indices", frozenset())
+            lift = int(card_height * 0.18) * (-1 if kwargs.get("lift_up", True) else 1)
+            offsets = [
+                lift
+                if card in highlight and card not in {"0", "0x", None} and kwargs.get("lift_highlight", True)
+                else (int(card_height * DOWN_CARD_DROP) if index in down_indices else 0)
+                for index, card in enumerate(cards)
+            ]
+            top = y + min(offsets)
+            bottom = y + max(offsets) + card_height
+            area = QRectF(rect.center().x() - width / 2, top, width, bottom - top)
             if self._seat:
                 self.card_areas[self._seat] = area
             elif not self._folded:
@@ -89,11 +102,15 @@ class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attribu
         if cards and self._seat:
             spacing = self.options.render_card_spacing
             width = self.options.render_card_width + spacing * (len(cards) - 1)
+            lift = int(self.options.render_card_height * 0.18) * (-1 if lift_up else 1)
+            offsets = [lift if card_colors.get(card) and card not in {"0", "0x", None} else 0 for card in cards]
+            top = rect.y() + min(offsets)
+            bottom = rect.y() + max(offsets) + self.options.render_card_height
             self.card_areas[self._seat] = QRectF(
                 rect.center().x() - width / 2,
-                rect.y(),
+                top,
                 width,
-                self.options.render_card_height,
+                bottom - top,
             )
         super()._draw_cards_multi_outline(painter, cards, rect, card_colors, lift_up)
 
