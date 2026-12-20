@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
@@ -156,6 +157,9 @@ def test_normalize_maps_official_protocol_example_to_fpdb_capture_model() -> Non
     assert data["actions"][2] == {"type": "raises", "street": "PREFLOP", "player": "Bot A", "to": 30}
     # The action_history call-to 30 is normalized with authoritative turn_result=20.
     assert data["actions"][3] == {"type": "calls", "street": "PREFLOP", "player": "Bot B", "amount": 20}
+    # ChipZen calls its first postflop bet a raise; fpdb represents opening
+    # aggression as a bet because there is no existing bet to raise.
+    assert data["actions"][5] == {"type": "bets", "street": "FLOP", "player": "Bot A", "amount": 40}
     assert data["collections"] == [{"player": "Bot A", "pot": 100}]
 
 
@@ -177,6 +181,15 @@ def test_build_real_fpdb_hand_from_chipzen_record() -> None:
     assert [player[1] for player in hand.players] == ["Bot A", "Bot B"]
     assert hand.board["FLOP"] == ["Qs", "7h", "3d"]
     assert hand.collected == [["Bot A", "100"]]
+
+
+def test_process_hand_finalizes_total_pot_for_file_import_pipeline() -> None:
+    config = HttpCaptureHandConfig(site_ids={"ChipZen": 141, "default": 141})
+    converter = ChipZen(config, autostart=False)
+
+    hand = converter.processHand(json.dumps(_record()))
+
+    assert hand.totalpot == 100
 
 
 def test_full_board_and_showdown_are_reconstructed() -> None:

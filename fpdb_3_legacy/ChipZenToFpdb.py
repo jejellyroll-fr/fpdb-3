@@ -50,9 +50,7 @@ class ChipZen(HandHistoryConverter):
         "river": "RIVER",
     }
     _EXPECTED_BOARD_LEN: ClassVar[dict[str, int]] = {"flop": 3, "turn": 4, "river": 5}
-    _SYNTHETIC_ACTIONS: ClassVar[frozenset[str]] = frozenset(
-        {"post_small_blind", "post_big_blind", "post_ante"}
-    )
+    _SYNTHETIC_ACTIONS: ClassVar[frozenset[str]] = frozenset({"post_small_blind", "post_big_blind", "post_ante"})
 
     @staticmethod
     def stable_hand_id(match_id: str, round_id: str | None, hand_number: int | str | None) -> int:
@@ -233,10 +231,7 @@ class ChipZen(HandHistoryConverter):
             raise FpdbParseError("ChipZen round_result.action_history is missing")
         contributions: dict[tuple[str, int], Decimal] = defaultdict(Decimal)
         turn_result_amounts = cls._turn_result_amounts(record)
-        return [
-            cls._normalize_action(entry, names, contributions, turn_result_amounts)
-            for entry in history
-        ]
+        return [cls._normalize_action(entry, names, contributions, turn_result_amounts) for entry in history]
 
     @classmethod
     def _normalize_action(
@@ -250,8 +245,8 @@ class ChipZen(HandHistoryConverter):
         player = names[seat]
         street = cls._PHASE_TO_STREET[phase]
         key = (phase, seat)
-        observed = None if kind in cls._SYNTHETIC_ACTIONS else cls._next_turn_result_amount(
-            turn_result_amounts, seat, kind
+        observed = (
+            None if kind in cls._SYNTHETIC_ACTIONS else cls._next_turn_result_amount(turn_result_amounts, seat, kind)
         )
         if kind in {"post_small_blind", "post_big_blind"}:
             action_type = "small blind" if kind == "post_small_blind" else "big blind"
@@ -299,7 +294,10 @@ class ChipZen(HandHistoryConverter):
             raise FpdbParseError(
                 f"ChipZen raise-to {raise_to} is not above the current contribution {highest} for {player}"
             )
+        prior = contributions[key]
         contributions[key] = raise_to
+        if highest == 0:
+            return {"type": "bets", "street": street, "player": player, "amount": raise_to - prior}
         return {"type": "raises", "street": street, "player": player, "to": raise_to}
 
     @classmethod
@@ -464,6 +462,11 @@ class ChipZen(HandHistoryConverter):
             hand = build_fpdb_hand(normalized, config=self.config, hhc=self, hand_text=handText)
         except CaptureNotImportableError as exc:
             raise FpdbParseError(f"ChipZen hand cannot be imported: {exc}") from exc
+        # Importer.py calls prepInsert()/assembleHand() directly for ordinary
+        # file imports; it does not use import_fpdb_hand(), whose path computes
+        # the pot first. Finalize it here so winnings and derived stats see the
+        # same total on both import paths.
+        hand.totalPot()
         hand.rake = Decimal("0")
         self._warn_if_hand_missing_expected_data(hand)
         return hand
