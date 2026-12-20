@@ -27,7 +27,7 @@ from math import cos, hypot, pi, sin
 from typing import Any
 
 import defusedxml.ElementTree
-from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -139,6 +139,13 @@ FELT_INSET_Y = 24
 #: seat ring is placed on that contour at this fraction of the inscribed radius, pulled
 #: slightly inside the artwork so cards and panels rest on it rather than on its edge.
 SKIN_RING_FRACTION = 0.92
+#: The built-in seat ring, as fractions of the table's width and height (#1110).
+BUILTIN_RING_X = 0.56
+BUILTIN_RING_Y = 0.62
+#: How many steps a skin's ring may take from its contour to the built-in ring.
+SKIN_RING_STEPS = 10
+#: The clear space kept between two seats on a skin, before scaling.
+SEAT_GAP = 4
 
 #: Button ink is aimed this far above the WCAG text floor (#1151). Measured on the
 #: offscreen renderer: aiming at exactly TEXT_MIN leaves the thinnest declared pair
@@ -653,6 +660,115 @@ def seat_anchors(player_count: int) -> list[SeatAnchor]:
     return anchors
 
 
+@dataclass(frozen=True)
+class _SeatPlacer:
+    """Where the name panel and the cards of a seat go around the seat's centre."""
+
+    card_scale: float
+    panel_size: QSizeF
+    cards_size: QSizeF
+    usable_bottom: float
+    usable_right: float
+
+    def place(self, anchor: SeatAnchor, center: QPointF) -> tuple[QRectF, QRectF]:
+        """The panel and the cards of the seat centred on *center*, inside the canvas."""
+        card_scale = self.card_scale
+        panel_w, panel_h = self.panel_size.width(), self.panel_size.height()
+        card_w, card_h = self.cards_size.width(), self.cards_size.height()
+        panel_rect = QRectF(center.x() - panel_w / 2, center.y() + int(24 * card_scale), panel_w, panel_h)
+        cards_rect = QRectF(center.x() - card_w / 2, center.y() - card_h / 2, card_w, card_h)
+        if anchor.y > 0.6:
+            cards_rect.moveTop(center.y() - card_h - int(4 * card_scale))
+            panel_rect.moveTop(cards_rect.bottom() + int(6 * card_scale))
+        elif anchor.y < -0.6:
+            panel_rect.moveTop(center.y() - panel_h - int(36 * card_scale))
+            cards_rect.moveTop(panel_rect.bottom() + int(6 * card_scale))
+        elif anchor.x > 0:
+            panel_rect.moveLeft(center.x() - panel_w * 0.34)
+            cards_rect.moveLeft(panel_rect.center().x() - card_w / 2)
+            cards_rect.moveTop(panel_rect.y() - card_h - int(6 * card_scale))
+        elif anchor.x < 0:
+            panel_rect.moveLeft(center.x() - panel_w * 0.66)
+            cards_rect.moveLeft(panel_rect.center().x() - card_w / 2)
+            cards_rect.moveTop(panel_rect.y() - card_h - int(6 * card_scale))
+
+        panel_rect.moveTop(max(HEADER_HEIGHT + 6, min(panel_rect.y(), self.usable_bottom - panel_h - 10)))
+        cards_rect.moveTop(max(HEADER_HEIGHT + 6, min(cards_rect.y(), self.usable_bottom - card_h - 16)))
+        panel_rect.moveLeft(max(8, min(panel_rect.x(), self.usable_right - panel_w - 8)))
+        cards_rect.moveLeft(max(8, min(cards_rect.x(), self.usable_right - card_w - 8)))
+        if panel_rect.intersects(cards_rect):
+            if anchor.y < -0.6:
+                cards_rect.moveTop(panel_rect.bottom() + int(6 * card_scale))
+            else:
+                cards_rect.moveBottom(panel_rect.top() - int(6 * card_scale))
+        cards_rect.moveTop(max(HEADER_HEIGHT + 6, min(cards_rect.y(), self.usable_bottom - card_h - 16)))
+        cards_rect.moveLeft(panel_rect.center().x() - card_w / 2)
+        cards_rect.moveLeft(max(8, min(cards_rect.x(), self.usable_right - card_w - 8)))
+        panel_rect.moveLeft(cards_rect.center().x() - panel_w / 2)
+        panel_rect.moveLeft(max(8, min(panel_rect.x(), self.usable_right - panel_w - 8)))
+        return panel_rect, cards_rect
+
+
+def seat_overlap(seats: list[tuple[QRectF, QRectF]], middle: tuple[QRectF, ...] = (), gap: float = 0.0) -> float:
+    """How much the seats cover each other and the *middle* of the table, in square points.
+
+    A seat is its name panel and its cards. The empty corner between a wide panel and
+    narrower cards is not content, so one seat may use another's. With a *gap*, two
+    seats closer than that count as covering each other.
+    """
+    total = 0.0
+    margin = gap / 2
+    grown = [[rect.adjusted(-margin, -margin, margin, margin) for rect in seat] for seat in seats]
+    for index, seat in enumerate(grown):
+        others = [rect for other in grown[index + 1 :] for rect in other]
+        for rect in seat:
+            for other in (*others, *middle):
+                shared = rect.intersected(other)
+                total += max(0.0, shared.width()) * max(0.0, shared.height())
+    return total
+
+
+def _seat_centers(
+    anchors: list[SeatAnchor],
+    table_rect: QRectF,
+    contour: FeltContour | None,
+    placer: _SeatPlacer,
+    middle: tuple[QRectF, ...],
+) -> list[QPointF]:
+    """The centre of every seat: on the built-in ring, or on a skin's contour.
+
+    The cards and the panels have a minimum size, so a full table does not always fit
+    on a skin's contour without one seat hiding another. The whole ring then moves
+    from the contour towards the built-in ring, by the smallest step that keeps the
+    seats apart (#1110). Where no step does, the one that hides the least is kept.
+    """
+    middle_of_table = table_rect.center()
+    builtin = [
+        QPointF(
+            middle_of_table.x() + anchor.x * (table_rect.width() * BUILTIN_RING_X),
+            middle_of_table.y() + anchor.y * (table_rect.height() * BUILTIN_RING_Y),
+        )
+        for anchor in anchors
+    ]
+    if contour is None:
+        # Built-in table: the long-standing ring, retained unchanged (#1110).
+        return builtin
+    rx = table_rect.width() * 0.5 * SKIN_RING_FRACTION
+    ry = table_rect.height() * 0.5 * SKIN_RING_FRACTION
+    on_contour = [contour.ring_point(anchor.x, anchor.y, rx, ry) for anchor in anchors]
+    best, least = on_contour, float("inf")
+    for step in range(SKIN_RING_STEPS + 1):
+        share = step / SKIN_RING_STEPS
+        centers = [start + (end - start) * share for start, end in zip(on_contour, builtin, strict=True)]
+        seats = [placer.place(anchor, center) for anchor, center in zip(anchors, centers, strict=True)]
+        overlap = seat_overlap(seats, middle, SEAT_GAP * placer.card_scale)
+        if overlap < least:
+            best, least = centers, overlap
+        if not overlap:
+            break
+    return best
+
+
 def build_replay_layout(
     width: int,
     height: int,
@@ -734,65 +850,25 @@ def build_replay_layout(
     if contour is not None:
         # A skin's felt artwork fills the whole table rectangle (#1110).
         felt_rect = QRectF(table_rect)
-        rx = table_rect.width() * 0.5 * SKIN_RING_FRACTION
-        ry = table_rect.height() * 0.5 * SKIN_RING_FRACTION
-    else:
-        # Built-in table: the long-standing ring, retained unchanged (#1110).
-        rx = table_rect.width() * 0.56
-        ry = table_rect.height() * 0.62
-
-    panel_w = max(130, int(PLAYER_PANEL_WIDTH * card_scale))
-    panel_h = max(38, int(PLAYER_PANEL_HEIGHT * card_scale))
 
     num_cards = hidden_card_count(category) if category else 4
     num_cards = max(2, num_cards)
-    card_w = card_width + (num_cards - 1) * card_spacing
-    card_h = card_height
-
-    panel_offset_y = int(24 * card_scale)
+    placer = _SeatPlacer(
+        card_scale=card_scale,
+        panel_size=QSizeF(
+            max(130, int(PLAYER_PANEL_WIDTH * card_scale)),
+            max(38, int(PLAYER_PANEL_HEIGHT * card_scale)),
+        ),
+        cards_size=QSizeF(card_width + (num_cards - 1) * card_spacing, card_height),
+        usable_bottom=usable_bottom,
+        usable_right=width - right_reserved,
+    )
+    anchors = seat_anchors(len(ordered_names))
+    centers = _seat_centers(anchors, table_rect, contour, placer, (board_rect, pot_rect))
 
     for index, name in enumerate(ordered_names):
-        anchor = seat_anchors(len(ordered_names))[index]
-        if contour is not None:
-            center = contour.ring_point(anchor.x, anchor.y, rx, ry)
-        else:
-            center = QPointF(
-                table_rect.center().x() + anchor.x * rx,
-                table_rect.center().y() + anchor.y * ry,
-            )
-        panel_rect = QRectF(center.x() - panel_w / 2, center.y() + panel_offset_y, panel_w, panel_h)
-        cards_rect = QRectF(center.x() - card_w / 2, center.y() - card_h / 2, card_w, card_h)
-        if anchor.y > 0.6:
-            cards_rect.moveTop(center.y() - card_h - int(4 * card_scale))
-            panel_rect.moveTop(cards_rect.bottom() + int(6 * card_scale))
-        elif anchor.y < -0.6:
-            panel_rect.moveTop(center.y() - panel_h - int(36 * card_scale))
-            cards_rect.moveTop(panel_rect.bottom() + int(6 * card_scale))
-        elif anchor.x > 0:
-            panel_rect.moveLeft(center.x() - panel_w * 0.34)
-            cards_rect.moveLeft(panel_rect.center().x() - card_w / 2)
-            cards_rect.moveTop(panel_rect.y() - card_h - int(6 * card_scale))
-        elif anchor.x < 0:
-            panel_rect.moveLeft(center.x() - panel_w * 0.66)
-            cards_rect.moveLeft(panel_rect.center().x() - card_w / 2)
-            cards_rect.moveTop(panel_rect.y() - card_h - int(6 * card_scale))
-
-        panel_rect.moveTop(max(HEADER_HEIGHT + 6, min(panel_rect.y(), usable_bottom - panel_h - 10)))
-        cards_rect.moveTop(max(HEADER_HEIGHT + 6, min(cards_rect.y(), usable_bottom - card_h - 16)))
-        panel_rect.moveLeft(max(8, min(panel_rect.x(), width - right_reserved - panel_w - 8)))
-        cards_rect.moveLeft(max(8, min(cards_rect.x(), width - right_reserved - cards_rect.width() - 8)))
-        if panel_rect.intersects(cards_rect):
-            if anchor.y > 0.6:
-                cards_rect.moveBottom(panel_rect.top() - int(6 * card_scale))
-            elif anchor.y < -0.6:
-                cards_rect.moveTop(panel_rect.bottom() + int(6 * card_scale))
-            else:
-                cards_rect.moveBottom(panel_rect.top() - int(6 * card_scale))
-        cards_rect.moveTop(max(HEADER_HEIGHT + 6, min(cards_rect.y(), usable_bottom - card_h - 16)))
-        cards_rect.moveLeft(panel_rect.center().x() - cards_rect.width() / 2)
-        cards_rect.moveLeft(max(8, min(cards_rect.x(), width - right_reserved - cards_rect.width() - 8)))
-        panel_rect.moveLeft(cards_rect.center().x() - panel_w / 2)
-        panel_rect.moveLeft(max(8, min(panel_rect.x(), width - right_reserved - panel_w - 8)))
+        anchor, center = anchors[index], centers[index]
+        panel_rect, cards_rect = placer.place(anchor, center)
 
         bet_x = table_rect.center().x() + anchor.x * table_rect.width() * 0.26
         bet_y = table_rect.center().y() + anchor.y * table_rect.height() * 0.28
