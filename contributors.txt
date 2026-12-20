@@ -97,6 +97,7 @@ FPDB-3 Python continuation
 MegaphoneJon - Python 3 adaptation lineage.
 ChazDazzle - Python 3 adaptation and ongoing project contributions.
 jejellyroll-fr - current FPDB-3 maintenance, releases and documentation.
+Beezus Fuffoon - the Obsidian table of the replayer.
 
 Special thanks for FPDB-3
 =========================
