@@ -781,8 +781,60 @@ def _seat_centers(
         for anchor in anchors
     ]
     if contour is None:
-        # Built-in table: the long-standing ring, retained unchanged (#1110).
-        return builtin
+        seats = [placer.place(anchor, center) for anchor, center in zip(anchors, builtin, strict=True)]
+        compact_table = (
+            len(anchors) >= 8
+            and table_rect.width() <= 420.01
+            and placer.usable_right >= 528
+            and placer.usable_bottom <= 408.01
+        )
+        if not compact_table or not seat_overlap(seats, middle):
+            return builtin
+
+        # The ring can crowd itself once the cards reach their smallest readable size.
+        # Search nearby, clamped placements for just those compact configurations.
+        centers = list(builtin)
+
+        def score(candidate_centers: list[QPointF]) -> float:
+            candidate_seats = [
+                placer.place(anchor, center) for anchor, center in zip(anchors, candidate_centers, strict=True)
+            ]
+            collisions = 0
+            area = 0.0
+            for index, seat in enumerate(candidate_seats):
+                others = [rect for other in candidate_seats[index + 1 :] for rect in other]
+                for rect in seat:
+                    for other in (*others, *middle):
+                        shared = rect.intersected(other)
+                        shared_area = max(0.0, shared.width()) * max(0.0, shared.height())
+                        if shared_area:
+                            collisions += 1
+                            area += shared_area
+            movement = sum(
+                (center.x() - origin.x()) ** 2 + (center.y() - origin.y()) ** 2
+                for center, origin in zip(candidate_centers, builtin, strict=True)
+            )
+            return collisions * 10_000 + area * 100 + movement * 10
+
+        for _iteration in range(12):
+            changed = False
+            for index, center in enumerate(centers):
+                best_score = score(centers)
+                best_center = center
+                for dx in range(-96, 97, 8):
+                    for dy in range(-96, 97, 8):
+                        candidate_centers = list(centers)
+                        candidate_centers[index] = center + QPointF(dx, dy)
+                        candidate_score = score(candidate_centers)
+                        if candidate_score < best_score:
+                            best_score = candidate_score
+                            best_center = candidate_centers[index]
+                if best_center != center:
+                    centers[index] = best_center
+                    changed = True
+            if not changed or score(centers) == 0:
+                break
+        return centers
     rx = table_rect.width() * 0.5 * SKIN_RING_FRACTION
     ry = table_rect.height() * 0.5 * SKIN_RING_FRACTION
     on_contour = [contour.ring_point(anchor.x, anchor.y, rx, ry) for anchor in anchors]
@@ -886,10 +938,15 @@ def build_replay_layout(
     # card is dealt, and neither a neighbour nor an amount takes the room it will need.
     num_cards = full_hand_count(category) if category else 4
     num_cards = max(2, num_cards)
+    compact_panels = len(ordered_names) >= 8 and width <= 560 and height <= 420
+    panel_width = max(
+        100 if compact_panels else 130,
+        int(PLAYER_PANEL_WIDTH * card_scale * (0.78 if compact_panels else 1.0)),
+    )
     placer = _SeatPlacer(
         card_scale=card_scale,
         panel_size=QSizeF(
-            max(130, int(PLAYER_PANEL_WIDTH * card_scale)),
+            panel_width,
             max(38, int(PLAYER_PANEL_HEIGHT * card_scale)),
         ),
         cards_size=QSizeF(card_width + (num_cards - 1) * card_spacing, card_height),
@@ -3413,17 +3470,31 @@ class GuiReplayer(QWidget):
         the built-in geometry is retained.
         """
         skin = self._replay_skin()
-        return build_replay_layout(
-            self._canvas_width(),
-            self._canvas_height(),
-            [player.name for player in frame.players],
+        width = self._canvas_width()
+        height = self._canvas_height()
+        player_names = tuple(player.name for player in frame.players)
+        category = self.replay_model.hand.gametype.get("category", "")
+        reserved_bottom = self._reserved_bottom()
+        felt_shape = skin.felt_shape if skin is not None else "ellipse"
+        skin_felt = bool(skin is not None and skin.draws_table_felt)
+        cache_key = (width, height, player_names, self.Heroes, category, reserved_bottom, felt_shape, skin_felt)
+        if getattr(self, "_canvas_layout_cache_key", None) == cache_key:
+            return self._canvas_layout_cache
+
+        layout = build_replay_layout(
+            width,
+            height,
+            list(player_names),
             self.Heroes,
-            self.replay_model.hand.gametype.get("category", ""),
+            category,
             timeline=False,
-            reserved_bottom=self._reserved_bottom(),
-            felt_shape=skin.felt_shape if skin is not None else "ellipse",
-            skin_felt=bool(skin is not None and skin.draws_table_felt),
+            reserved_bottom=reserved_bottom,
+            felt_shape=felt_shape,
+            skin_felt=skin_felt,
         )
+        self._canvas_layout_cache_key = cache_key
+        self._canvas_layout_cache: ReplayLayout = layout
+        return layout
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):

@@ -16,12 +16,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 from math import hypot
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter
 
+from fpdb_3_legacy import GuiReplayer as replayer_module
 from fpdb_3_legacy.GuiReplayer import ReplayFrame, ReplayLayout, ReplayPlayer, build_replay_layout
 from fpdb_3_legacy.replay_felt import ELLIPSE, STADIUM
 from fpdb_3_legacy.replay_scene import SEAT_LINE_MIN_POINT_SIZE, ReplayScenePainter, SceneOptions
@@ -90,6 +92,38 @@ def _paint(
     scene.paint(painter, layout, frame, money)
     painter.end()
     return scene
+
+
+def test_canvas_layout_is_reused_until_its_geometry_inputs_change(monkeypatch) -> None:
+    build = Mock(wraps=build_replay_layout)
+    monkeypatch.setattr(replayer_module, "build_replay_layout", build)
+    width = 1280
+    replayer = SimpleNamespace(
+        _replay_skin=lambda: None,
+        _canvas_width=lambda: width,
+        _canvas_height=lambda: 800,
+        _reserved_bottom=lambda: 0,
+        replay_model=SimpleNamespace(hand=SimpleNamespace(gametype={"category": "holdem"})),
+        Heroes="alice",
+    )
+    frame = ReplayFrame(
+        players=[_player("alice", 1), _player("bob", 2)],
+        street="PREFLOP",
+        board={},
+        render_board=set(),
+        pot=Decimal(0),
+    )
+
+    first = replayer_module.GuiReplayer._canvas_layout(replayer, frame)
+    second = replayer_module.GuiReplayer._canvas_layout(replayer, frame)
+
+    assert second is first
+    assert build.call_count == 1, "an unchanged repaint repeated the expensive seat search"
+
+    width += 1
+    third = replayer_module.GuiReplayer._canvas_layout(replayer, frame)
+    assert third is not first
+    assert build.call_count == 2, "a resize reused geometry from the old canvas size"
 
 
 # -- seven cards -----------------------------------------------------------------------------------------------
