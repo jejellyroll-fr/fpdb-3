@@ -107,9 +107,11 @@ def stamp(image: Path, found: Installation) -> None:
 
 def keep(image: Path, target: Path) -> tuple[Path, Path]:
     """Copy a comparison and its record where the user asked."""
+    from fpdb_3_legacy.replay_skin_preview import record_path_of
+
     target = target if target.suffix.lower() == ".png" else target.with_name(f"{target.name}.png")
     shutil.copyfile(image, target)
-    record = target.with_suffix(".json")
+    record = record_path_of(target)
     shutil.copyfile(image.with_suffix(".json"), record)
     return target, record
 
@@ -129,7 +131,7 @@ def plan(found: Installation, skin: Path | None) -> launch.Plan:
 
 def _copy_settings(found: Installation) -> tuple[Path, Path]:
     """The settings a copy's own tools start from, the first that exists."""
-    return found.root / CONFIG_NAME, found.root / f"{CONFIG_NAME}.example"
+    return found.root / profiles.CONFIG_NAME, found.root / f"{profiles.CONFIG_NAME}.example"
 
 
 def demo_command(found: Installation, own: profiles.Profile) -> tuple[str, ...] | None:

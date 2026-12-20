@@ -144,7 +144,7 @@ def plan(slot: str, installation: Installation, own: Profile | None = None, *, s
         )
     reasons += _skin_reasons(installation, own, skin)
     if not reasons and own is not None:
-        reasons = _prepare(own, first_settings(installation))
+        reasons = prepare(own, first_settings(installation))
     if reasons:
         raise LaunchRefusedError(reasons)
     command, folder = command_for(installation)
@@ -155,7 +155,21 @@ def plan(slot: str, installation: Installation, own: Profile | None = None, *, s
     return Plan(slot, installation, own, command, folder, environment, log)
 
 
-def _prepare(own: Profile, example: Path | None) -> list[str]:
+def _skin_reasons(installation: Installation, own: Profile | None, skin: Path | None) -> list[str]:
+    """Why a skin cannot safely be shown in this copy's test profile."""
+    if skin is None:
+        return []
+    reasons = []
+    if own is None:
+        reasons.append("A skin is shown in a test profile, never on your normal data.")
+    if installation.capabilities.replay_skin is not True:
+        reasons.append(f"This build ({installation.label}) is not known to draw table skins. Choose a later build.")
+    if not skin.is_dir():
+        reasons.append("The skin's folder is not there any more. Choose it again.")
+    return reasons
+
+
+def prepare(own: Profile, example: Path | None = None) -> list[str]:
     """Make the profile and look at where it leads; the reasons to refuse it."""
     if meets_user_data(own, [normal_data_dir(False), normal_data_dir(True)]):
         return [f"Test profile “{own.name}” is inside your normal fpdb data. Choose another launcher folder."]

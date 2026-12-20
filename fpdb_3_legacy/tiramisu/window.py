@@ -153,6 +153,39 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
         return self.test_profile.isChecked()
 
 
+class ReportDialog(QDialog):
+    """The support report, to read before it is copied or saved. Nothing is sent."""
+
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Report for support")
+        self.text = QPlainTextEdit(text)
+        self.text.setReadOnly(True)
+        self.copy_button = QPushButton("Copy")
+        self.save_button = QPushButton("Save…")
+        close_button = QPushButton("Close")
+        self.copy_button.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.text.toPlainText()))
+        self.save_button.clicked.connect(self._save)
+        close_button.clicked.connect(self.accept)
+        buttons = QHBoxLayout()
+        for button in (self.copy_button, self.save_button):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        buttons.addWidget(close_button)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.text)
+        layout.addLayout(buttons)
+        self.resize(620, 480)
+
+    def _save(self) -> None:
+        name, _filter = QFileDialog.getSaveFileName(self, "Save the report", "tiramisu-report.txt", "Text (*.txt)")
+        if name:
+            try:
+                Path(name).write_text(self.text.toPlainText(), encoding="utf-8")
+            except OSError as exc:
+                QMessageBox.warning(self, "Save the report", f"It could not be saved: {exc.strerror}.")
+
+
 class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
     """Choose a copy, see what it would touch, open it."""
 

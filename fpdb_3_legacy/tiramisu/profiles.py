@@ -388,6 +388,15 @@ def effective_targets(data: Path, home: Path, example: Path | None = None) -> Ta
     return Targets(paths, server, relative=tuple(label for label, path in found.items() if path is None))
 
 
+def saved_setting(own: Profile, tag: str, attribute: str) -> str:
+    """One attribute of a profile's settings; empty when it is absent or unreadable."""
+    try:
+        root = SafeElementTree.parse(own.data / CONFIG_NAME).getroot()
+    except (OSError, ParseError, DefusedXmlException, ValueError):
+        return ""
+    return next((node.get(attribute) or "" for node in root.iter(tag)), "").strip()
+
+
 def escapes(own: Profile, example: Path | None = None) -> list[str]:
     """Why a test profile is not isolated; empty when everything it writes stays inside it.
 
@@ -405,11 +414,6 @@ def escapes(own: Profile, example: Path | None = None) -> list[str]:
         reasons.append(
             f"Test profile “{own.name}” is set to a {kind} server, which other copies share. "
             f"{repair}, or choose a SQLite database."
-        )
-    if targets.relative:
-        reasons.append(
-            f"The settings of test profile “{own.name}” hold a path that does not say where it starts: "
-            f"{', '.join(targets.relative)}. {repair}, or write it in full."
         )
     if targets.relative:
         reasons.append(
