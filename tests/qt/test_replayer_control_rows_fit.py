@@ -180,6 +180,30 @@ def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     assert not _squeezed(replayer)
 
 
+def test_compact_canvas_does_not_cover_playback_controls(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.resize(640, 480)
+    QApplication.processEvents()
+    QApplication.processEvents()
+
+    canvas_bottom = replayer.canvas.mapTo(replayer, QPoint(0, replayer.canvas.height())).y()
+    slider_top = replayer.stateSlider.mapTo(replayer, QPoint(0, 0)).y()
+    frame = replayer._frame_from_state(replayer.states[replayer._frame_on_screen()])
+    layout = replayer._canvas_layout(frame)
+
+    assert replayer.size().width() == 640
+    assert replayer.size().height() == 480
+    assert canvas_bottom <= slider_top
+    assert layout.table_rect.bottom() <= replayer.canvas.height()
+    for row_name in SCROLLING_ROWS:
+        row = replayer.findChild(QScrollArea, row_name)
+        assert row is not None
+        row_bottom = row.mapTo(replayer, QPoint(0, row.height())).y()
+        assert row_bottom <= replayer.height()
+
+
 def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_replayer) -> None:
     """At half width, transport stays visible while secondary controls move to More."""
     from PySide6.QtWidgets import QApplication

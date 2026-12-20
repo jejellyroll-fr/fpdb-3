@@ -829,7 +829,8 @@ def build_replay_layout(
     timeline_width = min(340, max(260, int(width * 0.16))) if has_timeline else 0
     right_reserved = timeline_width + TABLE_MARGIN * 2 if has_timeline else TABLE_MARGIN
     table_area_width = max(360, width - TABLE_MARGIN - right_reserved)
-    table_area_height = max(300, usable_bottom - HEADER_HEIGHT - TABLE_MARGIN)
+    minimum_table_area_height = 180 if height < 360 else 300
+    table_area_height = max(minimum_table_area_height, usable_bottom - HEADER_HEIGHT - TABLE_MARGIN)
 
     table_width = min(table_area_width * 0.72, table_area_height * 1.62)
     table_width = max(420, table_width)
@@ -992,7 +993,7 @@ class ReplayCanvas(QWidget):
         super().__init__(replayer)
         self._replayer = replayer
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.setMinimumSize(560, 420)
+        self.setMinimumSize(560, 300)
 
     def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         self._replayer.paint_canvas(self)
