@@ -12,7 +12,7 @@ File                      Reference size         Drawn by
 ``table_frame.svg``       1200 x 620             the table rectangle, over the felt
 ``player_frame.svg``      240 x 88               a seat panel
 ``player_active_frame.svg``  240 x 88            the panel of the player who just acted
-``tournament_header.svg``  680 x 116             the tournament header
+``tournament_header.svg``  680 x 116             behind the header text, in tournaments only
 ========================  =====================  ===================================
 
 This module only paints. It receives the rectangles the replayer has already
@@ -30,6 +30,7 @@ import json
 import logging
 import math
 from collections import OrderedDict
+from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, QSizeF, Qt
@@ -129,6 +130,7 @@ class ReplaySkinRenderer:
     def __init__(self, skin: ReplaySkin) -> None:
         self.skin = skin
         self._cache: OrderedDict[tuple[str, int, int, float, int | None], QImage] = OrderedDict()
+        self._grounds: OrderedDict[tuple[object, ...], str] = OrderedDict()
 
     # -- what the skin provides ------------------------------------------------------------------------------------
 
@@ -149,6 +151,10 @@ class ReplaySkinRenderer:
     def draws_player_frame(self) -> bool:
         """Whether the skin has a seat panel, the plain one or the active one."""
         return self.skin.has("player_frame") or self.skin.has("player_active_frame")
+
+    @property
+    def draws_background(self) -> bool:
+        return self.skin.has("background")
 
     @property
     def draws_header(self) -> bool:
@@ -183,8 +189,35 @@ class ReplaySkinRenderer:
     def draw_header(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "tournament_header", rect)
 
+    def ground(self, layers: Sequence[tuple[str, QRectF]], spot: QRectF, backdrop: str) -> str:
+        """The average colour behind ``spot``, as ``#rrggbb``: ``layers`` painted over ``backdrop``, each in its place.
+
+        Measured on the artwork alone, before any text is written over it.
+        """
+        key = (tuple((name, rect.getRect()) for name, rect in layers), spot.getRect(), backdrop)
+        known = self._grounds.get(key)
+        if known is not None:
+            self._grounds.move_to_end(key)
+            return known
+        size = spot.toAlignedRect().size()
+        shown = QImage(max(1, size.width()), max(1, size.height()), QImage.Format.Format_ARGB32_Premultiplied)
+        shown.fill(QColor(backdrop))
+        painter = QPainter(shown)
+        for name, rect in layers:
+            renderer = self.skin.layers.get(name)
+            image = None if renderer is None or rect.isEmpty() else self._image(name, renderer, rect.size())
+            if image is not None:
+                painter.drawImage(rect.topLeft() - spot.topLeft(), image)
+        painter.end()
+        average = shown.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        self._grounds[key] = average.pixelColor(0, 0).name()
+        while len(self._grounds) > CACHE_LIMIT:
+            self._grounds.popitem(last=False)
+        return self._grounds[key]
+
     def clear_cache(self) -> None:
         self._cache.clear()
+        self._grounds.clear()
 
     # -- internals -------------------------------------------------------------------------------------------------
 
@@ -192,7 +225,9 @@ class ReplaySkinRenderer:
         renderer = self.skin.layers.get(name)
         if renderer is None or rect.isEmpty():
             return False
-        image = self._image(name, renderer, rect.size(), painter.device().devicePixelRatio(), tint)
+        # An offscreen frame at 2x scales its painter rather than its device (#1115): both count.
+        ratio = painter.device().devicePixelRatio() * (abs(painter.worldTransform().m11()) or 1.0)
+        image = self._image(name, renderer, rect.size(), ratio, tint)
         if image is None:
             return False
         painter.drawImage(rect.topLeft(), image)
