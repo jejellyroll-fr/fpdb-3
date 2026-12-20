@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 88" width="240" height="88">
+  <defs>
+    <!-- Opaque dark-slate glass core pod -->
+    <linearGradient id="pf_bodyFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#262e3d"/>
+      <stop offset="45%" stop-color="#1b222e"/>
+      <stop offset="100%" stop-color="#121722"/>
+    </linearGradient>
+
+    <!-- Subtle diagonal sheen across core pod -->
+    <linearGradient id="pf_diagonalSheen" x1="0%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.10"/>
+      <stop offset="38%" stop-color="#94a3b8" stop-opacity="0.03"/>
+      <stop offset="70%" stop-color="#cbd5e1" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.01"/>
+    </linearGradient>
+
+    <!-- Brushed-steel outer octagonal frame (1.8px) -->
+    <linearGradient id="pf_steelFrame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="30%" stop-color="#94a3b8"/>
+      <stop offset="70%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Floating brushed-steel outer octagonal frame (uniform 2.3px parallel channel inside it on all 8 sides) -->
+  <polygon points="29.00,11.00 211.00,11.00 226.00,26.00 226.00,62.00 211.00,77.00 29.00,77.00 14.00,62.00 14.00,26.00"
+           fill="none" stroke="url(#pf_steelFrame)" stroke-width="1.8" stroke-linejoin="miter" stroke-miterlimit="4"/>
+  <line x1="30" y1="10.4" x2="210" y2="10.4" stroke="#e2e8f0" stroke-width="0.7" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- 2. Inner opaque dark-slate core pod separated by a uniform parallel air gap on all 8 sides -->
+  <polygon points="30.33,14.20 209.67,14.20 222.80,27.33 222.80,60.67 209.67,73.80 30.33,73.80 17.20,60.67 17.20,27.33"
+           fill="url(#pf_bodyFill)" stroke="#334155" stroke-width="0.75" stroke-linejoin="miter" stroke-miterlimit="4"/>
+  <polygon points="30.33,14.20 209.67,14.20 222.80,27.33 222.80,60.67 209.67,73.80 30.33,73.80 17.20,60.67 17.20,27.33"
+           fill="url(#pf_diagonalSheen)"/>
+</svg>
