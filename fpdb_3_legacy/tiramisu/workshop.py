@@ -41,9 +41,10 @@ class Render:
     dpr: int = 1
 
 
-def output_image() -> Path:
+def output_image(window_id: str | None = None) -> Path:
     """Where a comparison is drawn before it is kept; its record is the ``.json`` beside it."""
-    return profiles.launcher_home() / "workshop" / "comparison.png"
+    name = f"{window_id}/comparison.png" if window_id else "comparison.png"
+    return profiles.launcher_home() / "workshop" / name
 
 
 def scenarios(found: Installation) -> list[str]:

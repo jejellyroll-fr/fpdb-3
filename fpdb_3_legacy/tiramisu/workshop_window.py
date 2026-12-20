@@ -6,6 +6,7 @@ import contextlib
 import os
 from collections.abc import Callable
 from pathlib import Path
+from uuid import uuid4
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QFontDatabase, QImage, QPixmap, QResizeEvent
@@ -50,6 +51,7 @@ class WorkshopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self._copies: list[Installation] = []
         self._other: Path | None = None
         self._drawn = QPixmap()
+        self._output_image = workshop.output_image(uuid4().hex)
         self._then: Callable[[int, str], None] | None = None
         #: The profile a running tool holds, and what frees it.
         self._held: tuple[profiles.Profile, str] | None = None
@@ -268,7 +270,7 @@ class WorkshopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         found = self.copy()
         if found is None or workshop.why_not_check(found) or self._then is not None:
             return
-        output = workshop.output_image()
+        output = self._output_image
         wanted = workshop.Render(
             skin=self.skin(),
             against=self._other,
@@ -288,7 +290,7 @@ class WorkshopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             self.message.setText(str(exc))
 
     def _show(self, found: Installation, code: int, printed: str) -> None:
-        output = workshop.output_image()
+        output = self._output_image
         # Where the drawing lies until it is saved is the launcher's business.
         own = ("Preview:", "Record:")
         self.report.setPlainText("\n".join(line for line in printed.splitlines() if not line.startswith(own)))
@@ -321,7 +323,7 @@ class WorkshopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         if not name:
             return
         try:
-            image, record = workshop.keep(workshop.output_image(), Path(name))
+            image, record = workshop.keep(self._output_image, Path(name))
             self.message.setText(f"Saved {image.name}, and how it was made in {record.name}.")
         except OSError as exc:
             self.message.setText(f"It could not be saved: {exc.strerror}.")

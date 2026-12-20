@@ -95,6 +95,13 @@ def _draw(dialog: WorkshopDialog, qtbot) -> dict:
     return json.loads(next(line for line in dialog.report.toPlainText().splitlines() if line.startswith("{")))
 
 
+def test_workshop_windows_keep_separate_comparisons(open_dialog) -> None:
+    first = open_dialog(None)
+    second = open_dialog(None)
+
+    assert first._output_image != second._output_image
+
+
 def test_the_copys_own_tool_draws_in_a_test_profile(open_dialog, tmp_path: Path, qtbot) -> None:
     found = _source(tmp_path / "source with spaces")
     skin = _skin(tmp_path / "été skin")
