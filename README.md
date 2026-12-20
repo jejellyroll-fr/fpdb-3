@@ -176,6 +176,7 @@ them:
 | [What the HUD does in each room](docs/hud-room-compatibility.md) | static, positional and dynamic HUD, room by room |
 | [Reference HUD design system](docs/hud-design-system.md) | what each colour means, samples, panel titles |
 | [Drawing a skin for the replayer](docs/replay-skins.md) | for artists: the SVG files, the Inkscape export, the check that says what to repair, and how to see it on a hand |
+| [Certifying the replayer's tables](docs/replayer-visual-certification.md) | which hands, sizes and skins were looked at, what passes, what fails, and how to draw the pictures again |
 | [Screenshots](docs/screenshots.md) | what each picture shows and how to regenerate it |
 | [research-browser.md](docs/research-browser.md), [query-engine.md](docs/query-engine.md), [dynamic-panels.md](docs/dynamic-panels.md), [stat-definitions.md](docs/stat-definitions.md), [icm.md](docs/icm.md) | implementation reference |
 | [Tiramisu, a launcher for two copies](docs/tiramisu-launcher.md) | open a release and a development copy, alone or side by side, without sharing their data |
