@@ -18,6 +18,7 @@ from __future__ import annotations
 import contextlib
 from typing import Any
 
+import pyqtgraph as pg
 import pytest
 from PySide6.QtCore import QDate
 
@@ -155,7 +156,9 @@ def test_a_failed_reload_keeps_the_previous_view_and_says_so(open_screen) -> Non
     filters = assembly.page.filters
     before = filters.controller.displayed
     shown = filters.applied_chips()
-    series = [float(value) for value in assembly.page.plot_widget.listDataItems()[0].getData()[1]]
+    plot = assembly.page.plot_widget.getPlotItem()
+    canvas_notes = [item.textItem.toPlainText() for item in plot.items if isinstance(item, pg.TextItem)]
+    assert any("Profit curves hidden: mixed currencies" in note for note in canvas_notes)
 
     filters.get_selected_players = lambda: []  # a hero the filters resolve to nobody
     screens.reload(assembly)
@@ -166,8 +169,9 @@ def test_a_failed_reload_keeps_the_previous_view_and_says_so(open_screen) -> Non
     assert filters.applied_chips() == shown
     assert [chip.text for chip in assembly.chips_bar.chips] == [chip.text for chip in shown]
     assert assembly.chips_bar.status, "the bar says the last load failed"
-    # The previous canvas is still the one on screen.
-    assert [float(value) for value in assembly.page.plot_widget.listDataItems()[0].getData()[1]] == series
+    # The previous mixed-currency explanation is still the one on screen.
+    current_notes = [item.textItem.toPlainText() for item in plot.items if isinstance(item, pg.TextItem)]
+    assert current_notes == canvas_notes
 
 
 def test_a_report_that_clears_its_view_for_a_failure_drops_the_chips(open_screen) -> None:

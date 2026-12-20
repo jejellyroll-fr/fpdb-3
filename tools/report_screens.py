@@ -97,6 +97,9 @@ ALIAS_HEROES: Final[dict[str, str]] = {"hand viewer": "PokerStars", "tournament 
 #: constructor; Session Viewer's curve is drawn by the thread its refresh starts. Reading
 #: those containers says nothing about the load, so each is asked for the value it fills.
 READY: Final[dict[str, Callable[[QWidget], bool]]] = {
+    # A mixed-currency graph intentionally renders an explanatory TextItem and
+    # no PlotDataItem, so its successful load is tracked by the filter state.
+    "graph viewer": lambda page: page.filters.controller.displayed is not None,
     "ring player stats": lambda page: page.dashboard_tab.card_hands.value_label.text() not in ("", "0"),
     "session viewer": lambda page: page.liststore is not None and page.liststore.rowCount() > 0,
     "tournament player stats": lambda page: page.model.rowCount() > 0,
