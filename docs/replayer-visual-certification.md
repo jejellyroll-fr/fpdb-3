@@ -21,6 +21,9 @@ It takes about a minute. Both folders must be outside the repository; the comman
 refuses others. It writes invented PokerStars histories, imports them in a database of
 its own, then draws. Your configuration and your hands are never opened.
 
+The skins are optional, and their names are yours to choose. The windows are opened with
+the last one named, so put the skin to certify last.
+
 | | this run |
 | --- | --- |
 | system | macOS (Darwin 27.0.0), Python 3.13.13, Qt 6.11.1 |

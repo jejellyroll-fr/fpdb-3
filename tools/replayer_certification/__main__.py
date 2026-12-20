@@ -8,6 +8,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+#: The looks every campaign has, and the names that are not a folder's.
+RESERVED_NAMES = ("built-in", "synthetic", ".", "..")
+
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools.replayer_certification", description=__doc__)
@@ -20,7 +23,7 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="NAME=REVISION:PATH",
-        help="a skin of the repository's history to compare; repeat for each",
+        help="a skin of the repository's history to compare; repeat for each, the one to certify last",
     )
     everything.add_argument("--once", action="store_true", help="do not render everything a second time")
     everything.add_argument("--no-windows", action="store_true", help="only the offscreen tables")
@@ -40,6 +43,8 @@ def _skins(values: Sequence[str]) -> dict[str, tuple[str, str]]:
         revision, located, path = place.partition(":")
         if not (named and located and name and revision and path) or "/" in name:
             raise ValueError(f"--skin expects NAME=REVISION:PATH, not {value!r}")
+        if name in RESERVED_NAMES or name in skins:
+            raise ValueError(f"--skin needs a name of its own, not {name!r}")
         skins[name] = (revision, path)
     return skins
 

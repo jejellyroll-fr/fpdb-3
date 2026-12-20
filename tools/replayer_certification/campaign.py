@@ -18,8 +18,6 @@ from typing import Any
 from tools.replayer_certification import hands, workspace
 
 REPO = Path(__file__).resolve().parents[2]
-#: The looks of #1350, oldest first. The two Obsidian ones are read from git.
-LOOKS = ("built-in", "synthetic", "obsidian-original", "obsidian-corrected")
 #: The canvas of a 1800 x 1080 window less its inspector and controls, in round figures.
 WIDE_CANVAS = (1280, 800)
 #: The canvas of the replayer's smallest window, 900 x 620, its inspector open.
@@ -83,9 +81,27 @@ def run_scenes(root: Path, look_name: str, out: Path) -> None:
     store.close()
     from tools.replayer_certification.windows import environment
 
-    record = {"look": look_name, "origin": look.origin, "files": look.files, "environment": environment()}
+    order = look_names(root).index(look_name)
+    record = {
+        "look": look_name,
+        "order": order,
+        "origin": look.origin,
+        "files": look.files,
+        "environment": environment(),
+    }
     _write(out / f"scenes-{look_name}.json", record | {"shots": records})
     app.processEvents()
+
+
+def look_names(root: Path) -> list[str]:
+    """The looks that were prepared: the built-in table, the synthetic skin, then the ones asked for."""
+    return list(json.loads((root / "looks.json").read_text(encoding="utf-8")))
+
+
+def window_looks(names: list[str], *, everything: bool) -> list[str]:
+    """The looks the windows are opened with: the skin being certified is the last one asked for."""
+    chosen = [*names[:2], names[-1]] if everything else [names[0], names[-1]]
+    return list(dict.fromkeys(chosen))
 
 
 def _look(root: Path, name: str) -> Any:
@@ -104,8 +120,7 @@ def run_replayers(root: Path, palette: str, language: str, out: Path) -> None:
 
     _application = QApplication.instance() or QApplication([])
     run = f"replayer-{palette}-{language}"
-    everything = palette == "dark" and language == "en"
-    looks = ("built-in", "synthetic", "obsidian-corrected") if everything else ("built-in", "obsidian-corrected")
+    looks = window_looks(look_names(root), everything=palette == "dark" and language == "en")
     cases: list[tuple[str, str, tuple[int, int], bool, bool]] = []
     for hud in (False, True):
         cases += [(f"hud-{'on' if hud else 'off'}", "hud", windows.WIDE, hud, True)]
@@ -207,9 +222,18 @@ def _child(root: Path, out: Path, *arguments: str) -> None:
         raise RuntimeError(f"{' '.join(arguments)} failed, see {log}")
 
 
+def forget_results(out: Path) -> None:
+    """Drop the measures of an earlier run in the same folder, or the index would mix the two."""
+    for folder in (out, out / "again"):
+        for pattern in ("scenes-*.json", "desk-*.json", "replayer-*.json"):
+            for old in folder.glob(pattern):
+                old.unlink()
+
+
 def run_all(root: Path, out: Path, *, twice: bool = True, windows: bool = True) -> dict[str, Any]:
     """Every part, a few at a time, and the index of what they found."""
-    names = list(json.loads((root / "looks.json").read_text(encoding="utf-8")))
+    names = look_names(root)
+    forget_results(out)
     jobs = [(out, "scenes", name) for name in names]
     if twice:
         jobs += [(out / "again", "scenes", name) for name in reversed(names)]

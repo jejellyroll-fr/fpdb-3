@@ -26,8 +26,9 @@ def _load(path: Path) -> Any:
 
 
 def scene_records(out: Path) -> dict[str, dict[str, Any]]:
-    """The records of each look, in the order they were drawn."""
-    return {record["look"]: record for record in (_load(path) for path in sorted(out.glob("scenes-*.json")))}
+    """The records of each look, in the order the looks were asked for."""
+    records = [_load(path) for path in out.glob("scenes-*.json")]
+    return {record["look"]: record for record in sorted(records, key=lambda record: record["order"])}
 
 
 def _key(shot: dict[str, Any]) -> str:
@@ -60,13 +61,13 @@ def findings(records: dict[str, dict[str, Any]], kind: str) -> list[dict[str, An
     ]
 
 
-def sheets(out: Path, records: dict[str, dict[str, Any]], looks: tuple[str, ...]) -> int:
+def sheets(out: Path, records: dict[str, dict[str, Any]]) -> int:
     """One picture per step with every look at full size, two to a row."""
     from PySide6.QtCore import QRect, Qt
     from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 
     _application = QGuiApplication.instance() or QGuiApplication([])  # text needs one
-    present = [look for look in looks if look in records]
+    present = list(records)
     files = {look: {_key(shot): shot for shot in records[look]["shots"]} for look in present}
     folder = out / "sheets"
     folder.mkdir(parents=True, exist_ok=True)
@@ -92,7 +93,7 @@ def sheets(out: Path, records: dict[str, dict[str, Any]], looks: tuple[str, ...]
     return len(files[present[0]])
 
 
-def excerpts(out: Path, looks: tuple[str, ...]) -> list[str]:
+def excerpts(out: Path, looks: list[str]) -> list[str]:
     """Each part of #1116 twice its size, one look above the other, cut and never smoothed."""
     from PySide6.QtCore import QRect, Qt
     from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
@@ -119,8 +120,6 @@ def excerpts(out: Path, looks: tuple[str, ...]) -> list[str]:
 
 def index(out: Path) -> dict[str, Any]:
     """Write ``index.json``: what each part found, ready to be read beside the pictures."""
-    from tools.replayer_certification.campaign import LOOKS
-
     records = scene_records(out)
     geometry = {look: {_key(shot): shot["geometry"] for shot in record["shots"]} for look, record in records.items()}
     result: dict[str, Any] = {
@@ -140,7 +139,7 @@ def index(out: Path) -> dict[str, Any]:
             path.stem: _load(path)["shots"] for path in sorted((*out.glob("desk-*.json"), *out.glob("replayer-*.json")))
         },
     }
-    result["sheets"] = sheets(out, records, LOOKS) if records else 0
-    result["excerpts"] = excerpts(out, LOOKS) if records else []
+    result["sheets"] = sheets(out, records) if records else 0
+    result["excerpts"] = excerpts(out, list(records)) if records else []
     (out / "index.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return result

@@ -47,6 +47,8 @@ def from_git(repo: Path, name: str, revision: str, tree: str, into: Path) -> Loo
     listed = _git(repo, "ls-tree", "--name-only", commit, f"{tree.rstrip('/')}/").decode().splitlines()
     folder = into / name
     folder.mkdir(parents=True, exist_ok=True)
+    for name_of_file in SKIN_FILES:  # a file this revision does not have must not survive from another one
+        (folder / name_of_file).unlink(missing_ok=True)
     for path in listed:
         if Path(path).name in SKIN_FILES:
             (folder / Path(path).name).write_bytes(_git(repo, "show", f"{commit}:{path}"))

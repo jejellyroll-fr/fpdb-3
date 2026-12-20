@@ -169,6 +169,14 @@ def test_a_skin_is_read_at_its_own_revision(tmp_path: Path) -> None:
     assert (old.folder / "background.svg").read_text(encoding="utf-8") == "<svg>first</svg>"
     assert list(old.files) == list(new.files) == ["background.svg"]
     assert old.files != new.files
+    # The same folder again, at a revision that has another file: nothing of the first one stays.
+    (skin / "background.svg").unlink()
+    (skin / "table_felt.svg").write_text("<svg>third</svg>", encoding="utf-8")
+    _git(repo, "add", "--all", ".")
+    _git(repo, "commit", "--quiet", "-m", "third")
+    again = skins.from_git(repo, "new", "HEAD", "skin", tmp_path / "looks")
+    assert list(again.files) == ["table_felt.svg"]
+    assert not (new.folder / "background.svg").exists()
     with pytest.raises(ValueError, match="no skin file"):
         skins.from_git(repo, "none", "HEAD", "elsewhere", tmp_path / "looks")
 
@@ -183,17 +191,60 @@ def test_pictures_are_refused_inside_the_repository(tmp_path: Path, capsys: pyte
     assert not Path(inside).exists()
 
 
-@pytest.mark.parametrize("value", ["", "name", "name=revision", "name=:path", "=revision:path", "../up=revision:path"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "name",
+        "name=revision",
+        "name=:path",
+        "=revision:path",
+        "../up=revision:path",
+        "..=revision:path",
+        "synthetic=revision:path",
+    ],
+)
 def test_a_skin_without_a_revision_is_refused(value: str, tmp_path: Path) -> None:
     root, out = str(tmp_path / "root"), str(tmp_path / "out")
     assert command_line.main(["--root", root, "--out", out, "all", "--skin", value]) == 2
     assert not (tmp_path / "root").exists()
 
 
-def _record(out: Path, look: str, pixels: str, problems: list[dict[str, Any]]) -> None:
+@pytest.mark.parametrize(
+    ("asked", "full", "other"),
+    [
+        ([], ["built-in", "synthetic"], ["built-in", "synthetic"]),
+        (["mine"], ["built-in", "synthetic", "mine"], ["built-in", "mine"]),
+        (["draft", "final"], ["built-in", "synthetic", "final"], ["built-in", "final"]),
+    ],
+)
+def test_the_windows_open_with_looks_that_were_prepared(asked: list[str], full: list[str], other: list[str]) -> None:
+    names = ["built-in", "synthetic", *asked]
+    assert campaign.window_looks(names, everything=True) == full
+    assert campaign.window_looks(names, everything=False) == other
+
+
+def test_an_earlier_run_is_forgotten_and_nothing_else(tmp_path: Path) -> None:
+    _record(tmp_path, "built-in", "one", [])
+    _record(tmp_path / "again", "gone", "two", [])
+    (tmp_path / "desk-dark-en.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "notes.json").write_text("{}", encoding="utf-8")
+    campaign.forget_results(tmp_path)
+    assert [path.name for path in sorted(tmp_path.rglob("*.json"))] == ["notes.json"]
+
+
+def test_the_looks_keep_the_order_they_were_asked_in(tmp_path: Path) -> None:
+    for order, look in enumerate(("built-in", "synthetic", "zebra", "artist")):
+        _record(tmp_path, look, "one", [], order=order)
+    assert list(report.scene_records(tmp_path)) == ["built-in", "synthetic", "zebra", "artist"]
+
+
+def _record(out: Path, look: str, pixels: str, problems: list[dict[str, Any]], order: int = 0) -> None:
     out.mkdir(parents=True, exist_ok=True)
     shot = {"scenario": "holdem-2max", "step": "end", "view": "v", "pixels": pixels, "problems": problems}
-    (out / f"scenes-{look}.json").write_text(json.dumps({"look": look, "shots": [shot]}), encoding="utf-8")
+    (out / f"scenes-{look}.json").write_text(
+        json.dumps({"look": look, "order": order, "shots": [shot]}), encoding="utf-8"
+    )
 
 
 def test_a_picture_that_changes_by_itself_is_named(tmp_path: Path) -> None:
