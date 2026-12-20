@@ -1,0 +1,54 @@
+@echo off
+setlocal EnableDelayedExpansion
+title FPDB-3 Portable Tiramisu Launcher
+
+:: 1. Find pythonw.exe (checks local .venv, parent .venv, Desktop\FPDB, Downloads\fpdb-3-development, then system PATH)
+set "PYW="
+if exist "%~dp0.venv\Scripts\pythonw.exe" (
+    set "PYW=%~dp0.venv\Scripts\pythonw.exe"
+) else if exist "%~dp0..\.venv\Scripts\pythonw.exe" (
+    set "PYW=%~dp0..\.venv\Scripts\pythonw.exe"
+) else if exist "%~dp0fpdb-3-development\.venv\Scripts\pythonw.exe" (
+    set "PYW=%~dp0fpdb-3-development\.venv\Scripts\pythonw.exe"
+) else if exist "%USERPROFILE%\Desktop\FPDB\fpdb-3-development\.venv\Scripts\pythonw.exe" (
+    set "PYW=%USERPROFILE%\Desktop\FPDB\fpdb-3-development\.venv\Scripts\pythonw.exe"
+) else if exist "%USERPROFILE%\Downloads\fpdb-3-development\.venv\Scripts\pythonw.exe" (
+    set "PYW=%USERPROFILE%\Downloads\fpdb-3-development\.venv\Scripts\pythonw.exe"
+) else (
+    for /f "delims=" %%P in ('where pythonw.exe 2^>nul') do if not defined PYW set "PYW=%%P"
+)
+
+:: 2. Launch the Tiramisu GUI silently (zero CMD window; Python handles Desktop shortcut creation)
+if defined PYW (
+    if exist "%~dp0launcher Files\FPDB 3 Portable Tiramisu Launcher GUI.pyw" (
+        start "" "%PYW%" "%~dp0launcher Files\FPDB 3 Portable Tiramisu Launcher GUI.pyw"
+        exit
+    )
+)
+
+:: 3. Safety Fallback if a brand-new user has no Python/venv installed yet
+set "USER_EXE="
+for /f "delims=" %%F in ('dir /b /s "%~dp0..\fpdb.exe" 2^>nul ^| findstr /i "fpdb-pyinstaller"') do set "USER_EXE=%%F"
+if not defined USER_EXE (
+    for /f "delims=" %%F in ('dir /b /s "%USERPROFILE%\Downloads\fpdb.exe" 2^>nul ^| findstr /i "fpdb-pyinstaller"') do set "USER_EXE=%%F"
+)
+
+if defined USER_EXE (
+    for %%I in ("%USER_EXE%") do cd /d "%%~dpI"
+    start "" "%USER_EXE%"
+    exit
+)
+
+color 0E
+echo ========================================================
+echo   FPDB-3 Tiramisu Launcher - Setup Notice
+echo ========================================================
+echo.
+echo   Neither a Python environment (.venv) nor a prebuilt
+echo   fpdb.exe release was found on this PC yet.
+echo.
+echo   - For User Release: Extract fpdb-pyinstaller* in Downloads.
+echo   - For Dev Build   : Set up .venv inside fpdb-3-development.
+echo.
+pause
+exit
