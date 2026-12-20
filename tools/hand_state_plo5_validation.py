@@ -334,11 +334,14 @@ def brute_force_nutness(hole: Sequence[Any], board: Sequence[Any]) -> tuple[str,
     """Evaluate every five-card opponent holding directly, without the fast count."""
     hole_cards, board_cards = _validated(hole, board)
     evaluator = _evaluator()
-    deck = [evaluator.card2string(card) for card in evaluator.deck()]
-    available = [card for card in deck if card not in hole_cards and card not in board_cards]
-    value = evaluator.best_hand_value("hi", list(hole_cards), list(board_cards))
+    # Card numbers, not names: pypoker-eval 1.3.6 never frees the copies it makes
+    # of every card name it parses, some 250 MB over one board's enumeration.
+    ours = evaluator.string2card(list(hole_cards))
+    shared = evaluator.string2card(list(board_cards))
+    available = [card for card in evaluator.deck() if card not in ours and card not in shared]
+    value = evaluator.best_hand_value("hi", ours, shared)
     distribution = Counter(
-        evaluator.best_hand_value("hi", list(five), list(board_cards)) for five in combinations(available, HOLE_CARDS)
+        evaluator.best_hand_value("hi", list(five), shared) for five in combinations(available, HOLE_CARDS)
     )
     total = sum(distribution.values())
     if total != eligible_holdings(len(board_cards)):
