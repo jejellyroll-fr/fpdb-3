@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
+from PySide6.QtCore import QRectF
 
+from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP
 from tools.replayer_certification import hands, scenes, skins, workspace
 
 pytestmark = pytest.mark.qt
@@ -29,16 +33,30 @@ def test_two_renders_agree_and_a_skin_moves_only_what_it_declares(tmp_path: Path
     assert not [problem for problem in first.problems if problem["check"] in {"board missing", "hidden card shown"}]
 
 
-@pytest.mark.usefixtures("qapp")
-def test_run_it_twice_records_winning_hole_cards(tmp_path: Path) -> None:
-    scenario = hands.SCENARIOS["run-it-twice-6max"]
+@pytest.fixture
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[workspace.Hands]:
+    for name in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA", "FPDB_REPLAY_SKIN"):
+        monkeypatch.setenv(name, "")  # isolate() changes them for the process: this puts them back afterwards
     workspace.isolate(tmp_path)
     workspace.build(tmp_path, demo_hands=1)
-    store = workspace.Hands(tmp_path)
-    try:
-        assert store.config.general.get("replayer_skin") == ""
-        shot = scenes.render(store.load(scenario), scenario, hands.END, skins.Look(skins.BUILTIN), scenes.View())
-    finally:
-        store.close()
+    opened = workspace.Hands(tmp_path)
+    yield opened
+    opened.close()
 
-    assert set(shot.scene.card_areas) >= {"alice", "bob"}
+
+@pytest.mark.usefixtures("qapp")
+def test_the_cards_are_measured_where_they_are_drawn(store: workspace.Hands) -> None:
+    def cards(name: str, step: str) -> tuple[dict[str, QRectF], Any, int]:
+        scenario = hands.SCENARIOS[name]
+        scene = scenes.render(store.load(scenario), scenario, step, skins.Look(skins.BUILTIN), scenes.View()).scene
+        return scene.card_areas, scene.layout.seats, scene.options.render_card_height
+
+    # A board run twice draws its winners by a path of its own, their winning cards lifted.
+    areas, seats, height = cards("run-it-twice-6max", hands.END)
+    assert set(areas) >= {"alice", "bob"}
+    assert max(area.height() for area in areas.values()) > height * 1.1
+
+    # A stud hand sets its face-down cards lower than the others.
+    areas, seats, height = cards("stud8-8max", hands.LAST_ACTION)
+    drop = int(height * DOWN_CARD_DROP)
+    assert areas["alice"].bottom() == pytest.approx(seats["alice"].cards_rect.y() + height + drop, abs=1.5)

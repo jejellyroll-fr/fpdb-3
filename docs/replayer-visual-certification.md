@@ -29,7 +29,7 @@ the last one named, so put the skin to certify last.
 | system | macOS (Darwin 27.0.0), Python 3.13.13, Qt 6.11.1 |
 | platform plugin | `offscreen`: no real display, work area 800 x 800, scaling 1.0 |
 | font | Helvetica asked, Helvetica found |
-| fpdb | development at `75160e363`, with the open pull requests for [#1352](https://github.com/jejellyroll-fr/fpdb-3/issues/1352) (`bf5d58b02`), [#1353](https://github.com/jejellyroll-fr/fpdb-3/issues/1353) (`02688c438`), [#1110](https://github.com/jejellyroll-fr/fpdb-3/issues/1110) (`5d4c24748`), [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114) (`07bdd21aa`), [#1354](https://github.com/jejellyroll-fr/fpdb-3/issues/1354) (`333cc583a`) and [#1378](https://github.com/jejellyroll-fr/fpdb-3/issues/1378) (`60574f515`) |
+| fpdb | development at `9b112f0d8`, which has the work of [#1352](https://github.com/jejellyroll-fr/fpdb-3/issues/1352), [#1353](https://github.com/jejellyroll-fr/fpdb-3/issues/1353), [#1110](https://github.com/jejellyroll-fr/fpdb-3/issues/1110), [#1114](https://github.com/jejellyroll-fr/fpdb-3/issues/1114), [#1354](https://github.com/jejellyroll-fr/fpdb-3/issues/1354) and [#1378](https://github.com/jejellyroll-fr/fpdb-3/issues/1378) |
 | deck, theme | `simple`; dark (`dark_teal`) and light (`light_blue`) |
 | canvas | 1280 x 800 at 1x and 2x; 560 x 426, the canvas of the smallest window |
 | windows | 1440 x 900, 960 x 1040 (half of 1920), 900 x 620 (the minimum) |
@@ -48,6 +48,8 @@ What is in the evidence folder: `sheets/` (the four looks side by side), `excerp
 - The **geometry** checks are strict and read no pixel: they use the rectangles and the
   card faces the painter was given. They find what is covered, what leaves the canvas, a
   bet nearer another seat than its owner's, a hidden card shown, a missing pot or board.
+  Cards are measured where they are painted, face-down ones set lower and winning ones
+  set higher included.
 - The **text** checks (cut, contrast under 3:1) depend on the fonts of the machine.
   Between two machines, compare those by eye.
 - The synthetic skin is flat colours with the same declared shape as the corrected
@@ -68,9 +70,8 @@ What is in the evidence folder: `sheets/` (the four looks side by side), `excerp
 | `tournament_header.svg` | `53f86e0716bb` | `0834c09bd6d5` |
 | `skin.json` | absent | `703a36b56c3d` |
 
-The original is an archive that is not to be merged
-([pull request 1376](https://github.com/jejellyroll-fr/fpdb-3/pull/1376)): the comparison
-can be drawn again only while its branch `feature/issues-1351` exists.
+The original is kept in `contrib/` for the record, and is not the skin to use. Both can be
+drawn again from development at `947bed3ca`, where their files are the same.
 
 The digests are the first twelve characters of each file's SHA-256; `index.json` has
 them whole.
@@ -87,8 +88,8 @@ them whole.
 | `plo5-6max` | five cards each | PASS | PASS |
 | `run-it-twice-6max` | two runs, two winners | PASS | **FAIL**: an amount won nearer another seat (T3) |
 | `double-board-6max` | a bomb pot on two boards | **FAIL**: a bet nearer another seat (T3) | **FAIL**: an amount won nearer another seat (T3) |
-| `stud8-8max` | seven cards, high and low | **FAIL**: amounts over the cards (T1) | **FAIL**: the hero's hand covered, an amount over the cards (T1) |
-| `razz-8max` | seven cards | **FAIL**: cards off the canvas, an amount over them (T1) | **FAIL**: an amount over the cards (T1) |
+| `stud8-8max` | seven cards, high and low | **FAIL**: amounts over the cards (T1) | **FAIL**: the hero's hand covered, and over both neighbours' panels; an amount over the cards (T1) |
+| `razz-8max` | seven cards | **FAIL**: cards off the canvas, an amount over them (T1) | **FAIL**: the hero's hand over both neighbours' panels, an amount over the cards (T1) |
 | `triple-draw-6max` | three draws | PASS | PASS |
 | `mixed-razz`, `mixed-stud` | a change of game in a tournament | PASS | PASS |
 | `mixed-stud8` | the same tournament, four hands later | **FAIL**: an amount over the cards (T1) | **FAIL**: the same (T1) |
@@ -107,7 +108,8 @@ T1 to T6 are on the built-in table or the synthetic skin too. They are not the d
 
 - **T1. Hands of seven cards.** The layout keeps room for the three cards hidden in a
   stud hand, and the hand grows to seven. With eight seats on a stadium table, the next
-  player's cards hide the hero's first two. The built-in table keeps them apart there,
+  player's cards hide the hero's first two, and the hero's lowered cards overlap the panels
+  of both neighbours. The built-in table keeps them apart there,
   but carol's cards leave the canvas on the left. Amounts are drawn over their owner's
   cards on every look. This is the most serious one: the hero cannot read their own hand.
 - **T2. Long names.** The name and the stack are centred in the panel and cut on both

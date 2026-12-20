@@ -8,12 +8,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import defusedxml.ElementTree as DefusedElementTree
 import pytest
 from PySide6.QtCore import QRect, QRectF
 from PySide6.QtGui import QColor, QImage
 
 from tools.replayer_certification import __main__ as command_line
-from tools.replayer_certification import campaign, hands, report, scenes, skins
+from tools.replayer_certification import campaign, hands, report, scenes, skins, workspace
 from tools.replayer_certification.hand_text import HandText, InventedHandError, Table
 
 SCENARIO = hands.Scenario(1, "a test", 2)
@@ -208,6 +209,28 @@ def test_a_skin_without_a_revision_is_refused(value: str, tmp_path: Path) -> Non
     root, out = str(tmp_path / "root"), str(tmp_path / "out")
     assert command_line.main(["--root", root, "--out", out, "all", "--skin", value]) == 2
     assert not (tmp_path / "root").exists()
+
+
+@pytest.mark.parametrize("saved", ["", 'check_for_updates="True" replayer_skin="mine" '])
+def test_a_saved_preference_does_not_reach_the_campaign(tmp_path: Path, saved: str) -> None:
+    config = tmp_path / "HUD_config.xml"
+    config.write_text(
+        f'<FreePokerToolsConfig><general {saved}version="1"/><site screen_name="demo"/><site screen_name="bob"/>'
+        "</FreePokerToolsConfig>",
+        encoding="utf-8",
+    )
+    workspace.settle(config, "demo")
+    root = DefusedElementTree.parse(config).getroot()
+    assert root.find("general").attrib == {"version": "1", "check_for_updates": "False", "replayer_skin": ""}
+    assert [site.get("screen_name") for site in root.iter("site")] == [workspace.HERO, "bob"]
+
+
+def test_a_configuration_without_general_settings_gets_them(tmp_path: Path) -> None:
+    config = tmp_path / "HUD_config.xml"
+    config.write_text("<FreePokerToolsConfig/>", encoding="utf-8")
+    workspace.settle(config, "demo")
+    general = DefusedElementTree.parse(config).getroot().find("general")
+    assert general.attrib == {"check_for_updates": "False", "replayer_skin": ""}
 
 
 @pytest.mark.parametrize(

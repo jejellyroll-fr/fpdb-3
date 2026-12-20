@@ -30,6 +30,26 @@ def isolate(root: Path) -> None:
     os.environ.pop("FPDB_REPLAY_SKIN", None)
 
 
+def settle(config_path: Path, demo_hero: str) -> None:
+    """Make the copied configuration the same on every machine, whatever its owner had saved in it."""
+    from xml.etree.ElementTree import SubElement
+
+    from defusedxml import ElementTree as DefusedElementTree
+
+    tree = DefusedElementTree.parse(config_path)
+    if tree.getroot().find("general") is None:
+        SubElement(tree.getroot(), "general")
+    for site in tree.getroot().iter("site"):
+        if site.get("screen_name") == demo_hero:
+            site.set("screen_name", HERO)
+    for general in tree.getroot().iter("general"):
+        # The first start would ask whether to look for a new release: no, and no request is sent.
+        general.set("check_for_updates", "False")
+        # Each look is chosen by the campaign: a saved skin would be drawn in place of the built-in table.
+        general.set("replayer_skin", "")
+    tree.write(config_path, encoding="utf-8", xml_declaration=True)
+
+
 def build(root: Path, *, demo_hands: int = DEMO_HANDS) -> dict[str, int]:
     """Create the workspace from nothing and return how many hands of each kind it holds."""
     from tools import make_demo_db
@@ -46,22 +66,7 @@ def build(root: Path, *, demo_hands: int = DEMO_HANDS) -> dict[str, int]:
     for name, text in hands.histories().items():
         (hands_dir / name).write_text(text, encoding="utf-8")
     config_path = make_demo_db.write_config(data)
-    text = config_path.read_text(encoding="utf-8").replace(
-        f'screen_name="{make_demo_db.HERO}"', f'screen_name="{HERO}"'
-    )
-    # Certification chooses each skin explicitly; don't inherit host preferences.
-    # Set attributes on the parsed element so saved attributes are never duplicated.
-    from xml.etree.ElementTree import SubElement
-
-    from defusedxml import ElementTree as DefusedElementTree
-
-    tree = DefusedElementTree.parse(config_path)
-    general = next(iter(tree.getroot().iter("general")), None)
-    if general is None:
-        general = SubElement(tree.getroot(), "general")
-    general.set("check_for_updates", "False")
-    general.set("replayer_skin", "")
-    tree.write(config_path, encoding="utf-8", xml_declaration=True)
+    settle(config_path, make_demo_db.HERO)
     total = make_demo_db.import_hands(config_path, hands_dir)
     certified = len(hand_ids(root))
     expected = sum(text.count("PokerStars Hand #") for text in hands.histories().values())

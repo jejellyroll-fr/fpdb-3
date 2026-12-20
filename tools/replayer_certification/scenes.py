@@ -23,7 +23,7 @@ from fpdb_3_legacy import replay_render
 from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, contrast_ratio
 from fpdb_3_legacy.GuiReplayer import HEADER_HEIGHT, MIN_CARD_SCALE, TABLE_MARGIN
 from fpdb_3_legacy.replay_context import STEP_ACTION
-from fpdb_3_legacy.replay_scene import DOWN_CARD_DROP, ReplayScenePainter
+from fpdb_3_legacy.replay_scene import ReplayScenePainter
 from fpdb_3_legacy.replay_skin_renderer import load_skin_renderer
 from fpdb_3_legacy.replayer_money import table_money
 from tools.replayer_certification.hands import BUSY, END, LAST_ACTION, Scenario
@@ -34,6 +34,25 @@ OVERLAP_TOLERANCE = 1.0
 #: A bet belongs to another seat for the eye when that seat is nearer by a quarter or more.
 CLEARLY_NEARER = 0.75
 HIDDEN = "0"
+
+
+class CardTracer:
+    """A painter that also keeps the area of the cards it draws.
+
+    The area is read where the cards are painted, so a face-down card set lower and a
+    winning card set higher both count, whatever the scene decides for them.
+    """
+
+    def __init__(self, painter: Any) -> None:
+        self._painter = painter
+        self.area = QRectF()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._painter, name)
+
+    def drawPixmap(self, target: Any, pixmap: Any) -> None:  # noqa: N802  # Qt's own name
+        self.area = self.area.united(QRectF(target))
+        self._painter.drawPixmap(target, pixmap)
 
 
 class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attributes  # what one table was given
@@ -70,49 +89,24 @@ class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attribu
             self.faces[player.name] = faces
         return faces
 
-    def _draw_cards(  # pylint: disable=arguments-differ  # the other arguments pass through
-        self, painter: Any, cards: list[str], rect: QRectF, overlap: bool = True, **kwargs: Any
-    ) -> None:
-        if cards:
-            options = self.options
-            spacing = options.render_card_spacing if overlap else options.render_card_width + 4
-            card_height = options.render_card_height
-            width = options.render_card_width + spacing * (len(cards) - 1)
-            y = rect.y()
-            highlight = kwargs.get("highlight") or frozenset()
-            down_indices = kwargs.get("down_indices", frozenset())
-            lift = int(card_height * 0.18) * (-1 if kwargs.get("lift_up", True) else 1)
-            offsets = [
-                lift
-                if card in highlight and card not in {"0", "0x", None} and kwargs.get("lift_highlight", True)
-                else (int(card_height * DOWN_CARD_DROP) if index in down_indices else 0)
-                for index, card in enumerate(cards)
-            ]
-            top = y + min(offsets)
-            bottom = y + max(offsets) + card_height
-            area = QRectF(rect.center().x() - width / 2, top, width, bottom - top)
-            if self._seat:
-                self.card_areas[self._seat] = area
-            elif not self._folded:
-                self.board_areas.append(area)
-        super()._draw_cards(painter, cards, rect, overlap, **kwargs)
+    def _draw_cards(self, painter: Any, cards: list[str], *args: Any, **kwargs: Any) -> None:
+        traced = CardTracer(painter)
+        super()._draw_cards(traced, cards, *args, **kwargs)
+        self._keep(traced.area)
 
-    def _draw_cards_multi_outline(self, painter: Any, cards: list[str], rect: QRectF, card_colors: Any, lift_up: bool = True) -> None:
-        """Record winning hole cards in run-it-twice hands as well as ordinary hands."""
-        if cards and self._seat:
-            spacing = self.options.render_card_spacing
-            width = self.options.render_card_width + spacing * (len(cards) - 1)
-            lift = int(self.options.render_card_height * 0.18) * (-1 if lift_up else 1)
-            offsets = [lift if card_colors.get(card) and card not in {"0", "0x", None} else 0 for card in cards]
-            top = rect.y() + min(offsets)
-            bottom = rect.y() + max(offsets) + self.options.render_card_height
-            self.card_areas[self._seat] = QRectF(
-                rect.center().x() - width / 2,
-                top,
-                width,
-                bottom - top,
-            )
-        super()._draw_cards_multi_outline(painter, cards, rect, card_colors, lift_up)
+    def _draw_cards_multi_outline(self, painter: Any, cards: list[str], *args: Any, **kwargs: Any) -> None:
+        # The winning hands of a board run several times have a method of their own.
+        traced = CardTracer(painter)
+        super()._draw_cards_multi_outline(traced, cards, *args, **kwargs)
+        self._keep(traced.area)
+
+    def _keep(self, area: QRectF) -> None:
+        if area.isNull() or self._folded:
+            return
+        if self._seat:
+            self.card_areas[self._seat] = area
+        else:
+            self.board_areas.append(area)
 
 
 @dataclass
