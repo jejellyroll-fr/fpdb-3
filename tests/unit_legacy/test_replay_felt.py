@@ -167,7 +167,7 @@ def _skin_layout(width: int, height: int, seats: int, shape: str = STADIUM, cate
     )
 
 
-@pytest.mark.parametrize("category", ["holdem", "omahahi", "7_studhi"])
+@pytest.mark.parametrize("category", ["holdem", "omahahi"])
 @pytest.mark.parametrize("shape", [STADIUM, ELLIPSE])
 @pytest.mark.parametrize(("width", "height", "seats"), DENSE_CASES)
 def test_no_seat_hides_another_on_a_skin(width: int, height: int, seats: int, shape: str, category: str) -> None:
@@ -175,6 +175,35 @@ def test_no_seat_hides_another_on_a_skin(width: int, height: int, seats: int, sh
     layout = _skin_layout(width, height, seats, shape, category)
 
     assert seat_overlap(_seats(layout), (layout.board_rect, layout.pot_rect)) == 0
+
+
+def _full_hands(layout, cards: int) -> list[tuple[QRectF, QRectF]]:
+    """Every seat's panel, and its cards as they are drawn once *cards* have been dealt."""
+    width = layout.card_width + (cards - 1) * layout.card_spacing
+    return [
+        (panel, QRectF(rect.center().x() - width / 2, rect.y(), width, rect.height())) for panel, rect in _seats(layout)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("category", "cards"), [("studhi", 7), ("studhilo", 7), ("razz", 7), ("5_studhi", 5), ("fusion", 4)]
+)
+@pytest.mark.parametrize(("shape", "skin"), [(ELLIPSE, False), (ELLIPSE, True), (STADIUM, True)])
+@pytest.mark.parametrize(("width", "height", "seats"), [(1600, 900, 8), (1280, 800, 8), (1070, 900, 8), (1280, 800, 6)])
+def test_a_hand_that_grows_has_its_place_from_the_start(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    width: int, height: int, seats: int, shape: str, skin: bool, category: str, cards: int
+) -> None:
+    """Stud deals three cards, then four more: only three had a place, and the next seat hid the rest (#1110)."""
+    names = [f"p{i}" for i in range(seats)]
+    layout = build_replay_layout(
+        width, height, names, "p0", category, timeline=False, reserved_bottom=0, felt_shape=shape, skin_felt=skin
+    )
+    hands = _full_hands(layout, cards)
+
+    assert seat_overlap(hands, (layout.board_rect, layout.pot_rect)) == 0
+    for (_panel, hand), (_same, reserved) in zip(hands, _seats(layout), strict=True):
+        assert 0 <= hand.left() and hand.right() <= width
+        assert reserved.width() == pytest.approx(hand.width())
 
 
 def test_seats_that_fit_stay_on_the_contour() -> None:
