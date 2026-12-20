@@ -170,46 +170,34 @@ def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:
     assert not _squeezed(replayer)
 
 
-def test_the_rows_scroll_instead_of_clipping(make_replayer) -> None:
-    """The mechanism: each row sits in a scroll area whose content cannot be shaved.
-
-    The content's horizontal policy is ``Minimum``, which makes its size hint its
-    floor: the scroll area resizes the content but never below the width its
-    controls need, so the view scrolls sideways instead of squeezing a label. The
-    narrow-window part proves it on the real replayer -- below the width the rows
-    need, the bars appear and every control of the rows keeps its own hint.
-    """
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QApplication, QSizePolicy
+def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_replayer) -> None:
+    """At half width, transport stays visible while secondary controls move to More."""
+    from PySide6.QtWidgets import QApplication
 
     replayer = make_replayer()
-    for name in SCROLLING_ROWS:
-        area = replayer.findChild(QScrollArea, name)
-        assert area is not None, f"no scroll area named {name}: the row can only clip"
-        assert area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        assert area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        content = area.widget()
-        assert content is not None
-        assert content.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Minimum, (
-            "without a Minimum horizontal policy the content can be shaved below the width its controls need"
-        )
-
-    # A window narrower than the rows: the bars appear and nothing is squeezed.
-    replayer.setMinimumWidth(0)
-    replayer.resize(500, replayer.height())
+    replayer.resize(640, 480)
     app = QApplication.instance()
     app.processEvents()
-    app.processEvents()
+    assert replayer.moreOptionsButton.isVisible()
+    assert not replayer.inspector.isVisible() or replayer.inspector.collapsed
+    for button in (
+        replayer.startButton,
+        replayer.prevButton,
+        replayer.playPauseButton,
+        replayer.nextButton,
+        replayer.endButton,
+    ):
+        assert button.isVisible() and button.width() >= button.sizeHint().width(), button.text()
     for name in SCROLLING_ROWS:
         area = replayer.findChild(QScrollArea, name)
-        content = area.widget()
-        assert area.horizontalScrollBar().isVisible(), f"{name} does not scroll at 500 px"
-        assert content.width() >= content.sizeHint().width()
-        for button in content.findChildren(QAbstractButton):
-            if not button.isVisible() or not button.text():
-                continue
-            hint = button.sizeHint()
-            assert button.width() >= hint.width() and button.height() >= hint.height(), (
-                f"{button.text()!r} squeezed to {button.width()}x{button.height()} "
-                f"for a hint of {hint.width()}x{hint.height()}"
-            )
+        assert area is not None
+        assert not area.horizontalScrollBar().isVisible(), f"{name} still needs sideways scrolling"
+
+    actions = {action.text(): action for action in replayer.moreOptionsMenu.actions()}
+    hide_cards = actions[replayer.showCards.text()]
+    previous = replayer.showCards.isChecked()
+    hide_cards.trigger()
+    assert replayer.showCards.isChecked() != previous
+    actions[replayer.speedButtons[2.0].text()].trigger()
+    assert replayer.speed_multiplier == 2.0
+    assert replayer._compact_speed_actions[2.0].isChecked()

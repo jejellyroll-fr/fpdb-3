@@ -47,12 +47,14 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollArea,
     QSizePolicy,
     QSlider,
     QSpacerItem,
     QSplitter,
+    QToolButton,
     QToolTip,
     QVBoxLayout,
     QWidget,
@@ -1375,6 +1377,7 @@ class GuiReplayer(QWidget):
         self.hud_profile_combo.setEnabled(False)
         self.hud_profile_combo.currentTextChanged.connect(self.hud_profile_changed)
         self._populate_hud_profiles()
+        self._setup_compact_options()
 
         # The two HUD controls join the transport row: the options row below the
         # table is already as wide as the window at its default size, so a control
@@ -2439,6 +2442,84 @@ class GuiReplayer(QWidget):
         self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
         self._refresh_inspector()
 
+    def _setup_compact_options(self) -> None:
+        """Keep the half-screen rows to transport, deck choice and one overflow button."""
+        self.moreOptionsButton = QToolButton(self)
+        self.moreOptionsButton.setObjectName("replayerMoreOptions")
+        self.moreOptionsButton.setText(_("More options…"))
+        self.moreOptionsButton.setToolTip(_("Secondary replay controls and table options"))
+        self.moreOptionsButton.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.moreOptionsMenu = QMenu(self.moreOptionsButton)
+        self.moreOptionsButton.setMenu(self.moreOptionsMenu)
+
+        self._compact_option_widgets = [
+            self.autoPlayBox,
+            self.showCards,
+            self.bb_amounts_box,
+            self.all_decisions,
+            self.detailed_analysis,
+            self.deckShareAll,
+            self.deckPreview,
+            self.deckPrefsButton,
+            self.skinButton,
+            self.history_button,
+            self.shareButton,
+            self.reviewButton,
+            self.payoutsButton,
+            self.dynamic_hud_box,
+            *self.speedButtons.values(),
+        ]
+        self._compact_speed_actions = {}
+        speeds_by_button = {button: speed for speed, button in self.speedButtons.items()}
+        for widget in self._compact_option_widgets:
+            if isinstance(widget, QLabel):
+                continue
+            label = widget.text() if hasattr(widget, "text") else widget.toolTip()
+            action = self.moreOptionsMenu.addAction(label)
+            if isinstance(widget, QCheckBox):
+                action.setCheckable(True)
+                action.setChecked(widget.isChecked())
+                widget.toggled.connect(action.setChecked)
+                action.toggled.connect(widget.setChecked)
+            elif widget in speeds_by_button:
+                speed = speeds_by_button[widget]
+                action.setCheckable(True)
+                action.setChecked(speed == self.speed_multiplier)
+                self._compact_speed_actions[speed] = action
+                action.triggered.connect(widget.click)
+                widget.clicked.connect(lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
+                    item is self.speedButtons[self.speed_multiplier]
+                ))
+            else:
+                action.triggered.connect(widget.click)
+        profiles = self.moreOptionsMenu.addMenu(_("HUD profile"))
+        for profile in (self.hud_profile_combo.itemText(index) for index in range(self.hud_profile_combo.count())):
+            action = profiles.addAction(profile)
+            action.setCheckable(True)
+            action.setChecked(profile == self.hud_profile_combo.currentText())
+            action.triggered.connect(lambda _checked=False, name=profile: self.hud_profile_combo.setCurrentText(name))
+        self.hud_profile_combo.currentTextChanged.connect(
+            lambda selected: [
+                action.setChecked(action.text() == selected) for action in profiles.actions()
+            ]
+        )
+        self._compact_option_widgets.append(self.hud_profile_combo)
+        self.buttonBox2.addWidget(self.moreOptionsButton)
+        self._compact_layout = None
+        self._sync_compact_layout()
+
+    def _sync_compact_layout(self) -> None:
+        """Move secondary controls behind the overflow button when the replay is narrow."""
+        if not hasattr(self, "moreOptionsButton"):
+            return
+        compact = self.width() < REPLAYER_COMPACT_WIDTH
+        if compact == self._compact_layout:
+            return
+        self._compact_layout = compact
+        for widget in self._compact_option_widgets:
+            widget.setVisible(not compact)
+        self.moreOptionsButton.setVisible(compact)
+
     def _draw_cards(
         self,
         painter: QPainter,
@@ -2978,6 +3059,7 @@ class GuiReplayer(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802  # Qt API
         super().resizeEvent(event)
+        self._sync_compact_layout()
         if not hasattr(self, "inspector"):
             return
         if self.width() < REPLAYER_COMPACT_WIDTH and not self.inspector.collapsed:
@@ -3598,6 +3680,8 @@ class GuiReplayer(QWidget):
             button.setProperty("streetActive", speed == multiplier)
             button.style().unpolish(button)
             button.style().polish(button)
+        for speed, action in getattr(self, "_compact_speed_actions", {}).items():
+            action.setChecked(speed == multiplier)
         self._restart_play_timer()
 
     def prev_hand_clicked(self, _checked: bool = False) -> None:
