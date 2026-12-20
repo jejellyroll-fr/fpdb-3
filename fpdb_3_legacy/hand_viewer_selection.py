@@ -50,33 +50,26 @@ class HandViewerSelectionDelegate(QStyledItemDelegate):
         super().__init__(parent)
         self._selection_background = selection_background or _selection_background()
 
-    def initStyleOption(self, option: QStyleOptionViewItem, index) -> None:  # noqa: N802 - Qt override
-        super().initStyleOption(option, index)
-        if not option.state & QStyle.StateFlag.State_Selected:
-            return
-
-        background = self._selection_background
-        foreground = _selection_foreground(background)
-        option.backgroundBrush = QBrush(background)
-        option.palette.setBrush(QPalette.ColorRole.Text, QBrush(foreground))
-        option.palette.setBrush(QPalette.ColorRole.HighlightedText, QBrush(foreground))
-        for group in (
-            QPalette.ColorGroup.Active,
-            QPalette.ColorGroup.Inactive,
-            QPalette.ColorGroup.Disabled,
-        ):
-            option.palette.setColor(group, QPalette.ColorRole.Text, foreground)
-            option.palette.setColor(group, QPalette.ColorRole.HighlightedText, foreground)
-
     def paint(self, painter, option: QStyleOptionViewItem, index) -> None:
-        super().paint(painter, option, index)
         if not option.state & QStyle.StateFlag.State_Selected:
+            super().paint(painter, option, index)
             return
 
         selected = QStyleOptionViewItem(option)
-        self.initStyleOption(selected, index)
+        super().initStyleOption(selected, index)
+        foreground = _selection_foreground(self._selection_background)
+        selected.backgroundBrush = QBrush(self._selection_background)
+        selected.palette.setBrush(QPalette.ColorRole.Text, QBrush(foreground))
+        selected.palette.setBrush(QPalette.ColorRole.HighlightedText, QBrush(foreground))
+        for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Disabled):
+            selected.palette.setColor(group, QPalette.ColorRole.Text, foreground)
+            selected.palette.setColor(group, QPalette.ColorRole.HighlightedText, foreground)
         painter.save()
         painter.fillRect(selected.rect, self._selection_background)
+        # Draw the item's decoration and other content after the selection fill.
+        # Street cards and annotations are image-only DecorationRole items; painting
+        # a solid rectangle after the base delegate would erase them.
+        super().paint(painter, selected, index)
         if not selected.text:
             painter.restore()
             return
@@ -91,6 +84,6 @@ class HandViewerSelectionDelegate(QStyledItemDelegate):
         text = QFontMetrics(selected.font).elidedText(selected.text, selected.textElideMode, text_rect.width())
         painter.setClipRect(text_rect, Qt.ClipOperation.IntersectClip)
         painter.setFont(selected.font)
-        painter.setPen(_selection_foreground(self._selection_background))
+        painter.setPen(foreground)
         painter.drawText(text_rect, selected.displayAlignment, text)
         painter.restore()
