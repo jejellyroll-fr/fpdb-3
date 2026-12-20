@@ -569,6 +569,10 @@ def _check_deck_override(config: Config) -> None:
     assert config.get_deck_override(DECK_OVERRIDE[0]) == (DECK_OVERRIDE[1], DECK_OVERRIDE[2])
 
 
+def _check_replayer_skin(config: Config) -> None:
+    assert config.get_replayer_skin() == "pack:night-table"
+
+
 def _check_import_filters(config: Config) -> None:
     assert config.imp.importFilters == ["holdem", "razz"]
 
@@ -702,6 +706,12 @@ EDITS = (
     ),
     Edit("set_deck_share", _set_deck_share, _check_deck_share, {"general": None}),
     Edit("set_deck_override", _set_deck_override, _check_deck_override, {"general": None}),
+    Edit(
+        "set_replayer_skin",
+        lambda config: config.set_replayer_skin("pack:night-table"),
+        _check_replayer_skin,
+        {"general": None},
+    ),
     Edit(
         "editImportFilters",
         lambda config: config.editImportFilters("holdem,razz"),

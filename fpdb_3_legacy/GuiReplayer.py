@@ -34,6 +34,7 @@ from PySide6.QtGui import (
     QImage,
     QKeySequence,
     QLinearGradient,
+    QPaintDevice,
     QPainter,
     QPen,
     QPixmap,
@@ -56,7 +57,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import SQL, Card, Configuration, Database, Deck, Hand, color_contrast, deck_preferences
+from fpdb_3_legacy import (
+    SQL,
+    Card,
+    Configuration,
+    Database,
+    Deck,
+    Hand,
+    color_contrast,
+    deck_preferences,
+    replay_skin_preferences,
+)
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
 from fpdb_3_legacy.deck_picker import DeckPickerDialog, deck_display_name
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
@@ -90,6 +101,7 @@ from fpdb_3_legacy.replay_inspector import (
     ReplayInspector,
     TimelineRow,
 )
+from fpdb_3_legacy.replay_skin_picker import ReplaySkinDialog
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replayer_chip_painter import (
@@ -1190,6 +1202,14 @@ class GuiReplayer(QWidget):
         self.deckPrefsButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.deckPrefsButton.clicked.connect(self._open_deck_preferences)
         self.buttonBox2.addWidget(self.deckPrefsButton)
+
+        # The table's own look (#1114), apart from the deck: each keeps its choice
+        # when the other changes.
+        self.skinButton = QPushButton(_("Table skin…"))
+        self.skinButton.setToolTip(_("Choose how the table is drawn"))
+        self.skinButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.skinButton.clicked.connect(self._open_skin_preferences)
+        self.buttonBox2.addWidget(self.skinButton)
 
         # The hand's phases and actions, each one a click away (#825, after
         # thecrawler1's fork); also opened and closed with A.
@@ -2382,12 +2402,65 @@ class GuiReplayer(QWidget):
     def _replay_skin(self) -> ReplaySkinRenderer | None:
         """The SVG skin of the replayer, or None for the built-in painting (#1013).
 
-        Prototype: the skin folder comes from the ``FPDB_REPLAY_SKIN`` environment variable. It is read once.
+        The folder is the one of ``FPDB_REPLAY_SKIN`` when it is set, else the saved choice (#1114). It is read
+        once, and again when the choice changes: a seek must not go to the disk.
         """
         if not getattr(self, "_replay_skin_loaded", False):
             self._replay_skin_loaded = True
-            self._replay_skin_renderer = load_skin_renderer(os.environ.get("FPDB_REPLAY_SKIN"))
+            self._replay_skin_renderer = load_skin_renderer(
+                replay_skin_preferences.resolve_skin(getattr(self, "conf", None)).folder
+            )
         return getattr(self, "_replay_skin_renderer", None)
+
+    def _open_skin_preferences(self) -> None:
+        """Choose the table skin, previewed on the frame on screen (#1114)."""
+        dialog = ReplaySkinDialog(
+            getattr(self.conf, "graphics_path", None),
+            replay_skin_preferences.saved_skin(self.conf),
+            self._skin_preview,
+            overridden=replay_skin_preferences.resolve_skin(self.conf).source
+            == replay_skin_preferences.FROM_ENVIRONMENT,
+            parent=self,
+        )
+        dialog.applied.connect(self._apply_skin_choice)
+        dialog.exec()
+
+    def _apply_skin_choice(self, value: str | None) -> None:
+        """Save the chosen skin and repaint; the hand, the frame and the deck stay as they are."""
+        try:
+            self.conf.set_replayer_skin(value)
+        except OSError as exc:
+            # Only the preference could not be written: the choice still holds in this window.
+            log.warning("Could not save the replayer's skin: %s", exc)
+        self._replay_skin_loaded = False
+        self.canvas.update()
+
+    def _skin_preview(self, skin: ReplaySkinRenderer | None) -> QImage | None:
+        """The frame on screen drawn with another skin, or None when no hand is open.
+
+        It is the canvas's own painting, with the skin swapped for the time of one
+        image: a preview drawn any other way could differ from what OK gives.
+        """
+        if not getattr(self, "states", None) or getattr(self, "replay_mode", "hand") != "hand":
+            return None
+        ratio = self.canvas.devicePixelRatioF()
+        image = QImage(
+            round(self._canvas_width() * ratio),
+            round(self._canvas_height() * ratio),
+            QImage.Format.Format_ARGB32_Premultiplied,
+        )
+        if image.isNull():
+            return None
+        image.setDevicePixelRatio(ratio)
+        image.fill(QColor(getattr(self, "_replayer_background_color", "#20262b")))
+        current, chips = self._replay_skin(), getattr(self, "chips", None)
+        self._replay_skin_renderer = skin
+        try:
+            self.paint_canvas(image)
+        finally:
+            self._replay_skin_renderer = current
+            self.chips = chips  # the hit areas of the table on screen, not of the preview
+        return image
 
     def _felt_game_label(self) -> str:
         """The game of the hand on screen, or "" when there is none to name (OFC)."""
@@ -3022,7 +3095,7 @@ class GuiReplayer(QWidget):
         self.canvas.update()
         self.update()
 
-    def paint_canvas(self, widget: QWidget) -> None:
+    def paint_canvas(self, widget: QPaintDevice) -> None:
         """Paint the table in the canvas: header, felt, board, seats (#872: no overlay over them)."""
         if not getattr(self, "states", None):
             return

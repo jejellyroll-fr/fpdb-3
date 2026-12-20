@@ -157,6 +157,7 @@ them:
 | --- | --- |
 | [What fpdb does while you play](docs/fair-play.md) | what runs at the table, what only runs afterwards, and what rooms say about it |
 | [Hand review](docs/hand-review.md) | mark a hand from the HUD, find it, replay and annotate it, review it; what is certified and what is not |
+| [The look of the replayer's table](docs/replayer-table-skins.md) | choose a table skin, go back to the built-in table, and which setting wins |
 | [Hand-review annotations](docs/hand-review-annotations.md) | local favorites, notes, review status, tags, and portable backup archives |
 | [Moving from PokerTracker 4 or Holdem Manager 3](docs/migrate-from-pt4-hm3.md) | bring your hand history over: where the files are, the import wizard, what comes next |
 | [Study Explorer quick start](docs/study-explorer-quick-start.md) | spot → compare → visualize → hands, in five minutes |

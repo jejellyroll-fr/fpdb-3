@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 21:53+0100\n"
+"POT-Creation-Date: 2026-12-20 09:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2185,6 +2185,14 @@ msgid "Deck preferences…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Table skin…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Choose how the table is drawn"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "History..."
 msgstr ""
 
@@ -3546,6 +3554,7 @@ msgstr ""
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
 msgid "Cancel"
 msgstr ""
 
@@ -3965,11 +3974,11 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 msgid "OK"
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
 msgstr ""
 
@@ -4160,7 +4169,7 @@ msgstr ""
 msgid "Half Pot Limit"
 msgstr ""
 
-#: fpdb_3_legacy/filter_options.py
+#: fpdb_3_legacy/filter_options.py fpdb_3_legacy/ring_stats/controller.py
 msgid "Unknown stakes"
 msgstr ""
 
@@ -8251,6 +8260,76 @@ msgstr ""
 msgid "Returned %s"
 msgstr ""
 
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Table skin"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "{variable} is set: it is used until fpdb is started without it."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Built-in table"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+msgid "Preview"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose a folder…"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose the folder of a skin"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "The table fpdb draws itself."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder is not there any more: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder has no usable skin file: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "Drawn by this skin: {layers}. The rest is the built-in table."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Open a hand to see a preview."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "background"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "felt"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "table edge"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+msgid "seats"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "active seat"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "tournament header"
+msgstr ""
+
 #: fpdb_3_legacy/replay_tourney_header.py
 msgid "Mixed Hold'em"
 msgstr ""
@@ -9488,10 +9567,6 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "holdings"
-msgstr ""
-
-#: fpdb_3_legacy/research_labels.py
-msgid "seats"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -10784,10 +10859,6 @@ msgid ""
 "PT4 rewrites its automatic notes as it imports hands, so fpdb keeps them in "
 "a section of their own and replaces that section on each import. Your own "
 "text stays as it is."
-msgstr ""
-
-#: fpdb_3_legacy/tracker_notes_dialog.py
-msgid "Preview"
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
