@@ -636,8 +636,11 @@ class ReplayScenePainter:
         """
         stack = self._amount(player.stack)
         metrics = QFontMetrics(font)
+        while font.pointSize() > 7 and metrics.horizontalAdvance(f"{player.name}  {stack}") > width:
+            font.setPointSize(font.pointSize() - 1)
+            metrics = QFontMetrics(font)
         room = int(width - metrics.horizontalAdvance(f"  {stack}"))
-        name = metrics.elidedText(player.name, Qt.TextElideMode.ElideRight, max(0, room))
+        name = metrics.elidedText(player.name, Qt.TextElideMode.ElideMiddle, max(1, room))
         return stack if name in {"", "…"} else f"{name}  {stack}"
 
     def _draw_player(
