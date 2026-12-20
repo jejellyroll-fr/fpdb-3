@@ -62,6 +62,7 @@ from fpdb_3_legacy.hand_review_dialog import add_review_action
 from fpdb_3_legacy.hand_review_filter import FILTER_ALL, ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
+from fpdb_3_legacy.hand_viewer_selection import HandViewerSelectionDelegate, apply_hand_viewer_selection_style
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -180,6 +181,7 @@ class TourHandViewer(QSplitter):
             "Annotations": 15,
         }
         self.view = QTableView()
+        self.view.setItemDelegate(HandViewerSelectionDelegate(self.view))
         self.view.setSelectionBehavior(QTableView.SelectRows)
         # The review filter and the tag pickers: the cash viewer's components, held by
         # this viewer rather than copied (#976). They sit above the results, where a
@@ -220,6 +222,7 @@ class TourHandViewer(QSplitter):
         self.filterModel.setSortRole(Qt.ItemDataRole.UserRole)
 
         self.view.setModel(self.filterModel)
+        apply_hand_viewer_selection_style(self.view)
         self.view.verticalHeader().hide()
         # The annotations of the hands: the cash viewer's column, over this viewer's own
         # model and query, with the star always in it -- a tournament hand has no Flags

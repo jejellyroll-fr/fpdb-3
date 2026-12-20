@@ -89,6 +89,7 @@ from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
 from fpdb_3_legacy.hand_viewer_filters import build_filter_clauses, required_analytics_subsystems
 from fpdb_3_legacy.hand_viewer_paging import HandCache, cache_limit, hand_positions, locate_hand, search_numbers
+from fpdb_3_legacy.hand_viewer_selection import HandViewerSelectionDelegate, apply_hand_viewer_selection_style
 from fpdb_3_legacy.hand_viewer_sort import SORTABLE, SortKeys, build_sort_keys, fetch_sort_rows, sorted_hand_ids
 from fpdb_3_legacy.holdem_classes import RANKS, grid_labels
 from fpdb_3_legacy.i18n import gettext as _
@@ -290,6 +291,7 @@ class GuiHandViewer(QSplitter):
         }
         self.column_keys = list(self.colnum)
         self.view = QTableView()
+        self.view.setItemDelegate(HandViewerSelectionDelegate(self.view))
         self.view.setSelectionBehavior(QTableView.SelectRows)
         self.report_layout.set_results(self.view)  # the stretch goes to the hands, not the bar (#1084)
         self.model = QStandardItemModel(0, len(self.colnum), self.view)
@@ -298,6 +300,7 @@ class GuiHandViewer(QSplitter):
         self.filterModel.setSortRole(Qt.ItemDataRole.UserRole)
 
         self.view.setModel(self.filterModel)
+        apply_hand_viewer_selection_style(self.view)
         self.view.verticalHeader().hide()
         header = self.view.horizontalHeader()
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
