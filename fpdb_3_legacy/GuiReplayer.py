@@ -641,6 +641,11 @@ def visible_hole_card_count(category: str, street: str | None, final_frame: bool
     return hidden_card_count(normalized)
 
 
+def full_hand_count(category: str) -> int:
+    """How many cards a player holds once every street is dealt: seven in stud, not the first three."""
+    return visible_hole_card_count(category, None, final_frame=True)
+
+
 def action_colors(action: str | None, highlighted: bool = False) -> tuple[QColor, QColor, QColor]:
     """Return panel, border and accent colors for a player/action state."""
     normalized = (action or "").lower()
@@ -863,7 +868,9 @@ def build_replay_layout(
         # A skin's felt artwork fills the whole table rectangle (#1110).
         felt_rect = QRectF(table_rect)
 
-    num_cards = hidden_card_count(category) if category else 4
+    # The place of the whole hand from the first street on: the seats do not move when a
+    # card is dealt, and neither a neighbour nor an amount takes the room it will need.
+    num_cards = full_hand_count(category) if category else 4
     num_cards = max(2, num_cards)
     placer = _SeatPlacer(
         card_scale=card_scale,

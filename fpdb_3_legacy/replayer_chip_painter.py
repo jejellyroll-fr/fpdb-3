@@ -13,7 +13,9 @@ then go around it.
 The amounts themselves are placed on the felt too (#949): each bet on the line
 from its owner's seat toward the middle of the table, as near the seat as is
 clear (:func:`place_along`), and the pots in a row below the board
-(:func:`place_row`).
+(:func:`place_row`). An amount stays nearer its owner than any other seat
+(:func:`nearest_to`): where the felt has no such place left, it goes just beside
+the seat (:func:`place_beside`).
 
 Chips have a stable colour per denomination (``replayer_chips.CHIP_COLORS``),
 whatever the theme, and the top chip of each stack prints its value.
@@ -25,7 +27,7 @@ After thecrawler1's fork (``replayer_chip_renderer.py``, commits 91d131a,
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from math import ceil, cos, hypot, pi, sin
@@ -176,20 +178,73 @@ def place_along(  # pylint: disable=too-many-arguments  # a rectangle and its su
     obstacles: Sequence[QRectF],
     *,
     clearance: float = GAP,
+    accept: Callable[[QRectF], bool] | None = None,
 ) -> QRectF | None:
     """Where to draw an amount of ``size`` on the line from ``start`` (its seat) to ``end``.
 
     The nearest spot to ``start`` that is on the felt and ``clearance`` from
     every obstacle; then the same along lines beside it, one and two of its
     own widths away (its extent across the line), so an amount squeezed off
-    its own line still sits in front of its seat. None when nothing on or
-    beside the line is clear.
+    its own line still sits in front of its seat. ``accept`` refuses a spot for
+    a reason of the caller's. None when nothing on or beside the line is clear.
     """
     if size.isEmpty():
         return None
     for center in _points_along(start, end, size):
         rect = centred(center, size)
-        if inside_ellipse(rect, felt) and _clear_of(rect, obstacles, clearance):
+        if inside_ellipse(rect, felt) and _clear_of(rect, obstacles, clearance) and (accept is None or accept(rect)):
+            return rect
+    return None
+
+
+def _gap(point: QPointF, rect: QRectF) -> float:
+    """How far ``point`` is from ``rect``; 0 inside it."""
+    across = max(rect.left() - point.x(), 0.0, point.x() - rect.right())
+    down = max(rect.top() - point.y(), 0.0, point.y() - rect.bottom())
+    return hypot(across, down)
+
+
+def nearest_to(owner: QRectF, others: Sequence[QRectF]) -> Callable[[QRectF], bool]:
+    """Whether an amount reads as ``owner``'s: no seat of ``others`` is as near its middle."""
+
+    def accept(rect: QRectF) -> bool:
+        mine = _gap(rect.center(), owner)
+        return all(mine < _gap(rect.center(), other) for other in others)
+
+    return accept
+
+
+def place_beside(  # pylint: disable=too-many-arguments  # a rectangle and its surroundings
+    size: QSizeF,
+    parts: Sequence[QRectF],
+    toward: QPointF,
+    bounds: QRectF,
+    obstacles: Sequence[QRectF],
+    *,
+    clearance: float = GAP,
+    accept: Callable[[QRectF], bool] | None = None,
+) -> QRectF | None:
+    """Where to draw an amount of ``size`` against a seat's own ``parts`` (its cards, its panel).
+
+    On any side of either, the spot nearest ``toward`` (the middle of the table) first.
+    It may leave the felt, never ``bounds``. None when no side is clear.
+    """
+    if size.isEmpty():
+        return None
+    # One more pixel than the clearance asked for: the spot itself must pass it.
+    across, down = size.width() / 2 + clearance + 1, size.height() / 2 + clearance + 1
+    centers = []
+    for part in parts:
+        middle = part.center()
+        centers += [
+            QPointF(part.left() - across, middle.y()),
+            QPointF(part.right() + across, middle.y()),
+            QPointF(middle.x(), part.top() - down),
+            QPointF(middle.x(), part.bottom() + down),
+        ]
+    for center in sorted(centers, key=lambda point: hypot(point.x() - toward.x(), point.y() - toward.y())):
+        rect = centred(center, size)
+        if bounds.contains(rect) and _clear_of(rect, obstacles, clearance) and (accept is None or accept(rect)):
             return rect
     return None
 

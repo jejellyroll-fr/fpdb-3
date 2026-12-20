@@ -53,7 +53,9 @@ from fpdb_3_legacy.replayer_chip_painter import (
     chip_geometry,
     draw_stacks,
     group_size,
+    nearest_to,
     place_along,
+    place_beside,
     place_group,
     place_marker,
     place_row,
@@ -626,6 +628,19 @@ class ReplayScenePainter:
         top = max(HEADER_HEIGHT + 2, min(top, usable_bottom - pill_h))
         return QRectF(seat.panel_rect.center().x() - pill_w / 2, top, pill_w, pill_h), combo_text, combo_font
 
+    def seat_line(self, player: ReplayPlayer, width: float, font: QFont) -> str:
+        """The name and the stack of a seat in ``width``: a long name is shortened, the stack never is.
+
+        The two are centred in the panel, so a line too long loses both its ends, and a
+        stack without its last figures is another number. Where no letter of the name
+        fits, the stack is written alone.
+        """
+        stack = self._amount(player.stack)
+        metrics = QFontMetrics(font)
+        room = int(width - metrics.horizontalAdvance(f"  {stack}"))
+        name = metrics.elidedText(player.name, Qt.TextElideMode.ElideRight, max(0, room))
+        return stack if name in {"", "…"} else f"{name}  {stack}"
+
     def _draw_player(
         self,
         painter: QPainter,
@@ -703,15 +718,15 @@ class ReplayScenePainter:
             painter.drawRoundedRect(seat.panel_rect, 6, 6)
 
         painter.setPen(text)
-        painter.setFont(QFont("Helvetica", name_font_size, QFont.Weight.Bold))
-        stack_text = f"{player.name}  {self._amount(player.stack)}"
+        name_font = QFont("Helvetica", name_font_size, QFont.Weight.Bold)
+        painter.setFont(name_font)
         name_rect = QRectF(
             seat.panel_rect.x() + 6,
             seat.panel_rect.y() + 2,
             seat.panel_rect.width() - 12,
             seat.panel_rect.height() * 0.48,
         )
-        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, stack_text)
+        painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, self.seat_line(player, name_rect.width(), name_font))
 
         action_text = player.action or ""
         if player.justacted and player.action == "collected" and player.chips:
@@ -843,8 +858,11 @@ class ReplayScenePainter:
 
         A seat's money goes on the line from the seat toward the middle of the
         table, as near the seat as is clear of the cards, the seats, the dealer
-        button, the board, the pots and the other amounts. Where nothing is
-        clear it keeps the layout's own spot: the amount is always shown.
+        button, the board, the pots and the other amounts, and nearer that seat
+        than any other. Two boards can leave the felt no such place: it then goes
+        against the seat's own cards or panel. Where that is taken too, it goes
+        anywhere clear near the line, else it keeps the layout's own spot: the
+        amount is always shown.
         """
         chips = self.chips
         if chips is None:
@@ -872,6 +890,11 @@ class ReplayScenePainter:
                 chips.obstacles.append(rect)
 
         middle = layout.table_rect.center()
+        options = self.options
+        bounds = QRectF(
+            0, HEADER_HEIGHT, options.canvas_width, options.canvas_height - options.reserved_bottom - HEADER_HEIGHT
+        )
+        bodies = {name: seat.cards_rect.united(seat.panel_rect) for name, seat in layout.seats.items()}
         for player in frame.players:
             seat = layout.seats.get(player.name)
             if seat is None:
@@ -879,10 +902,23 @@ class ReplayScenePainter:
             for item in money.in_front_of(player.name):
                 text = self._seat_money_text(item)
                 size = size_of(text)
-                start = seat.cards_rect.united(seat.panel_rect).center()
-                rect = place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance)
-                if rect is None:
-                    rect = centred(seat.bet_rect.center(), size)
+                body = bodies[player.name]
+                start = body.center()
+                own = nearest_to(body, [other for name, other in bodies.items() if name != player.name])
+                rect = (
+                    place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance, accept=own)
+                    or place_beside(
+                        size,
+                        (seat.cards_rect, seat.panel_rect),
+                        middle,
+                        bounds,
+                        chips.obstacles,
+                        clearance=clearance,
+                        accept=own,
+                    )
+                    or place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance)
+                    or centred(seat.bet_rect.center(), size)
+                )
                 chips.pills.append(MoneyPill(rect, text, item.amount, item.kind, player.name))
                 chips.obstacles.append(rect)
 
