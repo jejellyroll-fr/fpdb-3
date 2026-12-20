@@ -141,6 +141,13 @@ def test_stable_hand_id_is_deterministic_and_signed_bigint_safe() -> None:
     assert 0 <= a <= (2**63 - 1)
 
 
+def test_parse_header_uses_the_jsonl_record_game_type() -> None:
+    parser = object.__new__(ChipZen)
+    text = json.dumps(_record())
+
+    assert parser.parseHeader(text, text) == parser.determineGameType(text)
+
+
 def test_normalize_maps_official_protocol_example_to_fpdb_capture_model() -> None:
     data = ChipZen.normalize_record(_record())
     assert data["site"] == "ChipZen"

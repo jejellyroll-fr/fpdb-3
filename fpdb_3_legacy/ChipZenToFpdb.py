@@ -480,6 +480,17 @@ class ChipZen(HandHistoryConverter):
     def determineGameType(self, handText):  # noqa: N802
         return self.normalize_record(self._record(handText))["gametype"]
 
+    def parseHeader(self, handText: str, whole_file: str) -> dict[str, Any]:  # noqa: N802
+        """Return this record's game type for the shared converter interface.
+
+        ChipZen stores one complete record per JSONL line and does not use a
+        copied text header, but the base class still exposes ``parseHeader`` as
+        an abstract hook. Keep it consistent with ``determineGameType`` so
+        generic converter tooling can call either path safely.
+        """
+        del whole_file
+        return self.determineGameType(handText)
+
     def readHandInfo(self, hand):  # noqa: N802
         return None
 
