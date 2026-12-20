@@ -862,7 +862,10 @@ class Filters(QWidget):
             # The card no longer stands under a heading of its own, so its inner margins have
             # nothing to separate it from: they only put the first control below the name
             # beside it, which is what made a labeled row read as two stacked bands (#1088).
-            card_layout.setContentsMargins(0, 0, 0, 0)
+            # QGroupBox reserves a style-dependent top inset even without a title.
+            # Keep the layout's minimum height consistent with that inset so a
+            # 40 px combo never extends below the card's frame by a few pixels.
+            card_layout.setContentsMargins(0, 0, 0, 4)
 
         return self._labeled_row(title, card_box, tooltip)
 
