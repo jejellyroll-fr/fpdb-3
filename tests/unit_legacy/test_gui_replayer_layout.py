@@ -1,4 +1,5 @@
 from decimal import Decimal
+from itertools import combinations
 from types import SimpleNamespace
 
 from fpdb_3_legacy.GuiReplayer import (
@@ -189,6 +190,23 @@ def test_layout_scales_cards_down_for_compact_windows():
 
     assert compact.card_width < full.card_width
     assert compact.card_width >= int(70 * MIN_CARD_SCALE)
+
+
+def test_compact_full_tables_keep_neighbouring_seats_apart():
+    for player_count in (8, 9, 10):
+        names = [f"p{i}" for i in range(player_count)]
+        layout = build_replay_layout(
+            560, 420, names, hero_name="p0", category="holdem", timeline=False, reserved_bottom=12
+        )
+        boxes = [
+            (name, kind, getattr(layout.seats[name], f"{kind}_rect")) for name in names for kind in ("panel", "cards")
+        ]
+
+        assert all(
+            not left_rect.intersects(right_rect)
+            for (left_name, _left_kind, left_rect), (right_name, _right_kind, right_rect) in combinations(boxes, 2)
+            if left_name != right_name
+        ), f"overlapping seats with {player_count} players"
 
 
 def test_bomb_pot_groups_parallel_boards_by_street() -> None:
