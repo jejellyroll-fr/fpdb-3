@@ -188,10 +188,16 @@ class TestMuckedScratch:
             _move_next_to_hud=lambda *args: None,
         )
         container = SimpleNamespace(seen_cards=QLabel(), adjustSize=lambda: None, show=lambda: None)
+        # QLabel.pixmap() flattens the DPR on some Qt platform plugins. Keep
+        # the scratch passed to setPixmap so this assertion covers its tag.
+        captured: list[QPixmap] = []
+        real_set_pixmap = container.seen_cards.setPixmap
+        container.seen_cards.setPixmap = lambda pixmap: (captured.append(pixmap), real_set_pixmap(pixmap))
 
         Mucked.Flop_Mucked.update_contents(fake, container, "common")
 
-        scratch = container.seen_cards.pixmap()
+        assert len(captured) == 1
+        scratch = captured[0]
         assert scratch.devicePixelRatio() == pytest.approx(dpr)
         assert (scratch.width(), scratch.height()) == (round(150 * dpr), round(88 * dpr))
         image = scratch.toImage()
@@ -201,8 +207,10 @@ class TestMuckedScratch:
 
         hud.common_boards = []
         Mucked.Flop_Mucked.update_contents(fake, container, "common")
-        assert container.seen_cards.pixmap().devicePixelRatio() == pytest.approx(dpr)
-        assert (container.seen_cards.pixmap().width(), container.seen_cards.pixmap().height()) == (
+        assert len(captured) == 2
+        scratch = captured[-1]
+        assert scratch.devicePixelRatio() == pytest.approx(dpr)
+        assert (scratch.width(), scratch.height()) == (
             round(60 * dpr),
             round(42 * dpr),
         )
