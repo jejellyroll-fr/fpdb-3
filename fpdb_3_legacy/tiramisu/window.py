@@ -84,7 +84,7 @@ def short(path: Path) -> str:
         return str(path)
 
 
-class CopyPanel(QGroupBox):
+class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
     """One copy: what it is, what is wrong with it, which data it will use."""
 
     def __init__(self, slot: str) -> None:
@@ -149,7 +149,7 @@ class CopyPanel(QGroupBox):
         return self.test_profile.isChecked()
 
 
-class LauncherWindow(QWidget):
+class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
     """Choose a copy, see what it would touch, open it."""
 
     def __init__(self, settings: store.Settings | None = None, starter: launch.Starter | None = None) -> None:

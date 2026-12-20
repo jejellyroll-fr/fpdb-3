@@ -64,7 +64,7 @@ class Capabilities:
 
 
 @dataclass(frozen=True)
-class Installation:
+class Installation:  # pylint: disable=too-many-instance-attributes  # a record of facts
     """One copy of fpdb, as far as its files can tell."""
 
     root: Path

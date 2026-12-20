@@ -22,10 +22,11 @@ import os
 import shutil
 import sys
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import psutil
 from defusedxml import ElementTree as SafeElementTree
@@ -121,9 +122,10 @@ class Profile:
             return
         if self.root.is_symlink() or not (self.root / _MARKER).is_file():
             raise ProfileError(f"The folder of test profile “{self.name}” was not made by this launcher.")
-        if self.holder() is not None:
-            raise ProfileError(f"Test profile “{self.name}” is in use. Close its fpdb first.")
-        shutil.rmtree(self.root)
+        with self._one_launcher():
+            if self.holder() is not None:
+                raise ProfileError(f"Test profile “{self.name}” is in use. Close its fpdb first.")
+            shutil.rmtree(self.root)
 
     def environment(self, environ: Mapping[str, str] | None = None) -> dict[str, str]:
         """The environment of a child that keeps to this profile; the launcher's own is not touched."""
@@ -166,35 +168,34 @@ class Profile:
         except psutil.Error:
             return pid
 
+    @contextmanager
+    def _one_launcher(self) -> Iterator[None]:
+        """Let one launcher at a time read the note and act on it; the system frees this if the launcher dies.
+
+        The file is beside the profile rather than in it, so that a reset can delete the folder.
+        """
+        path = self.root.with_name(f"{self.name}.lock")
+        try:
+            with open(path, "a+b") as guard:
+                _hold(guard)
+                yield
+        except OSError as exc:
+            raise ProfileError(f"Test profile “{self.name}” cannot be locked: {exc.strerror}.") from exc
+
     def lock(self) -> None:
         """Take the profile for this process, or say who has it."""
-        path = self.root / _LOCK
-        for _attempt in range(2):
-            try:
-                with open(path, "x", encoding="utf-8") as note:
-                    json.dump(_process_note(os.getpid()), note)
-                return
-            except FileExistsError:
-                if self.holder() is not None:
-                    break
-                self._drop_stale_note(path)
-            except OSError as exc:
-                raise ProfileError(f"Test profile “{self.name}” cannot be locked: {exc.strerror}.") from exc
-        raise ProfileError(f"Test profile “{self.name}” is already used by a running fpdb. Close it first.")
-
-    @staticmethod
-    def _drop_stale_note(path: Path) -> None:
-        # Moved aside under a name of its own first: of two launchers that see the same
-        # stale note, one moves it and the other finds nothing to move.
-        aside = path.with_name(f"{_LOCK}.{uuid.uuid4().hex}")
-        try:
-            path.rename(aside)
-            aside.unlink()
-        except OSError:
-            return
+        with self._one_launcher():
+            if self.holder() is not None:
+                raise ProfileError(f"Test profile “{self.name}” is already used by a running fpdb. Close it first.")
+            # No holder: there is no note, or one that a crash left behind.
+            self._write_note(os.getpid())
 
     def hand_over(self, pid: int) -> None:
         """Make the child the holder, so the lock outlives the launcher and dies with fpdb."""
+        self._write_note(pid)
+
+    def _write_note(self, pid: int) -> None:
+        """Say who has the profile, in one move: nobody reads half a note."""
         path = self.root / _LOCK
         draft = path.with_name(f"{_LOCK}.{uuid.uuid4().hex}")
         draft.write_text(json.dumps(_process_note(pid)), encoding="utf-8")
@@ -202,6 +203,19 @@ class Profile:
 
     def unlock(self) -> None:
         (self.root / _LOCK).unlink(missing_ok=True)
+
+
+def _hold(file: IO[bytes]) -> None:
+    """Wait for the file to be ours alone; closing it, or dying, gives it back."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(file, fcntl.LOCK_EX)
 
 
 def _process_note(pid: int) -> dict[str, Any]:
@@ -231,6 +245,9 @@ class Targets:
     server: str | None = None
     #: Why the settings could not be read; nothing may then be promised about them.
     unreadable: str | None = None
+    #: Settings written as relative paths. fpdb opens them from its working folder, which is
+    #: the program's and not the profile's: where they lead cannot be promised.
+    relative: tuple[str, ...] = ()
 
 
 def _canonical(path: str | Path) -> str:
@@ -244,11 +261,11 @@ def _inside(path: str | Path, folder: str | Path) -> bool:
     return child == parent or child.startswith(parent.rstrip(os.sep) + os.sep)
 
 
-def _expand(value: str, home: Path, base: Path) -> Path:
-    """A path written in the settings, as a copy whose user folder is ``home`` reads it."""
+def _expand(value: str, home: Path) -> Path | None:
+    """A path written in the settings, as a copy whose user folder is ``home`` reads it; None when relative."""
     if value == "~" or value.startswith(("~/", "~\\")):
         return home / value[2:]
-    return Path(value) if os.path.isabs(value) else base / value
+    return Path(value) if os.path.isabs(value) else None
 
 
 def _flag(value: str | None) -> bool:
@@ -264,14 +281,18 @@ def _selected_database(root: Any) -> Any | None:
     return defaults[-1] if defaults else next(iter(databases), None)
 
 
-def _database_targets(node: Any, home: Path, data: Path) -> tuple[dict[str, Path], str | None]:
-    """The files and the server one ``<database>`` line makes fpdb write to."""
+def _database_targets(node: Any, data: Path) -> tuple[dict[str, Path | None], str | None]:
+    """The files and the server one ``<database>`` line makes fpdb write to; None for a relative folder."""
     kind = (node.get("db_server") or "sqlite").strip().lower()
     name = node.get("db_name") or ""
-    folder = _expand(node.get("db_path"), home, data) if node.get("db_path") else data / "database"
-    paths = {"database": folder / name if kind == "sqlite" and name else folder}
+    given = node.get("db_path")
+    # fpdb uses this folder as it is written: "~" is not the user's folder here.
+    folder = (Path(given) if os.path.isabs(given) else None) if given else data / "database"
+    paths: dict[str, Path | None] = {"database": folder / name if folder and kind == "sqlite" and name else folder}
     if _flag(node.get("local_first")):
-        paths["local copy"] = _expand(node.get("local_path") or "fpdb-local.sqlite3", home, data / "database")
+        local = node.get("local_path") or "fpdb-local.sqlite3"
+        # Resolved under the folder above, unlike the others.
+        paths["local copy"] = folder / local if folder else None
     if kind == "sqlite":
         return paths, None
     host = (node.get("db_ip") or "localhost").strip().lower()
@@ -284,6 +305,7 @@ def effective_targets(data: Path, home: Path) -> Targets:
     data = Path(os.path.realpath(data))
     config = data / CONFIG_NAME
     paths = {"settings": config, "logs": data / "log", "database": data / "database"}
+    found: dict[str, Path | None] = {}
     if not config.exists():
         return Targets(paths)  # a first start: fpdb creates its defaults, all inside
     try:
@@ -293,14 +315,15 @@ def effective_targets(data: Path, home: Path) -> Targets:
     server = None
     database = _selected_database(root)
     if database is not None:
-        files, server = _database_targets(database, home, data)
-        paths.update(files)
+        files, server = _database_targets(database, data)
+        found.update(files)
     for tag, attribute, label in _WRITABLE_SETTINGS:
         for node in root.iter(tag):
             value = (node.get(attribute) or "").strip()
             if value:
-                paths[label] = _expand(value, home, data)
-    return Targets(paths, server)
+                found[label] = _expand(value, home)
+    paths.update({label: path for label, path in found.items() if path is not None})
+    return Targets(paths, server, relative=tuple(label for label, path in found.items() if path is None))
 
 
 def escapes(own: Profile) -> list[str]:
@@ -314,6 +337,11 @@ def escapes(own: Profile) -> list[str]:
         reasons.append(
             f"Test profile “{own.name}” is set to a {kind} server, which other copies share. "
             "Reset the profile, or choose a SQLite database in it."
+        )
+    if targets.relative:
+        reasons.append(
+            f"The settings of test profile “{own.name}” hold a path that does not say where it starts: "
+            f"{', '.join(targets.relative)}. Write it in full, or reset the profile."
         )
     places = {"data": own.data, "home": own.home, "temporary files": own.temp, **targets.paths}
     outside = [label for label, path in places.items() if not _inside(path, own.root)]
@@ -330,6 +358,8 @@ def shared(first: Targets, second: Targets) -> list[str]:
         for other in second.paths.values()
         if _inside(path, other) or _inside(other, path)
     ]
+    # Where a relative path leads is not known, so nothing says that the two are apart.
+    meeting += [*first.relative, *second.relative]
     if first.server is not None and first.server == second.server:
         meeting.append("database server")
     return list(dict.fromkeys(meeting))

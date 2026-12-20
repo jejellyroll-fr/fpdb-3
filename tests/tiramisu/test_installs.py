@@ -273,7 +273,7 @@ def test_several_copies_are_found_once_each(tmp_path: Path) -> None:
 
 
 def test_a_machine_with_nothing(tmp_path: Path) -> None:
-    assert installs.discover([tmp_path, tmp_path / "nowhere"]) == []
+    assert not installs.discover([tmp_path, tmp_path / "nowhere"])
     assert installs.inspect(tmp_path / "nowhere") is None
 
 

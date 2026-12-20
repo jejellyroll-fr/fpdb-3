@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,7 @@ def _settings(own: profiles.Profile, database: str = 'db_server="sqlite" db_name
 
 def test_a_new_profile_is_empty_and_stays_inside(own: profiles.Profile) -> None:
     assert not list(own.data.iterdir())
-    assert profiles.escapes(own) == []
+    assert not profiles.escapes(own)
 
 
 def test_the_child_gets_the_profile_and_none_of_the_users_overrides(own: profiles.Profile) -> None:
@@ -66,6 +67,34 @@ def test_a_database_by_path_is_refused(own: profiles.Profile, tmp_path: Path) ->
 
     assert len(reasons) == 1
     assert "outside its folder: database" in reasons[0]
+
+
+@pytest.mark.parametrize(
+    ("database", "extra", "named"),
+    [
+        ('db_name="fpdb.db3" db_path="database"', "", "database"),
+        ('db_name="fpdb.db3" db_path="~/database"', "", "database"),
+        ('db_name="fpdb.db3"', '<general backup_dir="backups"/>', "backups"),
+    ],
+)
+def test_a_relative_path_is_refused(own: profiles.Profile, database: str, extra: str, named: str) -> None:
+    """fpdb opens it from the program's folder: two profiles of one copy would meet there."""
+    _settings(own, f'db_server="sqlite" {database}', extra)
+
+    reasons = profiles.escapes(own)
+    targets = profiles.effective_targets(own.data, own.home)
+
+    assert len(reasons) == 1
+    assert f"does not say where it starts: {named}." in reasons[0]
+    assert named in profiles.shared(targets, profiles.Targets())
+
+
+def test_the_local_copy_is_beside_the_database(own: profiles.Profile) -> None:
+    folder = own.data / "elsewhere"
+    _settings(own, f'db_server="sqlite" db_name="a.db3" db_path="{folder}" local_first="True" local_path="b.db3"')
+
+    assert profiles.effective_targets(own.data, own.home).paths["local copy"] == folder / "b.db3"
+    assert not profiles.escapes(own)
 
 
 @pytest.mark.parametrize("server", ["postgresql", "mysql"])
@@ -103,7 +132,7 @@ def test_other_folders_written_to(own: profiles.Profile, extra: str, label: str)
 def test_a_path_from_the_home_folder_is_the_profiles_home(own: profiles.Profile) -> None:
     _settings(own, extra='<import ResultsDirectory="~/.fpdb/Results/"/>')
 
-    assert profiles.escapes(own) == []
+    assert not profiles.escapes(own)
 
 
 @posix_only
@@ -127,7 +156,7 @@ def test_two_profiles_are_apart_and_one_is_not_apart_from_itself(tmp_path: Path)
     first, second = (profiles.profile(name, tmp_path) for name in ("release", "development"))
     one, other = (profiles.effective_targets(each.data, each.home) for each in (first, second))
 
-    assert profiles.shared(one, other) == []
+    assert not profiles.shared(one, other)
     assert profiles.shared(one, one) == ["settings", "logs", "database"]
 
 
@@ -145,7 +174,8 @@ def test_the_same_server_by_address(tmp_path: Path) -> None:
         _settings(own, f'db_server="postgresql" db_name="fpdb" db_ip="{address}"')
         servers.append(profiles.effective_targets(own.data, own.home))
 
-    assert profiles.shared(*servers) == ["database server"]
+    first, second = servers
+    assert profiles.shared(first, second) == ["database server"]
 
 
 # -- the folder -----------------------------------------------------------------------------------------------
@@ -168,7 +198,7 @@ def test_reset_empties_the_profile(own: profiles.Profile) -> None:
     own.reset()
     own.create()
 
-    assert profiles.escapes(own) == []
+    assert not profiles.escapes(own)
 
 
 def test_a_profile_name_is_not_a_path(tmp_path: Path) -> None:
@@ -209,6 +239,37 @@ def test_a_note_left_behind_does_not_block(own: profiles.Profile, note: str) -> 
     assert own.holder() is None
     own.lock()
     assert own.holder() == os.getpid()
+
+
+def test_two_launchers_do_not_both_take_a_profile(own: profiles.Profile, monkeypatch) -> None:
+    """The second waits while the first is still writing who it is, then finds the profile taken."""
+    writing, refused = threading.Event(), []
+    real = profiles._process_note
+
+    def slowly(pid: int) -> dict:
+        writing.set()
+        assert not second_done.wait(0.3), "the second launcher did not wait"
+        return real(pid)
+
+    second_done = threading.Event()
+
+    def second() -> None:
+        writing.wait(5)
+        try:
+            own.lock()
+        except profiles.ProfileError as exc:
+            refused.append(str(exc))
+        second_done.set()
+
+    monkeypatch.setattr(profiles, "_process_note", slowly)
+    other = threading.Thread(target=second)
+    other.start()
+    own.lock()
+    other.join(5)
+
+    assert len(refused) == 1 and "already used" in refused[0]
+    assert own.holder() == os.getpid()
+    assert [path.name for path in own.root.glob("in-use*")] == ["in-use.json"]
 
 
 # -- where things are -----------------------------------------------------------------------------------------
