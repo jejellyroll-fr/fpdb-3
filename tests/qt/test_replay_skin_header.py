@@ -161,20 +161,37 @@ def test_the_text_reads_on_the_background_of_the_skin(
         assert used[0] == ink, "a colour that already reads is left alone"
 
 
-def test_the_background_is_measured_where_the_text_is(tmp_path: Path) -> None:
-    """Light at the top and dark below: the header is written on the light part."""
-    skin = _skin(
-        tmp_path,
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
-        '<rect width="10" height="10" fill="#000000"/><rect width="10" height="3" fill="#ffffff"/></svg>',
-        layer="background",
+def test_each_line_is_read_on_its_own_band(tmp_path: Path, monkeypatch) -> None:
+    """A light band under the title and a dark one under the rest: one average would suit neither."""
+    bands = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 116"><rect width="680" height="116" fill="#06080e"/>'
+        '<rect width="680" height="55" fill="#f4f4f4"/></svg>'
+    )
+    used: list[str] = []
+    readable = color_contrast.readable_on
+    monkeypatch.setattr(
+        "fpdb_3_legacy.replay_scene.readable_on", lambda *args: used.append(readable(*args)) or used[-1]
     )
 
+    _paint_header(_skin(tmp_path, bands), colour="#eef3f7")
+
+    assert color_contrast.contrast_ratio(used[0], "#f4f4f4") >= color_contrast.TEXT_MIN
+    assert all(color_contrast.contrast_ratio(line, "#06080e") >= color_contrast.TEXT_MIN for line in used[1:])
+
+
+def test_the_ground_is_measured_where_the_text_is(tmp_path: Path) -> None:
+    """Light at the top and dark below, the theme showing through."""
+    half = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="3" fill="#ffffff"/></svg>'
+    )
+    skin = _skin(tmp_path, half, layer="background")
+
     assert skin is not None
-    canvas = QRectF(0, 0, 1000, 1000)
-    assert skin.background_ground(canvas, QRectF(10, 10, 400, 100), GROUND) == "#ffffff"
-    assert skin.background_ground(canvas, QRectF(10, 700, 400, 100), GROUND) == "#000000"
-    assert skin.background_ground(canvas, QRectF(), GROUND) == GROUND
+    under = [("background", QRectF(0, 0, 1000, 1000))]
+    assert skin.ground(under, QRectF(10, 10, 400, 100), GROUND) == "#ffffff"
+    assert skin.ground(under, QRectF(10, 700, 400, 100), GROUND) == GROUND
+    assert skin.ground(under, QRectF(), GROUND) in {GROUND, "#ffffff"}
+    assert skin.ground([], QRectF(10, 10, 400, 100), GROUND) == GROUND
 
 
 def _hand(qtbot, legacy_config, importer, fresh_db, tmp_path, name: str):

@@ -30,6 +30,7 @@ import json
 import logging
 import math
 from collections import OrderedDict
+from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, QSizeF, Qt
@@ -118,8 +119,7 @@ class ReplaySkinRenderer:
     def __init__(self, skin: ReplaySkin) -> None:
         self.skin = skin
         self._cache: OrderedDict[tuple[str, int, int, float, int | None], QImage] = OrderedDict()
-        self._header_ground: tuple[tuple[float, float, str], str] | None = None
-        self._background_ground: tuple[tuple[float, ...], str, str] | None = None
+        self._grounds: OrderedDict[tuple[object, ...], str] = OrderedDict()
 
     # -- what the skin provides ------------------------------------------------------------------------------------
 
@@ -178,58 +178,35 @@ class ReplaySkinRenderer:
     def draw_header(self, painter: QPainter, rect: QRectF) -> bool:
         return self._draw(painter, "tournament_header", rect)
 
-    def header_ground(self, rect: QRectF, backdrop: str) -> str:
-        """The colour the header's text is read on, as ``#rrggbb``: the middle of the artwork over ``backdrop``.
+    def ground(self, layers: Sequence[tuple[str, QRectF]], spot: QRectF, backdrop: str) -> str:
+        """The average colour behind ``spot``, as ``#rrggbb``: ``layers`` painted over ``backdrop``, each in its place.
 
-        The middle, without the borders: those are often bright lines that no text is written on.
+        Measured on the artwork alone, before any text is written over it.
         """
-        key = (rect.width(), rect.height(), backdrop)
-        if self._header_ground is None or self._header_ground[0] != key:
-            self._header_ground = (key, self._measure_header_ground(rect, backdrop))
-        return self._header_ground[1]
-
-    def _measure_header_ground(self, rect: QRectF, backdrop: str) -> str:
-        renderer = self.skin.layers.get("tournament_header")
-        image = None if renderer is None or rect.isEmpty() else self._image("tournament_header", renderer, rect.size())
-        if image is None:
-            return QColor(backdrop).name()
-        width, height = image.width(), image.height()
-        middle = image.copy(width // 8, height // 4, max(1, width * 3 // 4), max(1, height // 2))
-        return self._average_over(middle, backdrop)
-
-    def background_ground(self, canvas: QRectF, area: QRectF, backdrop: str) -> str:
-        """The colour of the skin's background behind ``area`` of the canvas, as ``#rrggbb``, over ``backdrop``."""
-        key = (canvas.width(), canvas.height(), area.x(), area.y(), area.width(), area.height())
-        if self._background_ground is None or self._background_ground[:2] != (key, backdrop):
-            renderer = self.skin.layers.get("background")
-            shown = area.intersected(canvas)
-            image = None
-            if renderer is not None and not shown.isEmpty():
-                image = self._image("background", renderer, canvas.size())
-            ground = QColor(backdrop).name()
+        key = (tuple((name, rect.getRect()) for name, rect in layers), spot.getRect(), backdrop)
+        known = self._grounds.get(key)
+        if known is not None:
+            self._grounds.move_to_end(key)
+            return known
+        size = spot.toAlignedRect().size()
+        shown = QImage(max(1, size.width()), max(1, size.height()), QImage.Format.Format_ARGB32_Premultiplied)
+        shown.fill(QColor(backdrop))
+        painter = QPainter(shown)
+        for name, rect in layers:
+            renderer = self.skin.layers.get(name)
+            image = None if renderer is None or rect.isEmpty() else self._image(name, renderer, rect.size())
             if image is not None:
-                ground = self._average_over(image.copy(shown.translated(-canvas.topLeft()).toAlignedRect()), backdrop)
-            self._background_ground = (key, backdrop, ground)
-        return self._background_ground[2]
-
-    @staticmethod
-    def _average_over(image: QImage, backdrop: str) -> str:
-        """The average colour of ``image`` painted over ``backdrop``."""
-        ground = QImage(image.size(), QImage.Format.Format_ARGB32_Premultiplied)
-        ground.fill(QColor(backdrop))
-        painter = QPainter(ground)
-        painter.drawImage(0, 0, image)
+                painter.drawImage(rect.topLeft() - spot.topLeft(), image)
         painter.end()
-        return (
-            ground.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
-            .pixelColor(0, 0)
-            .name()
-        )
+        average = shown.scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        self._grounds[key] = average.pixelColor(0, 0).name()
+        while len(self._grounds) > CACHE_LIMIT:
+            self._grounds.popitem(last=False)
+        return self._grounds[key]
 
     def clear_cache(self) -> None:
         self._cache.clear()
-        self._header_ground = None
-        self._background_ground = None
+        self._grounds.clear()
 
     # -- internals -------------------------------------------------------------------------------------------------
 

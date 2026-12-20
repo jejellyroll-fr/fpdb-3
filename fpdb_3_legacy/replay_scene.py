@@ -275,16 +275,18 @@ class ReplayScenePainter:
         game, or without that layer, the artwork is the skin's background.
         """
         skin = self.options.skin
-        ground = None
+        under: list[tuple[str, QRectF]] = []
         if skin is not None:
-            area = self._header_area()
             if skin.draws_background:
-                ground = skin.background_ground(QRectF(self.options.canvas_rect), area, self.options.background_color)
+                under.append(("background", QRectF(self.options.canvas_rect)))
+            area = self._header_area()
             if self.options.is_tournament and skin.draws_header and skin.draw_header(painter, area):
-                ground = skin.header_ground(area, ground or self.options.background_color)
+                under.append(("tournament_header", area))
         for text, rect, font, color in self.options.header_lines:
-            if ground is not None:
-                color = readable_on(QColor(color).name(), ground)
+            if skin is not None and under:
+                # Each line on what is behind it: a header may have a light band and a dark one.
+                written = QRectF(rect.topLeft(), QSizeF(QFontMetrics(font).horizontalAdvance(text), rect.height()))
+                color = readable_on(QColor(color).name(), skin.ground(under, written, self.options.background_color))
             painter.setPen(QColor(color))
             painter.setFont(font)
             painter.drawText(rect, Qt.AlignmentFlag.AlignLeft, text)
