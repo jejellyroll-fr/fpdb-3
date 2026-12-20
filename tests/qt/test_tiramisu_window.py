@@ -1,0 +1,252 @@
+"""The launcher's window: what it says before a click, what it refuses, what a click starts (#1358-#1360)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QMessageBox
+
+from fpdb_3_legacy.tiramisu import launch, profiles, settings, window
+from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
+from tests.helpers.tiramisu_copies import make_packaged, make_source
+
+pytestmark = [
+    pytest.mark.qt,
+    pytest.mark.skipif(sys.platform == "win32", reason="the stand-in interpreter is a symbolic link"),
+]
+
+
+@pytest.fixture(autouse=True)
+def alone(tmp_path: Path, monkeypatch) -> None:
+    """Nothing of this computer is read or written: no copy beside the launcher, no saved settings."""
+    (tmp_path / "home").mkdir()
+    (tmp_path / "empty").mkdir()
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv(profiles.HOME_ENV, str(tmp_path / "launcher"))
+    monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
+    monkeypatch.setattr(window, "nearby_folders", lambda: [tmp_path / "empty", tmp_path / "empty"])
+
+
+class _Process:
+    """A started fpdb that runs until told otherwise."""
+
+    def __init__(self) -> None:
+        self.code: int | None = None
+        self.pid = 999999999
+
+    def poll(self) -> int | None:
+        return self.code
+
+
+@pytest.fixture
+def starter(monkeypatch) -> launch.Starter:
+    """A starter that starts nothing, and keeps what it was asked."""
+    made = launch.Starter(clock=lambda: 100.0)
+    monkeypatch.setattr(made, "_spawn", lambda plan: _Process())
+    return made
+
+
+@pytest.fixture
+def open_window(qtbot, starter):
+    def make(**folders: Path) -> window.LauncherWindow:
+        chosen = settings.Settings(folders={slot: str(folder) for slot, folder in folders.items()})
+        made = window.LauncherWindow(chosen, starter)
+        qtbot.addWidget(made)
+        made.show()
+        qtbot.waitUntil(made.check_button.isEnabled)
+        return made
+
+    return make
+
+
+def _end(instance: launch.Instance, code: int) -> None:
+    instance.process.code = code  # type: ignore[attr-defined]
+
+
+def test_a_first_start_with_nothing(open_window) -> None:
+    made = open_window()
+
+    for panel in made.panels.values():
+        assert panel.build_label.text() == "Not chosen yet"
+        assert not panel.open_button.isEnabled()
+    assert not made.both_button.isEnabled()
+    assert "release" in made.both_label.text()
+
+
+@pytest.mark.parametrize("chosen", [[RELEASE, DEVELOPMENT], [RELEASE], [DEVELOPMENT], []])
+def test_the_data_chosen_last_time_comes_back(qtbot, starter: launch.Starter, chosen: list[str]) -> None:
+    """Losing one choice would open that copy on the user's own data."""
+    settings.save(settings.Settings(test_profiles=list(chosen)))
+
+    made = window.LauncherWindow(None, starter)
+    qtbot.addWidget(made)
+
+    assert [slot for slot in (RELEASE, DEVELOPMENT) if made.panels[slot].wants_profile()] == chosen
+    assert settings.load().test_profiles == chosen
+
+
+def test_what_lies_beside_the_launcher_is_offered_but_not_saved(open_window, tmp_path: Path) -> None:
+    make_packaged(tmp_path / "empty" / "build", describe="v3.12.0")
+    make_source(tmp_path / "empty" / "source")
+
+    made = open_window()
+
+    assert made.panels[RELEASE].build_label.text() == "3.12.0"
+    assert "commit unknown" in made.panels[DEVELOPMENT].build_label.text()
+    assert made.settings.folders == {}
+
+
+def test_the_data_is_named_before_the_click(open_window, tmp_path: Path) -> None:
+    made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
+
+    assert "~/.fpdb" in made.panels[RELEASE].data_label.text()
+    assert "read and change your own" in made.panels[RELEASE].data_label.text()
+    assert str(profiles.profile(DEVELOPMENT).data) in made.panels[DEVELOPMENT].data_label.text()
+
+
+def test_opening_one(open_window, starter: launch.Starter, tmp_path: Path, qtbot) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    panel = made.panels[DEVELOPMENT]
+
+    qtbot.mouseClick(panel.open_button, Qt.MouseButton.LeftButton)
+
+    assert starter.running(DEVELOPMENT)
+    assert starter.instances[DEVELOPMENT].plan.profile == profiles.profile(DEVELOPMENT)
+    assert not panel.open_button.isEnabled()
+    assert not panel.normal_data.isEnabled()
+    _end(starter.instances[DEVELOPMENT], 3)
+    made.refresh_states()
+    assert "Ended with an error" in panel.state_label.text()
+    assert str(starter.instances[DEVELOPMENT].plan.log) in panel.state_label.text()
+    assert "test profile “development”" in panel.state_label.text()
+    assert panel.open_button.isEnabled()
+
+
+def test_long_texts_are_not_cut(open_window, tmp_path: Path, qtbot) -> None:
+    deep = tmp_path / ("a long folder name " * 6).strip() / ("and another one " * 6).strip()
+    made = open_window(release=tmp_path / "gone", development=make_source(deep, environment=False))
+    made.resize(made.minimumSizeHint())
+    qtbot.wait(50)
+
+    for panel in made.panels.values():
+        for label in (panel.path_label, panel.checks_label, panel.data_label):
+            assert label.height() >= label.heightForWidth(label.width()), label.text()
+
+
+def test_opening_both_uses_two_test_profiles(open_window, starter: launch.Starter, tmp_path: Path, qtbot) -> None:
+    made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
+    made.panels[DEVELOPMENT].normal_data.setChecked(True)
+
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    assert {slot: instance.plan.profile for slot, instance in starter.instances.items()} == {
+        slot: profiles.profile(slot) for slot in settings.SLOTS
+    }
+    assert made.panels[DEVELOPMENT].normal_data.isChecked(), "the choice for a single start is kept"
+    assert not made.both_button.isEnabled()
+    assert not made.reset_button.isEnabled()
+
+
+def test_an_old_release_is_not_compared_and_says_why(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    release = make_packaged(tmp_path / "build", data_dir=False)
+    made = open_window(release=release, development=make_source(tmp_path / "source"))
+
+    assert not made.both_button.isEnabled()
+    assert "3.11.1" in made.both_label.text()
+    assert "still opens alone" in made.both_label.text()
+    qtbot.mouseClick(made.panels[RELEASE].open_button, Qt.MouseButton.LeftButton)
+    assert starter.instances[RELEASE].plan.profile is None
+
+
+def test_a_test_profile_for_an_old_release_is_refused_in_words(open_window, starter: launch.Starter, tmp_path) -> None:
+    made = open_window(release=make_packaged(tmp_path / "build", data_dir=False))
+    made.panels[RELEASE].test_profile.setChecked(True)
+
+    made.open_one(RELEASE)
+
+    assert "cannot keep its data in a test profile" in made.message.text()
+    assert not starter.instances
+
+
+def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    moved = make_source(tmp_path / "empty" / "source")
+    made = open_window(development=tmp_path / "before" / "source")
+    panel = made.panels[DEVELOPMENT]
+    assert panel.build_label.text() == "Not found"
+    assert not panel.open_button.isEnabled()
+    monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
+
+    qtbot.mouseClick(panel.find_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(panel.open_button.isEnabled)
+
+    assert settings.load().folders == {DEVELOPMENT: str(moved)}
+    assert panel.find_button.isHidden()
+
+
+def test_choices_are_remembered(open_window, tmp_path: Path) -> None:
+    made = open_window(release=make_packaged(tmp_path / "build"))
+
+    made.panels[RELEASE].test_profile.setChecked(True)
+    made.check_on_start.setChecked(False)
+
+    assert settings.load().test_profiles == [RELEASE, DEVELOPMENT]
+    assert not settings.load().check_on_start
+
+
+def test_without_the_check_nothing_is_read_at_the_start(qtbot, starter: launch.Starter, tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(window.installs, "inspect", lambda *_args: pytest.fail("a folder was read"))
+    chosen = settings.Settings(folders={RELEASE: str(tmp_path / "build")}, check_on_start=False)
+
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+
+    assert made.panels[RELEASE].path_label.text() == str(tmp_path / "build")
+    assert "before opening it" in made.panels[RELEASE].checks_label.text()
+
+
+def test_emptying_the_profiles_asks_first(open_window, monkeypatch, qtbot) -> None:
+    own = profiles.profile(RELEASE)
+    own.create()
+    made = open_window()
+    answers = iter([QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes])
+    monkeypatch.setattr(window.QMessageBox, "question", lambda *_args: next(answers))
+
+    qtbot.mouseClick(made.reset_button, Qt.MouseButton.LeftButton)
+    assert own.root.exists()
+    qtbot.mouseClick(made.reset_button, Qt.MouseButton.LeftButton)
+    assert not own.root.exists()
+
+
+@pytest.mark.parametrize(("key", "slot"), [(Qt.Key.Key_1, RELEASE), (Qt.Key.Key_2, DEVELOPMENT)])
+def test_the_menu_numbers_still_work(open_window, starter: launch.Starter, tmp_path, qtbot, key, slot) -> None:
+    made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
+    made.activateWindow()
+    qtbot.waitUntil(made.isActiveWindow)
+
+    QTest.keyClick(made, key)
+
+    assert list(starter.instances) == [slot]
+
+
+def test_closing_the_launcher_leaves_fpdb_open(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    made.open_one(DEVELOPMENT)
+
+    made.close()
+
+    assert starter.instances[DEVELOPMENT].process.poll() is None
+
+
+def test_a_folder_name_is_text_not_markup(open_window, tmp_path: Path) -> None:
+    root = make_source(tmp_path / "<b>bold<b>")
+
+    made = open_window(development=root)
+
+    assert made.panels[DEVELOPMENT].path_label.text() == str(root)
+    assert made.panels[DEVELOPMENT].path_label.textFormat() == Qt.TextFormat.PlainText
