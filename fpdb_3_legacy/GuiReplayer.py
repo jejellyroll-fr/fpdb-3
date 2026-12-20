@@ -2489,26 +2489,35 @@ class GuiReplayer(QWidget):
                 action.setChecked(speed == self.speed_multiplier)
                 self._compact_speed_actions[speed] = action
                 action.triggered.connect(widget.click)
-                widget.clicked.connect(lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
-                    item is self.speedButtons[self.speed_multiplier]
-                ))
+                widget.clicked.connect(
+                    lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
+                        item is self.speedButtons[self.speed_multiplier]
+                    )
+                )
             else:
                 action.triggered.connect(widget.click)
-        profiles = self.moreOptionsMenu.addMenu(_("HUD profile"))
-        for profile in (self.hud_profile_combo.itemText(index) for index in range(self.hud_profile_combo.count())):
-            action = profiles.addAction(profile)
-            action.setCheckable(True)
-            action.setChecked(profile == self.hud_profile_combo.currentText())
-            action.triggered.connect(lambda _checked=False, name=profile: self.hud_profile_combo.setCurrentText(name))
-        self.hud_profile_combo.currentTextChanged.connect(
-            lambda selected: [
-                action.setChecked(action.text() == selected) for action in profiles.actions()
-            ]
-        )
+        # Built each time it opens: loading a hand changes the selector with its
+        # signals blocked, and the list itself is repopulated, so a menu filled
+        # once would name a profile the HUD no longer uses.
+        self._hud_profile_menu = self.moreOptionsMenu.addMenu(_("HUD profile"))
+        self._hud_profile_menu.aboutToShow.connect(self._fill_hud_profile_menu)
         self._compact_option_widgets.append(self.hud_profile_combo)
         self.buttonBox2.addWidget(self.moreOptionsButton)
         self._compact_layout = None
         self._sync_compact_layout()
+
+    def _fill_hud_profile_menu(self) -> None:
+        """List the selector's profiles in the overflow menu and check the one it shows."""
+        menu = self._hud_profile_menu
+        menu.clear()
+        combo = self.hud_profile_combo
+        selected = combo.currentText()
+        for profile in (combo.itemText(index) for index in range(combo.count())):
+            action = menu.addAction(profile)
+            action.setCheckable(True)
+            action.setChecked(profile == selected)
+            action.setEnabled(combo.isEnabled())
+            action.triggered.connect(lambda _checked=False, name=profile: combo.setCurrentText(name))
 
     def _sync_compact_layout(self) -> None:
         """Move secondary controls behind the overflow button when the replay is narrow."""

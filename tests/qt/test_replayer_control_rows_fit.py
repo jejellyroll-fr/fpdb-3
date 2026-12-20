@@ -240,3 +240,40 @@ def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_r
     actions[replayer.speedButtons[2.0].text()].trigger()
     assert replayer.speed_multiplier == 2.0
     assert replayer._compact_speed_actions[2.0].isChecked()
+
+
+def test_overflow_profile_menu_follows_a_profile_chosen_by_the_hand(make_replayer) -> None:
+    """A profile set without signals, as ``_hud_load`` does, is the one the menu checks.
+
+    In compact mode the selector is hidden, so the overflow menu is the only place
+    that names the profile supplying the HUD. Loading a hand changes the selector
+    with its signals blocked; the menu must still check that profile, and offer the
+    list as it is now rather than as it was when the window was built.
+    """
+    replayer = make_replayer()
+    combo = replayer.hud_profile_combo
+    combo.blockSignals(True)
+    combo.clear()
+    combo.addItems(["Alpha", "Bravo", "Charlie"])
+    combo.setCurrentText("Alpha")
+    combo.blockSignals(False)
+    menu = replayer._hud_profile_menu
+    combo.setEnabled(False)
+    menu.aboutToShow.emit()
+    assert [action.text() for action in menu.actions()] == ["Alpha", "Bravo", "Charlie"]
+    assert not any(action.isEnabled() for action in menu.actions()), "the HUD is off: no profile to pick"
+
+    combo.setEnabled(True)
+
+    combo.blockSignals(True)
+    combo.setCurrentText("Charlie")
+    combo.blockSignals(False)
+    menu.aboutToShow.emit()
+
+    checked = [action.text() for action in menu.actions() if action.isChecked()]
+    assert checked == ["Charlie"]
+
+    next(action for action in menu.actions() if action.text() == "Bravo").trigger()
+    assert combo.currentText() == "Bravo"
+    menu.aboutToShow.emit()
+    assert [action.text() for action in menu.actions() if action.isChecked()] == ["Bravo"]
