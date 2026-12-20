@@ -179,6 +179,11 @@ the way to the left does the same. The chips and the **Changes not applied** lin
 hidden, so you can still read what is applied, what is waiting, and remove a chip. The width and the hidden state are
 remembered, and shared by every report.
 
+On half a screen you can also keep the filters open in the two hand viewers: they start with the stakes, the
+position, the cards and the net result (after the date, for cash hands), and the other columns follow. Drag a header
+to change the order. The order you choose is kept, and **Reset columns**, in the menu of the header, brings this one
+back.
+
 ## Density
 
 **View > Filter density** sets how much room the sidebar takes: **Compact** (default), **Standard** or

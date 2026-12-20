@@ -10,6 +10,11 @@ own name in the user's config (``Configuration.get_table_layout``):
   contents, as the tables did before: :meth:`ColumnLayout.fit` fits every column,
   then puts the user's widths back.
 
+A table can open with a display order of its own (``default_order``): the columns a
+reader needs first, so they are still on screen at half width (#1378). It is what
+shows until the user moves a column, and what Reset columns goes back to; it is
+never saved, so it does not count as the user's choice.
+
 Columns are named by a key that does not change between versions (a stat alias, a
 column name), never by position. A saved layout is restored only for the columns
 it names that the table still has: a column added in a new version takes its
@@ -21,7 +26,7 @@ After an idea of thecrawler1's fork (``table_columns.py``).
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QTimer
@@ -60,12 +65,14 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         name: str,
         config: Any,
         key_for: Callable[[int], str | None] | None = None,
+        default_order: Sequence[str] = (),
     ) -> None:
         super().__init__(view)
         self.view = view
         self.name = name
         self._config = config
         self._key_for = key_for
+        self._default_order = list(default_order)
         self._order: list[str] = []
         self._widths: dict[str, int] = {}
         self._programmatic = 0
@@ -139,12 +146,16 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         keys = self.keys()
         if not keys:
             return
-        header = self.view.horizontalHeader()
         with self.programmatic():
-            if self._order:
-                for visual, logical in enumerate(merged_order(self._order, keys)):
-                    header.moveSection(header.visualIndex(logical), visual)
+            order = self._order or self._default_order
+            if order:
+                self._arrange(merged_order(order, keys))
             self._apply_widths(keys)
+
+    def _arrange(self, logicals: list[int]) -> None:
+        header = self.view.horizontalHeader()
+        for visual, logical in enumerate(logicals):
+            header.moveSection(header.visualIndex(logical), visual)
 
     def fit(self) -> None:
         """Fit the columns to their contents, keeping the widths the user chose."""
@@ -180,10 +191,8 @@ class ColumnLayout(QObject):  # pylint: disable=too-many-instance-attributes  # 
         """Default order and widths, and forget the saved layout (Reset columns)."""
         self._order = []
         self._widths.clear()
-        header = self.view.horizontalHeader()
         with self.programmatic():
-            for logical in range(header.count()):
-                header.moveSection(header.visualIndex(logical), logical)
+            self._arrange(merged_order(self._default_order, self.keys()))
             self.view.resizeColumnsToContents()
         self.save()
 

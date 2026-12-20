@@ -344,6 +344,42 @@ def test_each_viewer_saves_its_layout_under_its_own_name(fixture, name, request,
     assert layouts.get_table_layout(name)["order"][0] == "Net"
 
 
+@pytest.mark.parametrize(
+    ("fixture", "first"),
+    [
+        ("cash_viewer", ["Date", "Stakes", "Pos", "Street0", "Net", "Flags", "Annotations", "Players"]),
+        ("tourney_viewer", ["Stakes", "Pos", "Street0", "Net", "Players", "Action0"]),
+    ],
+)
+def test_each_viewer_opens_on_the_hand_and_its_result(fixture, first, request, layouts) -> None:
+    """At half width the last columns scroll away, so the result is not one of them (#1378)."""
+    viewer = request.getfixturevalue(fixture)
+    header = viewer.view.horizontalHeader()
+
+    def shown() -> list[str]:
+        return [viewer.column_keys[header.logicalIndex(visual)] for visual in range(header.count())]
+
+    opened = shown()
+    assert opened[: len(first)] == first
+    assert sorted(opened) == sorted(viewer.column_keys)
+    viewer._columns.save()
+    assert not (layouts.get_table_layout(viewer._columns.name) or {}).get("order"), "the default is not a choice"
+
+    _user_moves(viewer.view, viewer.colnum["Rake"], 0)
+    viewer._columns.reset()
+    assert shown() == opened
+
+
+def test_an_order_the_user_saved_wins_over_the_default(qtbot) -> None:
+    layouts = _Layouts()
+    layouts.set_table_layout("test", {"order": ["Won", "Net", "Date"]})
+    view = _table(qtbot, ["Date", "Won", "Net"])
+
+    ColumnLayout(view, "test", layouts, default_order=["Net"]).restore()
+
+    assert _header_order(view) == ["Won", "Net", "Date"]
+
+
 def test_the_cash_layout_survives_a_new_page_and_a_restart(cash_viewer, qtbot) -> None:
     from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
 
