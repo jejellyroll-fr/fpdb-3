@@ -160,6 +160,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._pool = QThreadPool(self)
         self._signals = _Signals(self)
         self._signals.done.connect(lambda callback, result: callback(result))
+        self._folder_check_generation = 0
 
         self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
         self.both_button = QPushButton("Open both, each in its own test profile")
@@ -253,6 +254,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.refresh_states()
 
     def check_folders(self) -> None:
+        self._folder_check_generation += 1
+        generation = self._folder_check_generation
         self.check_button.setEnabled(False)
         self.message.setText("Reading the folders…")
         folders, pythons = dict(self.settings.folders), dict(self.settings.interpreters)
@@ -270,9 +273,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                         found[slot] = match
             return found
 
-        self._run(read, self._folders_read)
+        self._run(read, lambda found: self._folders_read(found, generation))
 
-    def _folders_read(self, found: dict[str, installs.Installation] | Exception) -> None:
+    def _folders_read(self, found: dict[str, installs.Installation] | Exception, generation: int) -> None:
+        if generation != self._folder_check_generation:
+            return
         self.check_button.setEnabled(True)
         if isinstance(found, Exception):
             self.message.setText(f"The folders could not be read: {type(found).__name__}.")
