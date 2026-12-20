@@ -65,7 +65,7 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
         # Reuse its pixmap and accessible text instead of drawing the same cell for
         # every hand; the key includes the palette and device ratio so theme/DPI
         # changes still produce the right image.
-        self._cell_cache: dict[tuple[Any, ...], tuple[QPixmap, str, str]] = {}
+        self._cell_cache: dict[tuple[Any, ...], QPixmap] = {}
         # The annotations of the page on screen, replaced as a whole per page so a
         # cell never has to look at a half-updated map.
         self.annotations: dict[int, HandAnnotations] = {}
@@ -212,22 +212,18 @@ class AnnotationsColumn:  # pylint: disable=too-many-instance-attributes  # mode
             palette_key,
             ratio,
         )
-        content = self._cell_cache.get(key)
-        if content is None:
-            content = (
-                annotations_pixmap(annotations, colors=colors, ratio=ratio),
-                annotations_words(annotations),
-                exported_annotations(annotations),
-            )
-            self._cell_cache[key] = content
+        pixmap = self._cell_cache.get(key)
+        if pixmap is None:
+            pixmap = annotations_pixmap(annotations, colors=colors, ratio=ratio)
+            self._cell_cache[key] = pixmap
         item = QStandardItem("")
         item.setEditable(False)
-        pixmap, words, exported = content
         item.setData(pixmap, Qt.ItemDataRole.DecorationRole)
+        words = annotations_words(annotations)
         if words:
             item.setData(words, Qt.ItemDataRole.AccessibleTextRole)
             item.setToolTip(words)
-        item.setData(exported, EXPORT_ROLE)
+        item.setData(exported_annotations(annotations), EXPORT_ROLE)
         return item
 
     # -- repainting -------------------------------------------------------
