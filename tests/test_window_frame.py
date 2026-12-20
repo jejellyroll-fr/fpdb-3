@@ -70,8 +70,9 @@ print(json.dumps(seen))
 def test_windows_gives_the_window_the_styles_that_snapping_needs() -> None:
     sizing_border, caption, maximize_box = 0x00040000, 0x00C00000, 0x00010000
     env = {**os.environ, "QT_QPA_PLATFORM": "windows", "PYTHONPATH": str(ROOT)}
-    done = subprocess.run(
-        [sys.executable, "-c", NATIVE_PROBE], env=env, cwd=ROOT, capture_output=True, text=True, timeout=90, check=False
+    command = [sys.executable, "-c", NATIVE_PROBE]
+    done = subprocess.run(  # nosec B603 - fixed argv, no shell  # nosemgrep
+        command, env=env, cwd=ROOT, capture_output=True, text=True, timeout=90, check=False
     )
     assert done.returncode == 0, done.stderr
     seen = json.loads(done.stdout.strip().splitlines()[-1])
