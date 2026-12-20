@@ -18,7 +18,14 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QPointF, QRectF
 
-from fpdb_3_legacy.GuiReplayer import FELT_INSET_X, FELT_INSET_Y, build_replay_layout, seat_anchors
+from fpdb_3_legacy.GuiReplayer import (
+    FELT_INSET_X,
+    FELT_INSET_Y,
+    SKIN_RING_FRACTION,
+    build_replay_layout,
+    seat_anchors,
+    seat_overlap,
+)
 from fpdb_3_legacy.replay_felt import ELLIPSE, STADIUM, FeltContour
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkin
 
@@ -135,6 +142,81 @@ def test_stadium_layout_keeps_seats_non_overlapping_with_their_own_cards() -> No
         assert not seat.panel_rect.intersects(seat.cards_rect)
         assert seat.panel_rect.bottom() <= control_top
         assert seat.cards_rect.bottom() <= control_top
+
+
+#: The window sizes and seat counts measured in #1244, the smallest supported window among them.
+DENSE_CASES = [
+    (1600, 900, 2),
+    (1600, 900, 6),
+    (1600, 900, 9),
+    (1600, 900, 10),
+    (1366, 768, 9),
+    (1280, 800, 6),
+    (1024, 640, 10),
+]
+
+
+def _seats(layout) -> list[tuple[QRectF, QRectF]]:
+    return [(seat.panel_rect, seat.cards_rect) for seat in layout.seats.values()]
+
+
+def _skin_layout(width: int, height: int, seats: int, shape: str = STADIUM, category: str = "holdem"):
+    names = [f"p{i}" for i in range(seats)]
+    return build_replay_layout(
+        width, height, names, hero_name="p0", category=category, felt_shape=shape, skin_felt=True
+    )
+
+
+@pytest.mark.parametrize("category", ["holdem", "omahahi", "7_studhi"])
+@pytest.mark.parametrize("shape", [STADIUM, ELLIPSE])
+@pytest.mark.parametrize(("width", "height", "seats"), DENSE_CASES)
+def test_no_seat_hides_another_on_a_skin(width: int, height: int, seats: int, shape: str, category: str) -> None:
+    """A full table on the contour alone hid names, stacks and cards: the ring opens until it does not (#1110)."""
+    layout = _skin_layout(width, height, seats, shape, category)
+
+    assert seat_overlap(_seats(layout), (layout.board_rect, layout.pot_rect)) == 0
+
+
+def test_seats_that_fit_stay_on_the_contour() -> None:
+    layout = _skin_layout(1600, 900, 6)
+    contour = FeltContour(layout.felt_rect, layout.felt_shape)
+    rx = layout.felt_rect.width() / 2 * SKIN_RING_FRACTION
+    ry = layout.felt_rect.height() / 2 * SKIN_RING_FRACTION
+
+    for anchor, seat in zip(seat_anchors(6), layout.seats.values(), strict=True):
+        assert seat.center == contour.ring_point(anchor.x, anchor.y, rx, ry)
+
+
+def test_a_crowded_ring_opens_no_further_than_it_must() -> None:
+    """Ten seats leave the contour, and stop before the built-in ring."""
+    layout = _skin_layout(1600, 900, 10)
+    builtin = build_replay_layout(1600, 900, [f"p{i}" for i in range(10)], hero_name="p0", category="holdem")
+
+    contour = FeltContour(layout.felt_rect, layout.felt_shape)
+    contained = sum(contour.contains_rect(seat.cards_rect) for seat in layout.seats.values())
+    on_builtin_ring = sum(contour.contains_rect(seat.cards_rect) for seat in builtin.seats.values())
+    assert contained > on_builtin_ring
+
+
+@pytest.mark.parametrize("shape", [STADIUM, ELLIPSE])
+@pytest.mark.parametrize("seats", [8, 9, 10])
+def test_too_small_a_window_is_no_worse_than_the_builtin_table(seats: int, shape: str) -> None:
+    """Where nothing fits, the arrangement that hides the least is kept; the built-in ring is one of them."""
+    names = [f"p{i}" for i in range(seats)]
+    skin = _skin_layout(500, 480, seats, shape)
+    builtin = build_replay_layout(500, 480, names, hero_name="p0", category="holdem")
+    middle = (builtin.board_rect, builtin.pot_rect)
+
+    assert seat_overlap(_seats(skin), middle, 2) <= seat_overlap(_seats(builtin), middle, 2) + 1
+
+
+def test_the_empty_corner_beside_the_cards_is_not_content() -> None:
+    first = (QRectF(0, 40, 100, 20), QRectF(30, 0, 40, 38))
+    second = (QRectF(110, 40, 100, 20), QRectF(75, 0, 40, 38))
+
+    assert first[0].united(first[1]).intersects(second[0].united(second[1]))
+    assert seat_overlap([first, second]) == 0
+    assert seat_overlap([first, (QRectF(90, 40, 100, 20), second[1])]) == pytest.approx(200)
 
 
 def _write_skin(folder: Path, felt_shape: str | None) -> Path:
