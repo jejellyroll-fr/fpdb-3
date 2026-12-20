@@ -20,11 +20,11 @@ from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QFontMetrics, QImage, QPainter
+from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter
 
 from fpdb_3_legacy.GuiReplayer import ReplayFrame, ReplayLayout, ReplayPlayer, build_replay_layout
 from fpdb_3_legacy.replay_felt import ELLIPSE, STADIUM
-from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
+from fpdb_3_legacy.replay_scene import SEAT_LINE_MIN_POINT_SIZE, ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replayer_money import BET, POT, WON, Pot, SeatMoney, TableMoney
 
 pytestmark = [pytest.mark.qt, pytest.mark.usefixtures("qapp")]
@@ -130,8 +130,8 @@ def test_no_amount_covers_a_hand_of_seven_cards(kind: str, shape: str, skin: boo
 # -- long names ------------------------------------------------------------------------------------------------
 
 
-def _seat_line(name: str, stack: str) -> tuple[str, QRectF, QFontMetrics]:
-    """The text of the first line of a seat as it is drawn, the room it has and its font."""
+def _drawn_seat_line(name: str, stack: str) -> tuple[str, QRectF, QFont]:
+    """The text of the first line of a seat as it is drawn, the room it has and the font it is drawn in."""
     layout = _layout(8, "holdem", ELLIPSE, False)
     player = _player("alice", 1, stack=Decimal(stack))
     player.name = name
@@ -139,16 +139,37 @@ def _seat_line(name: str, stack: str) -> tuple[str, QRectF, QFontMetrics]:
     painter = Mock()
     scene._draw_player(painter, player, layout.seats["alice"], layout, "PREFLOP", False)
     rect, _flags, text = painter.drawText.call_args_list[0].args
-    return text, rect, QFontMetrics(painter.setFont.call_args_list[0].args[0])
+    return text, rect, painter.setFont.call_args_list[0].args[0]
+
+
+def _seat_line(name: str, stack: str) -> tuple[str, QRectF, QFontMetrics]:
+    """The same line, with the metrics of its font."""
+    text, rect, font = _drawn_seat_line(name, stack)
+    return text, rect, QFontMetrics(font)
+
+
+LONG_NAME = "TheLongestNicknameAtTheWholeTable42"
 
 
 def test_a_long_name_is_shortened_and_the_stack_stays_whole() -> None:
-    text, rect, metrics = _seat_line("TheLongestNickname42", "2338000")
+    text, rect, metrics = _seat_line(LONG_NAME, "2338000")
 
     assert text.endswith("  2,338,000.00")
     shortened = text.split("…  ")[0]
-    assert shortened and "TheLongestNickname42".startswith(shortened)
-    assert len(shortened) < len("TheLongestNickname42")
+    assert shortened and LONG_NAME.startswith(shortened)
+    assert len(shortened) < len(LONG_NAME)
+    assert metrics.horizontalAdvance(text) <= rect.width()
+
+
+def test_a_name_that_fits_in_a_smaller_font_is_whole() -> None:
+    """The font gives way before the name does, and the line is drawn in that font (#1380)."""
+    full = "TheLongestNickname42  2,338,000.00"
+    _text, rect, base = _seat_line("alice", "1")
+    assert base.horizontalAdvance(full) > rect.width(), "the case needs a line too long at the panel's own size"
+
+    text, rect, metrics = _seat_line("TheLongestNickname42", "2338000")
+
+    assert text == full
     assert metrics.horizontalAdvance(text) <= rect.width()
 
 
@@ -158,12 +179,19 @@ def test_a_name_that_fits_is_whole() -> None:
 
 def test_a_stack_that_fills_the_panel_is_written_without_the_name() -> None:
     """A cut name is a loss; a cut stack is a wrong number."""
-    _text, rect, metrics = _seat_line("alice", "1")
-    stack = "1"
-    while metrics.horizontalAdvance(f"…  {int(stack + '0'):,}.00") <= rect.width():
-        stack += "0"
+    _text, _rect, font = _drawn_seat_line("alice", "1")
+    # The font gives way first, so the stack has to fill the panel at the smallest size too.
+    smallest = QFont(font)
+    smallest.setPointSize(SEAT_LINE_MIN_POINT_SIZE)
+    metrics = QFontMetrics(smallest)
+    stack = "2,338,000.00"
+    width = metrics.horizontalAdvance(f"…  {stack}") - 1
+    assert metrics.horizontalAdvance(stack) <= width
+    player = _player("alice", 1, stack=Decimal("2338000"))
+    player.name = "TheLongestNickname42"
+    scene = ReplayScenePainter(SceneOptions(canvas_width=CANVAS[0], canvas_height=CANVAS[1]))
 
-    assert _seat_line("TheLongestNickname42", stack)[0] == f"{int(stack):,}.00"
+    assert scene.seat_line(player, width, QFont(font)) == stack
 
 
 # -- amounts by their owner ------------------------------------------------------------------------------------
