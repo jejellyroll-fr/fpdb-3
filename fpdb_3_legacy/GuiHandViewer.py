@@ -445,6 +445,10 @@ class GuiHandViewer(QSplitter):
             self.flagBombPot,
             self.flagDoubleBoard,
         ):
+            # Keep each label at its style's full check-box width. The scroll row
+            # carries excess controls; shrinking adjacent boxes overlaps their text.
+            cb.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            cb.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect, True)
             cb.setToolTip(_("Filter: ") + _flag_tips[cb.text()])
             cb.stateChanged.connect(lambda _state: self.loadHands(None))
             self.pagerBox.addWidget(cb)

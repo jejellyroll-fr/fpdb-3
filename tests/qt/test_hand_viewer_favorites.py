@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QContextMenuEvent, QStandardItem
-from PySide6.QtWidgets import QApplication, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QWidget
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
@@ -724,6 +724,26 @@ def test_the_review_filter_keeps_its_own_row_above_the_paging(viewer) -> None:
     assert viewer.pagerBox.indexOf(viewer.review_bar) == -1, "the review filter left the paging row"
     assert viewer.pagerBox.indexOf(viewer.flag_tags) == -1
     assert viewer.pagerBox.indexOf(viewer.row_tags) == -1
+
+
+def test_pager_flag_checkboxes_keep_their_full_width(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+
+    checkboxes = (
+        viewer.flagAllIn,
+        viewer.flagShowdown,
+        viewer.flagRunItTwice,
+        viewer.flagCashout,
+        viewer.flagBombPot,
+        viewer.flagDoubleBoard,
+    )
+    for checkbox in checkboxes:
+        assert checkbox.sizePolicy().horizontalPolicy() is QSizePolicy.Policy.Fixed
+    for left, right in zip(checkboxes, checkboxes[1:]):
+        assert not left.geometry().intersects(right.geometry()), f"{left.text()} overlaps {right.text()}"
 
 
 def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
