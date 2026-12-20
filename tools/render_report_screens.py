@@ -29,8 +29,8 @@ output directory. Keep the output outside the repository anyway: a screenshot is
 source file.
 
 Two limits of the offscreen platform, both recorded rather than worked around: the
-application palette stays light whatever theme is asked for, so the chips (whose own
-background is ``palette(base)``) draw white text on white; and the Graph Viewer's canvas
+application palette stays light whatever theme is asked for, so anything still drawn from
+the system's palette is light in the dark captures; and the Graph Viewer's canvas
 is not pixel-deterministic -- two runs of the same revision differ by a mean of about 10
 per channel -- so its pictures are for triage and its numbers come from
 ``tests/qt/test_report_matrix.py``. A native session on each platform is what closes both.
@@ -53,9 +53,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 #: The two themes a visual review compares, light first: under the offscreen platform
-#: ``qt_material`` reports its theme applied but leaves the application palette light, so
-#: the chips -- whose background is ``palette(base)`` -- read white-on-white in the dark
-#: captures. A native session is what settles the dark theme; see the module docstring.
+#: ``qt_material`` reports its theme applied but leaves the application palette light.
+#: A native session is what settles the dark theme; see the module docstring.
 THEMES: tuple[str, ...] = ("light_teal.xml", "dark_teal.xml")
 
 #: The window sizes of the matrix, in logical pixels.
