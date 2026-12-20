@@ -102,7 +102,7 @@ def run_replayers(root: Path, palette: str, language: str, out: Path) -> None:
 
     from tools.replayer_certification import windows
 
-    QApplication.instance() or QApplication([])
+    _application = QApplication.instance() or QApplication([])
     run = f"replayer-{palette}-{language}"
     everything = palette == "dark" and language == "en"
     looks = ("built-in", "synthetic", "obsidian-corrected") if everything else ("built-in", "obsidian-corrected")
@@ -139,7 +139,7 @@ def run_desk(root: Path, palette: str, language: str, out: Path) -> None:
 
     from tools.replayer_certification import scenes, windows
 
-    QApplication.instance() or QApplication([])
+    _application = QApplication.instance() or QApplication([])
     run = f"desk-{palette}-{language}"
     desk = windows.Desk(windows.private_copy(root, run), THEMES[palette], language)
     half = windows.HALF_SCREEN

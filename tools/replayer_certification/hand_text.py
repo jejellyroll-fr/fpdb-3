@@ -21,7 +21,7 @@ class InventedHandError(ValueError):
 
 
 @dataclass(frozen=True)
-class Table:
+class Table:  # pylint: disable=too-many-instance-attributes  # one per fact of the header
     """What the history's first lines say."""
 
     number: int
@@ -37,7 +37,7 @@ class Table:
 
 
 @dataclass
-class HandText:
+class HandText:  # pylint: disable=too-many-instance-attributes  # the state of a hand in play
     """A history being written: each call plays an action and adds its line."""
 
     table: Table

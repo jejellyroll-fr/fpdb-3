@@ -125,7 +125,7 @@ def unreachable(window: QWidget) -> Iterator[dict[str, Any]]:
         while parent is not None and parent is not window and not scrolls:
             if isinstance(parent, QScrollArea):
                 bars = (parent.horizontalScrollBar(), parent.verticalScrollBar())
-                scrolls = any(bar.maximum() > 0 for bar in bars)
+                scrolls = any(scroll_bar.maximum() > 0 for scroll_bar in bars)
             parent = parent.parentWidget()
         label = control.text() if isinstance(control, QAbstractButton) else control.currentText()
         yield {
@@ -350,7 +350,7 @@ class Desk:
             return None
         box: QRect = view.visualRect(rows[0]).adjusted(4, 3, -4, -3)
         region = rgb(view.viewport().grab(box).toImage()).reshape(-1, 3)
-        if not len(region):
+        if region.size == 0:
             return None
         ground = np.median(region, axis=0).astype(int)
         ink = region[np.abs(region.astype(int) - ground).sum(axis=1).argmax()]

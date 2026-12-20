@@ -36,7 +36,7 @@ CLEARLY_NEARER = 0.75
 HIDDEN = "0"
 
 
-class Recorder(ReplayScenePainter):
+class Recorder(ReplayScenePainter):  # pylint: disable=too-many-instance-attributes  # what one table was given
     """The scene painter itself, keeping what it was given and where it drew the cards."""
 
     last: Recorder
@@ -70,7 +70,9 @@ class Recorder(ReplayScenePainter):
             self.faces[player.name] = faces
         return faces
 
-    def _draw_cards(self, painter: Any, cards: list[str], rect: QRectF, overlap: bool = True, **kwargs: Any) -> None:
+    def _draw_cards(  # pylint: disable=arguments-differ  # the other arguments pass through
+        self, painter: Any, cards: list[str], rect: QRectF, overlap: bool = True, **kwargs: Any
+    ) -> None:
         if cards:
             options = self.options
             spacing = options.render_card_spacing if overlap else options.render_card_width + 4
@@ -244,12 +246,12 @@ def _bets_far_from_their_owner(scene: Recorder) -> Iterator[dict[str, Any]]:
         if not pill.owner:
             continue
         gaps = {name: _gap(pill.rect.center(), rect) for name, rect in seats.items()}
-        nearest = min(gaps, key=lambda name: gaps[name])
-        if gaps[nearest] < CLEARLY_NEARER * gaps[pill.owner]:
+        distance, nearest = min((gap, name) for name, gap in gaps.items())
+        if distance < CLEARLY_NEARER * gaps[pill.owner]:
             yield {
                 "check": "bet nearer another seat",
                 "what": f"{pill.text} of {pill.owner}, nearer {nearest}",
-                "gaps": [round(gaps[pill.owner]), round(gaps[nearest])],
+                "gaps": [round(gaps[pill.owner]), round(distance)],
             }
 
 
@@ -320,7 +322,7 @@ def faint_texts(shot: Shot, view: View) -> Iterator[dict[str, Any]]:
         box = [left, rect.y(), left + width, rect.bottom()]
         x0, y0, x1, y1 = (round(value * view.dpr) for value in box)
         region = pixels[max(0, y0) : y1, max(0, x0) : x1].reshape(-1, 3)
-        if not len(region):
+        if region.size == 0:
             continue
         ground = np.median(region, axis=0).astype(int)
         ink = region[np.abs(region.astype(int) - ground).sum(axis=1).argmax()]
