@@ -181,6 +181,7 @@ ROSTER = (
     Style("GrindGaston", 0.23, 0.18, 0.062, 0.075, 0.58, 0.50, 0.40, 0.50, 0.10, 0.33, 0.52),
 )
 
+
 @dataclass(frozen=True)
 class HeroDeviation:
     """One way the demo hero is deliberately unlike the field (#371).
@@ -895,8 +896,8 @@ def generate(out_dir: Path, hand_count: int, seed: int, *, anchor: datetime | No
 DEMO_SITES: Final = {"PokerStars": "hands", "PokerStars.COM": "hands", "Winamax": "hands_expresso"}
 
 
-def write_config(out_dir: Path) -> Path:
-    """Copy the real HUD_config.xml and repoint its SQLite database at the demo.
+def write_config(out_dir: Path, source: Path | None = None) -> Path:
+    """Copy the real HUD_config.xml, or ``source``, and repoint its SQLite database at the demo.
 
     A copy, never the original: the reader's own configuration and their own
     database have to come out of this untouched.
@@ -905,9 +906,10 @@ def write_config(out_dir: Path) -> Path:
 
     from defusedxml import ElementTree as DefusedElementTree
 
-    source = REPO / "HUD_config.xml"
-    if not source.is_file():
-        source = REPO / "HUD_config.xml.example"
+    if source is None:
+        source = REPO / "HUD_config.xml"
+        if not source.is_file():
+            source = REPO / "HUD_config.xml.example"
     destination = out_dir / "HUD_config.xml"
     shutil.copy(source, destination)
 
