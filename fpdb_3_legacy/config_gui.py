@@ -23,7 +23,7 @@ import json
 from typing import Any
 
 from fpdb_3_legacy import config_xml as cx
-from fpdb_3_legacy import deck_preferences
+from fpdb_3_legacy import deck_preferences, replay_skin_preferences
 from fpdb_3_legacy.config_common import (
     ConfigBase,
     string_to_bool,
@@ -400,6 +400,24 @@ class ConfigGuiMixin(ConfigBase):
                     cx.del_attr(general_node, attr)
                 else:
                     cx.set_attr(general_node, attr, str(value))
+        self.save()
+
+    def get_replayer_skin(self) -> str | None:
+        """The saved table skin of the replayer (#1114), or None for the built-in table."""
+        return replay_skin_preferences.saved_skin(self)
+
+    def set_replayer_skin(self, value: str | None) -> None:
+        """Save the replayer's table skin in ``<general>`` (#1114); None returns to the built-in table."""
+        attr = replay_skin_preferences.SKIN_ATTR
+        if value:
+            self.general[attr] = value
+        else:
+            self.general.pop(attr, None)
+        for general_node in cx.find_all(self.doc, "general"):
+            if value:
+                cx.set_attr(general_node, attr, value)
+            else:
+                cx.del_attr(general_node, attr)
         self.save()
 
     def get_filter_density(self) -> str:

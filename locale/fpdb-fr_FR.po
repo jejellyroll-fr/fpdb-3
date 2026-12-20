@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 21:53+0100\n"
+"POT-Creation-Date: 2026-12-20 09:26+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -2209,6 +2209,10 @@ msgid "Card deck"
 msgstr "Jeu de cartes"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Choose how the table is drawn"
+msgstr "Choisir comment la table est dessinée"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copier ou enregistrer cette main en texte, Markdown ou code forum"
 
@@ -2395,6 +2399,10 @@ msgstr "Début"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Start of the hand"
 msgstr "Début de la main"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Table skin…"
+msgstr "Habillage de la table…"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3732,6 +3740,7 @@ msgstr "Enregistrer automatiquement les modifications"
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -4185,7 +4194,7 @@ msgstr ""
 "changer la sélection."
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 msgid "OK"
 msgstr "OK"
 
@@ -4197,7 +4206,7 @@ msgstr ""
 "Aperçu du jeu sélectionné : A, K, Q, J et le dix à taille réelle, le dos de "
 "carte, et une main de six cartes superposées."
 
-#: fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -4443,7 +4452,7 @@ msgstr "Pot Limit"
 msgid "Unknown buy-in"
 msgstr "Buy-in inconnu"
 
-#: fpdb_3_legacy/filter_options.py
+#: fpdb_3_legacy/filter_options.py fpdb_3_legacy/ring_stats/controller.py
 msgid "Unknown stakes"
 msgstr "Mises inconnues"
 
@@ -8788,6 +8797,80 @@ msgstr "Annexe %(number)d : %(amount)s"
 msgid "Won %s"
 msgstr "Gagné %s"
 
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Built-in table"
+msgstr "Table intégrée"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose a folder…"
+msgstr "Choisir un dossier…"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose the folder of a skin"
+msgstr "Choisir le dossier d'un habillage"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "Drawn by this skin: {layers}. The rest is the built-in table."
+msgstr "Dessiné par cet habillage : {layers}. Le reste est la table intégrée."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Open a hand to see a preview."
+msgstr "Ouvrez une main pour voir un aperçu."
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+msgid "Preview"
+msgstr "Aperçu"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Table skin"
+msgstr "Habillage de la table"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "The table fpdb draws itself."
+msgstr "La table que fpdb dessine lui-même."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder has no usable skin file: the built-in table is used."
+msgstr ""
+"Ce dossier ne contient aucun fichier d'habillage utilisable : la table "
+"intégrée est utilisée."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder is not there any more: the built-in table is used."
+msgstr "Ce dossier n'est plus là : la table intégrée est utilisée."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "active seat"
+msgstr "place active"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "background"
+msgstr "fond"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "felt"
+msgstr "tapis"
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+msgid "seats"
+msgstr "sièges"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "table edge"
+msgstr "bord de la table"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "tournament header"
+msgstr "en-tête de tournoi"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "{variable} is set: it is used until fpdb is started without it."
+msgstr ""
+"{variable} est définie : elle est utilisée tant que fpdb est démarré avec "
+"elle."
+
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "%s entries"
@@ -10265,10 +10348,6 @@ msgid "realized profit per decision"
 msgstr "profit réalisé par décision"
 
 #: fpdb_3_legacy/research_labels.py
-msgid "seats"
-msgstr "sièges"
-
-#: fpdb_3_legacy/research_labels.py
 msgid "street"
 msgstr "street"
 
@@ -11499,10 +11578,6 @@ msgstr ""
 "PT4 réécrit ses notes automatiques à mesure qu'il importe des mains : fpdb "
 "les range donc dans une section à part qu'il remplace à chaque import. Votre "
 "propre texte reste tel quel."
-
-#: fpdb_3_legacy/tracker_notes_dialog.py
-msgid "Preview"
-msgstr "Aperçu"
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
 msgid ""
@@ -13783,9 +13858,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "_Refresh Stats"
 #~ msgstr "Rafraîchir Stats"
-
-#~ msgid "activesite set to %s"
-#~ msgstr "Le site actif est %s"
 
 #~ msgid "addDB.run: response is %s, accept is %s"
 #~ msgstr "addDB.run: réponse : %s, accepter : %s"

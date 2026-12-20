@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 21:53+0100\n"
+"POT-Creation-Date: 2026-12-20 09:26+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -2426,6 +2426,10 @@ msgid "Card deck"
 msgstr "Kártyapakli"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Choose how the table is drawn"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr ""
@@ -2631,6 +2635,11 @@ msgstr "Eleje"
 #, fuzzy
 msgid "Start of the hand"
 msgstr "Játékosok a leosztásban"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Table skin…"
+msgstr "Játékváltás."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
@@ -4081,6 +4090,7 @@ msgstr "Változások automatikus mentése"
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Cancel"
 msgstr "Mégse"
@@ -4606,7 +4616,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -4617,7 +4627,7 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Előző lépés"
@@ -4872,7 +4882,7 @@ msgstr "Limit"
 msgid "Unknown buy-in"
 msgstr "Ismeretlen terem"
 
-#: fpdb_3_legacy/filter_options.py
+#: fpdb_3_legacy/filter_options.py fpdb_3_legacy/ring_stats/controller.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown stakes"
@@ -9644,6 +9654,87 @@ msgstr ""
 msgid "Won %s"
 msgstr ""
 
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Built-in table"
+msgstr "Beépített"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Choose a folder…"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose the folder of a skin"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "Drawn by this skin: {layers}. The rest is the built-in table."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Open a hand to see a preview."
+msgstr "Leosztástörténet másolása"
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+#, fuzzy
+msgid "Preview"
+msgstr "HUD előnézet"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "Játékváltás."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "The table fpdb draws itself."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder has no usable skin file: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder is not there any more: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+#| msgid "activesite set to %s"
+msgid "active seat"
+msgstr "aktív terem: %s"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "background"
+msgstr "Háttérrendszer:"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "felt"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "seats"
+msgstr "helyek"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "table edge"
+msgstr "Játékváltás."
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "tournament header"
+msgstr "Versenyek"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "{variable} is set: it is used until fpdb is started without it."
+msgstr ""
+
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "%s entries"
@@ -11282,11 +11373,6 @@ msgstr "realizált nyereség döntésenként"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "seats"
-msgstr "helyek"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "street"
 msgstr "utca"
 
@@ -12619,11 +12705,6 @@ msgid ""
 "a section of their own and replaces that section on each import. Your own "
 "text stays as it is."
 msgstr ""
-
-#: fpdb_3_legacy/tracker_notes_dialog.py
-#, fuzzy
-msgid "Preview"
-msgstr "HUD előnézet"
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
 msgid ""
@@ -15894,9 +15975,6 @@ msgstr ""
 
 #~ msgid "a Royal Flush"
 #~ msgstr "Royal Flush"
-
-#~ msgid "activesite set to %s"
-#~ msgstr "aktív terem: %s"
 
 #~ msgid "addDB.run: response is %s, accept is %s"
 #~ msgstr "addDB.run: a válasz %s, az elfogadás %s"

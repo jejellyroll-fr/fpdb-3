@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 21:53+0100\n"
+"POT-Creation-Date: 2026-12-20 09:26+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -2474,6 +2474,10 @@ msgid "Card deck"
 msgstr "Baralho"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Choose how the table is drawn"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copiar ou salvar esta mão como texto, Markdown ou código de fórum"
@@ -2678,6 +2682,11 @@ msgstr "Início"
 #, fuzzy
 msgid "Start of the hand"
 msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Table skin…"
+msgstr "Tamanho da mesa"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
@@ -4116,6 +4125,7 @@ msgstr "Salvar alterações automaticamente"
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Cancel"
 msgstr "Cancelar"
@@ -4642,7 +4652,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -4653,7 +4663,7 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Ação anterior"
@@ -4903,7 +4913,7 @@ msgstr "Limite"
 msgid "Unknown buy-in"
 msgstr "Sala desconhecida"
 
-#: fpdb_3_legacy/filter_options.py
+#: fpdb_3_legacy/filter_options.py fpdb_3_legacy/ring_stats/controller.py
 #, fuzzy
 msgid "Unknown stakes"
 msgstr "Sala desconhecida"
@@ -9623,6 +9633,86 @@ msgstr ""
 msgid "Won %s"
 msgstr ""
 
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Built-in table"
+msgstr "Embutido"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Choose a folder…"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "Choose the folder of a skin"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "Drawn by this skin: {layers}. The rest is the built-in table."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Open a hand to see a preview."
+msgstr "Copiar histórico da mão"
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+#, fuzzy
+msgid "Preview"
+msgstr "Prévia do HUD"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "Tamanho da mesa"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "The table fpdb draws itself."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder has no usable skin file: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "This folder is not there any more: the built-in table is used."
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "active seat"
+msgstr "Stack efetivo"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "background"
+msgstr "Backend:"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+msgid "felt"
+msgstr ""
+
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "seats"
+msgstr "assentos"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "table edge"
+msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "tournament header"
+msgstr "Torneios"
+
+#: fpdb_3_legacy/replay_skin_picker.py
+#, python-brace-format
+msgid "{variable} is set: it is used until fpdb is started without it."
+msgstr ""
+
 #: fpdb_3_legacy/replay_tourney_header.py
 #, python-format
 msgid "%s entries"
@@ -11259,11 +11349,6 @@ msgstr "lucro realizado por decisão"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "seats"
-msgstr "assentos"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "street"
 msgstr "street"
 
@@ -12589,11 +12674,6 @@ msgid ""
 "a section of their own and replaces that section on each import. Your own "
 "text stays as it is."
 msgstr ""
-
-#: fpdb_3_legacy/tracker_notes_dialog.py
-#, fuzzy
-msgid "Preview"
-msgstr "Prévia do HUD"
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
 msgid ""
