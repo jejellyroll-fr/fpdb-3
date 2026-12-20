@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:57+0100\n"
+"POT-Creation-Date: 2026-12-20 23:29+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1603,6 +1603,13 @@ msgstr "Sans-showdown"
 msgid "Profit"
 msgstr "Profit"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(hands)d hands"
+msgstr ""
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "Rafraîchir Graphique"
@@ -3076,6 +3083,13 @@ msgstr "Courbe ajustée à l'ICM $EV"
 msgid "ICM $EV-adjusted: %(total)s | %(priced)s of %(allins)s all-ins priced"
 msgstr ""
 "Ajusté à l'ICM $EV : %(total)s | %(priced)s all-ins chiffrés sur %(allins)s"
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(tournaments)d tournaments"
+msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid ""
