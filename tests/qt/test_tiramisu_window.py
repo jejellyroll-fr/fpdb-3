@@ -77,6 +77,18 @@ def test_a_first_start_with_nothing(open_window) -> None:
     assert "release" in made.both_label.text()
 
 
+@pytest.mark.parametrize("chosen", [[RELEASE, DEVELOPMENT], [RELEASE], [DEVELOPMENT], []])
+def test_the_data_chosen_last_time_comes_back(qtbot, starter: launch.Starter, chosen: list[str]) -> None:
+    """Losing one choice would open that copy on the user's own data."""
+    settings.save(settings.Settings(test_profiles=list(chosen)))
+
+    made = window.LauncherWindow(None, starter)
+    qtbot.addWidget(made)
+
+    assert [slot for slot in (RELEASE, DEVELOPMENT) if made.panels[slot].wants_profile()] == chosen
+    assert settings.load().test_profiles == chosen
+
+
 def test_what_lies_beside_the_launcher_is_offered_but_not_saved(open_window, tmp_path: Path) -> None:
     make_packaged(tmp_path / "empty" / "build", describe="v3.12.0")
     make_source(tmp_path / "empty" / "source")

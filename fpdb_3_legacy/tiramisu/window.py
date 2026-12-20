@@ -171,15 +171,17 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.quit_button = QPushButton("Close")
         self.message = CopyPanel._text()
         self._lay_out()
+        # Before the signals: the first panel restored would save the choices without the second.
+        for slot, panel in self.panels.items():
+            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
+            chosen.setChecked(True)
+            self._show_data(panel)
         self._connect()
 
         self._timer = QTimer(self)
         self._timer.setInterval(_POLL_MILLISECONDS)
         self._timer.timeout.connect(self.refresh_states)
         self._timer.start()
-        for slot, panel in self.panels.items():
-            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
-            chosen.setChecked(True)
         self.open_folders()
 
     # -- building --------------------------------------------------------------------------------------------------
