@@ -149,7 +149,7 @@ def test_parse_header_uses_the_jsonl_record_game_type() -> None:
 
 
 def test_normalize_maps_official_protocol_example_to_fpdb_capture_model() -> None:
-    data = ChipZen.normalize_record(_record())
+    data = ChipZen._normalize_record(_record())
     assert data["site"] == "ChipZen"
     assert data["gametype"]["category"] == "holdem"
     assert data["gametype"]["limitType"] == "nl"
@@ -173,12 +173,12 @@ def test_normalize_maps_official_protocol_example_to_fpdb_capture_model() -> Non
 def test_call_total_is_inferred_without_turn_result_when_unambiguous() -> None:
     record = _record()
     record["turn_results"] = []
-    data = ChipZen.normalize_record(record)
+    data = ChipZen._normalize_record(record)
     assert data["actions"][3]["amount"] == 20
 
 
 def test_build_real_fpdb_hand_from_chipzen_record() -> None:
-    normalized = ChipZen.normalize_record(_record())
+    normalized = ChipZen._normalize_record(_record())
     config = HttpCaptureHandConfig(site_ids={"ChipZen": 141, "default": 141})
     hand = build_fpdb_hand(normalized, config=config)
     assert hand.sitename == "ChipZen"
@@ -203,7 +203,7 @@ def test_process_hand_finalizes_total_pot_for_file_import_pipeline() -> None:
 
 
 def test_full_board_and_showdown_are_reconstructed() -> None:
-    normalized = ChipZen.normalize_record(_showdown_record())
+    normalized = ChipZen._normalize_record(_showdown_record())
     assert normalized["community"] == {
         "FLOP": ["Ts", "7h", "2d"],
         "TURN": ["Qc"],
@@ -220,21 +220,21 @@ def test_missing_phase_change_is_rejected_when_street_was_reached() -> None:
     record = _record()
     record["phase_changes"] = []
     with pytest.raises(FpdbParseError, match="required phase_change"):
-        ChipZen.normalize_record(record)
+        ChipZen._normalize_record(record)
 
 
 def test_turn_must_extend_flop() -> None:
     record = _showdown_record()
     record["phase_changes"][1]["state"]["board"] = ["As", "Ks", "Qh", "Qc"]
     with pytest.raises(FpdbParseError, match="does not extend the recorded flop"):
-        ChipZen.normalize_record(record)
+        ChipZen._normalize_record(record)
 
 
 def test_same_local_hand_number_in_different_matches_gets_different_id() -> None:
-    first = ChipZen.normalize_record(_record())["hand_id"]
+    first = ChipZen._normalize_record(_record())["hand_id"]
     second_record = copy.deepcopy(_record())
     second_record["match"]["match_id"] = "m_other"
-    second = ChipZen.normalize_record(second_record)["hand_id"]
+    second = ChipZen._normalize_record(second_record)["hand_id"]
     assert first != second
 
 
@@ -244,7 +244,7 @@ def test_unknown_seat_action_is_rejected() -> None:
         {"seat": 4, "action": "fold", "amount": 0, "phase": "flop", "is_timeout": False}
     )
     with pytest.raises(FpdbParseError, match="unknown seat"):
-        ChipZen.normalize_record(record)
+        ChipZen._normalize_record(record)
 
 
 def test_ambiguous_call_amount_is_rejected() -> None:
@@ -252,4 +252,4 @@ def test_ambiguous_call_amount_is_rejected() -> None:
     record["turn_results"] = []
     record["round_result"]["result"]["action_history"][3]["amount"] = 25
     with pytest.raises(FpdbParseError, match="Ambiguous ChipZen call amount"):
-        ChipZen.normalize_record(record)
+        ChipZen._normalize_record(record)

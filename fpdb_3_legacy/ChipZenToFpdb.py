@@ -390,7 +390,7 @@ class ChipZen(HandHistoryConverter):
         return collections
 
     @classmethod
-    def normalize_record(cls, record: dict[str, Any]) -> dict[str, Any]:
+    def _normalize_record(cls, record: dict[str, Any]) -> dict[str, Any]:
         """Translate one ChipZen bundle into fpdb's normalized capture model."""
         match = record.get("match") or {}
         game = match.get("game_config") or {}
@@ -457,7 +457,7 @@ class ChipZen(HandHistoryConverter):
 
     def processHand(self, handText):  # noqa: N802 - legacy API
         record = self._record(handText)
-        normalized = self.normalize_record(record)
+        normalized = self._normalize_record(record)
         try:
             hand = build_fpdb_hand(normalized, config=self.config, hhc=self, hand_text=handText)
         except CaptureNotImportableError as exc:
@@ -478,7 +478,7 @@ class ChipZen(HandHistoryConverter):
         return [["ring", "hold", "nl"]]
 
     def determineGameType(self, handText):  # noqa: N802
-        return self.normalize_record(self._record(handText))["gametype"]
+        return self._normalize_record(self._record(handText))["gametype"]
 
     def parseHeader(self, handText: str, whole_file: str) -> dict[str, Any]:  # noqa: N802
         """Return this record's game type for the shared converter interface.
