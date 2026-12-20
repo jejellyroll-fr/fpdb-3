@@ -3695,8 +3695,9 @@ class GuiReplayer(QWidget):
     def _sync_hand_controls(self) -> None:
         """The hand list controls, shown only when there is more than one hand to move through."""
         several = len(self.handlist) > 1
-        for widget in (self.prevHandButton, self.nextHandButton, self.autoPlayBox):
+        for widget in (self.prevHandButton, self.nextHandButton):
             widget.setVisible(several)
+        self.autoPlayBox.setVisible(several and not self._compact_layout)
         self.prevHandButton.setEnabled(self.handidx > 0)
         self.nextHandButton.setEnabled(self.handidx < len(self.handlist) - 1)
 

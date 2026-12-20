@@ -214,6 +214,11 @@ def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_r
     app.processEvents()
     assert replayer.moreOptionsButton.isVisible()
     assert not replayer.inspector.isVisible() or replayer.inspector.collapsed
+    replayer.handlist.append(replayer.handlist[0])
+    replayer._sync_hand_controls()
+    assert replayer.prevHandButton.isVisible()
+    assert replayer.nextHandButton.isVisible()
+    assert not replayer.autoPlayBox.isVisible()
     for button in (
         replayer.startButton,
         replayer.prevButton,
