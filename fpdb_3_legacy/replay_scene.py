@@ -718,13 +718,13 @@ class ReplayScenePainter:
 
         painter.setPen(text)
         name_font = QFont("Helvetica", name_font_size, QFont.Weight.Bold)
-        painter.setFont(name_font)
         name_rect = QRectF(
             seat.panel_rect.x() + 6,
             seat.panel_rect.y() + 2,
             seat.panel_rect.width() - 12,
             seat.panel_rect.height() * 0.48,
         )
+        painter.setFont(name_font)
         painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, self.seat_line(player, name_rect.width(), name_font))
 
         # The word is translated here only: the code compares and colours ``player.action``.

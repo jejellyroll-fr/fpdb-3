@@ -33,6 +33,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import QAbstractButton, QScrollArea
 
 from fpdb_3_legacy import i18n_compile
@@ -120,6 +121,43 @@ def test_no_control_is_squeezed_at_the_window_minimum(make_replayer) -> None:
     _at_minimum(replayer)
 
     assert not _squeezed(replayer)
+
+
+def test_half_screen_folds_the_inspector_and_restores_it(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.stateSlider.setValue(min(4, replayer.stateSlider.maximum()))
+    state = replayer.stateSlider.value()
+
+    for width in (960, 768, 640):
+        replayer.resize(width, 620 if width == 960 else 480)
+        QApplication.processEvents()
+        assert replayer.width() == width
+        assert replayer.inspector.collapsed
+        assert replayer.canvas.width() >= 560
+        assert replayer.stateSlider.value() == state
+
+    replayer.resize(1200, 1040)
+    QApplication.processEvents()
+    assert not replayer.inspector.collapsed
+    assert replayer.stateSlider.value() == state
+
+
+def test_long_hand_header_fits_and_keeps_its_full_text_on_the_canvas(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.resize(640, 480)
+    QApplication.processEvents()
+    replayer.info = "Fixed Limit 7 Card Stud Hi/Lo 1.0USD hand n° 7008 played on PokerStars.COM"
+
+    title, bounds, font, _color = replayer._header_lines(0)[0]
+
+    assert QFontMetrics(font).horizontalAdvance(title) <= bounds.width()
+    assert replayer.canvas.toolTip().startswith(replayer.info)
+    assert "Player1:" in replayer.canvas.toolTip()
+    assert replayer.canvas.accessibleDescription() == replayer.canvas.toolTip()
 
 
 def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:

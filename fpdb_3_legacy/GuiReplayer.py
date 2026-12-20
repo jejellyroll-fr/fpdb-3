@@ -31,6 +31,7 @@ from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt,
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontMetrics,
     QImage,
     QKeySequence,
     QLinearGradient,
@@ -142,6 +143,7 @@ PLAYER_PANEL_WIDTH = 184
 PLAYER_PANEL_HEIGHT = 50
 CONTROL_RESERVED_HEIGHT = 175
 INSPECTOR_DEFAULT_WIDTH = 370
+REPLAYER_COMPACT_WIDTH = 1000
 CANVAS_BOTTOM_MARGIN = 12  # under the table in its own canvas: the controls are below it
 HEADER_HEIGHT = 92
 TIMELINE_WIDTH = 280
@@ -1100,7 +1102,9 @@ class GuiReplayer(QWidget):
     def __init__(self, config, querylist, mainwin, handlist, db=None) -> None:
         QWidget.__init__(self, None)
         self.resize(1800, 1080)
-        self.setMinimumSize(900, 620)
+        # A half-screen replay keeps its table usable by folding the inspector.
+        # The folded strip, splitter and margins leave at least 560 px for the table.
+        self.setMinimumSize(640, 480)
         self.conf = config
         self.main_window = mainwin
         self.sql = querylist
@@ -1405,6 +1409,7 @@ class GuiReplayer(QWidget):
         self.main_splitter.setStretchFactor(1, 0)
         self.main_splitter.setSizes([900, INSPECTOR_DEFAULT_WIDTH])
         self._inspector_open_width = INSPECTOR_DEFAULT_WIDTH
+        self._inspector_auto_collapsed = False
         self.main_splitter.splitterMoved.connect(self._inspector_resized)
         self.replayBox.addWidget(self.main_splitter, 1)
         self.replayBox.addWidget(self.stateSlider, False)
@@ -2971,6 +2976,17 @@ class GuiReplayer(QWidget):
         width = INSPECTOR_COLLAPSED_WIDTH if collapsed else self._inspector_open_width
         self.main_splitter.setSizes([max(total - width, 0), width])
 
+    def resizeEvent(self, event) -> None:  # noqa: N802  # Qt API
+        super().resizeEvent(event)
+        if not hasattr(self, "inspector"):
+            return
+        if self.width() < REPLAYER_COMPACT_WIDTH and not self.inspector.collapsed:
+            self._inspector_auto_collapsed = True
+            self.inspector.set_collapsed(True)
+        elif self.width() >= REPLAYER_COMPACT_WIDTH and self._inspector_auto_collapsed:
+            self._inspector_auto_collapsed = False
+            self.inspector.set_collapsed(False)
+
     def _inspector_resized(self, *_args) -> None:
         # The width the user dragged the open inspector to, given back when it opens again.
         if not self.inspector.collapsed:
@@ -3268,8 +3284,18 @@ class GuiReplayer(QWidget):
         """
         width = self._canvas_width() - 56
         text_color = getattr(self, "_replayer_text_color", "#eef3f7")
-        lines = [(self.info, QRectF(28, 18, width, 28), QFont("Helvetica", 14, QFont.Weight.Bold), text_color)]
+        title_font = QFont("Helvetica", 14, QFont.Weight.Bold)
+        while title_font.pointSize() > 9 and QFontMetrics(title_font).horizontalAdvance(self.info) > width:
+            title_font.setPointSize(title_font.pointSize() - 1)
+        title = QFontMetrics(title_font).elidedText(self.info, Qt.TextElideMode.ElideRight, width)
+        lines = [(title, QRectF(28, 18, width, 28), title_font, text_color)]
         state = self.states[index] if self.states else None
+        details = [self.info]
+        if state is not None:
+            details.extend(f"{player.name}: {self._amount(player.stack)}" for player in state.players.values())
+        full_details = "\n".join(details)
+        self.canvas.setToolTip(full_details)
+        self.canvas.setAccessibleDescription(full_details)
         step = step_heading(self._button_street_name(getattr(state, "street", None)), index, len(self.states))
         sub_font = QFont("Helvetica", 10, QFont.Weight.DemiBold)
         lines.append(
