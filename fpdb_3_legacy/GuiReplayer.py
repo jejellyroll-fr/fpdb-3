@@ -3470,17 +3470,31 @@ class GuiReplayer(QWidget):
         the built-in geometry is retained.
         """
         skin = self._replay_skin()
-        return build_replay_layout(
-            self._canvas_width(),
-            self._canvas_height(),
-            [player.name for player in frame.players],
+        width = self._canvas_width()
+        height = self._canvas_height()
+        player_names = tuple(player.name for player in frame.players)
+        category = self.replay_model.hand.gametype.get("category", "")
+        reserved_bottom = self._reserved_bottom()
+        felt_shape = skin.felt_shape if skin is not None else "ellipse"
+        skin_felt = bool(skin is not None and skin.draws_table_felt)
+        cache_key = (width, height, player_names, self.Heroes, category, reserved_bottom, felt_shape, skin_felt)
+        if getattr(self, "_canvas_layout_cache_key", None) == cache_key:
+            return self._canvas_layout_cache
+
+        layout = build_replay_layout(
+            width,
+            height,
+            list(player_names),
             self.Heroes,
-            self.replay_model.hand.gametype.get("category", ""),
+            category,
             timeline=False,
-            reserved_bottom=self._reserved_bottom(),
-            felt_shape=skin.felt_shape if skin is not None else "ellipse",
-            skin_felt=bool(skin is not None and skin.draws_table_felt),
+            reserved_bottom=reserved_bottom,
+            felt_shape=felt_shape,
+            skin_felt=skin_felt,
         )
+        self._canvas_layout_cache_key = cache_key
+        self._canvas_layout_cache = layout
+        return layout
 
     def play_hand(self, handidx) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
