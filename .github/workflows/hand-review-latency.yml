@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 90
     env:
       BASELINE_REF: ${{ inputs.baseline_ref }}
-      OUTPUT_DIR: hand-review-latency-output
-      FIXTURE_DIR: hand-review-latency-fixture
+      OUTPUT_DIR: ${{ github.workspace }}/hand-review-latency-output
+      FIXTURE_DIR: ${{ github.workspace }}/hand-review-latency-fixture
       QT_QPA_PLATFORM: offscreen
       PYTHONHASHSEED: "0"
     steps:
