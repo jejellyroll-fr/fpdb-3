@@ -439,7 +439,10 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
             for slot, card in enumerate(cards):
                 if card in (None, 0):
                     continue
-                rank, suit = Card.valueSuitFromCard(card)
+                card_text = Card.valueSuitFromCard(card)
+                if len(card_text) < 2:
+                    continue
+                rank, suit = card_text[0], card_text[1]
                 px = self.card_images[suit][Card.card_map[rank]]
                 if self.card_scale != 1.0:
                     px = px.scaled(
