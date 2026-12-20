@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="obsidianCanvas" cx="50%" cy="48%" r="68%">
+      <stop offset="0%" stop-color="#111520"/>
+      <stop offset="56%" stop-color="#080b12"/>
+      <stop offset="100%" stop-color="#04060a"/>
+    </radialGradient>
+    <radialGradient id="ambientPurpleLeft" cx="18%" cy="22%" r="34%">
+      <stop offset="0%" stop-color="#7e22ce" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambientPurpleRight" cx="82%" cy="78%" r="34%">
+      <stop offset="0%" stop-color="#9333ea" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tS" gradientUnits="userSpaceOnUse" x1="960" y1="210" x2="960" y2="95"><stop offset="0%" stop-color="#64748b" stop-opacity="0"/><stop offset="100%" stop-color="#64748b" stop-opacity="0.30"/></linearGradient>
+    <linearGradient id="tP" gradientUnits="userSpaceOnUse" x1="960" y1="205" x2="960" y2="95"><stop offset="0%" stop-color="#c026d3" stop-opacity="0"/><stop offset="100%" stop-color="#c026d3" stop-opacity="0.32"/></linearGradient>
+    <linearGradient id="bS" gradientUnits="userSpaceOnUse" x1="960" y1="870" x2="960" y2="985"><stop offset="0%" stop-color="#64748b" stop-opacity="0"/><stop offset="100%" stop-color="#64748b" stop-opacity="0.30"/></linearGradient>
+    <linearGradient id="bP" gradientUnits="userSpaceOnUse" x1="960" y1="870" x2="960" y2="985"><stop offset="0%" stop-color="#c026d3" stop-opacity="0"/><stop offset="100%" stop-color="#c026d3" stop-opacity="0.32"/></linearGradient>
+    <linearGradient id="lS" gradientUnits="userSpaceOnUse" x1="468" y1="540" x2="290" y2="540"><stop offset="0%" stop-color="#64748b" stop-opacity="0"/><stop offset="100%" stop-color="#64748b" stop-opacity="0.30"/></linearGradient>
+    <linearGradient id="lP" gradientUnits="userSpaceOnUse" x1="450" y1="540" x2="290" y2="540"><stop offset="0%" stop-color="#c026d3" stop-opacity="0"/><stop offset="100%" stop-color="#c026d3" stop-opacity="0.32"/></linearGradient>
+    <linearGradient id="rS" gradientUnits="userSpaceOnUse" x1="1452" y1="540" x2="1630" y2="540"><stop offset="0%" stop-color="#64748b" stop-opacity="0"/><stop offset="100%" stop-color="#64748b" stop-opacity="0.30"/></linearGradient>
+    <linearGradient id="rP" gradientUnits="userSpaceOnUse" x1="1470" y1="540" x2="1630" y2="540"><stop offset="0%" stop-color="#c026d3" stop-opacity="0"/><stop offset="100%" stop-color="#c026d3" stop-opacity="0.32"/></linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#obsidianCanvas)"/>
+  <rect width="1920" height="1080" fill="url(#ambientPurpleLeft)"/>
+  <rect width="1920" height="1080" fill="url(#ambientPurpleRight)"/>
+  <g id="circuit-traces" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M862,210 V135 L727,0" stroke="url(#tS)" stroke-width="1.45"/>
+    <path d="M896,202 V118" stroke="url(#tS)" stroke-width="1.15"/>
+    <path d="M926,198 V152 L904,130 V78" stroke="url(#tP)" stroke-width="1.25"/>
+    <path d="M994,198 V146 L1018,122 V62" stroke="url(#tP)" stroke-width="1.25"/>
+    <path d="M1024,202 V104 L1072,56 V-20" stroke="url(#tS)" stroke-width="1.45"/>
+    <path d="M1058,210 V158 L1118,98" stroke="url(#tS)" stroke-width="1.15"/>
+    <path d="M836,882 V942 L678,1100" stroke="url(#bS)" stroke-width="1.45"/>
+    <path d="M864,876 V974" stroke="url(#bS)" stroke-width="1.20"/>
+    <path d="M894,872 V926 L914,946 V1034" stroke="url(#bP)" stroke-width="1.30"/>
+    <path d="M924,870 V912" stroke="url(#bS)" stroke-width="1.05"/>
+    <path d="M996,870 V918" stroke="url(#bS)" stroke-width="1.05"/>
+    <path d="M1026,872 V956 L1008,974 V1100" stroke="url(#bP)" stroke-width="1.30"/>
+    <path d="M1056,876 V938 L1094,976 V1100" stroke="url(#bS)" stroke-width="1.45"/>
+    <path d="M1084,882 V924 L1138,978" stroke="url(#bS)" stroke-width="1.15"/>
+    <path d="M468,318 L352,202 H220 L-20,-38" stroke="url(#lS)" stroke-width="1.50"/>
+    <path d="M446,348 L368,270 H284" stroke="url(#lP)" stroke-width="1.25"/>
+    <path d="M426,384 L352,310 H146 L-20,144" stroke="url(#lS)" stroke-width="1.35"/>
+    <path d="M412,424 L374,386 H236" stroke="url(#lS)" stroke-width="1.15"/>
+    <path d="M398,476 L366,444 H-20" stroke="url(#lP)" stroke-width="1.35"/>
+    <path d="M396,536 H272 L218,590 H128" stroke="url(#lS)" stroke-width="1.25"/>
+    <path d="M408,598 L322,684 H116 L-20,820" stroke="url(#lS)" stroke-width="1.50"/>
+    <path d="M432,652 L366,718 H246" stroke="url(#lP)" stroke-width="1.20"/>
+    <path d="M468,696 L340,824 H218 L166,876" stroke="url(#lS)" stroke-width="1.45"/>
+    <path d="M1452,318 L1568,202 H1700 L1940,-38" stroke="url(#rS)" stroke-width="1.50"/>
+    <path d="M1474,348 L1556,266 H1648" stroke="url(#rP)" stroke-width="1.25"/>
+    <path d="M1494,384 L1582,296 H1768 L1940,124" stroke="url(#rS)" stroke-width="1.35"/>
+    <path d="M1508,424 L1548,384 H1692" stroke="url(#rS)" stroke-width="1.15"/>
+    <path d="M1522,482 H1940" stroke="url(#rP)" stroke-width="1.35"/>
+    <path d="M1524,540 H1646 L1704,598 H1796" stroke="url(#rS)" stroke-width="1.25"/>
+    <path d="M1512,602 L1594,684 H1828 L1940,796" stroke="url(#rS)" stroke-width="1.50"/>
+    <path d="M1488,654 L1552,718 H1676" stroke="url(#rP)" stroke-width="1.20"/>
+    <path d="M1452,698 L1572,818 H1698 L1752,872" stroke="url(#rS)" stroke-width="1.45"/>
+  </g>
+  <g id="circuit-nodes" fill="#070a11" stroke-width="1.25">
+    <circle cx="896" cy="118" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="1018" cy="62" r="3.2" stroke="#c026d3" opacity="0.52"/>
+    <circle cx="864" cy="974" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="996" cy="918" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="284" cy="270" r="3.2" stroke="#c026d3" opacity="0.52"/>
+    <circle cx="128" cy="590" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="166" cy="876" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="1692" cy="384" r="3.2" stroke="#94a3b8" opacity="0.42"/>
+    <circle cx="1676" cy="718" r="3.2" stroke="#c026d3" opacity="0.52"/>
+  </g>
+</svg>

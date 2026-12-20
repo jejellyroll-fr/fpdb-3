@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 116" width="680" height="116">
+  <defs>
+    <!-- Inner dark-slate screen -->
+    <linearGradient id="hdr_screenFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1b222e"/>
+      <stop offset="48%" stop-color="#151b26"/>
+      <stop offset="100%" stop-color="#10151e"/>
+    </linearGradient>
+
+    <!-- Subtle top horizontal reflection on inner screen -->
+    <linearGradient id="hdr_screenSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.01"/>
+      <stop offset="28%" stop-color="#cbd5e1" stop-opacity="0.06"/>
+      <stop offset="58%" stop-color="#e2e8f0" stop-opacity="0.09"/>
+      <stop offset="88%" stop-color="#cbd5e1" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.01"/>
+    </linearGradient>
+
+    <!-- Gunmetal-grey floating shield plates -->
+    <linearGradient id="hdr_silverArmor" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="35%" stop-color="#64748b"/>
+      <stop offset="75%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+
+    <!-- Subtle top edge sheen on shield plates -->
+    <linearGradient id="hdr_armorTopHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#e2e8f0" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Soft purple LED radial fill -->
+    <radialGradient id="hdr_ledCore" cx="40%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#e879f9"/>
+      <stop offset="48%" stop-color="#c026d3"/>
+      <stop offset="88%" stop-color="#86198f"/>
+      <stop offset="100%" stop-color="#581c87"/>
+    </radialGradient>
+
+    <radialGradient id="hdr_ledHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#c026d3" stop-opacity="0.52"/>
+      <stop offset="58%" stop-color="#9333ea" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#7e22ce" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Purple FPDB tab fill -->
+    <linearGradient id="hdr_fpdbTabFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7e22ce"/>
+      <stop offset="50%" stop-color="#581c87"/>
+      <stop offset="100%" stop-color="#3b0764"/>
+    </linearGradient>
+
+    <linearGradient id="hdr_fpdbTabRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d946ef" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#9333ea" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#6b21a8" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Inner dark-slate screen with carved bottom-right notch -->
+  <polygon points="34,18 646,18 658,30 658,69.5 574.55,69.5 550.05,94 34,94 22,82 22,30"
+           fill="url(#hdr_screenFill)" stroke="#64748b" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="35,19 645,19 656,30 656,52 24,52 24,30"
+           fill="url(#hdr_screenSheen)"/>
+  <line x1="36" y1="19.2" x2="644" y2="19.2" stroke="#cbd5e1" stroke-width="0.85" opacity="0.45"/>
+
+  <!-- 2. Floating gunmetal-grey shield plates with thin 1.5px dark-rubber backing lip (leaving 2.0px open air gap) -->
+  <!-- Top-left shield plate + 1.5px backing lip -->
+  <g id="armor-top-left">
+    <polygon points="104,14.5 105.5,16.0 33.17,16.0 20.0,29.17 20.0,43.5 18.5,42.0 18.5,28.55 32.55,14.5"
+             fill="#070a10" stroke="#1e293b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon points="29.86,8 97.5,8 104,14.5 32.55,14.5 18.5,28.55 18.5,42 12,35.5 12,25.86"
+             fill="url(#hdr_silverArmor)"/>
+    <polyline points="14,26.8 30.5,9.5 96.5,9.5" fill="none" stroke="url(#hdr_armorTopHighlight)" stroke-width="0.9" stroke-linecap="round"/>
+  </g>
+
+  <!-- Top-right shield plate + 1.5px backing lip -->
+  <g id="armor-top-right">
+    <polygon points="576,14.5 574.5,16.0 646.83,16.0 660.0,29.17 660.0,43.5 661.5,42.0 661.5,28.55 647.45,14.5"
+             fill="#070a10" stroke="#1e293b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon points="650.14,8 582.5,8 576,14.5 647.45,14.5 661.5,28.55 661.5,42 668,35.5 668,25.86"
+             fill="url(#hdr_silverArmor)"/>
+    <polyline points="666,26.8 649.5,9.5 583.5,9.5" fill="none" stroke="url(#hdr_armorTopHighlight)" stroke-width="0.9" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bottom-left shield plate + 1.5px backing lip -->
+  <g id="armor-bottom-left">
+    <polygon points="104,97.5 105.5,96.0 33.17,96.0 20.0,82.83 20.0,68.5 18.5,70.0 18.5,83.45 32.55,97.5"
+             fill="#070a10" stroke="#1e293b" stroke-width="0.55" stroke-linejoin="round"/>
+    <polygon points="29.86,104 97.5,104 104,97.5 32.55,97.5 18.5,83.45 18.5,70 12,76.5 12,86.14"
+             fill="url(#hdr_silverArmor)"/>
+    <polyline points="32.55,98.0 102,98.0" fill="none" stroke="#94a3b8" stroke-width="0.75" opacity="0.45"/>
+  </g>
+
+  <!-- 3. Two soft glowing purple circular status LEDs -->
+  <g id="status-leds">
+    <circle cx="38" cy="43" r="9.5" fill="url(#hdr_ledHalo)"/>
+    <circle cx="38" cy="43" r="4.4" fill="url(#hdr_ledCore)" stroke="#d946ef" stroke-width="0.7" stroke-opacity="0.8"/>
+    <circle cx="36.8" cy="41.8" r="1.05" fill="#f5d0fe" opacity="0.55"/>
+
+    <circle cx="38" cy="69" r="9.5" fill="url(#hdr_ledHalo)"/>
+    <circle cx="38" cy="69" r="4.4" fill="url(#hdr_ledCore)" stroke="#d946ef" stroke-width="0.7" stroke-opacity="0.8"/>
+    <circle cx="36.8" cy="67.8" r="1.05" fill="#f5d0fe" opacity="0.55"/>
+  </g>
+
+  <!-- 4. Purple FPDB badge: parallel 45-deg left & right slants, bottom flush at y=94, 3.5px gap -->
+  <g id="fpdb-badge">
+    <polygon points="576,73 658,73 637,94 555,94"
+             fill="url(#hdr_fpdbTabFill)" stroke="url(#hdr_fpdbTabRim)" stroke-width="1.15" stroke-linejoin="round"/>
+    <line x1="577" y1="74.1" x2="656.5" y2="74.1" stroke="#f0abfc" stroke-width="0.8" opacity="0.55"/>
+    <g transform="translate(606.5, 83.6)" fill="none" stroke="#e2e8f0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.90">
+      <path d="M -21,4.6 L -21,-4.6 L -14,-4.6 M -21,0 L -15.5,0"/>
+      <path d="M -9,4.6 L -9,-4.6 L -3.5,-4.6 C -1.4,-4.6 -0.6,-3.5 -0.6,-2.2 C -0.6,-0.9 -1.4,0.2 -3.5,0.2 L -9,0.2"/>
+      <path d="M 3.5,-4.6 L 9,-4.6 C 12,-4.6 13.5,-2.8 13.5,0 C 13.5,2.8 12,4.6 9,4.6 L 3.5,4.6 Z"/>
+      <path d="M 18.5,-4.6 L 24,-4.6 C 25.9,-4.6 27,-3.6 27,-2.3 C 27,-1.0 25.9,-0.2 24,0 L 18.5,0 M 18.5,-4.6 L 18.5,4.6 L 24.4,4.6 C 26.5,4.6 27.6,3.5 27.6,2.2 C 27.6,0.9 26.5,0 24.4,0"/>
+    </g>
+  </g>
+</svg>
