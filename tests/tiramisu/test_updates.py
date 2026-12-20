@@ -71,7 +71,7 @@ def test_a_recent_answer_is_used_again() -> None:
 
     updates.ask(reader=again, now=NOON + timedelta(minutes=9))
     updates.ask(reader=again, now=NOON + timedelta(hours=23), automatic=True)
-    assert again.asked == []
+    assert not again.asked
 
     updates.ask(reader=again, now=NOON + timedelta(minutes=11))
     assert len(again.asked) == 2

@@ -231,19 +231,6 @@ def _hold(file: IO[bytes]) -> None:
         fcntl.flock(file, fcntl.LOCK_EX)
 
 
-def _hold(file: IO[bytes]) -> None:
-    """Wait for the file to be ours alone; closing it, or dying, gives it back."""
-    if sys.platform == "win32":
-        import msvcrt
-
-        file.seek(0)
-        msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
-    else:
-        import fcntl
-
-        fcntl.flock(file, fcntl.LOCK_EX)
-
-
 def _process_note(pid: int) -> dict[str, Any]:
     try:
         started = psutil.Process(pid).create_time()

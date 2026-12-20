@@ -288,7 +288,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.reset_button.clicked.connect(self._reset_profiles)
         self.report_button.clicked.connect(self.show_report)
         self.workshop_button.clicked.connect(self.open_workshop)
-        self.updates_button.clicked.connect(lambda: self.look_for_updates())
+        self.updates_button.clicked.connect(self.look_for_updates)
         self.updates_on_start.toggled.connect(lambda on: self._remember(updates_on_start=on))
         self.releases_button.clicked.connect(lambda: self._browse(self.upstream.release_page))
         self.development_button.clicked.connect(lambda: self._browse(updates.DEVELOPMENT_PAGE))
@@ -448,7 +448,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     # -- new versions ----------------------------------------------------------------------------------------------
 
-    def look_for_updates(self, *, automatic: bool = False) -> None:
+    def look_for_updates(self, _checked: bool = False, *, automatic: bool = False) -> None:
         """Ask GitHub on the worker thread; every start stays available meanwhile."""
         self.updates_button.setEnabled(False)
         self.updates_label.setText("Asking GitHub…")

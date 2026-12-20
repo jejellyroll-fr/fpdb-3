@@ -32,7 +32,9 @@ BUILTIN = "The built-in table"
 _POLL_MILLISECONDS = 1000
 
 
-class WorkshopDialog(QDialog):
+# This dialog owns the controls for its single form; grouping them behind
+# artificial proxy objects would make signal wiring harder to follow.
+class WorkshopDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """A skin folder, checked and drawn by the chosen copy's own tool."""
 
     def __init__(
@@ -232,7 +234,7 @@ class WorkshopDialog(QDialog):
     def _start(
         self, found: Installation, command: tuple[str, ...], then: Callable[[int, str], None], *, alone: bool = False
     ) -> None:
-        own = workshop.prepare(found)
+        own = workshop.prepare()
         environment = QProcessEnvironment()
         for name, value in launch.child_environment(found, own).items():
             environment.insert(name, value)
@@ -349,7 +351,7 @@ class WorkshopDialog(QDialog):
         if found is None or self._then is not None:
             return
         try:
-            command = workshop.demo_command(found, workshop.prepare(found))
+            command = workshop.demo_command(found, workshop.prepare())
             if command is None:
                 self.message.setText("Only a source copy can invent hands.")
                 return
