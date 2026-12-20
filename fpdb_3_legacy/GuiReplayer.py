@@ -816,7 +816,7 @@ def _seat_centers(
             )
             return collisions * 10_000 + area * 100 + movement * 10
 
-        for _ in range(12):
+        for _iteration in range(12):
             changed = False
             for index, center in enumerate(centers):
                 best_score = score(centers)
