@@ -33,7 +33,8 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtGui import QFontMetrics
+from PySide6.QtCore import QEvent, QPoint
+from PySide6.QtGui import QFontMetrics, QHelpEvent
 from PySide6.QtWidgets import QAbstractButton, QScrollArea
 
 from fpdb_3_legacy import i18n_compile
@@ -158,6 +159,15 @@ def test_long_hand_header_fits_and_keeps_its_full_text_on_the_canvas(make_replay
     assert replayer.canvas.toolTip().startswith(replayer.info)
     assert "Player1:" in replayer.canvas.toolTip()
     assert replayer.canvas.accessibleDescription() == replayer.canvas.toolTip()
+
+
+def test_long_hand_header_tooltip_is_not_swallowed_by_canvas(make_replayer) -> None:
+    replayer = make_replayer()
+    replayer.canvas.setToolTip("Full hand title and player stacks")
+    event = QHelpEvent(QEvent.Type.ToolTip, QPoint(10, 10), QPoint(10, 10))
+
+    assert replayer.canvas.event(event)
+    assert event.isAccepted()
 
 
 def test_no_control_is_squeezed_with_the_french_labels(make_replayer) -> None:

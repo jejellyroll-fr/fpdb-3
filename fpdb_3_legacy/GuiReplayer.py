@@ -1008,10 +1008,11 @@ class ReplayCanvas(QWidget):
             text = self._replayer.chip_tooltip_at(event.pos())
             if text:
                 QToolTip.showText(event.globalPos(), text, self)
-            else:
+                return True
+            if not self.toolTip():
                 QToolTip.hideText()
                 event.ignore()
-            return True
+                return True
         return super().event(event)
 
 

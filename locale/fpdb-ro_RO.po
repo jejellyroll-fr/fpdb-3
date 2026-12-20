@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 15:37+0100\n"
+"POT-Creation-Date: 2026-12-20 19:57+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -2588,6 +2588,13 @@ msgid "HUD closed: {reason}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py
+#, fuzzy
+msgid "HUD profile"
+msgstr "Profil HUD"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "HUD profile shown on the replayed table. The panels it has in HUD "
 "Preferences > Dynamic Panels follow the hand here, even when they are off at "
@@ -2626,6 +2633,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "More options…"
+msgstr "Caută site-uri..."
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -2694,6 +2706,10 @@ msgstr "Acțiunea anterioară"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "Doar mâinile importate înainte de acest id de mână."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Secondary replay controls and table options"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -7812,12 +7828,6 @@ msgstr "Regulile personalizate de note automate au fost salvate!"
 #, fuzzy
 msgid "HUD imported — refresh required"
 msgstr "HUD importat — reîmprospătare necesară"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/pack_share_dialog.py
-#, fuzzy
-msgid "HUD profile"
-msgstr "Profil HUD"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
