@@ -1,0 +1,232 @@
+"""That a test profile holds everything a copy writes, and is refused when it would not (#1359)."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.tiramisu import profiles
+
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need a privilege on Windows")
+
+
+@pytest.fixture
+def own(tmp_path: Path) -> profiles.Profile:
+    made = profiles.profile("release", tmp_path / "launcher")
+    made.create()
+    return made
+
+
+def _settings(own: profiles.Profile, database: str = 'db_server="sqlite" db_name="fpdb.db3"', extra: str = "") -> None:
+    text = (
+        "<FreePokerToolsConfig><supported_databases>"
+        f"<database {database}/></supported_databases>{extra}</FreePokerToolsConfig>"
+    )
+    (own.data / profiles.CONFIG_NAME).write_text(text, encoding="utf-8")
+
+
+# -- isolation ------------------------------------------------------------------------------------------------
+
+
+def test_a_new_profile_is_empty_and_stays_inside(own: profiles.Profile) -> None:
+    assert not list(own.data.iterdir())
+    assert profiles.escapes(own) == []
+
+
+def test_the_child_gets_the_profile_and_none_of_the_users_overrides(own: profiles.Profile) -> None:
+    user = {
+        "PATH": "/bin",
+        "HOME": "/home/alice",
+        "FPDB_DATA_DIR": "/home/alice/fpdb",
+        "FPDB_REPLAY_SKIN": "/home/alice/skin",
+        "PGPASSWORD": "secret",  # nosec B105 - the name is the point, the value is made up
+        "PYTHONPATH": "/home/alice/src",
+        "XDG_CONFIG_HOME": "/home/alice/.config",
+    }
+    before = dict(user)
+
+    child = own.environment(user)
+
+    assert user == before
+    assert child["PATH"] == "/bin"
+    assert child["FPDB_DATA_DIR"] == str(own.data)
+    assert child["HOME"] == str(own.home)
+    assert child["TMPDIR"] == str(own.temp)
+    assert not [value for value in child.values() if "alice" in value or value == "secret"]
+
+
+def test_a_database_by_path_is_refused(own: profiles.Profile, tmp_path: Path) -> None:
+    _settings(own, f'db_server="sqlite" db_name="fpdb.db3" db_path="{tmp_path / "real"}"')
+
+    reasons = profiles.escapes(own)
+
+    assert len(reasons) == 1
+    assert "outside its folder: database" in reasons[0]
+
+
+@pytest.mark.parametrize("server", ["postgresql", "mysql"])
+def test_a_shared_server_is_refused_without_its_password(own: profiles.Profile, server: str) -> None:
+    _settings(own, f'db_server="{server}" db_name="fpdb" db_ip="db.example.test" db_user="alice" db_pass="hunter2"')
+
+    reasons = profiles.escapes(own)
+
+    assert server in reasons[0]
+    assert "hunter2" not in repr(profiles.effective_targets(own.data, own.home)) + reasons[0]
+
+
+def test_the_default_database_is_the_one_looked_at(own: profiles.Profile) -> None:
+    """As ``Configuration`` picks it: the line marked default, wherever it is."""
+    second = '/><database db_server="postgresql" db_name="other" default="True"'
+    _settings(own, f'db_server="sqlite" db_name="fpdb.db3"{second}')
+
+    assert profiles.effective_targets(own.data, own.home).server == "postgresql://localhost:default/other"
+
+
+@pytest.mark.parametrize(
+    ("extra", "label"),
+    [
+        ('<import ResultsDirectory="/srv/results"/>', "results"),
+        ('<import hhBulkPath="/srv/bulk"/>', "bulk import"),
+        ('<general backup_dir="/srv/backups"/>', "backups"),
+    ],
+)
+def test_other_folders_written_to(own: profiles.Profile, extra: str, label: str) -> None:
+    _settings(own, extra=extra)
+
+    assert label in profiles.escapes(own)[0]
+
+
+def test_a_path_from_the_home_folder_is_the_profiles_home(own: profiles.Profile) -> None:
+    _settings(own, extra='<import ResultsDirectory="~/.fpdb/Results/"/>')
+
+    assert profiles.escapes(own) == []
+
+
+@posix_only
+def test_an_alias_to_the_users_data_is_seen_through(own: profiles.Profile, tmp_path: Path) -> None:
+    (tmp_path / "real").mkdir()
+    os.symlink(tmp_path / "real", own.data / "database")
+
+    assert "database" in profiles.escapes(own)[0]
+
+
+@pytest.mark.parametrize(
+    "text", ["<broken", '<!DOCTYPE x [<!ENTITY a "b">]><FreePokerToolsConfig>&a;</FreePokerToolsConfig>']
+)
+def test_settings_that_cannot_be_read_promise_nothing(own: profiles.Profile, text: str) -> None:
+    (own.data / profiles.CONFIG_NAME).write_text(text, encoding="utf-8")
+
+    assert "cannot be read" in profiles.escapes(own)[0]
+
+
+def test_two_profiles_are_apart_and_one_is_not_apart_from_itself(tmp_path: Path) -> None:
+    first, second = (profiles.profile(name, tmp_path) for name in ("release", "development"))
+    one, other = (profiles.effective_targets(each.data, each.home) for each in (first, second))
+
+    assert profiles.shared(one, other) == []
+    assert profiles.shared(one, one) == ["settings", "logs", "database"]
+
+
+def test_one_server_under_two_names() -> None:
+    one = profiles.Targets(server="postgresql://localhost:default/fpdb")
+
+    assert profiles.shared(one, one) == ["database server"]
+
+
+def test_the_same_server_by_address(tmp_path: Path) -> None:
+    servers = []
+    for name, address in (("release", "127.0.0.1"), ("development", "LOCALHOST")):
+        own = profiles.profile(name, tmp_path)
+        own.create()
+        _settings(own, f'db_server="postgresql" db_name="fpdb" db_ip="{address}"')
+        servers.append(profiles.effective_targets(own.data, own.home))
+
+    assert profiles.shared(*servers) == ["database server"]
+
+
+# -- the folder -----------------------------------------------------------------------------------------------
+
+
+def test_a_folder_that_is_not_a_profile_is_neither_adopted_nor_deleted(tmp_path: Path) -> None:
+    own = profiles.profile("release", tmp_path)
+    own.root.mkdir(parents=True)
+    (own.root / "novel.txt").write_text("chapter one", encoding="utf-8")
+
+    for action in (own.create, own.reset):
+        with pytest.raises(profiles.ProfileError):
+            action()
+    assert (own.root / "novel.txt").exists()
+
+
+def test_reset_empties_the_profile(own: profiles.Profile) -> None:
+    _settings(own, 'db_server="postgresql" db_name="fpdb"')
+
+    own.reset()
+    own.create()
+
+    assert profiles.escapes(own) == []
+
+
+def test_a_profile_name_is_not_a_path(tmp_path: Path) -> None:
+    for name in ("", "..", "a/b", "a\\b"):
+        with pytest.raises(ValueError, match="profile name"):
+            profiles.profile(name, tmp_path)
+
+
+def test_a_profile_inside_the_users_data_is_noticed(tmp_path: Path) -> None:
+    assert profiles.meets_user_data(profiles.profile("release", tmp_path / ".fpdb"), [tmp_path / ".fpdb"])
+    assert not profiles.meets_user_data(profiles.profile("release", tmp_path / "other"), [tmp_path / ".fpdb"])
+
+
+# -- one at a time --------------------------------------------------------------------------------------------
+
+
+def test_a_profile_is_used_by_one_process(own: profiles.Profile) -> None:
+    own.lock()
+
+    assert own.holder() == os.getpid()
+    with pytest.raises(profiles.ProfileError, match="already used"):
+        own.lock()
+    with pytest.raises(profiles.ProfileError, match="in use"):
+        own.reset()
+    own.unlock()
+    own.lock()
+
+
+@pytest.mark.parametrize(
+    "note",
+    ['{"pid": 999999999, "started": 1.0}', "not json", "{}", json.dumps({"pid": os.getpid(), "started": 1.0})],
+    ids=["gone", "damaged", "empty", "number-used-again"],
+)
+def test_a_note_left_behind_does_not_block(own: profiles.Profile, note: str) -> None:
+    """A crash leaves one; so does a system that has given the same number to another process."""
+    (own.root / "in-use.json").write_text(note, encoding="utf-8")
+
+    assert own.holder() is None
+    own.lock()
+    assert own.holder() == os.getpid()
+
+
+# -- where things are -----------------------------------------------------------------------------------------
+
+
+def test_the_launchers_folder_is_its_own(tmp_path: Path) -> None:
+    user = {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path), "LOCALAPPDATA": str(tmp_path / "Local")}
+
+    home = profiles.launcher_home(user)
+
+    assert home.is_relative_to(tmp_path)
+    assert ".fpdb" not in home.parts
+    assert profiles.launcher_home({profiles.HOME_ENV: str(tmp_path / "x")}) == tmp_path / "x"
+
+
+@posix_only
+def test_the_normal_data_follows_what_the_build_understands(tmp_path: Path) -> None:
+    user = {"HOME": str(tmp_path), "FPDB_DATA_DIR": str(tmp_path / "elsewhere")}
+
+    assert profiles.normal_data_dir(True, user) == tmp_path / "elsewhere"
+    assert profiles.normal_data_dir(False, user) == tmp_path / ".fpdb", "3.11.1 does not read the variable"

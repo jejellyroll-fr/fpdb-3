@@ -1,0 +1,451 @@
+"""The launcher's window: two copies of fpdb, the data each would use, and one click (#1360).
+
+It decides nothing itself. Reading folders runs on a worker thread, because git and a
+slow disk can take seconds, and comes back through a signal: widgets are touched only
+here, on the window's own thread.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFileDialog,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from fpdb_3_legacy.tiramisu import installs, launch, profiles
+from fpdb_3_legacy.tiramisu import settings as store
+from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
+
+TITLES = {RELEASE: "Release", DEVELOPMENT: "Development"}
+KINDS = {RELEASE: installs.PACKAGED, DEVELOPMENT: installs.SOURCE}
+MARKS = {installs.OK: "✓", installs.PROBLEM: "✗", installs.UNSURE: "?"}
+STATES = {
+    launch.STARTING: "Opening…",
+    launch.RUNNING: "Open",
+    launch.CLOSED: "Closed",
+    launch.FAILED: "Ended with an error",
+}
+_POLL_MILLISECONDS = 1000
+
+
+class _Signals(QObject):
+    done = Signal(object, object)  # (callback, result)
+
+
+class _Job(QRunnable):
+    """One slow read. Whatever it returns or raises is handed to the window's thread."""
+
+    def __init__(self, work: Callable[[], Any], callback: Callable[[Any], None], signals: _Signals) -> None:
+        super().__init__()
+        self._work, self._callback, self._signals = work, callback, signals
+
+    def run(self) -> None:
+        try:
+            result = self._work()
+        except Exception as exc:  # noqa: BLE001 - shown by the callback; a worker has nobody to raise to
+            result = exc
+        self._signals.done.emit(self._callback, result)
+
+
+def nearby_folders() -> list[Path]:
+    """Where a first start looks: beside the launcher, and no further."""
+    if getattr(sys, "frozen", False):
+        program = Path(sys.executable).resolve()
+        bundle = next((folder for folder in program.parents if folder.suffix == ".app"), None)
+        own = (bundle or program).parent
+    else:
+        own = Path(__file__).resolve().parents[2]
+    return [own, own.parent]
+
+
+def short(path: Path) -> str:
+    """A path with the user's folder as ``~``: shorter, and without their name in a screenshot."""
+    try:
+        return str(Path("~") / path.relative_to(Path.home()))
+    except (ValueError, RuntimeError):
+        return str(path)
+
+
+class CopyPanel(QGroupBox):
+    """One copy: what it is, what is wrong with it, which data it will use."""
+
+    def __init__(self, slot: str) -> None:
+        super().__init__(TITLES[slot])
+        self.slot = slot
+        self.installation: installs.Installation | None = None
+
+        self.build_label = QLabel()
+        self.build_label.setStyleSheet("font-weight: 600;")
+        self.path_label = self._text()
+        self.checks_label = self._text()
+        self.data_label = self._text()
+        self.state_label = self._text()
+        self.normal_data = QRadioButton("My normal fpdb data")
+        self.test_profile = QRadioButton("A test profile, apart from my data")
+        self.choose_button = QPushButton("Choose the folder…")
+        self.python_button = QPushButton("Choose its Python…")
+        self.python_button.setVisible(KINDS[slot] == installs.SOURCE)
+        self.find_button = QPushButton("Find where it went…")
+        self.open_button = QPushButton(f"Open {TITLES[slot].lower()}")
+
+        buttons = QHBoxLayout()
+        for button in (self.choose_button, self.python_button, self.find_button):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        layout = QVBoxLayout(self)
+        for widget in (self.build_label, self.path_label, self.checks_label):
+            layout.addWidget(widget)
+        layout.addLayout(buttons)
+        for widget in (self.normal_data, self.test_profile, self.data_label, self.open_button, self.state_label):
+            layout.addWidget(widget)
+        layout.addStretch(1)
+        self.show_installation(None)
+
+    @staticmethod
+    def _text() -> QLabel:
+        label = QLabel()
+        label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.PlainText)  # a folder's name is not markup
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        return label
+
+    def show_installation(self, found: installs.Installation | None) -> None:
+        self.installation = found
+        gone = found is not None and found.kind == installs.UNKNOWN
+        self.find_button.setVisible(gone)
+        if found is None:
+            self.build_label.setText("Not chosen yet")
+            self.path_label.setText("")
+            self.checks_label.setText("Choose the folder that holds this copy of fpdb.")
+            return
+        self.build_label.setText("Not found" if gone else found.label)
+        self.path_label.setText(short(found.root))
+        self.checks_label.setText(
+            "\n".join(
+                f"{MARKS[check.state]} {check.message} {check.repair}".rstrip()
+                for check in sorted(found.checks, key=lambda check: check.state == installs.OK)
+            )
+        )
+
+    def wants_profile(self) -> bool:
+        return self.test_profile.isChecked()
+
+
+class LauncherWindow(QWidget):
+    """Choose a copy, see what it would touch, open it."""
+
+    def __init__(self, settings: store.Settings | None = None, starter: launch.Starter | None = None) -> None:
+        super().__init__()
+        self.setWindowTitle("Tiramisu, a launcher for fpdb")
+        self.settings = settings if settings is not None else store.load()
+        self.starter = starter or launch.Starter()
+        self._pool = QThreadPool(self)
+        self._signals = _Signals(self)
+        self._signals.done.connect(lambda callback, result: callback(result))
+
+        self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
+        self.both_button = QPushButton("Open both, each in its own test profile")
+        self.both_label = CopyPanel._text()
+        self.check_button = QPushButton("Check the folders")
+        self.check_on_start = QCheckBox("Check the folders when the launcher opens")
+        self.check_on_start.setChecked(self.settings.check_on_start)
+        self.reset_button = QPushButton("Empty the test profiles…")
+        self.quit_button = QPushButton("Close")
+        self.message = CopyPanel._text()
+        self._lay_out()
+        self._connect()
+
+        self._timer = QTimer(self)
+        self._timer.setInterval(_POLL_MILLISECONDS)
+        self._timer.timeout.connect(self.refresh_states)
+        self._timer.start()
+        for slot, panel in self.panels.items():
+            chosen = panel.test_profile if slot in self.settings.test_profiles else panel.normal_data
+            chosen.setChecked(True)
+        self.open_folders()
+
+    # -- building --------------------------------------------------------------------------------------------------
+
+    def _lay_out(self) -> None:
+        inner = QWidget()
+        copies = QHBoxLayout(inner)
+        copies.setContentsMargins(0, 0, 0, 0)
+        for panel in self.panels.values():
+            copies.addWidget(panel, 1)
+        # A long path or a long repair takes the lines it needs: the panels scroll before they are cut.
+        self.scroll = QScrollArea()
+        self.scroll.setWidget(inner)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        tools = QHBoxLayout()
+        self.tools = tools
+        for widget in (self.check_button, self.check_on_start, self.reset_button):
+            tools.addWidget(widget)
+        tools.addStretch(1)
+        tools.addWidget(self.quit_button)
+        self.body = QVBoxLayout(self)
+        self.body.addWidget(self.scroll, 1)
+        for widget in (self.both_button, self.both_label, self.message):
+            self.body.addWidget(widget)
+        self.body.addLayout(tools)
+        self.resize(920, 600)
+
+    def _connect(self) -> None:
+        for slot, panel in self.panels.items():
+            panel.choose_button.clicked.connect(lambda _=False, slot=slot: self._choose_folder(slot))
+            panel.python_button.clicked.connect(lambda _=False, slot=slot: self._choose_python(slot))
+            panel.find_button.clicked.connect(lambda _=False, slot=slot: self._find_moved(slot))
+            panel.open_button.clicked.connect(lambda _=False, slot=slot: self.open_one(slot))
+            panel.test_profile.toggled.connect(lambda _=False, slot=slot: self._data_changed(slot))
+        self.both_button.clicked.connect(self.open_both)
+        self.check_button.clicked.connect(self.check_folders)
+        self.check_on_start.toggled.connect(lambda on: self._remember(check_on_start=on))
+        self.reset_button.clicked.connect(self._reset_profiles)
+        self.quit_button.clicked.connect(self.close)
+        # The numbers of the original launcher's menu, for the hands that know them.
+        self._shortcuts = [QShortcut(QKeySequence(key), self, action) for key, action in self.shortcuts().items()]
+
+    def shortcuts(self) -> dict[str, Callable[[], Any]]:
+        return {
+            "1": self.panels[RELEASE].open_button.click,
+            "2": self.panels[DEVELOPMENT].open_button.click,
+            "3": self.both_button.click,
+            "4": self.check_button.click,
+            "5": self.check_on_start.toggle,
+            "8": self.close,
+            "Esc": self.close,
+        }
+
+    # -- the copies ------------------------------------------------------------------------------------------------
+
+    def _run(self, work: Callable[[], Any], callback: Callable[[Any], None]) -> None:
+        self._pool.start(_Job(work, callback, self._signals))
+
+    def open_folders(self) -> None:
+        """What the window shows first: the saved folders, else what lies beside the launcher."""
+        if self.settings.check_on_start:
+            self.check_folders()
+        else:
+            for slot, folder in self.settings.folders.items():
+                self.panels[slot].build_label.setText("Not checked")
+                self.panels[slot].path_label.setText(short(Path(folder)))
+                self.panels[slot].checks_label.setText("Use “Check the folders” before opening it.")
+            self.refresh_states()
+
+    def check_folders(self) -> None:
+        self.check_button.setEnabled(False)
+        self.message.setText("Reading the folders…")
+        folders, pythons = dict(self.settings.folders), dict(self.settings.interpreters)
+
+        def read() -> dict[str, installs.Installation]:
+            found = {
+                slot: installs.inspect(folder, pythons.get(slot)) or installs.missing(folder)
+                for slot, folder in folders.items()
+            }
+            if len(found) < len(SLOTS):
+                beside = installs.discover(nearby_folders())
+                for slot in SLOTS:
+                    match = next((copy for copy in beside if copy.kind == KINDS[slot]), None)
+                    if slot not in found and match is not None:
+                        found[slot] = match
+            return found
+
+        self._run(read, self._folders_read)
+
+    def _folders_read(self, found: dict[str, installs.Installation] | Exception) -> None:
+        self.check_button.setEnabled(True)
+        if isinstance(found, Exception):
+            self.message.setText(f"The folders could not be read: {type(found).__name__}.")
+            return
+        self.message.setText("")
+        for slot, panel in self.panels.items():
+            panel.show_installation(found.get(slot))
+        self.refresh_states()
+
+    def _choose_folder(self, slot: str) -> None:
+        start = self.settings.folders.get(slot) or str(nearby_folders()[1])
+        folder = QFileDialog.getExistingDirectory(self, f"The folder of the {slot} copy", start)
+        if folder:
+            self.use_folder(slot, folder)
+
+    def use_folder(self, slot: str, folder: str) -> None:
+        """Keep a chosen folder, and read it."""
+        self.settings.interpreters.pop(slot, None)  # it belonged to the folder before
+        self._remember(folders={**self.settings.folders, slot: folder})
+        self.check_folders()
+
+    def _choose_python(self, slot: str) -> None:
+        python, _filter = QFileDialog.getOpenFileName(self, "The Python that has fpdb's packages")
+        found = self.panels[slot].installation
+        folder = self.settings.folders.get(slot) or (str(found.root) if found is not None else "")
+        if python and folder:
+            self._remember(
+                folders={**self.settings.folders, slot: folder},
+                interpreters={**self.settings.interpreters, slot: python},
+            )
+            self.check_folders()
+        elif python:
+            self.message.setText("Choose the folder of this copy first.")
+
+    def _find_moved(self, slot: str) -> None:
+        lost = self.settings.folders.get(slot)
+        if lost is None:
+            return
+        around = [*nearby_folders(), Path(lost).parent]
+        self.message.setText("Looking beside the launcher and where it was…")
+        self._run(lambda: installs.relink(lost, KINDS[slot], around), lambda found: self._offer_moved(slot, found))
+
+    def _offer_moved(self, slot: str, found: list[installs.Installation] | Exception) -> None:
+        self.message.setText("")
+        if isinstance(found, Exception) or not found:
+            self.message.setText("Nothing that looks like it. Use “Choose the folder…”.")
+            return
+        folders = [str(copy.root) for copy in found]
+        folder, chosen = QInputDialog.getItem(self, "Found", "Use this folder from now on?", folders, 0, False)
+        if chosen:
+            self.use_folder(slot, folder)
+
+    def _remember(self, **changes: Any) -> None:
+        for name, value in changes.items():
+            setattr(self.settings, name, value)
+        try:
+            store.save(self.settings)
+        except OSError as exc:
+            self.message.setText(f"The launcher's settings could not be saved: {exc.strerror}.")
+
+    # -- the data --------------------------------------------------------------------------------------------------
+
+    def _data_changed(self, slot: str) -> None:
+        wanted = [name for name in SLOTS if self.panels[name].wants_profile()]
+        if sorted(wanted) != sorted(self.settings.test_profiles):
+            self._remember(test_profiles=wanted)
+        self._show_data(self.panels[slot])
+
+    def _show_data(self, panel: CopyPanel) -> None:
+        """The folder a click would write to, before the click."""
+        found = panel.installation
+        capable = found is not None and found.capabilities.data_dir is True
+        if panel.wants_profile():
+            folder = short(profiles.profile(panel.slot).data)
+            why = "" if capable or found is None else " This build cannot use one: choose your normal data."
+            panel.data_label.setText(f"It starts empty and is kept between starts, in {folder}.{why}")
+            return
+        supported = found.capabilities.data_dir if found is not None else None
+        panel.data_label.setText(
+            f"It will read and change your own fpdb: {short(profiles.normal_data_dir(supported))}."
+        )
+
+    def _reset_profiles(self) -> None:
+        own = [profiles.profile(slot) for slot in SLOTS]
+        question = "Delete everything in the launcher's test profiles? Your normal fpdb data is not in them."
+        if QMessageBox.question(self, "Empty the test profiles", question) != QMessageBox.StandardButton.Yes:
+            return
+        problems = []
+        for each in own:
+            try:
+                each.reset()
+            except (profiles.ProfileError, OSError) as exc:
+                problems.append(str(exc))
+        self.message.setText(" ".join(problems) or "The test profiles are empty.")
+
+    # -- opening ---------------------------------------------------------------------------------------------------
+
+    def plan(self, slot: str, *, test_profile: bool | None = None) -> launch.Plan:
+        """The plan of a panel, or the refusal that explains why there is none."""
+        panel = self.panels[slot]
+        if panel.installation is None:
+            raise launch.LaunchRefusedError([f"Choose the folder of the {slot} copy first."])
+        wanted = panel.wants_profile() if test_profile is None else test_profile
+        return launch.plan(slot, panel.installation, profiles.profile(slot) if wanted else None)
+
+    def open_one(self, slot: str) -> None:
+        try:
+            self.starter.start(self.plan(slot))
+            self.message.setText("")
+        except launch.LaunchRefusedError as exc:
+            self.message.setText("\n".join(exc.reasons))
+        self.refresh_states()
+
+    def open_both(self) -> None:
+        """Two copies, always in test profiles: the panels' own choice is for opening one."""
+        try:
+            first, second = (self.plan(slot, test_profile=True) for slot in SLOTS)
+            started, failure = self.starter.start_pair(first, second)
+        except launch.LaunchRefusedError as exc:
+            self.message.setText("\n".join(["Neither copy was opened.", *exc.reasons]))
+        else:
+            if failure is None:
+                self.message.setText("")
+            else:
+                opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
+                self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
+        self.refresh_states()
+
+    def _why_not_both(self) -> str:
+        """The reason the comparison is not offered, or "" when it is."""
+        if all(self.starter.running(slot) for slot in SLOTS):
+            return "Both copies are open. Close each from its own window."
+        for slot, panel in self.panels.items():
+            found = panel.installation
+            if found is None:
+                return f"To compare, choose the folder of the {slot} copy."
+            if not found.launchable:
+                return f"To compare, repair the {slot} copy first."
+            if found.capabilities.data_dir is not True:
+                return (
+                    f"The {slot} copy ({found.label}) is not known to keep its data in a test profile, so it could "
+                    "change your own. Compare with a build made after 3.11.1; this one still opens alone."
+                )
+            if self.starter.running(slot):
+                return f"To compare, close the {slot} copy first."
+        return ""
+
+    def refresh_states(self) -> None:
+        """What runs, what can be opened, and why not."""
+        for slot, panel in self.panels.items():
+            instance = self.starter.instances.get(slot)
+            running = self.starter.running(slot)
+            found = panel.installation
+            panel.open_button.setEnabled(found is not None and found.launchable and not running)
+            panel.state_label.setText("" if instance is None else self._state_text(instance))
+            for choice in (panel.normal_data, panel.test_profile, panel.choose_button, panel.python_button):
+                choice.setEnabled(not running)
+            self._show_data(panel)
+            panel.data_label.setVisible(not running)  # while it runs, its state says which data it has
+        reason = self._why_not_both()
+        self.both_button.setEnabled(not reason)
+        self.both_label.setText(reason)
+        self.reset_button.setEnabled(not any(self.starter.running(slot) for slot in SLOTS))
+
+    def _state_text(self, instance: launch.Instance) -> str:
+        state = instance.state(self.starter.now())
+        plan = instance.plan
+        data = "your normal data" if plan.profile is None else f"the test profile “{plan.profile.name}”"
+        text = f"{STATES[state]}, on {data}: {short(plan.data_dir)}"
+        if state == launch.FAILED:
+            text += f"\nError {instance.exit_code}. What it printed is in {short(plan.log)}"
+        return text
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
+        """Closing the launcher closes the launcher: the copies it opened stay open."""
+        self._timer.stop()
+        self._pool.waitForDone(10_000)
+        super().closeEvent(event)

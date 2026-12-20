@@ -176,6 +176,7 @@ them:
 | [Reference HUD design system](docs/hud-design-system.md) | what each colour means, samples, panel titles |
 | [Screenshots](docs/screenshots.md) | what each picture shows and how to regenerate it |
 | [research-browser.md](docs/research-browser.md), [query-engine.md](docs/query-engine.md), [dynamic-panels.md](docs/dynamic-panels.md), [stat-definitions.md](docs/stat-definitions.md), [icm.md](docs/icm.md) | implementation reference |
+| [Tiramisu, a launcher for two copies](docs/tiramisu-launcher.md) | open a release and a development copy, alone or side by side, without sharing their data |
 
 Every screenshot above is generated from a **deterministic demo workspace** of
 invented players — no private hand history is ever needed (see [Demo mode](#demo-mode)):
