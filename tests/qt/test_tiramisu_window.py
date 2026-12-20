@@ -189,6 +189,27 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     assert panel.find_button.isHidden()
 
 
+def test_a_folder_check_result_from_an_older_selection_is_ignored(open_window, tmp_path: Path, monkeypatch) -> None:
+    made = open_window()
+    found = window.installs.inspect(make_source(tmp_path / "source"))
+    assert found is not None
+    callbacks = []
+    monkeypatch.setattr(made, "_run", lambda _task, callback: callbacks.append(callback))
+    made.check_folders()
+    made.check_folders()
+    previous_label = made.panels[DEVELOPMENT].build_label.text()
+
+    callbacks[0]({DEVELOPMENT: found})
+
+    assert not made.check_button.isEnabled()
+    assert made.panels[DEVELOPMENT].build_label.text() == previous_label
+
+    callbacks[1]({DEVELOPMENT: found})
+
+    assert made.check_button.isEnabled()
+    assert made.panels[DEVELOPMENT].build_label.text() == found.label
+
+
 def test_choices_are_remembered(open_window, tmp_path: Path) -> None:
     made = open_window(release=make_packaged(tmp_path / "build"))
 
