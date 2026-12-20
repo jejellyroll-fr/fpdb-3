@@ -567,15 +567,11 @@ class Merge(HandHistoryConverter):
             self.adjustMergeTourneyStack(hand, pname, m.group("BRINGIN"))
             hand.addBringIn(pname, m.group("BRINGIN"))
 
-        if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-            hand.gametype["sb"] = "1"
-            hand.gametype["bb"] = "2"
-
     def readBlinds(self, hand) -> None:
         if (hand.gametype["category"], hand.gametype["limitType"]) == ("badugi", "hp"):
-            if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-                hand.gametype["sb"] = "1"
-                hand.gametype["bb"] = "2"
+            # Badugi-HPL hand texts state no blind level: the stakes stay
+            # unknown (None) instead of an invented placeholder (#1311).
+            pass
         else:
             if hand.gametype["base"] == "hold":
                 street = "PREFLOP"
@@ -645,9 +641,11 @@ class Merge(HandHistoryConverter):
             return
 
         if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-            hand.gametype["sb"] = "1"
-            hand.gametype["bb"] = "2"
-        elif hand.gametype["sb"] is None:
+            # No blind level can be established for this hand: leave the stakes
+            # unknown (None) rather than inventing a placeholder level, and skip
+            # the all-in blind completion that would need one (#1311).
+            return
+        if hand.gametype["sb"] is None:
             hand.gametype["sb"] = str(int(Decimal(hand.gametype["bb"])) // 2)
         elif hand.gametype["bb"] is None:
             hand.gametype["bb"] = str(int(Decimal(hand.gametype["sb"])) * 2)

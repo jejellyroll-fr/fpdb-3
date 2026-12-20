@@ -810,11 +810,15 @@ class PokerTracker(HandHistoryConverter):
         # short post apart from a genuinely uneven level, so a structure such as
         # 10/25 would be squared up to 12/25. No such structure is known on
         # either site, whereas short posts occur in the corpus.
-        if hand.gametype["type"] == "tour" and (self.sitename == "Merge" or self.is_ipoker_skin()):
-            if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-                hand.gametype["sb"] = "1"
-                hand.gametype["bb"] = "2"
-            elif hand.gametype["sb"] is None:
+        if (
+            hand.gametype["type"] == "tour"
+            and (self.sitename == "Merge" or self.is_ipoker_skin())
+            and (hand.gametype["sb"] is not None or hand.gametype["bb"] is not None)
+        ):
+            # A tournament hand whose text states no blind level keeps unknown
+            # stakes (None) instead of an invented placeholder level (#1311);
+            # the one-None derivations below are kept (tournament level rebuild).
+            if hand.gametype["sb"] is None:
                 hand.gametype["sb"] = str((int(Decimal(hand.gametype["bb"]))) // (2))
             elif hand.gametype["bb"] is None:
                 hand.gametype["bb"] = str(int(Decimal(hand.gametype["sb"])) * 2)

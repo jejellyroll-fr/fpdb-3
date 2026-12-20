@@ -875,6 +875,13 @@ class Database(
         self.gtprintdata = printdata
         hilo = Card.games[game["category"]][2]
 
+        # Stakes may be honestly unknown (None) when the hand text states no
+        # blind level (#1311): store NULL in the nullable smallBlind/bigBlind
+        # columns. smallBet/bigBet are NOT NULL columns, so they get 0 when the
+        # big blind is unknown (they are not part of the lookup key).
+        sb_cents = None if game["sb"] is None else int(Decimal(game["sb"]) * 100)
+        bb_cents = None if game["bb"] is None else int(Decimal(game["bb"]) * 100)
+
         gtinfo = (
             siteid,
             game["type"],
@@ -882,8 +889,10 @@ class Database(
             game["limitType"],
             game["currency"],
             game["mix"],
-            int(Decimal(game["sb"]) * 100),
-            int(Decimal(game["bb"]) * 100),
+            sb_cents,
+            sb_cents,
+            bb_cents,
+            bb_cents,
             game["maxSeats"],
             int(game["ante"] * 100),
             game["buyinType"],
@@ -902,10 +911,10 @@ class Database(
             game["limitType"],
             hilo,
             game["mix"],
-            int(Decimal(game["sb"]) * 100),
-            int(Decimal(game["bb"]) * 100),
-            int(Decimal(game["bb"]) * 100),
-            int(Decimal(game["bb"]) * 200),
+            sb_cents,
+            bb_cents,
+            bb_cents if bb_cents is not None else 0,
+            bb_cents * 2 if bb_cents is not None else 0,
             game["maxSeats"],
             int(game["ante"] * 100),
             game["buyinType"],

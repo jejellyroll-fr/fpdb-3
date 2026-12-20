@@ -50,11 +50,20 @@ def m_ratio(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTupl
     hand = get_hand_instance()
     if not hand:
         return stat / 100.0, "0", "M=0", "M=0", "(0)", "M ratio"
+    sb = hand.gametype.get("sb")
+    bb = hand.gametype.get("bb")
+    if sb is None or bb is None:
+        # Unknown stakes (#1311): the blinds are stored as NULL, so the keys
+        # exist with value None and float(None) would raise TypeError. The M
+        # ratio needs the blind level; with it unknown the ratio is not
+        # computable, so report NA instead of treating the blinds as zero
+        # (which would inflate M).
+        return 0.0, "NA", "M=NA", "M=NA", "(NA)", "M ratio"
     for actor in hand.bets["BLINDSANTES"]:
         for amount in hand.bets["BLINDSANTES"][actor]:
             compulsory_bets += float(amount)
-    compulsory_bets += float(hand.gametype.get("sb", 0))
-    compulsory_bets += float(hand.gametype.get("bb", 0))
+    compulsory_bets += float(sb)
+    compulsory_bets += float(bb)
     stack = calculate_end_stack(stat_dict, player, hand)
     if compulsory_bets != 0:
         stat = stack / compulsory_bets
@@ -68,7 +77,13 @@ def bbstack(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTupl
     hand = get_hand_instance()
     if not hand:
         return stat, "NA", "v=NA", "vpip=NA", "(0/0)", "bb stack"
-    bigblind = float(hand.gametype.get("bb", 0))
+    bb = hand.gametype.get("bb")
+    if bb is None:
+        # Unknown stakes (#1311): a stack in big blinds is not computable
+        # without the big blind; report NA rather than crash on float(None)
+        # or divide by a zero stand-in.
+        return 0.0, "NA", "bb's=NA", "#bb's=NA", "(NA)", "bb stack"
+    bigblind = float(bb)
     stack = calculate_end_stack(stat_dict, player, hand)
     stat = stack / bigblind if bigblind != 0 else 0
     value = int(stat)

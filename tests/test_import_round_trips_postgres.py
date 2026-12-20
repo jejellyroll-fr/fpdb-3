@@ -292,3 +292,28 @@ def test_a_new_row_gets_its_id_from_the_insert(db: Database) -> None:
     assert stored["alice"][0] == one
     assert [stored["bob"][0], stored["carol"][0]] == several
     assert _statements("select lastval()") == 0
+
+
+STUD_FILE = REPO / "regression-test-files/cash/Bovada/Stud/7-Stud-USD-2.00-4.00-201205.txt"
+
+
+def test_unknown_stakes_gametype_lookup_binds_typed_null_params(config: Config, db: Database) -> None:
+    """Review P1 (#1311): the gametype lookup's NULL-only params carry no type
+    context, so psycopg 3 server-side binding raises IndeterminateDatatype and
+    an unknown-stakes hand cannot be imported at all. This file's other tests
+    import only holdem files (known stakes), which is why the gap was invisible.
+    """
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.setCallHud(False)
+    importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
+    importer.addImportFile(str(STUD_FILE), "auto")
+    stored, _duplicates, _partial, _skipped, errors, _total = importer.runImport()
+    importer.close()
+
+    assert errors == 0, "unknown-stakes import failed on PostgreSQL (untyped NULL-only params?)"
+    assert stored > 0
+    c = db.get_cursor()
+    c.execute("SELECT smallBlind, bigBlind FROM Gametypes WHERE smallBlind IS NULL OR bigBlind IS NULL")
+    rows = c.fetchall()
+    assert rows, "unknown-stakes gametype not stored with NULL blinds"
+    assert all(row == (None, None) for row in rows)

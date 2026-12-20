@@ -284,7 +284,14 @@ def survey(db, sites: set[str], headers: HeaderCurrencies | None = None) -> Surv
 
 def _lookup(db, target: tuple) -> int | None:
     values = dict(zip(GAMETYPE_COLUMNS, target, strict=True))
-    rows = _fetch(db, db.sql.query["getGametypeNL"], tuple(values[column] for column in LOOKUP_COLUMNS))
+    # getGametypeNL compares smallBlind/bigBlind NULL-safely, so each of those
+    # two values is bound twice (see the query text).
+    params = tuple(
+        value
+        for column in LOOKUP_COLUMNS
+        for value in ((values[column], values[column]) if column in ("smallBlind", "bigBlind") else (values[column],))
+    )
+    rows = _fetch(db, db.sql.query["getGametypeNL"], params)
     return int(rows[0][0]) if rows else None
 
 

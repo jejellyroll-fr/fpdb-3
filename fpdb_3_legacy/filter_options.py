@@ -50,12 +50,18 @@ def parse_buyin_key(key: str) -> tuple[int, int, str]:
 
 
 def stake_option(key: str) -> Option:
-    """``"2nl"``: ``NL2 (BB 0.02)``, grouped by betting structure, sorted by big blind."""
+    """``"2nl"``: ``NL2 (BB 0.02)``, grouped by betting structure, sorted by big blind.
+
+    ``"Nonefl"`` (#1311) is the unknown-stakes box: it labels as such and sorts
+    with the other unknowns, the way ``buyin_option`` treats ``UNKNOWN_BUYIN_KEY``.
+    """
     try:
         limit_type, big_blind = parse_stake_key(key)
     except ValueError:
         return Option(key, key)
     name = _(_LIMIT_TYPES[limit_type]) if limit_type in _LIMIT_TYPES else limit_type.upper()
+    if big_blind is None:
+        return Option(key, _("Unknown stakes"), name, (-1,))
     label = _("{structure}{bb} (BB {amount})").format(
         structure=limit_type.upper(),
         bb=big_blind,

@@ -1092,10 +1092,6 @@ class Bovada(HandHistoryConverter):
             )
             hand.addBringIn(player, self.clearMoneyString(m.group("BRINGIN")))
 
-        if hand.gametype["sb"] is None and hand.gametype["bb"] is None:
-            hand.gametype["sb"] = "1"
-            hand.gametype["bb"] = "2"
-
     def _process_small_blinds(self, hand: "Hand") -> None:
         """Process and assign small blind posts for the hand.
 

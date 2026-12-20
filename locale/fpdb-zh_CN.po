@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 18:50+0100\n"
+"POT-Creation-Date: 2026-12-19 21:53+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -4878,6 +4878,11 @@ msgstr "级别"
 #: fpdb_3_legacy/filter_options.py
 #, fuzzy
 msgid "Unknown buy-in"
+msgstr "未知站点"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+msgid "Unknown stakes"
 msgstr "未知站点"
 
 #: fpdb_3_legacy/filter_options.py

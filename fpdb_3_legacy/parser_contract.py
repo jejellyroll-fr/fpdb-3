@@ -118,7 +118,8 @@ CONTRACT: Final[tuple[StepContract, ...]] = (
         REQUIRED_GAMETYPE_KEYS,
         ("ante", "mix", "buyinType", "fast", "split", "maxSeats"),
         "A game type dict with type, base, category, limitType, currency, sb and bb from the known sets, "
-        "or None; [type, base, limitType] must be one of readSupportedGames().",
+        "or None; sb/bb values may be None when the hand text states no blind level (#1311); "
+        "[type, base, limitType] must be one of readSupportedGames().",
     ),
     StepContract(
         "readHandInfo",
@@ -414,10 +415,17 @@ def check_gametype(
     step = "determineGameType"
     if gametype is None:
         return [Violation(step, "gametype", ERROR, "No game type: the header was not understood", "a dict", "None")]
+    # Stake keys must be present, but their VALUES may be None: a hand text
+    # that states no blind level leaves the stakes honestly unknown (#1311)
+    # instead of a parser-invented placeholder. Every other required key still
+    # needs a non-None, non-empty value.
+    stake_keys = {"sb", "bb"}
     violations = [
         Violation(step, f"gametype.{key}", ERROR, f"Required key '{key}' is missing", "present", "missing")
         for key in REQUIRED_GAMETYPE_KEYS
-        if gametype.get(key) in (None, "")
+        if key not in gametype
+        or (key in stake_keys and gametype[key] == "")
+        or (key not in stake_keys and gametype.get(key) in (None, ""))
     ]
     for key, allowed in (("type", GAME_TYPES), ("limitType", LIMIT_TYPES), ("base", BASES), ("category", CATEGORIES)):
         value = gametype.get(key)

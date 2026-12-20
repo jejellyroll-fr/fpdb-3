@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 18:50+0100\n"
+"POT-Creation-Date: 2026-12-19 21:53+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -4859,6 +4859,12 @@ msgstr "リミット"
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown buy-in"
+msgstr "不明なポーカーサイト"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown stakes"
 msgstr "不明なポーカーサイト"
 
 #: fpdb_3_legacy/filter_options.py

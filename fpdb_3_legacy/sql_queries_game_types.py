@@ -31,8 +31,8 @@ def game_type_queries(db_server: str) -> dict[str, str]:
                                        AND   limitType=%s
                                        AND   currency=%s
                                        AND   mix=%s
-                                       AND   smallBlind=%s
-                                       AND   bigBlind=%s
+                                       AND   (smallBlind=%s OR (smallBlind IS NULL AND <nullblind> IS NULL))
+                                       AND   (bigBlind=%s OR (bigBlind IS NULL AND <nullblind> IS NULL))
                                        AND   maxSeats=%s
                                        AND   ante=%s
                                        AND   buyinType=%s
@@ -191,4 +191,13 @@ def game_type_queries(db_server: str) -> dict[str, str]:
 
     query["deleteTourneyTypeId"] = """DELETE FROM TourneyTypes WHERE id = %s
     """
+
+    # The params used only in an "IS NULL" check give the driver no type
+    # context: psycopg 3 with server-side binding raises IndeterminateDatatype
+    # on them. Render them with an explicit cast per backend (the <signed>
+    # token pattern used in database_hud_stats.py). The placeholder count is
+    # unchanged, so existing bind sites keep working; sqlite placeholders are
+    # rewritten to "?" later by finalize_query_placeholders and need no cast.
+    null_blind_param = {"postgresql": "%s::bigint", "mysql": "CAST(%s AS SIGNED)"}.get(db_server, "%s")
+    query["getGametypeNL"] = query["getGametypeNL"].replace("<nullblind>", null_blind_param)
     return query

@@ -844,24 +844,40 @@ def _identity_fragment(value: Any, placeholder: str) -> tuple[list[str], list[An
     return ["(" + " OR ".join(fragments) + ")"], params
 
 
-def _stake_pairs(value: Any) -> list[tuple[str, int]]:
-    """``(limit type, big blind)`` pairs from ``"nl:2"`` strings or 2-sequences."""
-    pairs: list[tuple[str, int]] = []
+def _stake_pairs(value: Any) -> list[tuple[str, int | None]]:
+    """``(limit type, big blind)`` pairs from ``"nl:2"`` strings or 2-sequences.
+
+    A ``None`` big blind (#1311) is the unknown-stakes selection: the hand text
+    stated no blind level, so the pair compiles to an IS NULL predicate.
+    """
+    pairs: list[tuple[str, int | None]] = []
     for entry in _as_list(value):
         parts = entry.split(":") if isinstance(entry, str) else entry
         if not isinstance(parts, (list, tuple)) or len(parts) != 2:
             raise ValueError(f"A stake must be a 'nl:2' or a (limit type, big blind) pair, got {entry!r}")
-        pairs.append((str(parts[0]), int(parts[1])))
+        big_blind = parts[1]
+        pairs.append((str(parts[0]), None if big_blind is None or big_blind == "None" else int(big_blind)))
     return pairs
 
 
 def _stake_fragment(value: Any, placeholder: str) -> tuple[list[str], list[Any]]:
-    """Compile selected stakes as parameterized limit type/big blind pairs."""
+    """Compile selected stakes as parameterized limit type/big blind pairs.
+
+    Unknown-stakes pairs (#1311) compile to ``G.bigBlind IS NULL`` -- a
+    ``= NULL`` comparison would never match and silently drop those hands.
+    """
     pairs = _stake_pairs(value)
     if not pairs:
         return ["1=0"], []
-    fragments = [f"(G.limitType = {placeholder} AND G.bigBlind = {placeholder})" for _pair in pairs]
-    params = [part for pair in pairs for part in pair]
+    fragments = []
+    params: list[Any] = []
+    for limit_type, big_blind in pairs:
+        if big_blind is None:
+            fragments.append(f"(G.limitType = {placeholder} AND G.bigBlind IS NULL)")
+            params.append(limit_type)
+        else:
+            fragments.append(f"(G.limitType = {placeholder} AND G.bigBlind = {placeholder})")
+            params.extend((limit_type, big_blind))
     return ["(" + " OR ".join(fragments) + ")"], params
 
 

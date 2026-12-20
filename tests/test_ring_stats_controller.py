@@ -26,6 +26,15 @@ def test_dashboard_kpis_preserve_single_result_currency() -> None:
     assert stats["currency"] == "USD"
 
 
+def test_game_summary_labels_unknown_stakes_without_breaking_known_levels() -> None:
+    colnames = ["minbigblind", "maxbigblind", "limittype", "category", "name", "currency", "ante", "fast"]
+    unknown = (None, None, "nl", "holdem", "Bovada", "play", 0, 0)
+    known = (200, 400, "nl", "holdem", "Bovada", "play", 0, 0)
+
+    assert controller._format_game_summary(unknown, colnames) == f"nl Holdem Bovada play {controller._('Unknown stakes')}"
+    assert controller._format_game_summary(known, colnames) == "nl Holdem Bovada play 2 - 4"
+
+
 def test_async_is_the_default_outside_a_test_run(monkeypatch) -> None:
     """The DbWorker threads must actually be used in production.
 

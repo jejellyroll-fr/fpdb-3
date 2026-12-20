@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 18:50+0100\n"
+"POT-Creation-Date: 2026-12-19 21:53+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -4862,6 +4862,12 @@ msgstr "Limit"
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown buy-in"
+msgstr "Nieznany pokeroom"
+
+#: fpdb_3_legacy/filter_options.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown stakes"
 msgstr "Nieznany pokeroom"
 
 #: fpdb_3_legacy/filter_options.py
