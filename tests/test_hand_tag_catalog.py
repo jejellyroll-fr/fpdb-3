@@ -600,7 +600,7 @@ def test_tags_of_a_page_are_read_in_bounded_batches_and_never_per_row(
     assert tuple(tag.name for tag in found[ids[0]]) == expected, "catalogue order, not assignment order"
     assert not found[ids[1]] and not found[ids[2]]
     assert ids[3] not in found and ids[4] not in found, "a hand that is not a favorite has no entry"
-    assert set(seen) == {"bookmark_ids_for_hands", "tag_rows_of_bookmark_range"}
+    assert set(seen) == {"bookmark_ids_for_hand_ids", "tag_rows_of_bookmark_ids"}
     assert len(seen) <= 2 * 3, "two statements per batch of two ids, whatever the page holds"
     assert repo.tags_for_hand_ids([]) == {}
     with pytest.raises(BookmarkError):

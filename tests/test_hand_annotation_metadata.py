@@ -56,8 +56,37 @@ def test_a_page_of_annotations_is_read_in_exactly_two_statements(db: Database, m
     one_row = statements_for([ids[0]])
     whole_page = statements_for(ids)
 
-    assert one_row == ["bookmark_annotations_in_range", "tag_rows_of_bookmark_range"]
+    assert one_row == ["bookmark_annotations_for_ids", "tag_rows_of_bookmark_ids"]
     assert whole_page == one_row, "the page costs the same two statements however many rows it holds"
+
+
+def test_sparse_page_reads_only_its_hand_and_bookmark_ids(db: Database, monkeypatch) -> None:
+    ids = _hand_ids(db)
+    assert len(ids) >= 5
+    repo = HandBookmarkRepository(db)
+    bookmark_ids: dict[int, int] = {}
+    for hand_id in ids:
+        bookmark_ids[hand_id] = repo.mark(hand_id).id
+    repo.create_tag("page")
+    for hand_id in ids:
+        repo.assign_tag(hand_id, "page")
+
+    page = [ids[0], ids[2], ids[4]]
+    seen: list[tuple[str, tuple]] = []
+    real_run = repo._run  # pylint: disable=protected-access
+
+    def counting(statement: str, params: tuple = ()):
+        seen.append((statement, params))
+        return real_run(statement, params)
+
+    monkeypatch.setattr(repo, "_run", counting)
+    found = repo.annotations_for_hand_ids(page)
+
+    assert set(found) == set(page)
+    assert seen == [
+        ("bookmark_annotations_for_ids", tuple(page)),
+        ("tag_rows_of_bookmark_ids", tuple(bookmark_ids[hand_id] for hand_id in page)),
+    ]
 
 
 def test_the_note_is_never_read_only_whether_one_is_there(db: Database) -> None:
@@ -74,7 +103,7 @@ def test_the_note_is_never_read_only_whether_one_is_there(db: Database) -> None:
     assert found[ids[1]].has_note is False
     names = {field.name for field in fields(HandAnnotations)}
     assert "note" not in names and "note_text" not in names, "the metadata carries presence, never the text"
-    statement = repo._sql["bookmark_annotations_in_range"]  # pylint: disable=protected-access
+    statement = repo._sql["bookmark_annotations_for_ids"]  # pylint: disable=protected-access
     assert "CASE WHEN b.note IS NULL" in statement, "presence is computed in the query"
     assert "b.note," not in statement.replace(" ", ""), "the note column itself is never selected"
 
