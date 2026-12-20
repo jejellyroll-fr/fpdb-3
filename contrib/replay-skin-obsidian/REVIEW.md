@@ -31,9 +31,12 @@ Rendered with Qt 6.11.1 at 1280 × 800, one pixel per point, on invented hands.
 No layer is missing. The frames of the inspector, the graph and the history, the buttons and the theme are not part of what
 a replayer skin can draw today.
 
-## Questions for the designer
+## Designer feedback
 
-- The assembled preview holds a newer drawing of the rail than `table_frame.svg`, with a brighter purple line. Which one
-  should fpdb use? The file delivered as the layer was kept.
-- The FPDB lettering is in the middle of the felt, behind the board. From the flop on, parts of the letters show between the
-  cards. Should it stay there, or move above the board?
+On 20 December 2026, Beezus Fuffoon confirmed that the delivered SVG layers take precedence over the assembled previews,
+while remaining open to discussing whether parts of one image should be combined with another. This archive therefore
+keeps the delivered `table_frame.svg` unchanged; any composite for the shipped skin can be discussed separately.
+
+Beezus Fuffoon also prefers the FPDB lettering to stay front and centre for brand recognition, provided it does not get in
+the way of the cards. The felt is drawn before the board, so the cards remain on top of the lettering. The letters show
+between cards from the flop onward; keep the badge in its current position.
