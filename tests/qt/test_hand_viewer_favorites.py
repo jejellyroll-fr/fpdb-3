@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QContextMenuEvent, QStandardItem
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
@@ -739,3 +739,30 @@ def test_the_annotation_row_needs_no_scrolling_at_1400(viewer, qtbot) -> None:
     assert not viewer.pager_scroll.horizontalScrollBar().isVisible(), "the row had to scroll at 1400px"
     for control in (viewer.review_bar, viewer.flag_tags, viewer.row_tags):
         assert control.x() + control.width() <= row.width(), f"{type(control).__name__} hangs out of the annotation row"
+
+
+def test_pager_row_stays_inside_its_scroll_content_at_1400(viewer, qtbot) -> None:
+    from fpdb_3_legacy.ThemeManager import ThemeManager
+
+    assert ThemeManager().set_qt_material_theme("dark_teal.xml", save=False, apply_to_ui=True)
+    qtbot.addWidget(viewer)
+    viewer.resize(1400, 820)
+    viewer.show()
+    QApplication.processEvents()
+    content = viewer.pager_scroll.widget()
+    assert content is not None
+    row = content.findChild(QWidget, "handViewerPagerRow")
+    assert row is not None
+
+    assert row.geometry().right() <= content.rect().right(), "pager row spills beyond its scroll content"
+
+
+def test_pager_label_keeps_its_full_page_count_text(viewer, qtbot) -> None:
+    qtbot.addWidget(viewer)
+    viewer.all_handids = list(range(3332))
+    viewer._update_pager()
+    viewer.resize(1024, 640)
+    viewer.show()
+    QApplication.processEvents()
+
+    assert viewer.pageLabel.width() >= viewer.pageLabel.sizeHint().width()
