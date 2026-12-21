@@ -174,7 +174,7 @@ def _card_svg(source: dict[str, Any], suit: str, token: str, *, size: str = "sta
         + _path(pip_path, suit_colour, "translate(12 45) scale(.29 .29)")
         + "</g>"
     )
-    if token == "a":
+    if token == RANKS[-1]:
         center = _path(pip_path, suit_colour, "translate(35 60) scale(.70 .70)")
     elif token in {"j", "q", "k"}:
         center = _path(source["courts"][token], suit_colour, "translate(24 43) scale(.92 .92)")

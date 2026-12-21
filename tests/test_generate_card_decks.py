@@ -39,6 +39,7 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
         [sys.executable, str(GENERATOR), *args],
         check=False,
         capture_output=True,
+        shell=False,
         text=True,
     )
 
