@@ -15,6 +15,7 @@ import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -108,6 +109,28 @@ class TestDerivedStatsOpenLimpChance:
         stats = DerivedStats()
         stats.getStats(hand)
         return stats.handsplayers
+
+    def test_both_blind_post_then_free_check_keeps_rfi_but_not_limp_chance(self) -> None:
+        stats = DerivedStats()
+        stats.handsplayers = {
+            "BB": {"sitout": False, "position": "S", "street0OpenLimpChance": False},
+            "UTG": {"sitout": False, "position": "1", "street0OpenLimpChance": False},
+        }
+        hand = SimpleNamespace(
+            handid="both-blinds",
+            gametype={"base": "hold"},
+            actionStreets=("BLINDSANTES", "PREFLOP"),
+            actions={
+                "BLINDSANTES": [("BB", "both", 1.0)],
+                "PREFLOP": [("BB", "checks"), ("UTG", "calls")],
+            },
+        )
+
+        stats.calcSteals(hand)
+
+        assert stats.handsplayers["BB"]["raiseFirstInChance"] is True
+        assert stats.handsplayers["BB"]["street0OpenLimpChance"] is False
+        assert stats.handsplayers["UTG"]["street0OpenLimpChance"] is True
 
     @staticmethod
     def _assert_extra_bb_decisions(parsed_by_id) -> None:
@@ -474,6 +497,15 @@ class TestHudCacheQuerySync:
         db.ensure_handsplayers_columns()
 
         assert captured["street0OpenLimpChance"] == expected
+
+    def test_postgresql_lowercase_column_name_does_not_repeat_cache_invalidation(self) -> None:
+        db = Database.Database.__new__(Database.Database)
+        db.backend = Database.Database.PGSQL
+        db._get_table_columns = lambda _table: {"street0openlimpchance"}
+        db._ensure_table_columns = lambda _table, _definitions: None
+        db.get_cursor = lambda: pytest.fail("existing PostgreSQL column must not invalidate cache again")
+
+        db.ensure_handsplayers_columns()
 
 
 if __name__ == "__main__":

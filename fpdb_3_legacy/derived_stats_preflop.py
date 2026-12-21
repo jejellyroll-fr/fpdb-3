@@ -533,7 +533,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         live_big_blind_posters = {
             action[0]
             for action in hand.actions.get("BLINDSANTES", [])
-            if len(action) > 1 and action[1] == "big blind"
+            if len(action) > 1 and action[1] in ("big blind", "both")
         }
 
         pot_opened = False
