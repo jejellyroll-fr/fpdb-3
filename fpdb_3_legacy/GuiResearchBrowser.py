@@ -778,7 +778,7 @@ class GuiResearchBrowser(QWidget):
         """
         row = QHBoxLayout()
         label = QLabel(_("View"))
-        label.setStyleSheet(f"font-weight: bold; color: {muted}; font-size: 11px; text-transform: uppercase;")
+        set_theme_ink(self._ink_sites, label, "muted_text", "font-weight: bold; font-size: 11px; text-transform: uppercase;")
         row.addWidget(label)
         self.view_combo = QComboBox()
         self.view_combo.addItem(_("Ask your own question"), None)
@@ -792,7 +792,7 @@ class GuiResearchBrowser(QWidget):
         filters_layout.addLayout(row)
         self.view_question = QLabel("")
         self.view_question.setWordWrap(True)
-        self.view_question.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.view_question, "muted_text", "font-size: 11px;")
         filters_layout.addWidget(self.view_question)
         self.view_combo.currentIndexChanged.connect(self.on_view_changed)
 
@@ -805,7 +805,7 @@ class GuiResearchBrowser(QWidget):
         self._build_view_row(filters_layout, muted)
         self._build_vocabulary_row(filters_layout)
         title = QLabel(_("Filters"))
-        title.setStyleSheet(f"font-weight: bold; color: {muted}; font-size: 11px; text-transform: uppercase;")
+        set_theme_ink(self._ink_sites, title, "muted_text", "font-weight: bold; font-size: 11px; text-transform: uppercase;")
         filters_layout.addWidget(title)
         self._build_filter_picker_row(filters_layout)
 
@@ -827,7 +827,7 @@ class GuiResearchBrowser(QWidget):
 
         self.summary_label = QLabel("")
         self.summary_label.setWordWrap(True)
-        self.summary_label.setStyleSheet(f"color: {muted}; font-size: 11px; font-style: italic;")
+        set_theme_ink(self._ink_sites, self.summary_label, "muted_text", "font-size: 11px; font-style: italic;")
         self.summary_label.setToolTip(_("The question the controls above currently ask."))
         filters_layout.addWidget(self.summary_label)
 
@@ -847,7 +847,7 @@ class GuiResearchBrowser(QWidget):
 
         self.preset_note = QLabel("")
         self.preset_note.setWordWrap(True)
-        self.preset_note.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.preset_note, "muted_text", "font-size: 11px;")
         filters_layout.addWidget(self.preset_note)
         filters_layout.addStretch(1)
         return filters_pane
@@ -915,7 +915,7 @@ class GuiResearchBrowser(QWidget):
         self.run_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.run_button.mousePressEvent = lambda _event: self.run_query()  # type: ignore[assignment]
         self.cancel_button = QLabel(_("■ Cancel"))
-        self.cancel_button.setStyleSheet(f"color: {muted};")
+        set_theme_ink(self._ink_sites, self.cancel_button, "muted_text")
         self.cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.cancel_button.setVisible(False)
         self.cancel_button.mousePressEvent = lambda _event: self._cancel_query()  # type: ignore[assignment]
@@ -949,16 +949,16 @@ class GuiResearchBrowser(QWidget):
         self.help_button = QLabel(_("?"))
         self.help_button.setToolTip(_("Open the Research Browser quick start"))
         self.help_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.help_button.setStyleSheet(f"color: {muted}; font-weight: bold;")
+        set_theme_ink(self._ink_sites, self.help_button, "muted_text", "font-weight: bold;")
         self.help_button.mousePressEvent = lambda _event: self._open_help()  # type: ignore[assignment]
         preset_layout.addWidget(self.help_button)
         self.save_preset_button = QLabel(_("Save"))
         self.save_preset_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.save_preset_button.setStyleSheet(f"color: {muted};")
+        set_theme_ink(self._ink_sites, self.save_preset_button, "muted_text")
         self.save_preset_button.mousePressEvent = lambda _event: self._save_preset()  # type: ignore[assignment]
         self.delete_preset_button = QLabel(_("Delete"))
         self.delete_preset_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.delete_preset_button.setStyleSheet(f"color: {muted};")
+        set_theme_ink(self._ink_sites, self.delete_preset_button, "muted_text")
         self.delete_preset_button.mousePressEvent = lambda _event: self._delete_preset()  # type: ignore[assignment]
         preset_layout.addWidget(self.save_preset_button)
         preset_layout.addWidget(self.delete_preset_button)
@@ -975,7 +975,7 @@ class GuiResearchBrowser(QWidget):
         self.sample_label = QLabel("")
         self.sample_label.setStyleSheet("font-weight: bold; font-size: 13px;")
         self.elapsed_label = QLabel("")
-        self.elapsed_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.elapsed_label, "muted_text", "font-size: 11px;")
         head = QHBoxLayout()
         head.addWidget(self.sample_label)
         head.addStretch()
@@ -1019,7 +1019,7 @@ class GuiResearchBrowser(QWidget):
         self.result_stack.addWidget(self.money_view)
         results_layout.addWidget(self.result_stack, 1)
         self.result_note = QLabel("")
-        self.result_note.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.result_note, "muted_text", "font-size: 11px;")
         self.result_note.setWordWrap(True)
         results_layout.addWidget(self.result_note)
         return results_pane
@@ -1083,7 +1083,7 @@ class GuiResearchBrowser(QWidget):
         single_layout = QVBoxLayout(single_page)
         single_layout.setContentsMargins(4, 0, 0, 0)
         self.drill_title = QLabel(_("Matching hands"))
-        self.drill_title.setStyleSheet(f"font-weight: bold; color: {muted}; font-size: 11px; text-transform: uppercase;")
+        set_theme_ink(self._ink_sites, self.drill_title, "muted_text", "font-weight: bold; font-size: 11px; text-transform: uppercase;")
         single_layout.addWidget(self.drill_title)
         self.drill_mode_combo = QComboBox()
         self.drill_mode_combo.addItems([_("All hands in the population"), _("Only the hands where the metric fired")])
@@ -1097,7 +1097,7 @@ class GuiResearchBrowser(QWidget):
         self.drill_table.itemDoubleClicked.connect(self._open_hand)
         single_layout.addWidget(self.drill_table, 1)
         self.drill_note = QLabel(_("Double-click a result row to load its hands."))
-        self.drill_note.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.drill_note, "muted_text", "font-size: 11px;")
         self.drill_note.setWordWrap(True)
         single_layout.addWidget(self.drill_note)
         self.hands_stack.addWidget(single_page)

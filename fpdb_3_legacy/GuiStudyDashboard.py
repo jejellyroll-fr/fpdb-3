@@ -164,7 +164,6 @@ class GuiStudyDashboard(QWidget):
 
     def _build_ui(self) -> None:  # noqa: C901, PLR0912, PLR0915 - one cohesive dashboard widget tree
         colors = get_theme_palette()
-        muted = colors.get("muted_text", "#a0aec0")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
 
@@ -184,11 +183,11 @@ class GuiStudyDashboard(QWidget):
         header_layout.addWidget(self.title_label)
         path = "  ›  ".join(self._segment_label(segment) for segment in self.model.study.path)
         self.breadcrumb_label = QLabel(f"{path}  ›  {self.model.study.title}" if path else self.model.study.title)
-        self.breadcrumb_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.breadcrumb_label, "muted_text", "font-size: 11px;")
         header_layout.addWidget(self.breadcrumb_label)
         self.context_label = QLabel(self._context_text())
         self.context_label.setWordWrap(True)
-        self.context_label.setStyleSheet(f"color: {muted};")
+        set_theme_ink(self._ink_sites, self.context_label, "muted_text")
         header_layout.addWidget(self.context_label)
 
         if self.model.study.variables:

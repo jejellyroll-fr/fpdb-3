@@ -231,7 +231,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         upper_layout.addWidget(title)
         subtitle = QLabel("What do you want to study? Choose a poker spot first; the panels share its population.")
         subtitle.setWordWrap(True)
-        subtitle.setStyleSheet(f"color: {muted}; font-size: 12px;")
+        set_theme_ink(self._ink_sites, subtitle, "muted_text", "font-size: 12px;")
         upper_layout.addWidget(subtitle)
 
         search_row = QHBoxLayout()
@@ -277,10 +277,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.context_grid = ReflowGrid()
         self.context_grid.set_items(
             [
-                labelled_field("Game", self.game_combo, muted),
-                labelled_field("Format", self.format_combo, muted),
-                labelled_field("Table", self.table_combo, muted),
-                labelled_field("Subject", self.subject_combo, muted),
+                labelled_field("Game", self.game_combo, muted, ink_sites=self._ink_sites),
+                labelled_field("Format", self.format_combo, muted, ink_sites=self._ink_sites),
+                labelled_field("Table", self.table_combo, muted, ink_sites=self._ink_sites),
+                labelled_field("Subject", self.subject_combo, muted, ink_sites=self._ink_sites),
             ],
         )
         for widget in (self.game_combo, self.format_combo, self.table_combo, self.subject_combo):
@@ -325,9 +325,9 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.advanced_grid = ReflowGrid()
         self.advanced_grid.set_items(
             [
-                labelled_field("Player", self.player_edit, muted),
-                labelled_field("Stake (BB)", stake_row, muted),
-                labelled_field("Dates", date_row, muted),
+                labelled_field("Player", self.player_edit, muted, ink_sites=self._ink_sites),
+                labelled_field("Stake (BB)", stake_row, muted, ink_sites=self._ink_sites),
+                labelled_field("Dates", date_row, muted, ink_sites=self._ink_sites),
             ],
         )
         advanced_layout = QVBoxLayout(self.advanced_fields.body())
@@ -382,7 +382,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.study_detail = detail
         detail_layout = QVBoxLayout(detail)
         self.breadcrumb_label = QLabel("")
-        self.breadcrumb_label.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        set_theme_ink(self._ink_sites, self.breadcrumb_label, "muted_text", "font-size: 11px;")
         detail_layout.addWidget(self.breadcrumb_label)
         self.study_title = QLabel("Select a spot")
         self.study_title.setWordWrap(True)
@@ -393,7 +393,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         detail_layout.addWidget(self.study_description)
         self.study_meta = QLabel("")
         self.study_meta.setWordWrap(True)
-        self.study_meta.setStyleSheet(f"color: {muted};")
+        set_theme_ink(self._ink_sites, self.study_meta, "muted_text")
         detail_layout.addWidget(self.study_meta)
         self.availability_label = QLabel("")
         self.availability_label.setWordWrap(True)

@@ -113,6 +113,13 @@ def _needed(widget) -> float:
     return CONTRAST_LARGE if large or len(text) < 2 else CONTRAST_TEXT
 
 
+def _append_registered_ink_sites(sites, owners) -> None:
+    """Include every current theme-registered label after a theme refresh."""
+    for owner_name, owner in owners:
+        for label, role, _extra, _derived in owner._ink_sites:
+            sites.append((f"{owner_name} {role} {label.text()!r}", label))
+
+
 def _owner_name(widget) -> str:
     """The nearest fpdb class above the widget, as the audit attributes it."""
     node = widget
@@ -368,23 +375,20 @@ def _switch_theme_like_the_app(target: str) -> None:
 def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
     browser_surface, research_db, qtbot, tmp_path
 ) -> None:
-    """Review P2 (#1316): this slice's theme-derived inks must refresh on a switch.
+    """Review P2 (#1316, #1335): every registered ink refreshes on a theme switch.
 
     The research and study widgets persist across a theme change -- fpdb.pyw::change_theme
     never rebuilds them -- so a widget-local stylesheet written under light_blue keeps
     light_blue's ink after the user switches to dark_teal while the grounds adopt the
     dark theme (Run kept #555555 = 1.64:1 on #31363b, where its old green reached
-    6.05:1). The twelve sites this slice re-inked must be re-derived on the switch,
-    driven here through the app's own call sequence, in both directions.
+    6.05:1). Every registered research browser, breakdown, filter row, study
+    explorer, and dashboard ink must be re-derived through the app's own sequence.
 
     Sites are enumerated AFTER the switch -- the labels on screen then, not the
     objects that existed before it -- because a correct refresh rebuilds the breakdown
     chips, and reading the pre-switch chip objects would measure labels that no
-    longer exist. The pre-existing palette captures in the same widgets (the
-    ``muted`` values threaded through the builders, the labelled_field captions) are
-    the same defect class but pre-date this PR -- they were already stale on a switch
-    before these twelve sites existed -- and are tracked in #1335 rather than fixed
-    here, so this test asserts the slice's sites only.
+    longer exist. The builder-threaded ``muted`` labels and the study explorer's
+    ``labelled_field`` captions, previously tracked in #1335, are included too.
     """
     start, browser = browser_surface.theme, browser_surface.browser
     target = next(theme for theme in THEMES if theme != start)
@@ -412,6 +416,40 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
     qtbot.addWidget(dashboard)
     sites.append(("dashboard stack_note_label", dashboard.stack_note_label))
 
+    owners = [
+        ("research browser", browser),
+        ("breakdown picker", browser.breakdown_picker),
+        ("study explorer", explorer),
+        ("study dashboard", dashboard),
+    ]
+    owners.extend((f"filter row {row.name_label.text()!r}", row) for row in browser.findChildren(_FilterRow))
+    registered_ids = {id(label) for _owner_name, owner in owners for label, _role, _extra, _derived in owner._ink_sites}
+    research_captures = [
+        browser.view_question,
+        browser.summary_label,
+        browser.preset_note,
+        browser.cancel_button,
+        browser.help_button,
+        browser.save_preset_button,
+        browser.delete_preset_button,
+        browser.elapsed_label,
+        browser.result_note,
+        browser.drill_title,
+        browser.drill_note,
+        explorer.breadcrumb_label,
+        explorer.study_meta,
+        dashboard.breadcrumb_label,
+        dashboard.context_label,
+    ]
+    research_captures.extend(label for label in browser.findChildren(QLabel) if label.text() in {"View", "Filters"})
+    missing = [label.text() for label in research_captures if id(label) not in registered_ids]
+    assert not missing, f"theme-built labels are not registered for refresh: {missing}"
+    explorer_captions = [label.text() for label, _role, _extra, _derived in explorer._ink_sites]
+    assert all(
+        caption in explorer_captions
+        for caption in ("Game", "Format", "Table", "Subject", "Player", "Stake (BB)", "Dates")
+    )
+
     # Chips and example links exist under the start theme; the switch must re-ink them.
     browser.breakdown_picker.set_dimensions(["position", "street"])
     run_ink_before = _declared_ink(browser.run_button)
@@ -430,6 +468,8 @@ def test_theme_derived_inks_refresh_on_a_mid_session_theme_switch(
         item = browser.example_layout.itemAt(index)
         if item is not None and item.widget() is not None:
             sites.append((f"example link {item.widget().text()!r}", item.widget()))
+
+    _append_registered_ink_sites(sites, owners)
 
     failures = []
     for name, label in sites:
