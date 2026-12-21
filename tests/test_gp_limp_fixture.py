@@ -95,4 +95,3 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
            WHERE coalesce(cnt_gp_limp, 0) > coalesce(cnt_gp_open_opp, 0)""",
     ).fetchone()[0]
     assert violations == 0
-
