@@ -1170,7 +1170,13 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
     from fpdb_3_legacy import analytics_definitions as definitions  # noqa: PLC0415
     from fpdb_3_legacy import analytics_profiling as profiling  # noqa: PLC0415
     from fpdb_3_legacy.analytics_query import Query  # noqa: PLC0415
-    from tools.corpus.invariants import INVARIANTS, validate_rows  # noqa: PLC0415
+    from tools.corpus.invariants import (  # noqa: PLC0415
+        HANDSPLAYER_INVARIANTS,
+        INVARIANTS,
+        Invariant,
+        compare_attribution,
+        validate_rows,
+    )
 
     # Bundled definitions only: get_registry() would also read the user's
     # installed stat packs from their config directory, making the report
@@ -1200,9 +1206,26 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
     try:
         cursor.execute("SELECT " + ", ".join(invariant_columns) + " FROM HudCache")
         invariant_rows = [dict(zip(invariant_columns, row)) for row in cursor.fetchall()]
+        detail_columns = sorted({column for _, done, eligible in HANDSPLAYER_INVARIANTS for column in (done, eligible)})
+        cursor.execute("SELECT playerId, " + ", ".join(detail_columns) + " FROM HandsPlayers")
+        detail_rows = []
+        for ordinal, values in enumerate(cursor.fetchall(), 1):
+            detail_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(detail_columns, values[1:]))})
+        cursor.execute("SELECT playerId, " + ", ".join(invariant_columns) + " FROM HudCache")
+        cache_attribution_rows = []
+        for ordinal, values in enumerate(cursor.fetchall(), 1):
+            cache_attribution_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(invariant_columns, values[1:]))})
     finally:
         cursor.close()
-    findings = [finding.as_dict() for finding in validate_rows(invariant_rows)]
+    detail_rules = tuple(Invariant(name, done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS)
+    findings = [
+        {"source": "hud_cache", **finding.as_dict()} for finding in validate_rows(invariant_rows)
+    ] + [
+        {"source": "hands_players", **finding.as_dict()} for finding in validate_rows(detail_rows, detail_rules)
+    ] + [
+        {"source": "attribution", **finding.as_dict()}
+        for finding in compare_attribution(detail_rows, cache_attribution_rows)
+    ]
     # Row IDs are ordinals within the local cache result; no player names or
     # hand identifiers enter a shared corpus report.
     return {
@@ -1210,6 +1233,7 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
         "totals": {"queries": len(results), "ok": ok, "error": len(results) - ok},
         "invariants": {
             "checked_rows": len(invariant_rows),
+            "checked_hand_player_rows": len(detail_rows),
             "rules": [rule.name for rule in INVARIANTS],
             "findings": findings,
         },
