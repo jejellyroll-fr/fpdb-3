@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:55+0100\n"
+"POT-Creation-Date: 2026-12-21 18:34+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -5446,6 +5446,10 @@ msgid "Confirm recreating HUD cache"
 msgstr "Подтвердить пересоздание кэша HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the blind opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Confirm repairing the raise counts"
 msgstr ""
 
@@ -5536,6 +5540,10 @@ msgid "Manage HUD Sites"
 msgstr "Управление румами HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No folded blind is missing its VPIP opportunity."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "No player holds a VPIP or aggression opportunity they never had."
 msgstr ""
 
@@ -5551,6 +5559,10 @@ msgstr "Выберите дату"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Пожалуйста, подтвердите, что вы хотите заново создать кэш HUD."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Blind Opportunities"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
@@ -5631,11 +5643,21 @@ msgstr "Достигнуто лимитов: {count}"
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
 msgid ""
+"{count} player row(s) are missing a VPIP opportunity: a blind who folded was "
+"not counted, so the small blind's VPIP reads 100% and everyone's is too "
+"high. They are corrected from the data already stored, then the statistics "
+"caches are rebuilt: no hand history files are needed. It can take a while on "
+"a large database."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
 "{count} player row(s) hold a VPIP or aggression opportunity they never had: "
-"the big blind of a hand everyone folded to, or a player sitting out. They "
-"are corrected from the data already stored, then the statistics caches are "
-"rebuilt: no hand history files are needed. It can take a while on a large "
-"database."
+"the big blind of a hand everyone folded to, a player sitting out, or one all-"
+"in from posting a blind or an ante. They are corrected from the data already "
+"stored, then the statistics caches are rebuilt: no hand history files are "
+"needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -6782,6 +6804,12 @@ msgid "Convert PT4 HUD to .fpdbhud…"
 msgstr "Импорт HUD PT4 (.pt4hud)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Count the blinds a player folded in their VPIP, for hands imported by older "
+"versions"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Create or Recreate Tables"
 msgstr "Создание или пересоздание Таблиц"
 
@@ -6973,7 +7001,8 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid ""
-"Remove the VPIP and aggression opportunities of a big blind who took a walk"
+"Remove the VPIP and aggression opportunities of players who were never asked "
+"to act"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py

@@ -26,6 +26,11 @@ FORCED_ALL_IN = FLOP.parents[1] / "PartyPoker" / "Flop" / "NLHE-USD-0.02-0.04-20
 # Short deck: the button posts a blind and everyone folds to it.
 BUTTON_BLIND = FLOP / "6+Holdem-6max-USD-2.00-2.00-201904.walk.txt"
 BUTTON_BLIND_HAND = 199247789909
+TOUR = FLOP.parents[2] / "tour"
+# Walks HandsPlayers does not show: the small blind is all-in from the ante and the blind
+# together, or the big blind is stored in the button's position.
+ANTE_AND_BLIND_ALL_IN = TOUR / "PokerTracker" / "Flop" / "NLHE-USD-SNG-2-201106.iPoker.txt"
+WALK_IN_POSITION_0 = TOUR / "FTP" / "Flop" / "NLHE-6max-Matrix-USD-26-201211.match4.txt"
 SITTING_OUT = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
 
 SELECT = (
@@ -51,9 +56,12 @@ def _as_the_affected_versions_stored_it(stats, hand) -> None:
     """``vpip``, then the opportunities of whoever never acted put back to true."""
     original(stats, hand)
     acted = {action[0] for action in hand.actions[hand.actionStreets[1]]}
-    button_blinds = {action[0] for action in hand.actions[hand.actionStreets[0]] if action[1] == "button blind"}
+    all_in_from_posting = {action[0] for action in hand.actions[hand.actionStreets[0]] if action[-1] is True}
+    posts = hand.actions[hand.actionStreets[0]]
+    big_blinds = [action[0] for action in posts if action[1] in ("big blind", "button blind")][:1]
     for name, row in stats.handsplayers.items():
-        if name not in acted and (row.get("sitout") or row["position"] == "B" or name in button_blinds):
+        never_asked = row.get("sitout") or name in {*big_blinds, *all_in_from_posting}
+        if name not in acted and never_asked:
             row["street0VPIChance"] = True
             row["street0AggrChance"] = True
 
@@ -94,7 +102,7 @@ def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
     # The ten players of the hand: only the big blind never had a decision.
     walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
     assert len(walk) == 10
-    assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+    assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0)}
 
 
 def test_a_button_blind_nobody_played_against_is_repaired(affected_db) -> None:
@@ -149,6 +157,94 @@ def test_a_big_blind_who_acted_keeps_the_opportunities(importer, fresh_db, monke
     fresh_db.repair_walk_chances()
 
     assert [row for row in _chances(fresh_db) if row[0] in {812126, 35825152132}] == before
+
+
+def test_a_player_back_from_sitting_out_who_put_money_in_keeps_the_opportunities(affected_db) -> None:
+    # Marked as sitting out when the hand started, but the call shows they were asked (#1440).
+    cursor = affected_db.get_cursor()
+    cursor.execute("SELECT MIN(id) FROM HandsPlayers WHERE street0Calls > 0 AND street0VPI = TRUE AND position <> 'B'")
+    player = cursor.fetchone()[0]
+    cursor.execute("UPDATE HandsPlayers SET sitout = TRUE WHERE id = ?", (player,))
+
+    affected_db.repair_walk_chances()
+
+    cursor.execute("SELECT street0VPIChance, street0AggrChance FROM HandsPlayers WHERE id = ?", (player,))
+    assert tuple(cursor.fetchone()) == (1, 1)
+
+
+@pytest.mark.parametrize("stored", ["actions", "actions without actionType", "no actions"])
+def test_a_returning_sat_out_player_who_checked_keeps_the_opportunities(affected_db, stored) -> None:
+    # Imports before 3.10 have no actionType, and saveActions can be off.
+    cursor = affected_db.get_cursor()
+    cursor.execute(
+        "SELECT hp.id FROM HandsPlayers hp WHERE EXISTS "
+        "(SELECT 1 FROM HandsActions ha WHERE ha.handId = hp.handId AND ha.playerId = hp.playerId "
+        "AND ha.street = 0 AND ha.actionType = 'checks') LIMIT 1"
+    )
+    row = cursor.fetchone()
+    assert row is not None
+    (player_id,) = row
+    cursor.execute(
+        "UPDATE HandsPlayers SET sitout = TRUE, street0VPIChance = TRUE, street0AggrChance = TRUE, "
+        "street0VPI = FALSE, street0Aggr = FALSE, street0Calls = 0 WHERE id = ?",
+        (player_id,),
+    )
+    if stored == "actions without actionType":
+        cursor.execute("UPDATE HandsActions SET actionType = NULL")
+    elif stored == "no actions":
+        cursor.execute("DELETE FROM HandsActions")
+
+    affected_db.repair_walk_chances()
+
+    cursor.execute("SELECT street0VPIChance, street0AggrChance FROM HandsPlayers WHERE id = ?", (player_id,))
+    assert tuple(cursor.fetchone()) == (1, 1)
+
+
+def test_a_small_blind_all_in_from_posting_is_repaired(importer, fresh_db, monkeypatch) -> None:
+    # Hand 9498788316: the small blind has one cent and posts it.
+    small_blind = (
+        "SELECT street0VPIChance, street0VPI, street0AggrChance FROM HandsPlayers "
+        "WHERE position = 'S' AND handId = (SELECT id FROM Hands WHERE siteHandNo = 9498788316)"
+    )
+    cursor = fresh_db.get_cursor()
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
+        _import(importer, FORCED_ALL_IN)
+    cursor.execute(small_blind)
+    assert tuple(cursor.fetchone()) == (1, 0, 1)
+
+    fresh_db.repair_walk_chances()
+    # The other repair must not give it back.
+    fresh_db.repair_blind_chances()
+
+    cursor.execute(small_blind)
+    assert tuple(cursor.fetchone()) == (0, 0, 0)
+    repaired = _chances(fresh_db)
+
+    fresh_db.recreate_tables()
+    importer.clearFileList()
+    _import(importer, FORCED_ALL_IN)
+    assert repaired == _chances(fresh_db)
+
+
+@pytest.mark.parametrize(
+    ("path", "hands"), [(ANTE_AND_BLIND_ALL_IN, {3616781403, 3616842511}), (WALK_IN_POSITION_0, {31493031208})]
+)
+def test_a_walk_only_the_stored_actions_show_is_repaired(importer, fresh_db, monkeypatch, path, hands) -> None:
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_the_affected_versions_stored_it)
+        _import(importer, path)
+    stored = _chances(fresh_db)
+
+    fresh_db.repair_walk_chances()
+    repaired = _chances(fresh_db)
+    changed = {after[0] for before, after in zip(stored, repaired, strict=True) if before != after}
+    assert hands <= changed
+
+    fresh_db.recreate_tables()
+    importer.clearFileList()
+    _import(importer, path)
+    assert repaired == _chances(fresh_db)
 
 
 def test_a_second_run_changes_nothing(affected_db) -> None:

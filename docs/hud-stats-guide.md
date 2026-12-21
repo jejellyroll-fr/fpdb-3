@@ -573,7 +573,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 
 - **HUD abbreviation**: `limp`
 - **Description**: Percentage of the time that a player put money in preflop without raising (VPIP hands that were not PFR hands), over their VPIP opportunities.
-- **Formula**: (Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) minus Number of hands where the player raised preflop) / Number of hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision) × 100
+- **Formula**: (Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) minus Number of hands where the player raised preflop) / Number of hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts) × 100
 - **Formula (code)**: `(vpip − pfr) / vpip_opp × 100`
 - **SQL database field / logic**: vpip_opp = SUM(HudCache.street0VPIChance); vpip = SUM(HudCache.street0VPI); pfr = SUM(HudCache.street0Aggr)
 - **Tooltip**: % limp preflop
@@ -1097,8 +1097,8 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 ### Voluntarily Put $ In Pot (VPIP) — `vpip`
 
 - **HUD abbreviation**: `v`
-- **Description**: Percentage of the time that a player put money in the pot preflop by choice: calling, raising or completing. Posting a blind is not voluntary, and walks or blinds folded without a decision are left out of the opportunities.
-- **Formula**: Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) / Number of hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision) × 100
+- **Description**: Percentage of the time that a player put money in the pot preflop by choice: calling, raising or completing. Posting a blind is not voluntary, and folding one counts as an opportunity declined. Walks are left out of the opportunities.
+- **Formula**: Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) / Number of hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts) × 100
 - **Formula (code)**: `vpip / vpip_opp × 100`
 - **SQL database field / logic**: vpip_opp = SUM(HudCache.street0VPIChance); vpip = SUM(HudCache.street0VPI)
 - **Tooltip**: Voluntarily put in preflop/3rd street %
@@ -1108,7 +1108,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 - **PT4 equivalent**: VPIP — `(street0VPI / (street0VPIChance)) * 100` (same formula)
-- **PT4 difference**: PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a blind that is all-in before acting, or folds without having called or raised.
+- **PT4 difference**: PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a hand sat out and a player all-in from posting.
 - **PT4 derivation tests**: `test_pt4_adapter.py`
 - **XML titles**: `VPIP`
 - **Note**: Gives the same value as `aof_allin` (same counters, same formula). The HUD abbreviation `v` is shared with: `bbstack`.
@@ -3810,7 +3810,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 
 - **HUD abbreviation**: `AI`
 - **Description**: In All-in or Fold games, percentage of the time that a player went all-in on their single decision.
-- **Formula**: Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) / Number of hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision) × 100
+- **Formula**: Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count) / Number of hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts) × 100
 - **Formula (code)**: `vpip / vpip_opp × 100`
 - **SQL database field / logic**: vpip_opp = SUM(HudCache.street0VPIChance); vpip = SUM(HudCache.street0VPI)
 - **Tooltip**: % all-in on the single All-in or Fold decision
@@ -3868,7 +3868,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 
 - **HUD abbreviation**: `F`
 - **Description**: In All-in or Fold games, percentage of the time that a player folded on their single decision.
-- **Formula**: (Number of hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision) minus Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count)) / Number of hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision) × 100
+- **Formula**: (Number of hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts) minus Number of hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count)) / Number of hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts) × 100
 - **Formula (code)**: `(vpip_opp − vpip) / vpip_opp × 100`
 - **SQL database field / logic**: vpip_opp = SUM(HudCache.street0VPIChance); vpip = SUM(HudCache.street0VPI)
 - **Tooltip**: % folded on the single All-in or Fold decision

@@ -70,8 +70,7 @@ def aof_allin(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTu
     the middle.
 
     The denominator is every hand in which the player had this decision to
-    take, folding from a blind included -- ``DerivedStats.vpip`` counts that
-    as an opportunity for this game, where elsewhere it does not.
+    take, folding from a blind included, and none the decision never reached.
     """
     description = "% all-in on the single All-in or Fold decision"
     try:

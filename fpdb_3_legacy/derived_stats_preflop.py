@@ -44,8 +44,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
     def vpip(self, hand: Any) -> None:
         """Calculate VPIP (Voluntarily Put In Pot) for all players.
 
-        VPIP Opportunity: Player had a chance to act preflop (not all-in blind, and not a
-        blind who folded without having put money in voluntarily)
+        VPIP Opportunity: Player had a chance to act preflop, so not a player whose whole
+        stack went in with the blinds or antes. Folding is acting, from a
+        blind as from any other seat: left out, a small blind, who cannot check, would
+        only be counted on the hands they play and would always read 100% (#1440).
         VPIP Done: Player voluntarily put money in pot (call/raise/bet/complete)
         """
         log.debug("Starting VPIP calculation for hand ID: %s", hand.handid)
@@ -83,46 +85,27 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("vpip: hand.actions keys: %s", list(hand.actions.keys()))
         vpip_count = 0
 
-        # Get players who were all-in blind (should not get VPIP opportunity)
-        allin_blind_players = set()
+        # Players whose whole stack went in with a blind or an ante: the last
+        # field of a post says so (Hand.addBlind, Hand.addAnte).
         blinds_antes_actions = hand.actions.get("BLINDSANTES", [])
         log.debug("vpip: Blinds/antes actions: %s", blinds_antes_actions)
-        for act in blinds_antes_actions:
-            if len(act) > 2 and act[2] == "allin":
-                allin_blind_players.add(act[0])
+        allin_blind_players = {act[0] for act in blinds_antes_actions if act[-1] is True}
         log.debug("vpip: All-in blind players: %s", allin_blind_players)
-
-        # Get players who folded their blinds (no VPIP opportunity). A blind who
-        # called or raised before folding did not: that money went in voluntarily.
-        #
-        # Except in All-in or Fold, where folding from a blind is not giving up
-        # a preflop the game does not have -- it is the one decision of the
-        # hand, and the commonest way of taking it. Excluded, a player who
-        # folds every blind is counted as never having been asked, and their
-        # commit frequency comes out of a denominator missing precisely the
-        # hands they declined.
-        fold_blind_players = set()
-        if not _is_all_in_or_fold(hand):
-            blind_players = {x[0] for x in blinds_antes_actions if x[1] in ["small blind", "big blind"]}
-            voluntary_players = {act[0] for act in preflop_actions if act[1] in VPIP_ACTIONS}
-            for act in preflop_actions:
-                if act[1] == "folds" and act[0] in blind_players - voluntary_players:
-                    fold_blind_players.add(act[0])
-        log.debug("vpip: Fold blind players: %s", fold_blind_players)
 
         log.debug("vpip: Processing VPIP for each player")
         for p in self.handsplayers:
             player_stats = self.handsplayers[p]
             log.debug("vpip: Processing player %s", p)
 
-            # Players who were all-in blind or folded blinds don't get VPIP opportunity
-            if p in allin_blind_players or p in fold_blind_players:
-                log.debug("vpip: Player %s excluded from VPIP (all-in blind or folded blind)", p)
+            # A player all-in from posting has nothing left to call or raise with
+            acted_preflop = any(act[0] == p for act in preflop_actions)
+            if p in allin_blind_players and not acted_preflop:
+                log.debug("vpip: Player %s excluded from VPIP (all-in blind)", p)
                 player_stats["street0VPIChance"] = False
+                player_stats["street0AggrChance"] = False
                 continue
 
             # All other players who acted get VPIP opportunity
-            acted_preflop = any(act[0] == p for act in preflop_actions)
             log.debug("vpip: Player %s acted preflop: %s", p, acted_preflop)
             if _is_all_in_or_fold(hand):
                 # Written either way, because the initializer starts everyone
@@ -146,12 +129,13 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     log.debug("vpip: Player %s did not voluntarily put money in pot", p)
             else:
                 log.debug("vpip: Player %s did not act preflop, no VPIP opportunity", p)
-                # A player sitting out was never asked to act: neither a VPIP nor
-                # a raise was available to them. The initializer starts both at
-                # True, so this has to be written (#968).
-                if player_stats.get("sitout"):
-                    player_stats["street0VPIChance"] = False
-                    player_stats["street0AggrChance"] = False
+
+            # A player sitting out was never asked to act when the room records
+            # an automatic fold. A player who checks, calls or raises has
+            # returned and keeps the opportunity despite a stale sit-out flag.
+            if player_stats.get("sitout") and all(act[1] == "folds" for act in preflop_actions if act[0] == p):
+                player_stats["street0VPIChance"] = False
+                player_stats["street0AggrChance"] = False
 
         # A walk: nobody put money in, so the big blind was never asked to act.
         if vpip_count == 0:

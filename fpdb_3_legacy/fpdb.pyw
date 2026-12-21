@@ -1270,8 +1270,9 @@ class fpdb(QMainWindow):
             confirm.setInformativeText(
                 _(
                     "{count} player row(s) hold a VPIP or aggression opportunity they never had: the big blind"
-                    " of a hand everyone folded to, or a player sitting out. They are corrected from the data"
-                    " already stored, then the statistics caches are rebuilt: no hand history files are needed."
+                    " of a hand everyone folded to, a player sitting out, or one all-in from posting a blind or an"
+                    " ante. They are corrected from the data already stored, then the statistics caches are"
+                    " rebuilt: no hand history files are needed."
                     " It can take a while on a large database.",
                 ).format(count=wrong),
             )
@@ -1280,6 +1281,46 @@ class fpdb(QMainWindow):
                 return
             repaired = self.db.repair_walk_chances()
             log.info("Repaired the walk opportunities of %s player row(s)", repaired)
+            self.info_box(title, _("{count} player row(s) repaired.").format(count=repaired))
+        finally:
+            self.release_global_lock()
+
+    def dia_repair_blind_chances(self, widget, data=None) -> None:
+        """Give back the VPIP opportunities that older imports took from a folded blind (#1440)."""
+        if not self.obtain_global_lock("dia_repair_blind_chances"):
+            self.warning_box(
+                _(
+                    "Cannot open Database Maintenance window because other windows have been opened."
+                    " Re-start fpdb to use this option.",
+                ),
+            )
+            return
+        try:
+            title = _("Repair Blind Opportunities")
+            missing = self.db.count_missing_blind_chances()
+            if not missing:
+                self.info_box(title, _("No folded blind is missing its VPIP opportunity."))
+                return
+            confirm = QMessageBox(
+                QMessageBox.Warning,
+                title,
+                _("Confirm repairing the blind opportunities"),
+                QMessageBox.Yes | QMessageBox.No,
+                self,
+            )
+            confirm.setInformativeText(
+                _(
+                    "{count} player row(s) are missing a VPIP opportunity: a blind who folded was not counted, so"
+                    " the small blind's VPIP reads 100% and everyone's is too high. They are corrected from the data"
+                    " already stored, then the statistics caches are rebuilt: no hand history files are needed."
+                    " It can take a while on a large database.",
+                ).format(count=missing),
+            )
+            if confirm.exec() != QMessageBox.Yes:
+                log.info("User cancelled repairing the blind opportunities")
+                return
+            repaired = self.db.repair_blind_chances()
+            log.info("Repaired the blind opportunities of %s player row(s)", repaired)
             self.info_box(title, _("{count} player row(s) repaired.").format(count=repaired))
         finally:
             self.release_global_lock()

@@ -44,7 +44,7 @@ def test_a_big_blind_who_walks_was_never_asked_to_act() -> None:
     assert seen["bb"] == (False, False, False)
     # Everyone who did act had the decision.
     assert seen["utg"] == (True, False, True)
-    assert seen["sb"][0] is False  # a blind who only folds stays out of the opportunity (#691)
+    assert seen["sb"] == (True, False, True)  # folding a blind is a decision too (#1440)
 
 
 def test_a_player_sitting_out_was_never_asked_to_act() -> None:
@@ -52,6 +52,20 @@ def test_a_player_sitting_out_was_never_asked_to_act() -> None:
 
     assert seen["utg"] == (False, False, False)
     assert seen["bb"] == (True, False, True)
+
+
+def test_a_fold_the_room_makes_for_a_player_sitting_out_is_no_decision() -> None:
+    # A tournament folds the blinds of an absent player: recorded, but nobody was asked.
+    seen = _chances([("utg", "raises", 6, 6, 4, False), ("sb", "folds"), ("bb", "folds")], sitting_out=("bb",))
+
+    assert seen["bb"] == (False, False, False)
+    assert seen["sb"] == (True, False, True)
+
+
+def test_a_player_back_from_sitting_out_who_calls_had_the_opportunity() -> None:
+    seen = _chances([("utg", "calls", 2, 2, False), ("sb", "folds"), ("bb", "checks")], sitting_out=("utg",))
+
+    assert seen["utg"] == (True, True, True)
 
 
 def test_a_big_blind_with_the_option_keeps_the_opportunity() -> None:

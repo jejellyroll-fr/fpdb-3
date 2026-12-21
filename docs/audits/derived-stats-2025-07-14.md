@@ -208,6 +208,19 @@ from a seat that is not a steal seat, for all six players each time.
 | V7 a bomb pot is not recognised | **survived** | caught |
 | V8 any player's action counts | caught | caught |
 
+V4 was not a fault: a folded blind must keep the opportunity. The rule it checked
+left a small blind, who cannot check, with only the hands they played, so their
+VPIP always read 100%. It came with the 2026 import of the source, after the
+refactor audited here, and #1440 removed it; the tests now assert the opposite.
+Hands imported before #1440 still store the missing opportunity, so their VPIP
+remains wrong until the blind-opportunity repair runs or those histories are
+reimported. A fresh import is the reference result.
+
+V6 passed on a post the parsers never write: the rule compared the amount posted
+with `"allin"`, so on real hands an all-in blind kept both opportunities. #1440
+reads the all-in flag of the post instead, and Database > Repair Walk Opportunities
+corrects the stored hands that kept their actions.
+
 ## Persisted data and remaining limits
 
 These values are stored per hand in `HandsPlayers`; updating calculation code
@@ -217,8 +230,10 @@ fix (#1018), and the continuation-bet fix (#1029) apply to fresh imports; an
 analytics-only rebuild does not recalculate those source fields. No automatic
 destructive migration or mass reimport was included. Existing affected rows
 need a targeted repair or replacement/reimport of those histories, followed by
-a HUD-cache refresh. That repair is not yet provided for VPIP, effective stack,
-or c-bet fields; only street raise counts have a repair path (#1006).
+a HUD-cache refresh. For folded blind opportunities, run Database > Repair Blind
+Opportunities or reimport the affected histories; fresh-import values are the
+reference. A repair is not yet provided for effective stack or c-bet fields;
+street raise counts have a repair path (#1006).
 
 The audit tests high-risk calculations with hand-counted and golden fixtures,
 but it does not exhaust every poker variant, malformed history, currency, or

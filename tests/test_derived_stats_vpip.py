@@ -1,7 +1,7 @@
-"""VPIP of a blind who folds preflop (#691).
+"""VPIP of a blind who folds preflop (#691, #1440).
 
-A blind who called or raised has voluntarily put money in, whatever they do next. Only
-a blind who folds without having done so stays out of the opportunity.
+A blind who called or raised has voluntarily put money in, whatever they do next. A
+blind who only folds declined to: that is an opportunity not taken, not a hand to drop.
 """
 
 from __future__ import annotations
@@ -50,13 +50,21 @@ def test_a_blind_who_put_money_in_keeps_vpip_after_folding(label, sb_action) -> 
     assert players_vpi == 2
 
 
-def test_a_blind_who_only_folds_stays_out_of_the_opportunity() -> None:
+def test_a_blind_who_only_folds_had_the_opportunity() -> None:
     stats, players_vpi = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "folds"), ("bb", "folds")])
 
-    assert stats["sb"] == (False, False)
-    assert stats["bb"] == (False, False)
+    assert stats["sb"] == (True, False)
+    assert stats["bb"] == (True, False)
     assert stats["utg"] == (True, True)
     assert players_vpi == 1
+
+
+def test_a_small_blind_who_folds_half_the_time_reads_fifty_percent() -> None:
+    # The report of #1440: with the folds left out, this read 1/1.
+    folded, _ = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "folds"), ("bb", "folds")])
+    called, _ = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "calls", 5, 6, False), ("bb", "folds")])
+
+    assert (folded["sb"][0] + called["sb"][0], folded["sb"][1] + called["sb"][1]) == (2, 1)
 
 
 def test_a_big_blind_who_checks_then_folds_later_streets_is_unchanged() -> None:
@@ -66,16 +74,41 @@ def test_a_big_blind_who_checks_then_folds_later_streets_is_unchanged() -> None:
     assert players_vpi == 2
 
 
-def test_an_all_in_blind_stays_out_of_the_opportunity() -> None:
+def test_a_returning_sat_out_big_blind_keeps_opportunities_when_checking() -> None:
+    derived = DerivedStats()
+    derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb", "bb")}
+    derived.handsplayers["bb"]["sitout"] = True
+    derived.hands = {}
+
+    derived.vpip(_Hand([("utg", "calls", 2, 2, False), ("sb", "calls", 1, 2, False), ("bb", "checks")]))
+
+    assert derived.handsplayers["bb"]["street0VPIChance"] is True
+
+
+@pytest.mark.parametrize("post", ["small blind", "big blind", "both", "ante"])
+def test_a_player_all_in_from_posting_stays_out_of_the_opportunity(post) -> None:
+    # The posts as Hand.addBlind and Hand.addAnte write them: player, type, amount, all-in.
+    derived = DerivedStats()
+    derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "short", "bb")}
+    derived.hands = {}
+    hand = _Hand([("utg", "calls", 2, 2, False), ("bb", "checks")])
+    hand.actions["BLINDSANTES"] = [("short", post, 1, True), ("bb", "big blind", 2, False)]
+    derived.vpip(hand)
+
+    row = derived.handsplayers["short"]
+    assert (row["street0VPIChance"], row["street0VPI"], row["street0AggrChance"]) == (False, False, False)
+    assert derived.handsplayers["bb"]["street0VPIChance"] is True
+
+
+def test_a_blind_who_posts_with_chips_behind_keeps_the_opportunity() -> None:
     derived = DerivedStats()
     derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb")}
     derived.hands = {}
-    hand = _Hand([("utg", "calls", 2, 2, False)])
-    hand.actions["BLINDSANTES"] = [("sb", "small blind", "allin")]
+    hand = _Hand([("utg", "calls", 2, 2, False), ("sb", "folds")])
+    hand.actions["BLINDSANTES"] = [("sb", "small blind", 1, False)]
     derived.vpip(hand)
 
-    assert derived.handsplayers["sb"]["street0VPIChance"] is False
-    assert derived.handsplayers["sb"]["street0VPI"] is False
+    assert derived.handsplayers["sb"]["street0VPIChance"] is True
 
 
 def test_a_stud_completion_is_voluntary() -> None:

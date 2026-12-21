@@ -226,7 +226,12 @@ def menu_layout() -> tuple[Menu, ...]:
                 MenuItem(
                     N_("Repair Walk Opportunities"),
                     "dia_repair_walk_chances",
-                    tip=N_("Remove the VPIP and aggression opportunities of a big blind who took a walk"),
+                    tip=N_("Remove the VPIP and aggression opportunities of players who were never asked to act"),
+                ),
+                MenuItem(
+                    N_("Repair Blind Opportunities"),
+                    "dia_repair_blind_chances",
+                    tip=N_("Count the blinds a player folded in their VPIP, for hands imported by older versions"),
                 ),
                 MenuItem(
                     N_("Rebuild Analytics Data"),

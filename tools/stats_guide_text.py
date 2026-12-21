@@ -49,7 +49,7 @@ SITUATIONS = {
 _FIXED: dict[str, str] = {
     "n": "hands played",
     "vpip": "hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count)",
-    "vpip_opp": "hands where the player had the chance to put money in voluntarily (excludes walks and blinds folded or all-in without a decision)",
+    "vpip_opp": "hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts)",
     "pfr": "hands where the player raised preflop",
     "pfr_opp": "hands where the player had the chance to raise preflop",
     "car_0": "calls of a preflop raise (each call counts; after a call, counting resumes at the next raise)",
@@ -265,7 +265,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     # --- preflop core ---
     "vpip": (
         "Voluntarily Put $ In Pot (VPIP)",
-        "Percentage of the time that a player put money in the pot preflop by choice: calling, raising or completing. Posting a blind is not voluntary, and walks or blinds folded without a decision are left out of the opportunities.",
+        "Percentage of the time that a player put money in the pot preflop by choice: calling, raising or completing. Posting a blind is not voluntary, and folding one counts as an opportunity declined. Walks are left out of the opportunities.",
     ),
     "pfr": ("Preflop Raise (PFR)", "Percentage of the time that a player raised preflop when they had the chance to."),
     "vpip_pfr_ratio": (
