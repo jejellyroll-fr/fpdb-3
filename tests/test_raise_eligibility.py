@@ -74,6 +74,19 @@ def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
     assert decision.reason == "action_not_reopened"
 
 
+def test_incremental_preflop_state_seeds_reopening_minimum_from_live_big_blind():
+    state = PreActionBettingState(
+        {"A": Decimal("10"), "B": Decimal("1.5"), "BB": Decimal("10")},
+        live_posts={"BB": Decimal("1")},
+    )
+    state.apply(BettingAction("A", "call", Decimal("1")))
+    state.apply(BettingAction("B", "raise", Decimal("0.5"), Decimal("1.5"), all_in=True))
+    state.apply(BettingAction("BB", "call", Decimal("0.5")))
+
+    decision = state.decision("A")
+    assert (decision.can_raise, decision.reason) == (False, "action_not_reopened")
+
+
 def test_free_checker_can_raise_but_has_no_positive_call_or_limp_price():
     state = PreActionBettingState(
         {"Checked": Decimal("1"), "Deep": Decimal("1"), "Caller": Decimal("1")},

@@ -127,8 +127,11 @@ class PreActionBettingState:
             all_in=set(),
         )
         self._round = _BettingRoundState(acted_since_full_raise=set(), last_action_price={})
-        for player, amount in (live_posts or {}).items():
+        posts = live_posts or {}
+        for player, amount in posts.items():
             self._post(player, Decimal(amount), live=True)
+        if posts:
+            self.last_full_raise = max(Decimal(amount) for amount in posts.values())
 
     @property
     def remaining(self) -> dict[str, Decimal]:
