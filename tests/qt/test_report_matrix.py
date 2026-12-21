@@ -90,7 +90,7 @@ def test_qt_per_pair_spacing_contract_is_not_an_independent_layout_gap(qtbot) ->
     host.close()
 
 
-def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive() -> None:
+def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive(qtbot) -> None:
     """Density supplies the fallback gap; per-report choices of 0, 4 and 8 stay fixed."""
     manager = ThemeManager()
     original = manager.get_filter_density()
@@ -99,6 +99,7 @@ def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive(
             manager.set_filter_density(density, save=False)
             for explicit in (None, 0, 4, 8):
                 pane = QWidget()
+                qtbot.addWidget(pane)
                 if explicit is None:
                     pane.setStyle(_PerPairSpacingStyle(QStyleFactory.create("Fusion")))
                 layout = QVBoxLayout(pane)
@@ -107,9 +108,17 @@ def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive(
                 else:
                     layout.setSpacing(explicit)
                 report = ReportLayout(pane, QLabel("chips"))
+                content = QLabel("content")
+                report.set_results(content)
                 expected = metrics_for(density).spacing if explicit is None else explicit
                 report.refresh_density_spacing(density)
                 assert report.spacing == expected, f"density={density}, explicit={explicit}, actual={report.spacing}"
+                pane.resize(160, 100)
+                pane.show()
+                screens.settle()
+                actual_gap = content.mapTo(pane, QPoint(0, 0)).y() - report.chips_bar.mapTo(pane, QPoint(0, 0)).y()
+                actual_gap -= report.chips_bar.height()
+                assert actual_gap == expected
                 report.refresh_density_spacing("comfortable")
                 after_refresh = metrics_for("comfortable").spacing if explicit is None else explicit
                 assert report.spacing == after_refresh
@@ -122,24 +131,56 @@ def test_report_dynamic_spacing_matches_density_metric(reopen, assembly) -> None
     """All eight reports honor live density changes, including report-specific overrides."""
     fresh = reopen(assembly.name)
     report = fresh.pane
-    pane = fresh.chips_bar.parentWidget()
     explicit = report.spacing if not report._uses_density_spacing else None
-    if explicit is None:
-        pane.setStyle(_PerPairSpacingStyle(QStyleFactory.create("Fusion")))
-        report._layout.setSpacing(-1)
-        report._uses_density_spacing = True
     manager = ThemeManager()
     original = manager.get_filter_density()
+    original_theme = manager.get_qt_material_theme()
     try:
-        for density in DENSITIES:
-            manager.set_filter_density(density, save=False)
-            expected = metrics_for(density).spacing if explicit is None else explicit
-            assert report.spacing == expected
-            fresh.show(*BASE)
+        for theme in ("dark_teal.xml", "light_teal.xml"):
+            manager.set_qt_material_theme(theme, save=False)
+            for density in DENSITIES:
+                manager.set_filter_density(density, save=False)
+                expected = metrics_for(density).spacing if explicit is None else explicit
+                assert report.spacing == expected
+                for size in screens.SIZES:
+                    fresh.show(*size)
+                    screens.settle()
+                    _assert_adjacent_gaps(fresh, expected)
+        previous_results = report.results
+        if previous_results is not None:
+            previous_results.hide()
+        report.set_results(None)
+        fresh.results = lambda: None
+        for size in screens.SIZES:
+            fresh.show(*size)
             screens.settle()
-            _assert_adjacent_gaps(fresh, expected)
+            measurement = _assert_clean(fresh, where=f"empty at {size[0]}x{size[1]}")
+            assert measurement.bar_height == measurement.bar_content_height
     finally:
         manager.set_filter_density(original, save=False)
+        manager.set_qt_material_theme(original_theme, save=False)
+
+
+def test_geometry_check_catches_a_wrong_independently_expected_gap(reopen, assembly) -> None:
+    """A healthy report passes before a deliberate gap change is made."""
+    fresh = reopen(assembly.name)
+    report = fresh.pane
+    original_spacing = report.spacing
+    density = ThemeManager().get_filter_density()
+    expected = metrics_for(density).spacing if report._uses_density_spacing else original_spacing
+    fresh.show(*BASE)
+    screens.settle()
+    _assert_clean(fresh, where="before the gap is changed")
+    _assert_adjacent_gaps(fresh, expected)
+
+    try:
+        report._layout.setSpacing(expected + 3)
+        fresh.show(*BASE)
+        screens.settle()
+        with pytest.raises(AssertionError, match="adjacent stack gap"):
+            _assert_adjacent_gaps(fresh, expected)
+    finally:
+        report._layout.setSpacing(original_spacing)
 
 
 @pytest.fixture(scope="module")
