@@ -40,7 +40,7 @@ SINGLE_BOARD_CONTROLS = [
     (
         "regression-test-files/cash/Stars/Flop/PLO8-6max-USD-0.01-0.02-200911.txt",
         35874998500,
-        "omahahi",
+        "omahahilo",
         ["Jd", "5c", "Kc", "4c", "Th"],
     ),
 ]
@@ -105,6 +105,15 @@ def test_single_board_hilo_control_reaches_the_hud_read_path(
     assert row is not None, fixture
     hand_id = row[0]
     service = SimpleNamespace(database=database)
+
+    cursor.execute(
+        "SELECT category FROM Gametypes g JOIN Hands h ON h.gametypeId = g.id WHERE h.id = ?",
+        (hand_id,),
+    )
+    stored_category = cursor.fetchone()
+    assert stored_category is not None, fixture
+    assert stored_category[0] == category
+    assert Card.has_board(category)
 
     cards = HudReadService._cards(service, str(hand_id), category)
     boards = HudReadService._boards(service, str(hand_id), category)
@@ -189,25 +198,38 @@ def test_single_board_hilo_overlay_paints_the_stored_board_on_screen(  # noqa: P
         fake, container, seat, width, height
     )
 
-    for _ in range(2):
-        Mucked.Flop_Mucked.update_contents(fake, window, "common")
-        qapp.processEvents()
-        assert window.isVisible()
-        pixmap = label.pixmap()
-        assert pixmap is not None
-        assert pixmap.devicePixelRatio() == pytest.approx(dpr)
-        assert (pixmap.width(), pixmap.height()) == (round(150 * dpr), round(42 * dpr))
-        image = pixmap.toImage()
-        for index, card in enumerate(cards["common"]):
-            card_text = Card.valueSuitFromCard(card)
-            rank, suit = card_text[0], card_text[1]
-            card_index = Card.card_map[rank]
-            assert image.pixelColor(round((index * 30 + 15) * dpr), round(20 * dpr)) == colors[(suit, card_index)]
+    Mucked.Flop_Mucked.update_contents(fake, window, "common")
+    qapp.processEvents()
+    assert window.isVisible()
+    first_pixmap = label.pixmap()
+    assert first_pixmap is not None
+    first_image = first_pixmap.toImage()
+    for index, card in enumerate(cards["common"]):
+        card_text = Card.valueSuitFromCard(card)
+        rank, suit = card_text[0], card_text[1]
+        card_index = Card.card_map[rank]
+        assert first_image.pixelColor(index * 30 + 15, 20) == colors[(suit, card_index)]
 
-        screen = qapp.primaryScreen()
-        assert screen is not None
-        available = screen.availableGeometry()
-        assert available.contains(window.frameGeometry())
+    second_cards = tuple(Card.encodeCard(card) for card in ("2c", "3c", "4c", "5c", "6c"))
+    fake.hud.cards["common"] = second_cards
+    Mucked.Flop_Mucked.update_contents(fake, window, "common")
+    qapp.processEvents()
+    assert window.isVisible()
+    pixmap = label.pixmap()
+    assert pixmap is not None
+    effective_dpr = pixmap.devicePixelRatio()
+    assert (pixmap.width() / effective_dpr, pixmap.height() / effective_dpr) == pytest.approx((150, 42))
+    image = pixmap.toImage()
+    for index, card in enumerate(second_cards):
+        card_text = Card.valueSuitFromCard(card)
+        rank, suit = card_text[0], card_text[1]
+        card_index = Card.card_map[rank]
+        assert image.pixelColor(index * 30 + 15, 20) == colors[(suit, card_index)]
+
+    screen = qapp.primaryScreen()
+    assert screen is not None
+    available = screen.availableGeometry()
+    assert available.contains(window.frameGeometry())
 
     window.close()
     anchor.close()

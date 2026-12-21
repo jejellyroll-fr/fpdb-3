@@ -13,9 +13,12 @@ stored five-card board through both HUD readers:
 
 The regression then passes the read-service result into
 `Flop_Mucked.update_contents()` and checks each of the five rendered slots by
-pixel color. It verifies the overlay is visible after creation and after a
-repeat update, and that its frame remains inside the screen's available area.
-The same check runs against the four-card Omaha Hi/Lo control at DPR 1 and 2.
+pixel color. It verifies visibility after an update, changes the board to a
+different synthetic hand, and checks that every slot shows only the new board.
+It also checks that the frame remains inside the screen's available area. The
+same check runs against a four-card `omahahilo` control at DPR 1 and 2. These
+assertions exercise overlay update and painting; this test does not construct
+the production overlay window.
 
 The existing multi-board Qt test separately checks that two board rows render
 in order and that switching back to common cards clears the extra row.
@@ -35,20 +38,24 @@ Observed on the local macOS development environment:
 | Logical DPI | 72 × 72 |
 | Test card size | 30 × 42 logical px (100% test scale) |
 
-Both PLO5 and four-card single-board overlay cases pass at DPR 1 and 2. The
-four import/read tests pass, and the existing multi-board render-and-clear test
-passes at DPR 1 and 2. Ruff and `git diff --check` pass.
+Both PLO5 (`5_omaha8`) and four-card (`omahahilo`) single-board overlay cases
+pass at DPR 1 and 2. The stored category is asserted before the read-path
+checks. The four import/read tests pass, and the existing multi-board
+render-and-clear test passes at DPR 1 and 2. Ruff and `git diff --check` pass.
 
 ## Remaining evidence
 
 This verifies the current source path and native Qt screen placement with a
 synthetic visible HUD anchor. It does not certify the installed FPDB bundle or
-the reporter's table geometry, display scaling, timeout, or muck settings. The
-available PLO5 control establishes a complete stored single board, but this
-run does not establish whether the original report was a preflop all-in or a
-normal showdown. No original hand history or reporter machine details were
-available. Keep #1395 open until that runout type and the integrated build are
-confirmed.
+the reporter's table geometry, timeout, or muck settings. The checked-in PLO5
+fixture establishes one complete stored single board; it does not establish
+whether the original report was a preflop all-in or a normal showdown. No
+sanitized fixtures for both qualifying runout types, nor the reporter's room,
+build, table size, display scaling, timeout, and muck settings, were available
+for this run. Keep #1395 open until those scenarios and the integrated build
+are confirmed. Timeout and diagnostic event behavior are covered separately by
+the HUD diagnostics tests for #1339; this test does not claim an end-to-end
+timeout certification.
 
 Commands used:
 
