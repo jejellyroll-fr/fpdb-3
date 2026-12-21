@@ -57,12 +57,14 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import hmac
 import json
 import logging
 import os
 import platform
 import random
 import re
+import secrets
 import shlex
 import shutil
 import subprocess  # nosec B404 - fixed argv, no shell
@@ -114,6 +116,9 @@ NATIVE_SUFFIXES = frozenset({".txt", ".xml"})
 PHH_SUFFIXES = frozenset({".phh", ".phhs"})
 MAX_REASON = 300
 REPLAY = "python -m tools.corpus.run --corpus"
+# Private references are repeatable inside this process but cannot be recomputed
+# from a shared report and a guessed room-relative filename.
+_PRIVATE_CASE_KEY = secrets.token_bytes(32)
 
 # Directory names that say which room wrote a native history, as the repository lays
 # out its fixtures (tests/fixtures/hands/<room>/, regression-test-files/cash/<Site>/).
@@ -848,7 +853,9 @@ def _plan(
 
 
 def _private_reference(relative: str, root_name: str, suffix: str, corpus: fetch.Corpus) -> tuple[str, str | None]:
-    token = hashlib.sha256(relative.encode("utf-8", "surrogateescape")).hexdigest()[:20]
+    token = hmac.new(
+        _PRIVATE_CASE_KEY, relative.encode("utf-8", "surrogateescape"), hashlib.sha256
+    ).hexdigest()[:20]
     name = f"case-{token}{suffix.lower()}"
     room = room_for(relative, corpus) or ROOM_DIRECTORIES.get(root_name.casefold())
     if room == "iPoker":
