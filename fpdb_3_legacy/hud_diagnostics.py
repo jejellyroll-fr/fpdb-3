@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import contextlib
 import faulthandler
+import hashlib
 import os
 import sys
 import threading
@@ -56,6 +57,16 @@ def session_id() -> str:
     generated = uuid.uuid4().hex[:12]
     os.environ[SESSION_ENV_VAR] = generated
     return generated
+
+
+def hand_trace_key(hand_id: object) -> str:
+    """Return a session-local pseudonymous key for correlating HUD events.
+
+    The raw database hand id is deliberately not logged. Including the launch
+    session keeps the same id from linking hands across separate runs.
+    """
+    material = f"{session_id()}:{hand_id}".encode("utf-8", errors="replace")
+    return hashlib.sha256(material).hexdigest()[:12]
 
 
 def executable_path() -> str:

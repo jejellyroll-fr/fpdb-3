@@ -8,9 +8,13 @@ side by side without truncation or error, for both unscaled and scaled decks.
 
 from __future__ import annotations
 
+import logging
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QLabel
 
@@ -18,7 +22,8 @@ from PySide6.QtWidgets import QLabel
 # deselected in the default (non-qt) run instead of erroring on a missing fixture.
 pytestmark = pytest.mark.qt
 
-from fpdb_3_legacy import Card
+from fpdb_3_legacy import Card, loggingFpdb
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.Mucked import Flop_Mucked
 
 CARD_W, CARD_H = 30, 42
@@ -53,7 +58,13 @@ def _make_flop_mucked(cards_by_seat: dict, scale: float, images: dict) -> Flop_M
 
 
 def _fake_container() -> SimpleNamespace:
-    return SimpleNamespace(seen_cards=QLabel(), adjustSize=lambda: None, show=lambda: None)
+    return SimpleNamespace(
+        seen_cards=QLabel(),
+        adjustSize=lambda: None,
+        show=lambda: None,
+        isVisible=lambda: True,
+        frameGeometry=lambda: QRect(0, 0, CARD_W * 5, CARD_H),
+    )
 
 
 def test_flop_mucked_renders_seven_stud_cards_unscaled(qapp) -> None:
@@ -115,3 +126,31 @@ def test_flop_mucked_no_cards_renders_nothing(qapp) -> None:
 
     assert container.seen_cards.pixmap().isNull()
     assert fm.displayed is False
+
+
+def test_muck_trace_records_board_paint_and_window_state_without_card_values(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "hud-trace.log"
+    handler = logging.FileHandler(target, encoding="utf-8")
+    trace_logger = loggingFpdb._hud_trace_log
+    old_handlers, old_level = trace_logger.handlers[:], trace_logger.level
+    monkeypatch.setattr(trace_logger, "handlers", [handler])
+    trace_logger.setLevel(logging.INFO)
+    try:
+        board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+        fm = _make_flop_mucked({"common": board}, scale=1.0, images=_fake_card_images())
+        fm.hud.common_boards = [(1, *board)]
+        fm._trace_hand_key = hand_trace_key("private-hand-id-123")
+        fm.update_contents(_fake_container(), "common")
+        handler.flush()
+    finally:
+        handler.close()
+        trace_logger.handlers = old_handlers
+        trace_logger.setLevel(old_level)
+
+    trace = target.read_text(encoding="utf-8")
+    assert "stage=board_paint decision=paint runs=1 visible_cards=(5,)" in trace
+    assert "stage=board_window shown=1 qt_visible=True screen_intersects=" in trace
+    assert "private-hand-id-123" not in trace
+    assert all(re.search(rf"(?<!\w){card}(?!\w)", trace) is None for card in ("Qh", "Jh", "Th", "2c", "3d"))

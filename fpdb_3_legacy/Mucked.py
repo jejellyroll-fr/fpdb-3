@@ -8,13 +8,14 @@ Mucked cards display for FreePokerTools HUD.
 
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtGui import QPainter, QPixmap, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QGridLayout, QLabel, QTableView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QTableView, QVBoxLayout, QWidget
 
 #    FreePokerTools modules
 from fpdb_3_legacy import Aux_Base, Card
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 
 #    Standard Library modules
-from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.loggingFpdb import get_logger, hud_trace, hud_trace_enabled
 
 #    Copyright 2008-2012,  Ray E. Barker
 #
@@ -52,6 +53,74 @@ def visible_cards(cards):
 
 def valid_cards(ct):
     return len(visible_cards(ct))
+
+
+def _board_trace_state(hud) -> tuple[str, tuple[int, ...]]:
+    """Describe board presence and visible-card counts without exposing cards."""
+    boards = getattr(hud, "common_boards", ()) or ()
+    if boards:
+        counts = tuple(valid_cards(board[1:6]) for board in boards)
+    elif "common" in getattr(hud, "cards", {}):
+        counts = (valid_cards(hud.cards["common"]),)
+    else:
+        return "absent", ()
+    if not any(counts):
+        return "empty", counts
+    if any(count != 5 for count in counts):
+        return "partial", counts
+    return "complete", counts
+
+
+def _window_visibility(window) -> tuple[bool, bool]:
+    """Return actual Qt visibility and intersection with any available screen."""
+    if window is None:
+        return False, False
+    visible = window.isVisible()
+    geometry = window.frameGeometry()
+    intersects = any(geometry.intersects(screen.availableGeometry()) for screen in QApplication.screens())
+    return visible, intersects
+
+
+def _trace_missing_card_key(hand_key: str, i: object) -> None:
+    if not hud_trace_enabled():
+        return
+    hud_trace(
+        "muck_event hand_key=%s stage=paint_decision slot=%s reason=absent_card_key",
+        hand_key,
+        "common" if i == "common" else "seat",
+    )
+
+
+def _trace_board_paint(hand_key: str, boards) -> None:
+    if not hud_trace_enabled():
+        return
+    hud_trace(
+        "muck_event hand_key=%s stage=board_paint decision=paint runs=%d visible_cards=%s",
+        hand_key,
+        len(boards),
+        tuple(valid_cards(board[1:6]) for board in boards),
+    )
+
+
+def _trace_single_board_paint(hand_key: str, count: int) -> None:
+    if hud_trace_enabled():
+        hud_trace(
+            "muck_event hand_key=%s stage=board_paint decision=paint runs=1 visible_cards=(%d,)",
+            hand_key,
+            count,
+        )
+
+
+def _trace_board_window(hand_key: str, window) -> None:
+    if not hud_trace_enabled():
+        return
+    visible, intersects = _window_visibility(window)
+    hud_trace(
+        "muck_event hand_key=%s stage=board_window shown=1 qt_visible=%s screen_intersects=%s",
+        hand_key,
+        visible,
+        intersects,
+    )
 
 
 class Stud_mucked(Aux_Base.AuxWindow):
@@ -358,10 +427,12 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
     def update_contents(self, container, i) -> None:
         hist_seat = self.hud.layout.hh_seats[i] if type(i) is int else i
         if hist_seat not in self.hud.cards:
+            _trace_missing_card_key(getattr(self, "_trace_hand_key", "unknown"), i)
             return
 
         boards = getattr(self.hud, "common_boards", ()) if i == "common" else ()
         if boards:
+            _trace_board_paint(getattr(self, "_trace_hand_key", "unknown"), boards)
             Flop_Mucked._update_board_rows(self, container, i, boards)
             self.displayed = True
             return
@@ -373,6 +444,8 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         # (card_num, card_num, ...)
         n_cards = valid_cards(cards)
         if n_cards:
+            if i == "common":
+                _trace_single_board_paint(getattr(self, "_trace_hand_key", "unknown"), n_cards)
             # Compose in LOGICAL units: the deck's pixmaps carry the screen
             # DPR (#1185), and scaled() takes physical pixels while keeping
             # the source DPR, so logical targets would halve the cards and
@@ -413,6 +486,8 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
                 container.adjustSize()
                 self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
                 container.show()
+                if i == "common":
+                    _trace_board_window(getattr(self, "_trace_hand_key", "unknown"), container)
 
             self.displayed = True
             if i != "common" and self.get_id_from_seat(i) is not None:
@@ -460,6 +535,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
             container.adjustSize()
             self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
             container.show()
+            _trace_board_window(getattr(self, "_trace_hand_key", "unknown"), container)
 
     def save_layout(self, *args) -> None:
         """Save new common position back to the layout element in the config file."""
@@ -474,23 +550,65 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
     def update_gui(self, new_hand_id) -> None:
         """Prepare and show the mucked cards."""
+        trace_active = hud_trace_enabled()
+        self._trace_hand_key = hand_trace_key(new_hand_id) if trace_active else "disabled"
         if self.displayed:
             self.hide()
+            hud_trace("muck_event hand_key=%s stage=hide reason=next_update", self._trace_hand_key)
         #   See how many players showed a hand. Skip if only 1 shows (= hero)
         n_sd = self.count_seats_with_cards(self.hud.cards)
+        if trace_active:
+            board_state, board_counts = _board_trace_state(self.hud)
+            poker_game = getattr(self.hud, "poker_game", "unknown")
+            known_seats = sum(
+                1 for seat, cards in self.hud.cards.items() if seat != "common" and valid_cards(cards) > 0
+            )
+            hud_trace(
+                "muck_event hand_key=%s stage=muck_decision category=%s board_eligible=%s "
+                "board_state=%s runs=%d visible_cards=%s known_seats=%d shown_seats=%d",
+                self._trace_hand_key,
+                poker_game,
+                Card.has_board(poker_game),
+                board_state,
+                len(board_counts),
+                board_counts,
+                known_seats,
+                n_sd,
+            )
         if n_sd < 2:
+            hud_trace("muck_event hand_key=%s stage=muck_decision decision=skip reason=insufficient_shown_seats", self._trace_hand_key)
             return
 
-        super().update_gui(new_hand_id)
+        try:
+            super().update_gui(new_hand_id)
+        except Exception as error:
+            hud_trace(
+                "muck_event hand_key=%s stage=render_failure exception_type=%s",
+                self._trace_hand_key,
+                type(error).__name__,
+            )
+            raise
+
+        if trace_active:
+            visible, intersects = _window_visibility(getattr(self, "m_windows", {}).get("common"))
+            hud_trace(
+                "muck_event hand_key=%s stage=render_result displayed=%s qt_visible=%s screen_intersects=%s",
+                self._trace_hand_key,
+                self.displayed,
+                visible,
+                intersects,
+            )
 
         if self.displayed and float(self.params["timeout"]) > 0:
             self.timer_on = True
             self.startTimer(int(1000 * float(self.params["timeout"])))
+            hud_trace("muck_event hand_key=%s stage=timeout decision=armed", self._trace_hand_key)
 
     def timerEvent(self, event) -> None:
         self.killTimer(event.timerId())
         if self.timer_on:
             self.hide()
+            hud_trace("muck_event hand_key=%s stage=hide reason=timeout", getattr(self, "_trace_hand_key", "unknown"))
 
     def button_press_cb(self, widget, event, i, *args) -> None:
         """Handle button clicks in the event boxes."""

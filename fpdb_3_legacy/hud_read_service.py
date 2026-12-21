@@ -17,7 +17,8 @@ from typing import Any
 
 from fpdb_3_legacy import Card, Database, Hand, latency_profile
 from fpdb_3_legacy.db_reconnect import is_connection_lost
-from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
+from fpdb_3_legacy.loggingFpdb import get_logger, hud_trace, hud_trace_enabled
 from fpdb_3_legacy.table_info import TableInfo
 
 log = get_logger("hud_read_service")
@@ -409,17 +410,58 @@ class HudReadService:
 
     def _cards(self, hand_id: str, poker_game: str, prefetched: dict | None = None) -> dict:
         prefetched = prefetched or {}
-        cards = prefetched.get("cards", {}).get(_hand_key(hand_id))
+        key = _hand_key(hand_id)
+        card_cache = prefetched.get("cards", {})
+        cards = card_cache.get(key)
+        card_source = "prefetched" if cards is not None else "database"
         if cards is None:
             cards = self.database.get_cards(hand_id)
         else:
             cards = dict(cards)
+        common_source = "ineligible"
+        common_key = "not_applicable"
         if Card.has_board(poker_game):
-            common = prefetched.get("common", {}).get(_hand_key(hand_id))
+            common_cache = prefetched.get("common", {})
+            common = common_cache.get(key)
             if common is None:
-                cards["common"] = self.database.get_common_cards(hand_id)["common"]
+                common_source = "database"
+                try:
+                    stored_common = self.database.get_common_cards(hand_id)
+                    common_key = "present" if "common" in stored_common else "absent"
+                    cards["common"] = stored_common.get("common", [])
+                except Exception as error:
+                    if hud_trace_enabled():
+                        hud_trace(
+                            "muck_event hand_key=%s stage=read_failure exception_type=%s source=board",
+                            hand_trace_key(hand_id),
+                            type(error).__name__,
+                        )
+                    raise
             else:
+                common_source = "prefetched"
+                common_key = "present"
                 cards["common"] = common
+        if hud_trace_enabled():
+            common_present = "common" in cards
+            common_cards = cards.get("common") or ()
+            board_count = sum(card not in (None, 0) for card in common_cards) if common_present else 0
+            known_seats = sum(
+                1
+                for seat, seat_cards in cards.items()
+                if seat != "common" and any(card not in (None, 0) for card in seat_cards)
+            )
+            hud_trace(
+                "muck_event hand_key=%s stage=read category=%s board_eligible=%s cards_source=%s "
+                "board_source=%s board_key=%s visible_cards=%d known_seats=%d",
+                hand_trace_key(hand_id),
+                poker_game,
+                Card.has_board(poker_game),
+                card_source,
+                common_source,
+                common_key if Card.has_board(poker_game) else ("present" if common_present else "absent"),
+                board_count,
+                known_seats,
+            )
         return cards
 
     def _boards(
@@ -432,10 +474,21 @@ class HudReadService:
         if not Card.has_board(poker_game):
             return []
         prefetched = prefetched or {}
-        boards = prefetched.get("boards", {}).get(_hand_key(hand_id))
+        key = _hand_key(hand_id)
+        board_cache = prefetched.get("boards", {})
+        boards = board_cache.get(key)
+        source = "prefetched" if boards is not None else "database"
         if boards is None:
             get_boards = getattr(self.database, "get_board_cards", None)
             boards = get_boards(hand_id) if callable(get_boards) else []
+        if hud_trace_enabled():
+            hud_trace(
+                "muck_event hand_key=%s stage=read_multi_board source=%s stored_runs=%d visible_cards=%s",
+                hand_trace_key(hand_id),
+                source,
+                len(boards),
+                tuple(sum(card not in (None, 0) for card in board[1:6]) for board in boards),
+            )
         # A single stored row is the primary board already represented by Hands.
         # Only additional rows need the dedicated overlay path.
         return [tuple(board) for board in boards] if len(boards) > 1 else []
