@@ -10,6 +10,7 @@ each cache and require the rows the import wrote.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,7 @@ import pytz
 
 from fpdb_3_legacy import hud_day
 from fpdb_3_legacy.action_enum_stats import CACHE_KEYS as ACTION_ENUM_CACHE_KEYS
-from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns
+from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns, stat_expressions
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS, SESSION_CACHE_KEYS
 from fpdb_3_legacy.Importer import Importer
@@ -191,6 +192,8 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     _assert_same_rows(rebuilt, imported)
     assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
     assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
+    open_limp_database.rebuild_cache(None, None, "HudCache")
+    _assert_same_rows(_rows(open_limp_database, "HudCache"), imported)
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])
@@ -218,6 +221,27 @@ def test_the_action_enum_counters_follow_the_import() -> None:
     _insert, select = rebuild_stat_columns("sqlite", [faced])
 
     assert "in ('F', 'C', 'R')" in select
+
+
+def test_unknown_historical_limp_rows_are_excluded_from_both_sides_of_rebuild() -> None:
+    keys = ["street0OpenLimp", "street0OpenLimpChance", "cnt_gp_limp"]
+    expressions = stat_expressions("sqlite", keys)
+    connection = sqlite3.connect(":memory:")
+    connection.execute(
+        "CREATE TABLE HandsPlayers (street0OpenLimp INT, street0OpenLimpChance INT, cnt_gp_limp INT)",
+    )
+    # A legacy hand has numerator values but no denominator. Two new hands have
+    # known opportunities; only their numerator and denominator may be summed.
+    connection.executemany(
+        "INSERT INTO HandsPlayers VALUES (?, ?, ?)",
+        [(1, None, 1), (0, 1, 0), (1, 1, 1)],
+    )
+    query = "SELECT " + ", ".join(expressions) + " FROM HandsPlayers hp"
+    assert connection.execute(query).fetchone() == (1, 2, 1)
+
+    connection.execute("UPDATE HandsPlayers SET street0OpenLimpChance = NULL")
+    assert connection.execute(query).fetchone() == (0, None, 0)
+    connection.close()
 
 
 TWISTER_DAYS = "SELECT DISTINCT styleKey FROM HudCache WHERE tourneyTypeId IS NOT NULL ORDER BY styleKey"
