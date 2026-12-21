@@ -221,6 +221,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             bet_level = 0
             raiser = None  # player who pushed bet_level to 2 (the "raise")
             street_actions = hand.actions.get(street, [])
+            street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
             for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
@@ -229,7 +230,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 aggr = act in ("bets", "raises", "completes")
                 # Facing a raise after a bet: this player can re-raise (3-bet).
                 if bet_level == 2 and pname != raiser:
-                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, tuple(self.handsplayers))
+                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, street_players)
                     ps[f"street{idx}_3BChance"] = eligibility.can_raise
                     if aggr:
                         ps[f"street{idx}_3BDone"] = eligibility.can_raise
@@ -258,6 +259,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             bet_level = 0
             three_bettor = None
             street_actions = hand.actions.get(street, [])
+            street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
             for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
@@ -266,7 +268,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
 
                 aggr = act in ("bets", "raises", "completes")
                 if bet_level == 3 and pname != three_bettor:
-                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, tuple(self.handsplayers))
+                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, street_players)
                     ps[f"street{idx}_4BChance"] = eligibility.can_raise
                     if aggr:
                         ps[f"street{idx}_4BDone"] = eligibility.can_raise

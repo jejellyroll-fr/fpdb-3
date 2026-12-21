@@ -90,6 +90,16 @@ def test_no_3bet_when_only_bet_and_call():
     assert "street1_3BChance" not in ds.handsplayers["p2"]
 
 
+def test_all_in_bet_and_raise_leave_no_responsive_opponent():
+    ds = _ds(["p1", "p2", "p3"])
+    ds.calc3BetPostflop(_hand({"FLOP": [
+        ("p1", "bets", 10, True),
+        ("p2", "raises", 30, 40, 10, True),
+        ("p3", "calls", 30, False),
+    ]}))
+    assert ds.handsplayers["p3"]["street1_3BChance"] is False
+
+
 def test_turn_and_river_independent():
     # 3-bet on the turn (street2) and river (street3), nothing on the flop.
     ds = _ds(["p1", "p2"])
