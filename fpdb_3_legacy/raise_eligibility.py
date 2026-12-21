@@ -101,6 +101,7 @@ class _PlayerState:
 @dataclass
 class _BettingRoundState:
     acted_since_full_raise: set[str]
+    last_action_price: dict[str, Decimal]
     last_full_raise: Decimal = Decimal(0)
     cumulative_short_raises: Decimal = Decimal(0)
     live_price: Decimal = Decimal(0)
@@ -125,7 +126,7 @@ class PreActionBettingState:
             folded=set(),
             all_in=set(),
         )
-        self._round = _BettingRoundState(acted_since_full_raise=set())
+        self._round = _BettingRoundState(acted_since_full_raise=set(), last_action_price={})
         for player, amount in (live_posts or {}).items():
             self._post(player, Decimal(amount), live=True)
 
@@ -164,6 +165,10 @@ class PreActionBettingState:
     @property
     def acted_since_full_raise(self) -> set[str]:
         return self._round.acted_since_full_raise
+
+    @property
+    def last_action_price(self) -> dict[str, Decimal]:
+        return self._round.last_action_price
 
     @property
     def last_full_raise(self) -> Decimal:
@@ -218,7 +223,8 @@ class PreActionBettingState:
             )
         )
         can_act = player not in self.folded and player not in self.all_in
-        reopened = player not in self.acted_since_full_raise
+        last_action_price = self.last_action_price.get(player)
+        reopened = last_action_price is None or self.live_price - last_action_price >= self.last_full_raise
         can_raise = can_act and bool(responders) and reopened and self.remaining[player] > due
         reason = (
             "actor_cannot_act"
@@ -255,6 +261,7 @@ class PreActionBettingState:
         self.last_full_raise = Decimal(0)
         self.cumulative_short_raises = Decimal(0)
         self.acted_since_full_raise.clear()
+        self.last_action_price.clear()
 
     def apply(self, action: BettingAction) -> None:
         player = action.player
@@ -263,6 +270,7 @@ class PreActionBettingState:
             self.last_faced_price[player] = self.live_price
             self.folded.add(player)
             self.acted_since_full_raise.add(player)
+            self.last_action_price[player] = self.live_price
             return
         if kind in {"post", "posts"}:
             self._post(player, action.amount_added, live=action.live_post)
@@ -283,6 +291,7 @@ class PreActionBettingState:
             self.live_price = max(prior_price, total)
             if not action.all_in or increment >= self.last_full_raise:
                 self.acted_since_full_raise.clear()
+                self.last_action_price.clear()
                 if increment > 0:
                     self.last_full_raise = increment
                 self.cumulative_short_raises = Decimal(0)
@@ -294,6 +303,7 @@ class PreActionBettingState:
         elif kind in {"call", "calls"}:
             self.street_commitment[player] = min(self.live_price, self.street_commitment[player] + paid)
         self.acted_since_full_raise.add(player)
+        self.last_action_price[player] = self.live_price
 
 
 def _is_all_in(action: Sequence[Any]) -> bool:
@@ -324,19 +334,26 @@ def _record_action(
     folded: set[str],
     all_in: set[str],
     acted: set[str],
+    last_action_prices: dict[str, Decimal],
+    live_price: Decimal,
     last_full_raise: Decimal | None,
     cumulative_short_raises: Decimal,
-) -> tuple[Decimal | None, Decimal]:
+) -> tuple[Decimal, Decimal | None, Decimal]:
     if len(action) < 2:
-        return last_full_raise, cumulative_short_raises
+        return live_price, last_full_raise, cumulative_short_raises
     player, word = str(action[0]), action[1]
     if word in {"folds", "fold"}:
         folded.add(player)
     if _is_all_in(action):
         all_in.add(player)
     if word in {"raises", "bets", "completes"}:
+        raise_size = _raise_size(action)
+        try:
+            total = Decimal(str(action[3])) if len(action) > 3 and action[3] is not None else None
+        except (InvalidOperation, TypeError, ValueError):
+            total = None
+        live_price = total if total is not None else live_price + (raise_size or Decimal(0))
         if _is_short_all_in(action, last_full_raise):
-            raise_size = _raise_size(action)
             cumulative_short_raises += raise_size or Decimal(0)
             # Several short all-ins can cumulatively reopen action. Keep the
             # full-raise threshold unchanged for the next reopening cycle.
@@ -345,23 +362,35 @@ def _record_action(
                 cumulative_short_raises = Decimal(0)
         else:
             acted.clear()
-            raise_size = _raise_size(action)
+            last_action_prices.clear()
             if raise_size is not None:
                 last_full_raise = raise_size
             cumulative_short_raises = Decimal(0)
         acted.add(player)
     elif word in {"calls", "checks", "folds"}:
         acted.add(player)
-    return last_full_raise, cumulative_short_raises
+    last_action_prices[player] = live_price
+    return live_price, last_full_raise, cumulative_short_raises
 
 
-def _decision_reason(actor: str, folded: set[str], all_in: set[str], acted: set[str], responders: set[str]) -> str:
+def _decision_reason(
+    actor: str,
+    folded: set[str],
+    all_in: set[str],
+    acted: set[str],
+    responders: set[str],
+    last_action_prices: dict[str, Decimal],
+    live_price: Decimal,
+    last_full_raise: Decimal | None,
+) -> str:
     if actor in folded or actor in all_in:
         return "actor_cannot_act"
     if not responders:
         return "no_responsive_opponent"
-    if actor in acted:
-        return "action_not_reopened"
+    last_action_price = last_action_prices.get(actor)
+    if last_action_price is not None and last_full_raise is not None:
+        if live_price - last_action_price < last_full_raise:
+            return "action_not_reopened"
     return "raise_open"
 
 
@@ -381,15 +410,26 @@ def classify_raise_eligibility(
     folded: set[str] = set()
     all_in: set[str] = set()
     acted_since_full_raise: set[str] = set()
+    last_action_prices: dict[str, Decimal] = {}
     # Preflop Hold'em/Omaha callers seed this with the big blind. Without that
     # baseline, a first short all-in opening raise is mistaken for a full raise.
     last_full_raise = initial_full_raise
     cumulative_short_raises = Decimal(0)
+    live_price = initial_full_raise or Decimal(0)
     for action in actions:
-        last_full_raise, cumulative_short_raises = _record_action(
-            action, folded, all_in, acted_since_full_raise, last_full_raise, cumulative_short_raises
+        live_price, last_full_raise, cumulative_short_raises = _record_action(
+            action,
+            folded,
+            all_in,
+            acted_since_full_raise,
+            last_action_prices,
+            live_price,
+            last_full_raise,
+            cumulative_short_raises,
         )
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
-    reason = _decision_reason(actor, folded, all_in, acted_since_full_raise, responders)
+    reason = _decision_reason(
+        actor, folded, all_in, acted_since_full_raise, responders, last_action_prices, live_price, last_full_raise
+    )
     return RaiseEligibility(reason == "raise_open", reason)

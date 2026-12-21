@@ -196,6 +196,27 @@ def test_cumulative_short_all_ins_reopen_after_full_raise_increment():
     assert (result.can_raise, result.reason) == (True, "raise_open")
 
 
+def test_cumulative_short_raises_reopen_only_for_players_who_faced_the_full_increment():
+    prior = [
+        ("A", "bets", 100, 100, False),
+        ("B", "calls", 100, False),
+        ("C", "raises", 50, 150, 100, True),
+        ("D", "calls", 50, False),
+        ("E", "raises", 50, 200, 150, True),
+    ]
+    result = classify_raise_eligibility(prior, "D", ["A", "B", "C", "D", "E"])
+    assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+
+    state = PreActionBettingState({player: Decimal("500") for player in "ABCDE"})
+    state.apply(BettingAction("A", "bet", Decimal("100"), Decimal("100")))
+    state.apply(BettingAction("B", "call", Decimal("100")))
+    state.apply(BettingAction("C", "raise", Decimal("50"), Decimal("150"), all_in=True))
+    state.apply(BettingAction("D", "call", Decimal("50")))
+    state.apply(BettingAction("E", "raise", Decimal("50"), Decimal("200"), all_in=True))
+    assert state.decision("A").can_raise is True
+    assert (state.decision("D").can_raise, state.decision("D").reason) == (False, "action_not_reopened")
+
+
 def test_preflop_short_opening_shove_does_not_reopen_over_a_limper():
     prior = [
         ("A", "calls", 1, False),
