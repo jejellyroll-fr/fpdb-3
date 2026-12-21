@@ -18,10 +18,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import QLabel, QProxyStyle, QStyle, QStyleFactory, QVBoxLayout, QWidget
 
 from fpdb_3_legacy import text_scale
-from fpdb_3_legacy.filter_density import DENSITIES
+from fpdb_3_legacy.filter_density import DENSITIES, metrics_for
+from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ThemeManager import ThemeManager
 from tests.helpers.qt_application_state import application_state
 from tools import report_screens as screens
@@ -35,6 +37,109 @@ GROWN = (1600, 1000)
 #: How much of a taller window the results must take, in percent of the extra height: a
 #: report with a pager or a header below its table legitimately keeps a little for itself.
 GROWTH_SHARE = 50
+
+
+class _PerPairSpacingStyle(QProxyStyle):
+    """A style whose layout contract is dynamic and whose actual vertical gap is 10px."""
+
+    def pixelMetric(self, metric, option=None, widget=None):
+        if metric == QStyle.PixelMetric.PM_LayoutVerticalSpacing:
+            return -1
+        return super().pixelMetric(metric, option, widget)
+
+    def layoutSpacing(self, control1, control2, orientation, option=None, widget=None):
+        if orientation == Qt.Orientation.Vertical:
+            return 10
+        return super().layoutSpacing(control1, control2, orientation, option, widget)
+
+
+def _visible_stack_widgets(assembly) -> list[QWidget]:
+    layout = assembly.pane._layout
+    return [
+        item.widget()
+        for index in range(layout.count())
+        if (item := layout.itemAt(index)).widget() is not None and not item.widget().isHidden()
+    ]
+
+
+def _assert_adjacent_gaps(assembly, expected: int) -> None:
+    pane = assembly.chips_bar.parentWidget()
+    widgets = _visible_stack_widgets(assembly)
+    assert widgets and widgets[0] is assembly.chips_bar
+    for before, after in zip(widgets, widgets[1:]):
+        actual = after.mapTo(pane, QPoint(0, 0)).y() - before.mapTo(pane, QPoint(0, 0)).y() - before.height()
+        assert actual == expected, f"{assembly.name}: adjacent stack gap was {actual}px, expected {expected}px"
+
+
+def test_qt_per_pair_spacing_contract_is_not_an_independent_layout_gap(qtbot) -> None:
+    """Reproduce the style contract from #1414 without changing QApplication's style."""
+    host = QWidget()
+    qtbot.addWidget(host)
+    style = _PerPairSpacingStyle(QStyleFactory.create("Fusion"))
+    host.setStyle(style)
+    layout = QVBoxLayout(host)
+    first, second = QLabel("first"), QLabel("second")
+    layout.addWidget(first)
+    layout.addWidget(second)
+    assert layout.spacing() == -1
+    host.resize(120, 80)
+    host.show()
+    screens.settle()
+    gap = second.mapTo(host, QPoint(0, 0)).y() - first.mapTo(host, QPoint(0, 0)).y() - first.height()
+    assert gap == 10
+    host.close()
+
+
+def test_inherited_report_spacing_tracks_density_but_explicit_overrides_survive() -> None:
+    """Density supplies the fallback gap; per-report choices of 0, 4 and 8 stay fixed."""
+    manager = ThemeManager()
+    original = manager.get_filter_density()
+    try:
+        for density in DENSITIES:
+            manager.set_filter_density(density, save=False)
+            for explicit in (None, 0, 4, 8):
+                pane = QWidget()
+                if explicit is None:
+                    pane.setStyle(_PerPairSpacingStyle(QStyleFactory.create("Fusion")))
+                layout = QVBoxLayout(pane)
+                if explicit is None:
+                    layout.setSpacing(-1)
+                else:
+                    layout.setSpacing(explicit)
+                report = ReportLayout(pane, QLabel("chips"))
+                expected = metrics_for(density).spacing if explicit is None else explicit
+                report.refresh_density_spacing(density)
+                assert report.spacing == expected, f"density={density}, explicit={explicit}, actual={report.spacing}"
+                report.refresh_density_spacing("comfortable")
+                after_refresh = metrics_for("comfortable").spacing if explicit is None else explicit
+                assert report.spacing == after_refresh
+                pane.deleteLater()
+    finally:
+        manager.set_filter_density(original, save=False)
+
+
+def test_report_dynamic_spacing_matches_density_metric(reopen, assembly) -> None:
+    """All eight reports honor live density changes, including report-specific overrides."""
+    fresh = reopen(assembly.name)
+    report = fresh.pane
+    pane = fresh.chips_bar.parentWidget()
+    explicit = report.spacing if not report._uses_density_spacing else None
+    if explicit is None:
+        pane.setStyle(_PerPairSpacingStyle(QStyleFactory.create("Fusion")))
+        report._layout.setSpacing(-1)
+        report._uses_density_spacing = True
+    manager = ThemeManager()
+    original = manager.get_filter_density()
+    try:
+        for density in DENSITIES:
+            manager.set_filter_density(density, save=False)
+            expected = metrics_for(density).spacing if explicit is None else explicit
+            assert report.spacing == expected
+            fresh.show(*BASE)
+            screens.settle()
+            _assert_adjacent_gaps(fresh, expected)
+    finally:
+        manager.set_filter_density(original, save=False)
 
 
 @pytest.fixture(scope="module")
