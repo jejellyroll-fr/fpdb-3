@@ -106,6 +106,22 @@ def test_a_walk_is_left_without_an_opportunity(affected_db) -> None:
     assert hero[2:5] == ("B", 0, 0)
 
 
+def test_an_all_in_blind_is_left_without_an_opportunity(affected_db) -> None:
+    cursor = affected_db.get_cursor()
+    cursor.execute("SELECT id FROM HandsPlayers WHERE position = 'S' LIMIT 1")
+    (player_id,) = cursor.fetchone()
+    cursor.execute(
+        "UPDATE HandsPlayers SET startCash = 100, committed = 100, street0Aggr = FALSE, "
+        "street0Calls = 0, street0VPIChance = FALSE, street0AggrChance = TRUE WHERE id = ?",
+        (player_id,),
+    )
+
+    affected_db.repair_blind_chances()
+
+    cursor.execute("SELECT street0VPIChance FROM HandsPlayers WHERE id = ?", (player_id,))
+    assert cursor.fetchone()[0] == 0
+
+
 def test_the_count_and_the_repair_read_the_same_rows() -> None:
     # Both are written out in full, so that no value can reach them; this keeps them together.
     assert COUNT_MISSING_BLIND_CHANCES.split("FROM HandsPlayers\n", 1)[1] in REPAIR_BLIND_CHANCES

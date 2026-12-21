@@ -130,10 +130,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             else:
                 log.debug("vpip: Player %s did not act preflop, no VPIP opportunity", p)
 
-            # A player sitting out was never asked to act, even when the room
-            # records the fold it made for them: neither a VPIP nor a raise was
-            # available. Both start at True, so this has to be written (#968).
-            if player_stats.get("sitout") and not player_stats["street0VPI"]:
+            # A player sitting out was never asked to act when the room records
+            # an automatic fold. A player who checks, calls or raises has
+            # returned and keeps the opportunity despite a stale sit-out flag.
+            if player_stats.get("sitout") and not player_stats["street0VPI"] and not any(
+                act[0] == p and act[1] in ("checks", "calls", "raises", "bets", "completes") for act in preflop_actions
+            ):
                 player_stats["street0VPIChance"] = False
                 player_stats["street0AggrChance"] = False
 

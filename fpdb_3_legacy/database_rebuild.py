@@ -108,7 +108,10 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 COUNT_WRONG_WALK_CHANCES = """SELECT COUNT(*)
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
-  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0)
+  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0 AND ha.actionType = 'checks'))
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -126,7 +129,10 @@ REPAIR_WALK_CHANCES = """UPDATE HandsPlayers SET street0VPIChance = FALSE, stree
 WHERE id IN (SELECT id FROM (SELECT id
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
-  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0)
+  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0 AND ha.actionType = 'checks'))
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -161,6 +167,7 @@ COUNT_MISSING_BLIND_CHANCES = """SELECT COUNT(*)
 FROM HandsPlayers
 WHERE street0VPIChance = FALSE
   AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
+  AND NOT (startCash > 0 AND committed >= startCash AND street0Aggr = FALSE AND street0Calls = 0)
   AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                  WHERE g.category NOT LIKE 'aof%')
   AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))
@@ -179,6 +186,7 @@ SET street0VPI = CASE WHEN street0Aggr = TRUE OR street0Calls > 0 THEN TRUE ELSE
     street0VPIChance = TRUE
 WHERE street0VPIChance = FALSE
   AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
+  AND NOT (startCash > 0 AND committed >= startCash AND street0Aggr = FALSE AND street0Calls = 0)
   AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                  WHERE g.category NOT LIKE 'aof%')
   AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))

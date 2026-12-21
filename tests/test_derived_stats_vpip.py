@@ -74,6 +74,17 @@ def test_a_big_blind_who_checks_then_folds_later_streets_is_unchanged() -> None:
     assert players_vpi == 2
 
 
+def test_a_returning_sat_out_big_blind_keeps_opportunities_when_checking() -> None:
+    derived = DerivedStats()
+    derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb", "bb")}
+    derived.handsplayers["bb"]["sitout"] = True
+    derived.hands = {}
+
+    derived.vpip(_Hand([("utg", "calls", 2, 2, False), ("sb", "calls", 1, 2, False), ("bb", "checks")]))
+
+    assert derived.handsplayers["bb"]["street0VPIChance"] is True
+
+
 def test_an_all_in_blind_stays_out_of_the_opportunity() -> None:
     derived = DerivedStats()
     derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb")}

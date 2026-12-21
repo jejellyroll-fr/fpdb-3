@@ -164,6 +164,28 @@ def test_a_player_back_from_sitting_out_who_put_money_in_keeps_the_opportunities
     assert tuple(cursor.fetchone()) == (1, 1)
 
 
+def test_a_returning_sat_out_player_who_checked_keeps_the_opportunities(affected_db) -> None:
+    cursor = affected_db.get_cursor()
+    cursor.execute(
+        "SELECT hp.id FROM HandsPlayers hp WHERE EXISTS "
+        "(SELECT 1 FROM HandsActions ha WHERE ha.handId = hp.handId AND ha.playerId = hp.playerId "
+        "AND ha.street = 0 AND ha.actionType = 'checks') LIMIT 1"
+    )
+    row = cursor.fetchone()
+    assert row is not None
+    (player_id,) = row
+    cursor.execute(
+        "UPDATE HandsPlayers SET sitout = TRUE, street0VPIChance = TRUE, street0AggrChance = TRUE, "
+        "street0VPI = FALSE, street0Aggr = FALSE, street0Calls = 0 WHERE id = ?",
+        (player_id,),
+    )
+
+    affected_db.repair_walk_chances()
+
+    cursor.execute("SELECT street0VPIChance, street0AggrChance FROM HandsPlayers WHERE id = ?", (player_id,))
+    assert tuple(cursor.fetchone()) == (1, 1)
+
+
 def test_a_second_run_changes_nothing(affected_db) -> None:
     affected_db.repair_walk_chances()
     changes = affected_db.connection.total_changes
