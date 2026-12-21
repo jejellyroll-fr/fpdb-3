@@ -1689,6 +1689,8 @@ def _parser() -> argparse.ArgumentParser:
         metavar="ID[:PATH][#INDEX]",
         help="a registry corpus, optionally one file or directory of it, optionally one hand; repeatable",
     )
+    parser.add_argument("--site", help="run only native room histories for this site (for example PokerStars)")
+    parser.add_argument("--parser", dest="wanted_parser", help="run only native histories handled by this parser class or module")
     parser.add_argument("--limit", type=int, help="only the first N files of each selection, in name order")
     parser.add_argument(
         "--seed",
@@ -1767,6 +1769,30 @@ def _peak_memory_text() -> str:
     return f"{mib:.1f} MiB ({sys.platform} ru_maxrss)"
 
 
+def _native_filtered_specs(args: argparse.Namespace) -> list[str] | None:
+    """Resolve direct site/parser CLI selectors to reproducible file specs."""
+    if not (args.site or args.wanted_parser):
+        return None
+    if args.limit is not None or args.seed is not None or args.stratified:
+        raise fetch.CorpusError("--site/--parser cannot be combined with --limit, --seed or --stratified")
+    if args.resume is not None:
+        raise fetch.CorpusError("--site/--parser cannot be combined with --resume; resume the recorded file selection")
+    if args.corpus and any(":" in spec or "#" in spec for spec in args.corpus):
+        raise fetch.CorpusError("--site/--parser can be combined only with bare --corpus IDs")
+    from tools.corpus import coverage  # noqa: PLC0415
+
+    registry = fetch.load_registry()
+    corpus_ids = [Selection.parse(spec).corpus for spec in args.corpus] if args.corpus else [
+        corpus.id for corpus in registry.values() if corpus.kind == "raw-room-hh" and not corpus.downloadable
+    ]
+    specs = coverage.runner_selections(
+        corpus_ids, site=args.site or "", parser=args.wanted_parser or "", registry=registry, cache=args.cache
+    )
+    if not specs:
+        raise fetch.CorpusError("--site/--parser matched no registered native hand-history files")
+    return specs
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -1785,15 +1811,19 @@ def main(argv: list[str] | None = None) -> int:
         # The stored header a bare invocation re-uses: the resumed run's own
         # header wins (you are continuing that run), else the baseline's.
         stored = resumed.header if resumed is not None else baseline
-        specs = args.corpus or (stored["selection"] if stored else [])
-        limit = args.limit if args.limit is not None or stored is None or args.corpus else stored.get("limit")
+        native_specs = _native_filtered_specs(args)
+        specs = native_specs or args.corpus or (stored["selection"] if stored else [])
+        has_native_filter = bool(args.site or args.wanted_parser)
+        limit = None if has_native_filter else (
+            args.limit if args.limit is not None or stored is None or args.corpus else stored.get("limit")
+        )
         seed = (
-            args.seed
+            None if has_native_filter else args.seed
             if args.seed is not None or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("seed")
         )
         stratified = (
-            args.stratified
+            False if has_native_filter else args.stratified
             if args.stratified or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("method") == "stratified"
         )
