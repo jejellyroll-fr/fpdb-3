@@ -98,7 +98,7 @@ def test_fold_and_all_in_status_carry_across_streets():
     state.all_in.add("AllIn")
     state.next_street()
     decision = state.decision("Live")
-    assert decision.responders == ()
+    assert not decision.responders
     assert decision.reason == "no_responsive_opponent"
     assert decision.unsupported_rules == ("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility")
 

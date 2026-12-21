@@ -39,18 +39,70 @@ class BettingAction:
 
 
 @dataclass(frozen=True)
-class BettingDecision:
-    player: str
-    pot_unopened: bool
+class DecisionPrices:
     to_call: Decimal
     last_faced_price: Decimal
+
+
+@dataclass(frozen=True)
+class DecisionActions:
     can_check: bool
     can_call: bool
     can_fold: bool
     can_raise: bool
+
+
+@dataclass(frozen=True)
+class BettingDecision:
+    player: str
+    pot_unopened: bool
+    prices: DecisionPrices
+    actions: DecisionActions
     responders: tuple[str, ...]
     reason: str
     unsupported_rules: tuple[str, ...]
+
+    @property
+    def to_call(self) -> Decimal:
+        return self.prices.to_call
+
+    @property
+    def last_faced_price(self) -> Decimal:
+        return self.prices.last_faced_price
+
+    @property
+    def can_check(self) -> bool:
+        return self.actions.can_check
+
+    @property
+    def can_call(self) -> bool:
+        return self.actions.can_call
+
+    @property
+    def can_fold(self) -> bool:
+        return self.actions.can_fold
+
+    @property
+    def can_raise(self) -> bool:
+        return self.actions.can_raise
+
+
+@dataclass
+class _PlayerState:
+    remaining: dict[str, Decimal]
+    street_commitment: dict[str, Decimal]
+    dead_contribution: dict[str, Decimal]
+    last_faced_price: dict[str, Decimal]
+    folded: set[str]
+    all_in: set[str]
+
+
+@dataclass
+class _BettingRoundState:
+    acted_since_full_raise: set[str]
+    last_full_raise: Decimal = Decimal(0)
+    cumulative_short_raises: Decimal = Decimal(0)
+    live_price: Decimal = Decimal(0)
 
 
 class PreActionBettingState:
@@ -63,18 +115,77 @@ class PreActionBettingState:
     """
 
     def __init__(self, stacks: dict[str, Decimal], live_posts: dict[str, Decimal] | None = None):
-        self.remaining = {player: Decimal(stack) for player, stack in stacks.items()}
-        self.street_commitment = {player: Decimal(0) for player in stacks}
-        self.dead_contribution = {player: Decimal(0) for player in stacks}
-        self.last_faced_price = {player: Decimal(0) for player in stacks}
-        self.folded: set[str] = set()
-        self.all_in: set[str] = set()
-        self.acted_since_full_raise: set[str] = set()
-        self.last_full_raise = Decimal(0)
-        self.cumulative_short_raises = Decimal(0)
-        self.live_price = Decimal(0)
+        self._players = _PlayerState(
+            remaining={player: Decimal(stack) for player, stack in stacks.items()},
+            street_commitment={player: Decimal(0) for player in stacks},
+            dead_contribution={player: Decimal(0) for player in stacks},
+            last_faced_price={player: Decimal(0) for player in stacks},
+            folded=set(),
+            all_in=set(),
+        )
+        self._round = _BettingRoundState(acted_since_full_raise=set())
         for player, amount in (live_posts or {}).items():
             self._post(player, Decimal(amount), live=True)
+
+    @property
+    def remaining(self) -> dict[str, Decimal]:
+        return self._players.remaining
+
+    @property
+    def street_commitment(self) -> dict[str, Decimal]:
+        return self._players.street_commitment
+
+    @street_commitment.setter
+    def street_commitment(self, value: dict[str, Decimal]) -> None:
+        self._players.street_commitment = value
+
+    @property
+    def dead_contribution(self) -> dict[str, Decimal]:
+        return self._players.dead_contribution
+
+    @property
+    def last_faced_price(self) -> dict[str, Decimal]:
+        return self._players.last_faced_price
+
+    @last_faced_price.setter
+    def last_faced_price(self, value: dict[str, Decimal]) -> None:
+        self._players.last_faced_price = value
+
+    @property
+    def folded(self) -> set[str]:
+        return self._players.folded
+
+    @property
+    def all_in(self) -> set[str]:
+        return self._players.all_in
+
+    @property
+    def acted_since_full_raise(self) -> set[str]:
+        return self._round.acted_since_full_raise
+
+    @property
+    def last_full_raise(self) -> Decimal:
+        return self._round.last_full_raise
+
+    @last_full_raise.setter
+    def last_full_raise(self, value: Decimal) -> None:
+        self._round.last_full_raise = value
+
+    @property
+    def cumulative_short_raises(self) -> Decimal:
+        return self._round.cumulative_short_raises
+
+    @cumulative_short_raises.setter
+    def cumulative_short_raises(self, value: Decimal) -> None:
+        self._round.cumulative_short_raises = value
+
+    @property
+    def live_price(self) -> Decimal:
+        return self._round.live_price
+
+    @live_price.setter
+    def live_price(self, value: Decimal) -> None:
+        self._round.live_price = value
 
     def _post(self, player: str, amount: Decimal, *, live: bool) -> None:
         paid = min(max(amount, Decimal(0)), self.remaining[player])
@@ -104,12 +215,13 @@ class PreActionBettingState:
         return BettingDecision(
             player=player,
             pot_unopened=self.live_price == 0,
-            to_call=due,
-            last_faced_price=self.last_faced_price[player],
-            can_check=can_act and due == 0,
-            can_call=can_act and due > 0 and self.remaining[player] > 0,
-            can_fold=can_act and due > 0,
-            can_raise=can_raise,
+            prices=DecisionPrices(due, self.last_faced_price[player]),
+            actions=DecisionActions(
+                can_check=can_act and due == 0,
+                can_call=can_act and due > 0 and self.remaining[player] > 0,
+                can_fold=can_act and due > 0,
+                can_raise=can_raise,
+            ),
             responders=responders,
             reason=reason,
             unsupported_rules=("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility"),
