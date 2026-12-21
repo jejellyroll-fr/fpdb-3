@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 import math
@@ -20,11 +21,22 @@ from PySide6.QtWidgets import QApplication, QProxyStyle
 
 _CURRENT_TEST: str | None = None
 _TEST_ORDER: list[str] = []
+_SAFE_TEST_IDS: dict[str, str] = {}
 _DETAILS: dict[str, list[dict[str, Any]]] = defaultdict(list)
 _SAFE_TEXT = re.compile(r"^[A-Za-z0-9_./#%:+\[\]-]{1,120}$")
 _PATH = re.compile(r"(?:[A-Za-z]:[\\/]|/(?:Users|home|private|tmp)/)[^\s,'\"]+")
 _SAFE_SYSTEM_TEXT = re.compile(r"^[A-Za-z0-9_.() -]{1,120}$")
-_SAFE_ENUMS = {"compact", "standard", "comfortable", "dark_teal", "light_teal", "light_blue"}
+_SAFE_ENUMS = {
+    "compact",
+    "standard",
+    "comfortable",
+    "dark_teal",
+    "light_teal",
+    "light_blue",
+    "dark_teal.xml",
+    "light_teal.xml",
+    "light_blue.xml",
+}
 
 
 def begin_test(nodeid: str) -> None:
@@ -52,8 +64,17 @@ def record_visual_detail(kind: str, widget_id: str, expected: Any, actual: Any) 
 
 
 def log_report(report) -> None:
-    if report.when == "call" and report.nodeid not in _TEST_ORDER:
-        _TEST_ORDER.append(report.nodeid)
+    nodeid = report.nodeid
+    if nodeid in _SAFE_TEST_IDS:
+        return
+    base, has_parameters = _test_base(nodeid)
+    if has_parameters:
+        prior_cases = sum(1 for safe_id in _SAFE_TEST_IDS.values() if safe_id.startswith(f"{base}[case-"))
+        safe_id = f"{base}[case-{prior_cases + 1}]"
+    else:
+        safe_id = base
+    _SAFE_TEST_IDS[nodeid] = safe_id
+    _TEST_ORDER.append(nodeid)
 
 
 def _safe_text(value: Any) -> str:
@@ -187,11 +208,18 @@ def environment_summary() -> dict[str, Any]:
 
 
 def _test_id(nodeid: str) -> str:
-    # Parametrized test IDs can contain input data, so keep the test location and
-    # hide the parameter payload.
-    safe_id = _PATH.sub("<path>", nodeid)
-    safe_id = re.sub(r"\[[^]]*\]", "[...]", safe_id)
-    return _safe_text(safe_id)
+    if nodeid in _SAFE_TEST_IDS:
+        return _SAFE_TEST_IDS[nodeid]
+    base, has_parameters = _test_base(nodeid)
+    return f"{base}[case-1]" if has_parameters else base
+
+
+def _test_base(nodeid: str) -> tuple[str, bool]:
+    # Drop everything after the first parameter delimiter. Parameter values can
+    # contain closing brackets, so replacing a bracket pair can leak the suffix.
+    has_parameters = "[" in nodeid
+    base = nodeid.split("[", 1)[0]
+    return _safe_text(_PATH.sub("private-path", base)), has_parameters
 
 
 def _failure_info(report) -> dict[str, Any]:
@@ -201,15 +229,44 @@ def _failure_info(report) -> dict[str, Any]:
     message = str(getattr(crash, "message", ""))
     exception = message.split(":", 1)[0].split(" ", 1)[0] or "Failure"
     phase = getattr(report, "when", "collection")
-    signature = f"{phase}:{_safe_text(exception)}:{_safe_text(path)}"
+    nodeid = getattr(report, "nodeid", "unknown")
+    details = _DETAILS.get(nodeid, [])
+    detail_signature = hashlib.sha256(
+        json.dumps(details, sort_keys=True, separators=(",", ":")).encode("utf-8"),
+    ).hexdigest()[:12]
+    signature = f"{phase}:{_safe_text(exception)}:{_safe_text(path)}:{line}:{detail_signature}"
     return {
-        "test_id": _test_id(getattr(report, "nodeid", "unknown")),
+        "test_id": _test_id(nodeid),
         "phase": phase,
         "exception": _safe_text(exception),
         "location": {"file": _safe_text(path), "line": line},
         "signature": signature,
-        "details": _DETAILS.get(getattr(report, "nodeid", ""), []),
+        "details": details,
     }
+
+
+def _safe_invocation(args: Any) -> list[str]:
+    safe = []
+    allow_next_marker = False
+    for arg in args:
+        if not isinstance(arg, str):
+            safe.append("<redacted>")
+            continue
+        if allow_next_marker:
+            safe.append(arg if arg == "qt" else "<redacted>")
+            allow_next_marker = False
+        elif arg == "-m":
+            safe.append(arg)
+            allow_next_marker = True
+        elif arg in {"-q", "-v", "--tb=short", "--disable-warnings"}:
+            safe.append(arg)
+        elif arg.startswith("tests/") and arg.endswith(".py") and _PATH.search(arg) is None:
+            safe.append(arg)
+        else:
+            safe.append("<redacted>")
+    if allow_next_marker:
+        safe.append("<redacted>")
+    return safe
 
 
 def build_report(terminalreporter, exitstatus: int, config) -> dict[str, Any]:
@@ -228,12 +285,19 @@ def build_report(terminalreporter, exitstatus: int, config) -> dict[str, Any]:
         "schema": "fpdb.qt-visual-diagnostics.v1",
         "exit_status": int(exitstatus),
         "environment": environment_summary(),
-        "invocation": {"test_modules": modules, "execution_order": "argument order"},
+        "invocation": {
+            "command": "python -m pytest",
+            "pytest_arguments": _safe_invocation(getattr(config.invocation_params, "args", ())),
+            "test_modules": modules,
+            "execution_order": "first pytest phase report order",
+        },
         "counts": {
             "passed": len(terminalreporter.stats.get("passed", [])),
             "failed": len(failed_reports),
             "errors": len(error_reports),
-            "unique_affected_tests": len({record["test_id"] for record in records}),
+            "unique_affected_tests": len(
+                {getattr(report, "nodeid", "unknown") for report in (*failed_reports, *error_reports)}
+            ),
         },
         "test_order": [_test_id(nodeid) for nodeid in tests],
         "failures": records,

@@ -28,14 +28,21 @@ files can be compared directly as JSON.
 
 Each failure includes its test ID, phase (`call`, `setup`, `teardown`, or
 `collection`), exception class, normalized signature, and source location.
-Groups use phase, exception class, and source filename so equivalent failures
-at different assertion lines still group together. Teardown errors remain
-separate from call failures. The report does not serialize tracebacks, widget
-text, player data, or SQL values. Parametrized test input is replaced by
-`[...]`; arbitrary strings and paths in visual details are redacted.
+Groups use phase, exception class, source location, and a digest of the already
+sanitized structured visual details. This separates different geometry or
+contrast findings without serializing assertion text or raw detail values into
+the signature. Parametrized cases receive stable per-test case numbers; their
+input values, including text after embedded brackets, are omitted. Setup and
+teardown reports are included in observed test order.
 
-The matrix records expected invariants beside measured bar, spacing, results,
-and geometry values. The contrast audit records required ratio and painted
+The report does not serialize tracebacks, widget text, player data, or SQL
+values. Arbitrary strings and paths in visual details are redacted. Invocation
+arguments are allowlisted to the documented Qt marker, verbosity flags and
+repository-relative test modules.
+
+The matrix records the pane's documented gap and expected invariants beside
+measured raw spacing, effective gap, bar, results and geometry values. The
+contrast audit records required ratio and painted
 pixel count beside measured ratio, foreground/background colors, and pixel
 count. Widget identifiers are class names with an enumeration index.
 

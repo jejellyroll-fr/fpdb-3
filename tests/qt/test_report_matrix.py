@@ -76,15 +76,24 @@ def _assert_clean(assembly, *, where: str) -> Any:
     bar_rect = assembly.chips_bar.geometry()
     results_rect = results.geometry() if results is not None else None
     pane_rect = pane.geometry()
+    documented_gap = pane.layout().spacing()
     record_visual_detail(
         "report_geometry",
         assembly.name.replace(" ", "_"),
-        {"bar_height_matches_content": True, "effective_gap_nonnegative": True, "results_visible": True},
         {
-            "raw_spacing": pane.layout().spacing(),
+            "effective_gap": documented_gap,
+            "bar_height_matches_content": True,
+            "effective_gap_nonnegative": True,
+            "results_visible": True,
+        },
+        {
+            "raw_spacing": documented_gap,
             "bar_height": measurement.bar_height,
             "bar_content_height": measurement.bar_content_height,
             "effective_gap": measurement.gap_above_content,
+            "bar_height_matches_content": measurement.bar_height == measurement.bar_content_height,
+            "effective_gap_nonnegative": measurement.gap_above_content >= 0,
+            "results_visible": measurement.results_height > 0,
             "results_height": measurement.results_height,
             "pane_rect": [pane_rect.x(), pane_rect.y(), pane_rect.width(), pane_rect.height()],
             "bar_rect": [bar_rect.x(), bar_rect.y(), bar_rect.width(), bar_rect.height()],

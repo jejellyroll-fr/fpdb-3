@@ -13,12 +13,20 @@ from tests.helpers import qt_visual_diagnostics as diagnostics
 def test_visual_details_redact_paths_and_arbitrary_text(monkeypatch) -> None:
     monkeypatch.setattr(diagnostics, "_CURRENT_TEST", "tests/qt/test_matrix.py::test_case[private-value]")
     monkeypatch.setattr(diagnostics, "_DETAILS", diagnostics.defaultdict(list))
+    monkeypatch.setattr(diagnostics, "_SAFE_TEST_IDS", {})
+    monkeypatch.setattr(diagnostics, "_TEST_ORDER", [])
 
     diagnostics.record_visual_detail(
         "contrast",
         "QLabel#2",
         {"minimum_ratio": 4.5},
-        {"ratio": 3.2, "caption": "Private player name", "path": "/Users/alice/private.txt"},
+        {
+            "ratio": 3.2,
+            "caption": "Private player name",
+            "path": "/Users/alice/private.txt",
+            "theme": "dark_teal.xml",
+            "unknown_theme": "private.xml",
+        },
     )
     report = SimpleNamespace(
         nodeid="tests/qt/test_matrix.py::test_case[private-value]",
@@ -27,9 +35,10 @@ def test_visual_details_redact_paths_and_arbitrary_text(monkeypatch) -> None:
             reprcrash=SimpleNamespace(path="/Users/alice/project/tests/test_matrix.py", lineno=42, message="AssertionError: Private player name"),
         ),
     )
+    diagnostics.log_report(SimpleNamespace(nodeid=report.nodeid, when="setup"))
     failure = diagnostics._failure_info(report)
 
-    assert failure["test_id"] == "tests/qt/test_matrix.py::test_case[...]"
+    assert failure["test_id"] == "tests/qt/test_matrix.py::test_case[case-1]"
     assert "private-value" not in str(failure)
     assert "Private player name" not in str(failure)
     assert "/Users/alice" not in str(failure)
@@ -37,12 +46,29 @@ def test_visual_details_redact_paths_and_arbitrary_text(monkeypatch) -> None:
         "ratio": 3.2,
         "caption": "<redacted>",
         "path": "<redacted>",
+        "theme": "dark_teal.xml",
+        "unknown_theme": "<redacted>",
     }
+
+
+def test_parameter_ids_keep_case_identity_without_leaking_suffix(monkeypatch) -> None:
+    monkeypatch.setattr(diagnostics, "_SAFE_TEST_IDS", {})
+    monkeypatch.setattr(diagnostics, "_TEST_ORDER", [])
+    first = "tests/qt/test_matrix.py::test_case[token]Alice]"
+    second = "tests/qt/test_matrix.py::test_case[secret]Bob]"
+    diagnostics.log_report(SimpleNamespace(nodeid=first, when="setup"))
+    diagnostics.log_report(SimpleNamespace(nodeid=second, when="setup"))
+
+    assert diagnostics._test_id(first) == "tests/qt/test_matrix.py::test_case[case-1]"
+    assert diagnostics._test_id(second) == "tests/qt/test_matrix.py::test_case[case-2]"
+    assert "Alice" not in str(diagnostics._SAFE_TEST_IDS.values())
+    assert "Bob" not in str(diagnostics._SAFE_TEST_IDS.values())
 
 
 def test_report_groups_by_phase_and_exception_without_traceback_text(monkeypatch) -> None:
     monkeypatch.setattr(diagnostics, "environment_summary", lambda: {"revision": "abc123"})
     monkeypatch.setattr(diagnostics, "_TEST_ORDER", ["tests/qt/test_matrix.py::first", "tests/qt/test_matrix.py::second"])
+    monkeypatch.setattr(diagnostics, "_SAFE_TEST_IDS", {})
     first = SimpleNamespace(
         nodeid="tests/qt/test_matrix.py::first",
         when="call",
@@ -51,7 +77,7 @@ def test_report_groups_by_phase_and_exception_without_traceback_text(monkeypatch
     second = SimpleNamespace(
         nodeid="tests/qt/test_matrix.py::second",
         when="call",
-        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=30, message="AssertionError: second private text")),
+        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=20, message="AssertionError: second private text")),
     )
     teardown = SimpleNamespace(
         nodeid="tests/qt/test_matrix.py::second",
@@ -64,21 +90,69 @@ def test_report_groups_by_phase_and_exception_without_traceback_text(monkeypatch
     report = diagnostics.build_report(terminal, 1, config)
 
     assert report["counts"] == {"passed": 1, "failed": 2, "errors": 1, "unique_affected_tests": 2}
-    assert report["failure_groups"] == [
-        {
-            "signature": "call:AssertionError:test_matrix.py",
-            "count": 2,
-            "test_ids": ["tests/qt/test_matrix.py::first", "tests/qt/test_matrix.py::second"],
-        },
-        {
-            "signature": "teardown:RuntimeError:test_matrix.py",
-            "count": 1,
-            "test_ids": ["tests/qt/test_matrix.py::second"],
-        },
+    assert [
+        (group["signature"].split(":", 4)[:3], group["count"], group["test_ids"])
+        for group in report["failure_groups"]
+    ] == [
+        (["call", "AssertionError", "test_matrix.py"], 2, ["tests/qt/test_matrix.py::first", "tests/qt/test_matrix.py::second"]),
+        (["teardown", "RuntimeError", "test_matrix.py"], 1, ["tests/qt/test_matrix.py::second"]),
     ]
     serialized = diagnostics.json.dumps(report, sort_keys=True)
     assert "private text" not in serialized
     assert "private teardown detail" not in serialized
+
+
+def test_failure_signature_distinguishes_safe_visual_details(monkeypatch) -> None:
+    monkeypatch.setattr(diagnostics, "_DETAILS", diagnostics.defaultdict(list))
+    first_node = "tests/qt/test_matrix.py::first"
+    second_node = "tests/qt/test_matrix.py::second"
+    diagnostics._DETAILS[first_node].append({"kind": "report_geometry", "actual": {"effective_gap": 10}})
+    diagnostics._DETAILS[second_node].append({"kind": "report_geometry", "actual": {"effective_gap": 8}})
+    first = SimpleNamespace(
+        nodeid=first_node,
+        when="call",
+        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=20, message="AssertionError: private value")),
+    )
+    second = SimpleNamespace(
+        nodeid=second_node,
+        when="call",
+        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=20, message="AssertionError: other private value")),
+    )
+
+    assert diagnostics._failure_info(first)["signature"] != diagnostics._failure_info(second)["signature"]
+
+
+def test_setup_error_is_in_order_and_counts_parameterized_cases_separately(monkeypatch) -> None:
+    monkeypatch.setattr(diagnostics, "_SAFE_TEST_IDS", {})
+    monkeypatch.setattr(diagnostics, "_TEST_ORDER", [])
+    first_node = "tests/qt/test_matrix.py::test_case[token]Alice]"
+    second_node = "tests/qt/test_matrix.py::test_case[secret]Bob]"
+    first = SimpleNamespace(
+        nodeid=first_node,
+        when="setup",
+        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=20, message="RuntimeError: private setup value")),
+    )
+    second = SimpleNamespace(
+        nodeid=second_node,
+        when="setup",
+        longrepr=SimpleNamespace(reprcrash=SimpleNamespace(path="tests/qt/test_matrix.py", lineno=20, message="RuntimeError: private setup value")),
+    )
+    diagnostics.log_report(first)
+    diagnostics.log_report(second)
+    terminal = SimpleNamespace(stats={"failed": [], "error": [first, second], "passed": []})
+    config = SimpleNamespace(invocation_params=SimpleNamespace(args=["-m", "qt", "-q", "tests/qt/test_matrix.py"]))
+
+    report = diagnostics.build_report(terminal, 1, config)
+    serialized = diagnostics.json.dumps(report, sort_keys=True)
+
+    assert report["counts"]["unique_affected_tests"] == 2
+    assert report["test_order"] == [
+        "tests/qt/test_matrix.py::test_case[case-1]",
+        "tests/qt/test_matrix.py::test_case[case-2]",
+    ]
+    assert report["invocation"]["pytest_arguments"] == ["-m", "qt", "-q", "tests/qt/test_matrix.py"]
+    assert "Alice" not in serialized and "Bob" not in serialized
+    assert all(record["phase"] == "setup" for record in report["failures"])
 
 
 def test_report_is_stable_for_the_same_input(monkeypatch, tmp_path) -> None:
