@@ -205,11 +205,12 @@ def _gap(point: QPointF, rect: QRectF) -> float:
 
 
 def nearest_to(owner: QRectF, others: Sequence[QRectF]) -> Callable[[QRectF], bool]:
-    """Whether an amount reads as ``owner``'s: no seat of ``others`` is as near its middle."""
+    """Whether an amount is closer to the owner's seat centre than to every other seat."""
 
     def accept(rect: QRectF) -> bool:
-        mine = _gap(rect.center(), owner)
-        return all(mine < _gap(rect.center(), other) for other in others)
+        centre = rect.center()
+        mine = (centre - owner.center()).manhattanLength()
+        return all(mine < (centre - other.center()).manhattanLength() for other in others)
 
     return accept
 
@@ -246,6 +247,48 @@ def place_beside(  # pylint: disable=too-many-arguments  # a rectangle and its s
         rect = centred(center, size)
         if bounds.contains(rect) and _clear_of(rect, obstacles, clearance) and (accept is None or accept(rect)):
             return rect
+    return None
+
+
+def place_nearest_on_felt(  # pylint: disable=too-many-arguments  # a rectangle and its surroundings
+    size: QSizeF,
+    preferred: QPointF,
+    felt: QRectF,
+    obstacles: Sequence[QRectF],
+    *,
+    clearance: float = GAP,
+    accept: Callable[[QRectF], bool] | None = None,
+) -> QRectF | None:
+    """Find a bounded, obstacle-clear spot near ``preferred`` on the felt."""
+    if size.isEmpty():
+        return None
+    step = 8
+    limit = 16384
+    min_x = felt.left() + size.width() / 2
+    max_x = felt.right() - size.width() / 2
+    min_y = felt.top() + size.height() / 2
+    max_y = felt.bottom() - size.height() / 2
+    if min_x > max_x or min_y > max_y:
+        return None
+    origin_x = min(max(round(preferred.x() / step) * step, min_x), max_x)
+    origin_y = min(max(round(preferred.y() / step) * step, min_y), max_y)
+    columns = ceil((max_x - min_x) / step)
+    rows = ceil((max_y - min_y) / step)
+    checked = 0
+    for radius in range(max(columns, rows) + 1):
+        ring = []
+        for offset in range(-radius, radius + 1):
+            ring.extend(((offset, -radius), (offset, radius)))
+            if radius and abs(offset) < radius:
+                ring.extend(((-radius, offset), (radius, offset)))
+        for dx, dy in ring:
+            checked += 1
+            if checked > limit:
+                return None
+            center = QPointF(origin_x + dx * step, origin_y + dy * step)
+            rect = centred(center, size)
+            if inside_ellipse(rect, felt) and _clear_of(rect, obstacles, clearance) and (accept is None or accept(rect)):
+                return rect
     return None
 
 

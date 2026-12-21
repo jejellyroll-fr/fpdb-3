@@ -897,7 +897,7 @@ def _compact_bet_rects(
             if any(padded.intersects(obstacle) for obstacle in obstacles):
                 continue
             other_gap = min(_rect_gap(rect.center(), area) for other, area in seat_areas.items() if other != name)
-            if other_gap < 0.75 * owner_gap:
+            if other_gap < owner_gap:
                 continue
             available.append(rect)
             if len(available) == 256:
@@ -907,18 +907,36 @@ def _compact_bet_rects(
     order = sorted(preferred, key=lambda name: len(options[name]))
     result: dict[str, QRectF] = {}
     placed: list[QRectF] = []
+    nodes = 0
+    budget = 20_000
 
     def assign(index: int) -> bool:
+        nonlocal nodes
         if index == len(order):
             return True
         name = order[index]
         for rect in options[name]:
+            nodes += 1
+            if nodes > budget:
+                return False
             padded = rect.adjusted(-margin, -margin, margin, margin)
             if any(padded.intersects(other.adjusted(-margin, -margin, margin, margin)) for other in placed):
                 continue
             result[name] = rect
             placed.append(rect)
-            if assign(index + 1):
+            feasible = all(
+                any(
+                    all(
+                        not candidate.adjusted(-margin, -margin, margin, margin).intersects(
+                            current.adjusted(-margin, -margin, margin, margin)
+                        )
+                        for current in placed
+                    )
+                    for candidate in options[remaining]
+                )
+                for remaining in order[index + 1 :]
+            )
+            if feasible and assign(index + 1):
                 return True
             placed.pop()
             del result[name]

@@ -59,6 +59,7 @@ from fpdb_3_legacy.replayer_chip_painter import (
     place_beside,
     place_group,
     place_marker,
+    place_nearest_on_felt,
     place_row,
     row_rects,
 )
@@ -925,6 +926,30 @@ class ReplayScenePainter:
                         chips.obstacles,
                         clearance=clearance,
                         accept=own,
+                    )
+                    or place_beside(
+                        size,
+                        (seat.bet_rect,),
+                        middle,
+                        bounds,
+                        chips.obstacles,
+                        clearance=clearance,
+                        accept=own,
+                    )
+                    or place_nearest_on_felt(
+                        size,
+                        body.center(),
+                        chips.felt,
+                        chips.obstacles,
+                        clearance=clearance,
+                        accept=own,
+                    )
+                    or place_nearest_on_felt(
+                        size,
+                        body.center(),
+                        chips.felt,
+                        chips.obstacles,
+                        clearance=clearance,
                     )
                     or centred(seat.bet_rect.center(), size)
                 )
