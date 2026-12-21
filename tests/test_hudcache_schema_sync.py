@@ -474,6 +474,46 @@ class TestHudCacheQuerySync:
                 "SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache",
             ).fetchone() == (2, 1, 1)
 
+    def test_legacy_limp_cache_invalidation_retries_after_a_failed_update(self) -> None:
+        with closing(sqlite3.connect(":memory:")) as conn:
+            conn.execute("CREATE TABLE HandsPlayers (id INTEGER PRIMARY KEY, handId INT, playerId INT)")
+            conn.execute(
+                "CREATE TABLE HudCache (id INTEGER PRIMARY KEY, street0OpenLimpChance INT, "
+                "street0OpenLimp INT, cnt_gp_limp INT)"
+            )
+            conn.execute("INSERT INTO HudCache VALUES (1, 19, 4, 4)")
+            conn.execute(
+                "CREATE TRIGGER reject_limp_cache_update BEFORE UPDATE ON HudCache "
+                "BEGIN SELECT RAISE(FAIL, 'cache locked'); END"
+            )
+
+            db = Database.Database.__new__(Database.Database)
+            db.backend = Database.Database.SQLITE
+            db.connection = conn
+            db._in_transaction = 0
+            db.ensure_hudcache_columns()
+            db.ensure_handsplayers_columns()
+
+            assert conn.execute("SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache").fetchone() == (
+                19,
+                4,
+                4,
+            )
+            assert conn.execute(
+                "SELECT value FROM AnalyticsMeta WHERE name = 'limp_opportunity_cache_invalidation_v1'",
+            ).fetchone() is None
+
+            conn.execute("DROP TRIGGER reject_limp_cache_update")
+            db.ensure_handsplayers_columns()
+            assert conn.execute("SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache").fetchone() == (
+                None,
+                0,
+                0,
+            )
+            assert conn.execute(
+                "SELECT value FROM AnalyticsMeta WHERE name = 'limp_opportunity_cache_invalidation_v1'",
+            ).fetchone() == ("1",)
+
     @pytest.mark.parametrize("backend", ("mysql", "postgresql", "sqlite"))
     def test_open_limp_opportunity_is_in_each_supported_schema(self, backend: str) -> None:
         ddl = hand_player_schema_queries(backend)["createHandsPlayersTable"]
@@ -483,7 +523,9 @@ class TestHudCacheQuerySync:
         ("backend", "expected"),
         (("sqlite", "BOOLEAN"), ("postgresql", "BOOLEAN"), ("mysql", "INT")),
     )
-    def test_legacy_migration_uses_the_fresh_schema_type(self, backend: str, expected: str) -> None:
+    def test_legacy_migration_uses_the_fresh_schema_type(self, backend: str, expected: str, monkeypatch) -> None:
+        from fpdb_3_legacy import analytics_lifecycle
+
         db = Database.Database.__new__(Database.Database)
         db.backend = {
             "sqlite": Database.Database.SQLITE,
@@ -493,17 +535,31 @@ class TestHudCacheQuerySync:
         captured: dict = {}
         db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
         db._ensure_table_columns = lambda _table, definitions: captured.update(definitions)
+        monkeypatch.setattr(analytics_lifecycle, "ensure_analytics_meta", lambda _db: None)
+        monkeypatch.setattr(
+            analytics_lifecycle,
+            "_read_meta",
+            lambda _db: {"limp_opportunity_cache_invalidation_v1": "1"},
+        )
 
         db.ensure_handsplayers_columns()
 
         assert captured["street0OpenLimpChance"] == expected
 
-    def test_postgresql_lowercase_column_name_does_not_repeat_cache_invalidation(self) -> None:
+    def test_postgresql_lowercase_column_name_does_not_repeat_cache_invalidation(self, monkeypatch) -> None:
+        from fpdb_3_legacy import analytics_lifecycle
+
         db = Database.Database.__new__(Database.Database)
         db.backend = Database.Database.PGSQL
         db._get_table_columns = lambda _table: {"street0openlimpchance"}
         db._ensure_table_columns = lambda _table, _definitions: None
         db.get_cursor = lambda: pytest.fail("existing PostgreSQL column must not invalidate cache again")
+        monkeypatch.setattr(analytics_lifecycle, "ensure_analytics_meta", lambda _db: None)
+        monkeypatch.setattr(
+            analytics_lifecycle,
+            "_read_meta",
+            lambda _db: {"limp_opportunity_cache_invalidation_v1": "1"},
+        )
 
         db.ensure_handsplayers_columns()
 
