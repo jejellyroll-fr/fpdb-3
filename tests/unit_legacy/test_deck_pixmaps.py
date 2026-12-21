@@ -75,10 +75,11 @@ def _red_bbox(img) -> tuple[int, int, int, int]:
     return min_x, min_y, max_x, max_y
 
 
-def _reference_face(svg_path: Path, width: int, height: int) -> QPixmap:
+def _reference_face(svg_path: Path, width: int, height: int, dpr: float = 1.0) -> QPixmap:
     """Independent golden render: transparent clear + aspect-fitted center."""
     renderer = QSvgRenderer(str(svg_path))
-    pm = QPixmap(width, height)
+    pm = QPixmap(round(width * dpr), round(height * dpr))
+    pm.setDevicePixelRatio(dpr)
     pm.fill(Qt.GlobalColor.transparent)
     view_box = renderer.viewBoxF()
     if view_box.isEmpty():
@@ -201,20 +202,34 @@ class TestAspectFittedFaces:
 
 
 class TestRealArtworkAtEveryTarget:
-    """30x42, 41x52 and 70x90 with the simple and goodall legacy decks."""
+    """Render every face in the shipped decks at viewer and replay sizes."""
 
-    @pytest.mark.parametrize("deck_type", ["simple", "goodall"])
-    @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90)])
-    def test_face_matches_the_aspect_fitted_reference(self, qapp, deck_type, width, height) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+    @pytest.mark.parametrize(
+        "deck_type",
+        ["simple", "simple_4color", "simple_flat_4color", "colour", "goodall"],
+    )
+    @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90), (140, 180)])
+    @pytest.mark.parametrize("suit", "shdc")
+    @pytest.mark.parametrize("rank", range(2, 15))
+    def test_every_face_matches_its_aspect_fitted_source(
+        self, qapp, deck_type, width, height, suit, rank
+    ) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         deck = Deck.Deck(
             types.SimpleNamespace(graphics_path=str(REPO_GFX)),
             deck_type=deck_type,
             width=width,
             height=height,
         )
-        card = deck.card("s", 14)
-        assert (card.width(), card.height()) == (width, height)  # allocated box unchanged
-        reference = _reference_face(REPO_GFX / "cards" / deck_type / "s_a.svg", width, height)
+        card = deck.card(suit, rank)
+        assert card.width() / card.devicePixelRatio() == pytest.approx(width)
+        assert card.height() / card.devicePixelRatio() == pytest.approx(height)
+        token = {11: "j", 12: "q", 13: "k", 14: "a"}.get(rank, str(rank))
+        reference = _reference_face(
+            REPO_GFX / "cards" / deck_type / f"{suit}_{token}.svg",
+            width,
+            height,
+            card.devicePixelRatio(),
+        )
         assert card.toImage() == reference.toImage()
 
     @pytest.mark.parametrize(("width", "height"), [(41, 52), (70, 90)])
