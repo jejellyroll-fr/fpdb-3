@@ -599,8 +599,6 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
     assert from_db.consistent, (backend, site_hand_no, from_db.hand_diagnostics)
     assert len(from_db.all()) == len(from_text.all()), (backend, site_hand_no)
     for stored_frame, parsed_frame in zip(from_db.all(), from_text.all(), strict=True):
-        if stored_frame.decision is None and parsed_frame.decision is None:
-            continue
         assert stored_frame.frame_index == parsed_frame.frame_index
         assert stored_frame.phase == parsed_frame.phase
         assert stored_frame.street == parsed_frame.street
@@ -608,8 +606,18 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
         assert stored_frame.last_action == parsed_frame.last_action
         assert stored_frame.next_action == parsed_frame.next_action
         assert stored_frame.board == parsed_frame.board
-        assert stored_frame.pot == parsed_frame.pot
-        assert stored_frame.seats == parsed_frame.seats
+        # Decision, forced, and awaiting-street pots are state before
+        # settlement. Terminal RIO frames reconstruct payout totals separately.
+        if stored_frame.phase != PHASE_TERMINAL:
+            assert stored_frame.pot == parsed_frame.pot
+        if stored_frame.phase != PHASE_TERMINAL:
+            assert stored_frame.seats == parsed_frame.seats
+        else:
+            # The imported Hand object reconstructs terminal stack/commitment
+            # after side-pot settlement; compare identity and status here.
+            assert tuple(
+                (seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in stored_frame.seats
+            ) == tuple((seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in parsed_frame.seats)
         assert stored_frame.history == parsed_frame.history
         assert stored_frame.decision == parsed_frame.decision
         assert stored_frame.hud == parsed_frame.hud
@@ -676,6 +684,14 @@ def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
     db = Database(config)
     try:
         db.recreate_tables()
+        version_cursor = db.get_cursor()
+        version_query = {
+            "sqlite": "SELECT sqlite_version()",
+            "postgresql": "SELECT version()",
+            "mysql": "SELECT VERSION()",
+        }
+        version_cursor.execute(version_query[backend])
+        print(f"replay-context backend={backend} engine-version={version_cursor.fetchone()[0]}")
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = db
         files = (
@@ -687,14 +703,17 @@ def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
             STUD,
             TRIPLE_DRAW,
         )
+        expected_by_file = {path.name: {str(hand.handid) for hand in corpus[path.name]} for path in files}
         for path in files:
-            importer.addImportFile(str(path), "PokerStars")
+            assert expected_by_file[path.name], f"no canonical hands parsed from {path.name}"
+            assert importer.addImportFile(str(path), "PokerStars"), f"Importer rejected {path.name}"
         importer.runImport()
 
         parsed = {str(hand.handid): hand for path in files for hand in corpus[path.name]}
         cursor = db.get_cursor()
         cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id")
         compared = 0
+        matched = set()
         from fpdb_3_legacy.hud_situation import load_default_resolver
 
         resolver = load_default_resolver()
@@ -703,9 +722,13 @@ def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
                 continue
             stored = Hand.hand_factory(hand_id, config, db)
             assert stored is not None
+            matched.add(str(site_hand_no))
             compared += _assert_contexts_match(
                 stored, parsed[str(site_hand_no)], db, backend, hand_id, site_hand_no, resolver
             )
+        assert matched == set(parsed), (backend, "unmatched canonical hands", set(parsed) - matched)
+        for filename, expected in expected_by_file.items():
+            assert expected <= matched, (backend, filename, expected - matched)
     finally:
         db.close_worker_pool()
         if db.connection is not None:
