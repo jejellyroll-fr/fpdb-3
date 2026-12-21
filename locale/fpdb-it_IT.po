@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:55+0100\n"
+"POT-Creation-Date: 2026-12-21 18:01+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -5433,6 +5433,10 @@ msgid "Confirm recreating HUD cache"
 msgstr "Conferma la ricreazione della cache dell'HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the blind opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Confirm repairing the raise counts"
 msgstr ""
 
@@ -5526,6 +5530,10 @@ msgid "Manage HUD Sites"
 msgstr "Gestisci i siti dell'HUD"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No folded blind is missing its VPIP opportunity."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "No player holds a VPIP or aggression opportunity they never had."
 msgstr ""
 
@@ -5541,6 +5549,10 @@ msgstr "Scegliere una data"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr "Confermare se si desidera ri-costruire la cache dell'HUD"
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Blind Opportunities"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
@@ -5617,6 +5629,16 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
 msgstr "{count} limite/i raggiunto/i"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) are missing a VPIP opportunity: a blind who folded was "
+"not counted, so the small blind's VPIP reads 100% and everyone's is too "
+"high. They are corrected from the data already stored, then the statistics "
+"caches are rebuilt: no hand history files are needed. It can take a while on "
+"a large database."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
@@ -6782,6 +6804,12 @@ msgstr "File di Configurazione"
 #, fuzzy
 msgid "Convert PT4 HUD to .fpdbhud…"
 msgstr "Importa HUD PT4 (.pt4hud)"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Count the blinds a player folded in their VPIP, for hands imported by older "
+"versions"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Create or Recreate Tables"

@@ -573,7 +573,7 @@ def test_the_notes_can_still_be_opened_from_the_box_and_seen_in_the_popup() -> N
 
 
 def test_folding_from_a_blind_is_a_decision_in_this_game() -> None:
-    """Elsewhere folding a blind is giving up a preflop; here it is the hand.
+    """Folding a blind is a decision, and one the player never reached is not.
 
     Built on the real initializer, which starts every player at
     ``street0VPIChance=True``: a fixture that starts them empty cannot show
@@ -604,8 +604,9 @@ def test_folding_from_a_blind_is_a_decision_in_this_game() -> None:
     # The blinds folded, and that was their decision. The fourth player never
     # had one, so they are not in the denominator at all.
     assert _chances("aof_omaha") == {"utg": True, "sb": True, "bb": True, "unacted": False}
-    # And every other game keeps the conventions it had, both ways round.
-    assert _chances("omahahi") == {"utg": True, "sb": False, "bb": False, "unacted": True}
+    # Elsewhere a folded blind counts too (#1440); a player the decision never
+    # reached keeps the opportunity the initializer gave them.
+    assert _chances("omahahi") == {"utg": True, "sb": True, "bb": True, "unacted": True}
 
 
 # --- the whole chain ----------------------------------------------------------

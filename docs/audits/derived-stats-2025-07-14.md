@@ -208,6 +208,11 @@ from a seat that is not a steal seat, for all six players each time.
 | V7 a bomb pot is not recognised | **survived** | caught |
 | V8 any player's action counts | caught | caught |
 
+V4 was not a fault: a folded blind must keep the opportunity. The rule it checked
+left a small blind, who cannot check, with only the hands they played, so their
+VPIP always read 100%. It came with the 2026 import of the source, after the
+refactor audited here, and #1440 removed it; the tests now assert the opposite.
+
 ## Persisted data and remaining limits
 
 These values are stored per hand in `HandsPlayers`; updating calculation code

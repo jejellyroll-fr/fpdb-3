@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:55+0100\n"
+"POT-Creation-Date: 2026-12-21 18:01+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -5426,6 +5426,10 @@ msgid "Confirm recreating HUD cache"
 msgstr "Erősítsd meg a HUD gyorstár újra létrehozását"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Confirm repairing the blind opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Confirm repairing the raise counts"
 msgstr ""
 
@@ -5519,6 +5523,10 @@ msgid "Manage HUD Sites"
 msgstr "HUD termek kezelése"
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "No folded blind is missing its VPIP opportunity."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "No player holds a VPIP or aggression opportunity they never had."
 msgstr ""
 
@@ -5535,6 +5543,10 @@ msgstr "Válassz napot"
 msgid "Please confirm that you want to re-create the HUD cache."
 msgstr ""
 "Kérlek erősítsd meg, hogy valóban újra akarod generálni a HUD gyorstárat."
+
+#: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
+msgid "Repair Blind Opportunities"
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Repair Raise Counts"
@@ -5611,6 +5623,16 @@ msgstr ""
 #, fuzzy, python-brace-format
 msgid "{count} hand(s) repaired."
 msgstr "{count} limit elérve"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, python-brace-format
+msgid ""
+"{count} player row(s) are missing a VPIP opportunity: a blind who folded was "
+"not counted, so the small blind's VPIP reads 100% and everyone's is too "
+"high. They are corrected from the data already stored, then the statistics "
+"caches are rebuilt: no hand history files are needed. It can take a while on "
+"a large database."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
@@ -6779,6 +6801,12 @@ msgstr "HUD beállítása"
 #, fuzzy
 msgid "Convert PT4 HUD to .fpdbhud…"
 msgstr "PT4 HUD importálása (.pt4hud)"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid ""
+"Count the blinds a player folded in their VPIP, for hands imported by older "
+"versions"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Create or Recreate Tables"

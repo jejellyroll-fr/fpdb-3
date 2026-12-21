@@ -98,7 +98,8 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 # room recording it as an all-in or the small blind's whole stack being what it
 # posted, and the board ran out), and the blind lost nothing, since a big blind
 # who folded to a straddle, or checked after a second blind posted out of turn,
-# did act. The all-in-or-fold games are left out: a fold from a blind is the one
+# did act. So did a player marked as sitting out who came back and put money in.
+# The all-in-or-fold games are left out: a fold from a blind is the one
 # decision of the hand.
 #
 # The two statements share the same predicate and are written out in full, with
@@ -107,7 +108,7 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 COUNT_WRONG_WALK_CHANCES = """SELECT COUNT(*)
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
-  AND (sitout = TRUE
+  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0)
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -125,7 +126,7 @@ REPAIR_WALK_CHANCES = """UPDATE HandsPlayers SET street0VPIChance = FALSE, stree
 WHERE id IN (SELECT id FROM (SELECT id
 FROM HandsPlayers
 WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
-  AND (sitout = TRUE
+  AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0)
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -140,6 +141,48 @@ WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
                         OR (position = 'S' AND startCash > 0 AND committed >= startCash)))))
 ) AS walk)
 """  # the derived table keeps MySQL from refusing to read the table it updates
+
+
+# A blind who folded had the chance to put money in and declined it, but imports
+# before the fix of #1440 stored no VPIP opportunity for them, which left a small
+# blind with only the hands they played: 100%. The other rows stored without one
+# are a player sitting out, and the big blind of a walk or anyone in a bomb pot:
+# hands with no voluntary money in them, and no aggression opportunity. A blind who
+# folded when nobody was left to raise holds none either, but someone had put money
+# in; the rare one where nobody had is stored exactly like a walk, and is left alone.
+# The all-in-or-fold games already counted a folded blind.
+#
+# Before the fix of #691 a blind who called or raised and then folded lost the VPIP
+# too: it is restored with the opportunity, and the hand's count of the players who
+# put money in is recounted first, while those rows can still be recognised. As
+# above, the statements are written out in full, and a test checks that the count
+# and the repair do not drift apart.
+COUNT_MISSING_BLIND_CHANCES = """SELECT COUNT(*)
+FROM HandsPlayers
+WHERE street0VPIChance = FALSE
+  AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
+  AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                 WHERE g.category NOT LIKE 'aof%')
+  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))
+"""
+REPAIR_BLIND_PLAYERS_VPI = """UPDATE Hands
+SET playersVpi = (SELECT COUNT(*) FROM HandsPlayers hp
+                  WHERE hp.handId = Hands.id
+                    AND (hp.street0VPI = TRUE
+                      OR (hp.street0VPIChance = FALSE AND (hp.street0Aggr = TRUE OR hp.street0Calls > 0))))
+WHERE gametypeId NOT IN (SELECT id FROM Gametypes WHERE category LIKE 'aof%')
+  AND id IN (SELECT handId FROM HandsPlayers
+             WHERE street0VPI = FALSE AND street0VPIChance = FALSE AND (street0Aggr = TRUE OR street0Calls > 0))
+"""
+REPAIR_BLIND_CHANCES = """UPDATE HandsPlayers
+SET street0VPI = CASE WHEN street0Aggr = TRUE OR street0Calls > 0 THEN TRUE ELSE street0VPI END,
+    street0VPIChance = TRUE
+WHERE street0VPIChance = FALSE
+  AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
+  AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                 WHERE g.category NOT LIKE 'aof%')
+  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))
+"""
 
 
 class DatabaseRebuildMixin:
@@ -787,6 +830,37 @@ class DatabaseRebuildMixin:
         try:
             cursor = self.get_cursor()
             cursor.execute(REPAIR_WALK_CHANCES)
+            repaired = int(cursor.rowcount)
+            if repaired:
+                self.rebuild_hand_caches(commit=False)
+            self.commit()
+        except Exception:
+            # A failed commit leaves the transaction open: a later commit
+            # would write the repair that was reported as failed.
+            self.rollback()
+            raise
+        return repaired
+
+    def count_missing_blind_chances(self) -> int:
+        """How many folded blinds are stored without a VPIP opportunity (#1440)."""
+        cursor = self.get_cursor()
+        cursor.execute(COUNT_MISSING_BLIND_CHANCES)
+        count = int(cursor.fetchone()[0])
+        self.commit()  # end the read transaction, so it holds nothing while the user decides
+        return count
+
+    def repair_blind_chances(self) -> int:
+        """Give a blind who folded the VPIP opportunity they declined (#1440).
+
+        Only the rows that lack one are written, so a second run changes nothing.
+        The statistics caches sum this column, so they are rebuilt in the same
+        transaction: a failure at any point leaves rows and caches as they were.
+        Returns the number of player rows repaired.
+        """
+        try:
+            cursor = self.get_cursor()
+            cursor.execute(REPAIR_BLIND_PLAYERS_VPI)
+            cursor.execute(REPAIR_BLIND_CHANCES)
             repaired = int(cursor.rowcount)
             if repaired:
                 self.rebuild_hand_caches(commit=False)

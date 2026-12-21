@@ -1,7 +1,7 @@
-"""VPIP of a blind who folds preflop (#691).
+"""VPIP of a blind who folds preflop (#691, #1440).
 
-A blind who called or raised has voluntarily put money in, whatever they do next. Only
-a blind who folds without having done so stays out of the opportunity.
+A blind who called or raised has voluntarily put money in, whatever they do next. A
+blind who only folds declined to: that is an opportunity not taken, not a hand to drop.
 """
 
 from __future__ import annotations
@@ -50,13 +50,21 @@ def test_a_blind_who_put_money_in_keeps_vpip_after_folding(label, sb_action) -> 
     assert players_vpi == 2
 
 
-def test_a_blind_who_only_folds_stays_out_of_the_opportunity() -> None:
+def test_a_blind_who_only_folds_had_the_opportunity() -> None:
     stats, players_vpi = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "folds"), ("bb", "folds")])
 
-    assert stats["sb"] == (False, False)
-    assert stats["bb"] == (False, False)
+    assert stats["sb"] == (True, False)
+    assert stats["bb"] == (True, False)
     assert stats["utg"] == (True, True)
     assert players_vpi == 1
+
+
+def test_a_small_blind_who_folds_half_the_time_reads_fifty_percent() -> None:
+    # The report of #1440: with the folds left out, this read 1/1.
+    folded, _ = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "folds"), ("bb", "folds")])
+    called, _ = _vpip([("utg", "raises", 6, 6, 4, False), ("sb", "calls", 5, 6, False), ("bb", "folds")])
+
+    assert (folded["sb"][0] + called["sb"][0], folded["sb"][1] + called["sb"][1]) == (2, 1)
 
 
 def test_a_big_blind_who_checks_then_folds_later_streets_is_unchanged() -> None:

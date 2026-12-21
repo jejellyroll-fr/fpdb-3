@@ -94,7 +94,7 @@ def test_the_walk_s_big_blind_is_counted_by_hand(affected_db) -> None:
     # The ten players of the hand: only the big blind never had a decision.
     walk = [row for row in _chances(affected_db) if row[0] == WALK_HAND]
     assert len(walk) == 10
-    assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0), "Player6": (0, 1)}
+    assert {row[1]: row[2:] for row in walk if row[2:] != (1, 1)} == {"Hero": (0, 0)}
 
 
 def test_a_button_blind_nobody_played_against_is_repaired(affected_db) -> None:
@@ -149,6 +149,19 @@ def test_a_big_blind_who_acted_keeps_the_opportunities(importer, fresh_db, monke
     fresh_db.repair_walk_chances()
 
     assert [row for row in _chances(fresh_db) if row[0] in {812126, 35825152132}] == before
+
+
+def test_a_player_back_from_sitting_out_who_put_money_in_keeps_the_opportunities(affected_db) -> None:
+    # Marked as sitting out when the hand started, but the call shows they were asked (#1440).
+    cursor = affected_db.get_cursor()
+    cursor.execute("SELECT MIN(id) FROM HandsPlayers WHERE street0Calls > 0 AND street0VPI = TRUE AND position <> 'B'")
+    player = cursor.fetchone()[0]
+    cursor.execute("UPDATE HandsPlayers SET sitout = TRUE WHERE id = ?", (player,))
+
+    affected_db.repair_walk_chances()
+
+    cursor.execute("SELECT street0VPIChance, street0AggrChance FROM HandsPlayers WHERE id = ?", (player,))
+    assert tuple(cursor.fetchone()) == (1, 1)
 
 
 def test_a_second_run_changes_nothing(affected_db) -> None:
