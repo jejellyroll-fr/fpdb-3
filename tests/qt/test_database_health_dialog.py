@@ -85,3 +85,13 @@ def test_health_check_can_be_cancelled_without_touching_the_database(qtbot, tmp_
     assert "cancelled" in dialog._controls.status.text().lower()
     assert dialog._controls.quick_button.isEnabled()
     assert dialog._controls.close_button.isEnabled()
+
+
+def test_health_check_failure_shows_a_redacted_diagnostic_reference(qtbot, tmp_path) -> None:
+    dialog = DatabaseHealthDialog(tmp_path / "private-database.db")
+    qtbot.addWidget(dialog)
+    dialog.start_check(quick=True)
+    qtbot.waitUntil(dialog._controls.progress.isHidden)
+
+    assert "Diagnostic reference:" in dialog._controls.details.toPlainText()
+    assert str(tmp_path) not in dialog._controls.details.toPlainText()
