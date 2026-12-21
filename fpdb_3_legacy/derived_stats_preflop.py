@@ -47,7 +47,7 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
     big_blind = _to_decimal(hand.gametype.get("bb", 0))
     for action in hand.actions.get("BLINDSANTES", []):
         player, kind = action[0], action[1]
-        if kind not in ("small blind", "big blind", "both", "straddle", "button blind"):
+        if kind not in ("small blind", "big blind", "both", "straddle", "button blind", "bringin"):
             continue
         amount = _to_decimal(action[2])
         if kind == "both" and big_blind > 0:
@@ -68,6 +68,10 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
                 commitments[player] = committed + _to_decimal(action[4]) + _to_decimal(action[2])
             elif len(action) > 3:
                 commitments[player] = _to_decimal(action[3])
+            elif len(action) > 2:
+                # Stud/Razz legacy actions use (player, action, increment),
+                # while hold'em actions also carry call and raise-to amounts.
+                commitments[player] = committed + _to_decimal(action[2])
             price = max(price, commitments[player])
         elif kind == "bets" and len(action) > 2:
             commitments[player] = committed + _to_decimal(action[2])
