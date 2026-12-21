@@ -27,6 +27,14 @@ ChampionPoker and the other skins), reported the day 3.11.0 came out.
   debugger reported them as a crash that "would stop the importer"; the
   importer only skips them.
 
+## GP statistics
+
+- **GP Limp counts only first-in calls.** Calls after another player has
+  limped no longer increase the GP Limp numerator. Existing `HandsPlayers`
+  rows keep the old counters until the affected hand histories are re-imported;
+  rebuilding `HudCache` alone copies those existing values and does not repair
+  them.
+
 ## Release notes
 
 - The 3.11.0 notes now give the Parser Debugger its own section.

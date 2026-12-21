@@ -59,6 +59,18 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
     assert extra_bb == (0, 10)
     assert all_hands == (28, 226)
 
+    # Keep player-level evidence anonymous; each pair is (limps, opportunities).
+    per_player = cursor.execute(
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)
+           GROUP BY hp.playerId""",
+        EXTRA_BIG_BLIND_HANDS,
+    ).fetchall()
+    assert sum(row[0] for row in per_player) == 28
+    assert sum(row[1] for row in per_player) == 216
+    assert all(limps <= opportunities for limps, opportunities in per_player)
+
     # The first-in SB row has four limp actions over four opportunities.
     sb = cursor.execute(
         """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
@@ -68,6 +80,14 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
         EXTRA_BIG_BLIND_HANDS,
     ).fetchall()
     assert (4, 4) in sb
+
+    # The previously reported SB false positive is absent on this exact hand.
+    bad_hand_sb = cursor.execute(
+        """SELECT coalesce(hp.cnt_gp_limp, 0), coalesce(hp.cnt_gp_open_opp, 0)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo = 35824777248 AND hp.position = 'S'""",
+    ).fetchone()
+    assert bad_hand_sb == (0, 0)
 
     # No player's limp numerator can exceed their eligible first-in denominator.
     violations = cursor.execute(
