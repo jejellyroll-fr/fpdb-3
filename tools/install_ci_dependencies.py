@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess  # nosec B404 - fixed argument lists below; no shell is used
 import sys
 import tempfile
@@ -23,11 +24,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "jejellyroll-fr/poker-eval"
 VERSION_TAG = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.]+)?$")
-EXTRA_ARGUMENTS = {
-    "build": ("--extra", "build"),
-    "test": ("--extra", "test"),
-    "test-no-gui": ("--extra", "test-no-gui"),
-}
+EXTRA_GROUPS = {"build", "test", "test-no-gui"}
 
 
 def poker_eval_tag(pyproject: dict[str, Any]) -> str:
@@ -124,10 +121,13 @@ def install(extra: str | None, wheel_directory: Path | None = None) -> None:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
 
-    if extra is not None and extra not in EXTRA_ARGUMENTS:
+    if extra is not None and extra not in EXTRA_GROUPS:
         raise ValueError(f"unknown optional dependency group {extra!r}")
 
     interpreter = sys.executable
+    uv = shutil.which("uv")
+    if uv is None:
+        raise FileNotFoundError("uv executable was not found on PATH")
     target = interpreter_info()
     tag = poker_eval_tag(pyproject)
     filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
@@ -135,9 +135,13 @@ def install(extra: str | None, wheel_directory: Path | None = None) -> None:
     with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
         temp = Path(temporary)
         requirements = temp / "requirements.txt"
-        export = ["uv", "export", "--locked"]
-        if extra is not None:
-            export.extend(EXTRA_ARGUMENTS[extra])
+        export = [uv, "export", "--locked"]
+        if extra == "build":
+            export.extend(["--extra", "build"])
+        elif extra == "test":
+            export.extend(["--extra", "test"])
+        elif extra == "test-no-gui":
+            export.extend(["--extra", "test-no-gui"])
         export.extend(
             [
                 "--no-emit-project",
@@ -158,15 +162,15 @@ def install(extra: str | None, wheel_directory: Path | None = None) -> None:
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         subprocess.run(
-            ["uv", "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True
+            [uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True
         )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         subprocess.run(
-            ["uv", "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True
+            [uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True
         )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run(["uv", "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
