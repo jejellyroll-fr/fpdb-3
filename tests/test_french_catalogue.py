@@ -152,6 +152,7 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "Could not bookmark the hand; nothing was saved": "Impossible de mettre la main en favori ; rien n'a été enregistré",
     "Could not save the hand review:\n%s": "Impossible d'enregistrer la revue de main :\n%s",
     "Every hand the filters on the left match": "Toutes les mains que les filtres de gauche retiennent",
+    "Export preview": "Aperçu de l’export",
     "File encoding: {encoding}": "Encodage du fichier : {encoding}",
     "Fixture saved to {path}. Review the anonymized text before committing it. If it changes generated statistics, regenerate the stats guide.": "Fixture enregistrée dans {path}. Relisez le texte anonymisé avant de le valider. S'il modifie des statistiques générées, régénérez le guide des stats.",
     "Freeroll": "Freeroll",

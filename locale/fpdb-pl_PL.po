@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 09:16+0100\n"
+"POT-Creation-Date: 2026-12-21 11:07+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -6294,6 +6294,11 @@ msgstr ""
 #, fuzzy
 msgid "EV cashout"
 msgstr "Cashout EV"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Export preview"
+msgstr "Podgląd HUD"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy

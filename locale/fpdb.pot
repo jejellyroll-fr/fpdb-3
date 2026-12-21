@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 09:16+0100\n"
+"POT-Creation-Date: 2026-12-21 11:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5405,6 +5405,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Include"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Export preview"
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/table_export.py
