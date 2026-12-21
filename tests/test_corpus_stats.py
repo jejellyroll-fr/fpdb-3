@@ -59,6 +59,8 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert totals["queries"] == len(stats["queries"]) > 0
     assert totals["ok"] + totals["error"] == totals["queries"]
     assert totals["error"] == 0  # the battery is vocabulary-drawn: nothing may fail on a clean import
+    assert stats["invariants"]["checked_rows"] >= 0
+    assert stats["invariants"]["findings"] == []
     for query in stats["queries"]:
         assert query["outcome"] == runner.STATS_OK
         assert isinstance(query["rows"], int)

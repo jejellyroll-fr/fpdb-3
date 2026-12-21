@@ -1170,6 +1170,7 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
     from fpdb_3_legacy import analytics_definitions as definitions  # noqa: PLC0415
     from fpdb_3_legacy import analytics_profiling as profiling  # noqa: PLC0415
     from fpdb_3_legacy.analytics_query import Query  # noqa: PLC0415
+    from tools.corpus.invariants import INVARIANTS, validate_rows  # noqa: PLC0415
 
     # Bundled definitions only: get_registry() would also read the user's
     # installed stat packs from their config directory, making the report
@@ -1194,9 +1195,24 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
         except Exception as error:  # noqa: BLE001 - a failing query is a finding, not a bad run
             results.append({"name": name, "outcome": STATS_ERROR, "detail": scrub(_reason(error))})
     ok = sum(1 for result in results if result["outcome"] == STATS_OK)
+    invariant_columns = sorted({column for rule in INVARIANTS for column in (rule.done, rule.eligible)})
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT " + ", ".join(invariant_columns) + " FROM HudCache")
+        invariant_rows = [dict(zip(invariant_columns, row)) for row in cursor.fetchall()]
+    finally:
+        cursor.close()
+    findings = [finding.as_dict() for finding in validate_rows(invariant_rows)]
+    # Row IDs are ordinals within the local cache result; no player names or
+    # hand identifiers enter a shared corpus report.
     return {
         "queries": results,
         "totals": {"queries": len(results), "ok": ok, "error": len(results) - ok},
+        "invariants": {
+            "checked_rows": len(invariant_rows),
+            "rules": [rule.name for rule in INVARIANTS],
+            "findings": findings,
+        },
     }
 
 
