@@ -68,6 +68,16 @@ def _derived_expressions(db_server: str) -> dict[str, str]:
         "showdownWinnings": f"sum(case when {showdown} then hp.totalProfit else 0 end)",
         "nonShowdownWinnings": f"sum(case when {showdown} then 0 else hp.totalProfit end)",
         "street0OpenLimpChance": f"sum({_as_number(db_server, 'street0OpenLimpChance')})",
+        # Older rows have an unknown open-limp denominator. Exclude their
+        # historical numerators too, so both sides cover the same known cohort.
+        "street0OpenLimp": (
+            "sum(case when hp.street0OpenLimpChance is not null "
+            f"then {_as_number(db_server, 'street0OpenLimp')} else 0 end)"
+        ),
+        "cnt_gp_limp": (
+            "sum(case when hp.street0OpenLimpChance is not null "
+            f"then {_as_number(db_server, 'cnt_gp_limp')} else 0 end)"
+        ),
     }
     for situation in ACTION_ENUM_SITUATIONS:
         enum = f"hp.{situation.enum_key}"

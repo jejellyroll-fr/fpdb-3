@@ -761,9 +761,13 @@ class DatabaseMigrationsMixin:
 
     def ensure_handsplayers_columns(self) -> None:
         """Add missing HandsPlayers stat columns for databases created by older code."""
+        existing = self._get_table_columns("HandsPlayers")
+        invalidate_legacy_limp_cache = "street0OpenLimpChance" not in existing
         definitions = {column: "INT DEFAULT 0" for column in HANDS_PLAYERS_KEYS}
         # Older rows must remain distinguishable from measured zero opportunities.
-        definitions["street0OpenLimpChance"] = "INT"
+        definitions["street0OpenLimpChance"] = (
+            "INT" if self.backend == self.MYSQL_INNODB else "BOOLEAN"
+        )
         # The PT4 action enums store a single response char, not a counter.
         definitions.update({column: "CHAR(1) DEFAULT 'N'" for column in ACTION_ENUM_COLUMNS})
         definitions["allInEVCalculated"] = "BOOLEAN DEFAULT FALSE"
@@ -771,6 +775,27 @@ class DatabaseMigrationsMixin:
         definitions["cashOutFee"] = "INT DEFAULT 0"
         definitions["isCashOut"] = "BOOLEAN DEFAULT 0"
         self._ensure_table_columns("HandsPlayers", definitions)
+        if invalidate_legacy_limp_cache:
+            # Before this source column existed, the HudCache chance was rebuilt
+            # from RFI. Clear only these derived aggregates once, after the source
+            # migration, so old numerators cannot be combined with a new denominator.
+            # HandsPlayers source rows remain intact; a rebuild will include only
+            # rows whose new opportunity value is known.
+            c = self.get_cursor()
+            if self.backend == self.SQLITE:
+                c.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'HudCache'")
+            elif self.backend == self.MYSQL_INNODB:
+                c.execute("SHOW TABLES LIKE %s", ("HudCache",))
+            else:
+                c.execute(
+                    "SELECT 1 FROM information_schema.tables WHERE table_name = %s OR table_name = %s",
+                    ("HudCache", "hudcache"),
+                )
+            if c.fetchone() is not None:
+                c.execute(
+                    "UPDATE HudCache SET street0OpenLimpChance = NULL, street0OpenLimp = 0, cnt_gp_limp = 0",
+                )
+                self.commit()
 
     def ensure_hands_columns(self) -> None:
         """Add missing additive Hands columns for databases created by older code."""

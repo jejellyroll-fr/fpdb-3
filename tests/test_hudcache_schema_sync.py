@@ -312,6 +312,10 @@ class TestHudCacheQuerySync:
         n_set = query.count("+?") + query.count("+%s")
         assert n_set == self.n_keys, f"update_hudcache updates {n_set} columns, expected {self.n_keys}"
 
+    def test_new_limp_opportunities_can_accumulate_after_unknown_cache_history(self) -> None:
+        query = self.sql.query["update_hudcache"]
+        assert "street0OpenLimpChance=COALESCE(street0OpenLimpChance, 0)+?" in query
+
     def test_aggregated_stats_query_is_sqlite_compatible(self) -> None:
         """get_stats_from_hand_aggregated must not use PostgreSQL-only syntax.
 
@@ -408,10 +412,68 @@ class TestHudCacheQuerySync:
             # a deliberate reimport or historical repair.
             assert conn.execute("SELECT street0OpenLimpChance FROM HandsPlayers WHERE handId = 1").fetchone()[0] is None
 
+    def test_legacy_hudcache_limp_values_are_invalidated_when_denominator_is_added(self) -> None:
+        """Old cache chance aliases RFI and cannot be mixed with new limp rows."""
+        with closing(sqlite3.connect(":memory:")) as conn:
+            conn.execute(
+                "CREATE TABLE HandsPlayers (id INTEGER PRIMARY KEY, handId INT, playerId INT, startCash INT DEFAULT 0)",
+            )
+            conn.execute("INSERT INTO HandsPlayers (handId, playerId) VALUES (1, 2)")
+            conn.execute(
+                """CREATE TABLE HudCache (
+                    id INTEGER PRIMARY KEY, playerId INT, gametypeId INT, siteId INT,
+                    street0OpenLimpChance INT, street0OpenLimp INT, cnt_gp_limp INT
+                )""",
+            )
+            conn.execute(
+                """INSERT INTO HudCache
+                   (playerId, gametypeId, siteId, street0OpenLimpChance, street0OpenLimp, cnt_gp_limp)
+                   VALUES (2, 1, 1, 19, 4, 4)""",
+            )
+
+            db = Database.Database.__new__(Database.Database)
+            db.backend = Database.Database.SQLITE
+            db.connection = conn
+            db._in_transaction = 0
+            db.ensure_hudcache_columns()
+            db.ensure_handsplayers_columns()
+
+            cache = conn.execute(
+                "SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache",
+            ).fetchone()
+            assert cache == (None, 0, 0)
+            assert conn.execute("SELECT street0OpenLimpChance FROM HandsPlayers").fetchone()[0] is None
+            conn.execute(
+                "UPDATE HudCache SET street0OpenLimpChance = 2, street0OpenLimp = 1, cnt_gp_limp = 1",
+            )
+            db.ensure_handsplayers_columns()
+            assert conn.execute(
+                "SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache",
+            ).fetchone() == (2, 1, 1)
+
     @pytest.mark.parametrize("backend", ("mysql", "postgresql", "sqlite"))
     def test_open_limp_opportunity_is_in_each_supported_schema(self, backend: str) -> None:
         ddl = hand_player_schema_queries(backend)["createHandsPlayersTable"]
         assert "street0OpenLimpChance" in ddl
+
+    @pytest.mark.parametrize(
+        ("backend", "expected"),
+        (("sqlite", "BOOLEAN"), ("postgresql", "BOOLEAN"), ("mysql", "INT")),
+    )
+    def test_legacy_migration_uses_the_fresh_schema_type(self, backend: str, expected: str) -> None:
+        db = Database.Database.__new__(Database.Database)
+        db.backend = {
+            "sqlite": Database.Database.SQLITE,
+            "postgresql": Database.Database.PGSQL,
+            "mysql": Database.Database.MYSQL_INNODB,
+        }[backend]
+        captured: dict = {}
+        db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
+        db._ensure_table_columns = lambda _table, definitions: captured.update(definitions)
+
+        db.ensure_handsplayers_columns()
+
+        assert captured["street0OpenLimpChance"] == expected
 
 
 if __name__ == "__main__":

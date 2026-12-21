@@ -596,7 +596,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
 
-HandsPlayers now stores the per-hand `street0OpenLimpChance` source separately from `raiseFirstInChance`. Existing databases receive this additive column as NULL, preserving unknown history instead of copying raise opportunities into call opportunities. Existing NULL rows remain unknown through HudCache rebuild; reimport or a separately approved historical repair is required to populate them (see #1457).
+HandsPlayers now stores the per-hand `street0OpenLimpChance` source separately from `raiseFirstInChance`. Existing databases receive this additive column as NULL, preserving unknown history instead of copying raise opportunities into call opportunities. On the first schema upgrade, the three affected HudCache fields are invalidated once; rebuilding then includes only HandsPlayers rows whose opportunity is known, so a legacy numerator is not paired with a partial denominator. New hands can accumulate after invalidation. Existing NULL source rows remain unknown through HudCache rebuild; reimport or a separately approved historical repair is required to populate them (see #1457).
 
 ### Price of Preflop Raise Faced — `p_2bet_facing`
 
