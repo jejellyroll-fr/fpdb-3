@@ -57,9 +57,18 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
            WHERE h.siteHandNo IN (?, ?, ?, ?, ?, ?)""",
         EXTRA_BIG_BLIND_HANDS,
     ).fetchone()[0]
+    # The BB in this hand is facing a live straddle with action still unopened.
+    # It has both a raise option and a positive-call limp option. Keep the two
+    # denominators distinct and pin the newly counted RFI seat explicitly.
+    bb_rfi = cursor.execute(
+        """SELECT hp.raiseFirstInChance FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo = ? AND hp.position = 'B'""",
+        (35825152132,),
+    ).fetchone()[0]
+    assert bb_rfi == 1
     assert standard == (28, 216)
     assert extra_bb == (4, 14)
-    assert extra_bb_rfi == 19
+    assert extra_bb_rfi == 20
     assert all_hands == (32, 230)
 
     # Keep player-level evidence anonymous; each pair is (limps, opportunities).

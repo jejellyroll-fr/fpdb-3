@@ -155,7 +155,9 @@ def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
             )
             assert observed == expected, (stage, metric, observed)
         rfi_opportunities = sum(position.get("rfi", {}).get("eligible", 0) for position in totals.values())
-        assert rfi_opportunities == 235, (stage, "rfi", rfi_opportunities)
+        # A free BB option still counts as a raise-first-in opportunity; the
+        # positive-call Open Limp denominator remains separate at 230.
+        assert rfi_opportunities == 236, (stage, "rfi", rfi_opportunities)
     # The independent all-hand action oracle and rebuilt-cache attribution now
     # agree, so this fixture must certify without leaking row identifiers.
     assert invariants["findings"] == []

@@ -47,7 +47,7 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
     big_blind = _to_decimal(hand.gametype.get("bb", 0))
     for action in hand.actions.get("BLINDSANTES", []):
         player, kind = action[0], action[1]
-        if kind not in ("small blind", "big blind", "both", "straddle", "button blind"):
+        if kind not in ("small blind", "big blind", "both", "straddle", "button blind", "bringin"):
             continue
         amount = _to_decimal(action[2])
         if kind == "both" and big_blind > 0:
@@ -68,6 +68,10 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
                 commitments[player] = committed + _to_decimal(action[4]) + _to_decimal(action[2])
             elif len(action) > 3:
                 commitments[player] = _to_decimal(action[3])
+            elif len(action) > 2:
+                # Stud/Razz legacy actions use (player, action, increment),
+                # while hold'em actions also carry call and raise-to amounts.
+                commitments[player] = committed + _to_decimal(action[2])
             price = max(price, commitments[player])
         elif kind == "bets" and len(action) > 2:
             commitments[player] = committed + _to_decimal(action[2])
@@ -611,7 +615,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         success = act == "folds"
                         log.debug("calcSteals: Setting steal success for %s: %s", stealer, success)
                         self.handsplayers[stealer]["success_Steal"] = success
-                break
+                # The BB is not a steal position, but it can still have an RFI
+                # opportunity when action reaches it unopened. A live straddle
+                # can independently make a positive-call Open Limp opportunity.
+                # Continue through the shared unopened-pot logic below; the BB
+                # is excluded from steal classification by its position.
 
             if posn == "S":
                 log.debug("calcSteals: Setting SB steal stats for %s, steal_attempt=%s", pname, steal_attempt)
@@ -655,7 +663,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             # also the opportunity to open-limp (call instead of raise).
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
-                player_stats["raiseFirstInChance"] = True
+                # An all-in call has no raise branch available. Keep its
+                # positive-call Open Limp opportunity below, but do not claim
+                # that it had an RFI option.
+                all_in_call = act == "calls" and bool(action[-1]) if action else False
+                if not all_in_call:
+                    player_stats["raiseFirstInChance"] = True
                 # RFI includes a free raise option. Open Limp is available
                 # only when the player owes a positive amount to call.
                 if positive_call_decisions[action_index]:

@@ -164,7 +164,7 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     hand_totals = cursor.execute(
         "SELECT sum(street0OpenLimp), sum(street0OpenLimpChance), sum(raiseFirstInChance) FROM HandsPlayers",
     ).fetchone()
-    assert hand_totals == (32, 230, 235)
+    assert hand_totals == (32, 230, 236)
 
     imported = _rows(open_limp_database, "HudCache")
     assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
