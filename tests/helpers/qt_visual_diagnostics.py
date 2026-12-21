@@ -76,9 +76,7 @@ def _safe_value(value: Any) -> Any:
     if isinstance(value, float):
         return value if math.isfinite(value) else "<non-finite>"
     if isinstance(value, str):
-        if re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS:
-            return value
-        return "<redacted>"
+        return value if re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS else "<redacted>"
     if isinstance(value, dict):
         return {str(key): _safe_value(item) for key, item in value.items() if _SAFE_TEXT.fullmatch(str(key))}
     if isinstance(value, (tuple, list)):

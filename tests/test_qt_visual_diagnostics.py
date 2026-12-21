@@ -104,7 +104,7 @@ def test_diagnostics_compare_locked_style_with_a_failing_proxy(monkeypatch) -> N
     locked_style = QStyleFactory.create("Fusion")
 
     class ZeroFrameProxy(QProxyStyle):
-        def pixelMetric(self, requested, option=None, widget=None):  # noqa: N802 - Qt override
+        def pixelMetric(self, requested, option=None, widget=None):  # pylint: disable=invalid-name
             if requested == metric:
                 return 0
             return super().pixelMetric(requested, option, widget)
