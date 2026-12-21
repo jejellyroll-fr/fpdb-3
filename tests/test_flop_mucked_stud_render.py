@@ -61,6 +61,7 @@ def _fake_container() -> SimpleNamespace:
         seen_cards=QLabel(),
         adjustSize=lambda: None,
         show=lambda: None,
+        hide=lambda: None,
         isVisible=lambda: True,
         frameGeometry=lambda: QRect(0, 0, CARD_W * 5, CARD_H),
     )
@@ -159,7 +160,7 @@ def test_muck_trace_records_board_paint_and_window_state_without_card_values(
 def test_interleaved_hands_keep_board_events_correlated_and_redacted(
     qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Interleaved overlay updates retain per-hand trace keys without leaking sentinels."""
+    """The production hand-switch path keeps paint and hide traces correlated."""
     assert qapp is QApplication.instance()
     target = tmp_path / "hud-interleaved.log"
     handler = logging.FileHandler(target, encoding="utf-8")
@@ -170,16 +171,19 @@ def test_interleaved_hands_keep_board_events_correlated_and_redacted(
     try:
         board_a = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
         board_b = tuple(Card.encodeCard(card) for card in ("4s", "5s", "6s", "7s", "8s"))
-        first = _make_flop_mucked({"common": board_a}, scale=1.0, images=_fake_card_images())
-        second = _make_flop_mucked({"common": board_b}, scale=1.0, images=_fake_card_images())
+        first = _make_flop_mucked(
+            {1: board_a, 2: board_b, "common": board_a}, scale=1.0, images=_fake_card_images()
+        )
+        first.params = {"timeout": 0}
         first.hud.common_boards = [(1, *board_a)]
-        second.hud.common_boards = [(1, *board_b)]
-        first._trace_hand_key = hand_trace_key("raw-hand-sentinel-first")
-        second._trace_hand_key = hand_trace_key("raw-hand-sentinel-second")
+        first.m_windows = {"common": _fake_container()}
+        first.resize_windows = lambda: None
 
-        first.update_contents(_fake_container(), "common")
-        second.update_contents(_fake_container(), "common")
-        first.update_contents(_fake_container(), "common")
+        first.update_gui("raw-hand-sentinel-first")
+        first.hud.common_boards = [(1, *board_b)]
+        first.update_gui("raw-hand-sentinel-second")
+        first.hud.common_boards = [(1, *board_a)]
+        first.update_gui("raw-hand-sentinel-first")
         handler.flush()
     finally:
         handler.close()
@@ -190,9 +194,9 @@ def test_interleaved_hands_keep_board_events_correlated_and_redacted(
     first_key = hand_trace_key("raw-hand-sentinel-first")
     second_key = hand_trace_key("raw-hand-sentinel-second")
     assert first_key in trace and second_key in trace and first_key != second_key
-    # Each paint produces one paint and one window event.
-    assert trace.count(f"hand_key={first_key}") == 4
-    assert trace.count(f"hand_key={second_key}") == 2
+    assert re.findall(r"hand_key=(\S+) stage=board_paint", trace) == [first_key, second_key, first_key]
+    assert re.findall(r"hand_key=(\S+) stage=board_window", trace) == [first_key, second_key, first_key]
+    assert re.findall(r"hand_key=(\S+) stage=hide reason=next_update", trace) == [first_key, second_key]
     assert "raw-hand-sentinel" not in trace
     assert all(
         re.search(rf"(?<!\w){card}(?!\w)", trace) is None
