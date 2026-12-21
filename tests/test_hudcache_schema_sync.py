@@ -22,11 +22,19 @@ import pytest
 
 import fpdb_3_legacy.Database as Database
 import fpdb_3_legacy.SQL as SQL
+from fpdb_3_legacy.derived_stats_preflop import _positive_preflop_call_decisions
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.sql_schema_hand_player import hand_player_schema_queries
 
 KEY_COLUMNS = 6  # gametypeId, playerId, seats, position, tourneyTypeId, styleKey
+
+
+def test_stud_bring_in_sets_positive_call_price_for_following_actions():
+    hand = SimpleNamespace(gametype={}, actions={"BLINDSANTES": []})
+    actions = [("bring-in", "bringin", D("0.02")), ("caller", "calls", D("0.02"))]
+
+    assert _positive_preflop_call_decisions(hand, actions) == [False, True]
 
 
 class MockConfig:
