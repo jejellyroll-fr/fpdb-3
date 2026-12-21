@@ -420,9 +420,19 @@ def _scan(resolved: Iterable[tuple[Any, str, Path, str, str]], site: str, wanted
         config = stack.enter_context(corpus_run.parser_config(fetch.ROOT))
         for plan, name, path, room, parser_name in resolved:
             if not room:
-                records.append(
-                    HandRecord(plan.corpus.id, name, None, "", "", corpus_run.SKIPPED, "unknown-room", "no room directory in its path")
-                )
+                if not site and not wanted_parser:
+                    records.append(
+                        HandRecord(
+                            plan.corpus.id,
+                            name,
+                            None,
+                            "",
+                            "",
+                            corpus_run.SKIPPED,
+                            "unknown-room",
+                            "no room directory in its path",
+                        )
+                    )
                 continue
             if (site or wanted_parser) and not _matches(room, parser_name, site, wanted_parser):
                 continue
