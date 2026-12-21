@@ -2,8 +2,9 @@
 
 Status: the self-contained GIF encoder slice is implemented
 (`fpdb_3_legacy/replay_gif.py`) with tests (`tests/qt/test_replay_gif.py`).
-The sanitized-anonymous-hand composition and the share-dialog wiring are the
-documented dependency boundary (below) and remain with the sharing track.
+The share dialog now supplies the sanitized anonymous hand, hero visibility and
+cutoff street to the GIF renderer so playback matches the selected decision
+preview.
 
 ## What this slice delivers
 
@@ -22,8 +23,10 @@ the frames into a single looping GIF written atomically into `directory`.
   Both are defined in the options, never read from the desktop timer, so equal
   inputs produce a byte-identical GIF.
 * **Playback order.** Frames render in increasing index order across
-  `[first_frame, last_frame]`; the caller chooses the window (a range that stops
-  before a decision gives "exercise mode stops before the action").
+  `[first_frame, last_frame]`; when `last_frame` is unset, export stops before
+  the synthetic settlement frame so the selected decision's chips and pot do
+  not disappear at the end of playback. The dialog also opens the cutoff street
+  and forwards the anonymous hero and card-visibility choice to each render.
 * **Memory bounds.** `max_frames` caps the number of frames held at once and
   `max_total_pixels` caps `frames * width * height`; exceeding either refuses
   the export with a `GifExportError` before any file is written.
@@ -46,8 +49,9 @@ their owners:
   hand built by the sharing layer (for example
   `fpdb_3_legacy.replay_png.build_spot_hand`) and a range that stops before the
   decision.
-* **#1118 share-dialog wiring** (`hand_share_dialog`): the UI that invokes the
-  export. This module instantiates no widget and touches no dialog.
+* **#1118 share-dialog wiring** (`hand_share_dialog`): the UI passes its
+  already-sanitized prefix, selected street, hero alias and visibility option.
+  This module instantiates no widget and touches no dialog.
 * **Optional video encoding**: the issue asks to *evaluate* video codec
   packaging and licensing before enabling video. That evaluation is not done
   here; only GIF is implemented.
