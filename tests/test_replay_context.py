@@ -639,6 +639,16 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
     return sum(context.decision is not None for context in from_db.all())
 
 
+def _mark_persisted_situations_stale(db: Any) -> None:
+    """Corrupt only cached contexts so the canonical replay path must ignore them."""
+    cursor = db.get_cursor()
+    cursor.execute(
+        "UPDATE HandsSituations SET situationVersion = 0, response = 'stale_test_row', "
+        "position = 99, effectiveStack = -1",
+    )
+    db.commit()
+
+
 @pytest.mark.parametrize("backend", ("sqlite", "postgresql", "mysql"))
 def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
     """The Replayer's loaded hand preserves the parsed context on each database backend."""
@@ -703,6 +713,11 @@ def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
             assert expected_by_file[path.name], f"no canonical hands parsed from {path.name}"
             assert importer.addImportFile(str(path), "PokerStars"), f"Importer rejected {path.name}"
         importer.runImport()
+
+        # Situation rows are not authoritative for replay. A stale algorithm
+        # version and a wrong stored response must leave prefix-derived
+        # contexts unchanged on every configured backend.
+        _mark_persisted_situations_stale(db)
 
         parsed = {str(hand.handid): hand for path in files for hand in corpus[path.name]}
         cursor = db.get_cursor()

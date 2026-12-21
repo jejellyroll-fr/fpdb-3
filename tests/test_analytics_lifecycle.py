@@ -193,6 +193,14 @@ class TestSituationPersistence:
             "SELECT handId, actionNo, COUNT(*) FROM HandsSituations GROUP BY handId, actionNo HAVING COUNT(*) > 1",
         )
         assert c.fetchall() == []
+        c.execute(
+            "SELECT S.handId, S.playerId, S.actionNo FROM HandsSituations S "
+            "LEFT JOIN HandsActions A ON A.handId = S.handId AND A.playerId = S.playerId "
+            "AND A.actionNo = S.actionNo WHERE A.id IS NULL",
+        )
+        assert c.fetchall() == []
+        c.execute("SELECT COUNT(*) FROM HandsSituations")
+        assert c.fetchone()[0] > 0
 
     def test_stored_labels_are_queryable(self, corpus, tmp_path: Path) -> None:
         """The rule-table names land in columns, ready for GROUP BY."""

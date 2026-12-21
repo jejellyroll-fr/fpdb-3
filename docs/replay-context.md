@@ -16,6 +16,41 @@ adds no second poker engine. It reuses:
 | Panel-resolver view | `HudSituationContext.from_situation` (dynamic panels) |
 | Table (board, pot, stacks) | the frame's own replay state (`TableState`) |
 
+## Mapping to persisted `HandsSituations` rows (#1389)
+
+There is a direct identity mapping, but the replay context does **not** read
+these rows today:
+
+| Replay identity | Persisted identity | Mapping |
+| --- | --- | --- |
+| Loaded hand | `HandsSituations.handId` | `Hand.handid_selected` / `Hands.id` |
+| Next action actor | `HandsSituations.playerId` | `HandsActions.playerId`, resolved through `HandsPlayers` |
+| `ReplayStep.actions_applied` | `HandsActions.actionNo` and `HandsSituations.actionNo` | The next action is the stream item at index `actions_applied`; its `actionNo` is the row key. The last action already shown is the preceding stream item. |
+| Street / action at the replay step | `HandsActions.street`, `actionNo` | Taken from the same action stream used to construct the replay model. A street-opening step has no new `HandsActions` identity. |
+
+The stored row key is `(handId, playerId, actionNo)`. `actionNo` is hand-global
+and also appears in `HandsActions`; `playerId` must match the actor of that
+action. `situationVersion` is the extractor version
+`EXTRACTOR_VERSIONS["situations"]`. It identifies the derivation algorithm; it
+is not a revision of the hand's action stream and does not by itself prove
+that a row still describes the current imported actions.
+
+`ReplayContexts` currently builds its action stream from the loaded hand and
+derives each pre-action situation from that prefix. It makes no
+`HandsSituations` query. The database round-trip tests prove that the loaded
+hand produces the same contexts as the parsed hand; they do not prove stored
+situation rows are usable as a shortcut.
+
+A future stored-row fast path must fail closed unless all of these are proven
+for the selected action: the context is a decision (not a forced post or draw),
+exactly one row matches hand, actor and `actionNo`, the row has the current
+situation extractor version, its source hand/actions are known fresh, and its
+pre-action facts agree with the canonical prefix derivation. Missing,
+duplicate, stale, wrong-actor or mismatched rows must fall back to prefix
+derivation (or an explicit unknown when derivation is unavailable). Tied
+replay frames do not create duplicate situations: the phase-opening frame is
+the unique pre-action frame for that next action.
+
 ## The Replayer's timeline
 
 `_build_replay_model` builds one replay state per step:
