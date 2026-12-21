@@ -1,8 +1,10 @@
 """Decision-level legality for raises over short all-ins and dead action."""
 
+from decimal import Decimal
+
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility
+from fpdb_3_legacy.raise_eligibility import BettingAction, PreActionBettingState, classify_raise_eligibility
 
 
 class _Config:
@@ -44,6 +46,61 @@ def test_shove_with_no_responsive_opponent_cannot_be_raised():
     ]
     result = classify_raise_eligibility(prior, "Big", ["Co", "Btn", "Small", "Big"])
     assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_incremental_state_uses_live_posts_but_excludes_dead_money_from_call_price():
+    state = PreActionBettingState(
+        {"Poster": Decimal("1.00"), "Caller": Decimal("1.00")},
+        live_posts={"Poster": Decimal("0.10"), "Caller": Decimal("0.40")},
+    )
+    state._post("Poster", Decimal("0.20"), live=False)
+    decision = state.decision("Poster")
+    assert decision.to_call == Decimal("0.30")
+    assert decision.can_call is True
+    assert decision.can_raise is True
+    assert decision.pot_unopened is False
+
+
+def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
+    state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})
+    state.apply(BettingAction("A", "bet", Decimal("1.00"), Decimal("1.00")))
+    state.apply(BettingAction("B", "call", Decimal("1.00")))
+    state.apply(BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15"), all_in=True))
+    decision = state.decision("A")
+    assert decision.to_call == Decimal("0.15")
+    assert decision.can_raise is False
+    assert decision.reason == "action_not_reopened"
+
+
+def test_free_checker_can_raise_but_has_no_positive_call_or_limp_price():
+    state = PreActionBettingState({"Checked": Decimal("1"), "Deep": Decimal("1")})
+    decision = state.decision("Checked")
+    assert decision.pot_unopened is True
+    assert decision.to_call == 0
+    assert decision.can_check is True
+    assert decision.can_call is False
+    assert decision.can_raise is True
+
+
+def test_call_only_stack_can_call_without_a_legal_raise():
+    state = PreActionBettingState({"Short": Decimal("0.10"), "Deep": Decimal("2")})
+    state.live_price = Decimal("0.10")
+    state.street_commitment["Short"] = Decimal("0")
+    decision = state.decision("Short")
+    assert decision.to_call == Decimal("0.10")
+    assert decision.can_call is True
+    assert decision.can_raise is False
+
+
+def test_fold_and_all_in_status_carry_across_streets():
+    state = PreActionBettingState({"Folded": Decimal("1"), "AllIn": Decimal("0"), "Live": Decimal("1")})
+    state.folded.add("Folded")
+    state.all_in.add("AllIn")
+    state.next_street()
+    decision = state.decision("Live")
+    assert decision.responders == ()
+    assert decision.reason == "no_responsive_opponent"
+    assert decision.unsupported_rules == ("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility")
 
 
 def test_short_all_in_does_not_reopen_action_for_prior_actor():

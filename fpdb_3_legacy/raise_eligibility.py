@@ -21,6 +21,147 @@ class RaiseEligibility:
     reason: str
 
 
+@dataclass(frozen=True)
+class BettingAction:
+    """Normalized contribution used by the incremental decision state.
+
+    `amount_added` is chips moved by this action. `total_to` is the resulting
+    street commitment when supplied by the parser. Forced posts must set
+    `live_post` only when they count toward the current call price.
+    """
+
+    player: str
+    kind: str
+    amount_added: Decimal = Decimal(0)
+    total_to: Decimal | None = None
+    all_in: bool = False
+    live_post: bool = False
+
+
+@dataclass(frozen=True)
+class BettingDecision:
+    player: str
+    pot_unopened: bool
+    to_call: Decimal
+    last_faced_price: Decimal
+    can_check: bool
+    can_call: bool
+    can_fold: bool
+    can_raise: bool
+    responders: tuple[str, ...]
+    reason: str
+    unsupported_rules: tuple[str, ...]
+
+
+class PreActionBettingState:
+    """Incremental no-limit decision facts, evaluated before each action.
+
+    This first state model handles live street contributions, dead posts,
+    stacks, folds, all-ins and reopening. Fixed-limit caps, pot-limit sizing,
+    side-pot eligibility, and site-specific completion rules remain explicitly
+    unsupported and are never inferred from action tuples.
+    """
+
+    def __init__(self, stacks: dict[str, Decimal], live_posts: dict[str, Decimal] | None = None):
+        self.remaining = {player: Decimal(stack) for player, stack in stacks.items()}
+        self.street_commitment = {player: Decimal(0) for player in stacks}
+        self.dead_contribution = {player: Decimal(0) for player in stacks}
+        self.last_faced_price = {player: Decimal(0) for player in stacks}
+        self.folded: set[str] = set()
+        self.all_in: set[str] = set()
+        self.acted_since_full_raise: set[str] = set()
+        self.last_full_raise = Decimal(0)
+        self.cumulative_short_raises = Decimal(0)
+        self.live_price = Decimal(0)
+        for player, amount in (live_posts or {}).items():
+            self._post(player, Decimal(amount), live=True)
+
+    def _post(self, player: str, amount: Decimal, *, live: bool) -> None:
+        paid = min(max(amount, Decimal(0)), self.remaining[player])
+        self.remaining[player] -= paid
+        if live:
+            self.street_commitment[player] += paid
+            self.live_price = max(self.live_price, self.street_commitment[player])
+        else:
+            self.dead_contribution[player] += paid
+        if self.remaining[player] == 0:
+            self.all_in.add(player)
+
+    def decision(self, player: str) -> BettingDecision:
+        due = max(Decimal(0), self.live_price - self.street_commitment[player])
+        responders = tuple(sorted(
+            other for other in self.remaining if other != player and other not in self.folded and other not in self.all_in
+        ))
+        can_act = player not in self.folded and player not in self.all_in
+        reopened = player not in self.acted_since_full_raise
+        can_raise = can_act and bool(responders) and reopened and self.remaining[player] > due
+        reason = (
+            "actor_cannot_act" if not can_act else
+            "no_responsive_opponent" if not responders else
+            "action_not_reopened" if not reopened else
+            "raise_open" if can_raise else "stack_cannot_raise"
+        )
+        return BettingDecision(
+            player=player,
+            pot_unopened=self.live_price == 0,
+            to_call=due,
+            last_faced_price=self.last_faced_price[player],
+            can_check=can_act and due == 0,
+            can_call=can_act and due > 0 and self.remaining[player] > 0,
+            can_fold=can_act and due > 0,
+            can_raise=can_raise,
+            responders=responders,
+            reason=reason,
+            unsupported_rules=("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility"),
+        )
+
+    def next_street(self) -> None:
+        """Reset street-local price while carrying folds and all-ins forward."""
+        self.street_commitment = {player: Decimal(0) for player in self.remaining}
+        self.last_faced_price = {player: Decimal(0) for player in self.remaining}
+        self.live_price = Decimal(0)
+        self.last_full_raise = Decimal(0)
+        self.cumulative_short_raises = Decimal(0)
+        self.acted_since_full_raise.clear()
+
+    def apply(self, action: BettingAction) -> None:
+        player = action.player
+        kind = action.kind.lower()
+        if kind in {"fold", "folds"}:
+            self.last_faced_price[player] = self.live_price
+            self.folded.add(player)
+            self.acted_since_full_raise.add(player)
+            return
+        if kind in {"post", "posts"}:
+            self._post(player, action.amount_added, live=action.live_post)
+            return
+        amount = max(Decimal(0), action.amount_added)
+        self.last_faced_price[player] = self.live_price
+        paid = min(amount, self.remaining[player])
+        self.remaining[player] -= paid
+        if action.all_in or self.remaining[player] == 0:
+            self.all_in.add(player)
+        if kind in {"bet", "bets", "raise", "raises", "complete", "completes"}:
+            prior_price = self.live_price
+            total = action.total_to if action.total_to is not None else self.street_commitment[player] + paid
+            increment = max(Decimal(0), total - prior_price)
+            self.street_commitment[player] = total
+            self.live_price = max(prior_price, total)
+            if not action.all_in or increment >= self.last_full_raise:
+                self.acted_since_full_raise.clear()
+                if increment > 0:
+                    self.last_full_raise = increment
+                self.cumulative_short_raises = Decimal(0)
+            else:
+                self.cumulative_short_raises += increment
+                if self.last_full_raise and self.cumulative_short_raises >= self.last_full_raise:
+                    self.acted_since_full_raise.clear()
+                    self.cumulative_short_raises = Decimal(0)
+        elif kind in {"call", "calls"}:
+            self.street_commitment[player] = min(self.live_price, self.street_commitment[player] + paid)
+        self.acted_since_full_raise.add(player)
+
+
 def _is_all_in(action: Sequence[Any]) -> bool:
     return len(action) >= 4 and isinstance(action[-1], bool) and action[-1]
 
