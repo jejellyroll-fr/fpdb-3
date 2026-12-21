@@ -157,8 +157,8 @@ class TestDerivedStatsOpenLimpChance:
         parser.readFile = lambda: True
 
         totals = {
-            "standard": {"hands": 0, "opportunities": 0, "done": 0},
-            "additional_bb": {"hands": 0, "opportunities": 0, "done": 0},
+            "standard": {"hands": 0, "opportunities": 0, "raise_first_in": 0, "done": 0},
+            "additional_bb": {"hands": 0, "opportunities": 0, "raise_first_in": 0, "done": 0},
         }
         parsed_by_id = {}
         for raw_hand in parser.allHandsAsList():
@@ -170,11 +170,12 @@ class TestDerivedStatsOpenLimpChance:
             group = "additional_bb" if extra_bb else "standard"
             totals[group]["hands"] += 1
             totals[group]["opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
+            totals[group]["raise_first_in"] += sum(bool(player.get("raiseFirstInChance")) for player in hp.values())
             totals[group]["done"] += sum(bool(player.get("street0OpenLimp")) for player in hp.values())
             parsed_by_id[str(hand.handid)] = (hand, hp)
 
-        assert totals["standard"] == {"hands": 72, "opportunities": 216, "done": 28}
-        assert totals["additional_bb"] == {"hands": 6, "opportunities": 19, "done": 4}
+        assert totals["standard"] == {"hands": 72, "opportunities": 216, "raise_first_in": 216, "done": 28}
+        assert totals["additional_bb"] == {"hands": 6, "opportunities": 19, "raise_first_in": 19, "done": 4}
 
         cold_call_hand, cold_call_hp = parsed_by_id["35824166461"]
         actions = cold_call_hand.actions[cold_call_hand.actionStreets[1]]

@@ -24,6 +24,7 @@ from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 
 REPO = Path(__file__).resolve().parent.parent
+OPEN_LIMP_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
 
 # Cash Hold'em and 5 card Omaha on PokerStars, and an iPoker Twister SNG.
 FILES = (
@@ -84,6 +85,25 @@ def database(imported, tmp_path) -> Database:
     return Database(_config(target))
 
 
+@pytest.fixture(scope="module")
+def open_limp_imported(tmp_path_factory) -> Path:
+    directory = tmp_path_factory.mktemp("openlimp-rebuild")
+    config = _config(directory)
+    Database(config).recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = Database(config)
+    importer.addImportFile(str(OPEN_LIMP_FILE), "auto")
+    importer.runImport()
+    return directory
+
+
+@pytest.fixture
+def open_limp_database(open_limp_imported, tmp_path) -> Database:
+    target = tmp_path / "openlimp-db"
+    shutil.copytree(open_limp_imported, target)
+    return Database(_config(target))
+
+
 def _rows(db: Database, table: str) -> dict[tuple, dict]:
     cursor = db.get_cursor()
     cursor.execute(SELECT_ROWS[table])
@@ -124,10 +144,44 @@ def test_the_hud_counters_survive_a_rebuild(database) -> None:
     database.rebuild_cache(None, None, "HudCache")
     rebuilt = _rows(database, "HudCache")
 
-    for column in ("street0FaceRaise", "amt_blind", "cnt_f_spr", "showdownWinnings"):
+    for column in (
+        "street0FaceRaise",
+        "amt_blind",
+        "cnt_f_spr",
+        "showdownWinnings",
+        "street0OpenLimpChance",
+        "street0OpenLimp",
+    ):
         total = sum(row[column] or 0 for row in imported.values())
         assert total, column
         assert sum(row[column] or 0 for row in rebuilt.values()) == total
+
+
+def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None:
+    """The first-in limp totals survive import, persistence and cache rebuild."""
+    cursor = open_limp_database.get_cursor()
+    hand_totals = cursor.execute(
+        "SELECT sum(street0OpenLimp), sum(raiseFirstInChance) FROM HandsPlayers",
+    ).fetchone()
+    assert hand_totals == (32, 235)
+
+    imported = _rows(open_limp_database, "HudCache")
+    assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
+    assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 235
+    sb_totals = {}
+    for key, row in imported.items():
+        _, player_id, _, position, _, _ = key
+        if position == "S":
+            totals = sb_totals.setdefault(player_id, [0, 0])
+            totals[0] += row["street0OpenLimp"] or 0
+            totals[1] += row["street0OpenLimpChance"] or 0
+    assert [4, 4] in sb_totals.values()
+
+    open_limp_database.rebuild_cache(None, None, "HudCache")
+    rebuilt = _rows(open_limp_database, "HudCache")
+    _assert_same_rows(rebuilt, imported)
+    assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
+    assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 235
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])
