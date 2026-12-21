@@ -410,3 +410,26 @@ def test_the_command_line_backs_up_verifies_and_restores(live, tmp_path, capsys,
     capsys.readouterr()
     assert db_backup.main(["verify", str(tmp_path / "missing.db")]) == 1
     assert "No such backup" in capsys.readouterr().err
+
+
+def test_repeating_a_restore_keeps_one_exact_copy_and_each_replaced_database(live, tmp_path) -> None:
+    path, connection = live
+    result = backup_database(path, tmp_path / "backups")
+    connection.close()
+    target = damaged_target(tmp_path)
+
+    first_aside = restore_backup(result.path, target, expected_version=SCHEMA_VERSION)
+    second_aside = restore_backup(result.path, target, expected_version=SCHEMA_VERSION)
+
+    assert first_aside is not None and second_aside is not None
+    assert first_aside != second_aside
+    assert count(target) == 50
+    assert count(target, "HandsPlayers") == 50
+    for replaced in (first_aside / "fpdb.db", second_aside / "fpdb.db"):
+        assert count(replaced) in {5, 50}
+        check = sqlite3.connect(replaced)
+        try:
+            assert check.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        finally:
+            check.close()
+    assert not list(target.parent.glob(".fpdb.db.restore-*.tmp"))
