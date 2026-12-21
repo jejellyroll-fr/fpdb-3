@@ -220,6 +220,23 @@ def test_trace_failure_does_not_break_board_paint(monkeypatch) -> None:
     assert container.seen_cards.pixmap() is not None
 
 
+def test_disabled_trace_skips_bounded_repeated_board_events(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: False)
+    monkeypatch.setattr(
+        mucked_module,
+        "hud_trace",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("disabled trace wrote an event")),
+    )
+    board = ((1, Card.encodeCard("Qh"), Card.encodeCard("Jh"), 0, 0, 0),)
+
+    for _ in range(10):
+        mucked_module._trace_board_paint("private-hand-id-123", board)
+        mucked_module._trace_single_board_paint("private-hand-id-123", 2)
+
+
+
 def test_5_omaha8_single_board_read_reaches_muck_board_painter(qapp) -> None:
     assert qapp is QApplication.instance()
     board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
