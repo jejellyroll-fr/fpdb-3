@@ -75,15 +75,32 @@ def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
 
 
 def test_stack_exhaustion_infers_short_all_in_when_flag_is_missing():
-    state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})
-    state.apply(BettingAction("A", "bet", Decimal("1"), Decimal("1")))
-    state.apply(BettingAction("B", "call", Decimal("1")))
-    state.apply(BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15")))
+    def after_short_all_in(*, explicit_all_in: bool) -> PreActionBettingState:
+        state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})
+        state.apply(BettingAction("A", "bet", Decimal("1"), Decimal("1")))
+        state.apply(BettingAction("B", "call", Decimal("1")))
+        state.apply(
+            BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15"), all_in=explicit_all_in)
+        )
+        return state
 
-    decision = state.decision("A")
-    assert decision.can_raise is False
-    assert decision.reason == "action_not_reopened"
-    assert state.last_full_raise == Decimal("1")
+    inferred = after_short_all_in(explicit_all_in=False)
+    explicit = after_short_all_in(explicit_all_in=True)
+
+    # C's stack is exhausted by the raise-to 1.15. The live price therefore
+    # advances only 0.15 above A/B's 1.00, below the full raise threshold of 1.
+    assert inferred.remaining["C"] == Decimal("0")
+    assert inferred.all_in == explicit.all_in == {"C"}
+    assert inferred.live_price == explicit.live_price == Decimal("1.15")
+    assert inferred.last_full_raise == explicit.last_full_raise == Decimal("1")
+    assert inferred.live_price - Decimal("1") == Decimal("0.15")
+
+    for player in ("A", "B"):
+        inferred_decision = inferred.decision(player)
+        explicit_decision = explicit.decision(player)
+        assert inferred_decision.to_call == explicit_decision.to_call == Decimal("0.15")
+        assert inferred_decision.can_raise is explicit_decision.can_raise is False
+        assert inferred_decision.reason == explicit_decision.reason == "action_not_reopened"
 
 
 def test_incremental_preflop_state_seeds_reopening_minimum_from_live_big_blind():
