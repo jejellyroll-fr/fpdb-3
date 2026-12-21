@@ -617,6 +617,22 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
         if stored_frame.hud is not None:
             assert resolver.resolve(stored_frame.hud) == resolver.resolve(parsed_frame.hud)
     assert from_db.at(0).db_hand_id == hand_id
+    decision_indices = [frame.frame_index for frame in from_text.all() if frame.decision is not None]
+    if decision_indices:
+        seek_order = [decision_indices[-1], decision_indices[0], decision_indices[len(decision_indices) // 2]]
+        if len(decision_indices) > 1:
+            seek_order.append(decision_indices[1])
+        stored_seek = contexts_of(stored, table_size=stored_table_size(db, hand_id))
+        parsed_seek = contexts_of(parsed)
+        for frame_index in dict.fromkeys(seek_order):
+            stored_frame = stored_seek.at(frame_index)
+            parsed_frame = parsed_seek.at(frame_index)
+            assert stored_frame.frame_index == parsed_frame.frame_index
+            assert stored_frame.decision == parsed_frame.decision
+            assert stored_frame.hud == parsed_frame.hud
+            assert stored_frame.next_action == parsed_frame.next_action
+            assert stored_frame.pot == parsed_frame.pot
+            assert stored_frame.seats == parsed_frame.seats
     return sum(context.decision is not None for context in from_db.all())
 
 
