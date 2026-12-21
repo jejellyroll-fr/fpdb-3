@@ -89,8 +89,8 @@ class HtmlOptions:
     #1111 export options), the size ceiling and the optional document title.
     """
 
-    logical_width: int = 480
-    logical_height: int = 300
+    logical_width: int = 1280
+    logical_height: int = 800
     dpr: float = 1.0
     hero_cards: bool = True
     max_bytes: int = 8_000_000

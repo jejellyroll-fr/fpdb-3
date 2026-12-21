@@ -60,6 +60,21 @@ def test_every_decision_frame_up_to_the_selected_one_becomes_a_page(config: Any)
     assert document.elapsed_ms > 0
 
 
+def test_default_export_embeds_the_full_resolution_share_png(config: Any) -> None:
+    hand = parse(config, HOLDEM)
+    model = replay_model(hand)
+    cutoff = cutoff_at(hand, model, "FLOP")
+    document = render_spot_html(hand, cutoff.frame_index, model=model)
+
+    payload = re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)", document.html)
+    assert payload is not None
+    png = base64.b64decode(payload.group(1))
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    assert int.from_bytes(png[16:20], "big") == 1280
+    assert int.from_bytes(png[20:24], "big") == 800
+    assert document.byte_count <= HtmlOptions().max_bytes
+
+
 def test_nothing_past_the_selected_decision_reaches_the_document(config: Any) -> None:
     hand = parse(config, HOLDEM)
     model = replay_model(hand)
