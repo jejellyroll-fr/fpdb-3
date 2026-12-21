@@ -434,7 +434,5 @@ def classify_raise_eligibility(
         )
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
-    reason = _decision_reason(
-        actor, folded, all_in, responders, last_action_prices, live_price, last_full_raise
-    )
+    reason = _decision_reason(actor, folded, all_in, responders, last_action_prices, live_price, last_full_raise)
     return RaiseEligibility(reason == "raise_open", reason)

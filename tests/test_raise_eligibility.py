@@ -79,9 +79,7 @@ def test_stack_exhaustion_infers_short_all_in_when_flag_is_missing():
         state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})
         state.apply(BettingAction("A", "bet", Decimal("1"), Decimal("1")))
         state.apply(BettingAction("B", "call", Decimal("1")))
-        state.apply(
-            BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15"), all_in=explicit_all_in)
-        )
+        state.apply(BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15"), all_in=explicit_all_in))
         return state
 
     inferred = after_short_all_in(explicit_all_in=False)
