@@ -19,14 +19,16 @@ from __future__ import annotations
 # import L10n
 # _ = L10n.get_translation()
 import contextlib
-import os
+from datetime import datetime
+from pathlib import Path
 from time import time
 from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings, QStandardPaths, Qt
 from PySide6.QtWidgets import (
+    QFileDialog,
     QFrame,
     QMessageBox,
     QSizePolicy,
@@ -461,11 +463,29 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
     def exportGraph(self) -> None:
         if self.plot_widget is None:
             return
-        path = f"{os.getcwd()}/graph.png"
+
+        settings = QSettings()
+        last_directory = settings.value("graphViewer/lastExportDirectory", "", type=str)
+        if not last_directory:
+            last_directory = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation)
+        if not last_directory:
+            last_directory = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+        if not last_directory:
+            last_directory = str(Path.home())
+        filename = f"fpdb-graph-{datetime.now():%Y%m%d-%H%M%S}.png"
+        path, _selected_filter = QFileDialog.getSaveFileName(
+            self,
+            _("Export graph"),
+            str(Path(last_directory) / filename),
+            _("PNG images (*.png)"),
+        )
+        if not path:
+            return
+
         pixmap = self.plot_widget.grab()
-        pixmap.save(path)
-        msg = QMessageBox()
-        msg.setWindowTitle(_("FPDB 3 info"))
-        mess = f"Your graph is saved in {path}"
-        msg.setText(mess)
-        msg.exec()
+        if not pixmap.save(path, "PNG"):
+            QMessageBox.warning(self, _("Graph export"), _("The graph could not be saved."))
+            return
+
+        settings.setValue("graphViewer/lastExportDirectory", str(Path(path).parent))
+        QMessageBox.information(self, _("Graph export"), _("Your graph was saved to %s") % path)
