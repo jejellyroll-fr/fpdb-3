@@ -98,6 +98,15 @@ class TestDerivedStatsOpenLimpChance:
         stats.getStats(hand)
         return stats.handsplayers
 
+    def _stats_for(self, history: str):
+        parser = PokerStars(config=MockConfig())
+        parser.readFile = lambda: setattr(parser, "obs", history) is None or True
+        parser.index = 0
+        hand = parser.processHand(parser.allHandsAsList()[0])
+        stats = DerivedStats()
+        stats.getStats(hand)
+        return stats.handsplayers
+
     def test_open_limp_chance_key_present_for_all_players(self) -> None:
         """Every player dict must carry the key (else storeHudCache KeyErrors)."""
         hp = self._stats()
@@ -114,6 +123,27 @@ class TestDerivedStatsOpenLimpChance:
         """MP acts after the pot was opened by the limp: no open-limp chance."""
         hp = self._stats()
         assert hp["MP"]["street0OpenLimpChance"] is False
+
+    def test_cold_call_after_raise_is_not_an_open_limp(self) -> None:
+        history = OPEN_LIMP_HAND.replace(
+            "UTG: calls $0.10\nMP: folds",
+            "UTG: raises $0.20 to $0.30\nMP: calls $0.30",
+        )
+        hp = self._stats_for(history)
+        assert hp["UTG"]["street0OpenLimp"] is False
+        assert hp["MP"]["street0OpenLimp"] is False
+        assert hp["MP"]["street0OpenLimpChance"] is False
+
+    def test_isolation_raise_and_later_call_preserve_original_open_limp(self) -> None:
+        history = OPEN_LIMP_HAND.replace(
+            "UTG: calls $0.10\nMP: folds",
+            "UTG: calls $0.10\nMP: raises $0.20 to $0.30\nUTG: calls $0.20",
+        )
+        hp = self._stats_for(history)
+        assert hp["UTG"]["street0OpenLimpChance"] is True
+        assert hp["UTG"]["street0OpenLimp"] is True
+        assert hp["MP"]["street0OpenLimpChance"] is False
+        assert hp["MP"]["street0OpenLimp"] is False
 
 
 class TestHudCacheQuerySync:

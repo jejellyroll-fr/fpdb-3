@@ -450,8 +450,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             log.debug("calcLimpStreet0: No preflop actions, returning")
             return
 
-        # Track if anyone has limped yet (for open vs over-limp distinction)
-        someone_limped = False
+        # A limp is the first voluntary call into an unopened pot. Track the
+        # pot state across all actions: a call after any raise is never a limp,
+        # and later actions must not overwrite a player's first-in decision.
+        pot_opened = False
 
         for action in preflop_actions:
             player_name = action[0]
@@ -465,25 +467,17 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 "calcLimpStreet0: Processing %s action %s, someone_limped=%s", player_name, action_type, someone_limped
             )
 
-            # Check if this is a limp (call without raise)
-            if action_type == "calls":
-                if not someone_limped:
-                    # This is an open limp (first to limp)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: open_limp_done = True
-                    log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = True
-                    someone_limped = True
-                else:
-                    # This is an over-limp (limping after someone else)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: limp_done = True
-                    log.debug("calcLimpStreet0: Setting over-limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = False
-            else:
-                log.debug("calcLimpStreet0: Action %s is not a call, skipping limp calculation", action_type)
+            if action_type == "calls" and not pot_opened:
+                # The first voluntary entry is a call into an unopened pot.
+                # Do not let a later isolation raise / call sequence erase it.
+                log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
+                player_stats["street0Limp"] = False
+                player_stats["street0OpenLimp"] = True
+
+            # Calls, raises, bets, and completions all make the pot no longer
+            # unopened. Folds and checks leave it open for the next player.
+            if action_type in ("calls", "raises", "bets", "completes"):
+                pot_opened = True
 
         log.debug("calcLimpStreet0: Completed calcLimpStreet0 for hand ID: %s", hand.handid)
 
