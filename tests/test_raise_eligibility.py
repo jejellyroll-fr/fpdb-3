@@ -63,6 +63,16 @@ def test_full_all_in_raise_reopens_action_for_prior_actor():
     assert (result.can_raise, result.reason) == (True, "raise_open")
 
 
+def test_postflop_short_all_in_raise_does_not_reopen_prior_bettor():
+    prior = [
+        ("p1", "bets", 10, False),
+        ("p2", "raises", 5, 15, 5, True),
+        ("p3", "calls", 15, False),
+    ]
+    result = classify_raise_eligibility(prior, "p1", ["p1", "p2", "p3", "p4"])
+    assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+
+
 def test_short_all_in_raise_after_opening_bet_does_not_reopen_action():
     prior = [
         ("A", "bets", 100, False),
