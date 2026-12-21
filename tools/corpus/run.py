@@ -1309,7 +1309,7 @@ def _position_totals(rows: Sequence[Mapping[str, Any]], rules: Sequence[Any]) ->
                 value = row.get(column)
                 if value is None:
                     continue
-                if type(value) is int:
+                if isinstance(value, int) and not isinstance(value, bool):
                     bucket[key] += value
     return totals_by_position
 
