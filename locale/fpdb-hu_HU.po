@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:57+0100\n"
+"POT-Creation-Date: 2026-12-20 23:29+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -1737,6 +1737,13 @@ msgstr "Mutatás nélkül:"
 msgid "Profit"
 msgstr "Profit"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(hands)d hands"
+msgstr ""
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "Frissítés"
@@ -3393,6 +3400,13 @@ msgstr ""
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 #, python-format
 msgid "ICM $EV-adjusted: %(total)s | %(priced)s of %(allins)s all-ins priced"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(tournaments)d tournaments"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py

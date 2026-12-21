@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:57+0100\n"
+"POT-Creation-Date: 2026-12-20 23:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1477,6 +1477,13 @@ msgstr ""
 msgid "Save the graph on screen to a file"
 msgstr ""
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(hands)d hands"
+msgstr ""
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
 msgid "Showdown"
@@ -2886,6 +2893,13 @@ msgstr ""
 msgid ""
 "The results with the luck of every priced all-in taken out, in prize equity. "
 "Slower: each all-in hand is rebuilt and priced."
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(tournaments)d tournaments"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py

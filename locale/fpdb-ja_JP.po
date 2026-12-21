@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:57+0100\n"
+"POT-Creation-Date: 2026-12-20 23:29+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -1737,6 +1737,13 @@ msgstr "非ショーダウン"
 msgid "Profit"
 msgstr "収益"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(hands)d hands"
+msgstr ""
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Refresh Graph"
 msgstr "グラフの再表示"
@@ -3380,6 +3387,13 @@ msgstr ""
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 #, python-format
 msgid "ICM $EV-adjusted: %(total)s | %(priced)s of %(allins)s all-ins priced"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, python-format
+msgid ""
+"Profit curves hidden: mixed currencies\n"
+"%(tournaments)d tournaments"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
