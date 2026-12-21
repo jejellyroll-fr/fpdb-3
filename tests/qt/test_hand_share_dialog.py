@@ -324,6 +324,7 @@ def test_keyboard_navigation_reaches_the_decision_controls(qtbot, legacy_config)
         dialog.save_gif_button,
     ):
         assert widget in visited
+        assert widget.focusPolicy() & Qt.FocusPolicy.TabFocus
 
 
 def test_a_narrow_screen_keeps_the_decision_controls_usable(qtbot, legacy_config) -> None:
