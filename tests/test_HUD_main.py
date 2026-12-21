@@ -410,7 +410,9 @@ def _table_hud(
 ) -> SimpleNamespace:
     return SimpleNamespace(
         hud_context=object(),
-        table=SimpleNamespace(key=temp_key),
+        # The real table API is polled by a Qt timer. Keep this fixture safe
+        # when that timer fires while a profile-refresh test is running.
+        table=SimpleNamespace(key=temp_key, check_table=lambda: None),
         supported_games_parameters={"game_stat_set": SimpleNamespace(name=profile_name)},
         applied_stat_set_signature=applied,
         poker_game="holdem",
