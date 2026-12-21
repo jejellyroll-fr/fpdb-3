@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from PySide6.QtCore import QSortFilterProxyModel, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QTableView
+from PySide6.QtWidgets import QApplication, QTableView
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
@@ -167,7 +167,10 @@ def test_number_keys_set_the_speed(qtbot, replayer, key, speed) -> None:
 
 
 def test_arrow_keys_work_with_the_focus_on_a_child_widget(qtbot, replayer) -> None:
+    replayer.show()
+    qtbot.waitExposed(replayer)
     replayer.activateWindow()
+    QApplication.setActiveWindow(replayer)  # the offscreen platform cannot activate a native window itself
     qtbot.waitUntil(replayer.isActiveWindow)
     replayer.showCards.setFocus()
 
