@@ -32,6 +32,21 @@ identifies the build and channel. **Help → Log Messages** shows the standard
 application log. If `HUD-errors.txt` is relevant, copy it before the next HUD
 launch because startup truncates that file.
 
+## Remaining live PLO5 report collection (#1395)
+
+For a reproducible report, record the FPDB version/build, room, table size,
+operating system, display scaling and monitor geometry, muck-overlay settings,
+and whether the hand was a normal showdown or an all-in runout. Keep the
+history and account identifiers local. With `FPDB_HUD_TRACE=1`, restart FPDB,
+reproduce one five-card Hi/Lo hand and one comparable four-card control, then
+save only the redacted `muck_event` lines for each hand key from `read` through
+`board_window`/timeout. Check `board_key`, `board_state`, `shown_seats`,
+`screen_intersects`, and the timeout reason. If a board is missing in storage,
+provide that fact separately; if the trace says it was painted, provide the
+final visibility and screen-intersection events. Stop the HUD and unset the
+variable after collection. This distinguishes missing data from a hidden,
+off-screen, or prematurely dismissed overlay without sharing a raw history.
+
 Example (values and key redacted):
 
 ```text
