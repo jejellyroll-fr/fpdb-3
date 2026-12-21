@@ -78,11 +78,12 @@ _FIXED: dict[str, str] = {
     "bbstolen": "times the player was in the big blind facing a steal attempt",
     "bbnotdef": "times the player folded the big blind to a steal attempt",
     "open_limp": "open limps (first to enter the pot, by calling)",
-    "open_limp_opp": "times the pot was unopened when the player acted",
+    "open_limp_opp": "positive-call decisions into an unopened pot",
     "face_limpers": "limpers faced, summed over hands (only counted while the pot is unraised)",
     "p_face_raise": "hands where the player acted preflop after a raise",
     "straddle_done": "straddles posted",
     "gp_open_opp": "times the player could open an unopened pot",
+    "gp_limp_opp": "positive-call decisions into an unopened pot",
     "gp_2x": "open raises of less than 40% of the stack",
     "gp_os": "open shoves (open raises of 40% of the stack or more)",
     "gp_limp": "open limps",
@@ -278,7 +279,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "open_limp": (
         "Open Limp",
-        "Percentage of the time that a player, first to enter an unopened pot, called the big blind instead of raising or folding.",
+        "Percentage of positive-call decisions into an unopened pot that the player completed as a call. A full live big blind with a free check has no open-limp opportunity, but may still have a raise-first-in opportunity.",
     ),
     "car0": (
         "Called a Raise Preflop",
@@ -348,7 +349,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "gp_limp": (
         "Open Limp (GP)",
-        "Percentage of the time that a player opened an unopened pot by limping, over the same opportunities as the open raise and open shove.",
+        "Percentage of positive-call decisions into an unopened pot that the player completed as a first-in call, measured separately from raise-first-in opportunities.",
     ),
     # --- steal ---
     "steal": (
