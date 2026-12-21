@@ -74,6 +74,7 @@ class HUDCreationArgs:
     hand_instance: Any = None
     loading: bool = False
     hud_params: dict[str, Any] | None = None
+    boards: list[tuple[Any, ...]] = field(default_factory=list)
 
 
 @dataclass
@@ -108,7 +109,6 @@ class TableReadState:
         """Forget the previous hand's ring, keeping what was learned about the client."""
         if self.hand_id != hand_id:
             self.hand_id, self.ring, self.reads = hand_id, {}, 0
-
 
 
 class HudMainBase:
@@ -188,7 +188,6 @@ class HudMainBase:
     is written in the same millisecond, before the client has drawn the table,
     so re-reading on log lines alone would just repeat the same empty answer.
     """
-
 
     Tables: ModuleType
     _ax_reader_enabled: bool

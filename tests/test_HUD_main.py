@@ -2490,6 +2490,7 @@ def test_update_hud_forwards_config_and_cards_to_idle_update(hud_main) -> None:
         "table-a",
         hud_main.config,
         cards=cards,
+        boards=None,
         hand_instance=hand_instance,
     )
 

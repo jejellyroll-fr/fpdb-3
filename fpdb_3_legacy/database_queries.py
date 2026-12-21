@@ -374,6 +374,13 @@ class DatabaseQueriesMixin:
         cards["common"] = c.fetchone()
         return cards
 
+    @reconnect_on_connection_loss
+    def get_board_cards(self, hand: Any) -> list[tuple[Any, ...]]:
+        """Return every stored board row for a hand, ordered by boardId."""
+        c = self.connection.cursor()
+        c.execute(self.sql.query["get_board_cards"], (hand,))  # nosemgrep
+        return [tuple(row) for row in c.fetchall()]
+
     def get_action_from_hand(self, hand_no: Any) -> Any:
         action: list[list[Any]] = [[], [], [], [], []]
         c = self.connection.cursor()

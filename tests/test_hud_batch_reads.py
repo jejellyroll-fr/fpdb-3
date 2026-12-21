@@ -96,6 +96,33 @@ def test_get_common_cards_many_matches_the_per_hand_read(db, hand_ids) -> None:
         assert many[str(hand_id)] == list(db.get_common_cards(hand_id)["common"])
 
 
+def test_get_board_cards_many_groups_and_orders_multiple_runs(db, hand_ids) -> None:
+    first, second = hand_ids[:2]
+    cursor = db.connection.cursor()
+    cursor.execute("DELETE FROM Boards WHERE handId IN (?, ?)", (first, second))
+    cursor.executemany(
+        "INSERT INTO Boards (handId, boardId, boardcard1, boardcard2, boardcard3, boardcard4, boardcard5) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [
+            (first, 2, 20, 21, 22, 23, 24),
+            (second, 1, 30, 31, 32, 33, 34),
+            (first, 1, 10, 11, 12, 13, 14),
+            (first, 3, 40, 41, 42, 43, 44),
+        ],
+    )
+    db.connection.commit()
+
+    many = db.get_board_cards_many([str(first), second])
+
+    assert many[str(first)] == [
+        (1, 10, 11, 12, 13, 14),
+        (2, 20, 21, 22, 23, 24),
+        (3, 40, 41, 42, 43, 44),
+    ]
+    assert many[str(second)] == [(1, 30, 31, 32, 33, 34)]
+    assert db.get_board_cards(first) == many[str(first)]
+
+
 def test_get_table_min_stack_bb_many_matches_the_per_hand_read(db, hand_ids) -> None:
     many = db.get_table_min_stack_bb_many(hand_ids)
     assert set(many) == {str(h) for h in hand_ids}

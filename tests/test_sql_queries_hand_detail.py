@@ -6,7 +6,15 @@ from fpdb_3_legacy.sql_queries_hand_detail import hand_detail_queries
 
 def test_hand_detail_queries_are_installed_with_sqlite_placeholders() -> None:
     expected = hand_detail_queries()
-    assert len(expected) == 6
+    assert set(expected) == {
+        "get_players_from_hand",
+        "get_winners_from_hand",
+        "get_table_name",
+        "get_actual_seat",
+        "get_cards",
+        "get_common_cards",
+        "get_board_cards",
+    }
     for backend in ("mysql", "postgresql"):
         assert expected.items() <= Sql(db_server=backend).query.items()
     sqlite_expected = {key: value.replace("%s", "?") for key, value in expected.items()}

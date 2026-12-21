@@ -360,6 +360,12 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         if hist_seat not in self.hud.cards:
             return
 
+        boards = getattr(self.hud, "common_boards", ()) if i == "common" else ()
+        if boards:
+            Flop_Mucked._update_board_rows(self, container, i, boards)
+            self.displayed = True
+            return
+
         cards = visible_cards(self.hud.cards[hist_seat])
         # Here we want to know how many cards the given seat showed;
         # board is considered a seat, and has the id 'common'
@@ -413,6 +419,47 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
                 self.m_windows[i].setToolTip(
                     self.hud.stat_dict[self.get_id_from_seat(i)]["screen_name"],
                 )
+
+    def _update_board_rows(self, container, i, boards) -> None:
+        """Paint one ordered, five-slot row for each stored board."""
+        dpr = self.card_images[0].devicePixelRatio()
+        card_w = max(1, int(self.card_width))
+        card_h = max(1, int(self.card_height))
+        row_gap = 4
+        width = max(1, round(card_w * 5 * dpr))
+        height = max(1, round((card_h * len(boards) + row_gap * max(0, len(boards) - 1)) * dpr))
+        scratch = QPixmap(width, height)
+        scratch.setDevicePixelRatio(dpr)
+        scratch.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(scratch)
+
+        for row_index, board in enumerate(boards):
+            cards = board[1:6]
+            y = row_index * (card_h + row_gap)
+            for slot, card in enumerate(cards):
+                if card in (None, 0):
+                    continue
+                card_text = Card.valueSuitFromCard(card)
+                if len(card_text) < 2:
+                    continue
+                rank, suit = card_text[0], card_text[1]
+                px = self.card_images[suit][Card.card_map[rank]]
+                if self.card_scale != 1.0:
+                    px = px.scaled(
+                        max(1, round(card_w * dpr)),
+                        max(1, round(card_h * dpr)),
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                    px.setDevicePixelRatio(dpr)
+                painter.drawPixmap(QPointF(slot * card_w, y), px)
+
+        painter.end()
+        if container is not None:
+            container.seen_cards.setPixmap(scratch)
+            container.adjustSize()
+            self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
+            container.show()
 
     def save_layout(self, *args) -> None:
         """Save new common position back to the layout element in the config file."""

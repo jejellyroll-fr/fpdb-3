@@ -154,6 +154,67 @@ class TestViewerCardStrips:
 
 
 class TestMuckedScratch:
+    @pytest.mark.parametrize("dpr", [1.0, 2.0], ids=["standard", "hidpi"])
+    @pytest.mark.usefixtures("qapp")
+    def test_multiple_board_rows_render_in_order_and_clear_on_single_board(
+        self,
+        dpr: float,
+    ) -> None:  # pylint: disable=unused-argument
+        images = {suit: {} for suit in "shdc"}
+        red = QPixmap(round(30 * dpr), round(42 * dpr))
+        red.setDevicePixelRatio(dpr)
+        red.fill(QColor("#ff0000"))
+        images["s"][14] = red  # As
+        blue = QPixmap(round(30 * dpr), round(42 * dpr))
+        blue.setDevicePixelRatio(dpr)
+        blue.fill(QColor("#0000ff"))
+        images["d"][13] = blue  # Kd
+        images[0] = red
+        hud = SimpleNamespace(
+            cards={"common": (Card.encodeCard("As"), Card.encodeCard("Kd"))},
+            common_boards=[
+                (1, Card.encodeCard("As"), 0, 0, 0, 0),
+                (2, Card.encodeCard("Kd"), 0, 0, 0, 0),
+            ],
+            layout=SimpleNamespace(hh_seats={}),
+        )
+        fake = SimpleNamespace(
+            hud=hud,
+            card_images=images,
+            card_scale=1.0,
+            card_width=30,
+            card_height=42,
+            displayed=False,
+            _move_next_to_hud=lambda *args: None,
+        )
+        container = SimpleNamespace(seen_cards=QLabel(), adjustSize=lambda: None, show=lambda: None)
+        # QLabel.pixmap() flattens the DPR on some Qt platform plugins. Keep
+        # the scratch passed to setPixmap so this assertion covers its tag.
+        captured: list[QPixmap] = []
+        real_set_pixmap = container.seen_cards.setPixmap
+        container.seen_cards.setPixmap = lambda pixmap: (captured.append(pixmap), real_set_pixmap(pixmap))
+
+        Mucked.Flop_Mucked.update_contents(fake, container, "common")
+
+        assert len(captured) == 1
+        scratch = captured[0]
+        assert scratch.devicePixelRatio() == pytest.approx(dpr)
+        assert (scratch.width(), scratch.height()) == (round(150 * dpr), round(88 * dpr))
+        image = scratch.toImage()
+        assert _near_color(image.pixelColor(round(15 * dpr), round(20 * dpr)), "#ff0000")
+        assert _near_color(image.pixelColor(round(15 * dpr), round(66 * dpr)), "#0000ff")
+        assert image.pixelColor(round(15 * dpr), round(43 * dpr)).alpha() == 0
+
+        hud.common_boards = []
+        Mucked.Flop_Mucked.update_contents(fake, container, "common")
+        assert len(captured) == 2
+        scratch = captured[-1]
+        assert scratch.devicePixelRatio() == pytest.approx(dpr)
+        assert (scratch.width(), scratch.height()) == (
+            round(60 * dpr),
+            round(42 * dpr),
+        )
+
     def test_scratch_bands_are_transparent(self, qapp) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         images = {suit: {} for suit in "shdc"}
         images["s"][14] = _banded_card()

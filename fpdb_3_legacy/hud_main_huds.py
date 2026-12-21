@@ -277,6 +277,7 @@ class HudMainHudsMixin(HudMainBase):
         self.hud_dict[args.temp_key].table_name = args.temp_key
         self.hud_dict[args.temp_key].stat_dict = args.stat_dict
         self.hud_dict[args.temp_key].cards = args.cards
+        self.hud_dict[args.temp_key].common_boards = args.boards
         self.hud_dict[args.temp_key].max = args.max_seats
         self.hud_dict[args.temp_key]._fpdb_generation = self._hud_generation
         # Before idle_create, because the aux windows read this in adj_seats()
@@ -373,6 +374,7 @@ class HudMainHudsMixin(HudMainBase):
         config: Configuration.Config,
         *,
         cards: dict[str, Any] | None = None,
+        boards: list[tuple[Any, ...]] | None = None,
         hand_instance: Any = None,
     ) -> None:
         """Update an existing HUD."""
@@ -385,6 +387,7 @@ class HudMainHudsMixin(HudMainBase):
                 table_name,
                 config,
                 cards=cards,
+                boards=boards,
                 hand_instance=hand_instance,
             )
 
@@ -628,11 +631,13 @@ class HudMainHudsMixin(HudMainBase):
         for aw in hud.aux_windows:
             aw.update_data(new_hand_id, self.db_connection)
         prepared = self._prepared_hands.get(str(new_hand_id))
+        boards = prepared.boards if prepared is not None else []
         self.update_HUD(
             new_hand_id,
             temp_key,
             self.config,
             cards=hud.cards,
+            boards=boards,
             hand_instance=prepared.hand_instance if prepared is not None else None,
         )
         hud.is_loading = False
@@ -737,6 +742,7 @@ class HudMainHudsMixin(HudMainBase):
 
         prepared = self._prepared_hands.get(str(new_hand_id))
         cards = prepared.cards if prepared is not None else self.get_cards(new_hand_id, poker_game)
+        boards = prepared.boards if prepared is not None else []
         table_kwargs = {
             "table_name": table_name,
             "tournament": tour_number,
@@ -805,6 +811,7 @@ class HudMainHudsMixin(HudMainBase):
                 game_type=game_type,
                 stat_dict=stat_dict,
                 cards=cards,
+                boards=boards,
                 context=HudContext(
                     site=hud_site_name,
                     game=hud_poker_game,
@@ -883,6 +890,7 @@ class HudMainHudsMixin(HudMainBase):
         config: Configuration.Config,
         *,
         cards: dict[str, Any] | None = None,
+        boards: list[tuple[Any, ...]] | None = None,
         hand_instance: Any = None,
     ) -> None:
         """Show a new hand on one table.
@@ -903,6 +911,7 @@ class HudMainHudsMixin(HudMainBase):
                     config,
                     prepared=True,
                     cards=cards,
+                    boards=boards,
                     hand_instance=hand_instance,
                 )
             else:

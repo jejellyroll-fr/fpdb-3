@@ -97,4 +97,17 @@ def hand_detail_queries() -> dict[str, str]:
             where Id = %s
         """
 
+    query["get_board_cards"] = """
+            select
+            boardId,
+            boardcard1,
+            boardcard2,
+            boardcard3,
+            boardcard4,
+            boardcard5
+            from Boards
+            where handId = %s
+            order by boardId
+        """
+
     return query

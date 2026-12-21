@@ -42,6 +42,7 @@ def _snapshot_hand(prepared: HudPreparedHand) -> HudPreparedHand:
         seat_players=copy.deepcopy(prepared.seat_players),
         table_stats=copy.deepcopy(prepared.table_stats),
         cards=copy.deepcopy(prepared.cards),
+        boards=copy.deepcopy(prepared.boards),
         hand_instance=prepared.hand_instance,
         winners=copy.deepcopy(prepared.winners),
         actions=copy.deepcopy(prepared.actions),
@@ -124,6 +125,7 @@ class HudPreparedHand:
     seat_players: dict[Any, Any] = field(default_factory=dict)
     table_stats: dict[str, Any] = field(default_factory=dict)
     cards: dict[str, Any] = field(default_factory=dict)
+    boards: list[tuple[Any, ...]] = field(default_factory=list)
     hand_instance: Any = None
     winners: dict[Any, Any] = field(default_factory=dict)
     actions: list[Any] = field(default_factory=list)
@@ -420,6 +422,24 @@ class HudReadService:
                 cards["common"] = common
         return cards
 
+    def _boards(
+        self,
+        hand_id: str,
+        poker_game: str,
+        prefetched: dict | None = None,
+    ) -> list[tuple[Any, ...]]:
+        """Return multiple stored boards in boardId order, leaving legacy hands alone."""
+        if not Card.has_board(poker_game):
+            return []
+        prefetched = prefetched or {}
+        boards = prefetched.get("boards", {}).get(_hand_key(hand_id))
+        if boards is None:
+            get_boards = getattr(self.database, "get_board_cards", None)
+            boards = get_boards(hand_id) if callable(get_boards) else []
+        # A single stored row is the primary board already represented by Hands.
+        # Only additional rows need the dedicated overlay path.
+        return [tuple(board) for board in boards] if len(boards) > 1 else []
+
     def _hand_instance(self, hand_id: str) -> Any:
         """Build aux-window input without making one bad hand fail the HUD."""
         try:
@@ -517,6 +537,7 @@ class HudReadService:
             seat_players=seat_players,
             table_stats={"live_min_stack_bb": min_stack},
             cards=self._cards(hand_id, poker_game, prefetched),
+            boards=self._boards(hand_id, poker_game, prefetched),
             hand_instance=self._hand_instance(hand_id),
             winners=winners,
             actions=actions,
@@ -534,12 +555,20 @@ class HudReadService:
         individual query, so this can only reduce round trips, never change
         what is read.
         """
-        out: dict[str, dict] = {"positions": {}, "seat_players": {}, "cards": {}, "common": {}, "min_stack": {}}
+        out: dict[str, dict] = {
+            "positions": {},
+            "seat_players": {},
+            "cards": {},
+            "common": {},
+            "boards": {},
+            "min_stack": {},
+        }
         batch_reads = (
             ("positions", "get_hand_positions_many"),
             ("seat_players", "get_seat_players_many"),
             ("cards", "get_cards_many"),
             ("common", "get_common_cards_many"),
+            ("boards", "get_board_cards_many"),
             ("min_stack", "get_table_min_stack_bb_many"),
         )
         for key, method_name in batch_reads:
