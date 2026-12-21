@@ -604,7 +604,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True
 
-                if act in ("bets", "raises", "calls", "completes", "checks"):
+                # A check (notably the BB option) does not enter chips into the
+                # pot and leaves it unopened for the next player's RFI/limp
+                # decision. A prior voluntary call is already covered by the
+                # `calls` branch above.
+                if act in ("bets", "raises", "calls", "completes"):
                     log.debug("calcSteals: Pot OPENED by %s with %s", pname, act)
                     pot_opened = True
 
