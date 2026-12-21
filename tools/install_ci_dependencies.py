@@ -103,7 +103,7 @@ def interpreter_info(python: str) -> dict[str, str]:
     return json.loads(result)
 
 
-def install(extra: str, python: str) -> None:
+def install(extra: str | None, python: str, wheel_directory: Path | None = None) -> None:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
 
@@ -114,13 +114,11 @@ def install(extra: str, python: str) -> None:
     with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
         temp = Path(temporary)
         requirements = temp / "requirements.txt"
-        subprocess.run(
+        export = ["uv", "export", "--locked"]
+        if extra is not None:
+            export.extend(["--extra", extra])
+        export.extend(
             [
-                "uv",
-                "export",
-                "--locked",
-                "--extra",
-                extra,
                 "--no-emit-project",
                 "--no-emit-package",
                 "pypoker-eval",
@@ -128,14 +126,17 @@ def install(extra: str, python: str) -> None:
                 "requirements.txt",
                 "--output-file",
                 str(requirements),
-            ],
+            ]
+        )
+        subprocess.run(
+            export,
             cwd=ROOT,
             stdout=subprocess.DEVNULL,
             check=True,
         )
         subprocess.run(["uv", "pip", "install", "--python", python, "-r", str(requirements)], cwd=ROOT, check=True)
         subprocess.run(["uv", "pip", "install", "--python", python, "--no-deps", "-e", "."], cwd=ROOT, check=True)
-        wheel = download_verified_wheel(tag, filename, temp / filename)
+        wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
         subprocess.run(["uv", "pip", "install", "--python", python, str(wheel)], cwd=ROOT, check=True)
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
@@ -162,17 +163,16 @@ def download_wheel(directory: Path, python: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extra", help="pyproject optional dependency group to install")
+    parser.add_argument("--wheel-dir", type=Path, help="keep the verified wheel in this directory after installing it")
     parser.add_argument("--download-wheel-dir", type=Path, help="download and verify the wheel without installing it")
     parser.add_argument("--python", default=sys.executable, help="target Python interpreter")
     args = parser.parse_args()
     if args.download_wheel_dir is not None:
-        if args.extra is not None:
-            parser.error("--extra cannot be combined with --download-wheel-dir")
+        if args.extra is not None or args.wheel_dir is not None:
+            parser.error("--download-wheel-dir cannot be combined with install options")
         print(download_wheel(args.download_wheel_dir, args.python))
         return 0
-    if args.extra is None:
-        parser.error("--extra is required unless --download-wheel-dir is set")
-    install(args.extra, args.python)
+    install(args.extra, args.python, args.wheel_dir)
     return 0
 
 

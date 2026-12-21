@@ -97,3 +97,4 @@ def test_ci_and_corpus_workflows_use_the_wheel_installer() -> None:
 
     assert all("tools/install_ci_dependencies.py --extra " in workflow for workflow in workflows)
     assert all('uv pip install --system -e ".[test]"' not in workflow for workflow in workflows)
+    assert "tools/install_ci_dependencies.py --wheel-dir build/poker-eval-wheel" in workflows[0]

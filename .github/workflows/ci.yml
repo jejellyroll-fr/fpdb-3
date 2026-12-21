@@ -728,6 +728,25 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install package dependencies and prepare the verified evaluator wheel
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if python tools/install_ci_dependencies.py --wheel-dir build/poker-eval-wheel; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo "::error::Package dependency install failed after 3 attempts"
+              exit 1
+            fi
+            echo "::warning::Package dependency install failed (attempt ${attempt}/3); retrying"
+            sleep $((attempt * 15))
+          done
       - name: Set up Rust compatible with PyOxidizer
         shell: bash
         run: |
@@ -787,22 +806,6 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python tools/build_help_manifest.py
-      - name: Download the verified pypoker-eval wheel for PyOxidizer
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            if python tools/install_ci_dependencies.py --download-wheel-dir build/poker-eval-wheel; then
-              break
-            fi
-            if [[ "$attempt" == 3 ]]; then
-              echo "::error::pypoker-eval wheel download failed after 3 attempts"
-              exit 1
-            fi
-            echo "::warning::pypoker-eval wheel download failed (attempt ${attempt}/3); retrying"
-            sleep $((attempt * 15))
-          done
       - name: Build with PyOxidizer
         shell: bash
         run: |
