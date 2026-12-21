@@ -196,6 +196,40 @@ def test_cumulative_short_all_ins_reopen_after_full_raise_increment():
     assert (result.can_raise, result.reason) == (True, "raise_open")
 
 
+def test_preflop_short_opening_shove_does_not_reopen_over_a_limper():
+    prior = [
+        ("A", "calls", 1, False),
+        ("B", "raises", 0.5, 1.5, True),
+        ("BB", "calls", 0.5, False),
+    ]
+    result = classify_raise_eligibility(prior, "A", ["A", "B", "BB"], initial_full_raise=Decimal("1"))
+    assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+
+
+def test_preflop_consumer_does_not_count_three_bet_over_short_opening_shove():
+    _, stats = _parsed_stats("""PokerStars Game #99000000011: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XI' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($1.50 in chips)
+Seat 3: C ($10 in chips)
+B: posts small blind $0.50
+C: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: calls $1.00
+B: raises $0.50 to $1.50 and is all-in
+C: calls $0.50
+A: folds
+B collected $4.00 from pot
+*** SUMMARY ***
+Total pot $4.00 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B collected ($4.00)
+Seat 3: C folded before Flop
+""")
+    assert stats.handsplayers["A"]["street0_3BChance"] is False
+
+
 def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
     prior = [("Short", "calls", 25, True)]
     result = classify_raise_eligibility(prior, "Deep", ["Deep", "Short"])

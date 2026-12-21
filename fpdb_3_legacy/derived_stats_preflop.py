@@ -217,6 +217,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("calc34BetStreet0: Initial bet_level: %s (game base: %s)", bet_level, hand.gametype["base"])
 
         squeeze_chance, raise_chance, action_cnt, first_agressor = False, True, {}, None
+        initial_full_raise = (
+            Decimal(str(hand.gametype["bb"]))
+            if hand.gametype["base"] == "hold" and hand.gametype["limitType"] in {"nl", "pl"}
+            else None
+        )
         p0_in = {x[0] for x in hand.actions[hand.actionStreets[0]] if not x[-1]}
         p1_in = {x[0] for x in hand.actions[hand.actionStreets[1]]}
         p_in = p1_in.union(p0_in)
@@ -287,7 +292,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if bet_level == THREE_BET_LEVEL:
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
-                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(p_in))
+                eligibility = classify_raise_eligibility(
+                    prior_actions,
+                    pname,
+                    tuple(p_in),
+                    initial_full_raise=initial_full_raise,
+                )
                 player_stats["street0_3BChance"] = raise_chance and eligibility.can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
@@ -311,7 +321,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 continue
 
             if bet_level == FOUR_BET_LEVEL:
-                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(p_in))
+                eligibility = classify_raise_eligibility(
+                    prior_actions,
+                    pname,
+                    tuple(p_in),
+                    initial_full_raise=initial_full_raise,
+                )
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting 4B chance for original aggressor %s: %s", pname, raise_chance)
                     player_stats["street0_4BChance"] = raise_chance and eligibility.can_raise

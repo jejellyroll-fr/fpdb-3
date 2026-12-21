@@ -366,7 +366,11 @@ def _decision_reason(actor: str, folded: set[str], all_in: set[str], acted: set[
 
 
 def classify_raise_eligibility(
-    actions: Sequence[Sequence[Any]], actor: str, players: Sequence[str] = ()
+    actions: Sequence[Sequence[Any]],
+    actor: str,
+    players: Sequence[str] = (),
+    *,
+    initial_full_raise: Decimal | None = None,
 ) -> RaiseEligibility:
     """Classify a raise option immediately before the action by ``actor``.
 
@@ -377,7 +381,9 @@ def classify_raise_eligibility(
     folded: set[str] = set()
     all_in: set[str] = set()
     acted_since_full_raise: set[str] = set()
-    last_full_raise: Decimal | None = None
+    # Preflop Hold'em/Omaha callers seed this with the big blind. Without that
+    # baseline, a first short all-in opening raise is mistaken for a full raise.
+    last_full_raise = initial_full_raise
     cumulative_short_raises = Decimal(0)
     for action in actions:
         last_full_raise, cumulative_short_raises = _record_action(
