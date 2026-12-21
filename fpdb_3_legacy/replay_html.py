@@ -68,9 +68,9 @@ section.street { min-width: 0; }
 section.street h2 { margin: 0; padding: .55rem .7rem; background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; font-size: 1rem; }
 article.decision { min-width: 0; margin-top: .6rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); }
 article.decision h3 { margin: 0 0 .4rem; font-size: .85rem; color: var(--muted); }
-article.decision img { display: block; width: 100%; height: auto; border-radius: .3rem; }
+article.decision img { display: block; max-width: 100%; height: auto; border-radius: .3rem; }
 pre.caption { white-space: pre-wrap; overflow-wrap: anywhere; margin: .55rem 0; font-family: ui-monospace, SFMono-Regular, monospace; font-size: .76rem; }
-nav.pages { font-size: .8rem; }
+nav.pages { display: flex; gap: .75rem; font-size: .8rem; }
 nav.pages a { color: var(--accent); }
 @media (max-width: 68rem) { main.timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 42rem) { body { margin: .5rem auto; padding: 0 .6rem; } main.timeline { grid-template-columns: minmax(0, 1fr); } }

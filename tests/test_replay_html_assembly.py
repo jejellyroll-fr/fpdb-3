@@ -100,6 +100,8 @@ def test_decisions_are_grouped_in_responsive_street_columns() -> None:
     assert 'grid-template-columns: repeat(4, minmax(0, 1fr))' in document
     assert 'grid-template-columns: repeat(2, minmax(0, 1fr))' in document
     assert 'grid-template-columns: minmax(0, 1fr)' in document
+    assert 'article.decision img { display: block; max-width: 100%; height: auto;' in document
+    assert 'nav.pages { display: flex; gap: .75rem;' in document
     assert 'aria-labelledby="street-0"' in document
     assert '<h3>Decision 1/5</h3>' in document and 'id="f1"' in document
 
