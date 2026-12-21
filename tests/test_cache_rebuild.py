@@ -296,8 +296,6 @@ _COUNT_QUERIES = {
 
 def _committed_count(db: Database, table: str) -> int:
     """Rows another connection sees, i.e. what is committed to the file."""
-    import sqlite3
-
     other = sqlite3.connect(db.db_path)
     try:
         return other.execute(_COUNT_QUERIES[table]).fetchone()[0]
