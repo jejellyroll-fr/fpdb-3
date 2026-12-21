@@ -16,16 +16,14 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QLabel
-
-# Uses the pytest-qt `qapp` fixture; group with the other Qt UI tests so it is
-# deselected in the default (non-qt) run instead of erroring on a missing fixture.
-pytestmark = pytest.mark.qt
+from PySide6.QtWidgets import QApplication, QLabel
 
 from fpdb_3_legacy import Card, loggingFpdb
 from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.hud_read_service import HudReadService
 from fpdb_3_legacy.Mucked import Flop_Mucked
+
+pytestmark = pytest.mark.qt
 
 CARD_W, CARD_H = 30, 42
 
@@ -132,6 +130,7 @@ def test_flop_mucked_no_cards_renders_nothing(qapp) -> None:
 def test_muck_trace_records_board_paint_and_window_state_without_card_values(
     qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    assert qapp is QApplication.instance()
     target = tmp_path / "hud-trace.log"
     handler = logging.FileHandler(target, encoding="utf-8")
     trace_logger = loggingFpdb._hud_trace_log
@@ -158,6 +157,7 @@ def test_muck_trace_records_board_paint_and_window_state_without_card_values(
 
 
 def test_5_omaha8_single_board_read_reaches_muck_board_painter(qapp) -> None:
+    assert qapp is QApplication.instance()
     board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
     database = SimpleNamespace(
         get_cards=lambda _hand: {1: (Card.encodeCard("As"),), 2: (Card.encodeCard("Kd"),)},

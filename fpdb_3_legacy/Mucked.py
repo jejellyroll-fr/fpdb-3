@@ -10,13 +10,11 @@ from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtGui import QPainter, QPixmap, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QTableView, QVBoxLayout, QWidget
 
-#    FreePokerTools modules
 from fpdb_3_legacy import Aux_Base, Card
 from fpdb_3_legacy.hud_diagnostics import hand_trace_key
-
-#    Standard Library modules
 from fpdb_3_legacy.loggingFpdb import get_logger, hud_trace, hud_trace_enabled
 
+#    FreePokerTools modules
 #    Copyright 2008-2012,  Ray E. Barker
 #
 #    This program is free software; you can redistribute it and/or modify
