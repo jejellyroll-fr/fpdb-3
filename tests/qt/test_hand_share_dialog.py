@@ -267,6 +267,10 @@ def test_save_gif_exports_the_selected_anonymous_prefix(qtbot, legacy_config, tm
     assert captured["kwargs"]["directory"] == tmp_path
     assert captured["kwargs"]["progress"](0, 1) is None
     safe_hand = captured["hand"]
+    options = captured["options"]
+    assert options.hero_name == "Hero"
+    assert options.hero_cards_visible is False
+    assert options.open_streets == (dialog._model.states[dialog._selected_frame()].street,)
     assert str(safe_hand.handid) == "0"
     aliases = [row[1] for row in safe_hand.players]
     assert "Hero" in aliases and any(alias.startswith("Villain ") for alias in aliases)
