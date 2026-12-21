@@ -276,7 +276,7 @@ def place_nearest_on_felt(  # pylint: disable=too-many-arguments  # a rectangle 
     rows = ceil((max_y - min_y) / step)
     checked = 0
     for radius in range(max(columns, rows) + 1):
-        ring = []
+        ring: list[tuple[int, int]] = []
         for offset in range(-radius, radius + 1):
             ring.extend(((offset, -radius), (offset, radius)))
             if radius and abs(offset) < radius:
