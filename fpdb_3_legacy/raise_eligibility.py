@@ -210,17 +210,26 @@ class PreActionBettingState:
 
     def decision(self, player: str) -> BettingDecision:
         due = max(Decimal(0), self.live_price - self.street_commitment[player])
-        responders = tuple(sorted(
-            other for other in self.remaining if other != player and other not in self.folded and other not in self.all_in
-        ))
+        responders = tuple(
+            sorted(
+                other
+                for other in self.remaining
+                if other != player and other not in self.folded and other not in self.all_in
+            )
+        )
         can_act = player not in self.folded and player not in self.all_in
         reopened = player not in self.acted_since_full_raise
         can_raise = can_act and bool(responders) and reopened and self.remaining[player] > due
         reason = (
-            "actor_cannot_act" if not can_act else
-            "no_responsive_opponent" if not responders else
-            "action_not_reopened" if not reopened else
-            "raise_open" if can_raise else "stack_cannot_raise"
+            "actor_cannot_act"
+            if not can_act
+            else "no_responsive_opponent"
+            if not responders
+            else "action_not_reopened"
+            if not reopened
+            else "raise_open"
+            if can_raise
+            else "stack_cannot_raise"
         )
         return BettingDecision(
             player=player,
