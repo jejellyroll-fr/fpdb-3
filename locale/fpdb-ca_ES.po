@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 01:52+0100\n"
+"POT-Creation-Date: 2026-12-21 07:52+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -80,8 +80,8 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -4292,7 +4292,8 @@ msgstr "Desa els canvis automàticament"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4770,6 +4771,109 @@ msgstr "SwC Poker - Consola de captura i reproductor"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check before closing…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checking a working copy… You can cancel safely."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks found a problem."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Checks passed."
+msgstr "Ha passat"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Choose a quick check or a full integrity check."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy, python-brace-format
+msgid "Could not write the report: {kind}"
+msgstr ""
+"No s'ha pogut llegir el paquet:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database health"
+msgstr "Mans de la base de dades"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export database health report"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Export report…"
+msgstr "Exporta…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "Failure type: {kind}"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Full integrity check"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "JSON files (*.json)"
+msgstr "Revisió de mà (*.json)"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Quick check"
+msgstr "Checkout de Git"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report export failed"
+msgstr "Error d'exportació"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report exported."
+msgstr "Informa d'un problema"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Scope:"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check failed. The database was not changed."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check was cancelled. The database was not changed."
+msgstr ""
+"L'estat del paquet no s'ha canviat:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The result will appear here."
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Back 03"
@@ -5415,6 +5519,10 @@ msgstr "Filtres"
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Health checks are currently available for SQLite databases."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -6611,6 +6719,11 @@ msgstr "Cash"
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Check Database Health…"
+msgstr "Bases de dades…"
+
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr ""
@@ -6853,6 +6966,10 @@ msgstr "Research Browser per a l'Omaha"
 #, fuzzy
 msgid "Results Calendar"
 msgstr "Resultats"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Run a read-only SQLite integrity check and export a diagnostics report"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy

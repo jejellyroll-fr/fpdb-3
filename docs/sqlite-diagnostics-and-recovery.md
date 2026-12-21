@@ -3,6 +3,18 @@
 Close fpdb and the HUD first. Both commands read the database through a **copy** of its
 `.db`, `-wal` and `-shm` files and never modify the original.
 
+## From the fpdb window
+
+Choose **Database > Check Database Health…** for the active SQLite database. A quick check
+runs SQLite's `quick_check`; a full integrity check scans the database and localises damage
+when it finds a problem. The scan runs on a worker thread, and **Cancel** interrupts the
+SQLite scan without changing the database. **Export report…** saves the privacy-safe JSON
+diagnostic described below. The full check can take several minutes on a large database.
+
+This window does not repair or replace a database. Use the command-line recovery below to
+write a separate recovery candidate, or restore a verified backup as described in
+`sqlite-backup-and-recovery.md`.
+
 ## Diagnose
 
 ```bash

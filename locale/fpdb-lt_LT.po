@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 01:52+0100\n"
+"POT-Creation-Date: 2026-12-21 07:52+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -78,8 +78,8 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -4277,7 +4277,8 @@ msgstr "Automatiškai įrašyti pakeitimus"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4755,6 +4756,109 @@ msgstr "SwC Poker - fiksavimo konsolė ir grotuvas"
 #, fuzzy
 msgid "TOP :"
 msgstr "VIRŠUS:"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check before closing…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checking a working copy… You can cancel safely."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks found a problem."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Checks passed."
+msgstr "Patikrino"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Choose a quick check or a full integrity check."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy, python-brace-format
+msgid "Could not write the report: {kind}"
+msgstr ""
+"Nepavyko perskaityti paketo:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database health"
+msgstr "Duomenų bazės rankos"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export database health report"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Export report…"
+msgstr "Eksportuoti…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "Failure type: {kind}"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Full integrity check"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "JSON files (*.json)"
+msgstr "Rankos peržiūra (*.json)"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Quick check"
+msgstr "Git kopija"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report export failed"
+msgstr "Eksportas nepavyko"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report exported."
+msgstr "Pranešti apie problemą"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Scope:"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check failed. The database was not changed."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check was cancelled. The database was not changed."
+msgstr ""
+"Paketo būsena nepakeista:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The result will appear here."
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Back 03"
@@ -5399,6 +5503,10 @@ msgstr "Filtrai"
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Health checks are currently available for SQLite databases."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -6600,6 +6708,11 @@ msgstr "Cash"
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Check Database Health…"
+msgstr "Duomenų bazės…"
+
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr ""
@@ -6841,6 +6954,10 @@ msgstr "Tyrimų naršyklė Omahai"
 #, fuzzy
 msgid "Results Calendar"
 msgstr "Rezultatai"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Run a read-only SQLite integrity check and export a diagnostics report"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy

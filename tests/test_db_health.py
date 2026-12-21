@@ -12,12 +12,13 @@ import hashlib
 import json
 import shutil
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy import db_health
-from fpdb_3_legacy.db_health import RecoveryError, classify, diagnose, recover, wal_reset_status
+from fpdb_3_legacy.db_health import DiagnosisCancelled, RecoveryError, classify, diagnose, recover, wal_reset_status
 
 PAGE = 4096
 HANDS = 500
@@ -111,6 +112,19 @@ def test_a_healthy_database_has_no_damage(healthy) -> None:
     assert report["integrity"]["scope"] == "none"
     assert report["hand_count"] == HANDS
     assert report["schema_version"] == 224
+
+
+def test_an_integrity_scan_can_be_cancelled_without_changing_its_connection() -> None:
+    connection = sqlite3.connect(":memory:")
+    connection.execute("CREATE TABLE Hands (id INTEGER PRIMARY KEY, body TEXT)")
+    cancelled = threading.Event()
+    cancelled.set()
+
+    with pytest.raises(DiagnosisCancelled):
+        db_health.integrity_report(connection, cancelled=cancelled)
+
+    assert connection.execute("SELECT count(*) FROM Hands").fetchone() == (0,)
+    connection.close()
 
 
 def test_the_report_holds_the_environment_and_no_private_path(healthy) -> None:
