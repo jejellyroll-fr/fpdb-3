@@ -47,6 +47,18 @@ def _factory_key(style: QStyle) -> str | None:
     return next((key for key in QStyleFactory.keys() if key.casefold() == name.casefold()), None)
 
 
+def _application_factory_key(app: QApplication, style: QStyle, stylesheet: str) -> str | None:
+    """Find the built-in style below Qt's stylesheet wrapper, when present."""
+    key = _factory_key(style)
+    if key is not None or not stylesheet:
+        return key
+    app.setStyleSheet("")
+    try:
+        return _factory_key(app.style())
+    finally:
+        app.setStyleSheet(stylesheet)
+
+
 def _restore_style(app: QApplication, style: QStyle, factory_key: str | None, style_name: str) -> None:
     if shiboken6.isValid(style):
         app.setStyle(style)
@@ -87,8 +99,8 @@ def application_state() -> Iterator[None]:
     palette = app.palette()
     font = app.font()
     style = app.style()
-    factory_key = _factory_key(style)
     style_name = style.objectName()
+    factory_key = _application_factory_key(app, style, stylesheet)
     property_names = _property_names(app)
     properties = {name: (name in property_names, app.property(name)) for name in THEMED_PROPERTIES}
     try:
