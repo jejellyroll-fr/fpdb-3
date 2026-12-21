@@ -16,7 +16,6 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import QDate, Qt
@@ -298,19 +297,20 @@ def test_the_export_of_a_table_is_the_rows_on_screen(open_screen, tmp_path: Path
     assert ",-47," in lines[1]
 
 
-def test_the_graph_viewer_exports_the_plot_it_drew(open_screen, tmp_path: Path) -> None:
+def test_the_graph_viewer_exports_the_plot_it_drew(open_screen, tmp_path: Path, monkeypatch) -> None:
     """The export button writes a picture of the same canvas, not an empty file."""
     assembly = open_screen("graph viewer")
-    with (
-        patch("fpdb_3_legacy.GuiGraphViewer.os.getcwd", return_value=str(tmp_path)),
-        patch("fpdb_3_legacy.GuiGraphViewer.QMessageBox.exec", return_value=0),
-    ):
-        assembly.page.exportGraph()
+    path = tmp_path / "chosen-graph.png"
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName",
+        lambda *_: (str(path), "PNG images (*.png)"),
+    )
+    monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QMessageBox.information", lambda *_: None)
+    assembly.page.exportGraph()
 
-    written = tmp_path / "graph.png"
-    assert written.exists(), "the export wrote nothing"
-    assert written.stat().st_size > 1000
-    assert written.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert path.exists(), "the export wrote nothing to its chosen path"
+    assert path.stat().st_size > 1000
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
 def test_a_load_with_no_matching_population_keeps_the_layout(open_screen) -> None:

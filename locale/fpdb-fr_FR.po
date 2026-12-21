@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -1575,14 +1575,17 @@ msgstr "Votre population"
 msgid "◀ Previous"
 msgstr "◀ Précédent"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "Export graph"
+msgstr "Exporter le graphique"
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Export to File"
 msgstr "Exporter vers un fichier"
 
-# --- Vague 2: viewers & reports ---
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
-msgid "FPDB 3 info"
-msgstr "Infos FPDB 3"
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "Graph export"
+msgstr "Export du graphique"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
@@ -1598,6 +1601,10 @@ msgstr "Profit net hors splash"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 msgid "Non-showdown"
 msgstr "Sans-showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr "Images PNG (*.png)"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 msgid "Profit"
@@ -1624,6 +1631,15 @@ msgstr "Enregistrer le graphique affiché dans un fichier"
 #: fpdb_3_legacy/capture/swc_poker_console.py fpdb_3_legacy/results_calendar.py
 msgid "Showdown"
 msgstr "Showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "The graph could not be saved."
+msgstr "Le graphique n'a pas pu être enregistré."
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
+msgstr "Votre graphique a été enregistré sous %s"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "100–150% pot"
@@ -3075,6 +3091,11 @@ msgstr "Charger les mains"
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr "Aucune évolution de tapis trouvée pour ces mains."
+
+# --- Vague 2: viewers & reports ---
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "FPDB 3 info"
+msgstr "Infos FPDB 3"
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"

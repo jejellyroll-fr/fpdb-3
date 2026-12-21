@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -1708,14 +1708,20 @@ msgstr "Su población"
 msgid "◀ Previous"
 msgstr "◀ Anterior"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "Export graph"
+msgstr "Error de importación masiva"
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Export to File"
 msgstr "Exportar a archivo"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+#: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
-msgid "FPDB 3 info"
-msgstr "Información de FPDB 3"
+#| msgid "Graphs"
+msgid "Graph export"
+msgstr "Graficos"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
@@ -1733,6 +1739,10 @@ msgstr "Beneficio neto sin splash"
 #, fuzzy
 msgid "Non-showdown"
 msgstr "Sin showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 msgid "Profit"
@@ -1758,6 +1768,18 @@ msgstr ""
 #, fuzzy
 msgid "Showdown"
 msgstr "Showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "The graph could not be saved."
+msgstr ""
+"No se pudo representar esta mano:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3393,6 +3415,11 @@ msgstr "Manos"
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, fuzzy
+msgid "FPDB 3 info"
+msgstr "Información de FPDB 3"
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"

@@ -14,8 +14,6 @@ for, which are easy to lose in a refactor:
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
 from PySide6.QtWidgets import QToolButton
 
@@ -64,7 +62,7 @@ def test_export_is_in_the_report_toolbar_and_not_under_the_filters(graph) -> Non
     assert export.toolTip()
 
 
-def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_path) -> None:
+def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_path, monkeypatch) -> None:
     """Export keeps its callback: the picture is the one drawn, not the one the draft asks for."""
     filters = graph.page.filters
     plotted = graph.page.plot_widget
@@ -75,18 +73,99 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
     screens.settle()
     assert filters.has_pending_changes(), "the edit did not register as pending"
 
-    with (
-        patch("fpdb_3_legacy.GuiGraphViewer.os.getcwd", return_value=str(tmp_path)),
-        patch("fpdb_3_legacy.GuiGraphViewer.QMessageBox.exec", return_value=0),
-    ):
-        graph.page.export_button.click()
-        screens.settle()
+    selected: list[str] = []
+    messages: list[tuple[str, str]] = []
+    stored_settings: dict[str, str] = {}
 
-    written = tmp_path / "graph.png"
+    class Settings:
+        def __init__(self, organization: str, application: str):
+            assert (organization, application) == ("FPDB", "FPDB 3")
+
+        def value(self, key: str, default: str, **kwargs) -> str:
+            assert kwargs == {"type": str}
+            return stored_settings.get(key, default)
+
+        def _set_value(self, key: str, value: str) -> None:
+            stored_settings[key] = value
+
+        def __getattr__(self, name: str):
+            if name == "setValue":
+                return self._set_value
+            raise AttributeError(name)
+
+    def choose_path(_parent, _title, suggested, _filter):
+        selected.append(suggested)
+        return str(tmp_path / "chosen-graph.png"), "PNG images (*.png)"
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName", choose_path)
+    monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QSettings", Settings)
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QMessageBox.information",
+        lambda _parent, title, text: messages.append((title, text)),
+    )
+    graph.page.export_button.click()
+    screens.settle()
+
+    written = tmp_path / "chosen-graph.png"
     assert written.exists() and written.stat().st_size > 1000, "Export wrote no picture"
+    assert selected and "fpdb-graph-" in selected[0] and selected[0].endswith(".png")
+    assert stored_settings["graphViewer/lastExportDirectory"] == str(tmp_path)
+    assert messages and str(written) in messages[0][1]
     assert graph.page.plot_widget is plotted, "Export redrew the graph instead of saving the one on screen"
     assert filters.has_pending_changes(), "Export applied the draft"
     assert graph.chips_bar.pending, "the bar no longer reports the edit as unapplied"
+
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName",
+        lambda _parent, _title, suggested, _filter: (
+            selected.append(suggested) or (str(tmp_path / "second-graph.png"), "PNG images (*.png)")
+        ),
+    )
+    graph.page.exportGraph()
+    assert selected[1].startswith(str(tmp_path)), "the next export forgot the chosen folder"
+
+
+def test_export_cancel_does_not_write_a_file(graph, monkeypatch) -> None:
+    grabs: list[bool] = []
+
+    def record_grab() -> None:
+        grabs.append(True)
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName", lambda *_: ("", ""))
+    monkeypatch.setattr(graph.page.plot_widget, "grab", record_grab)
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QMessageBox.information",
+        lambda *_: pytest.fail("cancelled export reported success"),
+    )
+
+    graph.page.exportGraph()
+
+    assert not grabs, "cancelled export captured or saved the plot"
+
+
+def test_export_reports_a_failed_image_save(graph, monkeypatch) -> None:
+    class FailedPixmap:
+        def save(self, *_args):
+            return False
+
+    warnings: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName",
+        lambda *_: ("/chosen/graph.png", "PNG images (*.png)"),
+    )
+    monkeypatch.setattr(graph.page.plot_widget, "grab", FailedPixmap)
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QMessageBox.warning",
+        lambda _parent, title, text: warnings.append((title, text)),
+    )
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QMessageBox.information",
+        lambda *_: pytest.fail("failed export reported success"),
+    )
+
+    graph.page.exportGraph()
+
+    assert warnings and warnings[0][1]
 
 
 def test_refresh_runs_the_query_once_per_click(graph) -> None:

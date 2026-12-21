@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -1735,15 +1735,20 @@ msgstr "Jūsų populiacija"
 msgid "◀ Previous"
 msgstr "◀ Ankstesnė"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "Export graph"
+msgstr "Masinio importo klaida"
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 #, fuzzy
 msgid "Export to File"
 msgstr "Eksportuoti į failą"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+#: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
-msgid "FPDB 3 info"
-msgstr "FPDB 3 informacija"
+msgid "Graph export"
+msgstr "Grafikai"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
@@ -1761,6 +1766,10 @@ msgstr "Grynasis pelnas be splash"
 #, fuzzy
 msgid "Non-showdown"
 msgstr "Be showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -1788,6 +1797,18 @@ msgstr ""
 #, fuzzy
 msgid "Showdown"
 msgstr "Showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "The graph could not be saved."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3439,6 +3460,11 @@ msgstr "Rankos"
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, fuzzy
+msgid "FPDB 3 info"
+msgstr "FPDB 3 informacija"
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"

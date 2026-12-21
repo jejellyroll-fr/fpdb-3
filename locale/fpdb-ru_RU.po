@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -1729,14 +1729,20 @@ msgstr "Ваша выборка"
 msgid "◀ Previous"
 msgstr "◀ Предыдущая"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "Export graph"
+msgstr "Ошибка массового импорта"
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Export to File"
 msgstr "Экспорт в файл"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+#: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
-msgid "FPDB 3 info"
-msgstr "О FPDB 3"
+#| msgid "Graphs"
+msgid "Graph export"
+msgstr "Графики"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
@@ -1754,6 +1760,10 @@ msgstr "Чистая прибыль без splash"
 #, fuzzy
 msgid "Non-showdown"
 msgstr "Без шоудауна"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -1780,6 +1790,18 @@ msgstr ""
 #, fuzzy
 msgid "Showdown"
 msgstr "Шоудаун"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "The graph could not be saved."
+msgstr ""
+"Не удалось отобразить эту раздачу:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3426,6 +3448,11 @@ msgstr "Руки"
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, fuzzy
+msgid "FPDB 3 info"
+msgstr "О FPDB 3"
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"

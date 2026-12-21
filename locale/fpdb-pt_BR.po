@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -1734,14 +1734,20 @@ msgstr "Sua população"
 msgid "◀ Previous"
 msgstr "◀ Anterior"
 
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "Export graph"
+msgstr "Erro na importação em massa"
+
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "Export to File"
 msgstr "Exportar para Arquivo"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
+#: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
-msgid "FPDB 3 info"
-msgstr "Informações do FPDB 3"
+#| msgid "Graphs"
+msgid "Graph export"
+msgstr "Gráficos"
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
@@ -1759,6 +1765,10 @@ msgstr "Lucro líquido sem splash"
 #, fuzzy
 msgid "Non-showdown"
 msgstr "Sem showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr ""
 
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
 #, fuzzy
@@ -1785,6 +1795,18 @@ msgstr ""
 #, fuzzy
 msgid "Showdown"
 msgstr "Showdown"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, fuzzy
+msgid "The graph could not be saved."
+msgstr ""
+"Não foi possível exibir esta mão:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
+msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3438,6 +3460,11 @@ msgstr "Mãos"
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+#, fuzzy
+msgid "FPDB 3 info"
+msgstr "Informações do FPDB 3"
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 msgid "ICM $EV-adjusted line"
