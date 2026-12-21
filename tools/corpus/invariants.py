@@ -7,8 +7,11 @@ excluded from this registry.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping
+from numbers import Integral, Real
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -66,19 +69,41 @@ def validate_rows(rows: Iterable[Mapping[str, Any]], invariants=INVARIANTS) -> l
     for index, row in enumerate(rows):
         row_id = str(row.get("id", index))
         for rule in invariants:
-            done, eligible = row.get(rule.done), row.get(rule.eligible)
-            if done is None or eligible is None:
-                continue
-            try:
-                done, eligible = int(done), int(eligible)
-            except (TypeError, ValueError):
-                findings.append(Finding(row_id, rule.name, "non_integer_counter"))
-                continue
-            if done < 0 or eligible < 0:
-                findings.append(Finding(row_id, rule.name, "negative_counter"))
-            elif done > eligible:
-                findings.append(Finding(row_id, rule.name, "done_exceeds_eligible"))
+            reason = _pair_reason(row.get(rule.done), row.get(rule.eligible))
+            if reason:
+                findings.append(Finding(row_id, rule.name, reason))
     return findings
+
+
+def _pair_reason(done: Any, eligible: Any) -> str | None:
+    if done is None:
+        return None
+    done_value = _integer_counter(done)
+    if done_value is None:
+        return "non_integer_counter"
+    if done_value < 0:
+        return "negative_counter"
+    if eligible is None:
+        return "missing_eligible" if done_value > 0 else None
+    eligible_value = _integer_counter(eligible)
+    if eligible_value is None:
+        return "non_integer_counter"
+    if eligible_value < 0:
+        return "negative_counter"
+    if done_value > eligible_value:
+        return "done_exceeds_eligible"
+    return None
+
+
+def _integer_counter(value: Any) -> int | None:
+    """Accept only genuine integral numeric values; never coerce strings."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, Integral):
+        return int(value)
+    if isinstance(value, Real) and math.isfinite(value) and value.is_integer():
+        return int(value)
+    return None
 
 
 def compare_attribution(detail_rows, cache_rows, mappings=HANDSPLAYER_INVARIANTS):
@@ -97,7 +122,11 @@ def compare_attribution(detail_rows, cache_rows, mappings=HANDSPLAYER_INVARIANTS
                 group = row.get("group")
                 value = row.get(done)
                 if group is not None and value is not None:
-                    totals[group] = totals.get(group, 0) + int(value)
+                    parsed = _integer_counter(value)
+                    if parsed is None:
+                        findings.append(Finding(str(row.get("id", "unknown")), metric, "non_integer_counter"))
+                        continue
+                    totals[group] = totals.get(group, 0) + parsed
         for ordinal, group in enumerate(sorted(set(detail_totals) | set(cache_totals), key=str), 1):
             delta = detail_totals.get(group, 0) - cache_totals.get(group, 0)
             if delta:

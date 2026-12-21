@@ -1155,7 +1155,7 @@ STATS_FILTERED_SAMPLES = (
 )
 
 
-def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
+def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR0915
     """Run the curated analytics-query battery over the run's throwaway database.
 
     Every name is drawn from the engine's own vocabularies — KNOWN_METRICS,
@@ -1204,37 +1204,75 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:
     invariant_columns = sorted({column for rule in INVARIANTS for column in (rule.done, rule.eligible)})
     cursor = db.get_cursor()
     try:
-        cursor.execute("SELECT " + ", ".join(invariant_columns) + " FROM HudCache")
-        invariant_rows = [dict(zip(invariant_columns, row)) for row in cursor.fetchall()]
+        cursor.execute("SELECT playerId, position, " + ", ".join(invariant_columns) + " FROM HudCache")
+        cache_before = [
+            {"group": values[0], "position": values[1], **dict(zip(invariant_columns, values[2:]))}
+            for values in cursor.fetchall()
+        ]
         detail_columns = sorted({column for _, done, eligible in HANDSPLAYER_INVARIANTS for column in (done, eligible)})
         cursor.execute("SELECT playerId, " + ", ".join(detail_columns) + " FROM HandsPlayers")
         detail_rows = []
         for ordinal, values in enumerate(cursor.fetchall(), 1):
             detail_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(detail_columns, values[1:]))})
-        cursor.execute("SELECT playerId, " + ", ".join(invariant_columns) + " FROM HudCache")
-        cache_attribution_rows = []
-        for ordinal, values in enumerate(cursor.fetchall(), 1):
-            cache_attribution_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(invariant_columns, values[1:]))})
     finally:
         cursor.close()
-    detail_rules = tuple(Invariant(name, done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS)
-    findings = [
-        {"source": "hud_cache", **finding.as_dict()} for finding in validate_rows(invariant_rows)
-    ] + [
-        {"source": "hands_players", **finding.as_dict()} for finding in validate_rows(detail_rows, detail_rules)
-    ] + [
-        {"source": "attribution", **finding.as_dict()}
-        for finding in compare_attribution(detail_rows, cache_attribution_rows)
+
+    # The import writes HudCache incrementally. Audit both its initial state
+    # and the canonical aggregate rebuilt from HandsPlayers in this isolated DB.
+    db.rebuild_cache(None, None, "HudCache")
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT playerId, position, " + ", ".join(invariant_columns) + " FROM HudCache")
+        cache_after_attribution = []
+        for ordinal, values in enumerate(cursor.fetchall(), 1):
+            cache_after_attribution.append({
+                "id": str(ordinal), "group": values[0], "position": values[1],
+                **dict(zip(invariant_columns, values[2:])),
+            })
+    finally:
+        cursor.close()
+
+    cache_before_attribution = [
+        {"id": str(ordinal), "group": row.get("group"), **row}
+        for ordinal, row in enumerate(cache_before, 1)
     ]
+    cache_after = [{key: value for key, value in row.items() if key != "group"} for row in cache_after_attribution]
+    detail_rules = tuple(Invariant(name, done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS)
+    cache_before_findings = validate_rows(cache_before)
+    detail_findings = validate_rows(detail_rows, detail_rules)
+    attribution_before = compare_attribution(detail_rows, cache_before_attribution)
+    cache_after_findings = validate_rows(cache_after)
+    attribution_after = compare_attribution(detail_rows, cache_after_attribution)
+    findings = (
+        [{"stage": "before_rebuild", "source": "hud_cache", **item.as_dict()} for item in cache_before_findings]
+        + [{"stage": "both", "source": "hands_players", **item.as_dict()} for item in detail_findings]
+        + [{"stage": "before_rebuild", "source": "attribution", **item.as_dict()} for item in attribution_before]
+        + [{"stage": "after_rebuild", "source": "hud_cache", **item.as_dict()} for item in cache_after_findings]
+        + [{"stage": "after_rebuild", "source": "attribution", **item.as_dict()} for item in attribution_after]
+    )
+    def position_totals(rows):
+        totals_by_position = {}
+        for row in rows:
+            position = str(row.get("position") or "unknown")
+            totals = totals_by_position.setdefault(position, {})
+            for rule in INVARIANTS:
+                bucket = totals.setdefault(rule.name, {"done": 0, "eligible": 0})
+                bucket["done"] += row.get(rule.done) or 0
+                bucket["eligible"] += row.get(rule.eligible) or 0
+        return totals_by_position
     # Row IDs are ordinals within the local cache result; no player names or
     # hand identifiers enter a shared corpus report.
     return {
         "queries": results,
         "totals": {"queries": len(results), "ok": ok, "error": len(results) - ok},
         "invariants": {
-            "checked_rows": len(invariant_rows),
+            "checked_rows": len(cache_before),
             "checked_hand_player_rows": len(detail_rows),
             "rules": [rule.name for rule in INVARIANTS],
+            "before_rebuild_findings": len(cache_before_findings) + len(detail_findings) + len(attribution_before),
+            "after_rebuild_findings": len(cache_after_findings) + len(detail_findings) + len(attribution_after),
+            "by_position_before_rebuild": position_totals(cache_before),
+            "by_position_after_rebuild": position_totals(cache_after_attribution),
             "findings": findings,
         },
     }
@@ -1890,7 +1928,7 @@ def _describe(record: Mapping[str, Any] | None) -> str:
     return text
 
 
-def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> list[str]:
+def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> list[str]:  # noqa: C901
     expected_stats = baseline.get("stats")
     if expected_stats is None:
         return []
@@ -1913,6 +1951,20 @@ def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> l
     new_errors = actual_stats.get("totals", {}).get("error", 0)
     if new_errors and not any(line.startswith("stats ") for line in regressions):
         regressions.append(f"stats: {new_errors} failed queries")
+    def finding_counts(stats):
+        counts = {}
+        for finding in stats.get("invariants", {}).get("findings", []):
+            key = tuple(finding.get(field, "") for field in ("stage", "source", "invariant", "reason"))
+            counts[key] = counts.get(key, 0) + 1
+        return counts
+
+    old_findings = finding_counts(expected_stats)
+    new_findings = finding_counts(actual_stats)
+    for key, count in sorted(new_findings.items()):
+        added = count - old_findings.get(key, 0)
+        if added > 0:
+            stage, source, metric, reason = key
+            regressions.append(f"stats invariant {stage}/{source}/{metric}: {reason} (+{added})")
     return regressions
 
 
@@ -2101,7 +2153,7 @@ def _native_filtered_specs(args: argparse.Namespace) -> list[str] | None:
     return specs
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: C901
     args = _parser().parse_args(argv)
     try:
         if args.directory is not None and (args.corpus or args.baseline or args.resume):
@@ -2183,6 +2235,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"elapsed {elapsed:.1f}s, {cases} cases, {rate:.1f} cases/s")
     print(f"peak memory {_peak_memory_text()}")
     if baseline is None:
+        invariant_findings = (report.get("stats") or {}).get("invariants", {}).get("findings", [])
+        if invariant_findings:
+            print(f"stats: {len(invariant_findings)} statistical invariant findings", file=sys.stderr)
+            return 1
         return 0
     comparison = compare(baseline, report)
     print("\n".join(comparison.lines()))

@@ -60,12 +60,14 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert totals["ok"] + totals["error"] == totals["queries"]
     assert totals["error"] == 0  # the battery is vocabulary-drawn: nothing may fail on a clean import
     assert stats["invariants"]["checked_rows"] >= 0
+    assert "by_position_before_rebuild" in stats["invariants"]
+    assert "by_position_after_rebuild" in stats["invariants"]
     # The fixture can expose existing importer/cache contradictions; the
     # battery reports these explicitly instead of clamping or hiding them.
     assert all(finding["source"] in {"hud_cache", "hands_players", "attribution"}
                and finding["reason"] in {
                    "done_exceeds_eligible", "negative_counter", "non_integer_counter",
-                   "missing_attribution", "duplicate_attribution",
+                   "missing_eligible", "missing_attribution", "duplicate_attribution",
                } for finding in stats["invariants"]["findings"])
     for query in stats["queries"]:
         assert query["outcome"] == runner.STATS_OK
@@ -173,3 +175,27 @@ def test_the_stats_battery_never_reads_user_packs(tmp_path, registry, monkeypatc
 
     assert report["stats"]["totals"]["error"] == 0
     assert report["stats"]["totals"]["ok"] > 0
+
+
+def test_stats_invariant_findings_fail_baseline_comparison():
+    baseline = {"cases": [], "stats": {"queries": [], "totals": {"error": 0}, "invariants": {"findings": []}}}
+    current = {"cases": [], "stats": {"queries": [], "totals": {"error": 0}, "invariants": {
+        "findings": [{"stage": "before_rebuild", "source": "hud_cache", "id": "1",
+                      "invariant": "vpip", "reason": "done_exceeds_eligible"}]
+    }}}
+    result = runner.compare(baseline, current)
+    assert result.failed
+    assert any("stats invariant before_rebuild/hud_cache/vpip: done_exceeds_eligible" in line
+               for line in result.regressions)
+
+
+def test_stats_invariant_findings_fail_without_baseline(monkeypatch, capsys):
+    monkeypatch.setattr(runner, "run", lambda *args, **kwargs: {
+        "cases": [], "totals": {"cases": 0}, "stats": {
+            "invariants": {"findings": [{"reason": "done_exceeds_eligible"}]}
+        },
+    })
+    monkeypatch.setattr(runner, "summary_lines", lambda report: [])
+    monkeypatch.setattr(runner, "_peak_memory_text", lambda: "test")
+    assert runner.main(["--stats", "--corpus", "fpdb-phh-fixtures"]) == 1
+    assert "statistical invariant findings" in capsys.readouterr().err

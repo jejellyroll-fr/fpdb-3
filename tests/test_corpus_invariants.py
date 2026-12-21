@@ -24,7 +24,10 @@ def test_numerator_only_and_impossible_opportunity_fail_with_row_and_reason():
 
 def test_zero_opportunities_is_valid_and_missing_values_are_not_zero():
     assert validate_rows([{"id": "control", "street0VPI": 0, "street0VPIChance": 0}]) == []
-    assert validate_rows([{"id": "unknown", "street0VPI": 1}]) == []
+    assert [finding.as_dict() for finding in validate_rows([{"id": "unknown", "street0VPI": 1}])] == [
+        {"id": "unknown", "invariant": "vpip", "reason": "missing_eligible"}
+    ]
+    assert validate_rows([{"id": "no-data", "street0VPI": 0}]) == []
 
 
 def test_negative_and_non_integer_counters_are_reported():
@@ -33,6 +36,21 @@ def test_negative_and_non_integer_counters_are_reported():
         {"id": "bad", "street0Aggr": "many", "street0AggrChance": 1},
     ])
     assert [finding.reason for finding in findings] == ["negative_counter", "non_integer_counter"]
+
+
+def test_fractional_and_string_counters_are_not_coerced():
+    findings = validate_rows([
+        {"id": "fractional-done", "street0VPI": 1.5, "street0VPIChance": 1},
+        {"id": "fractional-eligible", "street0VPI": 1, "street0VPIChance": 1.5},
+        {"id": "fractional-negative", "street0VPI": -0.5, "street0VPIChance": 1},
+        {"id": "numeric-string", "street0VPI": "2", "street0VPIChance": 2},
+    ])
+    assert [finding.as_dict() for finding in findings] == [
+        {"id": "fractional-done", "invariant": "vpip", "reason": "non_integer_counter"},
+        {"id": "fractional-eligible", "invariant": "vpip", "reason": "non_integer_counter"},
+        {"id": "fractional-negative", "invariant": "vpip", "reason": "non_integer_counter"},
+        {"id": "numeric-string", "invariant": "vpip", "reason": "non_integer_counter"},
+    ]
 
 
 def test_missing_and_duplicate_attribution_are_distinguished_without_private_ids():
@@ -52,6 +70,17 @@ def test_missing_and_duplicate_attribution_are_distinguished_without_private_ids
         {"id": "2", "invariant": "vpip", "reason": "missing_attribution"},
     ]
     assert all("private" not in str(finding.as_dict()) for finding in findings)
+
+
+def test_malformed_attribution_counter_is_reported_without_raising():
+    findings = compare_attribution(
+        [{"id": "private-hand", "group": 41, "street0VPI": "many"}],
+        [],
+        (("vpip", "street0VPI", "street0VPIChance"),),
+    )
+    assert [finding.as_dict() for finding in findings] == [
+        {"id": "private-hand", "invariant": "vpip", "reason": "non_integer_counter"}
+    ]
 
 
 def test_legitimate_multi_action_metric_is_not_in_subset_registry():
