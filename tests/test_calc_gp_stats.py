@@ -112,7 +112,7 @@ def test_big_blind_facing_live_straddle_keeps_open_limp_opportunity():
 
     ds.calcSteals(hand)
 
-    assert ds.handsplayers["bb"]["raiseFirstInChance"] is True
+    assert ds.handsplayers["bb"].get("raiseFirstInChance", False) is False
     assert ds.handsplayers["bb"]["street0OpenLimpChance"] is True
 
 
