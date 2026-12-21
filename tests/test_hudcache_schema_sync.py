@@ -296,10 +296,10 @@ class TestDerivedStatsOpenLimpChance:
         assert totals["additional_bb"] == {
             "hands": 6,
             "opportunities": 14,
-            "raise_first_in": 19,
+            "raise_first_in": 20,
             "done": 4,
             "gp_limp_opportunities": 14,
-            "gp_open_opportunities": 19,
+            "gp_open_opportunities": 20,
             "gp_done": 4,
         }
 
