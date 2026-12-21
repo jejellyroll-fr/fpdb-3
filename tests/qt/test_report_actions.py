@@ -81,12 +81,17 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
         def __init__(self, organization: str, application: str):
             assert (organization, application) == ("FPDB", "FPDB 3")
 
-        def value(self, key: str, default: str, *, type: type) -> str:
-            assert type is str
+        def value(self, key: str, default: str, **kwargs) -> str:
+            assert kwargs == {"type": str}
             return stored_settings.get(key, default)
 
-        def setValue(self, key: str, value: str) -> None:
+        def _set_value(self, key: str, value: str) -> None:
             stored_settings[key] = value
+
+        def __getattr__(self, name: str):
+            if name == "setValue":
+                return self._set_value
+            raise AttributeError(name)
 
     def choose_path(_parent, _title, suggested, _filter):
         selected.append(suggested)
@@ -120,8 +125,14 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
     assert selected[1].startswith(str(tmp_path)), "the next export forgot the chosen folder"
 
 
-def test_export_cancel_does_not_write_a_file(graph, tmp_path, monkeypatch) -> None:
+def test_export_cancel_does_not_write_a_file(graph, monkeypatch) -> None:
+    grabs: list[bool] = []
+
+    def record_grab() -> None:
+        grabs.append(True)
+
     monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName", lambda *_: ("", ""))
+    monkeypatch.setattr(graph.page.plot_widget, "grab", record_grab)
     monkeypatch.setattr(
         "fpdb_3_legacy.GuiGraphViewer.QMessageBox.information",
         lambda *_: pytest.fail("cancelled export reported success"),
@@ -129,7 +140,7 @@ def test_export_cancel_does_not_write_a_file(graph, tmp_path, monkeypatch) -> No
 
     graph.page.exportGraph()
 
-    assert list(tmp_path.iterdir()) == []
+    assert not grabs, "cancelled export captured or saved the plot"
 
 
 def test_export_reports_a_failed_image_save(graph, monkeypatch) -> None:
@@ -142,7 +153,7 @@ def test_export_reports_a_failed_image_save(graph, monkeypatch) -> None:
         "fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName",
         lambda *_: ("/chosen/graph.png", "PNG images (*.png)"),
     )
-    monkeypatch.setattr(graph.page.plot_widget, "grab", lambda: FailedPixmap())
+    monkeypatch.setattr(graph.page.plot_widget, "grab", FailedPixmap)
     monkeypatch.setattr(
         "fpdb_3_legacy.GuiGraphViewer.QMessageBox.warning",
         lambda _parent, title, text: warnings.append((title, text)),
