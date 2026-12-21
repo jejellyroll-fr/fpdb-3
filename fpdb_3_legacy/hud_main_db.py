@@ -10,6 +10,7 @@ from PySide6.QtCore import QTimer
 
 from fpdb_3_legacy import db_profile, latency_profile
 from fpdb_3_legacy.db_reconnect import is_connection_lost
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.hud_main_base import HudMainBase, log
 from fpdb_3_legacy.hud_read_service import (
     HudBatchReadRequest,
@@ -18,7 +19,65 @@ from fpdb_3_legacy.hud_read_service import (
     HudTableReadContext,
 )
 from fpdb_3_legacy.hud_workers import DbRecoveryWorker
+from fpdb_3_legacy.loggingFpdb import hud_trace, hud_trace_enabled
 from fpdb_3_legacy.table_info import TableInfo
+
+
+def _trace_hud_batch_event(
+    hand_id: str,
+    stage: str,
+    sequence: int,
+    revision: int,
+    *,
+    identity_only: bool | None = None,
+    final: bool | None = None,
+    outcome: str | None = None,
+    exception_type: str | None = None,
+) -> None:
+    """Correlate a prepared snapshot with its Qt-thread HUD refresh."""
+    if not hud_trace_enabled():
+        return
+    key = hand_trace_key(hand_id)
+    if stage == "snapshot_apply":
+        hud_trace(
+            "muck_event hand_key=%s stage=snapshot_apply sequence=%d revision=%d identity_only=%s final=%s",
+            key,
+            sequence,
+            revision,
+            identity_only,
+            final,
+        )
+    elif exception_type is not None:
+        hud_trace(
+            "muck_event hand_key=%s stage=%s sequence=%d revision=%d outcome=exception exception_type=%s",
+            key,
+            stage,
+            sequence,
+            revision,
+            exception_type,
+        )
+    else:
+        hud_trace(
+            "muck_event hand_key=%s stage=%s sequence=%d revision=%d outcome=%s",
+            key,
+            stage,
+            sequence,
+            revision,
+            outcome,
+        )
+
+
+def _trace_snapshot_applied(snapshot: HudBatchSnapshot) -> None:
+    for hand_id in snapshot.primary_order or tuple(snapshot.hands):
+        _trace_hud_batch_event(
+            hand_id,
+            "snapshot_apply",
+            snapshot.sequence,
+            snapshot.revision,
+            identity_only=snapshot.identity_only,
+            final=snapshot.final,
+        )
+
 
 # A long outage must not grow memory without bound, but dropping every hand
 # means a recovered HUD stays invisible until another hand happens to arrive.
@@ -197,6 +256,14 @@ class HudMainDbMixin(HudMainBase):
         with latency_profile.scope("hud_snapshot_apply"):
             self._apply_db_snapshot(snapshot)
 
+    def _cache_snapshot_hands(self, snapshot: HudBatchSnapshot) -> None:
+        for prepared in snapshot.hands.values():
+            if prepared.table_info is None:
+                continue
+            self.cache[prepared.hand_id] = prepared.table_info
+            self._hand_players[("seats", prepared.hand_id)] = prepared.seat_players
+            self._hand_players[("positions", prepared.hand_id)] = prepared.positions
+
     def _apply_db_snapshot(self, snapshot: HudBatchSnapshot) -> None:
         if self._shutdown_started:
             return
@@ -211,16 +278,12 @@ class HudMainDbMixin(HudMainBase):
         self._last_applied_revision = snapshot.revision
         self.db_connection = HudReplayDatabase(snapshot, self._db_backend)
         self._prepared_hands = snapshot.hands
+        _trace_snapshot_applied(snapshot)
         if not snapshot.identity_only:
             self.hero = dict(snapshot.hero)
             self.hero_ids = dict(snapshot.hero_ids)
 
-        for prepared in snapshot.hands.values():
-            if prepared.table_info is None:
-                continue
-            self.cache[prepared.hand_id] = prepared.table_info
-            self._hand_players[("seats", prepared.hand_id)] = prepared.seat_players
-            self._hand_players[("positions", prepared.hand_id)] = prepared.positions
+        self._cache_snapshot_hands(snapshot)
 
         if snapshot.identity_only:
             self._apply_identity_snapshot(snapshot)
@@ -231,14 +294,27 @@ class HudMainDbMixin(HudMainBase):
         failed = set(snapshot.failed_hand_ids)
         for hand_id in snapshot.primary_order:
             if hand_id in failed:
+                _trace_hud_batch_event(
+                    hand_id, "hud_refresh", snapshot.sequence, snapshot.revision, outcome="read_failed"
+                )
                 continue
             try:
                 served = self.read_stdin(hand_id)
-            except Exception:
+            except Exception as error:
+                _trace_hud_batch_event(
+                    hand_id,
+                    "hud_refresh",
+                    snapshot.sequence,
+                    snapshot.revision,
+                    exception_type=type(error).__name__,
+                )
                 log.exception("Error applying prepared HUD hand %s", hand_id)
                 apply_failed.append(hand_id)
             else:
                 if served is not None:
+                    _trace_hud_batch_event(
+                        hand_id, "hud_refresh", snapshot.sequence, snapshot.revision, outcome="refreshed"
+                    )
                     refreshed.add(served)
                     self._db_progress_refreshed.add(served)
                     applied = snapshot.hands.get(str(hand_id))
