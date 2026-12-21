@@ -226,6 +226,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
     store_id: str = ""
     player_count: int = 0
     action_count: int = 0
+    # PHH warnings are aggregated into the report header, never serialized per hand.
+    phh_diagnostics: list[tuple[str, str]] = field(default_factory=list, repr=False)
 
     @property
     def id(self) -> str:
@@ -235,7 +237,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
     def sort_key(self) -> tuple[str, str, int]:
         return (self.corpus, self.file, self.index or 0)
 
-    def record(self) -> dict[str, Any]:
+    def record(self, *, checkpoint: bool = False) -> dict[str, Any]:
         record = {
             "case": self.id,
             "status": self.status,
@@ -257,6 +259,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.replay_outcome:
             record["replay"] = self.replay_outcome
             record["replay_detail"] = self.replay_detail
+        if checkpoint and self.phh_diagnostics:
+            record["_phh_diagnostics"] = [list(item) for item in self.phh_diagnostics]
         return record
 
     @classmethod
@@ -292,6 +296,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
             pokerkit_detail=text("pokerkit_detail"),
             replay_outcome=text("replay"),
             replay_detail=text("replay_detail"),
+            phh_diagnostics=[(str(item[0]), str(item[1])) for item in record.get("_phh_diagnostics", [])],
         )
 
 
@@ -710,6 +715,10 @@ def _run_phh(
                 cases.append(Case(corpus, name, index, status, error.kind, scrub(error.reason), item.label, parser))
                 continue
             read = Case(corpus, name, index, READ, hand=item.label, parser=parser, digest=hand_digest(hand))
+            read.phh_diagnostics = [
+                (str(diagnostic.get("code", "unknown")), str(diagnostic.get("severity", "unknown")))
+                for diagnostic in getattr(hand, "_phh_diagnostics", [])
+            ]
             _capture(read, hand)
             if round_trip_path is not None:
                 read.roundtrip_outcome, read.roundtrip_detail = _round_trip(hand, "phh", round_trip_path, scrub)
@@ -1439,7 +1448,7 @@ def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) ->
     if handle is None:
         return
     for case in cases:
-        handle.write(json.dumps(case.record(), sort_keys=True) + "\n")
+        handle.write(json.dumps(case.record(checkpoint=True), sort_keys=True) + "\n")
     handle.write(json.dumps({"done": str(plan.selection), "file": name}, sort_keys=True) + "\n")
     handle.flush()
 
@@ -1687,6 +1696,22 @@ def build_report(
         **{status: statuses.get(status, 0) for status in STATUS_RANK},
     }
     report["categories"] = dict(sorted(categories.items()))
+    warning_cases = [case for case in ordered if case.phh_diagnostics]
+    if warning_cases:
+        diagnostics: Counter[tuple[str, str]] = Counter(
+            diagnostic for case in warning_cases for diagnostic in case.phh_diagnostics
+        )
+        report["phh_validation"] = {
+            "accepted_with_warnings": len(warning_cases),
+            "diagnostics": {
+                code: {
+                    severity: count
+                    for (found_code, severity), count in sorted(diagnostics.items())
+                    if found_code == code
+                }
+                for code in sorted({code for code, _ in diagnostics})
+            },
+        }
     report["cases"] = [case.record() for case in ordered]
     return report
 
