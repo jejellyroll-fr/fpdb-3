@@ -503,12 +503,11 @@ jobs:
 
   build:
     name: Build with PyInstaller (${{ matrix.label }})
-    # Release artefacts only (#669). A branch push or a pull request runs the
-    # checks above; these builds run for a version tag, which attaches them
-    # to its release, or by hand from the Actions tab (workflow_dispatch).
+    # Release artefacts only (#669), with Linux packaging also exercised on
+    # pull requests so the AppDir resource smoke covers the real frozen tree.
     # `release` is skipped on a branch, hence the explicit status check.
     needs: release
-    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest')) }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -595,9 +594,8 @@ jobs:
           # the frozen sys.path (_internal/) so the build commands above
           # stay untouched; it is removed again so it never lands in the
           # packaged tarball. On Linux, run once as a PyInstaller onedir and
-          # once with APPDIR set to exercise the AppImage Configuration branch
-          # against the real frozen _MEIPASS layout. Both PROBE lines must
-          # resolve graphics inside the bundle.
+          # once from a full AppDir assembled from that exact frozen payload.
+          # Both PROBE lines must resolve graphics inside the bundle.
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             exe="dist/fpdb/fpdb.exe"
           else
@@ -607,8 +605,10 @@ jobs:
           status=0
           if [[ "${{ runner.os }}" == "Linux" ]]; then
             env -u APPDIR "$exe" --run-module frozen_smoke || status=$?
-            mkdir -p "$RUNNER_TEMP/fpdb-appimage-root/gfx/cards"
-            APPDIR="$RUNNER_TEMP/fpdb-appimage-root" "$exe" --run-module frozen_smoke || status=$?
+            appdir="$RUNNER_TEMP/fpdb-AppDir"
+            mkdir -p "$appdir/usr/bin"
+            cp -a dist/fpdb/. "$appdir/usr/bin/"
+            APPDIR="$appdir" "$appdir/usr/bin/fpdb" --run-module frozen_smoke || status=$?
           else
             "$exe" --run-module frozen_smoke || status=$?
           fi
