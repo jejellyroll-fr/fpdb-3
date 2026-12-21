@@ -40,7 +40,14 @@ from typing import Final
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from tools.make_demo_db import HERO, HERO_STYLE, RANK_VALUE, describe, hand_rank, new_deck  # noqa: E402  # pylint: disable=wrong-import-position
+from tools.make_demo_db import (  # noqa: E402  # pylint: disable=wrong-import-position
+    HERO,
+    HERO_STYLE,
+    RANK_VALUE,
+    describe,
+    hand_rank,
+    new_deck,
+)
 from tools.make_demo_extras import (  # noqa: E402  # pylint: disable=wrong-import-position
     GAME_WORDS,
     MTT_PAID,
