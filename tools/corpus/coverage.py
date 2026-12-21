@@ -345,6 +345,38 @@ def _matches(room: str, parser_name: str, site: str, wanted_parser: str) -> bool
     return not wanted_parser or parser_name == wanted_parser
 
 
+def runner_selections(
+    corpus_ids: list[str],
+    *,
+    site: str = "",
+    parser: str = "",
+    limit: int | None = None,
+    registry: Mapping[str, fetch.Corpus] | None = None,
+    cache: Path | None = None,
+) -> list[str]:
+    """Return runner file selections matching a room or parser.
+
+    The returned ``CORPUS:PATH`` values make the selection explicit in the
+    runner report, so the same command can be compared with a baseline later.
+    This is also the shared selection path used by ``--emit-selections``.
+    """
+    registry = fetch.load_registry() if registry is None else registry
+    cache = fetch.cache_root() if cache is None else cache
+    wanted_parser = parser
+    if wanted_parser:
+        aliases = parser_aliases()
+        if wanted_parser not in aliases:
+            known = ", ".join(sorted(aliases))
+            raise fetch.CorpusError(f"unknown parser {wanted_parser!r}; known parsers: {known}")
+        wanted_parser = aliases[wanted_parser]
+    resolved = _resolve(_plans(registry, corpus_ids, cache, limit))
+    return [
+        f"{plan.corpus.id}:{name}"
+        for plan, name, _path, room, parser_name in resolved
+        if room and parser_name and _matches(room, parser_name, site, wanted_parser)
+    ]
+
+
 def _plans(registry: Mapping[str, fetch.Corpus], corpus_ids: list[str], cache: Path, limit: int | None) -> list[Any]:
     selections = [corpus_run.Selection(corpus_id) for corpus_id in corpus_ids]
     return [
@@ -451,19 +483,21 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not corpus_ids:
             raise fetch.CorpusError("no local raw-room-hh corpus is registered")
-        wanted_parser = args.wanted_parser
-        if wanted_parser:
-            aliases = parser_aliases()
-            if wanted_parser not in aliases:
-                known = ", ".join(sorted(aliases))
-                raise fetch.CorpusError(f"unknown parser {wanted_parser!r}; known parsers: {known}")
-            wanted_parser = aliases[wanted_parser]
         resolved = _resolve(_plans(registry, corpus_ids, args.cache, args.limit))
         if args.emit_selections:
-            for plan, name, _path, room, parser_name in resolved:
-                if room and parser_name and _matches(room, parser_name, args.site, wanted_parser):
-                    print(f"{plan.corpus.id}:{name}")
+            for selection in runner_selections(
+                corpus_ids,
+                site=args.site,
+                parser=args.wanted_parser,
+                limit=args.limit,
+                registry=registry,
+                cache=args.cache,
+            ):
+                print(selection)
             return 0
+        wanted_parser = args.wanted_parser
+        if wanted_parser:
+            wanted_parser = parser_aliases()[wanted_parser]
         records = _scan(resolved, args.site, wanted_parser)
     except fetch.CorpusError as exc:
         print(f"coverage: error: {exc}", file=sys.stderr)
