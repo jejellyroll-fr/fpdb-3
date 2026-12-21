@@ -49,6 +49,7 @@ from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 from fpdb_3_legacy.ThemeManager import ThemeManager
 from tests.helpers import analytics_golden as golden
 from tests.helpers.qt_application_state import application_state
+from tests.helpers.qt_visual_diagnostics import record_visual_detail
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -313,7 +314,7 @@ def _walk_owner_groups(browser, owners=OWNER_NAMES) -> tuple[list[str], int, tup
     widgets = [
         w for w in browser.findChildren(QLabel) + browser.findChildren(QAbstractButton) if w.isVisibleTo(browser)
     ]
-    for widget in widgets:
+    for index, widget in enumerate(widgets):
         if not widget.isEnabled() or (owners is not None and _owner_name(widget) not in owners):
             continue
         text = widget.text().replace("&", "").strip()
@@ -327,6 +328,17 @@ def _walk_owner_groups(browser, owners=OWNER_NAMES) -> tuple[list[str], int, tup
         ink = _declared_ink(widget)
         ratio = color_contrast.contrast_ratio(ink, ground)
         needed = _needed(widget)
+        record_visual_detail(
+            "contrast",
+            f"{type(widget).__name__}#{index}",
+            {"minimum_ratio": needed, "minimum_painted_pixels": 1},
+            {
+                "ratio": round(ratio, 3),
+                "foreground": ink,
+                "ground": ground,
+                "painted_pixels": painted,
+            },
+        )
         if worst is None or ratio < worst[0]:
             worst = (ratio, text, ink, ground)
         print(
@@ -346,6 +358,10 @@ def test_every_visible_label_in_the_owner_groups_reads_on_its_ground(browser_sur
     """The audit's own walk, gated on declared ink against the measured ground."""
     theme, browser = browser_surface.theme, browser_surface.browser
     browser.breakdown_picker.set_dimensions(["position"])
+    theme_id = theme.removesuffix(".xml")
+    record_visual_detail(
+        "report_variant", "research_label_contrast", {"theme": theme_id}, {"theme": theme_id}
+    )
     failures, measured, worst = _walk_owner_groups(browser)
 
     assert measured > 0, f"{theme}: no label in the owner groups was measurable"

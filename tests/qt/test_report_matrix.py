@@ -26,6 +26,7 @@ from fpdb_3_legacy.filter_density import DENSITIES, metrics_for
 from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ThemeManager import ThemeManager
 from tests.helpers.qt_application_state import application_state
+from tests.helpers.qt_visual_diagnostics import record_visual_detail
 from tools import report_screens as screens
 from tools.report_corpus import build_corpus
 
@@ -217,6 +218,39 @@ def reopen(corpus):
 
 def _assert_clean(assembly, *, where: str) -> Any:
     measurement = screens.measure(assembly)
+    pane = assembly.chips_bar.parentWidget() or assembly.page
+    results = assembly.results()
+    bar_rect = assembly.chips_bar.geometry()
+    results_rect = results.geometry() if results is not None else None
+    pane_rect = pane.geometry()
+    documented_gap = pane.layout().spacing()
+    record_visual_detail(
+        "report_geometry",
+        assembly.name.replace(" ", "_"),
+        {
+            "effective_gap": documented_gap,
+            "bar_height_matches_content": True,
+            "effective_gap_nonnegative": True,
+            "results_visible": True,
+        },
+        {
+            "raw_spacing": documented_gap,
+            "bar_height": measurement.bar_height,
+            "bar_content_height": measurement.bar_content_height,
+            "effective_gap": measurement.gap_above_content,
+            "bar_height_matches_content": measurement.bar_height == measurement.bar_content_height,
+            "effective_gap_nonnegative": measurement.gap_above_content >= 0,
+            "results_visible": measurement.results_height > 0,
+            "results_height": measurement.results_height,
+            "pane_rect": [pane_rect.x(), pane_rect.y(), pane_rect.width(), pane_rect.height()],
+            "bar_rect": [bar_rect.x(), bar_rect.y(), bar_rect.width(), bar_rect.height()],
+            "results_rect": (
+                [results_rect.x(), results_rect.y(), results_rect.width(), results_rect.height()]
+                if results_rect is not None
+                else None
+            ),
+        },
+    )
     problems = screens.stack_problems(assembly, measurement)
     assert not problems, f"{assembly.name} at {where}: {problems}"
     return measurement
@@ -263,6 +297,7 @@ def test_every_filter_density_keeps_the_bar_at_its_content_height(reopen, assemb
         for density in DENSITIES:
             manager.set_filter_density(density, save=False)
             fresh = reopen(assembly.name)
+            record_visual_detail("report_variant", "report_matrix", {"filter_density": density}, {"filter_density": density})
             measurement = _assert_clean(fresh, where=f"the {density} density")
             assert measurement.bar_height == measurement.bar_content_height
     finally:
@@ -317,6 +352,8 @@ def test_both_themes_keep_the_stack(reopen, assembly) -> None:
             for theme in ("dark_teal.xml", "light_teal.xml"):
                 manager.set_qt_material_theme(theme, save=False)
                 fresh = reopen(assembly.name)
+                theme_id = theme.removesuffix(".xml")
+                record_visual_detail("report_variant", "report_matrix", {"theme": theme_id}, {"theme": theme_id})
                 _assert_clean(fresh, where=theme)
         finally:
             manager.set_qt_material_theme(original, save=False)
