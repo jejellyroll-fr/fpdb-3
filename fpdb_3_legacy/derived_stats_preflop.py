@@ -352,12 +352,16 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if a[1] == "raises" and a[0] not in first_rt and len(a) > 3:
                 first_rt[a[0]] = _to_decimal(a[3])
 
-        # Limp = first voluntary action is a call while the pot is still unraised.
+        # Limp = first voluntary action is a positive call while the pot is
+        # still unraised. A free option check is not voluntary entry and must
+        # not consume the player's first-action status.
         limpers: set[str] = set()
         raised = False
         acted: set[str] = set()
         for a in preflop:
             pname, act = a[0], a[1]
+            if act == "checks":
+                continue
             if pname not in acted:
                 acted.add(pname)
                 if not raised and act in ("calls", "completes"):
@@ -376,7 +380,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     ps["cnt_gp_os"] = 1
                 else:
                     ps["cnt_gp_2x"] = 1
-            if pname in limpers:
+            if pname in limpers and ps.get("street0OpenLimpChance"):
                 ps["cnt_gp_limp"] = 1
 
     def calcSqueezeDefense(self, hand: Any) -> None:
@@ -463,9 +467,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calcLimpStreet0: Player %s not found in handsplayers", player_name)
                 continue
 
-            log.debug(
-                "calcLimpStreet0: Processing %s action %s, pot_opened=%s", player_name, action_type, pot_opened
-            )
+            log.debug("calcLimpStreet0: Processing %s action %s, pot_opened=%s", player_name, action_type, pot_opened)
 
             if action_type == "calls" and not pot_opened:
                 # The first voluntary entry is a call into an unopened pot.
@@ -599,7 +601,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
                 player_stats["raiseFirstInChance"] = True
-                player_stats["street0OpenLimpChance"] = True
+                # RFI includes a free big-blind check option. Open Limp needs
+                # the separate ability to call a positive amount; a check
+                # cannot be a limp decision.
+                if act != "checks":
+                    player_stats["street0OpenLimpChance"] = True
                 if posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True

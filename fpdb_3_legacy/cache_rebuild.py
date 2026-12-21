@@ -67,7 +67,7 @@ def _derived_expressions(db_server: str) -> dict[str, str]:
         "n": "count(1)",
         "showdownWinnings": f"sum(case when {showdown} then hp.totalProfit else 0 end)",
         "nonShowdownWinnings": f"sum(case when {showdown} then 0 else hp.totalProfit end)",
-        "street0OpenLimpChance": f"sum({_as_number(db_server, 'raiseFirstInChance')})",
+        "street0OpenLimpChance": f"sum({_as_number(db_server, 'street0OpenLimpChance')})",
     }
     for situation in ACTION_ENUM_SITUATIONS:
         enum = f"hp.{situation.enum_key}"

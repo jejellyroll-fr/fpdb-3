@@ -59,7 +59,7 @@ def test_exactly_40pct_is_shove():
 
 
 def test_limp_first_call_in_unraised_pot():
-    ds = _ds({"p1": {"startCash": 5000, "raiseFirstInChance": True}})
+    ds = _ds({"p1": {"startCash": 5000, "raiseFirstInChance": True, "street0OpenLimpChance": True}})
     ds.calcGpStats(_hand([("p1", "calls", D(2), False)]))
     p1 = ds.handsplayers["p1"]
     assert p1["cnt_gp_limp"] == 1
@@ -67,10 +67,12 @@ def test_limp_first_call_in_unraised_pot():
 
 
 def test_call_after_a_raise_is_not_a_limp():
-    ds = _ds({
-        "p1": {"startCash": 5000, "raiseFirstInChance": True, "raisedFirstIn": True},
-        "p2": {"startCash": 5000},
-    })
+    ds = _ds(
+        {
+            "p1": {"startCash": 5000, "raiseFirstInChance": True, "raisedFirstIn": True},
+            "p2": {"startCash": 5000},
+        }
+    )
     ds.calcGpStats(_hand([("p1", "raises", D(2), D(3), D(1), False), ("p2", "calls", D(3), False)]))
     assert ds.handsplayers["p2"].get("cnt_gp_limp", 0) == 0  # cold-call, not a limp
 
@@ -91,7 +93,7 @@ def test_no_handsplayers_is_noop():
 
 
 def test_gp_hud_stats_format_and_registration():
-    sd = {0: {"gp_open_opp": "20", "gp_2x": "12", "gp_os": "3", "gp_limp": "5"}}
+    sd = {0: {"gp_open_opp": "20", "gp_limp_opp": "20", "gp_2x": "12", "gp_os": "3", "gp_limp": "5"}}
     assert Stats.gp_2x(sd, 0)[1] == "60.0"
     assert Stats.gp_os(sd, 0)[1] == "15.0"
     assert Stats.gp_limp(sd, 0)[1] == "25.0"

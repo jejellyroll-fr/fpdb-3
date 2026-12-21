@@ -161,27 +161,36 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     """The first-in limp totals survive import, persistence and cache rebuild."""
     cursor = open_limp_database.get_cursor()
     hand_totals = cursor.execute(
-        "SELECT sum(street0OpenLimp), sum(raiseFirstInChance) FROM HandsPlayers",
+        "SELECT sum(street0OpenLimp), sum(street0OpenLimpChance), sum(raiseFirstInChance) FROM HandsPlayers",
     ).fetchone()
-    assert hand_totals == (32, 235)
+    assert hand_totals == (32, 230, 235)
 
     imported = _rows(open_limp_database, "HudCache")
     assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
-    assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 235
-    sb_totals = {}
-    for key, row in imported.items():
-        _, player_id, _, position, _, _ = key
-        if position == "S":
-            totals = sb_totals.setdefault(player_id, [0, 0])
-            totals[0] += row["street0OpenLimp"] or 0
-            totals[1] += row["street0OpenLimpChance"] or 0
-    assert [4, 4] in sb_totals.values()
+    assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 230
+    sb_hand_seats = (35824248670, 35824327130, 35824379534, 35824510640)
+    sb_player_ids = {
+        cursor.execute(
+            """SELECT hp.playerId FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+               WHERE h.siteHandNo = ? AND hp.position = 'S'""",
+            (hand_id,),
+        ).fetchone()[0]
+        for hand_id in sb_hand_seats
+    }
+    assert len(sb_player_ids) == 1
+    identified_sb = next(iter(sb_player_ids))
+    sb_totals = cursor.execute(
+        """SELECT sum(street0OpenLimp), sum(street0OpenLimpChance)
+           FROM HandsPlayers WHERE playerId = ? AND position = 'S'""",
+        (identified_sb,),
+    ).fetchone()
+    assert sb_totals == (4, 4)
 
     open_limp_database.rebuild_cache(None, None, "HudCache")
     rebuilt = _rows(open_limp_database, "HudCache")
     _assert_same_rows(rebuilt, imported)
     assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
-    assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 235
+    assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])

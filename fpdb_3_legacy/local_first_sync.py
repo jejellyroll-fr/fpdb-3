@@ -502,12 +502,9 @@ class LocalFirstSync:
             # numbers, where the column holds them as text.
             stats["position"] = int(stats["position"]) if str(stats["position"]).isdigit() else stats["position"]
             stats["tourneyTypeId"] = self._tourney_types.get(hand["tourneyId"])
-            # What the import derives in memory and never stores; the cache
-            # rebuild computes the same in SQL (cache_rebuild._derived_expressions).
             shown = stats["sawShowdown"]
             stats["showdownWinnings"] = stats["totalProfit"] if shown else 0
             stats["nonShowdownWinnings"] = 0 if shown else stats["totalProfit"]
-            stats["street0OpenLimpChance"] = stats["raiseFirstInChance"]
             derive_action_enum_counters(stats)
             pdata[player] = stats
             pids[player] = self._server_id("Players", player)

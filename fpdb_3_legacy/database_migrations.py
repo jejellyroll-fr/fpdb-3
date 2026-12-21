@@ -307,6 +307,7 @@ HANDS_PLAYERS_KEYS = [
     "street3Discards",
     "street0Limp",
     "street0OpenLimp",
+    "street0OpenLimpChance",
     "handString",
     "cashOutFee",
     "isCashOut",
@@ -761,6 +762,8 @@ class DatabaseMigrationsMixin:
     def ensure_handsplayers_columns(self) -> None:
         """Add missing HandsPlayers stat columns for databases created by older code."""
         definitions = {column: "INT DEFAULT 0" for column in HANDS_PLAYERS_KEYS}
+        # Older rows must remain distinguishable from measured zero opportunities.
+        definitions["street0OpenLimpChance"] = "INT"
         # The PT4 action enums store a single response char, not a counter.
         definitions.update({column: "CHAR(1) DEFAULT 'N'" for column in ACTION_ENUM_COLUMNS})
         definitions["allInEVCalculated"] = "BOOLEAN DEFAULT FALSE"
