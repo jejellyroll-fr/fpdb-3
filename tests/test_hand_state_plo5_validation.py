@@ -376,6 +376,13 @@ def test_the_projected_vocabulary_matches_the_independent_reading(case: Case) ->
     for field, value in case.projected_fields:
         assert getattr(projected, field) == value, f"{case.name}: {field}"
 
+    # Keep the existing per-suit production helper checked against the
+    # independent PLO5 projection without routing PLO5 through the classifier.
+    street = hs.street_of(case.board)
+    actual_flush_draws = omaha._suit_draws(case.hole, case.board, street)
+    expected_flush_draws = validation._reference_flush_draws(case.hole, case.board, street)
+    assert actual_flush_draws == expected_flush_draws, f"{case.name}: per-suit flush draws"
+
 
 @needs_native
 def test_the_production_flush_mapping_still_refuses_plo5() -> None:

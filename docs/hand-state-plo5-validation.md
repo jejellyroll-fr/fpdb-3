@@ -27,6 +27,11 @@ The single-card and batch native paths return the same typed record for every
 fixture. A missing backend skips the engine tests; a backend with the wrong
 feature version fails them.
 
+The PLO5 fixtures also compare the existing per-suit `_suit_draws` helper with
+the independent reference model. This checks the helper on five-card holes
+without routing PLO5 through `native_flush_draws` or the production classifier.
+It does not establish a public PLO5 mapper or enable stored Research output.
+
 ## Independent fixtures
 
 Every fixture has five distinct known hole cards and a distinct postflop board.
@@ -123,8 +128,9 @@ hand drilldown, or SQLite/PostgreSQL parity.
 ## What remains before any PLO5 claim
 
 1. Validate and explicitly map the production per-kind draw vocabulary,
-   including aggregate/ambiguous flush states; the current production mapper
-   refuses all PLO5 hands.
+   including aggregate/ambiguous flush states. The existing per-suit helper now
+   agrees with the independent reference on the PLO5 fixtures, but the current
+   `native_flush_draws` mapper still refuses all PLO5 hands.
 2. Implement and validate the production five-card nutness count and its
    denominator, then set an accepted time/memory budget using these measurements
    as evidence rather than as a threshold already met.
