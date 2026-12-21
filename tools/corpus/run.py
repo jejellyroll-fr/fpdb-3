@@ -116,9 +116,6 @@ NATIVE_SUFFIXES = frozenset({".txt", ".xml"})
 PHH_SUFFIXES = frozenset({".phh", ".phhs"})
 MAX_REASON = 300
 REPLAY = "python -m tools.corpus.run --corpus"
-# Private references are repeatable inside this process but cannot be recomputed
-# from a shared report and a guessed room-relative filename.
-_PRIVATE_CASE_KEY = secrets.token_bytes(32)
 
 # Directory names that say which room wrote a native history, as the repository lays
 # out its fixtures (tests/fixtures/hands/<room>/, regression-test-files/cash/<Site>/).
@@ -852,9 +849,28 @@ def _plan(
     return _Plan(selection, corpus, adapter, base, files, strata)
 
 
-def _private_reference(relative: str, root_name: str, suffix: str, corpus: fetch.Corpus) -> tuple[str, str | None]:
+def _private_case_key(cache: Path) -> bytes:
+    """Keep a local-only HMAC key outside the scanned directory."""
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / ".private-case-key"
+    try:
+        descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        key = path.read_bytes()
+    else:
+        key = secrets.token_bytes(32)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(key)
+    if len(key) != 32:
+        raise fetch.CorpusError("the local private-case key is invalid; remove it and rerun")
+    return key
+
+
+def _private_reference(
+    relative: str, root_name: str, suffix: str, corpus: fetch.Corpus, key: bytes
+) -> tuple[str, str | None]:
     token = hmac.new(
-        _PRIVATE_CASE_KEY, relative.encode("utf-8", "surrogateescape"), hashlib.sha256
+        key, relative.encode("utf-8", "surrogateescape"), hashlib.sha256
     ).hexdigest()[:20]
     name = f"case-{token}{suffix.lower()}"
     room = room_for(relative, corpus) or ROOM_DIRECTORIES.get(root_name.casefold())
@@ -867,7 +883,9 @@ def _private_reference(relative: str, root_name: str, suffix: str, corpus: fetch
     return name, room
 
 
-def private_directory_plan(directory: Path, limit: int | None = None, seed: int | None = None) -> _Plan:
+def private_directory_plan(
+    directory: Path, limit: int | None = None, seed: int | None = None, cache: Path | None = None
+) -> _Plan:
     """Build an anonymous, read-only plan for native files outside the registry."""
     try:
         root = directory.expanduser().resolve(strict=True)
@@ -875,6 +893,7 @@ def private_directory_plan(directory: Path, limit: int | None = None, seed: int 
         raise fetch.CorpusError("--directory does not exist or cannot be read") from exc
     if not root.is_dir():
         raise fetch.CorpusError("--directory must name a directory")
+    key = _private_case_key(fetch.cache_root() if cache is None else cache)
     corpus = fetch.Corpus(
         id="local-private", title="Local private histories", kind="raw-room-hh",
         format="native-room-hand-history", source_urls=(), upstream="local", version="local",
@@ -895,7 +914,7 @@ def private_directory_plan(directory: Path, limit: int | None = None, seed: int 
                 relative = path.relative_to(root).as_posix()
             except ValueError:
                 continue
-            name, room = _private_reference(relative, root.name, path.suffix, corpus)
+            name, room = _private_reference(relative, root.name, path.suffix, corpus, key)
             files.append((name, path))
             if room:
                 rooms[name] = room
@@ -1312,7 +1331,7 @@ def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) ->
     handle.flush()
 
 
-def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory selection
+def run(  # noqa: C901, PLR0912, PLR0915 - orchestration of the selected corpus stages
     selections: Sequence[Selection],
     *,
     registry: Mapping[str, fetch.Corpus] | None = None,
@@ -1333,6 +1352,7 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
     directory: Path | None = None,
     site: str = "",
     wanted_parser: str = "",
+    case_ref: str = "",
 ) -> dict[str, Any]:
     """Run the selected corpora and return the report (see :func:`dumps`).
 
@@ -1360,11 +1380,25 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
     if not selections and directory is None:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
+    if case_ref and directory is None:
+        raise fetch.CorpusError("--case-ref requires --directory")
     if directory is not None and stratified:
         raise fetch.CorpusError("--stratified is not supported with --directory; use --limit and optionally --seed")
-    plans = [private_directory_plan(directory, limit=limit, seed=seed)] if directory is not None else [
+    plans = [private_directory_plan(directory, limit=limit, seed=seed, cache=cache)] if directory is not None else [
         _plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections
     ]
+    if case_ref:
+        selected_name, separator, selected_index = case_ref.removeprefix("local-private:").rpartition("#")
+        if not separator:
+            selected_name = case_ref.removeprefix("local-private:")
+        elif not selected_index.isdigit() or int(selected_index) < 1:
+            raise fetch.CorpusError("--case-ref must be a case from the private run report")
+        for plan in plans:
+            plan.files = [(name, path) for name, path in plan.files if name == selected_name]
+            if selected_index.isdigit() and plan.files:
+                plan.selection = Selection(plan.selection.corpus, selected_name, int(selected_index))
+        if not any(plan.files for plan in plans):
+            raise fetch.CorpusError("--case-ref did not match a file in the selected private directory")
     if site or wanted_parser:
         from tools.corpus import coverage  # noqa: PLC0415
 
@@ -1818,7 +1852,13 @@ def summary_lines(report: Mapping[str, Any], *, shown: int = 20) -> list[str]:
     rejected = [record for record in report["cases"] if record["status"] == REJECTED]
     for record in rejected[:shown]:
         lines.append(f"REJECTED {record['case']} [{record['category']}] {record['reason']}")
-        lines.append(f"  replay: {replay_command(record['case'])}")
+        if str(record["case"]).startswith("local-private:"):
+            lines.append(
+                "  replay: python -m tools.corpus.run --directory <private-directory> --case-ref "
+                + shlex.quote(str(record["case"]))
+            )
+        else:
+            lines.append(f"  replay: {replay_command(record['case'])}")
     if len(rejected) > shown:
         lines.append(f"... and {len(rejected) - shown} more rejected cases in the report")
     return lines
@@ -1834,6 +1874,7 @@ def _parser() -> argparse.ArgumentParser:
         help="a registry corpus, optionally one file or directory of it, optionally one hand; repeatable",
     )
     parser.add_argument("--directory", type=Path, help="read native histories from this private local folder (read-only)")
+    parser.add_argument("--case-ref", help="select one private file by its report case reference; requires --directory")
     parser.add_argument("--site", help="run only native room histories for this site (for example PokerStars)")
     parser.add_argument("--parser", dest="wanted_parser", help="run only native histories handled by this parser class or module")
     parser.add_argument("--limit", type=int, help="only the first N files of each selection, in name order")
@@ -2000,6 +2041,7 @@ def main(argv: list[str] | None = None) -> int:
             directory=args.directory,
             site=args.site or "",
             wanted_parser=args.wanted_parser or "",
+            case_ref=args.case_ref or "",
         )
         elapsed = time.monotonic() - started
     except fetch.CorpusError as exc:

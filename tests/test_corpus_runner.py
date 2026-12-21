@@ -140,6 +140,8 @@ def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, cap
     hand = room / "account-name.txt"
     original = (ROOT / WALK).read_bytes()
     hand.write_bytes(original)
+    (room / "second-account.txt").write_bytes(original)
+    (room / "broken-account.txt").write_text("not a hand history", encoding="utf-8")
     output = tmp_path / "report.json"
 
     assert runner.main(["--directory", str(root), "--output", str(output)]) == 0
@@ -152,6 +154,22 @@ def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, cap
     assert "case-" in serialized
     report = json.loads(output.read_text(encoding="utf-8"))
     assert all(not case["hand"] for case in report["cases"])
+    case_ref = report["cases"][0]["case"]
+    assert len(report["cases"]) >= 2
+    replay_report = {
+        "totals": {"files": 1, "cases": 1, runner.READ: 0, runner.SKIPPED: 0, runner.REJECTED: 1},
+        "categories": {},
+        "cases": [{"case": case_ref, "status": runner.REJECTED, "category": "parse-error", "reason": "redacted"}],
+    }
+    assert any("--case-ref " in line and case_ref in line for line in runner.summary_lines(replay_report))
+
+    selected_output = tmp_path / "selected-report.json"
+    assert runner.main(
+        ["--directory", str(root), "--case-ref", case_ref, "--output", str(selected_output)]
+    ) == 0
+    selected = json.loads(selected_output.read_text(encoding="utf-8"))
+    assert len(selected["cases"]) == 1
+    assert selected["cases"][0]["case"] == case_ref
 
 
 def test_a_file_and_one_of_its_hands_can_be_selected_together(tmp_path, registry):
