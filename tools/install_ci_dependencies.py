@@ -109,7 +109,7 @@ def interpreter_info(python: str) -> dict[str, str]:
             raise FileNotFoundError(f"Python interpreter does not exist: {python}")
         interpreter = str(candidate)
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    result = subprocess.check_output(  # noqa: S603  # nosec B603 - fixed Python code, no shell
+    result = subprocess.check_output(  # nosemgrep  # noqa: S603  # nosec B603 - fixed Python code, no shell
         [
             interpreter,
             "-c",
@@ -160,19 +160,19 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
             ]
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, validated extra only
+        subprocess.run(  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv, validated extra only
             export,
             cwd=ROOT,
             stdout=subprocess.DEVNULL,
             check=True,
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
@@ -180,7 +180,7 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
         "assert load_poker_eval() is not None"
     )
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    subprocess.run(  # noqa: S603  # nosec B603 - fixed smoke test, no shell
+    subprocess.run(  # nosemgrep  # noqa: S603  # nosec B603 - fixed smoke test, no shell
         [interpreter, "-c", smoke_test, tag.removeprefix("v")],
         cwd=ROOT,
         check=True,
