@@ -943,13 +943,6 @@ class ReplayScenePainter:
                         clearance=clearance,
                         accept=own,
                     )
-                    or place_nearest_on_felt(
-                        size,
-                        body.center(),
-                        chips.felt,
-                        chips.obstacles,
-                        clearance=clearance,
-                    )
                 )
                 if rect is None:
                     continue
