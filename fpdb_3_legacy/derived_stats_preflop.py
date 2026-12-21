@@ -287,7 +287,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if bet_level == THREE_BET_LEVEL:
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
-                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(self.handsplayers))
+                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(p_in))
                 player_stats["street0_3BChance"] = raise_chance and eligibility.can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
@@ -311,14 +311,15 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 continue
 
             if bet_level == FOUR_BET_LEVEL:
+                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(p_in))
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting 4B chance for original aggressor %s: %s", pname, raise_chance)
-                    player_stats["street0_4BChance"] = raise_chance
+                    player_stats["street0_4BChance"] = raise_chance and eligibility.can_raise
                     log.debug("calc34BetStreet0: Setting fold to 3B chance for original aggressor %s", pname)
                     player_stats["street0_FoldTo3BChance"] = True
                     if aggr:
                         log.debug("calc34BetStreet0: Setting 4B done for original aggressor %s", pname)
-                        player_stats["street0_4BDone"] = raise_chance
+                        player_stats["street0_4BDone"] = raise_chance and eligibility.can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                     elif act == "folds":
@@ -326,10 +327,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         player_stats["street0_FoldTo3BDone"] = True
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
-                    player_stats["street0_C4BChance"] = raise_chance
+                    player_stats["street0_C4BChance"] = raise_chance and eligibility.can_raise
                     if aggr:
                         log.debug("calc34BetStreet0: Setting C4B done for %s", pname)
-                        player_stats["street0_C4BDone"] = raise_chance
+                        player_stats["street0_C4BDone"] = raise_chance and eligibility.can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue

@@ -9,8 +9,8 @@ are not inferred here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -18,6 +18,48 @@ from typing import Any
 class RaiseEligibility:
     can_raise: bool
     reason: str
+
+
+def _is_all_in(action: Sequence[Any]) -> bool:
+    return len(action) >= 4 and isinstance(action[-1], bool) and action[-1]
+
+
+def _raise_size(action: Sequence[Any]) -> float | None:
+    if len(action) <= 3 or action[1] != "raises":
+        return None
+    try:
+        return float(action[2])
+    except (TypeError, ValueError):
+        return None
+
+
+def _is_short_all_in(action: Sequence[Any], last_full_raise: float | None) -> bool:
+    if not _is_all_in(action) or last_full_raise is None or action[1] != "raises":
+        return False
+    size = _raise_size(action)
+    return size is None or size < last_full_raise
+
+
+def _record_action(
+    action: Sequence[Any], folded: set[str], all_in: set[str], acted: set[str], last_full_raise: float | None
+) -> float | None:
+    if len(action) < 2:
+        return last_full_raise
+    player, word = str(action[0]), action[1]
+    if word in {"folds", "fold"}:
+        folded.add(player)
+    if _is_all_in(action):
+        all_in.add(player)
+    if word in {"raises", "bets", "completes"}:
+        if not _is_short_all_in(action, last_full_raise):
+            acted.clear()
+            raise_size = _raise_size(action)
+            if raise_size is not None:
+                last_full_raise = raise_size
+        acted.add(player)
+    elif word in {"calls", "checks", "folds"}:
+        acted.add(player)
+    return last_full_raise
 
 
 def classify_raise_eligibility(
@@ -32,21 +74,9 @@ def classify_raise_eligibility(
     folded: set[str] = set()
     all_in: set[str] = set()
     acted_since_full_raise: set[str] = set()
+    last_full_raise: float | None = None
     for action in actions:
-        if len(action) < 2:
-            continue
-        player, word = str(action[0]), action[1]
-        if word in {"folds", "fold"}:
-            folded.add(player)
-        is_all_in = bool(action[-1]) if len(action) >= 5 and isinstance(action[-1], bool) else False
-        if is_all_in:
-            all_in.add(player)
-        if word in {"raises", "bets", "completes"}:
-            if not is_all_in:
-                acted_since_full_raise.clear()
-            acted_since_full_raise.add(player)
-        elif word in {"calls", "checks", "folds"}:
-            acted_since_full_raise.add(player)
+        last_full_raise = _record_action(action, folded, all_in, acted_since_full_raise, last_full_raise)
     if actor in folded or actor in all_in:
         return RaiseEligibility(False, "actor_cannot_act")
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}

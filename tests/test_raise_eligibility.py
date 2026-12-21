@@ -47,6 +47,80 @@ def test_short_all_in_does_not_reopen_action_for_prior_actor():
     assert (result.can_raise, result.reason) == (False, "action_not_reopened")
 
 
+def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
+    prior = [("Short", "calls", 25, True)]
+    result = classify_raise_eligibility(prior, "Deep", ["Deep", "Short"])
+    assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_full_all_in_raise_reopens_action_for_prior_actor():
+    prior = [
+        ("Btn", "raises", 20, 30, 10, False),
+        ("Small", "calls", 25, False),
+        ("Big", "raises", 25, 50, 10, True),
+    ]
+    result = classify_raise_eligibility(prior, "Btn", ["Btn", "Small", "Big", "Deep"])
+    assert (result.can_raise, result.reason) == (True, "raise_open")
+
+
+def test_inactive_players_do_not_create_a_raise_option():
+    prior = [("Small", "folds", 0, False)]
+    result = classify_raise_eligibility(prior, "Big", ["Big"])
+    assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_four_bet_chance_obeys_short_vs_full_all_in_reopening():
+    short_hand, short_stats = _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test VI' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($0.40 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Btn [4c 8h]
+Co: folds
+Btn: raises $0.20 to $0.30
+Small: raises $0.10 to $0.40 and is all-in
+Big: calls $0.30
+Btn: folds
+Small collected $0.80 from pot
+*** SUMMARY ***
+Total pot $0.80 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small collected ($0.80)
+Seat 4: Big folded before Flop
+""")
+    assert short_stats.handsplayers["Btn"]["street0_4BChance"] is False
+
+    full_hand, full_stats = _parsed_stats("""PokerStars Game #99000000010: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test VII' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($0.70 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Btn [4c 8h]
+Co: folds
+Btn: raises $0.20 to $0.30
+Small: raises $0.40 to $0.70 and is all-in
+Big: calls $0.60
+Btn: folds
+Small collected $1.40 from pot
+*** SUMMARY ***
+Total pot $1.40 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small collected ($1.40)
+Seat 4: Big folded before Flop
+""")
+    assert full_stats.handsplayers["Btn"]["street0_4BChance"] is True
+
+
 def test_unacted_deep_player_can_raise_over_all_in():
     prior = [
         ("Co", "folds", 0, None, False),
