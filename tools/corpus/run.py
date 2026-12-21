@@ -869,9 +869,7 @@ def _private_case_key(cache: Path) -> bytes:
 def _private_reference(
     relative: str, root_name: str, suffix: str, corpus: fetch.Corpus, key: bytes
 ) -> tuple[str, str | None]:
-    token = hmac.new(
-        key, relative.encode("utf-8", "surrogateescape"), hashlib.sha256
-    ).hexdigest()[:20]
+    token = hmac.new(key, relative.encode("utf-8", "surrogateescape"), hashlib.sha256).hexdigest()[:20]
     name = f"case-{token}{suffix.lower()}"
     room = room_for(relative, corpus) or ROOM_DIRECTORIES.get(root_name.casefold())
     if room == "iPoker":
@@ -898,12 +896,29 @@ def private_directory_plan(
         raise fetch.CorpusError("--directory must name a directory")
     key = _private_case_key(fetch.cache_root() if cache is None else cache)
     corpus = fetch.Corpus(
-        id="local-private", title="Local private histories", kind="raw-room-hh",
-        format="native-room-hand-history", source_urls=(), upstream="local", version="local",
-        sha256="", compressed_size=0, unpacked_size=0, approximate_hand_count=0,
-        cash_tournament_coverage="unknown", games=(), expected_adapter="native", site="multiple",
-        anonymized=True, license="private", terms="local only", citation="local", extract="none",
-        caveats="private local input", tags=("private",), archive_format="none",
+        id="local-private",
+        title="Local private histories",
+        kind="raw-room-hh",
+        format="native-room-hand-history",
+        source_urls=(),
+        upstream="local",
+        version="local",
+        sha256="",
+        compressed_size=0,
+        unpacked_size=0,
+        approximate_hand_count=0,
+        cash_tournament_coverage="unknown",
+        games=(),
+        expected_adapter="native",
+        site="multiple",
+        anonymized=True,
+        license="private",
+        terms="local only",
+        citation="local",
+        extract="none",
+        caveats="private local input",
+        tags=("private",),
+        archive_format="none",
     )
     files: list[tuple[str, Path]] = []
     rooms: dict[str, str] = {}
@@ -1014,7 +1029,9 @@ def _run_file(
     room_override: str = "",
 ) -> list[Case]:
     if plan.adapter == "phh":
-        return _run_phh(plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit, replay=replay)
+        return _run_phh(
+            plan.corpus.id, name, path, scrub, round_trip_path=round_trip_path, pokerkit=pokerkit, replay=replay
+        )
     room = room_override or room_for(name, plan.corpus)
     if room is None:
         return [Case(plan.corpus.id, name, None, SKIPPED, "unknown-room", "no room directory in its path")]
@@ -1171,8 +1188,10 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
     from fpdb_3_legacy import analytics_profiling as profiling  # noqa: PLC0415
     from fpdb_3_legacy.analytics_query import Query  # noqa: PLC0415
     from tools.corpus.invariants import (  # noqa: PLC0415
+        ATTRIBUTION_INVARIANTS,
         HANDSPLAYER_INVARIANTS,
         INVARIANTS,
+        UNSUPPORTED_HANDSPLAYER_INVARIANTS,
         Invariant,
         compare_attribution,
         validate_rows,
@@ -1202,10 +1221,24 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
             results.append({"name": name, "outcome": STATS_ERROR, "detail": scrub(_reason(error))})
     ok = sum(1 for result in results if result["outcome"] == STATS_OK)
     invariant_columns = [
-        "cnt_gp_limp", "cnt_gp_open_opp", "raiseFirstInChance", "raisedFirstIn", "stealChance", "stealDone",
-        "street0Aggr", "street0AggrChance", "street0OpenLimp", "street0OpenLimpChance", "street0VPI",
-        "street0VPIChance", "street0_3BChance", "street0_3BDone", "street0_4BChance", "street0_4BDone",
-        "street0_SqueezeChance", "street0_SqueezeDone",
+        "cnt_gp_limp",
+        "cnt_gp_open_opp",
+        "raiseFirstInChance",
+        "raisedFirstIn",
+        "stealChance",
+        "stealDone",
+        "street0Aggr",
+        "street0AggrChance",
+        "street0OpenLimp",
+        "street0OpenLimpChance",
+        "street0VPI",
+        "street0VPIChance",
+        "street0_3BChance",
+        "street0_3BDone",
+        "street0_4BChance",
+        "street0_4BDone",
+        "street0_SqueezeChance",
+        "street0_SqueezeDone",
     ]
     cursor = db.get_cursor()
     try:
@@ -1220,20 +1253,43 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
             for values in cursor.fetchall()
         ]
         detail_columns = [
-            "cnt_gp_limp", "cnt_gp_open_opp", "raiseFirstInChance", "raisedFirstIn", "stealChance", "stealDone",
-            "street0Aggr", "street0AggrChance", "street0OpenLimp", "street0VPI", "street0VPIChance",
-            "street0_3BChance", "street0_3BDone", "street0_4BChance", "street0_4BDone",
-            "street0_SqueezeChance", "street0_SqueezeDone",
+            "cnt_gp_limp",
+            "cnt_gp_open_opp",
+            "raiseFirstInChance",
+            "raisedFirstIn",
+            "stealChance",
+            "stealDone",
+            "street0Aggr",
+            "street0AggrChance",
+            "street0OpenLimp",
+            "street0VPI",
+            "street0VPIChance",
+            "street0_3BChance",
+            "street0_3BDone",
+            "street0_4BChance",
+            "street0_4BDone",
+            "street0_SqueezeChance",
+            "street0_SqueezeDone",
         ]
         cursor.execute(
-            "SELECT playerId, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, stealChance, "
-            "stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0VPI, street0VPIChance, "
-            "street0_3BChance, street0_3BDone, street0_4BChance, street0_4BDone, street0_SqueezeChance, "
-            "street0_SqueezeDone FROM HandsPlayers",
+            "SELECT hp.playerId, hp.handId, g.siteId, hp.cnt_gp_limp, hp.cnt_gp_open_opp, "
+            "hp.raiseFirstInChance, hp.raisedFirstIn, hp.stealChance, hp.stealDone, hp.street0Aggr, "
+            "hp.street0AggrChance, hp.street0OpenLimp, hp.street0VPI, hp.street0VPIChance, "
+            "hp.street0_3BChance, hp.street0_3BDone, hp.street0_4BChance, hp.street0_4BDone, "
+            "hp.street0_SqueezeChance, hp.street0_SqueezeDone FROM HandsPlayers hp "
+            "JOIN Hands h ON h.id = hp.handId JOIN Gametypes g ON g.id = h.gametypeId",
         )
         detail_rows = []
         for ordinal, values in enumerate(cursor.fetchall(), 1):
-            detail_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(detail_columns, values[1:]))})
+            detail_rows.append(
+                {
+                    "id": str(ordinal),
+                    "group": values[0],
+                    "hand_id": values[1],
+                    "site_id": values[2],
+                    **dict(zip(detail_columns, values[3:])),
+                }
+            )
     finally:
         cursor.close()
 
@@ -1250,24 +1306,28 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
         )
         cache_after_attribution = []
         for ordinal, values in enumerate(cursor.fetchall(), 1):
-            cache_after_attribution.append({
-                "id": str(ordinal), "group": values[0], "position": values[1],
-                **dict(zip(invariant_columns, values[2:])),
-            })
+            cache_after_attribution.append(
+                {
+                    "id": str(ordinal),
+                    "group": values[0],
+                    "position": values[1],
+                    **dict(zip(invariant_columns, values[2:])),
+                }
+            )
     finally:
         cursor.close()
 
     cache_before_attribution = [
-        {"id": str(ordinal), "group": row.get("group"), **row}
-        for ordinal, row in enumerate(cache_before, 1)
+        {"id": str(ordinal), "group": row.get("group"), **row} for ordinal, row in enumerate(cache_before, 1)
     ]
     cache_after = [{key: value for key, value in row.items() if key != "group"} for row in cache_after_attribution]
+    attribution_details = _hud_attribution_rows(detail_rows, set(db.hero_hands_only_user_ids()))
     detail_rules = tuple(Invariant(name, done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS)
     cache_before_findings = validate_rows(cache_before)
     detail_findings = validate_rows(detail_rows, detail_rules)
-    attribution_before = compare_attribution(detail_rows, cache_before_attribution)
+    attribution_before = compare_attribution(attribution_details, cache_before_attribution, ATTRIBUTION_INVARIANTS)
     cache_after_findings = validate_rows(cache_after)
-    attribution_after = compare_attribution(detail_rows, cache_after_attribution)
+    attribution_after = compare_attribution(attribution_details, cache_after_attribution, ATTRIBUTION_INVARIANTS)
     findings = (
         [{"stage": "before_rebuild", "source": "hud_cache", **item.as_dict()} for item in cache_before_findings]
         + [{"stage": "both", "source": "hands_players", **item.as_dict()} for item in detail_findings]
@@ -1284,6 +1344,7 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
             "checked_rows": len(cache_before),
             "checked_hand_player_rows": len(detail_rows),
             "rules": [rule.name for rule in INVARIANTS],
+            "hands_players_unsupported_rules": dict(UNSUPPORTED_HANDSPLAYER_INVARIANTS),
             "before_rebuild_findings": len(cache_before_findings) + len(detail_findings) + len(attribution_before),
             "after_rebuild_findings": len(cache_after_findings) + len(detail_findings) + len(attribution_after),
             "by_position_before_rebuild": _position_totals(cache_before, INVARIANTS),
@@ -1312,6 +1373,14 @@ def _position_totals(rows: Sequence[Mapping[str, Any]], rules: Sequence[Any]) ->
                 if isinstance(value, int) and not isinstance(value, bool):
                     bucket[key] += value
     return totals_by_position
+
+
+def _hud_attribution_rows(rows: Sequence[Mapping[str, Any]], hero_ids: set[int]) -> list[Mapping[str, Any]]:
+    """Apply the WPN hero-only cache policy to rows used only for attribution."""
+    from fpdb_3_legacy.hud_room_policy import WPN_SITE_IDS  # noqa: PLC0415
+
+    hero_hands = {row["hand_id"] for row in rows if row.get("group") in hero_ids}
+    return [row for row in rows if row.get("site_id") not in WPN_SITE_IDS or row.get("hand_id") in hero_hands]
 
 
 def _run_stats(importer: Any, stats: bool, repository: Path, db_folder: Path | None) -> Mapping[str, Any] | None:
@@ -1442,9 +1511,11 @@ def _prepare_plans(
         raise fetch.CorpusError("--case-ref requires --directory")
     if directory is not None and stratified:
         raise fetch.CorpusError("--stratified is not supported with --directory; use --limit and optionally --seed")
-    plans = [private_directory_plan(directory, limit=limit, seed=seed, cache=cache)] if directory is not None else [
-        _plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections
-    ]
+    plans = (
+        [private_directory_plan(directory, limit=limit, seed=seed, cache=cache)]
+        if directory is not None
+        else [_plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections]
+    )
     if case_ref:
         selected_name, separator, selected_index = case_ref.removeprefix("local-private:").rpartition("#")
         if not separator:
@@ -1833,7 +1904,9 @@ def load_report(path: Path) -> dict[str, Any]:
         except json.JSONDecodeError:
             marker = None
         if isinstance(marker, dict) and marker.get("format") == CHECKPOINT_FORMAT:
-            raise fetch.CorpusError(f"{path} is an interrupted run's checkpoint; continue it with --resume {path}") from exc
+            raise fetch.CorpusError(
+                f"{path} is an interrupted run's checkpoint; continue it with --resume {path}"
+            ) from exc
         raise fetch.CorpusError(f"Cannot read corpus report {path}: {exc}") from exc
     if (
         not isinstance(report, dict)
@@ -1886,7 +1959,11 @@ def load_checkpoint(path: Path) -> Resume:
     except json.JSONDecodeError:
         whole = None
     if isinstance(whole, dict) and isinstance(whole.get("cases"), list):
-        header = {key: whole[key] for key in ("schema", "selection", "limit", "sampling", "environment", "corpora") if key in whole}
+        header = {
+            key: whole[key]
+            for key in ("schema", "selection", "limit", "sampling", "environment", "corpora")
+            if key in whole
+        }
         return Resume(source=path, header=header, records=list(whole["cases"]), whole=True)
     lines = [line for line in text.splitlines() if line.strip()]
     if not lines:
@@ -1987,6 +2064,7 @@ def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> l
     new_errors = actual_stats.get("totals", {}).get("error", 0)
     if new_errors and not any(line.startswith("stats ") for line in regressions):
         regressions.append(f"stats: {new_errors} failed queries")
+
     def finding_counts(stats):
         counts = {}
         for finding in stats.get("invariants", {}).get("findings", []):
@@ -2081,10 +2159,14 @@ def _parser() -> argparse.ArgumentParser:
         metavar="ID[:PATH][#INDEX]",
         help="a registry corpus, optionally one file or directory of it, optionally one hand; repeatable",
     )
-    parser.add_argument("--directory", type=Path, help="read native histories from this private local folder (read-only)")
+    parser.add_argument(
+        "--directory", type=Path, help="read native histories from this private local folder (read-only)"
+    )
     parser.add_argument("--case-ref", help="select one private file by its report case reference; requires --directory")
     parser.add_argument("--site", help="run only native room histories for this site (for example PokerStars)")
-    parser.add_argument("--parser", dest="wanted_parser", help="run only native histories handled by this parser class or module")
+    parser.add_argument(
+        "--parser", dest="wanted_parser", help="run only native histories handled by this parser class or module"
+    )
     parser.add_argument("--limit", type=int, help="only the first N files of each selection, in name order")
     parser.add_argument(
         "--seed",
@@ -2178,9 +2260,11 @@ def _native_filtered_specs(args: argparse.Namespace) -> list[str] | None:
     from tools.corpus import coverage  # noqa: PLC0415
 
     registry = fetch.load_registry()
-    corpus_ids = [Selection.parse(spec).corpus for spec in args.corpus] if args.corpus else [
-        corpus.id for corpus in registry.values() if corpus.kind == "raw-room-hh" and not corpus.downloadable
-    ]
+    corpus_ids = (
+        [Selection.parse(spec).corpus for spec in args.corpus]
+        if args.corpus
+        else [corpus.id for corpus in registry.values() if corpus.kind == "raw-room-hh" and not corpus.downloadable]
+    )
     specs = coverage.runner_selections(
         corpus_ids, site=args.site or "", parser=args.wanted_parser or "", registry=registry, cache=args.cache
     )
@@ -2212,16 +2296,22 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901
         native_specs = None if args.directory is not None else _native_filtered_specs(args)
         specs = native_specs or args.corpus or (stored["selection"] if stored else [])
         has_native_filter = bool(args.site or args.wanted_parser)
-        limit = None if has_native_filter else (
-            args.limit if args.limit is not None or stored is None or args.corpus else stored.get("limit")
+        limit = (
+            None
+            if has_native_filter
+            else (args.limit if args.limit is not None or stored is None or args.corpus else stored.get("limit"))
         )
         seed = (
-            None if has_native_filter else args.seed
+            None
+            if has_native_filter
+            else args.seed
             if args.seed is not None or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("seed")
         )
         stratified = (
-            False if has_native_filter else args.stratified
+            False
+            if has_native_filter
+            else args.stratified
             if args.stratified or stored is None or args.corpus
             else (stored.get("sampling") or {}).get("method") == "stratified"
         )

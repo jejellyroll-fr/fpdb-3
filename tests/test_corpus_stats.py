@@ -62,13 +62,24 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert stats["invariants"]["checked_rows"] >= 0
     assert "by_position_before_rebuild" in stats["invariants"]
     assert "by_position_after_rebuild" in stats["invariants"]
+    assert stats["invariants"]["hands_players_unsupported_rules"] == {
+        "open_limp": "missing_persisted_opportunity_counter"
+    }
     # The fixture can expose existing importer/cache contradictions; the
     # battery reports these explicitly instead of clamping or hiding them.
-    assert all(finding["source"] in {"hud_cache", "hands_players", "attribution"}
-               and finding["reason"] in {
-                   "done_exceeds_eligible", "negative_counter", "non_integer_counter",
-                   "missing_eligible", "missing_attribution", "duplicate_attribution",
-               } for finding in stats["invariants"]["findings"])
+    assert all(
+        finding["source"] in {"hud_cache", "hands_players", "attribution"}
+        and finding["reason"]
+        in {
+            "done_exceeds_eligible",
+            "negative_counter",
+            "non_integer_counter",
+            "missing_eligible",
+            "missing_attribution",
+            "duplicate_attribution",
+        }
+        for finding in stats["invariants"]["findings"]
+    )
     for query in stats["queries"]:
         assert query["outcome"] == runner.STATS_OK
         assert isinstance(query["rows"], int)
@@ -161,6 +172,16 @@ def test_position_totals_skip_malformed_counters_after_validator_reports_them():
     assert totals == {"SB": {"vpip": {"done": 1, "eligible": 8}}}
 
 
+def test_attribution_uses_hud_hero_only_room_policy():
+    rows = [
+        {"hand_id": 1, "site_id": 24, "group": 7},
+        {"hand_id": 1, "site_id": 24, "group": 8},
+        {"hand_id": 2, "site_id": 24, "group": 8},
+        {"hand_id": 3, "site_id": 1, "group": 9},
+    ]
+    assert runner._hud_attribution_rows(rows, {7}) == rows[:2] + rows[3:]
+
+
 def test_the_stats_stage_schema_bump_is_recorded(tmp_path, registry):
     entries = _one_hand_corpus(tmp_path, registry)
 
@@ -195,22 +216,41 @@ def test_the_stats_battery_never_reads_user_packs(tmp_path, registry, monkeypatc
 
 def test_stats_invariant_findings_fail_baseline_comparison():
     baseline = {"cases": [], "stats": {"queries": [], "totals": {"error": 0}, "invariants": {"findings": []}}}
-    current = {"cases": [], "stats": {"queries": [], "totals": {"error": 0}, "invariants": {
-        "findings": [{"stage": "before_rebuild", "source": "hud_cache", "id": "1",
-                      "invariant": "vpip", "reason": "done_exceeds_eligible"}]
-    }}}
+    current = {
+        "cases": [],
+        "stats": {
+            "queries": [],
+            "totals": {"error": 0},
+            "invariants": {
+                "findings": [
+                    {
+                        "stage": "before_rebuild",
+                        "source": "hud_cache",
+                        "id": "1",
+                        "invariant": "vpip",
+                        "reason": "done_exceeds_eligible",
+                    }
+                ]
+            },
+        },
+    }
     result = runner.compare(baseline, current)
     assert result.failed
-    assert any("stats invariant before_rebuild/hud_cache/vpip: done_exceeds_eligible" in line
-               for line in result.regressions)
+    assert any(
+        "stats invariant before_rebuild/hud_cache/vpip: done_exceeds_eligible" in line for line in result.regressions
+    )
 
 
 def test_stats_invariant_findings_fail_without_baseline(monkeypatch, capsys):
-    monkeypatch.setattr(runner, "run", lambda *args, **kwargs: {
-        "cases": [], "totals": {"cases": 0}, "stats": {
-            "invariants": {"findings": [{"reason": "done_exceeds_eligible"}]}
+    monkeypatch.setattr(
+        runner,
+        "run",
+        lambda *args, **kwargs: {
+            "cases": [],
+            "totals": {"cases": 0},
+            "stats": {"invariants": {"findings": [{"reason": "done_exceeds_eligible"}]}},
         },
-    })
+    )
     monkeypatch.setattr(runner, "summary_lines", lambda report: [])
     monkeypatch.setattr(runner, "_peak_memory_text", lambda: "test")
     assert runner.main(["--stats", "--corpus", "fpdb-phh-fixtures"]) == 1

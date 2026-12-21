@@ -21,9 +21,11 @@ class Invariant:
     eligible: str
 
 
-# Keep the stored source of each opportunity explicit. In particular open
-# limp uses street0OpenLimpChance in HudCache; the HandsPlayers equivalent is
-# raiseFirstInChance.
+# Keep the stored source of each opportunity explicit. Open Limp and RFI have
+# different eligibility rules: a full big blind that can check is RFI-eligible
+# but cannot call a positive amount into an unopened pot. HudCache has a
+# dedicated street0OpenLimpChance field, but HandsPlayers does not yet persist
+# its source denominator. Do not substitute raiseFirstInChance for that field.
 INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),
@@ -41,12 +43,29 @@ HANDSPLAYER_INVARIANTS = (
     ("pfr", "street0Aggr", "street0AggrChance"),
     ("rfi", "raisedFirstIn", "raiseFirstInChance"),
     ("steal", "stealDone", "stealChance"),
-    ("open_limp", "street0OpenLimp", "raiseFirstInChance"),
     ("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp"),
     ("three_bet", "street0_3BDone", "street0_3BChance"),
     ("four_bet", "street0_4BDone", "street0_4BChance"),
     ("squeeze", "street0_SqueezeDone", "street0_SqueezeChance"),
 )
+
+ATTRIBUTION_INVARIANTS = (
+    ("vpip", "street0VPI", "street0VPIChance", "street0VPI", "street0VPIChance"),
+    ("pfr", "street0Aggr", "street0AggrChance", "street0Aggr", "street0AggrChance"),
+    ("rfi", "raisedFirstIn", "raiseFirstInChance", "raisedFirstIn", "raiseFirstInChance"),
+    ("steal", "stealDone", "stealChance", "stealDone", "stealChance"),
+    ("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp", "cnt_gp_limp", "cnt_gp_open_opp"),
+    ("three_bet", "street0_3BDone", "street0_3BChance", "street0_3BDone", "street0_3BChance"),
+    ("four_bet", "street0_4BDone", "street0_4BChance", "street0_4BDone", "street0_4BChance"),
+    ("squeeze", "street0_SqueezeDone", "street0_SqueezeChance", "street0_SqueezeDone", "street0_SqueezeChance"),
+)
+
+# These metrics cannot be checked on HandsPlayers until the denominator is
+# persisted there. Keep them visible to corpus certification as unsupported
+# evidence rather than validating against a semantically different counter.
+UNSUPPORTED_HANDSPLAYER_INVARIANTS = {
+    "open_limp": "missing_persisted_opportunity_counter",
+}
 
 
 @dataclass(frozen=True)
@@ -69,32 +88,31 @@ def validate_rows(rows: Iterable[Mapping[str, Any]], invariants=INVARIANTS) -> l
     for index, row in enumerate(rows):
         row_id = str(row.get("id", index))
         for rule in invariants:
-            reason = _pair_reason(row.get(rule.done), row.get(rule.eligible))
-            if reason:
-                findings.append(Finding(row_id, rule.name, reason))
+            done, eligible = row.get(rule.done), row.get(rule.eligible)
+            done_reason, eligible_reason = _counter_reason(done), _counter_reason(eligible)
+            if done_reason:
+                findings.append(Finding(row_id, rule.name, done_reason))
+            if eligible_reason:
+                findings.append(Finding(row_id, rule.name, eligible_reason))
+            if done_reason or eligible_reason or done is None:
+                continue
+            done_value = _integer_counter(done)
+            eligible_value = _integer_counter(eligible) if eligible is not None else None
+            if eligible is None:
+                if done_value > 0:
+                    findings.append(Finding(row_id, rule.name, "missing_eligible"))
+            elif done_value > eligible_value:
+                findings.append(Finding(row_id, rule.name, "done_exceeds_eligible"))
     return findings
 
 
-def _pair_reason(done: Any, eligible: Any) -> str | None:
-    if done is None:
+def _counter_reason(value: Any) -> str | None:
+    if value is None:
         return None
-    done_value = _integer_counter(done)
-    reason = None
-    if done_value is None:
-        reason = "non_integer_counter"
-    elif done_value < 0:
-        reason = "negative_counter"
-    elif eligible is None:
-        reason = "missing_eligible" if done_value > 0 else None
-    else:
-        eligible_value = _integer_counter(eligible)
-        if eligible_value is None:
-            reason = "non_integer_counter"
-        elif eligible_value < 0:
-            reason = "negative_counter"
-        elif done_value > eligible_value:
-            reason = "done_exceeds_eligible"
-    return reason
+    parsed = _integer_counter(value)
+    if parsed is None:
+        return "non_integer_counter"
+    return "negative_counter" if parsed < 0 else None
 
 
 def _integer_counter(value: Any) -> int | None:
@@ -108,7 +126,7 @@ def _integer_counter(value: Any) -> int | None:
     return None
 
 
-def compare_attribution(detail_rows, cache_rows, mappings=HANDSPLAYER_INVARIANTS):
+def compare_attribution(detail_rows, cache_rows, mappings=ATTRIBUTION_INVARIANTS):
     """Detect missing or duplicate aggregate counter attribution by player.
 
     `detail_rows` and `cache_rows` use anonymous ``id`` fields and a private
@@ -117,21 +135,40 @@ def compare_attribution(detail_rows, cache_rows, mappings=HANDSPLAYER_INVARIANTS
     omitted; a negative delta means it was attributed more than once.
     """
     findings = []
-    for metric, done, _eligible in mappings:
-        detail_totals, cache_totals = {}, {}
-        for rows, totals in ((detail_rows, detail_totals), (cache_rows, cache_totals)):
-            for row in rows:
-                group = row.get("group")
-                value = row.get(done)
-                if group is not None and value is not None:
-                    parsed = _integer_counter(value)
-                    if parsed is None:
-                        findings.append(Finding(str(row.get("id", "unknown")), metric, "non_integer_counter"))
-                        continue
-                    totals[group] = totals.get(group, 0) + parsed
-        for ordinal, group in enumerate(sorted(set(detail_totals) | set(cache_totals), key=str), 1):
-            delta = detail_totals.get(group, 0) - cache_totals.get(group, 0)
-            if delta:
-                reason = "missing_attribution" if delta > 0 else "duplicate_attribution"
-                findings.append(Finding(str(ordinal), metric, reason))
+    for mapping in mappings:
+        metric, detail_done, detail_eligible, cache_done, cache_eligible = _attribution_mapping(mapping)
+        for suffix, detail_column, cache_column in (
+            ("", detail_done, cache_done),
+            ("_opportunity", detail_eligible, cache_eligible),
+        ):
+            name = metric + suffix
+            detail_totals = _attribution_totals(detail_rows, detail_column, name, findings)
+            cache_totals = _attribution_totals(cache_rows, cache_column, name, findings)
+            for ordinal, group in enumerate(sorted(set(detail_totals) | set(cache_totals), key=str), 1):
+                delta = detail_totals.get(group, 0) - cache_totals.get(group, 0)
+                if delta:
+                    reason = "missing_attribution" if delta > 0 else "duplicate_attribution"
+                    findings.append(Finding(str(ordinal), name, reason))
     return findings
+
+
+def _attribution_mapping(mapping):
+    if len(mapping) == 3:
+        metric, done, eligible = mapping
+        return metric, done, eligible, done, eligible
+    return mapping
+
+
+def _attribution_totals(rows, column, metric, findings):
+    totals = {}
+    for row in rows:
+        group, value = row.get("group"), row.get(column)
+        if group is None or value is None:
+            continue
+        parsed = _integer_counter(value)
+        if parsed is None or parsed < 0:
+            reason = "non_integer_counter" if parsed is None else "negative_counter"
+            findings.append(Finding(str(row.get("id", "unknown")), metric, reason))
+            continue
+        totals[group] = totals.get(group, 0) + parsed
+    return totals
