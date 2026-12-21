@@ -24,6 +24,7 @@ pytestmark = pytest.mark.qt
 
 from fpdb_3_legacy import Card, loggingFpdb
 from fpdb_3_legacy.hud_diagnostics import hand_trace_key
+from fpdb_3_legacy.hud_read_service import HudReadService
 from fpdb_3_legacy.Mucked import Flop_Mucked
 
 CARD_W, CARD_H = 30, 42
@@ -154,3 +155,25 @@ def test_muck_trace_records_board_paint_and_window_state_without_card_values(
     assert "stage=board_window shown=1 qt_visible=True screen_intersects=" in trace
     assert "private-hand-id-123" not in trace
     assert all(re.search(rf"(?<!\w){card}(?!\w)", trace) is None for card in ("Qh", "Jh", "Th", "2c", "3d"))
+
+
+def test_5_omaha8_single_board_read_reaches_muck_board_painter(qapp) -> None:
+    board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+    database = SimpleNamespace(
+        get_cards=lambda _hand: {1: (Card.encodeCard("As"),), 2: (Card.encodeCard("Kd"),)},
+        get_common_cards=lambda _hand: {"common": board},
+    )
+    cards = HudReadService._cards(SimpleNamespace(database=database), "42", "5_omaha8")
+    images = _fake_card_images()
+    fm = _make_flop_mucked(cards, scale=1.0, images=images)
+    fm.hud.poker_game = "5_omaha8"
+    fm.hud.common_boards = []
+    container = _fake_container()
+
+    assert Card.has_board(fm.hud.poker_game)
+    fm.update_contents(container, "common")
+
+    pixmap = container.seen_cards.pixmap()
+    assert pixmap is not None and not pixmap.isNull()
+    assert (pixmap.width(), pixmap.height()) == (CARD_W * 5, CARD_H)
+    assert fm.displayed is True
