@@ -248,6 +248,13 @@ stored with invented values:
 Only a hand where everyone folded to one player gets its winner without
 `winnings` or `finishing_stacks`: the last player in takes the pot.
 
+On fourth street in stud high, a big bet is accepted when a live player's
+known upcards show a pair. If no live player's upcards show a pair but at least
+one live player's upcards are unknown, either fixed-limit size is accepted:
+the source does not let the importer verify the open-pair condition. Known
+upcards that rule out a pair still require the small bet. Stud hi/lo and razz
+never use this exception.
+
 ## Known limits
 
 - Showdown results come from the file (`winnings` or `finishing_stacks`); fpdb

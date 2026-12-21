@@ -1051,12 +1051,15 @@ def stud_fourth(variant: str, fourth: str, bet: int) -> str:
 def test_the_fourth_street_big_bet_needs_an_open_pair() -> None:
     assert build_hand(document(stud_fourth("F7S", "9d", 10))) is not None  # 9c 9d showing
     assert build_hand(document(stud_fourth("F7S", "9d", 5))) is not None  # the small bet stays allowed
+    assert build_hand(document(stud_fourth("F7S", "??", 10))) is not None  # unknown upcard may pair
     error = refusal(stud_fourth("F7S", "Kd", 10))
     assert "goes to 5, not 10" in str(error)
 
 
 def test_razz_has_no_open_pair_big_bet() -> None:
     error = refusal(stud_fourth("FR", "9d", 10))
+    assert "goes to 5, not 10" in str(error)
+    error = refusal(stud_fourth("FR", "??", 10))
     assert "goes to 5, not 10" in str(error)
 
 
@@ -1553,6 +1556,7 @@ def test_completing_in_place_of_the_bring_in_is_a_completion() -> None:
 
 def test_stud_hi_lo_has_no_open_pair_big_bet() -> None:
     assert "goes to 5, not 10" in str(refusal(stud_fourth("F7S/8", "9d", 10)))
+    assert "goes to 5, not 10" in str(refusal(stud_fourth("F7S/8", "??", 10)))
 
 
 def test_the_stud_hero_s_seventh_card_is_where_fpdb_reads_it() -> None:

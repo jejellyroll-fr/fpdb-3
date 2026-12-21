@@ -1532,21 +1532,30 @@ class _Builder:
         small = _amount(self.data.get("small_bet"), "small_bet", self.fail)
         big = _amount(self.data.get("big_bet"), "big_bet", self.fail)
         early = {"hold": ("PREFLOP", "FLOP"), "stud": ("THIRD",), "draw": ("DEAL", "DRAWONE")}[self.base]
-        if self.street == "FOURTH" and self.mapping.category == "studhi" and self._open_pair():
-            # An open pair on fourth street lets the big bet in (stud high only); once it is
-            # made, the raises after it are big bets too.
-            return [big] if self.big_bet_made else [small, big]
+        if self.street == "FOURTH" and self.mapping.category == "studhi":
+            open_pair = self._open_pair()
+            if open_pair is not False:
+                # A known open pair permits the big bet in stud high. If the upcards are
+                # missing, either size may be legal, so keep both available. Once the
+                # big bet is made, the raises after it are big bets too.
+                return [big] if self.big_bet_made else [small, big]
         if self.base == "stud" and self.street == "FOURTH":
             return [small]
         return [small] if self.street in early else [big]
 
-    def _open_pair(self) -> bool:
-        """Whether a live player shows a pair on fourth street (third and fourth upcards)."""
+    def _open_pair(self) -> bool | None:
+        """Return true/false when known, or None when missing upcards could form a pair."""
+        unknown = False
         for seat in self.seats:
             up = self.cards[seat.name][2:4]
-            if not seat.folded and len(up) == 2 and _known(up) and up[0][0] == up[1][0]:
+            if seat.folded:
+                continue
+            if len(up) != 2 or not _known(up):
+                unknown = True
+                continue
+            if up[0][0] == up[1][0]:
                 return True
-        return False
+        return None if unknown else False
 
     def _completes(self) -> bool:
         if self.base != "stud" or self.street_index or self.completed:
