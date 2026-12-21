@@ -13,20 +13,6 @@
   ],
   "deviations": [
     {
-      "id": "open_limp_counts_any_first_caller",
-      "column": "street0OpenLimp",
-      "observed_true_rows": 29,
-      "note": [
-        "street0OpenLimp is set for the first preflop caller, whether or not the pot was",
-        "raised, so a player who calls an open is recorded exactly like a player who limps",
-        "an unraised pot. Poker says an open-limp is entering an unraised pot; only two rows",
-        "in this corpus (Frank in hands 3100000002 and 3100000031) are real open-limps, the",
-        "other 27 are calls",
-        "of a raise. The corpus pins the count so a fix to the rule is visible here instead",
-        "of silently changing every limp-based stat."
-      ]
-    },
-    {
       "id": "limped_pot_skips_the_flop_flags",
       "column": "flg_f_fold",
       "observed_true_rows": 19,
@@ -274,11 +260,7 @@
                 },
                 "folded_turn": true,
                 "folded_street": "turn",
-                "open_limp": {
-                  "poker": false,
-                  "current": true,
-                  "deviation": "open_limp_counts_any_first_caller"
-                }
+                "open_limp": false
               }
             }
           }
