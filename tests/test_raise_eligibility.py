@@ -63,6 +63,16 @@ def test_full_all_in_raise_reopens_action_for_prior_actor():
     assert (result.can_raise, result.reason) == (True, "raise_open")
 
 
+def test_short_all_in_raise_after_opening_bet_does_not_reopen_action():
+    prior = [
+        ("A", "bets", 100, False),
+        ("B", "calls", 100, False),
+        ("C", "raises", 10, 110, True),
+    ]
+    result = classify_raise_eligibility(prior, "A", ["A", "B", "C"])
+    assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+
+
 def test_inactive_players_do_not_create_a_raise_option():
     prior = [("Small", "folds", 0, False)]
     result = classify_raise_eligibility(prior, "Big", ["Big"])

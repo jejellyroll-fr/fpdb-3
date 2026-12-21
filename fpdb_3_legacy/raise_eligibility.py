@@ -25,9 +25,12 @@ def _is_all_in(action: Sequence[Any]) -> bool:
 
 
 def _raise_size(action: Sequence[Any]) -> float | None:
-    if len(action) <= 3 or action[1] != "raises":
+    if len(action) <= 2 or action[1] not in {"raises", "bets", "completes"}:
         return None
     try:
+        # Parser tuples store the amount added at index 2. For a raise tuple
+        # this is the raise increment; for an opening bet it seeds the minimum
+        # full raise increment on the street.
         return float(action[2])
     except (TypeError, ValueError):
         return None
@@ -62,6 +65,16 @@ def _record_action(
     return last_full_raise
 
 
+def _decision_reason(actor: str, folded: set[str], all_in: set[str], acted: set[str], responders: set[str]) -> str:
+    if actor in folded or actor in all_in:
+        return "actor_cannot_act"
+    if not responders:
+        return "no_responsive_opponent"
+    if actor in acted:
+        return "action_not_reopened"
+    return "raise_open"
+
+
 def classify_raise_eligibility(
     actions: Sequence[Sequence[Any]], actor: str, players: Sequence[str] = ()
 ) -> RaiseEligibility:
@@ -77,12 +90,7 @@ def classify_raise_eligibility(
     last_full_raise: float | None = None
     for action in actions:
         last_full_raise = _record_action(action, folded, all_in, acted_since_full_raise, last_full_raise)
-    if actor in folded or actor in all_in:
-        return RaiseEligibility(False, "actor_cannot_act")
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
-    if not responders:
-        return RaiseEligibility(False, "no_responsive_opponent")
-    if actor in acted_since_full_raise:
-        return RaiseEligibility(False, "action_not_reopened")
-    return RaiseEligibility(True, "raise_open")
+    reason = _decision_reason(actor, folded, all_in, acted_since_full_raise, responders)
+    return RaiseEligibility(reason == "raise_open", reason)
