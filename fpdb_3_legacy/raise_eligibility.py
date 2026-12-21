@@ -56,12 +56,15 @@ class DecisionActions:
 class BettingDecision:
     player: str
     pot_unopened: bool
-    voluntary_entry_seen: bool
     prices: DecisionPrices
     actions: DecisionActions
     responders: tuple[str, ...]
     reason: str
     unsupported_rules: tuple[str, ...]
+
+    @property
+    def voluntary_entry_seen(self) -> bool:
+        return not self.pot_unopened
 
     @property
     def to_call(self) -> Decimal:
@@ -108,7 +111,7 @@ class _BettingRoundState:
     voluntary_entry_seen: bool = False
 
 
-class PreActionBettingState:
+class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
     """Incremental no-limit decision facts, evaluated before each action.
 
     This first state model handles live street contributions, dead posts,
@@ -243,7 +246,6 @@ class PreActionBettingState:
         return BettingDecision(
             player=player,
             pot_unopened=not self.voluntary_entry_seen,
-            voluntary_entry_seen=self.voluntary_entry_seen,
             prices=DecisionPrices(due, self.last_faced_price[player]),
             actions=DecisionActions(
                 can_check=can_act and due == 0,
@@ -381,7 +383,6 @@ def _decision_reason(
     actor: str,
     folded: set[str],
     all_in: set[str],
-    acted: set[str],
     responders: set[str],
     last_action_prices: dict[str, Decimal],
     live_price: Decimal,
@@ -434,6 +435,6 @@ def classify_raise_eligibility(
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
     reason = _decision_reason(
-        actor, folded, all_in, acted_since_full_raise, responders, last_action_prices, live_price, last_full_raise
+        actor, folded, all_in, responders, last_action_prices, live_price, last_full_raise
     )
     return RaiseEligibility(reason == "raise_open", reason)
