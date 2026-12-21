@@ -1619,6 +1619,32 @@ def _describe(record: Mapping[str, Any] | None) -> str:
     return text
 
 
+def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> list[str]:
+    expected_stats = baseline.get("stats")
+    if expected_stats is None:
+        return []
+    actual_stats = current.get("stats")
+    if actual_stats is None:
+        return ["stats: expected analytics battery is missing"]
+    expected_queries = {query["name"]: query for query in expected_stats.get("queries", [])}
+    actual_queries = {query["name"]: query for query in actual_stats.get("queries", [])}
+    regressions = []
+    for name, old in sorted(expected_queries.items()):
+        new = actual_queries.get(name)
+        if new is None:
+            regressions.append(f"stats {name}: query missing from current report")
+        elif old.get("outcome") == STATS_OK and new.get("outcome") != STATS_OK:
+            regressions.append(f"stats {name}: {new.get('outcome', 'missing')} (was ok)")
+    expected_names = expected_queries.keys()
+    for name, new in sorted(actual_queries.items()):
+        if name not in expected_names and new.get("outcome") != STATS_OK:
+            regressions.append(f"stats {name}: new query failed")
+    new_errors = actual_stats.get("totals", {}).get("error", 0)
+    if new_errors and not any(line.startswith("stats ") for line in regressions):
+        regressions.append(f"stats: {new_errors} failed queries")
+    return regressions
+
+
 def compare(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> Comparison:
     before = {record["case"]: record for record in baseline["cases"]}
     after = {record["case"]: record for record in current["cases"]}
@@ -1640,6 +1666,7 @@ def compare(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> Comparis
             differing = [name for name in COMPARED_FIELDS if old.get(name) != new.get(name)]
             if differing:
                 result.changes.append(f"{line}: {', '.join(differing)} differ")
+    result.regressions.extend(_compare_stats(baseline, current))
     return result
 
 
@@ -1752,20 +1779,22 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _peak_memory_text() -> str:
-    """The process peak RSS for the human summary only — never the report bytes.
-
-    ru_maxrss is bytes on macOS and kibibytes on Linux; normalize to MiB and tag
-    the platform so the figure is interpretable. Machine-dependent by nature,
-    which is exactly why it stays out of the deterministic report. Windows has
-    no getrusage, and the summary says so instead of guessing.
-    """
+def _peak_memory_bytes() -> int | None:
+    """Return process peak RSS in bytes, or None when this platform lacks it."""
     try:
         import resource  # noqa: PLC0415
     except ImportError:
-        return "unavailable on this platform"
+        return None
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    mib = rss / (1024 * 1024) if sys.platform == "darwin" else rss / 1024
+    return int(rss if sys.platform == "darwin" else rss * 1024)
+
+
+def _peak_memory_text() -> str:
+    """The process peak RSS for the human summary, normalized to MiB."""
+    rss = _peak_memory_bytes()
+    if rss is None:
+        return "unavailable on this platform"
+    mib = rss / (1024 * 1024)
     return f"{mib:.1f} MiB ({sys.platform} ru_maxrss)"
 
 
@@ -1854,6 +1883,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"corpus: error: {exc}", file=sys.stderr)
         return 2
     if args.output:
+        cases = report["totals"]["cases"]
+        rate = cases / elapsed if elapsed > 0 else 0.0
+        report["metrics"] = {
+            "elapsed_seconds": round(elapsed, 3),
+            "cases_per_second": round(rate, 3),
+            "peak_memory_bytes": _peak_memory_bytes(),
+        }
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(dumps(report), encoding="utf-8")
     print("\n".join(summary_lines(report)))

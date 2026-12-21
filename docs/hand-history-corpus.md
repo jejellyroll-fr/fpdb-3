@@ -220,8 +220,8 @@ stabilization sequence and tracked on #384.
 | Tier | Trigger | Selection | Stages | Gate |
 | --- | --- | --- | --- | --- |
 | 1 — tiny fixtures | pull_request — **deferred** | the `tiny.json` baseline selection | import + round-trip | baseline comparison |
-| 2 — sampled external | extended CI — **not built** | a seeded sample of downloaded corpora | import + round-trip | sample baseline |
-| 3 — full committed corpora | schedule, weekly | every file of both committed corpora | import + round-trip | crash-free completion, report artifact |
+| 2 — sampled external | manual workflow dispatch, optional | 500 seeded, stratified PHH hands | import + round-trip + replay + stats | sample baseline |
+| 3 — full committed corpora | schedule, weekly | every file of both committed corpora | import + round-trip + replay + stats | crash-free completion, report artifact |
 
 **Tier 1 — tiny committed fixtures in normal CI — deferred.** Would validate
 every hand of `tests/fixtures/hands` and the PHH fixtures through the parser,
@@ -232,20 +232,22 @@ tournament directories, no downloaded corpora, no stats or replayer. Deferred
 under the #1068 pull-request CI budget policy; the deferral and its rationale
 are recorded on #384, to be revisited when runner provisioning stabilizes.
 
-**Tier 2 — sampled external corpora in extended CI — not built.** Would
-validate a seeded, reproducible sample of a downloaded corpus (`phh-dataset-v4`
-today), so external data gets regression-gated without full-corpus cost. Does
-not validate the unsampled remainder. Blocked on the stratified-sampling-with-
-seed runner feature (phase 2), a sample baseline, and network fetch in CI.
+**Tier 2 — sampled external corpus — available on manual dispatch.** Select
+*Also run the tier-2 seeded external PHH sample* in the *Corpus regression*
+workflow. It fetches `phh-dataset-v4`, then checks its committed 500-hand
+seeded and stratified baseline through import, PHH round-trip, replay and stats.
+It gates regressions in that sample and does not validate the unsampled hands.
+The selection and seed are recorded in
+`tools/corpus/baselines/phh-sample.json`.
 
 **Tier 3 — full committed corpora, weekly — this workflow.** Validates every
 hand of `fpdb-native-fixtures` and `fpdb-phh-fixtures` through the parser, the
-throwaway-database import and the PHH round-trip, once a week, keeping the
-report as an artifact. Gates on crash-free completion only: no baseline covers
+throwaway-database import, PHH round-trip, replay and stats, once a week, keeping
+the report as an artifact. Gates on crash-free completion only: no baseline covers
 the full selection yet, so divergences and refusals are recorded, not failed —
 triage them from the artifact. Does not validate downloaded external corpora
-(the job uses no network), stats or replayer stages, and regression gating
-until a full-corpus baseline exists (phase 2).
+(the job uses no network), or apply regression gating until a full-corpus
+baseline exists.
 
 ## Parser coverage matrix
 
