@@ -337,7 +337,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
           player's own starting stack, otherwise a normal open ("2X"). The 40%
           threshold matches PT4's ``amt_p_raise_made / amt_before``.
         * ``cnt_gp_limp`` — the player's first voluntary preflop action was a
-          call while the pot was still unraised (PT4 ``flg_p_limp``).
+          call while the pot was still unraised (PT4 ``flg_p_limp``). This is
+          an open-limp, so it shares the ``raiseFirstInChance`` denominator;
+          calls after another player has limped are not included.
         """
         if not getattr(self, "handsplayers", None):
             return

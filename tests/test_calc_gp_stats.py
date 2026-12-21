@@ -77,6 +77,29 @@ def test_call_after_a_raise_is_not_a_limp():
     assert ds.handsplayers["p2"].get("cnt_gp_limp", 0) == 0  # cold-call, not a limp
 
 
+def test_only_first_caller_in_unopened_pot_is_gp_open_limper():
+    # Several callers before a raise include over-limps; only the first caller
+    # had an unopened-pot opportunity and belongs in the GP open-limp bucket.
+    ds = _ds({
+        "utg": {"startCash": 5000, "raiseFirstInChance": True},
+        "mp": {"startCash": 5000},
+        "co": {"startCash": 5000},
+        "btn": {"startCash": 5000},
+    })
+    ds.calcGpStats(_hand([
+        ("utg", "calls", D(1), False),
+        ("mp", "calls", D(1), False),
+        ("co", "calls", D(1), False),
+        ("btn", "raises", D(2), D(5), D(4), False),
+    ]))
+
+    assert ds.handsplayers["utg"]["cnt_gp_open_opp"] == 1
+    assert ds.handsplayers["utg"]["cnt_gp_limp"] == 1
+    for pname in ("mp", "co", "btn"):
+        assert ds.handsplayers[pname].get("cnt_gp_open_opp", 0) == 0
+        assert ds.handsplayers[pname].get("cnt_gp_limp", 0) == 0
+
+
 def test_open_opp_without_acting():
     # had the chance to open (RFI) but folded -> opp counted, no open/limp.
     ds = _ds({"p1": {"startCash": 5000, "raiseFirstInChance": True}})
