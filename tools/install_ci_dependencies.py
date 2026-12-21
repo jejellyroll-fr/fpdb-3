@@ -11,6 +11,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +23,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "jejellyroll-fr/poker-eval"
+VERSION_TAG = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.]+)?$")
 
 
 def poker_eval_tag(pyproject: dict[str, Any]) -> str:
@@ -28,7 +31,7 @@ def poker_eval_tag(pyproject: dict[str, Any]) -> str:
     if len(specs) != 1:
         raise ValueError("expected one direct pypoker-eval dependency in pyproject.toml")
     ref = specs[0].rsplit("@", 1)[1]
-    if not ref.startswith("v") or "/" in ref:
+    if not VERSION_TAG.fullmatch(ref):
         raise ValueError(f"pypoker-eval must use a version tag, got {ref!r}")
     return ref
 
@@ -54,6 +57,8 @@ def wheel_filename(tag: str, python_version: str, system: str, machine: str) -> 
 
 
 def release_asset(tag: str, filename: str) -> tuple[str, str]:
+    if not VERSION_TAG.fullmatch(tag):
+        raise ValueError(f"invalid pypoker-eval release tag {tag!r}")
     url = f"https://api.github.com/repos/{REPOSITORY}/releases/tags/{tag}"
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "fpdb-ci-wheel-installer"}
     token = os.environ.get("GITHUB_TOKEN")
@@ -67,14 +72,21 @@ def release_asset(tag: str, filename: str) -> tuple[str, str]:
     if len(assets) != 1:
         raise ValueError(f"release {tag} must contain exactly one {filename}")
     asset = assets[0]
+    download_url = asset.get("browser_download_url")
+    if not isinstance(download_url, str) or not download_url.startswith(
+        "https://github.com/jejellyroll-fr/poker-eval/releases/download/"
+    ):
+        raise ValueError(f"release asset {filename} has an unexpected download URL")
     digest = asset.get("digest", "")
     if not isinstance(digest, str) or not digest.startswith("sha256:"):
         raise ValueError(f"release asset {filename} has no SHA-256 digest")
-    return asset["browser_download_url"], digest.removeprefix("sha256:")
+    return download_url, digest.removeprefix("sha256:")
 
 
 def download_verified_wheel(tag: str, filename: str, destination: Path) -> Path:
     url, expected_digest = release_asset(tag, filename)
+    if not url.startswith("https://github.com/jejellyroll-fr/poker-eval/releases/download/"):
+        raise ValueError("refusing to download a wheel from an unexpected host")
     request = urllib.request.Request(url, headers={"User-Agent": "fpdb-ci-wheel-installer"})
     digest = hashlib.sha256()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -90,9 +102,16 @@ def download_verified_wheel(tag: str, filename: str, destination: Path) -> Path:
 
 
 def interpreter_info(python: str) -> dict[str, str]:
+    interpreter = shutil.which(python)
+    if interpreter is None:
+        candidate = Path(python).expanduser().resolve()
+        if not candidate.is_file():
+            raise FileNotFoundError(f"Python interpreter does not exist: {python}")
+        interpreter = str(candidate)
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     result = subprocess.check_output(
         [
-            python,
+            interpreter,
             "-c",
             "import json, platform, sys; "
             "print(json.dumps({'version': f'{sys.version_info.major}.{sys.version_info.minor}', "
@@ -107,14 +126,26 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
 
-    target = interpreter_info(python)
+    if extra is not None and extra not in pyproject["project"].get("optional-dependencies", {}):
+        raise ValueError(f"unknown optional dependency group {extra!r}")
+    interpreter = shutil.which(python)
+    if interpreter is None:
+        candidate = Path(python).expanduser().resolve()
+        if not candidate.is_file():
+            raise FileNotFoundError(f"Python interpreter does not exist: {python}")
+        interpreter = str(candidate)
+    uv = shutil.which("uv")
+    if uv is None:
+        raise FileNotFoundError("uv executable was not found on PATH")
+
+    target = interpreter_info(interpreter)
     tag = poker_eval_tag(pyproject)
     filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
 
     with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
         temp = Path(temporary)
         requirements = temp / "requirements.txt"
-        export = ["uv", "export", "--locked"]
+        export = [uv, "export", "--locked"]
         if extra is not None:
             export.extend(["--extra", extra])
         export.extend(
@@ -128,24 +159,29 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
                 str(requirements),
             ]
         )
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         subprocess.run(
             export,
             cwd=ROOT,
             stdout=subprocess.DEVNULL,
             check=True,
         )
-        subprocess.run(["uv", "pip", "install", "--python", python, "-r", str(requirements)], cwd=ROOT, check=True)
-        subprocess.run(["uv", "pip", "install", "--python", python, "--no-deps", "-e", "."], cwd=ROOT, check=True)
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)
         wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
-        subprocess.run(["uv", "pip", "install", "--python", python, str(wheel)], cwd=ROOT, check=True)
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
         "assert metadata.version('pypoker-eval') == sys.argv[1]\n"
         "assert load_poker_eval() is not None"
     )
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     subprocess.run(
-        [python, "-c", smoke_test, tag.removeprefix("v")],
+        [interpreter, "-c", smoke_test, tag.removeprefix("v")],
         cwd=ROOT,
         check=True,
     )

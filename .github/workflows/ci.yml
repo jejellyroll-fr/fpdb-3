@@ -839,6 +839,8 @@ jobs:
           # tool moves what is misplaced and restores what is missing from the
           # wheel it came from, checked against the bundle's own RECORD
           # hashes. See its docstring.
+          mkdir -p "$RUNNER_TEMP/payload-wheels"
+          cp build/poker-eval-wheel/pypoker_eval-*.whl "$RUNNER_TEMP/payload-wheels/"
           python -m tools.repair_wheel_payloads "build/${{ matrix.target }}/release/install" --wheel-dir "$RUNNER_TEMP/payload-wheels"
       - name: Verify PyOxidizer bundle
         shell: bash

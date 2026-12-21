@@ -268,6 +268,16 @@ def test_a_distribution_that_does_not_parse_is_never_fetched(tmp_path: Path, nam
         download_wheel(name, version, tmp_path)
 
 
+def test_download_wheel_reuses_a_prepared_matching_wheel(tmp_path: Path, monkeypatch) -> None:
+    import tools.repair_wheel_payloads as repair_tool
+
+    wheel = tmp_path / "pypoker_eval-1.3.6-cp310-cp310-win_amd64.whl"
+    wheel.write_bytes(b"prepared release wheel")
+    monkeypatch.setattr(repair_tool.subprocess, "run", lambda *_args, **_kwargs: pytest.fail("unexpected pip call"))
+
+    assert download_wheel("pypoker-eval", "1.3.6", tmp_path) == wheel
+
+
 def test_the_digest_matches_the_form_a_record_uses() -> None:
     assert digest_of(b"") == "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
 

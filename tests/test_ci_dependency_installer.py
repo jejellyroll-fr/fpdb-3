@@ -46,10 +46,16 @@ def test_downloaded_wheel_is_checked_against_the_release_digest(monkeypatch, tmp
     monkeypatch.setattr(
         install_ci_dependencies,
         "release_asset",
-        lambda tag, filename: ("https://example.invalid/wheel.whl", expected),
+        lambda tag, filename: (
+            "https://github.com/jejellyroll-fr/poker-eval/releases/download/v1.3.6/wheel.whl",
+            expected,
+        ),
     )
 
     class Response:
+        def __init__(self):
+            self.read_once = False
+
         def __enter__(self):
             return self
 
@@ -57,7 +63,7 @@ def test_downloaded_wheel_is_checked_against_the_release_digest(monkeypatch, tmp
             return None
 
         def read(self, _size):
-            if hasattr(self, "read_once"):
+            if self.read_once:
                 return b""
             self.read_once = True
             return payload
@@ -69,7 +75,15 @@ def test_downloaded_wheel_is_checked_against_the_release_digest(monkeypatch, tmp
 
 
 def test_release_asset_requires_github_digest(monkeypatch) -> None:
-    release = {"assets": [{"name": "wheel.whl", "digest": None, "browser_download_url": "https://example/wheel"}]}
+    release = {
+        "assets": [
+            {
+                "name": "wheel.whl",
+                "digest": None,
+                "browser_download_url": "https://github.com/jejellyroll-fr/poker-eval/releases/download/v1.3.6/wheel.whl",
+            }
+        ]
+    }
 
     class Response:
         def __enter__(self):
@@ -86,6 +100,39 @@ def test_release_asset_requires_github_digest(monkeypatch) -> None:
 
     with pytest.raises(ValueError, match="no SHA-256 digest"):
         install_ci_dependencies.release_asset("v1.3.6", "wheel.whl")
+
+
+def test_release_asset_rejects_an_unexpected_download_host(monkeypatch) -> None:
+    release = {
+        "assets": [
+            {
+                "name": "wheel.whl",
+                "digest": "sha256:" + "a" * 64,
+                "browser_download_url": "https://github.com.attacker.invalid/wheel",
+            }
+        ]
+    }
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+    monkeypatch.setattr(install_ci_dependencies.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    monkeypatch.setattr(install_ci_dependencies.json, "load", lambda _response: release)
+
+    with pytest.raises(ValueError, match="unexpected download URL"):
+        install_ci_dependencies.release_asset("v1.3.6", "wheel.whl")
+
+
+def test_poker_eval_tag_rejects_unpinned_or_malformed_refs() -> None:
+    for ref in ("main", "v1.2/evil", "v1.2;bad"):
+        with pytest.raises(ValueError, match="version tag"):
+            install_ci_dependencies.poker_eval_tag(
+                {"project": {"dependencies": [f"pypoker-eval @ git+https://example/poker-eval.git@{ref}"]}}
+            )
 
 
 def test_ci_and_corpus_workflows_use_the_wheel_installer() -> None:

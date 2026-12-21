@@ -197,10 +197,7 @@ def restore_from_wheel(wheel: Path, entries: list[PayloadFile], lib_dir: Path) -
             data = archive.read(entry.path)
             actual = digest_of(data)
             if actual != entry.sha256:
-                msg = (
-                    f"{entry.path} in {wheel.name} hashes to {actual}, "
-                    f"but the bundle's RECORD says {entry.sha256}"
-                )
+                msg = f"{entry.path} in {wheel.name} hashes to {actual}, but the bundle's RECORD says {entry.sha256}"
                 raise ValueError(msg)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
@@ -215,6 +212,9 @@ def download_wheel(name: str, version: str, dest: Path, python_version: str = EM
         raise ValueError(msg)
 
     dest.mkdir(parents=True, exist_ok=True)
+    existing = sorted(dest.glob(f"{name.replace('-', '_')}-{version}-*.whl"))
+    if existing:
+        return existing[0]
     # Absolute interpreter, fixed argv, no shell, and both interpolated values
     # checked against the patterns above.
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
