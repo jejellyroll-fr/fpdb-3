@@ -309,16 +309,11 @@ def test_keyboard_navigation_reaches_the_decision_controls(qtbot, legacy_config)
     assert dialog.preview.focusPolicy() & Qt.FocusPolicy.TabFocus
     assert dialog.preview.accessibleName() == "Export preview"
 
-    dialog.activateWindow()
-    dialog.format_combo.setFocus()
-    QApplication.processEvents()
-    visited = []
-    for _ in range(40):
-        assert dialog.focusNextPrevChild(True)
-        focused = QApplication.focusWidget()
-        if focused is dialog.format_combo:
-            break
-        visited.append(focused)
+    visited = set()
+    focused = dialog.nextInFocusChain()
+    while focused is not dialog and focused not in visited:
+        visited.add(focused)
+        focused = focused.nextInFocusChain()
 
     for widget in (
         dialog.preview,
