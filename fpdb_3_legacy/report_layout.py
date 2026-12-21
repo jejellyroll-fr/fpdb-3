@@ -21,7 +21,7 @@ applied and where the rows come from stay in each report.
 When a pane inherits Qt's vertical spacing (``spacing() == -1``), the report stack
 uses the current filter-density metric as an explicit gap. That keeps the measured gap
 the same as its pixel contract under styles that resolve spacing per control pair.
-Theme changes leave that explicit gap alone; changing filter density recomputes it.
+Theme changes cannot alter that explicit gap; changing filter density recomputes it.
 Zero and positive spacings chosen by a report remain explicit overrides.
 """
 
@@ -86,8 +86,8 @@ class ReportLayout:
     def refresh_density_spacing(self, density: str | None = None) -> None:
         """Resolve inherited spacing from density; leave every report override intact.
 
-        Called at construction and when the user changes density. A style change does
-        not recalculate it because the layout already carries an explicit pixel gap.
+        Called at construction and when the user changes density. A stylesheet change
+        cannot alter the explicit pixel gap; the layout stores the density-derived value.
         """
         if not self._uses_density_spacing:
             return
