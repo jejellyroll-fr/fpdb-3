@@ -39,6 +39,8 @@ def migration_db(backend: int, cursor: RecordingCursor, width: int | None = NARR
 
 def test_handsplayers_ev_marker_migrates_as_boolean() -> None:
     db = Database.__new__(Database)
+    db.backend = Database.PGSQL
+    db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
     captured: dict[str, str] = {}
 
     def capture_columns(table: str, definitions: dict[str, str]) -> None:
@@ -50,6 +52,7 @@ def test_handsplayers_ev_marker_migrates_as_boolean() -> None:
     db.ensure_handsplayers_columns()
 
     assert captured["allInEVCalculated"] == "BOOLEAN DEFAULT FALSE"
+    assert captured["street0OpenLimpChance"] == "BOOLEAN"
 
 
 def test_hands_layered_antes_marker_migrates_as_boolean() -> None:

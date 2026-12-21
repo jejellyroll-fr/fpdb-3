@@ -505,6 +505,12 @@ class LocalFirstSync:
             shown = stats["sawShowdown"]
             stats["showdownWinnings"] = stats["totalProfit"] if shown else 0
             stats["nonShowdownWinnings"] = 0 if shown else stats["totalProfit"]
+            if stats.get("street0OpenLimpChance") is None:
+                # Legacy rows have unknown opportunity eligibility. Exclude both
+                # numerator and denominator from the synchronized cache cohort.
+                stats["street0OpenLimpChance"] = 0
+                stats["street0OpenLimp"] = 0
+                stats["cnt_gp_limp"] = 0
             derive_action_enum_counters(stats)
             pdata[player] = stats
             pids[player] = self._server_id("Players", player)

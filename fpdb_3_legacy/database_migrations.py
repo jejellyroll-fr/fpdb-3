@@ -762,7 +762,8 @@ class DatabaseMigrationsMixin:
     def ensure_handsplayers_columns(self) -> None:
         """Add missing HandsPlayers stat columns for databases created by older code."""
         existing = self._get_table_columns("HandsPlayers")
-        invalidate_legacy_limp_cache = "street0OpenLimpChance" not in existing
+        existing_normalized = {column.casefold() for column in existing}
+        invalidate_legacy_limp_cache = "street0openlimpchance" not in existing_normalized
         definitions = {column: "INT DEFAULT 0" for column in HANDS_PLAYERS_KEYS}
         # Older rows must remain distinguishable from measured zero opportunities.
         definitions["street0OpenLimpChance"] = (

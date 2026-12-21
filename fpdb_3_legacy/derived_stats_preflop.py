@@ -60,8 +60,9 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
         player, kind = action[0], action[1]
         committed = commitments.get(player, Decimal(0))
         decisions.append(price > committed)
-        if kind == "calls" and len(action) > 2:
-            commitments[player] = committed + _to_decimal(action[2])
+        if kind == "calls":
+            call_amount = _to_decimal(action[2]) if len(action) > 2 else Decimal(0)
+            commitments[player] = committed + call_amount
         elif kind in ("raises", "completes"):
             if len(action) > 4:
                 commitments[player] = committed + _to_decimal(action[4]) + _to_decimal(action[2])
@@ -72,7 +73,7 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
             commitments[player] = committed + _to_decimal(action[2])
             price = max(price, commitments[player])
         if kind == "calls":
-            price = max(price, commitments[player])
+            price = max(price, commitments.get(player, committed))
     return decisions
 
 
