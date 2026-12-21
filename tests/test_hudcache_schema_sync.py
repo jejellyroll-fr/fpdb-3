@@ -245,7 +245,9 @@ class TestDerivedStatsOpenLimpChance:
             totals[group]["opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
             totals[group]["raise_first_in"] += sum(bool(player.get("raiseFirstInChance")) for player in hp.values())
             totals[group]["done"] += sum(bool(player.get("street0OpenLimp")) for player in hp.values())
-            totals[group]["gp_limp_opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
+            totals[group]["gp_limp_opportunities"] += sum(
+                bool(player.get("street0OpenLimpChance")) for player in hp.values()
+            )
             totals[group]["gp_open_opportunities"] += sum(bool(player.get("cnt_gp_open_opp")) for player in hp.values())
             totals[group]["gp_done"] += sum(bool(player.get("cnt_gp_limp")) for player in hp.values())
             parsed_by_id[str(hand.handid)] = (hand, hp)

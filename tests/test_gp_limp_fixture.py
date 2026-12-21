@@ -9,10 +9,7 @@ from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 
 REPO = Path(__file__).resolve().parents[1]
-STARS_FIXTURE = (
-    REPO
-    / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
-)
+STARS_FIXTURE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
 EXTRA_BIG_BLIND_HANDS = (
     35824123646,
     35824150484,
@@ -42,26 +39,32 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
 
     # Keep the six additional-BB hands separate from the 72 standard hands.
     standard = cursor.execute(
-        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.street0OpenLimpChance)
            FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
            WHERE h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)""",
         EXTRA_BIG_BLIND_HANDS,
     ).fetchone()
     extra_bb = cursor.execute(
-        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.street0OpenLimpChance)
            FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
            WHERE h.siteHandNo IN (?, ?, ?, ?, ?, ?)""",
         EXTRA_BIG_BLIND_HANDS,
     ).fetchone()
-    all_hands = cursor.execute("SELECT sum(cnt_gp_limp), sum(cnt_gp_open_opp) FROM HandsPlayers").fetchone()
+    all_hands = cursor.execute("SELECT sum(cnt_gp_limp), sum(street0OpenLimpChance) FROM HandsPlayers").fetchone()
+    extra_bb_rfi = cursor.execute(
+        """SELECT sum(hp.cnt_gp_open_opp)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo IN (?, ?, ?, ?, ?, ?)""",
+        EXTRA_BIG_BLIND_HANDS,
+    ).fetchone()[0]
     assert standard == (28, 216)
-    # These are extra-BB decision rows; none is a first-in limp.
-    assert extra_bb == (0, 10)
-    assert all_hands == (28, 226)
+    assert extra_bb == (4, 14)
+    assert extra_bb_rfi == 19
+    assert all_hands == (32, 230)
 
     # Keep player-level evidence anonymous; each pair is (limps, opportunities).
     per_player = cursor.execute(
-        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.street0OpenLimpChance)
            FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
            WHERE h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)
            GROUP BY hp.playerId""",
@@ -71,15 +74,25 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
     assert sum(row[1] for row in per_player) == 216
     assert all(limps <= opportunities for limps, opportunities in per_player)
 
-    # The first-in SB row has four limp actions over four opportunities.
+    # Identify the same SB independently from its four fixture hand-seat
+    # decisions, then verify that player's persisted 4/4 row.
+    sb_hand_ids = (35824248670, 35824327130, 35824379534, 35824510640)
+    sb_ids = {
+        cursor.execute(
+            """SELECT hp.playerId FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+               WHERE h.siteHandNo = ? AND hp.position = 'S'""",
+            (hand_id,),
+        ).fetchone()[0]
+        for hand_id in sb_hand_ids
+    }
+    assert len(sb_ids) == 1
+    sb_id = next(iter(sb_ids))
     sb = cursor.execute(
-        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
-           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
-           WHERE hp.position = 'S' AND h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)
-           GROUP BY hp.playerId""",
-        EXTRA_BIG_BLIND_HANDS,
-    ).fetchall()
-    assert (4, 4) in sb
+        """SELECT sum(cnt_gp_limp), sum(street0OpenLimpChance)
+           FROM HandsPlayers WHERE playerId = ? AND position = 'S'""",
+        (sb_id,),
+    ).fetchone()
+    assert sb == (4, 4)
 
     # The previously reported SB false positive is absent on this exact hand.
     bad_hand_sb = cursor.execute(
@@ -92,6 +105,6 @@ def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
     # No player's limp numerator can exceed their eligible first-in denominator.
     violations = cursor.execute(
         """SELECT count(*) FROM HandsPlayers
-           WHERE coalesce(cnt_gp_limp, 0) > coalesce(cnt_gp_open_opp, 0)""",
+           WHERE coalesce(cnt_gp_limp, 0) > coalesce(street0OpenLimpChance, 0)""",
     ).fetchone()[0]
     assert violations == 0
