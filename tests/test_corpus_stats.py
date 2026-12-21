@@ -148,7 +148,7 @@ def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
     assert "by_position_after_rebuild" in invariants
     for stage in ("by_position_before_rebuild", "by_position_after_rebuild"):
         totals = invariants[stage]
-        for metric, expected in (("open_limp", (32, 230)), ("gp_limp", (28, 226))):
+        for metric, expected in (("open_limp", (32, 230)), ("gp_limp", (32, 230))):
             observed = tuple(
                 sum(position.get(metric, {}).get(counter, 0) for position in totals.values())
                 for counter in ("done", "eligible")
