@@ -1,6 +1,7 @@
 """Decision-level legality for raises over short all-ins and dead action."""
 
 from decimal import Decimal
+from pathlib import Path
 
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -58,7 +59,8 @@ def test_incremental_state_uses_live_posts_but_excludes_dead_money_from_call_pri
     assert decision.to_call == Decimal("0.30")
     assert decision.can_call is True
     assert decision.can_raise is True
-    assert decision.pot_unopened is False
+    assert decision.pot_unopened is True
+    assert decision.voluntary_entry_seen is False
 
 
 def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
@@ -73,13 +75,83 @@ def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
 
 
 def test_free_checker_can_raise_but_has_no_positive_call_or_limp_price():
-    state = PreActionBettingState({"Checked": Decimal("1"), "Deep": Decimal("1")})
+    state = PreActionBettingState(
+        {"Checked": Decimal("1"), "Deep": Decimal("1"), "Caller": Decimal("1")},
+        live_posts={"Checked": Decimal("0.10"), "Deep": Decimal("0.10")},
+    )
     decision = state.decision("Checked")
     assert decision.pot_unopened is True
     assert decision.to_call == 0
     assert decision.can_check is True
     assert decision.can_call is False
     assert decision.can_raise is True
+    state.apply(BettingAction("Checked", "checks"))
+    assert state.decision("Caller").pot_unopened is True
+    state.apply(BettingAction("Caller", "call", Decimal("0.10")))
+    assert state.decision("Deep").pot_unopened is False
+
+
+def test_additional_bb_steal_positions_keep_legal_raise_options_from_parsed_fixture():
+    """The eight changed steal opportunities still have a legal raise and responders.
+
+    This test builds each pre-action state from parser output and the original forced
+    posts. It verifies legality facts; the statistical consumer still needs migration
+    before these flags can be claimed as production classifications.
+    """
+    fixture = Path("regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt")
+    parser = PokerStars(config=_Config())
+    parser.obs = fixture.read_text(encoding="utf-8")
+    parser.index = 0
+    parser.readFile = lambda: True
+    selected = {35824123646, 35824693077, 35824834814, 35825152132}
+    parsed = {}
+    for raw in parser.allHandsAsList():
+        hand = parser.processHand(raw)
+        if int(hand.handid) in selected:
+            parsed[int(hand.handid)] = hand
+
+    opportunities = {
+        35824123646: {"Pho3nix.two": Decimal("0.10")},
+        35824693077: {
+            "k1tt9nM1nd": Decimal("0.10"),
+            "DSOR65": Decimal("0.10"),
+            "Hero": Decimal("0.05"),
+        },
+        35824834814: {"k1tt9nM1nd": Decimal("0.10"), "DSOR65": Decimal("0.10")},
+        35825152132: {"espanol63": Decimal("0.10"), "Patman01": Decimal("0.05")},
+    }
+    assert set(parsed) == set(opportunities)
+    for hand_id, actors in opportunities.items():
+        hand = parsed[hand_id]
+        posts: dict[str, Decimal] = {}
+        for player, post_kind in hand.posted:
+            amount = Decimal("0.05") if post_kind == "small blind" else Decimal("0.10")
+            posts[player] = posts.get(player, Decimal(0)) + amount
+        initial = {player: amount + posts.get(player, Decimal(0)) for player, amount in hand.stacks.items()}
+        state = PreActionBettingState(initial, live_posts=posts)
+        actions = hand.actions[hand.actionStreets[1]]
+        observed: set[str] = set()
+        for action in actions:
+            player, kind = action[:2]
+            if player in actors:
+                decision = state.decision(player)
+                assert decision.pot_unopened is True, (hand_id, player)
+                assert decision.to_call == actors[player], (hand_id, player)
+                assert decision.can_call is True, (hand_id, player)
+                assert decision.can_raise is True, (hand_id, player)
+                # With no prior voluntary raise, NLHE's minimum opening raise
+                # is to $0.20; each parsed stack has ample chips behind.
+                minimum_raise_to = Decimal(hand.gametype["bb"]) * 2
+                assert minimum_raise_to == Decimal("0.20")
+                assert hand.stacks[player] > Decimal("0.20")
+                assert decision.responders, (hand_id, player)
+                assert "side_pot_eligibility" in decision.unsupported_rules
+                observed.add(player)
+            amount = action[2] if len(action) >= 3 and isinstance(action[2], Decimal) else Decimal(0)
+            total_to = action[3] if len(action) >= 4 and isinstance(action[3], Decimal) else None
+            all_in = len(action) >= 4 and isinstance(action[-1], bool) and action[-1]
+            state.apply(BettingAction(player, kind, amount, total_to, all_in))
+        assert observed == set(actors), (hand_id, set(actors) - observed)
 
 
 def test_call_only_stack_can_call_without_a_legal_raise():

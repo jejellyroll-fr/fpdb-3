@@ -56,6 +56,7 @@ class DecisionActions:
 class BettingDecision:
     player: str
     pot_unopened: bool
+    voluntary_entry_seen: bool
     prices: DecisionPrices
     actions: DecisionActions
     responders: tuple[str, ...]
@@ -103,6 +104,7 @@ class _BettingRoundState:
     last_full_raise: Decimal = Decimal(0)
     cumulative_short_raises: Decimal = Decimal(0)
     live_price: Decimal = Decimal(0)
+    voluntary_entry_seen: bool = False
 
 
 class PreActionBettingState:
@@ -187,6 +189,14 @@ class PreActionBettingState:
     def live_price(self, value: Decimal) -> None:
         self._round.live_price = value
 
+    @property
+    def voluntary_entry_seen(self) -> bool:
+        return self._round.voluntary_entry_seen
+
+    @voluntary_entry_seen.setter
+    def voluntary_entry_seen(self, value: bool) -> None:
+        self._round.voluntary_entry_seen = value
+
     def _post(self, player: str, amount: Decimal, *, live: bool) -> None:
         paid = min(max(amount, Decimal(0)), self.remaining[player])
         self.remaining[player] -= paid
@@ -214,7 +224,8 @@ class PreActionBettingState:
         )
         return BettingDecision(
             player=player,
-            pot_unopened=self.live_price == 0,
+            pot_unopened=not self.voluntary_entry_seen,
+            voluntary_entry_seen=self.voluntary_entry_seen,
             prices=DecisionPrices(due, self.last_faced_price[player]),
             actions=DecisionActions(
                 can_check=can_act and due == 0,
@@ -247,6 +258,8 @@ class PreActionBettingState:
         if kind in {"post", "posts"}:
             self._post(player, action.amount_added, live=action.live_post)
             return
+        if kind in {"call", "calls", "bet", "bets", "raise", "raises", "complete", "completes"}:
+            self.voluntary_entry_seen = True
         amount = max(Decimal(0), action.amount_added)
         self.last_faced_price[player] = self.live_price
         paid = min(amount, self.remaining[player])
