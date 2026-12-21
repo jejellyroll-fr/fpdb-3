@@ -284,7 +284,8 @@ class PreActionBettingState:
         self.last_faced_price[player] = self.live_price
         paid = min(amount, self.remaining[player])
         self.remaining[player] -= paid
-        if action.all_in or self.remaining[player] == 0:
+        effective_all_in = action.all_in or self.remaining[player] == 0
+        if effective_all_in:
             self.all_in.add(player)
         if kind in {"bet", "bets", "raise", "raises", "complete", "completes"}:
             prior_price = self.live_price
@@ -292,7 +293,7 @@ class PreActionBettingState:
             increment = max(Decimal(0), total - prior_price)
             self.street_commitment[player] = total
             self.live_price = max(prior_price, total)
-            if not action.all_in or increment >= self.last_full_raise:
+            if not effective_all_in or increment >= self.last_full_raise:
                 self.acted_since_full_raise.clear()
                 self.last_action_price.clear()
                 if increment > 0:

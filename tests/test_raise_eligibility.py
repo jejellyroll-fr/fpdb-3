@@ -74,6 +74,18 @@ def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
     assert decision.reason == "action_not_reopened"
 
 
+def test_stack_exhaustion_infers_short_all_in_when_flag_is_missing():
+    state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})
+    state.apply(BettingAction("A", "bet", Decimal("1"), Decimal("1")))
+    state.apply(BettingAction("B", "call", Decimal("1")))
+    state.apply(BettingAction("C", "raise", Decimal("1.15"), Decimal("1.15")))
+
+    decision = state.decision("A")
+    assert decision.can_raise is False
+    assert decision.reason == "action_not_reopened"
+    assert state.last_full_raise == Decimal("1")
+
+
 def test_incremental_preflop_state_seeds_reopening_minimum_from_live_big_blind():
     state = PreActionBettingState(
         {"A": Decimal("10"), "B": Decimal("1.5"), "BB": Decimal("10")},
