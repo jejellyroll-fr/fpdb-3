@@ -132,6 +132,36 @@ def _showdown_record() -> dict:
     return record
 
 
+def _preflop_all_in_runout_record() -> dict:
+    record = _record()
+    record["match"]["game_config"]["starting_stack"] = 30
+    record["phase_changes"] = [
+        {"state": {"phase": "flop", "board": ["Ts", "7h", "2d"]}},
+        {"state": {"phase": "turn", "board": ["Ts", "7h", "2d", "Qc"]}},
+        {"state": {"phase": "river", "board": ["Ts", "7h", "2d", "Qc", "3s"]}},
+    ]
+    record["turn_results"] = [
+        {"details": {"seat": 0, "action": "raise", "amount": 30}},
+        {"details": {"seat": 1, "action": "call", "amount": 20}},
+    ]
+    result = record["round_result"]["result"]
+    result.update(
+        {
+            "pot": 60,
+            "winner_seats": [0],
+            "payouts": [{"seat": 0, "amount": 60}],
+            "showdown": [],
+            "action_history": [
+                {"seat": 0, "action": "post_small_blind", "amount": 5, "phase": "preflop", "is_timeout": False},
+                {"seat": 1, "action": "post_big_blind", "amount": 10, "phase": "preflop", "is_timeout": False},
+                {"seat": 0, "action": "raise", "amount": 30, "phase": "preflop", "is_timeout": False},
+                {"seat": 1, "action": "call", "amount": 30, "phase": "preflop", "is_timeout": False},
+            ],
+        }
+    )
+    return record
+
+
 def test_stable_hand_id_is_deterministic_and_signed_bigint_safe() -> None:
     a = ChipZen.stable_hand_id("match-a", "round-a", 1)
     b = ChipZen.stable_hand_id("match-a", "round-a", 1)
@@ -211,6 +241,16 @@ def test_process_hand_respects_configured_import_filters() -> None:
 
     with pytest.raises(FpdbHandSkipped, match="Skipped ring hand"):
         converter.processHand(json.dumps(_record()))
+
+
+def test_preflop_all_in_runout_carries_pot_across_actionless_board_streets() -> None:
+    config = HttpCaptureHandConfig(site_ids={"ChipZen": 141, "default": 141})
+    converter = ChipZen(config, autostart=False)
+
+    hand = converter.processHand(json.dumps(_preflop_all_in_runout_record()))
+
+    assert hand.pot.streettotals == {"PREFLOP": 60, "FLOP": 60, "TURN": 60, "RIVER": 60}
+    assert hand.getStreetTotals()[:4] == [60, 60, 60, 60]
 
 
 def test_full_board_and_showdown_are_reconstructed() -> None:

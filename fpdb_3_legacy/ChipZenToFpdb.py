@@ -470,9 +470,20 @@ class ChipZen(HandHistoryConverter):
         # the pot first. Finalize it here so winnings and derived stats see the
         # same total on both import paths.
         hand.totalPot()
+        self._carry_forward_board_street_totals(hand)
         hand.rake = Decimal("0")
         self._warn_if_hand_missing_expected_data(hand)
         return hand
+
+    @staticmethod
+    def _carry_forward_board_street_totals(hand: Any) -> None:
+        """Keep the pot visible on reached board streets with no further actions."""
+        carried_total = 0
+        for street in ("PREFLOP", "FLOP", "TURN", "RIVER"):
+            if street in hand.pot.streettotals:
+                carried_total = hand.pot.streettotals[street]
+            elif street != "PREFLOP" and hand.board.get(street):
+                hand.pot.streettotals[street] = carried_total
 
     # HandHistoryConverter's normal text-parsing surface is abstract. This
     # converter overrides processHand() because its source is structured JSON;
