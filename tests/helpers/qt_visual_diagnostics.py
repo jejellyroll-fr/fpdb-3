@@ -94,14 +94,12 @@ def _safe_system_text(value: Any) -> str:
 
 
 def _safe_value(value: Any) -> Any:
-    if value is None or isinstance(value, (bool, int)):
-        return value
-    if isinstance(value, float):
-        return value if math.isfinite(value) else "<non-finite>"
+    if value is None or isinstance(value, (bool, int, float)):
+        return value if not isinstance(value, float) or math.isfinite(value) else "<non-finite>"
     if isinstance(value, str):
-        if value in _SAFE_THEME_FILES:
-            return _SAFE_THEME_FILES[value]
-        return value if re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS else "<redacted>"
+        normalized_theme = _SAFE_THEME_FILES.get(value)
+        safe = re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS
+        return normalized_theme or (value if safe else "<redacted>")
     if isinstance(value, dict):
         return {str(key): _safe_value(item) for key, item in value.items() if _SAFE_TEXT.fullmatch(str(key))}
     if isinstance(value, (tuple, list)):
