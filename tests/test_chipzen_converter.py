@@ -6,7 +6,7 @@ import json
 import pytest
 
 from fpdb_3_legacy.ChipZenToFpdb import ChipZen
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandSkipped, FpdbParseError
 from fpdb_3_legacy.http_capture_hand_builder import HttpCaptureHandConfig, build_fpdb_hand
 
 
@@ -200,6 +200,17 @@ def test_process_hand_finalizes_total_pot_for_file_import_pipeline() -> None:
     hand = converter.processHand(json.dumps(_record()))
 
     assert hand.totalpot == 100
+
+
+def test_process_hand_respects_configured_import_filters() -> None:
+    config = HttpCaptureHandConfig(
+        site_ids={"ChipZen": 141, "default": 141},
+        import_parameters={"importFilters": ["holdem"]},
+    )
+    converter = ChipZen(config, autostart=False)
+
+    with pytest.raises(FpdbHandSkipped, match="Skipped ring hand"):
+        converter.processHand(json.dumps(_record()))
 
 
 def test_full_board_and_showdown_are_reconstructed() -> None:

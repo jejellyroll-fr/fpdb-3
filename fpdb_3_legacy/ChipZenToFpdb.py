@@ -20,7 +20,7 @@ from collections import defaultdict, deque
 from decimal import Decimal
 from typing import Any, ClassVar
 
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandSkipped, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.http_capture_hand_builder import CaptureNotImportableError, build_fpdb_hand
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -458,6 +458,9 @@ class ChipZen(HandHistoryConverter):
     def processHand(self, handText):  # noqa: N802 - legacy API
         record = self._record(handText)
         normalized = self._normalize_record(record)
+        category = normalized["gametype"]["category"]
+        if category in self.import_parameters.get("importFilters", []):
+            raise FpdbHandSkipped(f"Skipped {normalized['gametype']['type']} hand")
         try:
             hand = build_fpdb_hand(normalized, config=self.config, hhc=self, hand_text=handText)
         except CaptureNotImportableError as exc:
