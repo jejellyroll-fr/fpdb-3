@@ -59,11 +59,21 @@ from fpdb_3_legacy.replay_share import (
 #: The document's vocabulary is fixed: no script, no remote reference can appear.
 _STYLE: Final = """\
 :root { color-scheme: light dark; }
-body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 1rem auto; max-width: 60rem; padding: 0 1rem; line-height: 1.45; }
-nav a, nav span { margin-right: 1rem; }
-section.frame { border-top: 1px solid #888; margin-top: 1.5rem; padding-top: 1rem; }
-img { max-width: 100%; height: auto; }
-pre.caption { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.85rem; }
+body { --ink: #17241f; --muted: #52645c; --surface: #f1f5f2; --line: #c8d4cd; --accent: #176b4a; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 1rem auto; max-width: 88rem; padding: 0 1rem; line-height: 1.45; }
+@media (prefers-color-scheme: dark) { body { --ink: #edf5f0; --muted: #a9beb1; --surface: #1b2821; --line: #3c5044; --accent: #72d5a5; } }
+nav.streets { display: flex; gap: .5rem; overflow-x: auto; padding: .5rem 0 1rem; }
+nav.streets a { color: var(--accent); font-weight: 700; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .5rem; white-space: nowrap; }
+main.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+section.street { min-width: 0; }
+section.street h2 { margin: 0; padding: .55rem .7rem; background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; font-size: 1rem; }
+article.decision { min-width: 0; margin-top: .6rem; padding: .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); }
+article.decision h3 { margin: 0 0 .4rem; font-size: .85rem; color: var(--muted); }
+article.decision img { display: block; width: 100%; height: auto; border-radius: .3rem; }
+pre.caption { white-space: pre-wrap; overflow-wrap: anywhere; margin: .55rem 0; font-family: ui-monospace, SFMono-Regular, monospace; font-size: .76rem; }
+nav.pages { font-size: .8rem; }
+nav.pages a { color: var(--accent); }
+@media (max-width: 68rem) { main.timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 42rem) { body { margin: .5rem auto; padding: 0 .6rem; } main.timeline { grid-template-columns: minmax(0, 1fr); } }
 """
 
 
@@ -211,26 +221,41 @@ def assemble_html(pages: Sequence[HtmlPage], *, title: str = "") -> str:
     street_nav = "".join(f'<a href="#{_esc(anchor)}">{_esc(street_title)}</a>' for _s, street_title, anchor in streets)
     total = len(pages)
     sections = []
+    street_groups: list[list[tuple[int, HtmlPage]]] = []
     for index, page in enumerate(pages):
-        previous = (
-            f'<a href="#{_esc(pages[index - 1].anchor)}" rel="prev">Previous</a>'
-            if index > 0
-            else "<span>Previous</span>"
-        )
-        following = (
-            f'<a href="#{_esc(pages[index + 1].anchor)}" rel="next">Next</a>'
-            if index + 1 < total
-            else "<span>Next</span>"
-        )
-        payload = base64.b64encode(page.png).decode("ascii")
-        alt = _esc(f"{page.street_title}, decision {index + 1} of {total}")
+        if not street_groups or street_groups[-1][-1][1].street != page.street:
+            street_groups.append([])
+        street_groups[-1].append((index, page))
+
+    for group_index, group in enumerate(street_groups):
+        _first_index, first_page = group[0]
+        decisions = []
+        for index, page in group:
+            previous = (
+                f'<a href="#{_esc(pages[index - 1].anchor)}" rel="prev">Previous</a>'
+                if index > 0
+                else "<span>Previous</span>"
+            )
+            following = (
+                f'<a href="#{_esc(pages[index + 1].anchor)}" rel="next">Next</a>'
+                if index + 1 < total
+                else "<span>Next</span>"
+            )
+            payload = base64.b64encode(page.png).decode("ascii")
+            alt = _esc(f"{page.street_title}, decision {index + 1} of {total}")
+            decisions.append(
+                f'<article class="decision" id="{_esc(page.anchor)}">\n'
+                f"<h3>Decision {index + 1}/{total}</h3>\n"
+                f'<img src="data:image/png;base64,{payload}" alt="{alt}">\n'
+                f'<pre class="caption">{_esc(page.caption)}</pre>\n'
+                f'<nav class="pages" aria-label="Decision {index + 1} navigation">{previous}{following}</nav>\n'
+                f"</article>"
+            )
         sections.append(
-            f'<section class="frame" id="{_esc(page.anchor)}">\n'
-            f"<h2>{_esc(page.street_title)} &middot; decision {index + 1}/{total}</h2>\n"
-            f'<img src="data:image/png;base64,{payload}" alt="{alt}">\n'
-            f'<pre class="caption">{_esc(page.caption)}</pre>\n'
-            f'<nav class="pages" aria-label="Decisions">{previous}{following}</nav>\n'
-            f"</section>"
+            f'<section class="street" aria-labelledby="street-{group_index}">\n'
+            f'<h2 id="street-{group_index}">{_esc(first_page.street_title)}</h2>\n'
+            f'<div class="decisions">{"".join(decisions)}</div>\n'
+            "</section>"
         )
     return (
         "<!DOCTYPE html>\n"
@@ -238,7 +263,10 @@ def assemble_html(pages: Sequence[HtmlPage], *, title: str = "") -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{heading}</title>\n<style>\n{_STYLE}</style>\n</head>\n<body>\n"
         f"<h1>{heading}</h1>\n"
-        f'<nav class="streets" aria-label="Streets">{street_nav}</nav>\n' + "\n".join(sections) + "\n</body>\n</html>\n"
+        f'<nav class="streets" aria-label="Streets">{street_nav}</nav>\n'
+        + '<main class="timeline">\n'
+        + "\n".join(sections)
+        + "\n</main>\n</body>\n</html>\n"
     )
 
 
