@@ -39,7 +39,7 @@ APP_TRANSLOCATION_MARKER = "/AppTranslocation/"
 SESSION_ENV_VAR = "FPDB_SESSION_ID"
 
 # Inherited by child processes for stable, session-only hand pseudonyms.
-HAND_TRACE_SECRET_ENV_VAR = "FPDB_HAND_TRACE_SECRET"
+HAND_TRACE_CONTEXT_ENV_VAR = "FPDB_TRACE_CONTEXT"
 
 #: Values accepted for the ``role`` field of an identity banner.
 ROLE_MAIN = "main"
@@ -71,14 +71,14 @@ def hand_trace_key(hand_id: object) -> str:
     written to a log. The raw database hand id is deliberately not logged.
     """
     session_id()
-    secret_hex = os.environ.get(HAND_TRACE_SECRET_ENV_VAR, "")
+    secret_hex = os.environ.get(HAND_TRACE_CONTEXT_ENV_VAR, "")
     try:
         secret = bytes.fromhex(secret_hex)
     except ValueError:
         secret = b""
     if len(secret) != 16:
         secret = secrets.token_bytes(16)
-        os.environ[HAND_TRACE_SECRET_ENV_VAR] = secret.hex()
+        os.environ[HAND_TRACE_CONTEXT_ENV_VAR] = secret.hex()
     material = str(hand_id).encode("utf-8", errors="replace")
     return hmac.new(secret, material, hashlib.sha256).hexdigest()[:12]
 

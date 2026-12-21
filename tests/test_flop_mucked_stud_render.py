@@ -192,8 +192,8 @@ def test_timeout_trace_uses_the_hand_key_that_started_the_timer(monkeypatch) -> 
     killed = []
     hidden = []
     events = []
-    fm.killTimer = killed.append
     fm.hide = lambda: hidden.append(True)
+    monkeypatch.setattr(mucked_module.QObject, "killTimer", lambda _self, timer_id: killed.append(timer_id))
     monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: True)
     monkeypatch.setattr(mucked_module, "hud_trace", lambda message, *args: events.append(message % args))
 
