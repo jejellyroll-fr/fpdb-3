@@ -27,7 +27,7 @@ def test_numerator_only_and_impossible_opportunity_fail_with_row_and_reason():
     findings = validate_rows(
         [
             {"id": "fixture:1/1", "raisedFirstIn": 1, "raiseFirstInChance": 0},
-            {"id": "fixture:1/2", "cnt_gp_limp": 2, "cnt_gp_open_opp": 1},
+            {"id": "fixture:1/2", "cnt_gp_limp": 2, "street0OpenLimpChance": 1},
         ]
     )
 
