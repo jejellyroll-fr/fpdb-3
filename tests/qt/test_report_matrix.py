@@ -42,12 +42,12 @@ GROWTH_SHARE = 50
 class _PerPairSpacingStyle(QProxyStyle):
     """A style whose layout contract is dynamic and whose actual vertical gap is 10px."""
 
-    def pixelMetric(self, metric, option=None, widget=None):
+    def pixelMetric(self, metric, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         if metric == QStyle.PixelMetric.PM_LayoutVerticalSpacing:
             return -1
         return super().pixelMetric(metric, option, widget)
 
-    def layoutSpacing(self, control1, control2, orientation, option=None, widget=None):
+    def layoutSpacing(self, control1, control2, orientation, option=None, widget=None):  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         if orientation == Qt.Orientation.Vertical:
             return 10
         return super().layoutSpacing(control1, control2, orientation, option, widget)
