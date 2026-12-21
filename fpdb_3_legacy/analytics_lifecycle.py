@@ -130,7 +130,7 @@ def _read_meta(db: Any) -> dict[str, str]:
     return {str(name): str(value) for name, value in c.fetchall()}
 
 
-def _write_meta(db: Any, entries: dict[str, str]) -> None:
+def _write_meta(db: Any, entries: dict[str, str], *, commit: bool = True) -> None:
     c = db.get_cursor()
     backend = getattr(db, "backend", None)
     if backend == _BACKEND_PGSQL:
@@ -148,7 +148,8 @@ def _write_meta(db: Any, entries: dict[str, str]) -> None:
             "INSERT INTO AnalyticsMeta (name, value) VALUES (%s, %s) ON DUPLICATE KEY UPDATE value = VALUES(value)"
         )
     c.executemany(statement, list(entries.items()))
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def _get_version(entry: str | None) -> int:
@@ -254,8 +255,13 @@ def bootstrap_meta(db: Any) -> None:
     # The tables were created by this code, so the schema is this version.
     # Without this the status of every fresh database read "unrecorded", and
     # --status told a user to rebuild a database that had just been created.
+    entries = {}
     if _get_version(meta.get("analytics_schema_version")) != ANALYTICS_SCHEMA_VERSION:
-        record_schema_version(db)
+        entries["analytics_schema_version"] = str(ANALYTICS_SCHEMA_VERSION)
+    if "limp_opportunity_cache_invalidation_v1" not in meta:
+        entries["limp_opportunity_cache_invalidation_v1"] = "1"
+    if entries:
+        _write_meta(db, entries)
 
 
 def schema_status(db: Any) -> tuple[bool, int, int]:

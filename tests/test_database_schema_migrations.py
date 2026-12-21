@@ -37,10 +37,18 @@ def migration_db(backend: int, cursor: RecordingCursor, width: int | None = NARR
     return db, events
 
 
-def test_handsplayers_ev_marker_migrates_as_boolean() -> None:
+def test_handsplayers_ev_marker_migrates_as_boolean(monkeypatch) -> None:
+    from fpdb_3_legacy import analytics_lifecycle
+
     db = Database.__new__(Database)
     db.backend = Database.PGSQL
     db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
+    monkeypatch.setattr(analytics_lifecycle, "ensure_analytics_meta", lambda _db: None)
+    monkeypatch.setattr(
+        analytics_lifecycle,
+        "_read_meta",
+        lambda _db: {"limp_opportunity_cache_invalidation_v1": "1"},
+    )
     captured: dict[str, str] = {}
 
     def capture_columns(table: str, definitions: dict[str, str]) -> None:
