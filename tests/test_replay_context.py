@@ -591,6 +591,30 @@ def test_default_panels_resolve_from_pre_action_contexts(replays):
 # -- the stored hand the Replayer loads -------------------------------------------------------------
 
 
+def _assert_frame_matches(stored_frame, parsed_frame, resolver: Any) -> None:
+    assert stored_frame.frame_index == parsed_frame.frame_index
+    assert stored_frame.phase == parsed_frame.phase
+    assert stored_frame.street == parsed_frame.street
+    assert stored_frame.actions_applied == parsed_frame.actions_applied
+    assert stored_frame.last_action == parsed_frame.last_action
+    assert stored_frame.next_action == parsed_frame.next_action
+    assert stored_frame.board == parsed_frame.board
+    # Terminal RIO frames reconstruct payout totals after side-pot settlement.
+    if stored_frame.phase != PHASE_TERMINAL:
+        assert stored_frame.pot == parsed_frame.pot
+        assert stored_frame.seats == parsed_frame.seats
+    else:
+        assert tuple(
+            (seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in stored_frame.seats
+        ) == tuple((seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in parsed_frame.seats)
+    assert stored_frame.history == parsed_frame.history
+    assert stored_frame.decision == parsed_frame.decision
+    assert stored_frame.hud == parsed_frame.hud
+    assert stored_frame.diagnostics == parsed_frame.diagnostics
+    if stored_frame.hud is not None:
+        assert resolver.resolve(stored_frame.hud) == resolver.resolve(parsed_frame.hud)
+
+
 def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_hand_no: str, resolver: Any) -> int:
     assert DIAG_TABLE_SIZE_UNKNOWN in contexts_of(stored).hand_diagnostics
     from_db = contexts_of(stored, table_size=stored_table_size(db, hand_id))
@@ -599,31 +623,7 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
     assert from_db.consistent, (backend, site_hand_no, from_db.hand_diagnostics)
     assert len(from_db.all()) == len(from_text.all()), (backend, site_hand_no)
     for stored_frame, parsed_frame in zip(from_db.all(), from_text.all(), strict=True):
-        assert stored_frame.frame_index == parsed_frame.frame_index
-        assert stored_frame.phase == parsed_frame.phase
-        assert stored_frame.street == parsed_frame.street
-        assert stored_frame.actions_applied == parsed_frame.actions_applied
-        assert stored_frame.last_action == parsed_frame.last_action
-        assert stored_frame.next_action == parsed_frame.next_action
-        assert stored_frame.board == parsed_frame.board
-        # Decision, forced, and awaiting-street pots are state before
-        # settlement. Terminal RIO frames reconstruct payout totals separately.
-        if stored_frame.phase != PHASE_TERMINAL:
-            assert stored_frame.pot == parsed_frame.pot
-        if stored_frame.phase != PHASE_TERMINAL:
-            assert stored_frame.seats == parsed_frame.seats
-        else:
-            # The imported Hand object reconstructs terminal stack/commitment
-            # after side-pot settlement; compare identity and status here.
-            assert tuple(
-                (seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in stored_frame.seats
-            ) == tuple((seat.name, seat.seat, seat.position, seat.is_hero, seat.status) for seat in parsed_frame.seats)
-        assert stored_frame.history == parsed_frame.history
-        assert stored_frame.decision == parsed_frame.decision
-        assert stored_frame.hud == parsed_frame.hud
-        assert stored_frame.diagnostics == parsed_frame.diagnostics
-        if stored_frame.hud is not None:
-            assert resolver.resolve(stored_frame.hud) == resolver.resolve(parsed_frame.hud)
+        _assert_frame_matches(stored_frame, parsed_frame, resolver)
     assert from_db.at(0).db_hand_id == hand_id
     decision_indices = [frame.frame_index for frame in from_text.all() if frame.decision is not None]
     if decision_indices:
@@ -635,12 +635,7 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
         for frame_index in dict.fromkeys(seek_order):
             stored_frame = stored_seek.at(frame_index)
             parsed_frame = parsed_seek.at(frame_index)
-            assert stored_frame.frame_index == parsed_frame.frame_index
-            assert stored_frame.decision == parsed_frame.decision
-            assert stored_frame.hud == parsed_frame.hud
-            assert stored_frame.next_action == parsed_frame.next_action
-            assert stored_frame.pot == parsed_frame.pot
-            assert stored_frame.seats == parsed_frame.seats
+            _assert_frame_matches(stored_frame, parsed_frame, resolver)
     return sum(context.decision is not None for context in from_db.all())
 
 
