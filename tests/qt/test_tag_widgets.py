@@ -35,6 +35,7 @@ DARK = dark_palette()
 LIGHT = light_palette()
 
 CATALOGUE = catalogue()
+FALLBACK_POINT_SIZE = 9.0
 
 
 @pytest.fixture
@@ -617,7 +618,12 @@ def test_a_chip_row_grows_with_the_application_text_size(qtbot) -> None:
     assert plain is not None and plain.minimumHeight() >= 24
 
     larger = QFont(original)
-    larger.setPointSizeF(original.pointSizeF() * 2.5)
+    base_point_size = original.pointSizeF()
+    if base_point_size <= 0:
+        # Some platforms expose the application font in pixels, with no point size.
+        # Use a fixed test baseline so the fallback still exercises larger text.
+        base_point_size = FALLBACK_POINT_SIZE
+    larger.setPointSizeF(base_point_size * 2.5)
     app.setFont(larger)
     try:
         big = TagChipRow()
