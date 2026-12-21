@@ -16,13 +16,14 @@ Four independent witnesses:
 * the **hand itself, changed after the frame** (a different action chosen,
   later actions gone, other later cards, another result), which must leave
   every earlier frame's context exactly as it was;
-* a **SQLite round trip**, so the context the Replayer gets from a stored hand
-  is the context of the parsed one.
+* a **stored-hand round trip** on SQLite and, when live services are enabled,
+  PostgreSQL and MySQL, so the Replayer gets the context of the parsed hand.
 """
 
 from __future__ import annotations
 
 import copy
+import os
 import random
 from pathlib import Path
 from typing import Any
@@ -590,43 +591,109 @@ def test_default_panels_resolve_from_pre_action_contexts(replays):
 # -- the stored hand the Replayer loads -------------------------------------------------------------
 
 
-def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus):
-    """Imported into SQLite and loaded back as the Replayer loads it, the contexts are unchanged."""
+def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_hand_no: str, resolver: Any) -> int:
+    assert DIAG_TABLE_SIZE_UNKNOWN in contexts_of(stored).hand_diagnostics
+    from_db = contexts_of(stored, table_size=stored_table_size(db, hand_id))
+    from_text = contexts_of(parsed)
+    assert DIAG_TABLE_SIZE_UNKNOWN not in from_db.hand_diagnostics
+    assert from_db.consistent, (backend, site_hand_no, from_db.hand_diagnostics)
+    assert len(from_db.all()) == len(from_text.all()), (backend, site_hand_no)
+    for stored_frame, parsed_frame in zip(from_db.all(), from_text.all(), strict=True):
+        if stored_frame.decision is None and parsed_frame.decision is None:
+            continue
+        assert stored_frame.frame_index == parsed_frame.frame_index
+        assert stored_frame.phase == parsed_frame.phase
+        assert stored_frame.street == parsed_frame.street
+        assert stored_frame.actions_applied == parsed_frame.actions_applied
+        assert stored_frame.last_action == parsed_frame.last_action
+        assert stored_frame.next_action == parsed_frame.next_action
+        assert stored_frame.board == parsed_frame.board
+        assert stored_frame.pot == parsed_frame.pot
+        assert stored_frame.seats == parsed_frame.seats
+        assert stored_frame.history == parsed_frame.history
+        assert stored_frame.decision == parsed_frame.decision
+        assert stored_frame.hud == parsed_frame.hud
+        assert stored_frame.diagnostics == parsed_frame.diagnostics
+        if stored_frame.hud is not None:
+            assert resolver.resolve(stored_frame.hud) == resolver.resolve(parsed_frame.hud)
+    assert from_db.at(0).db_hand_id == hand_id
+    return sum(context.decision is not None for context in from_db.all())
+
+
+@pytest.mark.parametrize("backend", ("sqlite", "postgresql", "mysql"))
+def test_stored_hand_gives_the_parsed_hand_context(tmp_path, corpus, backend):
+    """The Replayer's loaded hand preserves the parsed context on each database backend."""
     from fpdb_3_legacy import Hand
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
 
-    config = golden.build_config(tmp_path)
-    db = Database(config)
-    db.recreate_tables()
-    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-    importer.database = db
-    files = (golden.GOLDEN_DIR / "04_open_3bet.txt", golden.GOLDEN_DIR / "14_multiway.txt", PLO_SIDE_POTS, MTT_KO)
-    for path in files:
-        importer.addImportFile(str(path), "PokerStars")
-    importer.runImport()
+    enabled_backends = {
+        value.strip() for value in os.environ.get("FPDB_TEST_DATABASES", "").split(",") if value.strip()
+    }
+    if backend != "sqlite" and backend not in enabled_backends:
+        pytest.skip(f"live {backend} service not requested")
 
-    parsed = {str(hand.handid): hand for path in files for hand in corpus[path.name]}
-    cursor = db.get_cursor()
-    cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id")
-    compared = 0
-    for hand_id, site_hand_no in cursor.fetchall():
-        if str(site_hand_no) not in parsed:
-            continue
-        stored = Hand.hand_factory(hand_id, config, db)
-        assert stored is not None
-        assert DIAG_TABLE_SIZE_UNKNOWN in contexts_of(stored).hand_diagnostics
-        from_db = contexts_of(stored, table_size=stored_table_size(db, hand_id))
-        assert DIAG_TABLE_SIZE_UNKNOWN not in from_db.hand_diagnostics
-        from_text = contexts_of(parsed[str(site_hand_no)])
-        assert from_db.consistent
-        db_decisions = {c.next_action.action_no: c.decision for c in from_db.all() if c.decision is not None}
-        text_decisions = {c.next_action.action_no: c.decision for c in from_text.all() if c.decision is not None}
-        assert set(db_decisions) == set(text_decisions)
-        for action_no, decision in text_decisions.items():
-            assert db_decisions[action_no] == decision, (site_hand_no, action_no)
-            compared += 1
-        assert from_db.at(0).db_hand_id == hand_id
+    config = golden.build_config(tmp_path)
+    params = config.get_db_parameters()
+    if backend != "sqlite":
+        is_postgresql = backend == "postgresql"
+        params.update(
+            {
+                "db-server": backend,
+                "db-backend": 3 if is_postgresql else 2,
+                "db-host": os.environ.get("FPDB_POSTGRES_HOST" if is_postgresql else "FPDB_MYSQL_HOST", "127.0.0.1"),
+                "db-port": int(
+                    os.environ.get(
+                        "FPDB_POSTGRES_PORT" if is_postgresql else "FPDB_MYSQL_PORT",
+                        "5432" if is_postgresql else "3306",
+                    )
+                ),
+                "db-user": os.environ.get("FPDB_POSTGRES_USER" if is_postgresql else "FPDB_MYSQL_USER", "fpdb"),
+                "db-password": os.environ.get(
+                    "FPDB_POSTGRES_PASSWORD" if is_postgresql else "FPDB_MYSQL_PASSWORD", "fpdb"
+                ),
+                "db-databaseName": os.environ.get("FPDB_POSTGRES_DB" if is_postgresql else "FPDB_MYSQL_DB", "fpdb"),
+            }
+        )
+        config.get_db_parameters = lambda: params
+
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = db
+        files = (
+            golden.GOLDEN_DIR / "04_open_3bet.txt",
+            golden.GOLDEN_DIR / "14_multiway.txt",
+            PLO_SIDE_POTS,
+            SPLIT_POT,
+            MTT_KO,
+            STUD,
+            TRIPLE_DRAW,
+        )
+        for path in files:
+            importer.addImportFile(str(path), "PokerStars")
+        importer.runImport()
+
+        parsed = {str(hand.handid): hand for path in files for hand in corpus[path.name]}
+        cursor = db.get_cursor()
+        cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY id")
+        compared = 0
+        from fpdb_3_legacy.hud_situation import load_default_resolver
+
+        resolver = load_default_resolver()
+        for hand_id, site_hand_no in cursor.fetchall():
+            if str(site_hand_no) not in parsed:
+                continue
+            stored = Hand.hand_factory(hand_id, config, db)
+            assert stored is not None
+            compared += _assert_contexts_match(
+                stored, parsed[str(site_hand_no)], db, backend, hand_id, site_hand_no, resolver
+            )
+    finally:
+        db.close_worker_pool()
+        if db.connection is not None:
+            db.connection.close()
     assert compared > 10
 
 

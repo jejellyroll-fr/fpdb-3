@@ -463,6 +463,7 @@ jobs:
           tests/test_import_round_trips_postgres.py
           tests/test_analytics_cutoff_database_integration.py
           tests/test_hand_state_rebuild_postgres.py
+          tests/test_replay_context.py::test_stored_hand_gives_the_parsed_hand_context
 
   release:
     name: Draft the GitHub release
