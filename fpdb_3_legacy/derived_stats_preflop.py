@@ -530,6 +530,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             steal_positions = (1, 0, "S")
         log.debug("calcSteals: Steal positions: %s", steal_positions)
 
+        live_big_blind_posters = {
+            action[0]
+            for action in hand.actions.get("BLINDSANTES", [])
+            if len(action) > 1 and action[1] == "big blind"
+        }
+
         pot_opened = False
         first_raise_seen = False
         for action in hand.actions[hand.actionStreets[1]]:
@@ -601,10 +607,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
                 player_stats["raiseFirstInChance"] = True
-                # RFI includes a free big-blind check option. Open Limp needs
-                # the separate ability to call a positive amount; a check
-                # cannot be a limp decision.
-                if act != "checks":
+                # RFI includes the big blind's free option. Open Limp requires
+                # a positive amount owed, so the BB has no limp opportunity
+                # whenever action reaches them with the pot still unopened,
+                # whether they check or raise that option.
+                if pname not in live_big_blind_posters:
                     player_stats["street0OpenLimpChance"] = True
                 if posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
