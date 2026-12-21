@@ -1092,6 +1092,25 @@ def test_unverifiable_opening_bet_keeps_full_big_bet_raise_increment() -> None:
     assert hand._phh_diagnostics[0]["code"] == "STUD_OPEN_PAIR_UNVERIFIABLE"
     assert [action[3] for action in hand.actions["FOURTH"][-3:-1]] == [Decimal("20"), Decimal("30")]
     assert hand.actions["FOURTH"][-1][1] == "folds"
+
+
+def test_folded_player_pair_does_not_authorize_fourth_street_big_bet() -> None:
+    text = """
+variant = "F7S"
+antes = [1, 1, 1, 1]
+bring_in = 2
+small_bet = 5
+big_bet = 10
+starting_stacks = [100, 100, 100, 100]
+actions = [
+  "d dh p1 ????9c", "d dh p2 ????2c", "d dh p3 ????7c", "d dh p4 ????8c",
+  "p2 pb", "p3 cc", "p4 cc", "p1 cc",
+  "d dh p1 3h", "d dh p2 4d", "d dh p3 7d", "d dh p4 5d",
+  "p2 f", "p3 f", "p4 cc", "p1 cbr 10", "p4 f",
+]
+"""
+    error = refusal(text)
+    assert "goes to 5, not 10" in str(error)
     error = refusal(stud_fourth("FR", "??", 10))
     assert "goes to 5, not 10" in str(error)
 

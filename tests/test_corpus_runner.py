@@ -170,7 +170,10 @@ def test_private_plan_includes_xml_and_paired_summary_files(tmp_path: Path) -> N
     root = tmp_path / "private-player-folder" / "Winamax"
     root.mkdir(parents=True)
     cash = next((ROOT / "regression-test-files/cash/Winamax/Flop").glob("NLHE-*.txt"))
-    summary = ROOT / "regression-test-files/summaries/Winamax/20110305_Freeroll 150%80(5142226)_real_holdem_no-limit_summary.txt"
+    summary = (
+        ROOT
+        / "regression-test-files/summaries/Winamax/20110305_Freeroll 150%80(5142226)_real_holdem_no-limit_summary.txt"
+    )
     (root / "account-history.txt").write_bytes(cash.read_bytes())
     (root / "account-history.xml").write_text("<history />", encoding="utf-8")
     (root / summary.name).write_bytes(summary.read_bytes())
@@ -185,7 +188,9 @@ def test_private_plan_includes_xml_and_paired_summary_files(tmp_path: Path) -> N
     assert all("notes" not in name for name in names)
 
 
-def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_private_directory_cli_writes_anonymous_parse_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     root = tmp_path / "private-player-folder"
     room = root / "PokerStars"
     room.mkdir(parents=True)
@@ -216,9 +221,7 @@ def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, cap
     assert any("--case-ref " in line and case_ref in line for line in runner.summary_lines(replay_report))
 
     selected_output = tmp_path / "selected-report.json"
-    assert runner.main(
-        ["--directory", str(root), "--case-ref", case_ref, "--output", str(selected_output)]
-    ) == 0
+    assert runner.main(["--directory", str(root), "--case-ref", case_ref, "--output", str(selected_output)]) == 0
     selected = json.loads(selected_output.read_text(encoding="utf-8"))
     assert len(selected["cases"]) == 1
     assert selected["cases"][0]["case"] == case_ref
@@ -361,6 +364,40 @@ def test_case_from_record_round_trips():
 
     minimal = runner.Case("c", "f.phh", None, runner.SKIPPED, "unsupported", "variant 'X'")
     assert runner.Case.from_record(minimal.record()).record() == minimal.record()
+
+
+def test_phh_validation_summary_is_aggregated_and_redacted(tmp_path, monkeypatch):
+    from fpdb_3_legacy import phh_import
+
+    path = tmp_path / "warning.phh"
+    path.write_text(GOOD_HAND, encoding="utf-8")
+    real_build_hand = phh_import.build_hand
+
+    def warning_hand(*args, **kwargs):
+        hand = real_build_hand(*args, **kwargs)
+        hand._phh_diagnostics = [
+            {
+                "code": "STUD_OPEN_PAIR_UNVERIFIABLE",
+                "severity": "warning",
+                "hand": "private-hand-id",
+                "player": "private-player",
+                "amount": "0.10",
+            }
+        ]
+        return hand
+
+    monkeypatch.setattr(phh_import, "build_hand", warning_hand)
+    cases = runner._run_phh("local", "warning.phh", path, runner._Scrubber())
+    report = runner.build_report([], None, {}, cases)
+
+    assert report["phh_validation"] == {
+        "accepted_with_warnings": 1,
+        "diagnostics": {"STUD_OPEN_PAIR_UNVERIFIABLE": {"warning": 1}},
+    }
+    serialized = runner.dumps(report)
+    assert "private-hand-id" not in serialized
+    assert "private-player" not in serialized
+    assert '"amount"' not in serialized
 
 
 def test_checkpoint_survives_a_simulated_crash(tmp_path, registry, monkeypatch):
