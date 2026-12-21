@@ -503,12 +503,11 @@ jobs:
 
   build:
     name: Build with PyInstaller (${{ matrix.label }})
-    # Release artefacts only (#669). A branch push or a pull request runs the
-    # checks above; these builds run for a version tag, which attaches them
-    # to its release, or by hand from the Actions tab (workflow_dispatch).
+    # Release artefacts only (#669), with PyInstaller packaging also exercised
+    # on pull requests so Linux's AppDir resource smoke covers the frozen tree.
     # `release` is skipped on a branch, hence the explicit status check.
     needs: release
-    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -594,9 +593,9 @@ jobs:
           # HUD_main.pyw load. The smoke ships as a loose file copied onto
           # the frozen sys.path (_internal/) so the build commands above
           # stay untouched; it is removed again so it never lands in the
-          # packaged tarball. Its PROBE lines state whether GRAPHICS_PATH
-          # resolves inside the bundle — on Linux it is resolved from the
-          # process cwd (see the docstring of tools/frozen_smoke.py).
+          # packaged tarball. On Linux, run once as a PyInstaller onedir and
+          # once from a full AppDir assembled from that exact frozen payload.
+          # Both PROBE lines must resolve graphics inside the bundle.
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             exe="dist/fpdb/fpdb.exe"
           else
@@ -604,7 +603,15 @@ jobs:
           fi
           cp tools/frozen_smoke.py dist/fpdb/_internal/frozen_smoke.py
           status=0
-          "$exe" --run-module frozen_smoke || status=$?
+          if [[ "${{ runner.os }}" == "Linux" ]]; then
+            env -u APPDIR "$exe" --run-module frozen_smoke || status=$?
+            appdir="$RUNNER_TEMP/fpdb-AppDir"
+            mkdir -p "$appdir/usr/bin"
+            cp -a dist/fpdb/. "$appdir/usr/bin/"
+            APPDIR="$appdir" "$appdir/usr/bin/fpdb" --run-module frozen_smoke || status=$?
+          else
+            "$exe" --run-module frozen_smoke || status=$?
+          fi
           rm -f dist/fpdb/_internal/frozen_smoke.py
           exit "$status"
       - name: Package build artifact

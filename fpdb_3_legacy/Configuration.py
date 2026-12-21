@@ -152,7 +152,9 @@ if INSTALL_METHOD == "exe":
 elif INSTALL_METHOD == "app":
     FPDB_ROOT_PATH = _frozen_resource_root()
 elif INSTALL_METHOD == "appimage":
-    FPDB_ROOT_PATH = os.environ["APPDIR"]
+    # AppImage wraps the PyInstaller onedir under AppDir/usr/bin; its data
+    # files (including gfx/) live under sys._MEIPASS, not at APPDIR/gfx.
+    FPDB_ROOT_PATH = _frozen_resource_root()
 elif INSTALL_METHOD == "unknown":
     # Frozen Linux without APPDIR (the PyInstaller onedir tarball): resolve
     # from the bundle, not the process cwd — the cwd can be anywhere and can
