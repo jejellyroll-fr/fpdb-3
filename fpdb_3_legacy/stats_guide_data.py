@@ -857,22 +857,24 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'abbr': 'Limp',
             'detail_label': 'Limp',
             'description': '% open-limp',
-            'formula': 'gp_limp / gp_open_opp × 100',
+            'formula': 'gp_limp / gp_limp_opp × 100',
             'sql': 'gp_limp_opp = SUM(HudCache.street0OpenLimpChance); gp_limp = SUM(HudCache.cnt_gp_limp)',
             'note': '',
             'status': 'active',
-            'formula_words': 'Number of open limps / Number of times the player could open an unopened pot × 100',
+            'formula_words': 'Number of open limps / Number of positive-call decisions into an unopened pot × 100',
             'xml_titles': [],
             'category': 'preflop',
             'title': 'Open Limp (GP)',
-            'detail': 'Percentage of the time that a player opened an unopened pot by limping, over the same '
-                      'opportunities as the open raise and open shove.',
+            'detail': 'Percentage of positive-call decisions into an unopened pot that the player completed as a '
+                      'first-in call, measured separately from raise-first-in opportunities.',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
-                        'variants': {'hold': 'yes', 'stud': 'yes', 'draw': 'yes'}}},
+                        'variants': {'hold': 'yes, preflop',
+                                     'stud': 'yes, on 3rd street',
+                                     'draw': 'yes, before the first draw'}}},
            {'name': 'gp_os',
             'origin': 'native',
             'abbr': 'OS',
@@ -948,15 +950,20 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': '% open limp preflop',
             'formula': 'open_limp / open_limp_opp × 100',
             'sql': 'open_limp_opp = SUM(HudCache.street0OpenLimpChance); open_limp = SUM(HudCache.street0OpenLimp)',
-            'note': '',
+            'note': 'HandsPlayers stores `street0OpenLimpChance` separately from `raiseFirstInChance`. Existing '
+                    'databases add it as NULL, preserving unknown history. The first schema upgrade invalidates the '
+                    'affected HudCache aggregates once; rebuilds include only rows with a known opportunity so legacy '
+                    'numerators are not paired with a partial denominator. Existing NULL rows need reimport or a '
+                    'separately approved historical repair (see #1457).',
             'status': 'active',
-            'formula_words': 'Number of open limps (first to enter the pot, by calling) / Number of times the pot was '
-                             'unopened when the player acted × 100',
+            'formula_words': 'Number of first voluntary calls into an unopened pot / Number of positive-call decisions '
+                             'into an unopened pot × 100',
             'xml_titles': [],
             'category': 'preflop',
             'title': 'Open Limp',
-            'detail': 'Percentage of the time that a player, first to enter an unopened pot, called the big blind '
-                      'instead of raising or folding.',
+            'detail': 'Percentage of positive-call decisions into an unopened pot that the player completed as a call. '
+                      'A full live big blind with a free check has no open-limp opportunity, but may still have a '
+                      'raise-first-in opportunity.',
             'alias_of': '',
             'pt4': {},
             'pt4_tests': [],

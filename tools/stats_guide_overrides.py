@@ -10,6 +10,16 @@ from __future__ import annotations
 
 # name -> dict(formula=..., sql=..., note=..., status=...)
 OVERRIDES: dict[str, dict[str, str]] = {
+    "open_limp": dict(
+        formula="open_limp / open_limp_opp × 100",
+        formula_words=(
+            "Number of first voluntary calls into an unopened pot / Number of positive-call decisions into an unopened pot × 100"
+        ),
+        sql="open_limp_opp = SUM(HudCache.street0OpenLimpChance); open_limp = SUM(HudCache.street0OpenLimp)",
+        note=(
+            "HandsPlayers stores `street0OpenLimpChance` separately from `raiseFirstInChance`. Existing databases add it as NULL, preserving unknown history. The first schema upgrade invalidates the affected HudCache aggregates once; rebuilds include only rows with a known opportunity so legacy numerators are not paired with a partial denominator. Existing NULL rows need reimport or a separately approved historical repair (see #1457)."
+        ),
+    ),
     "BBper100": dict(
         formula="50 × net / bigblind   (net in cents, bigblind = Σ big blind × hands)",
         sql="net = SUM(HudCache.totalProfit); bigblind = SUM(Gametypes.bigblind * HudCache.n)",
