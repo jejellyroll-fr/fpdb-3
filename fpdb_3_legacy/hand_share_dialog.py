@@ -165,7 +165,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.preview.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.preview.setAccessibleName(_("Export preview"))
 
         # -- the decision export (#1118) ------------------------------------------------------
         self._build_decision_ui(model)

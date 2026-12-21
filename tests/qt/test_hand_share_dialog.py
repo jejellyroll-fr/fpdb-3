@@ -268,20 +268,27 @@ def test_keyboard_navigation_reaches_the_decision_controls(qtbot, legacy_config)
     qtbot.addWidget(dialog)
     dialog.show()
     qtbot.waitExposed(dialog)
-    assert dialog.preview.focusPolicy() == Qt.FocusPolicy.ClickFocus
+    assert dialog.preview.focusPolicy() & Qt.FocusPolicy.TabFocus
+    assert dialog.preview.accessibleName() == "Export preview"
 
-    # Walk Qt's actual tab chain. Synthesized Tab key events are not delivered
-    # consistently by the offscreen platform, but nextInFocusChain is the same
-    # order Qt uses for Tab navigation.
+    dialog.activateWindow()
+    dialog.format_combo.setFocus()
+    QApplication.processEvents()
     visited = []
-    focused = dialog.format_combo
     for _ in range(40):
-        focused = focused.nextInFocusChain()
-        if focused in visited:
+        assert dialog.focusNextPrevChild(True)
+        focused = QApplication.focusWidget()
+        if focused is dialog.format_combo:
             break
         visited.append(focused)
 
-    for widget in (dialog.step_combo, dialog.hero_cards_check, dialog.copy_decision_button, dialog.save_png_button):
+    for widget in (
+        dialog.preview,
+        dialog.step_combo,
+        dialog.hero_cards_check,
+        dialog.copy_decision_button,
+        dialog.save_png_button,
+    ):
         assert widget in visited
 
 
