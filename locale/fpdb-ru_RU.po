@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -4268,7 +4268,7 @@ msgstr "Автосохранение изменений"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -6277,6 +6277,13 @@ msgstr "Решения"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr "Не удалось найти файл %s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
 "Could not save the hand:\n"
 "%s"
 msgstr "Не удалось найти файл %s"
@@ -6325,6 +6332,11 @@ msgstr "Форум (BBCode)"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "GIF export cancelled."
+msgstr "Запрос отменён."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Hand number"
 msgstr "Вьюверы"
 
@@ -6369,9 +6381,23 @@ msgid "Plain text"
 msgstr "Обычный текст"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save GIF..."
+msgstr "Сохранить..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Save PNG..."
 msgstr "Сохранить..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save decision animation"
+msgstr "Длительность сессии"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
@@ -6386,6 +6412,11 @@ msgstr "Сохранить раздачу"
 #, fuzzy
 msgid "Save..."
 msgstr "Сохранить..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -4293,7 +4293,7 @@ msgstr "Wijzigingen automatisch opslaan"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -6301,6 +6301,13 @@ msgstr "Beslissingen"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
 "Could not save the hand:\n"
 "%s"
 msgstr "Kan bestand %s niet vinden"
@@ -6349,6 +6356,11 @@ msgstr "Forum (BBCode)"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "GIF export cancelled."
+msgstr "Query geannuleerd."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Hand number"
 msgstr "Handnummer"
 
@@ -6393,9 +6405,23 @@ msgid "Plain text"
 msgstr "Platte tekst"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save GIF..."
+msgstr "Opslaan..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Save PNG..."
 msgstr "Opslaan..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save decision animation"
+msgstr "Sessieduur"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
@@ -6410,6 +6436,11 @@ msgstr "Hand opslaan"
 #, fuzzy
 msgid "Save..."
 msgstr "Opslaan..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format

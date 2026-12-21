@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3689,7 +3689,7 @@ msgstr ""
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5432,32 +5432,11 @@ msgid "Copy decision"
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "Save GIF..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Save decision animation"
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Rendering decision animation..."
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "GIF export cancelled."
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Saved the decision animation to %s"
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
-#, python-format
-msgid "Could not save the animation:\n%s"
-msgstr ""
-
-#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save PNG..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save GIF..."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -5496,6 +5475,30 @@ msgstr ""
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
 msgid "Saved the decision image to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision animation"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "GIF export cancelled."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py

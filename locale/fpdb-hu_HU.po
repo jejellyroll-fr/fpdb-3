@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -4245,7 +4245,7 @@ msgstr "Változások automatikus mentése"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -6269,6 +6269,15 @@ msgstr "Döntések"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr ""
+"A leosztás mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
 "Could not save the hand:\n"
 "%s"
 msgstr ""
@@ -6321,6 +6330,11 @@ msgstr "Fórum (BBCode)"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "GIF export cancelled."
+msgstr "Lekérdezés megszakítva."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Hand number"
 msgstr "Leosztás száma"
 
@@ -6365,9 +6379,23 @@ msgid "Plain text"
 msgstr "Egyszerű szöveg"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save GIF..."
+msgstr "Mentés..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Save PNG..."
 msgstr "Mentés..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save decision animation"
+msgstr "A session időtartama"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
@@ -6382,6 +6410,11 @@ msgstr "Leosztás mentése"
 #, fuzzy
 msgid "Save..."
 msgstr "Mentés..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format

@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -4236,7 +4236,7 @@ msgstr "変更を自動保存"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -6259,6 +6259,15 @@ msgstr "判断"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy, python-format
 msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr ""
+"ハンドを保存できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy, python-format
+msgid ""
 "Could not save the hand:\n"
 "%s"
 msgstr ""
@@ -6311,6 +6320,11 @@ msgstr "フォーラム (BBCode)"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
+msgid "GIF export cancelled."
+msgstr "クエリをキャンセルしました。"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
 msgid "Hand number"
 msgstr "ハンド番号"
 
@@ -6355,9 +6369,23 @@ msgid "Plain text"
 msgstr "プレーンテキスト"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save GIF..."
+msgstr "保存..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Save PNG..."
 msgstr "保存..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Save decision animation"
+msgstr "セッション時間"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
@@ -6372,6 +6400,11 @@ msgstr "ハンドを保存"
 #, fuzzy
 msgid "Save..."
 msgstr "保存..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
+msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
