@@ -1,9 +1,9 @@
 {
   "categories": {},
   "corpora": {"phh-dataset-v4": {"format": "phh", "kind": "normalized", "sha256": "56d87518476d284704b28b169e682938ff116dd3a97f95d3a05f8a66b3fe25dc", "version": "v4 @ e01f44652afcbb6052a0af19beb1ed3eda80fea4"}},
-  "environment": {"fpdb_commit": "034bd717401e24a44e08dc31c342c4a810ae529b", "platform": "darwin", "python": "3.11.15"},
+  "environment": {"fpdb_commit": "521198d8a3b665701849949ec13ba2d1b2c9ebdf", "platform": "darwin", "python": "3.11.15"},
   "limit": 500,
-  "metrics": {"cases_per_second": 40.637, "elapsed_seconds": 12.304, "peak_memory_bytes": 606257152},
+  "metrics": {"cases_per_second": 51.055, "elapsed_seconds": 9.793, "peak_memory_bytes": 548683776},
   "sampling": {"method": "stratified", "seed": 20261221, "strata": {"phh-dataset-v4": {"(root)": {"files": 5, "sampled": 0}, "pluribus": {"files": 10000, "sampled": 496}, "wsop": {"files": 83, "sampled": 4}}}},
   "schema": 6,
   "selection": ["phh-dataset-v4"],
