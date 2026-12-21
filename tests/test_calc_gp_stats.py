@@ -95,6 +95,27 @@ def test_raise_first_in_with_zero_to_call_is_not_an_open_limp_opportunity():
     assert ds.handsplayers["extra_bb"].get("street0OpenLimpChance", False) is False
 
 
+def test_big_blind_facing_live_straddle_keeps_open_limp_opportunity():
+    ds = _ds({"bb": {"position": "B", "sitout": False}})
+    hand = Mock()
+    hand.handid = "bb-facing-straddle"
+    hand.gametype = {"base": "hold", "bb": D("0.10")}
+    hand.actionStreets = STREETS
+    hand.actions = {
+        "BLINDSANTES": [
+            ("sb", "small blind", D("0.05"), False),
+            ("bb", "big blind", D("0.10"), False),
+            ("straddler", "straddle", D("0.20"), False),
+        ],
+        "PREFLOP": [("bb", "calls", D("0.10"), False)],
+    }
+
+    ds.calcSteals(hand)
+
+    assert ds.handsplayers["bb"]["raiseFirstInChance"] is True
+    assert ds.handsplayers["bb"]["street0OpenLimpChance"] is True
+
+
 def test_only_first_caller_in_unopened_pot_is_gp_open_limper():
     # Several callers before a raise include over-limps; only the first caller
     # had an unopened-pot opportunity and belongs in the GP open-limp bucket.
