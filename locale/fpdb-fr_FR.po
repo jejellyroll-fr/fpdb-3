@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 11:07+0100\n"
+"POT-Creation-Date: 2026-12-21 13:59+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -3879,7 +3879,7 @@ msgstr "Enregistrer automatiquement les modifications"
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5675,6 +5675,15 @@ msgstr "Copier la décision"
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
 msgid ""
+"Could not save the animation:\n"
+"%s"
+msgstr ""
+"Impossible d'enregistrer l'animation :\n"
+"%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid ""
 "Could not save the hand:\n"
 "%s"
 msgstr ""
@@ -5723,6 +5732,10 @@ msgid "Forum (BBCode)"
 msgstr "Forum (BBCode)"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "GIF export cancelled."
+msgstr "Export GIF annulé."
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Hand number"
 msgstr "Numéro de la main"
 
@@ -5759,33 +5772,20 @@ msgid "Plain text"
 msgstr "Texte brut"
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "Save GIF..."
-msgstr "Enregistrer en GIF..."
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Save decision animation"
-msgstr "Enregistrer l'animation de la décision"
-
-#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Rendering decision animation..."
 msgstr "Rendu de l'animation de la décision..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "GIF export cancelled."
-msgstr "Export GIF annulé."
-
-#: fpdb_3_legacy/hand_share_dialog.py
-msgid "Saved the decision animation to %s"
-msgstr "Animation de la décision enregistrée dans %s"
-
-#: fpdb_3_legacy/hand_share_dialog.py
-#, python-format
-msgid "Could not save the animation:\n%s"
-msgstr "Impossible d'enregistrer l'animation :\n%s"
+msgid "Save GIF..."
+msgstr "Enregistrer en GIF..."
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save PNG..."
 msgstr "Enregistrer en PNG..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision animation"
+msgstr "Enregistrer l'animation de la décision"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save decision image"
@@ -5798,6 +5798,11 @@ msgstr "Enregistrer la main"
 #: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save..."
 msgstr "Enregistrer..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Saved the decision animation to %s"
+msgstr "Animation de la décision enregistrée dans %s"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, python-format
