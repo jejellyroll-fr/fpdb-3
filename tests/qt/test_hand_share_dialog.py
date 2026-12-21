@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMenu
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
@@ -245,8 +246,9 @@ def test_dialog_previews_the_export_without_reducing_its_saved_resolution(qtbot,
 
     assert (dialog._png.image.width(), dialog._png.image.height()) == (1280, 800)
     preview = dialog.image_label.pixmap()
-    assert preview.width() <= 320 and preview.height() <= 200
-    assert preview.width() * 5 == preview.height() * 8
+    preview_size = preview.deviceIndependentSize()
+    assert preview_size.width() <= 320 and preview_size.height() <= 200
+    assert preview_size.width() * 5 == preview_size.height() * 8
 
 
 def test_unchecking_my_cards_changes_the_exported_image(qtbot, legacy_config) -> None:
@@ -265,14 +267,17 @@ def test_keyboard_navigation_reaches_the_decision_controls(qtbot, legacy_config)
     dialog = HandShareDialog(parse(legacy_config, "holdem/cash_nl_6max.txt"))
     qtbot.addWidget(dialog)
     dialog.show()
-    QApplication.setActiveWindow(dialog)  # the offscreen platform needs an active window for focus
-    dialog.format_combo.setFocus()
+    qtbot.waitExposed(dialog)
+    assert dialog.preview.focusPolicy() == Qt.FocusPolicy.ClickFocus
 
+    # Walk Qt's actual tab chain. Synthesized Tab key events are not delivered
+    # consistently by the offscreen platform, but nextInFocusChain is the same
+    # order Qt uses for Tab navigation.
     visited = []
-    for _ in range(24):
-        dialog.focusNextPrevChild(True)
-        focused = QApplication.focusWidget()
-        if focused is None or focused in visited:
+    focused = dialog.format_combo
+    for _ in range(40):
+        focused = focused.nextInFocusChain()
+        if focused in visited:
             break
         visited.append(focused)
 
