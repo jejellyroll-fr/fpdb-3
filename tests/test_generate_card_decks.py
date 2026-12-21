@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
-import subprocess
-import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QRectF, Qt
@@ -14,6 +16,10 @@ from PySide6.QtSvg import QSvgRenderer
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "tools" / "generate_card_decks.py"
+GENERATOR_SPEC = importlib.util.spec_from_file_location("generate_card_decks", GENERATOR)
+assert GENERATOR_SPEC is not None and GENERATOR_SPEC.loader is not None
+GENERATOR_MODULE = importlib.util.module_from_spec(GENERATOR_SPEC)
+GENERATOR_SPEC.loader.exec_module(GENERATOR_MODULE)
 SUITS = ("s", "h", "d", "c")
 RANKS = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k", "a")
 TRIANGLE = "M 10 10 L 90 10 L 50 90 Z"
@@ -34,15 +40,11 @@ def _source() -> dict:
     }
 
 
-def _run(*args: str) -> subprocess.CompletedProcess[str]:
-    # nosec B603: the executable and script are fixed; only test arguments vary.
-    return subprocess.run(
-        [sys.executable, str(GENERATOR), *args],
-        check=False,
-        capture_output=True,
-        shell=False,
-        text=True,
-    )
+def _run(*args: str) -> SimpleNamespace:
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        returncode = GENERATOR_MODULE.main(list(args))
+    return SimpleNamespace(returncode=returncode, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def _write_source(path: Path, source: dict) -> None:
