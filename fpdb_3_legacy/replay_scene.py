@@ -926,7 +926,6 @@ class ReplayScenePainter:
                         clearance=clearance,
                         accept=own,
                     )
-                    or place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance)
                     or centred(seat.bet_rect.center(), size)
                 )
                 chips.pills.append(MoneyPill(rect, text, item.amount, item.kind, player.name))

@@ -209,6 +209,38 @@ def test_compact_full_tables_keep_neighbouring_seats_apart():
         ), f"overlapping seats with {player_count} players"
 
 
+def test_compact_ten_max_bets_clear_the_board_pot_and_seats():
+    for player_count in (8, 9, 10):
+        names = [f"p{i}" for i in range(player_count)]
+        for height in (420, 426):
+            layout = build_replay_layout(
+                560, height, names, hero_name="p0", category="holdem", timeline=False, reserved_bottom=12
+            )
+            bets = [layout.seats[name].bet_rect for name in names]
+            obstacles = [layout.board_rect, layout.pot_rect]
+            obstacles.extend(rect for seat in layout.seats.values() for rect in (seat.panel_rect, seat.cards_rect))
+
+            assert all(8 <= bet.left() and bet.right() <= 552 for bet in bets)
+            assert all(HEADER_HEIGHT + 6 <= bet.top() and bet.bottom() <= height - 18 for bet in bets)
+            assert all(not bet.intersects(obstacle) for bet in bets for obstacle in obstacles)
+            assert all(not left.intersects(right) for left, right in combinations(bets, 2))
+
+            areas = {name: seat.panel_rect.united(seat.cards_rect) for name, seat in layout.seats.items()}
+            for name, seat in layout.seats.items():
+                point = seat.bet_rect.center()
+                own = _point_rect_gap(point.x(), point.y(), areas[name])
+                others = min(
+                    _point_rect_gap(point.x(), point.y(), area) for other, area in areas.items() if other != name
+                )
+                assert others >= 0.75 * own, f"{name}'s bet is nearer another seat at {player_count}-max/{height}px"
+
+
+def _point_rect_gap(x, y, rect):
+    dx = max(rect.left() - x, 0, x - rect.right())
+    dy = max(rect.top() - y, 0, y - rect.bottom())
+    return (dx**2 + dy**2) ** 0.5
+
+
 def test_bomb_pot_groups_parallel_boards_by_street() -> None:
     hand = SimpleNamespace(
         bombPot=24,
