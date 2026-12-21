@@ -75,6 +75,18 @@ def test_default_export_embeds_the_full_resolution_share_png(config: Any) -> Non
     assert document.byte_count <= HtmlOptions().max_bytes
 
 
+def test_default_full_hand_export_fits_the_size_ceiling(config: Any) -> None:
+    hand = parse(config, HOLDEM)
+    model = replay_model(hand)
+    contexts = ReplayContexts(hand, model.states, model.steps)
+    last_decision = next(context.frame_index for context in reversed(contexts.all()) if context.next_action is not None)
+
+    document = render_spot_html(hand, last_decision, model=model)
+
+    assert document.page_count >= 5
+    assert document.byte_count <= HtmlOptions().max_bytes
+
+
 def test_nothing_past_the_selected_decision_reaches_the_document(config: Any) -> None:
     hand = parse(config, HOLDEM)
     model = replay_model(hand)

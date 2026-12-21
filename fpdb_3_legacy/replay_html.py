@@ -93,7 +93,7 @@ class HtmlOptions:
     logical_height: int = 800
     dpr: float = 1.0
     hero_cards: bool = True
-    max_bytes: int = 8_000_000
+    max_bytes: int = 32_000_000
     title: str = ""
 
     def __post_init__(self) -> None:
