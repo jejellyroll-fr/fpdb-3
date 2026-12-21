@@ -63,6 +63,51 @@ def test_selection_names_a_corpus_a_path_and_a_hand():
     assert str(runner.Selection.parse("fpdb-phh-fixtures")) == "fpdb-phh-fixtures"
 
 
+def test_private_directory_plan_is_stable_anonymous_and_does_not_follow_links(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder"
+    room = root / "PokerStars" / "nested"
+    room.mkdir(parents=True)
+    hand = room / "account-name.txt"
+    hand.write_bytes((ROOT / WALK).read_bytes())
+    (room / "notes.md").write_text("ignored", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(hand.read_bytes())
+    try:
+        (root / "PokerStars" / "linked.txt").symlink_to(outside)
+    except OSError:
+        pass
+
+    first = runner.private_directory_plan(root)
+    second = runner.private_directory_plan(root)
+
+    assert first.files == second.files
+    assert len(first.files) == 1
+    visible_name, selected_path = first.files[0]
+    assert visible_name.startswith("case-")
+    assert "account-name" not in visible_name
+    assert selected_path == hand
+    assert first.rooms[visible_name] == "PokerStars"
+
+
+def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = tmp_path / "private-player-folder"
+    room = root / "PokerStars"
+    room.mkdir(parents=True)
+    hand = room / "account-name.txt"
+    original = (ROOT / WALK).read_bytes()
+    hand.write_bytes(original)
+    output = tmp_path / "report.json"
+
+    assert runner.main(["--directory", str(root), "--output", str(output)]) == 0
+    serialized = output.read_text(encoding="utf-8") + capsys.readouterr().out
+
+    assert "account-name" not in serialized
+    assert str(root) not in serialized
+    assert hand.read_bytes() == original
+    assert '"local-private"' in serialized
+    assert "case-" in serialized
+
+
 def test_a_file_and_one_of_its_hands_can_be_selected_together(tmp_path, registry):
     entries = _local(registry, "fpdb-phh-fixtures", "phh")
     (tmp_path / "phh").mkdir()

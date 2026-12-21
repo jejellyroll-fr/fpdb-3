@@ -404,7 +404,7 @@ def _resolve(plans: Iterable[Any]) -> list[tuple[Any, str, Path, str, str]]:
     resolved: list[tuple[Any, str, Path, str, str]] = []
     for plan in plans:
         for name, path in plan.files:
-            room = corpus_run.room_for(name, plan.corpus)
+            room = plan.rooms.get(name, "") or corpus_run.room_for(name, plan.corpus)
             parser_name = ""
             if room is not None:
                 with contextlib.suppress(Exception):  # scan_file records the finding itself
@@ -442,6 +442,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="ID",
         help="a registry corpus; repeatable (default: every local raw-room-hh corpus)",
     )
+    parser.add_argument("--directory", type=Path, help="scan a private local folder without modifying or publishing its files")
     parser.add_argument("--site", default="", help="only files of this room (directory or registry name)")
     parser.add_argument("--parser", default="", dest="wanted_parser", help="only files of this converter class name")
     parser.add_argument(
@@ -491,14 +492,20 @@ def _write_report(report: Mapping[str, Any], args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.directory is not None and (args.corpus or args.emit_selections):
+            raise fetch.CorpusError("--directory cannot be combined with --corpus or --emit-selections")
         registry = fetch.load_registry()
-        corpus_ids = args.corpus or sorted(
+        corpus_ids = ["local-private"] if args.directory is not None else args.corpus or sorted(
             corpus.id for corpus in registry.values() if corpus.kind == "raw-room-hh" and not corpus.downloadable
         )
         if not corpus_ids:
             raise fetch.CorpusError("no local raw-room-hh corpus is registered")
-        _validate_native_corpora(corpus_ids, registry)
-        resolved = _resolve(_plans(registry, corpus_ids, args.cache, args.limit))
+        if args.directory is not None:
+            plans = [corpus_run.private_directory_plan(args.directory)]
+        else:
+            _validate_native_corpora(corpus_ids, registry)
+            plans = _plans(registry, corpus_ids, args.cache, args.limit)
+        resolved = _resolve(plans)
         if args.emit_selections:
             for selection in runner_selections(
                 corpus_ids,
@@ -514,6 +521,10 @@ def main(argv: list[str] | None = None) -> int:
         if wanted_parser:
             wanted_parser = canonical_parser_name(wanted_parser)
         records = _scan(resolved, args.site, wanted_parser)
+        if args.directory is not None:
+            for record in records:
+                if record.status == corpus_run.REJECTED:
+                    record.reason = "private input failed; details are redacted from shared reports"
     except fetch.CorpusError as exc:
         print(f"coverage: error: {exc}", file=sys.stderr)
         return 2

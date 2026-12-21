@@ -182,6 +182,23 @@ uv run python -m tools.corpus.run --corpus 'fpdb-native-fixtures:tests/fixtures/
 uv run python -m tools.corpus.run --corpus phh-dataset-v4 --output reports/corpus/phh.json
 ```
 
+For private exports outside the checkout, `--directory` scans native TXT/XML
+files recursively in stable order. It reads files without modifying them and
+does not follow symlinks. Reports use stable opaque file references to keep
+private filenames and absolute paths out of shared output. Runs are parse-only
+by default; optional stages use the disposable database and replay pipeline:
+
+```bash
+uv run python -m tools.corpus.coverage --directory "/path/to/hand-histories"
+uv run python -m tools.corpus.run --directory "/path/to/hand-histories"
+uv run python -m tools.corpus.run --directory "/path/to/hand-histories" --import-db --replay --stats
+uv run python -m tools.corpus.run --directory "/path/to/hand-histories" --site PokerStars
+```
+
+Private runs cannot create or update a public baseline. A folder with no
+supported native files fails with an explicit diagnostic. Only a manually
+reviewed, minimized, redacted and rights-cleared fixture belongs in Git.
+
 `--corpus` takes `ID`, `ID:PATH` (a file or directory of it) or `ID:FILE#INDEX`,
 and repeats. `--limit N` keeps the first N files of each selection, in name
 order. A downloaded corpus must be fetched first; it is verified against its
