@@ -1,0 +1,180 @@
+"""Install a project's locked CI dependencies and its released poker-eval wheel.
+
+CI should use the versioned wheel built by poker-eval's release workflow. The
+project itself keeps its Git dependency for developer installs; excluding that
+one package from uv export avoids cloning the repository in every CI job.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import tomllib
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = "jejellyroll-fr/poker-eval"
+
+
+def poker_eval_tag(pyproject: dict[str, Any]) -> str:
+    specs = [spec for spec in pyproject["project"]["dependencies"] if spec.lower().startswith("pypoker-eval @ ")]
+    if len(specs) != 1:
+        raise ValueError("expected one direct pypoker-eval dependency in pyproject.toml")
+    ref = specs[0].rsplit("@", 1)[1]
+    if not ref.startswith("v") or "/" in ref:
+        raise ValueError(f"pypoker-eval must use a version tag, got {ref!r}")
+    return ref
+
+
+def wheel_filename(tag: str, python_version: str, system: str, machine: str) -> str:
+    version = tag.removeprefix("v")
+    py_tag = "cp" + python_version.replace(".", "")
+    arch = machine.lower()
+    system = system.lower()
+
+    if system == "linux" and arch in {"x86_64", "amd64"}:
+        platform_tag = "manylinux_2_17_x86_64.manylinux2014_x86_64"
+    elif system == "windows" and arch in {"x86_64", "amd64"}:
+        platform_tag = "win_amd64"
+    elif system == "darwin" and arch in {"arm64", "aarch64"}:
+        platform_tag = "macosx_11_0_arm64"
+    elif system == "darwin" and arch in {"x86_64", "amd64"}:
+        platform_tag = "macosx_10_9_x86_64" if python_version == "3.11" else "macosx_10_13_x86_64"
+    else:
+        raise ValueError(f"no released poker-eval wheel for {system}/{machine}")
+
+    return f"pypoker_eval-{version}-{py_tag}-{py_tag}-{platform_tag}.whl"
+
+
+def release_asset(tag: str, filename: str) -> tuple[str, str]:
+    url = f"https://api.github.com/repos/{REPOSITORY}/releases/tags/{tag}"
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "fpdb-ci-wheel-installer"}
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as response:
+        release = json.load(response)
+
+    assets = [asset for asset in release["assets"] if asset["name"] == filename]
+    if len(assets) != 1:
+        raise ValueError(f"release {tag} must contain exactly one {filename}")
+    asset = assets[0]
+    digest = asset.get("digest", "")
+    if not isinstance(digest, str) or not digest.startswith("sha256:"):
+        raise ValueError(f"release asset {filename} has no SHA-256 digest")
+    return asset["browser_download_url"], digest.removeprefix("sha256:")
+
+
+def download_verified_wheel(tag: str, filename: str, destination: Path) -> Path:
+    url, expected_digest = release_asset(tag, filename)
+    request = urllib.request.Request(url, headers={"User-Agent": "fpdb-ci-wheel-installer"})
+    digest = hashlib.sha256()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as output:
+        while chunk := response.read(1024 * 1024):
+            digest.update(chunk)
+            output.write(chunk)
+    actual_digest = digest.hexdigest()
+    if actual_digest != expected_digest:
+        destination.unlink(missing_ok=True)
+        raise ValueError(f"SHA-256 mismatch for {filename}: expected {expected_digest}, got {actual_digest}")
+    return destination
+
+
+def interpreter_info(python: str) -> dict[str, str]:
+    result = subprocess.check_output(
+        [
+            python,
+            "-c",
+            "import json, platform, sys; "
+            "print(json.dumps({'version': f'{sys.version_info.major}.{sys.version_info.minor}', "
+            "'system': platform.system(), 'machine': platform.machine()}))",
+        ],
+        text=True,
+    )
+    return json.loads(result)
+
+
+def install(extra: str, python: str) -> None:
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        pyproject = tomllib.load(handle)
+
+    target = interpreter_info(python)
+    tag = poker_eval_tag(pyproject)
+    filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
+        temp = Path(temporary)
+        requirements = temp / "requirements.txt"
+        subprocess.run(
+            [
+                "uv",
+                "export",
+                "--locked",
+                "--extra",
+                extra,
+                "--no-emit-project",
+                "--no-emit-package",
+                "pypoker-eval",
+                "--format",
+                "requirements.txt",
+                "--output-file",
+                str(requirements),
+            ],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+        subprocess.run(["uv", "pip", "install", "--python", python, "-r", str(requirements)], cwd=ROOT, check=True)
+        subprocess.run(["uv", "pip", "install", "--python", python, "--no-deps", "-e", "."], cwd=ROOT, check=True)
+        wheel = download_verified_wheel(tag, filename, temp / filename)
+        subprocess.run(["uv", "pip", "install", "--python", python, str(wheel)], cwd=ROOT, check=True)
+    smoke_test = (
+        "import importlib.metadata as metadata, sys\n"
+        "from fpdb_3_legacy.equity import load_poker_eval\n"
+        "assert metadata.version('pypoker-eval') == sys.argv[1]\n"
+        "assert load_poker_eval() is not None"
+    )
+    subprocess.run(
+        [python, "-c", smoke_test, tag.removeprefix("v")],
+        cwd=ROOT,
+        check=True,
+    )
+
+
+def download_wheel(directory: Path, python: str) -> Path:
+    with (ROOT / "pyproject.toml").open("rb") as handle:
+        pyproject = tomllib.load(handle)
+    target = interpreter_info(python)
+    tag = poker_eval_tag(pyproject)
+    filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
+    return download_verified_wheel(tag, filename, directory / filename)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extra", help="pyproject optional dependency group to install")
+    parser.add_argument("--download-wheel-dir", type=Path, help="download and verify the wheel without installing it")
+    parser.add_argument("--python", default=sys.executable, help="target Python interpreter")
+    args = parser.parse_args()
+    if args.download_wheel_dir is not None:
+        if args.extra is not None:
+            parser.error("--extra cannot be combined with --download-wheel-dir")
+        print(download_wheel(args.download_wheel_dir, args.python))
+        return 0
+    if args.extra is None:
+        parser.error("--extra is required unless --download-wheel-dir is set")
+    install(args.extra, args.python)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

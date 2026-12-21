@@ -83,6 +83,16 @@ def keep_pip_resource(resource):
     return True
 
 def make_exe(dist):
+    poker_eval_wheel_platforms = {
+        "aarch64-apple-darwin": "macosx_11_0_arm64",
+        "x86_64-unknown-linux-gnu": "manylinux_2_17_x86_64.manylinux2014_x86_64",
+    }
+    poker_eval_wheel = (
+        CWD
+        + "/build/poker-eval-wheel/pypoker_eval-1.3.6-cp311-cp311-"
+        + poker_eval_wheel_platforms[BUILD_TARGET_TRIPLE]
+        + ".whl"
+    )
     policy = dist.make_python_packaging_policy()
     # Classify Python files/resources so PyOxidizer can embed what it supports,
     # while falling back to filesystem resources for the legacy .pyw launcher.
@@ -166,15 +176,8 @@ def make_exe(dist):
     pip_install_commands = [
         [["-r", CWD + "/pyoxidizer-requirements.txt"], {}],
         [
-            [
-                "--no-deps",
-                CWD,
-                "pypoker-eval @ git+https://github.com/jejellyroll-fr/poker-eval.git@v1.3.6",
-            ],
-            # A release artifact must not inherit the runner CPU. In
-            # particular, newer GitHub hosts expose AVX10 features that make
-            # Clang reject poker-eval's -march=native under -Werror.
-            {"CMAKE_ARGS": "-DENABLE_NATIVE_ARCH=OFF"},
+            ["--no-deps", poker_eval_wheel],
+            {},
         ],
     ]
     for command in pip_install_commands:

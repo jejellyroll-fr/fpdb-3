@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+
+from tools import install_ci_dependencies
+
+
+@pytest.mark.parametrize(
+    ("tag", "python", "system", "machine", "expected"),
+    [
+        (
+            "v1.3.6",
+            "3.11",
+            "Linux",
+            "x86_64",
+            "pypoker_eval-1.3.6-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        ),
+        ("v1.3.6", "3.11", "Windows", "AMD64", "pypoker_eval-1.3.6-cp311-cp311-win_amd64.whl"),
+        ("v1.3.6", "3.11", "Darwin", "arm64", "pypoker_eval-1.3.6-cp311-cp311-macosx_11_0_arm64.whl"),
+        ("v1.3.6", "3.13", "Darwin", "x86_64", "pypoker_eval-1.3.6-cp313-cp313-macosx_10_13_x86_64.whl"),
+    ],
+)
+def test_wheel_filename_covers_supported_ci_targets(tag, python, system, machine, expected) -> None:
+    assert install_ci_dependencies.wheel_filename(tag, python, system, machine) == expected
+
+
+def test_wheel_filename_fails_for_an_unpublished_target() -> None:
+    with pytest.raises(ValueError, match="no released poker-eval wheel"):
+        install_ci_dependencies.wheel_filename("v1.3.6", "3.11", "Linux", "aarch64")
+
+
+def test_poker_eval_tag_comes_from_the_project_dependency() -> None:
+    assert (
+        install_ci_dependencies.poker_eval_tag(
+            {"project": {"dependencies": ["requests>=2", "pypoker-eval @ git+https://example/poker-eval.git@v9.8.7"]}}
+        )
+        == "v9.8.7"
+    )
+
+
+def test_downloaded_wheel_is_checked_against_the_release_digest(monkeypatch, tmp_path) -> None:
+    payload = b"versioned wheel bytes"
+    expected = hashlib.sha256(payload).hexdigest()
+    monkeypatch.setattr(
+        install_ci_dependencies,
+        "release_asset",
+        lambda tag, filename: ("https://example.invalid/wheel.whl", expected),
+    )
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self, _size):
+            if hasattr(self, "read_once"):
+                return b""
+            self.read_once = True
+            return payload
+
+    monkeypatch.setattr(install_ci_dependencies.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    wheel = install_ci_dependencies.download_verified_wheel("v1.3.6", "wheel.whl", tmp_path / "wheel.whl")
+
+    assert wheel.read_bytes() == payload
+
+
+def test_release_asset_requires_github_digest(monkeypatch) -> None:
+    release = {"assets": [{"name": "wheel.whl", "digest": None, "browser_download_url": "https://example/wheel"}]}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def json(self):
+            return release
+
+    monkeypatch.setattr(install_ci_dependencies.urllib.request, "urlopen", lambda *_args, **_kwargs: Response())
+    monkeypatch.setattr(install_ci_dependencies.json, "load", lambda _response: release)
+
+    with pytest.raises(ValueError, match="no SHA-256 digest"):
+        install_ci_dependencies.release_asset("v1.3.6", "wheel.whl")
+
+
+def test_ci_and_corpus_workflows_use_the_wheel_installer() -> None:
+    root = install_ci_dependencies.ROOT
+    workflows = [
+        (root / ".github/workflows/ci.yml").read_text(),
+        (root / ".github/workflows/corpus.yml").read_text(),
+    ]
+
+    assert all("tools/install_ci_dependencies.py --extra " in workflow for workflow in workflows)
+    assert all('uv pip install --system -e ".[test]"' not in workflow for workflow in workflows)
