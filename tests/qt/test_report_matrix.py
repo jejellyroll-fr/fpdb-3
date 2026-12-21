@@ -135,30 +135,31 @@ def test_report_dynamic_spacing_matches_density_metric(reopen, assembly) -> None
     manager = ThemeManager()
     original = manager.get_filter_density()
     original_theme = manager.get_qt_material_theme()
-    try:
-        for theme in ("dark_teal.xml", "light_teal.xml"):
-            manager.set_qt_material_theme(theme, save=False)
-            for density in DENSITIES:
-                manager.set_filter_density(density, save=False)
-                expected = metrics_for(density).spacing if explicit is None else explicit
-                assert report.spacing == expected
-                for size in screens.SIZES:
-                    fresh.show(*size)
-                    screens.settle()
-                    _assert_adjacent_gaps(fresh, expected)
-        previous_results = report.results
-        if previous_results is not None:
-            previous_results.hide()
-        report.set_results(None)
-        fresh.results = lambda: None
-        for size in screens.SIZES:
-            fresh.show(*size)
-            screens.settle()
-            measurement = _assert_clean(fresh, where=f"empty at {size[0]}x{size[1]}")
-            assert measurement.bar_height == measurement.bar_content_height
-    finally:
-        manager.set_filter_density(original, save=False)
-        manager.set_qt_material_theme(original_theme, save=False)
+    with application_state():
+        try:
+            for theme in ("dark_teal.xml", "light_teal.xml"):
+                manager.set_qt_material_theme(theme, save=False)
+                for density in DENSITIES:
+                    manager.set_filter_density(density, save=False)
+                    expected = metrics_for(density).spacing if explicit is None else explicit
+                    assert report.spacing == expected
+                    for size in screens.SIZES:
+                        fresh.show(*size)
+                        screens.settle()
+                        _assert_adjacent_gaps(fresh, expected)
+            previous_results = report.results
+            if previous_results is not None:
+                previous_results.hide()
+            report.set_results(None)
+            fresh.results = lambda: None
+            for size in screens.SIZES:
+                fresh.show(*size)
+                screens.settle()
+                measurement = _assert_clean(fresh, where=f"empty at {size[0]}x{size[1]}")
+                assert measurement.bar_height == measurement.bar_content_height
+        finally:
+            manager.set_filter_density(original, save=False)
+            manager.set_qt_material_theme(original_theme, save=False)
 
 
 def test_geometry_check_catches_a_wrong_independently_expected_gap(reopen, assembly) -> None:
