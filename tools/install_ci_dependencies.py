@@ -13,7 +13,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed argument lists below; no shell is used
 import sys
 import tempfile
 import tomllib
@@ -65,7 +65,7 @@ def release_asset(tag: str, filename: str) -> tuple[str, str]:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=30) as response:  # nosec B310 - fixed GitHub API URL
         release = json.load(response)
 
     assets = [asset for asset in release["assets"] if asset["name"] == filename]
@@ -90,7 +90,7 @@ def download_verified_wheel(tag: str, filename: str, destination: Path) -> Path:
     request = urllib.request.Request(url, headers={"User-Agent": "fpdb-ci-wheel-installer"})
     digest = hashlib.sha256()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as output:
+    with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as output:  # nosec B310 - URL host is verified above
         while chunk := response.read(1024 * 1024):
             digest.update(chunk)
             output.write(chunk)
@@ -109,7 +109,7 @@ def interpreter_info(python: str) -> dict[str, str]:
             raise FileNotFoundError(f"Python interpreter does not exist: {python}")
         interpreter = str(candidate)
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    result = subprocess.check_output(
+    result = subprocess.check_output(  # noqa: S603  # nosec B603 - fixed Python code, no shell
         [
             interpreter,
             "-c",
@@ -160,19 +160,19 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
             ]
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run(
+        subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, validated extra only
             export,
             cwd=ROOT,
             stdout=subprocess.DEVNULL,
             check=True,
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)
+        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
         wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)
+        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # noqa: S603  # nosec B603 - fixed argv
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
@@ -180,7 +180,7 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
         "assert load_poker_eval() is not None"
     )
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    subprocess.run(
+    subprocess.run(  # noqa: S603  # nosec B603 - fixed smoke test, no shell
         [interpreter, "-c", smoke_test, tag.removeprefix("v")],
         cwd=ROOT,
         check=True,
