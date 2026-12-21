@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import gc
+import weakref
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
+import shiboken6
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QWidget
 
 from fpdb_3_legacy import GuiTourneyPlayerStats as module
@@ -267,3 +271,18 @@ def test_a_deferred_rerender_after_disposal_is_a_no_op(qtbot) -> None:  # pylint
     shiboken6.delete(page)  # what Qt does to a closed tab's widgets
     assert not shiboken6.isValid(page)
     page._rerender_colors()  # must not raise on the disposed window
+
+
+def test_a_deferred_theme_refresh_does_not_keep_a_disposed_page_alive(qtbot) -> None:  # pylint: disable=unused-argument  # qtbot guarantees the QApplication
+    """The queued callback must not hold its page after the C++ widget is deleted (#1326)."""
+    with patch.object(module.Filters, "Filters", lambda *_a, **_k: _Filters()):
+        page = module.GuiTourneyPlayerStats(MagicMock(), MagicMock(), MagicMock(), None)
+    page.results = list(RESULTS)
+    page_ref = weakref.ref(page)
+
+    page.changeEvent(QEvent(QEvent.Type.PaletteChange))
+    shiboken6.delete(page)
+    del page
+    gc.collect()
+
+    assert page_ref() is None, "the queued theme refresh retained the disposed page"

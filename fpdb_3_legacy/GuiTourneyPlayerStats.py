@@ -15,6 +15,7 @@ Double-clicking a tournament opens its hands in a Tourney Viewer tab.
 from __future__ import annotations
 
 import sys
+import weakref
 from dataclasses import dataclass
 from time import time
 from typing import Any
@@ -1486,7 +1487,14 @@ class GuiTourneyPlayerStats(AutoLoadedTab, QSplitter):  # pylint: disable=too-ma
         super().changeEvent(event)
         # A theme switch restyles the cards by itself; the curves and tones need redrawing.
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange) and self.results:
-            QTimer.singleShot(0, self._rerender_colors)
+            page_ref = weakref.ref(self)
+
+            def rerender_if_alive() -> None:
+                page = page_ref()
+                if page is not None:
+                    page._rerender_colors()
+
+            QTimer.singleShot(0, rerender_if_alive)
 
     def _rerender_colors(self) -> None:
         # changeEvent arms this with a zero-delay timer on every palette or style
