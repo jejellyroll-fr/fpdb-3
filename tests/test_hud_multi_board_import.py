@@ -112,3 +112,102 @@ def test_single_board_hilo_control_reaches_the_hud_read_path(
 
     assert decoded == expected
     assert boards == []
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("dpr", [1.0, 2.0])
+@pytest.mark.parametrize(
+    "fixture, site_hand_id, category, expected",
+    SINGLE_BOARD_CONTROLS,
+)
+def test_single_board_hilo_overlay_paints_the_stored_board_on_screen(  # noqa: PLR0915
+    imported_multi_board_database,
+    qapp,
+    dpr,
+    fixture,
+    site_hand_id,
+    category,
+    expected,
+) -> None:
+    """The primary board uses the common-card path and stays on screen after update."""
+    from PySide6.QtGui import QColor, QPixmap
+    from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout
+
+    from fpdb_3_legacy import Mucked
+    from fpdb_3_legacy.Hud import Hud
+
+    database = imported_multi_board_database
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT id FROM Hands WHERE siteHandNo = ?", (site_hand_id,))
+    row = cursor.fetchone()
+    assert row is not None, fixture
+    hand_id = row[0]
+    cards = HudReadService._cards(SimpleNamespace(database=database), str(hand_id), category)
+    assert [Card.valueSuitFromCard(card or 0) for card in cards["common"]] == expected
+    assert HudReadService._boards(SimpleNamespace(database=database), str(hand_id), category) == []
+
+    classic_hud = SimpleNamespace(db_hud_connection=database, poker_game=category)
+    classic_cards = Hud.get_cards(classic_hud, hand_id)
+    assert [Card.valueSuitFromCard(card or 0) for card in classic_cards["common"]] == expected
+    assert Hud.get_board_cards(classic_hud, hand_id) == []
+
+    # Give every encoded rank/suit a distinct color so the composed overlay can
+    # be checked slot by slot without relying on glyph recognition or private text.
+    card_images = {0: QPixmap(30, 42)}
+    card_images[0].fill(QColor("#000000"))
+    card_images[0].setDevicePixelRatio(dpr)
+    colors = {}
+    for suit_index, suit in enumerate("shdc"):
+        card_images[suit] = {}
+        for rank_index in range(2, 15):
+            color = QColor(16 + rank_index * 10, 24 + suit_index * 52, 180)
+            pixmap = QPixmap(round(30 * dpr), round(42 * dpr))
+            pixmap.setDevicePixelRatio(dpr)
+            pixmap.fill(color)
+            card_images[suit][rank_index] = pixmap
+            colors[(suit, rank_index)] = color
+
+    anchor = QLabel()
+    anchor.resize(240, 100)
+    anchor.show()
+    window = QFrame()
+    layout = QVBoxLayout(window)
+    label = QLabel(window)
+    label.setObjectName("seenCards")
+    layout.addWidget(label)
+    window.seen_cards = label
+    fake = SimpleNamespace(
+        hud=SimpleNamespace(cards={"common": cards["common"]}),
+        card_images=card_images,
+        card_scale=1.0,
+        card_width=30,
+        card_height=42,
+        displayed=False,
+        _hud_anchor_window=lambda _seat: anchor,
+    )
+    fake._move_next_to_hud = lambda container, seat, width=None, height=None: Mucked.Flop_Mucked._move_next_to_hud(
+        fake, container, seat, width, height
+    )
+
+    for _ in range(2):
+        Mucked.Flop_Mucked.update_contents(fake, window, "common")
+        qapp.processEvents()
+        assert window.isVisible()
+        pixmap = label.pixmap()
+        assert pixmap is not None
+        assert pixmap.devicePixelRatio() == pytest.approx(dpr)
+        assert (pixmap.width(), pixmap.height()) == (round(150 * dpr), round(42 * dpr))
+        image = pixmap.toImage()
+        for index, card in enumerate(cards["common"]):
+            card_text = Card.valueSuitFromCard(card)
+            rank, suit = card_text[0], card_text[1]
+            card_index = Card.card_map[rank]
+            assert image.pixelColor(round((index * 30 + 15) * dpr), round(20 * dpr)) == colors[(suit, card_index)]
+
+        screen = qapp.primaryScreen()
+        assert screen is not None
+        available = screen.availableGeometry()
+        assert available.contains(window.frameGeometry())
+
+    window.close()
+    anchor.close()
