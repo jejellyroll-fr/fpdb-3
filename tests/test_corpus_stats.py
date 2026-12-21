@@ -12,6 +12,7 @@ tests/fixtures/phh feed the corpus baseline and are never added to.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -49,6 +50,51 @@ def _one_hand_corpus(tmp_path, registry, name="one.phh", text=GOOD_HAND):
     return entries
 
 
+def _raw_unopened_call_decisions(hand_text):
+    """Independent fixture oracle: seat order that still owes a positive call."""
+    seat_by_name = {
+        name: int(seat) for seat, name in re.findall(r"^Seat (\d+): (.+?) \(\$[0-9.]+ in chips\)$", hand_text, re.M)
+    }
+    preflop = hand_text.split("*** FLOP ***", 1)[0]
+    posts = {}
+    lines = preflop.split("*** HOLE CARDS ***", 1)[0].splitlines()
+    action_lines = preflop.split("*** HOLE CARDS ***", 1)[1].splitlines()
+    for line in lines:
+        match = re.match(r"^(.+): posts (?:small|big) blind \$([0-9.]+)", line)
+        if match and match.group(1) in seat_by_name:
+            posts[match.group(1)] = float(match.group(2))
+    price = max(posts.values(), default=0.0)
+    eligible, limp_seat, entered = [], None, False
+    for line in action_lines:
+        name, action = _named_action(line)
+        if name not in seat_by_name or action is None or action.startswith("posts "):
+            continue
+        can_call = price > posts.get(name, 0.0) and seat_by_name[name] not in eligible
+        seat = seat_by_name[name]
+        kind = _preflop_kind(action)
+        if kind in {"pass", "call", "raise"} and not entered and can_call:
+            eligible.append(seat)
+            if kind == "call":
+                limp_seat = seat
+        if kind in {"call", "raise"}:
+            entered = True
+    return eligible, limp_seat
+
+
+def _named_action(line):
+    return tuple(line.split(": ", 1)) if ": " in line else (None, None)
+
+
+def _preflop_kind(action):
+    if action.startswith(("checks", "folds")):
+        return "pass"
+    if action.startswith("calls "):
+        return "call"
+    if action.startswith(("raises ", "bets ")):
+        return "raise"
+    return None
+
+
 def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     entries = _one_hand_corpus(tmp_path, registry)
 
@@ -62,9 +108,6 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert stats["invariants"]["checked_rows"] >= 0
     assert "by_position_before_rebuild" in stats["invariants"]
     assert "by_position_after_rebuild" in stats["invariants"]
-    assert stats["invariants"]["hands_players_unsupported_rules"] == {
-        "open_limp": "missing_persisted_opportunity_counter"
-    }
     # The fixture can expose existing importer/cache contradictions; the
     # battery reports these explicitly instead of clamping or hiding them.
     assert all(
@@ -103,17 +146,36 @@ def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
     assert invariants["checked_hand_player_rows"] == 417
     assert "by_position_before_rebuild" in invariants
     assert "by_position_after_rebuild" in invariants
-    assert invariants["hands_players_unsupported_rules"] == {"open_limp": "missing_persisted_opportunity_counter"}
+    for stage in ("by_position_before_rebuild", "by_position_after_rebuild"):
+        totals = invariants[stage]
+        for metric, expected in (("open_limp", (32, 230)), ("gp_limp", (28, 226))):
+            observed = tuple(
+                sum(position.get(metric, {}).get(counter, 0) for position in totals.values())
+                for counter in ("done", "eligible")
+            )
+            assert observed == expected, (stage, metric, observed)
+        rfi_opportunities = sum(position.get("rfi", {}).get("eligible", 0) for position in totals.values())
+        assert rfi_opportunities == 235, (stage, "rfi", rfi_opportunities)
     # This fixture is expected to expose the known source-counter defects.
     # Keep the findings privacy-safe and ensure they fail certification rather
     # than being hidden by an aggregate position total.
-    assert any(
-        finding["source"] == "hands_players"
-        and finding["invariant"] == "gp_limp"
-        and finding["reason"] == "done_exceeds_eligible"
-        for finding in invariants["findings"]
-    )
     assert all("handId" not in finding and "playerId" not in finding for finding in invariants["findings"])
+
+
+def test_additional_bb_open_limp_decisions_are_derived_from_raw_ordered_actions():
+    fixture = ROOT / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+    source = fixture.read_text(encoding="utf-8")
+    expected = {
+        "35824123646": ([3], 3),
+        "35824150484": ([4], None),
+        "35824195938": ([3], 3),
+        "35824693077": ([2, 4, 5, 6], 6),
+        "35824834814": ([2, 4, 5], 5),
+        "35825152132": ([1, 2, 4, 5], None),
+    }
+    for hand_id, decision in expected.items():
+        segment = source.split(f"PokerStars Game #{hand_id}:", 1)[1].split("PokerStars Game #", 1)[0]
+        assert _raw_unopened_call_decisions(segment) == decision, hand_id
 
 
 def test_the_stats_stage_is_absent_without_the_flag(tmp_path, registry):

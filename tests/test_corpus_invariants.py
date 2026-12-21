@@ -1,9 +1,9 @@
 """Row-level statistical invariants used by corpus QA."""
 
 from tools.corpus.invariants import (
+    ATTRIBUTION_INVARIANTS,
     HANDSPLAYER_INVARIANTS,
     INVARIANTS,
-    UNSUPPORTED_HANDSPLAYER_INVARIANTS,
     compare_attribution,
     validate_rows,
 )
@@ -12,15 +12,15 @@ from tools.corpus.invariants import (
 def test_registry_covers_subset_metrics_with_declared_denominators():
     pairs = {rule.name: (rule.done, rule.eligible) for rule in INVARIANTS}
     assert pairs["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
-    assert pairs["gp_limp"] == ("cnt_gp_limp", "cnt_gp_open_opp")
+    assert pairs["gp_limp"] == ("cnt_gp_limp", "street0OpenLimpChance")
     assert set(pairs) == {"vpip", "pfr", "rfi", "steal", "open_limp", "gp_limp", "three_bet", "four_bet", "squeeze"}
 
 
-def test_handsplayers_does_not_substitute_rfi_for_open_limp_opportunities():
+def test_handsplayers_keeps_open_limp_and_rfi_denominators_distinct():
     pairs = {name: (done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS}
     assert pairs["rfi"] == ("raisedFirstIn", "raiseFirstInChance")
-    assert "open_limp" not in pairs
-    assert UNSUPPORTED_HANDSPLAYER_INVARIANTS == {"open_limp": "missing_persisted_opportunity_counter"}
+    assert pairs["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
+    assert pairs["gp_limp"] == ("cnt_gp_limp", "street0OpenLimpChance")
 
 
 def test_numerator_only_and_impossible_opportunity_fail_with_row_and_reason():
@@ -125,6 +125,16 @@ def test_opportunity_attribution_mismatch_is_reported():
     )
     assert [finding.as_dict() for finding in findings] == [
         {"id": "1", "invariant": "sample_opportunity", "reason": "duplicate_attribution"}
+    ]
+
+
+def test_gp_limp_opportunity_attribution_uses_its_persisted_counter():
+    detail = [{"id": "private-hand", "group": 41, "cnt_gp_limp": 32, "street0OpenLimpChance": 230}]
+    cache = [{"id": "private-cache", "group": 41, "cnt_gp_limp": 32, "street0OpenLimpChance": 235}]
+    gp_limp = next(mapping for mapping in ATTRIBUTION_INVARIANTS if mapping[0] == "gp_limp")
+    findings = compare_attribution(detail, cache, (gp_limp,))
+    assert [finding.as_dict() for finding in findings] == [
+        {"id": "1", "invariant": "gp_limp_opportunity", "reason": "duplicate_attribution"}
     ]
 
 

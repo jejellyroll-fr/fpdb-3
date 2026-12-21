@@ -21,18 +21,15 @@ class Invariant:
     eligible: str
 
 
-# Keep the stored source of each opportunity explicit. Open Limp and RFI have
-# different eligibility rules: a full big blind that can check is RFI-eligible
-# but cannot call a positive amount into an unopened pot. HudCache has a
-# dedicated street0OpenLimpChance field, but HandsPlayers does not yet persist
-# its source denominator. Do not substitute raiseFirstInChance for that field.
+# Open Limp and GP Limp both use the distinct call-eligible opportunity count.
+# RFI remains on raiseFirstInChance/cnt_gp_open_opp.
 INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),
     Invariant("rfi", "raisedFirstIn", "raiseFirstInChance"),
     Invariant("steal", "stealDone", "stealChance"),
     Invariant("open_limp", "street0OpenLimp", "street0OpenLimpChance"),
-    Invariant("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp"),
+    Invariant("gp_limp", "cnt_gp_limp", "street0OpenLimpChance"),
     Invariant("three_bet", "street0_3BDone", "street0_3BChance"),
     Invariant("four_bet", "street0_4BDone", "street0_4BChance"),
     Invariant("squeeze", "street0_SqueezeDone", "street0_SqueezeChance"),
@@ -43,7 +40,8 @@ HANDSPLAYER_INVARIANTS = (
     ("pfr", "street0Aggr", "street0AggrChance"),
     ("rfi", "raisedFirstIn", "raiseFirstInChance"),
     ("steal", "stealDone", "stealChance"),
-    ("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp"),
+    ("open_limp", "street0OpenLimp", "street0OpenLimpChance"),
+    ("gp_limp", "cnt_gp_limp", "street0OpenLimpChance"),
     ("three_bet", "street0_3BDone", "street0_3BChance"),
     ("four_bet", "street0_4BDone", "street0_4BChance"),
     ("squeeze", "street0_SqueezeDone", "street0_SqueezeChance"),
@@ -54,18 +52,12 @@ ATTRIBUTION_INVARIANTS = (
     ("pfr", "street0Aggr", "street0AggrChance", "street0Aggr", "street0AggrChance"),
     ("rfi", "raisedFirstIn", "raiseFirstInChance", "raisedFirstIn", "raiseFirstInChance"),
     ("steal", "stealDone", "stealChance", "stealDone", "stealChance"),
-    ("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp", "cnt_gp_limp", "cnt_gp_open_opp"),
+    ("open_limp", "street0OpenLimp", "street0OpenLimpChance", "street0OpenLimp", "street0OpenLimpChance"),
+    ("gp_limp", "cnt_gp_limp", "street0OpenLimpChance", "cnt_gp_limp", "street0OpenLimpChance"),
     ("three_bet", "street0_3BDone", "street0_3BChance", "street0_3BDone", "street0_3BChance"),
     ("four_bet", "street0_4BDone", "street0_4BChance", "street0_4BDone", "street0_4BChance"),
     ("squeeze", "street0_SqueezeDone", "street0_SqueezeChance", "street0_SqueezeDone", "street0_SqueezeChance"),
 )
-
-# These metrics cannot be checked on HandsPlayers until the denominator is
-# persisted there. Keep them visible to corpus certification as unsupported
-# evidence rather than validating against a semantically different counter.
-UNSUPPORTED_HANDSPLAYER_INVARIANTS = {
-    "open_limp": "missing_persisted_opportunity_counter",
-}
 
 
 @dataclass(frozen=True)
