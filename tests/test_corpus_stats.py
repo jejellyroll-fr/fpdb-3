@@ -156,10 +156,9 @@ def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
             assert observed == expected, (stage, metric, observed)
         rfi_opportunities = sum(position.get("rfi", {}).get("eligible", 0) for position in totals.values())
         assert rfi_opportunities == 235, (stage, "rfi", rfi_opportunities)
-    # This fixture is expected to expose the known source-counter defects.
-    # Keep the findings privacy-safe and ensure they fail certification rather
-    # than being hidden by an aggregate position total.
-    assert all("handId" not in finding and "playerId" not in finding for finding in invariants["findings"])
+    # The independent all-hand action oracle and rebuilt-cache attribution now
+    # agree, so this fixture must certify without leaking row identifiers.
+    assert invariants["findings"] == []
 
 
 def test_additional_bb_open_limp_decisions_are_derived_from_raw_ordered_actions():
