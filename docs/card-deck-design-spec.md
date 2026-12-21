@@ -1,0 +1,79 @@
+# Four-colour card deck design specification
+
+**Status:** proposal for visual review. This document defines constraints for new packs; it does not replace or silently restyle the selectable legacy decks.
+
+## Goals
+
+- Make rank and suit recognizable on a 30×42 viewer card and in partially covered Omaha or Stud hands.
+- Keep face assets deterministic, self-contained SVGs that `QSvgRenderer` can draw in source and packaged builds.
+- Preserve the existing card identity mapping (`s_2` … `c_a`), loader API, backs, hidden-card behavior and explicit user deck choices.
+
+## Master canvas and safe areas
+
+| Property | Requirement |
+|---|---|
+| `viewBox` | `0 0 140 190` for all faces in a pack |
+| Aspect ratio | 14:19; no art may force a different ratio |
+| Outer inset | 4 units minimum from the canvas edge |
+| Rounded corner | 12 units nominal; keep the outline inside the canvas |
+| Corner index safe area | Rank and suit path stay within x=6…63 and y=6…82 |
+| Overlap proof | At 52% exposed width, both corner marks remain visible; test all four suits and rank extremes |
+| Rank and suit order | Rank above suit in both upright and rotated lower corner |
+
+The 45% left safe area is the visible information zone when another card covers the right half. The index must be composed as one compact unit: no rank, pip or outline may cross x=63. T and 10 use the same encoded rank and both display variants must fit. Court ranks must remain distinct from 10 and from one another.
+
+## Size variants
+
+Each face is one logical master with three tested compositions. A size-specific composition may remove secondary decoration or substitute a simpler pip layout; it may not alter card identity, suit silhouette or the corner safe-area contract.
+
+| Rendered card width | Variant | Minimum checks |
+|---:|---|---|
+| 20–35 px | Compact | Distinguish A, K, Q, J, T/10, 9 and 6; suit silhouette and rank both survive overlap |
+| 36–64 px | Standard | Rank, corner pip and central pip pattern are legible at 30×42 |
+| 65 px and above | Large | Preserve the standard hierarchy; add detail only when it does not compete with the rank or suit |
+
+Use the real `Deck` Qt render path at 20, 30, 35, 36, 52, 64 and 65 px. Include overlapping PLO6 and seven-card Stud strips. Recheck at DPR 1 and 2; all measurements are logical pixels unless stated otherwise.
+
+## Artwork and palette
+
+- Draw suit marks as original vector paths with recognizable silhouettes. Do not rely on colour alone.
+- Rank marks must be vector paths at runtime. If sourced from a typeface, convert the approved glyphs to paths during authoring and record the font, version, license and conversion provenance in the pack manifest.
+- No runtime font dependency, external URL, image payload, script, browser-only feature, `clipPath` or SVG filter.
+- White face stock, dark neutral outline, transparent outside the face. Keep the face independent of felt, chips and HUD themes.
+- Candidate four-colour tokens for proofing (not yet a default): spades `#14213D`, hearts `#B00020`, diamonds `#005EB8`, clubs `#006B3C`.
+- Relative-luminance contrast on white is 15.97:1, 7.33:1, 6.38:1 and 6.63:1 respectively. Rank contrast must be at least 4.5:1; target 7:1. Essential suit silhouettes must reach 3:1 against adjacent face regions.
+- Heart, diamond, club and spade must remain identifiable in grayscale and common colour-vision simulations. Check the actual small glyphs, not only the palette swatches. Document any exception before a design is approved.
+- The approved two-colour fallback uses red hearts/diamonds and dark spades/clubs while preserving all four different shapes.
+
+## Front, back and hidden information
+
+- Face masters and card backs use separate templates and asset directories.
+- A back contains no rank, suit, mirrored face index or other identifying mark. Every hidden card uses the same configured back regardless of face identity.
+- Folded cards, hidden cards and unknown-card placeholders remain governed by the existing loader and replayer rules; the art pack cannot reveal face identity through a back or fallback.
+- A missing or invalid face falls back through the existing explicit placeholder path. It must not silently switch to another face or another user pack.
+
+## Review matrix
+
+Before multiplying a design into 52 files, compare contact sheets for A♠, K♥, Q♦, J♣, T♠ and 10♣, plus 6, 8 and 9. Review all of these conditions:
+
+1. Compact, standard and large sizes at DPR 1 and 2.
+2. 52% horizontal exposure over neutral, light and dark felt.
+3. Grayscale and colour-vision simulation.
+4. Two-colour fallback, one card back, folded card and placeholder.
+5. Cash, tournament, HUD, Replayer, Hand Viewer and seven-card Stud composition.
+
+Record the reviewer, date, accepted palette and any per-size simplification. A contact sheet is a design proof, not Qt or installed-build certification.
+
+## Generator contract for #1189
+
+The generator consumes editable sources outside selectable deck directories and emits exactly 52 stable files per approved pack. Its inputs are explicit rank paths, suit paths, palette tokens, layout templates and pack metadata. It must provide:
+
+- A deterministic check-only mode and reproducible output hashes.
+- A four-card proof and 52-face sheet at requested sizes.
+- Validation for missing, duplicate, mismatched and blank faces; T and 10 map to the same rank identity.
+- A manifest with pack/version, source hashes, generator version, attribution and licenses.
+- No overwriting of unrelated decks, user packs or backs.
+
+Generated assets must pass `QSvgRenderer` validation and the existing deck loader without changes to runtime card identity or packaging paths. New default selection waits for a separate visual review.
+
+The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. Rank and suit path data use a normalized 100×100 coordinate system; each rank or suit may provide an optional `compact_path`. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` for SVG contact proofs.
