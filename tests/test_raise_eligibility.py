@@ -7,8 +7,17 @@ from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility
 
 class _Config:
     def get_import_parameters(self):
-        return {"saveActions": True, "callFpdbHud": False, "cacheSessions": False, "publicDB": False,
-                "importFilters": [], "handCount": 0, "fastFold": False, "ringFilter": True, "tourneyFilter": True}
+        return {
+            "saveActions": True,
+            "callFpdbHud": False,
+            "cacheSessions": False,
+            "publicDB": False,
+            "importFilters": [],
+            "handCount": 0,
+            "fastFold": False,
+            "ringFilter": True,
+            "tourneyFilter": True,
+        }
 
     def get_site_id(self, _sitename):
         return 32
@@ -45,6 +54,17 @@ def test_short_all_in_does_not_reopen_action_for_prior_actor():
     ]
     result = classify_raise_eligibility(prior, "Btn", ["Btn", "Small", "Big"])
     assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+
+
+def test_cumulative_short_all_ins_reopen_after_full_raise_increment():
+    prior = [
+        ("A", "raises", 100, 100, 0, False),
+        ("B", "calls", 100, False),
+        ("C", "raises", 50, 150, 100, True),
+        ("D", "raises", 50, 200, 150, True),
+    ]
+    result = classify_raise_eligibility(prior, "A", ["A", "B", "C", "D", "E"])
+    assert (result.can_raise, result.reason) == (True, "raise_open")
 
 
 def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
@@ -90,7 +110,8 @@ def test_inactive_players_do_not_create_a_raise_option():
 
 
 def test_four_bet_chance_obeys_short_vs_full_all_in_reopening():
-    _, short_stats = _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    _, short_stats = (
+        _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test VI' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
@@ -113,9 +134,11 @@ Seat 2: Btn folded before Flop
 Seat 3: Small collected ($0.80)
 Seat 4: Big folded before Flop
 """)
+    )
     assert short_stats.handsplayers["Btn"]["street0_4BChance"] is False
 
-    _, full_stats = _parsed_stats("""PokerStars Game #99000000010: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    _, full_stats = (
+        _parsed_stats("""PokerStars Game #99000000010: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test VII' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
@@ -138,6 +161,7 @@ Seat 2: Btn folded before Flop
 Seat 3: Small collected ($1.40)
 Seat 4: Big folded before Flop
 """)
+    )
     assert full_stats.handsplayers["Btn"]["street0_4BChance"] is True
 
 
@@ -153,7 +177,8 @@ def test_unacted_deep_player_can_raise_over_all_in():
 
 
 def test_issue_99000000001_parses_and_does_not_count_bb_3bet():
-    hand, stats = _parsed_stats("""PokerStars Game #99000000001: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    hand, stats = (
+        _parsed_stats("""PokerStars Game #99000000001: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test IV' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($1 in chips)
@@ -176,6 +201,7 @@ Seat 2: Btn collected ($0.25)
 Seat 3: Small folded before Flop
 Seat 4: Big folded before Flop
 """)
+    )
     assert hand.handid == "99000000001"
     assert stats.handsplayers["Big"]["street0_3BChance"] is False
     actions = hand.actions[hand.actionStreets[1]]
@@ -184,7 +210,8 @@ Seat 4: Big folded before Flop
 
 
 def test_issue_99000000007_parses_short_raise_without_reopening_btn():
-    hand, stats = _parsed_stats("""PokerStars Game #99000000007: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    hand, stats = (
+        _parsed_stats("""PokerStars Game #99000000007: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test IV' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
@@ -209,6 +236,7 @@ Seat 2: Btn folded before Flop
 Seat 3: Small folded before Flop
 Seat 4: Big collected ($0.90)
 """)
+    )
     assert hand.handid == "99000000007"
     actions = hand.actions[hand.actionStreets[1]]
     decision_index = next(i for i, action in enumerate(actions) if action[0] == "Btn" and action[1] == "folds")
@@ -219,7 +247,8 @@ Seat 4: Big collected ($0.90)
 
 
 def test_parsed_multiway_shove_leaves_raise_option_for_unacted_deep_player():
-    hand, stats = _parsed_stats("""PokerStars Game #99000000008: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    hand, stats = (
+        _parsed_stats("""PokerStars Game #99000000008: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test V' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($1 in chips)
@@ -248,6 +277,7 @@ Seat 4: Big folded before Flop
 Seat 5: Deep folded before Flop
 Seat 6: Other collected ($0.25)
 """)
+    )
     assert hand.handid == "99000000008"
     actions = hand.actions[hand.actionStreets[1]]
     deep_index = next(i for i, action in enumerate(actions) if action[0] == "Deep" and action[1] == "folds")

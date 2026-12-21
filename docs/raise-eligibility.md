@@ -8,9 +8,11 @@ when every opponent has folded or is all-in. It returns a stable reason code
 `actor_cannot_act`) alongside the boolean.
 
 The legacy parsed action tuples do not retain a complete live-commitment ledger
-or the last full raise amount. This implementation therefore cannot prove
-cumulative short-raise reopening, distinguish every full all-in raise from a
-short one, or enforce fixed-limit caps and pot-limit sizing. Those decisions
-remain unclassified by this helper; callers must not use it as a general poker
-rules engine. Expanding it requires an explicit betting-state object in the
-parsed action stream and migration of the consumers to that contract.
+or the last full raise amount. The helper uses parsed raise increments to keep
+an exact `Decimal` threshold and now recognizes cumulative short all-ins once
+their increments reach that threshold. It still cannot prove every player's
+amount last faced, distinguish live from dead forced contributions, or enforce
+fixed-limit caps and pot-limit sizing. Those decisions remain unclassified by
+this helper; callers must not use it as a general poker rules engine. Full
+coverage requires an explicit per-street betting-state object in the parsed
+action stream and migration of the consumers to that contract.

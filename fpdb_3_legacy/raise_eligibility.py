@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
@@ -24,19 +25,19 @@ def _is_all_in(action: Sequence[Any]) -> bool:
     return len(action) >= 4 and isinstance(action[-1], bool) and action[-1]
 
 
-def _raise_size(action: Sequence[Any]) -> float | None:
+def _raise_size(action: Sequence[Any]) -> Decimal | None:
     if len(action) <= 2 or action[1] not in {"raises", "bets", "completes"}:
         return None
     try:
         # Parser tuples store the amount added at index 2. For a raise tuple
         # this is the raise increment; for an opening bet it seeds the minimum
         # full raise increment on the street.
-        return float(action[2])
-    except (TypeError, ValueError):
+        return Decimal(str(action[2]))
+    except (InvalidOperation, TypeError, ValueError):
         return None
 
 
-def _is_short_all_in(action: Sequence[Any], last_full_raise: float | None) -> bool:
+def _is_short_all_in(action: Sequence[Any], last_full_raise: Decimal | None) -> bool:
     if not _is_all_in(action) or last_full_raise is None or action[1] != "raises":
         return False
     size = _raise_size(action)
@@ -44,25 +45,39 @@ def _is_short_all_in(action: Sequence[Any], last_full_raise: float | None) -> bo
 
 
 def _record_action(
-    action: Sequence[Any], folded: set[str], all_in: set[str], acted: set[str], last_full_raise: float | None
-) -> float | None:
+    action: Sequence[Any],
+    folded: set[str],
+    all_in: set[str],
+    acted: set[str],
+    last_full_raise: Decimal | None,
+    cumulative_short_raises: Decimal,
+) -> tuple[Decimal | None, Decimal]:
     if len(action) < 2:
-        return last_full_raise
+        return last_full_raise, cumulative_short_raises
     player, word = str(action[0]), action[1]
     if word in {"folds", "fold"}:
         folded.add(player)
     if _is_all_in(action):
         all_in.add(player)
     if word in {"raises", "bets", "completes"}:
-        if not _is_short_all_in(action, last_full_raise):
+        if _is_short_all_in(action, last_full_raise):
+            raise_size = _raise_size(action)
+            cumulative_short_raises += raise_size or Decimal(0)
+            # Several short all-ins can cumulatively reopen action. Keep the
+            # full-raise threshold unchanged for the next reopening cycle.
+            if last_full_raise is not None and cumulative_short_raises >= last_full_raise:
+                acted.clear()
+                cumulative_short_raises = Decimal(0)
+        else:
             acted.clear()
             raise_size = _raise_size(action)
             if raise_size is not None:
                 last_full_raise = raise_size
+            cumulative_short_raises = Decimal(0)
         acted.add(player)
     elif word in {"calls", "checks", "folds"}:
         acted.add(player)
-    return last_full_raise
+    return last_full_raise, cumulative_short_raises
 
 
 def _decision_reason(actor: str, folded: set[str], all_in: set[str], acted: set[str], responders: set[str]) -> str:
@@ -87,9 +102,12 @@ def classify_raise_eligibility(
     folded: set[str] = set()
     all_in: set[str] = set()
     acted_since_full_raise: set[str] = set()
-    last_full_raise: float | None = None
+    last_full_raise: Decimal | None = None
+    cumulative_short_raises = Decimal(0)
     for action in actions:
-        last_full_raise = _record_action(action, folded, all_in, acted_since_full_raise, last_full_raise)
+        last_full_raise, cumulative_short_raises = _record_action(
+            action, folded, all_in, acted_since_full_raise, last_full_raise, cumulative_short_raises
+        )
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
     reason = _decision_reason(actor, folded, all_in, acted_since_full_raise, responders)
