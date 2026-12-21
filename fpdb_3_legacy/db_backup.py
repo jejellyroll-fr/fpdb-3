@@ -479,7 +479,8 @@ def restore_backup(
             raise RestoreError(msg)
         family = _database_family(target)
         if family:
-            stamp = datetime.datetime.now(tz=datetime.UTC).strftime(_STAMP)
+            now = datetime.datetime.now(tz=datetime.UTC)
+            stamp = f"{now.strftime(_STAMP)}-{now.microsecond:06d}"
             aside = target.parent / f"{target.name}.replaced-{stamp}"
             aside.mkdir()
             for path in family:
