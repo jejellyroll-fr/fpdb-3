@@ -145,6 +145,22 @@ def test_the_stats_header_carries_no_timing(tmp_path, registry):
     walk(report["stats"])
 
 
+def test_position_totals_skip_malformed_counters_after_validator_reports_them():
+    from tools.corpus.invariants import Invariant, validate_rows
+
+    rule = Invariant("vpip", "street0VPI", "street0VPIChance")
+    rows = [
+        {"position": "SB", "street0VPI": "many", "street0VPIChance": 4},
+        {"position": "SB", "street0VPI": 1, "street0VPIChance": 4},
+    ]
+
+    findings = validate_rows(rows, (rule,))
+    totals = runner._position_totals(rows, (rule,))
+
+    assert [finding.reason for finding in findings] == ["non_integer_counter"]
+    assert totals == {"SB": {"vpip": {"done": 1, "eligible": 8}}}
+
+
 def test_the_stats_stage_schema_bump_is_recorded(tmp_path, registry):
     entries = _one_hand_corpus(tmp_path, registry)
 
