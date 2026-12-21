@@ -103,13 +103,16 @@ def test_private_directory_root_supplies_the_room_for_direct_files(tmp_path: Pat
     assert plan.rooms[name] == "PokerStars"
 
 
-def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(tmp_path: Path) -> None:
+def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     from tools.corpus import coverage  # noqa: PLC0415
 
     root = tmp_path / "private-player-folder"
     hand = root / "iPoker" / "winner" / "account-name.xml"
     hand.parent.mkdir(parents=True)
     hand.write_text("<private history />", encoding="utf-8")
+    caplog.set_level("INFO", logger="fpdb_3_legacy.iPoker.dispatcher")
 
     plan = runner.private_directory_plan(root)
 
@@ -118,6 +121,8 @@ def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(tmp_path: P
     assert name.startswith("iPoker/winner/case-")
     assert "account-name" not in name
     assert coverage._parser_class_for(plan.rooms[name], name).__name__ == "WinnerIPoker"
+    assert str(root) not in caplog.text
+    assert "account-name.xml" not in caplog.text
 
 
 def test_private_directory_sampling_applies_limit_and_seed(tmp_path: Path) -> None:

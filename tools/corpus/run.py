@@ -877,7 +877,10 @@ def _private_reference(
     if room == "iPoker":
         from fpdb_3_legacy.iPoker.dispatcher import DEFAULT_DISPATCHER  # noqa: PLC0415
 
-        skin = DEFAULT_DISPATCHER.detect(relative)
+        # detect() logs the supplied path; private plans preserve only the
+        # recognized skin marker and must never log the original filename.
+        path_lower = relative.lower()
+        skin = next((candidate for candidate in DEFAULT_DISPATCHER.skins if candidate.matches(path_lower)), None)
         if skin is not None:
             name = f"iPoker/{skin.indicators[0]}/{name}"
     return name, room
