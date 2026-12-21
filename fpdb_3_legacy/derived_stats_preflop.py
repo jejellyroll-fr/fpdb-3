@@ -464,7 +464,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 continue
 
             log.debug(
-                "calcLimpStreet0: Processing %s action %s, someone_limped=%s", player_name, action_type, someone_limped
+                "calcLimpStreet0: Processing %s action %s, pot_opened=%s", player_name, action_type, pot_opened
             )
 
             if action_type == "calls" and not pot_opened:
