@@ -800,6 +800,18 @@ def test_the_baseline_comparison_fails_on_a_statistics_query_regression():
     assert any("stats metric:hands" in regression for regression in comparison.regressions)
     assert not comparison.changes
 
+    compatible = {
+        "cases": [],
+        "stats": {
+            "queries": [
+                {"name": "metric:hands", "outcome": runner.STATS_OK},
+                {"name": "metric:new-successful-query", "outcome": runner.STATS_OK},
+            ],
+            "totals": {"error": 0},
+        },
+    }
+    assert not runner.compare(baseline, compatible).failed
+
 
 def test_load_report_accepts_every_readable_schema(tmp_path):
     for schema in (1, 2, 3, 4, 5, 6):

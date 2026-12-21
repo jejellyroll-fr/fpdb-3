@@ -1629,13 +1629,16 @@ def _compare_stats(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> l
     expected_queries = {query["name"]: query for query in expected_stats.get("queries", [])}
     actual_queries = {query["name"]: query for query in actual_stats.get("queries", [])}
     regressions = []
-    for name in sorted(expected_queries.keys() | actual_queries.keys()):
-        old, new = expected_queries.get(name), actual_queries.get(name)
-        if old is None or new is None:
-            missing = "baseline" if new is None else "current report"
-            regressions.append(f"stats {name}: query missing from {missing}")
+    for name, old in sorted(expected_queries.items()):
+        new = actual_queries.get(name)
+        if new is None:
+            regressions.append(f"stats {name}: query missing from current report")
         elif old.get("outcome") == STATS_OK and new.get("outcome") != STATS_OK:
             regressions.append(f"stats {name}: {new.get('outcome', 'missing')} (was ok)")
+    expected_names = expected_queries.keys()
+    for name, new in sorted(actual_queries.items()):
+        if name not in expected_names and new.get("outcome") != STATS_OK:
+            regressions.append(f"stats {name}: new query failed")
     new_errors = actual_stats.get("totals", {}).get("error", 0)
     if new_errors and not any(line.startswith("stats ") for line in regressions):
         regressions.append(f"stats: {new_errors} failed queries")
