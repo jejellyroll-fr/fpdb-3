@@ -594,9 +594,10 @@ jobs:
           # HUD_main.pyw load. The smoke ships as a loose file copied onto
           # the frozen sys.path (_internal/) so the build commands above
           # stay untouched; it is removed again so it never lands in the
-          # packaged tarball. Its PROBE lines state whether GRAPHICS_PATH
-          # resolves inside the bundle — on Linux it is resolved from the
-          # process cwd (see the docstring of tools/frozen_smoke.py).
+          # packaged tarball. On Linux, run once as a PyInstaller onedir and
+          # once with APPDIR set to exercise the AppImage Configuration branch
+          # against the real frozen _MEIPASS layout. Both PROBE lines must
+          # resolve graphics inside the bundle.
           if [[ "${{ runner.os }}" == "Windows" ]]; then
             exe="dist/fpdb/fpdb.exe"
           else
@@ -604,7 +605,13 @@ jobs:
           fi
           cp tools/frozen_smoke.py dist/fpdb/_internal/frozen_smoke.py
           status=0
-          "$exe" --run-module frozen_smoke || status=$?
+          if [[ "${{ runner.os }}" == "Linux" ]]; then
+            env -u APPDIR "$exe" --run-module frozen_smoke || status=$?
+            mkdir -p "$RUNNER_TEMP/fpdb-appimage-root/gfx/cards"
+            APPDIR="$RUNNER_TEMP/fpdb-appimage-root" "$exe" --run-module frozen_smoke || status=$?
+          else
+            "$exe" --run-module frozen_smoke || status=$?
+          fi
           rm -f dist/fpdb/_internal/frozen_smoke.py
           exit "$status"
       - name: Package build artifact

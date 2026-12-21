@@ -379,16 +379,20 @@ def test_source_resolution_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None
     assert _same_path(resolved["graphics_path"], Path(resolved["source_root_path"]) / "gfx")
 
 
-def test_appimage_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:
-    """Blast-radius guard (#1296): the APPDIR branch keeps resolving from APPDIR."""
+def test_linux_appimage_resolves_graphics_inside_pyinstaller_bundle(tmp_path: Path) -> None:
+    """#1296: AppImage's APPDIR must not shadow PyInstaller's bundled gfx/."""
     appdir = tmp_path / "appdir"
     (appdir / "gfx" / "cards").mkdir(parents=True)
+    bundle = tmp_path / "appdir" / "usr" / "bin" / "_internal"
+    (bundle / "gfx" / "cards").mkdir(parents=True)
 
-    resolved = _resolve_paths_in_subprocess(tmp_path, system="Linux", frozen=True, appdir=appdir)
+    resolved = _resolve_paths_in_subprocess(
+        tmp_path, system="Linux", frozen=True, appdir=appdir, meipass=bundle
+    )
 
     assert resolved["install_method"] == "appimage"
-    assert _same_path(resolved["fpdb_root_path"], appdir)
-    assert _same_path(resolved["graphics_path"], appdir / "gfx")
+    assert _same_path(resolved["fpdb_root_path"], bundle)
+    assert _same_path(resolved["graphics_path"], bundle / "gfx")
 
 
 def test_windows_exe_branch_unchanged_by_linux_frozen_fix(tmp_path: Path) -> None:

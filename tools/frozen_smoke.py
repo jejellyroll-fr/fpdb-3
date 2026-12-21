@@ -15,11 +15,9 @@ it. Checks:
 2. the artifact actually carries the card artwork (gfx/cards under the
    bundle root, wherever the packager put it) and the deck inventory scans
    from that bundled artwork (#1183 inventory: complete sets + backs)
-3. ``Configuration.GRAPHICS_PATH`` resolves to a cards directory (the
-   app-level contract) — with a PROBE line stating whether that path lies
-   inside the bundle, because on the PyInstaller Linux leg it is resolved
-   from the process cwd (``INSTALL_METHOD="unknown"`` ->
-   ``FPDB_ROOT_PATH=os.getcwd()``) and can point outside the bundle
+3. ``Configuration.GRAPHICS_PATH`` resolves to a cards directory inside the
+   bundle (the app-level contract). On Linux this checks both the PyInstaller
+   onedir mode without ``APPDIR`` and the AppImage mode with ``APPDIR`` set.
 4. the #1187 modules import (``deck_preferences``, ``deck_picker``)
 5. ``resolve_deck_choice`` defaults on a duck-typed config
 6. ``DeckPickerWidget`` instantiates offscreen against the bundled artwork
@@ -126,6 +124,7 @@ def check_frozen_and_artwork() -> Path | None:
     inside = graphics_path == root or root in graphics_path.parents
     probe("GRAPHICS_PATH resolution", f"{graphics_path} (inside bundle: {inside})")
     check("GRAPHICS_PATH resolves to a cards directory", (graphics_path / "cards").is_dir(), str(graphics_path))
+    check("GRAPHICS_PATH stays inside the bundle", inside, f"bundle={root}")
     return cards
 
 
