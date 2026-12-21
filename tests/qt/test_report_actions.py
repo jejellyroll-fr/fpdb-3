@@ -75,12 +75,25 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
 
     selected: list[str] = []
     messages: list[tuple[str, str]] = []
+    stored_settings: dict[str, str] = {}
+
+    class Settings:
+        def __init__(self, organization: str, application: str):
+            assert (organization, application) == ("FPDB", "FPDB 3")
+
+        def value(self, key: str, default: str, *, type: type) -> str:
+            assert type is str
+            return stored_settings.get(key, default)
+
+        def setValue(self, key: str, value: str) -> None:
+            stored_settings[key] = value
 
     def choose_path(_parent, _title, suggested, _filter):
         selected.append(suggested)
         return str(tmp_path / "chosen-graph.png"), "PNG images (*.png)"
 
     monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName", choose_path)
+    monkeypatch.setattr("fpdb_3_legacy.GuiGraphViewer.QSettings", Settings)
     monkeypatch.setattr(
         "fpdb_3_legacy.GuiGraphViewer.QMessageBox.information",
         lambda _parent, title, text: messages.append((title, text)),
@@ -91,10 +104,20 @@ def test_export_saves_the_graph_on_screen_and_leaves_the_draft_alone(graph, tmp_
     written = tmp_path / "chosen-graph.png"
     assert written.exists() and written.stat().st_size > 1000, "Export wrote no picture"
     assert selected and "fpdb-graph-" in selected[0] and selected[0].endswith(".png")
+    assert stored_settings["graphViewer/lastExportDirectory"] == str(tmp_path)
     assert messages and str(written) in messages[0][1]
     assert graph.page.plot_widget is plotted, "Export redrew the graph instead of saving the one on screen"
     assert filters.has_pending_changes(), "Export applied the draft"
     assert graph.chips_bar.pending, "the bar no longer reports the edit as unapplied"
+
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiGraphViewer.QFileDialog.getSaveFileName",
+        lambda _parent, _title, suggested, _filter: (
+            selected.append(suggested) or (str(tmp_path / "second-graph.png"), "PNG images (*.png)")
+        ),
+    )
+    graph.page.exportGraph()
+    assert selected[1].startswith(str(tmp_path)), "the next export forgot the chosen folder"
 
 
 def test_export_cancel_does_not_write_a_file(graph, tmp_path, monkeypatch) -> None:

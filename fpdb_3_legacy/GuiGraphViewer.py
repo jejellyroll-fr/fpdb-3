@@ -51,6 +51,8 @@ from fpdb_3_legacy.tab_auto_load import AutoLoadedTab, TabAutoLoad
 # import Charset
 
 log = get_logger("gui_graph_viewer")
+GRAPH_EXPORT_SETTINGS_ORGANIZATION = "FPDB"
+GRAPH_EXPORT_SETTINGS_APPLICATION = "FPDB 3"
 
 
 def _bb_plot_rows(winnings: list[tuple]) -> list[tuple]:
@@ -464,7 +466,9 @@ class GuiGraphViewer(AutoLoadedTab, QSplitter):  # pylint: disable=too-many-inst
         if self.plot_widget is None:
             return
 
-        settings = QSettings()
+        # Set an identity explicitly: the application does not configure Qt's
+        # global organization/application names before report tabs are created.
+        settings = QSettings(GRAPH_EXPORT_SETTINGS_ORGANIZATION, GRAPH_EXPORT_SETTINGS_APPLICATION)
         last_directory = settings.value("graphViewer/lastExportDirectory", "", type=str)
         if not last_directory:
             last_directory = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation)
