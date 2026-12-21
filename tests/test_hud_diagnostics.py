@@ -75,7 +75,7 @@ def test_an_inherited_session_is_not_replaced(monkeypatch) -> None:
 
 def test_hand_trace_key_is_stable_in_a_session_and_hides_the_raw_id(monkeypatch) -> None:
     monkeypatch.setenv(SESSION_ENV_VAR, "trace-session-1")
-    monkeypatch.delenv(HAND_TRACE_CONTEXT_ENV_VAR, raising=False)
+    monkeypatch.setenv(HAND_TRACE_CONTEXT_ENV_VAR, "not-hex")
     raw_id = "private-hand-id-987654"
 
     first = hand_trace_key(raw_id)
