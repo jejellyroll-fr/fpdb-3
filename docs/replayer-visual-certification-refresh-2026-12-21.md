@@ -41,3 +41,14 @@ Native-size inspection confirmed that the compact 10-max image has the $75 bet o
 ## Coverage limits
 
 This refresh is an offscreen macOS run. It does not certify native window placement, keyboard focus in real windows, Windows Snap at 100/125/150%, Linux, or native font rasterization. The compact 560×426 scene is distinct from the 900×620 window result and remains a real failure in the tool's strict geometry checks. The older `docs/replayer-visual-certification.md` retains the detailed scenario catalogue and original Obsidian asset comparison.
+
+## Follow-up comparison — compact amount placement
+
+A later four-look rerun used Python 3.13.13 / Qt 6.11.1 on the current development snapshot and the compact amount-placement PR branch. Each campaign rendered 280 tables into 70 sheets twice, with no changed render digests. The built-in, synthetic, original Obsidian, and corrected Obsidian assets were included.
+
+| Snapshot | Geometry findings | Details |
+| --- | ---: | --- |
+| Current development | 23 | 18 covered items, 3 outside the canvas, 2 bets nearer another seat |
+| Compact amount-placement branch | 11 | 6 covered items, 3 outside the canvas, 2 bets nearer another seat |
+
+Synthetic and corrected Obsidian geometry remained identical. The two remaining wrong-seat alerts appear only with the original Obsidian assets: one compact double-board Omaha amount and one full-size Stud amount. The compact ten-seat card/panel overlap remains on synthetic and corrected Obsidian, so the campaign verdict stays **FAIL** and issue #1116 remains open.
