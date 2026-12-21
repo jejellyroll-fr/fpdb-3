@@ -25,7 +25,7 @@ INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),
     Invariant("rfi", "raisedFirstIn", "raiseFirstInChance"),
-    Invariant("steal", "steal", "stealChance"),
+    Invariant("steal", "stealDone", "stealChance"),
     Invariant("open_limp", "street0OpenLimp", "street0OpenLimpChance"),
     Invariant("gp_limp", "cnt_gp_limp", "cnt_gp_open_opp"),
     Invariant("three_bet", "street0_3BDone", "street0_3BChance"),
