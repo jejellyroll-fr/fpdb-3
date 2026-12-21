@@ -23,6 +23,11 @@ def _different_style_key(app: QApplication) -> str:
 
 def test_restores_a_replaced_factory_style_and_all_theme_values(qapp) -> None:
     app = qapp
+    # Other Qt tests can leave a custom proxy style installed on the shared
+    # QApplication. Start from a named factory style so replacing it exercises
+    # the restorable factory-style path regardless of test order.
+    original_key = next(iter(QStyleFactory.keys()))
+    app.setStyle(QStyleFactory.create(original_key))
     style_name = app.style().objectName()
     stylesheet = app.styleSheet()
     palette = app.palette()
