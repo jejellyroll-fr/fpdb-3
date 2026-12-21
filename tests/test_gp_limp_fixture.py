@@ -1,0 +1,78 @@
+"""GP open-limp counters on the PokerStars 78-hand regression fixture (#1446)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Importer import Importer
+from tests.helpers import analytics_golden as golden
+
+REPO = Path(__file__).resolve().parents[1]
+STARS_FIXTURE = (
+    REPO
+    / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+)
+EXTRA_BIG_BLIND_HANDS = (
+    35824123646,
+    35824150484,
+    35824195938,
+    35824693077,
+    35824834814,
+    35825152132,
+)
+
+
+def test_gp_limp_import_counts_only_first_in_opportunities(tmp_path) -> None:
+    config = golden.build_config(tmp_path)
+    Database(config).recreate_tables()
+    importer = Importer(
+        caller=None,
+        settings={"testData": False, "threads": 1},
+        config=config,
+        sql=None,
+    )
+    importer.database = Database(config)
+    importer.addImportFile(str(STARS_FIXTURE), "PokerStars")
+    importer.runImport()
+
+    database = Database(config)
+    cursor = database.get_cursor()
+    assert cursor.execute("SELECT count(*) FROM Hands").fetchone()[0] == 78
+
+    # Keep the six additional-BB hands separate from the 72 standard hands.
+    standard = cursor.execute(
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)""",
+        EXTRA_BIG_BLIND_HANDS,
+    ).fetchone()
+    extra_bb = cursor.execute(
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE h.siteHandNo IN (?, ?, ?, ?, ?, ?)""",
+        EXTRA_BIG_BLIND_HANDS,
+    ).fetchone()
+    all_hands = cursor.execute("SELECT sum(cnt_gp_limp), sum(cnt_gp_open_opp) FROM HandsPlayers").fetchone()
+    assert standard == (28, 216)
+    # These are extra-BB decision rows; none is a first-in limp.
+    assert extra_bb == (0, 10)
+    assert all_hands == (28, 226)
+
+    # The first-in SB row has four limp actions over four opportunities.
+    sb = cursor.execute(
+        """SELECT sum(hp.cnt_gp_limp), sum(hp.cnt_gp_open_opp)
+           FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+           WHERE hp.position = 'S' AND h.siteHandNo NOT IN (?, ?, ?, ?, ?, ?)
+           GROUP BY hp.playerId""",
+        EXTRA_BIG_BLIND_HANDS,
+    ).fetchall()
+    assert (4, 4) in sb
+
+    # No player's limp numerator can exceed their eligible first-in denominator.
+    violations = cursor.execute(
+        """SELECT count(*) FROM HandsPlayers
+           WHERE coalesce(cnt_gp_limp, 0) > coalesce(cnt_gp_open_opp, 0)""",
+    ).fetchone()[0]
+    assert violations == 0
+
