@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess  # nosec B404 - fixed argument lists below; no shell is used
 import sys
 import tempfile
@@ -24,6 +23,11 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "jejellyroll-fr/poker-eval"
 VERSION_TAG = re.compile(r"^v[0-9]+(?:\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.]+)?$")
+EXTRA_ARGUMENTS = {
+    "build": ("--extra", "build"),
+    "test": ("--extra", "test"),
+    "test-no-gui": ("--extra", "test-no-gui"),
+}
 
 
 def poker_eval_tag(pyproject: dict[str, Any]) -> str:
@@ -101,17 +105,11 @@ def download_verified_wheel(tag: str, filename: str, destination: Path) -> Path:
     return destination
 
 
-def interpreter_info(python: str) -> dict[str, str]:
-    interpreter = shutil.which(python)
-    if interpreter is None:
-        candidate = Path(python).expanduser().resolve()
-        if not candidate.is_file():
-            raise FileNotFoundError(f"Python interpreter does not exist: {python}")
-        interpreter = str(candidate)
+def interpreter_info() -> dict[str, str]:
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     result = subprocess.check_output(  # nosemgrep  # noqa: S603  # nosec B603 - fixed Python code, no shell
         [
-            interpreter,
+            sys.executable,
             "-c",
             "import json, platform, sys; "
             "print(json.dumps({'version': f'{sys.version_info.major}.{sys.version_info.minor}', "
@@ -122,32 +120,24 @@ def interpreter_info(python: str) -> dict[str, str]:
     return json.loads(result)
 
 
-def install(extra: str | None, python: str, wheel_directory: Path | None = None) -> None:
+def install(extra: str | None, wheel_directory: Path | None = None) -> None:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
 
-    if extra is not None and extra not in pyproject["project"].get("optional-dependencies", {}):
+    if extra is not None and extra not in EXTRA_ARGUMENTS:
         raise ValueError(f"unknown optional dependency group {extra!r}")
-    interpreter = shutil.which(python)
-    if interpreter is None:
-        candidate = Path(python).expanduser().resolve()
-        if not candidate.is_file():
-            raise FileNotFoundError(f"Python interpreter does not exist: {python}")
-        interpreter = str(candidate)
-    uv = shutil.which("uv")
-    if uv is None:
-        raise FileNotFoundError("uv executable was not found on PATH")
 
-    target = interpreter_info(interpreter)
+    interpreter = sys.executable
+    target = interpreter_info()
     tag = poker_eval_tag(pyproject)
     filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
 
     with tempfile.TemporaryDirectory(prefix="fpdb-ci-deps-") as temporary:
         temp = Path(temporary)
         requirements = temp / "requirements.txt"
-        export = [uv, "export", "--locked"]
+        export = ["uv", "export", "--locked"]
         if extra is not None:
-            export.extend(["--extra", extra])
+            export.extend(EXTRA_ARGUMENTS[extra])
         export.extend(
             [
                 "--no-emit-project",
@@ -167,12 +157,16 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
             check=True,
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run(
+            ["uv", "pip", "install", "--python", interpreter, "-r", str(requirements)], cwd=ROOT, check=True
+        )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run(
+            ["uv", "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True
+        )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
         wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
+        subprocess.run(["uv", "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
     smoke_test = (
         "import importlib.metadata as metadata, sys\n"
         "from fpdb_3_legacy.equity import load_poker_eval\n"
@@ -181,16 +175,16 @@ def install(extra: str | None, python: str, wheel_directory: Path | None = None)
     )
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     subprocess.run(  # nosemgrep  # noqa: S603  # nosec B603 - fixed smoke test, no shell
-        [interpreter, "-c", smoke_test, tag.removeprefix("v")],
+        [sys.executable, "-c", smoke_test, tag.removeprefix("v")],
         cwd=ROOT,
         check=True,
     )
 
 
-def download_wheel(directory: Path, python: str) -> Path:
+def download_wheel(directory: Path) -> Path:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
-    target = interpreter_info(python)
+    target = interpreter_info()
     tag = poker_eval_tag(pyproject)
     filename = wheel_filename(tag, target["version"], target["system"], target["machine"])
     return download_verified_wheel(tag, filename, directory / filename)
@@ -201,14 +195,13 @@ def main() -> int:
     parser.add_argument("--extra", help="pyproject optional dependency group to install")
     parser.add_argument("--wheel-dir", type=Path, help="keep the verified wheel in this directory after installing it")
     parser.add_argument("--download-wheel-dir", type=Path, help="download and verify the wheel without installing it")
-    parser.add_argument("--python", default=sys.executable, help="target Python interpreter")
     args = parser.parse_args()
     if args.download_wheel_dir is not None:
         if args.extra is not None or args.wheel_dir is not None:
             parser.error("--download-wheel-dir cannot be combined with install options")
-        print(download_wheel(args.download_wheel_dir, args.python))
+        print(download_wheel(args.download_wheel_dir))
         return 0
-    install(args.extra, args.python, args.wheel_dir)
+    install(args.extra, args.wheel_dir)
     return 0
 
 

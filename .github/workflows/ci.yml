@@ -308,7 +308,7 @@ jobs:
           uv venv --python 3.13 "$venv"
           echo "NATIVE_PYTHON=$venv/bin/python" >> "$GITHUB_ENV"
           for attempt in 1 2 3; do
-            if python tools/install_ci_dependencies.py --extra test --python "$venv/bin/python"; then
+            if "$venv/bin/python" tools/install_ci_dependencies.py --extra test; then
               break
             fi
             if [[ "$attempt" == 3 ]]; then

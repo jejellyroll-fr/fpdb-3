@@ -235,7 +235,7 @@ def test_native_ci_installs_the_released_poker_eval_wheel() -> None:
     native = test_job[start : test_job.index("\n      - name:", start + 1)]
 
     assert "runner.os != 'Windows'" in native
-    assert "python tools/install_ci_dependencies.py --extra test --python \"$venv/bin/python\"" in native
+    assert '"$venv/bin/python" tools/install_ci_dependencies.py --extra test' in native
     installer = (REPO_ROOT / "tools/install_ci_dependencies.py").read_text()
     assert "releases/tags/{tag}" in installer
     assert "release_asset(tag, filename)" in installer
@@ -441,9 +441,8 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
         if line.rstrip().endswith("\\") and not line.strip().startswith("#")
     ]
 
-    assert not offenders, (
-        "these lines continue with a backslash, which PowerShell does not understand:\n"
-        + "\n".join(offenders)
+    assert not offenders, "these lines continue with a backslash, which PowerShell does not understand:\n" + "\n".join(
+        offenders
     )
 
 
