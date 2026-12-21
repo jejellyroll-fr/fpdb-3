@@ -5759,6 +5759,31 @@ msgid "Plain text"
 msgstr "Texte brut"
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save GIF..."
+msgstr "Enregistrer en GIF..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision animation"
+msgstr "Enregistrer l'animation de la décision"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr "Rendu de l'animation de la décision..."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "GIF export cancelled."
+msgstr "Export GIF annulé."
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Saved the decision animation to %s"
+msgstr "Animation de la décision enregistrée dans %s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Could not save the animation:\n%s"
+msgstr "Impossible d'enregistrer l'animation :\n%s"
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save PNG..."
 msgstr "Enregistrer en PNG..."
 

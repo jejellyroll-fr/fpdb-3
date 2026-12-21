@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPlainTextEdit,
+    QProgressDialog,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -223,6 +224,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.decision_status.setWordWrap(True)
         self.copy_decision_button = QPushButton(_("Copy decision"))
         self.save_png_button = QPushButton(_("Save PNG..."))
+        self.save_gif_button = QPushButton(_("Save GIF..."))
 
         step_row = QHBoxLayout()
         step_row.addWidget(QLabel(_("Step")))
@@ -231,6 +233,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         decision_buttons.addWidget(self.decision_status, 1)
         decision_buttons.addWidget(self.copy_decision_button)
         decision_buttons.addWidget(self.save_png_button)
+        decision_buttons.addWidget(self.save_gif_button)
         decision_body = QHBoxLayout()
         decision_body.addWidget(self.image_label)
         decision_body.addLayout(decision_buttons, 1)
@@ -244,6 +247,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.hero_cards_check.toggled.connect(self._refresh_decision)
         self.copy_decision_button.clicked.connect(self.copy_decision)
         self.save_png_button.clicked.connect(self.save_png)
+        self.save_gif_button.clicked.connect(self.save_gif)
 
     def _build_model(self) -> Any:
         """The replay model for the step combo when the caller did not pass one.
@@ -353,6 +357,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         self.decision_status.setText(message)
         self.copy_decision_button.setEnabled(False)
         self.save_png_button.setEnabled(False)
+        self.save_gif_button.setEnabled(False)
 
     def _show_decision(self, png: SpotPng) -> None:
         """Show the rendered decision image and label exactly what is included."""
@@ -375,6 +380,7 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         )
         self.copy_decision_button.setEnabled(True)
         self.save_png_button.setEnabled(True)
+        self.save_gif_button.setEnabled(True)
 
     def copy_decision(self) -> None:
         """Copy the forum copy of the selected step, in the chosen format."""
@@ -404,6 +410,76 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
             QMessageBox.warning(self, _("Share hand"), _("Could not save the image:\n%s") % exc)
             return
         self.decision_status.setText(_("Saved the decision image to %s") % written)
+
+    def save_gif(self) -> None:
+        """Export the selected decision's public prefix as a bounded GIF."""
+        frame_index = self._selected_frame()
+        if self._model is None or frame_index is None:
+            return
+        path, _selected = QFileDialog.getSaveFileName(
+            self,
+            _("Save decision animation"),
+            "replay.gif",
+            "*.gif",
+        )
+        if not path:
+            return
+        target = Path(path)
+        if target.suffix.lower() != ".gif":
+            target = target.with_suffix(".gif")
+
+        # Build a fresh anonymous hand from the same cutoff as the preview.
+        # The GIF renderer can only see actions up to this decision, so future
+        # actions, hole cards and private identifiers never enter the frames.
+        from fpdb_3_legacy.replay_gif import GifCancelled, GifExportError, GifOptions, export_gif
+        from fpdb_3_legacy.replay_png import PngRefused, build_spot_hand
+
+        try:
+            cutoff = decision_cutoff(self.hand, self._model.states, self._model.steps, frame_index)
+            safe_hand = build_spot_hand(
+                self.hand,
+                cutoff,
+                ExportOptions(hero_cards=self.hero_cards_check.isChecked()),
+                hero=self.hero,
+            )
+        except (PrefixRefused, ExportRefused, PngRefused) as exc:
+            self._decision_unavailable(_("Decision export not included: %s") % exc)
+            return
+
+        progress = QProgressDialog(_("Rendering decision animation..."), _("Cancel"), 0, 0, self)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setAutoClose(False)
+        progress.setAutoReset(False)
+        progress.setMinimumDuration(0)
+        progress.show()
+
+        def update_progress(completed: int, total: int) -> None:
+            progress.setMaximum(total)
+            progress.setValue(completed)
+            QApplication.processEvents()
+
+        def cancelled() -> bool:
+            QApplication.processEvents()
+            return progress.wasCanceled()
+
+        try:
+            result = export_gif(
+                safe_hand,
+                GifOptions(),
+                directory=target.parent,
+                filename=target.name,
+                progress=update_progress,
+                cancel=cancelled,
+            )
+        except GifCancelled:
+            self.decision_status.setText(_("GIF export cancelled."))
+            return
+        except (GifExportError, OSError) as exc:
+            QMessageBox.warning(self, _("Share hand"), _("Could not save the animation:\n%s") % exc)
+            return
+        finally:
+            progress.close()
+        self.decision_status.setText(_("Saved the decision animation to %s") % result.path)
 
     # -- the whole-hand share (#400), unchanged ------------------------------------------------
 

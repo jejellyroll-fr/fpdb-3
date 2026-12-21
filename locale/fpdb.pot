@@ -5432,6 +5432,31 @@ msgid "Copy decision"
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save GIF..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Save decision animation"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Rendering decision animation..."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "GIF export cancelled."
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+msgid "Saved the decision animation to %s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, python-format
+msgid "Could not save the animation:\n%s"
+msgstr ""
+
+#: fpdb_3_legacy/hand_share_dialog.py
 msgid "Save PNG..."
 msgstr ""
 
