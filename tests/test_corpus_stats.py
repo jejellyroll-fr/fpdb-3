@@ -262,6 +262,72 @@ def test_position_totals_skip_malformed_counters_after_validator_reports_them():
     assert totals == {"SB": {"vpip": {"done": 1, "eligible": 8}}}
 
 
+def test_invariant_sql_projections_cover_every_registry_column():
+    from tools.corpus.invariants import ATTRIBUTION_INVARIANTS, HANDSPLAYER_INVARIANTS, INVARIANTS
+
+    handsplayers_required = {column for _, done, eligible in HANDSPLAYER_INVARIANTS for column in (done, eligible)}
+    handsplayers_attribution = {
+        column for _, done, eligible, _, _ in ATTRIBUTION_INVARIANTS for column in (done, eligible)
+    }
+    cache_required = {column for rule in INVARIANTS for column in (rule.done, rule.eligible)}
+
+    assert handsplayers_required | handsplayers_attribution <= set(runner.HANDSPLAYER_INVARIANT_PROJECTION)
+    assert cache_required <= set(runner.HUDCACHE_INVARIANT_PROJECTION)
+    assert "street0OpenLimpChance" in runner.HANDSPLAYER_INVARIANT_PROJECTION
+
+
+def test_invariant_extraction_distinguishes_omitted_projection_from_sql_null():
+    import sqlite3
+
+    omitted = tuple(name for name in runner.HANDSPLAYER_INVARIANT_PROJECTION if name != "street0OpenLimpChance")
+
+    class Cursor:
+        description = tuple((name,) for name in ("playerId", "hand_id", "site_id", *omitted))
+
+        def execute(self, query):
+            self.query = query
+
+        def fetchall(self):
+            return [(17, 29, 3, *([0] * len(omitted)))]
+
+    cursor = Cursor()
+    with pytest.raises(RuntimeError, match="street0OpenLimpChance"):
+        runner._fetch_handsplayer_invariant_rows(cursor)
+
+    class NullChanceCursor(Cursor):
+        description = tuple(
+            (name,) for name in ("playerId", "hand_id", "site_id", *runner.HANDSPLAYER_INVARIANT_PROJECTION)
+        )
+
+        def fetchall(self):
+            values = [0] * len(runner.HANDSPLAYER_INVARIANT_PROJECTION)
+            values[runner.HANDSPLAYER_INVARIANT_PROJECTION.index("street0OpenLimpChance")] = None
+            return [(17, 29, 3, *values)]
+
+    [row] = runner._fetch_handsplayer_invariant_rows(NullChanceCursor())
+    assert row["street0OpenLimpChance"] is None
+    assert row["group"] == 17 and row["hand_id"] == 29
+
+    db = sqlite3.connect(":memory:")
+    definitions = ", ".join(f"{column} INTEGER" for column in runner.HANDSPLAYER_INVARIANT_PROJECTION)
+    db.execute(f"CREATE TABLE HandsPlayers (playerId INTEGER, handId INTEGER, {definitions})")
+    db.execute("CREATE TABLE Hands (id INTEGER, gametypeId INTEGER)")
+    db.execute("CREATE TABLE Gametypes (id INTEGER, siteId INTEGER)")
+    db.execute("INSERT INTO Hands VALUES (29, 4)")
+    db.execute("INSERT INTO Gametypes VALUES (4, 3)")
+    values = {column: 0 for column in runner.HANDSPLAYER_INVARIANT_PROJECTION}
+    values["street0OpenLimpChance"] = None
+    columns = ", ".join(("playerId", "handId", *runner.HANDSPLAYER_INVARIANT_PROJECTION))
+    marks = ", ".join("?" for _ in range(2 + len(runner.HANDSPLAYER_INVARIANT_PROJECTION)))
+    db.execute(
+        f"INSERT INTO HandsPlayers ({columns}) VALUES ({marks})",
+        (17, 29, *(values[column] for column in runner.HANDSPLAYER_INVARIANT_PROJECTION)),
+    )
+    [extracted] = runner._fetch_handsplayer_invariant_rows(db.cursor())
+    assert extracted["street0OpenLimpChance"] is None
+    assert extracted["group"] == 17 and extracted["hand_id"] == 29 and extracted["site_id"] == 3
+
+
 def test_attribution_uses_hud_hero_only_room_policy():
     rows = [
         {"hand_id": 1, "site_id": 24, "group": 7},

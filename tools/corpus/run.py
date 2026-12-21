@@ -79,6 +79,75 @@ from typing import Any
 
 from tools.corpus import fetch
 
+# These are the persisted counters consumed by the corpus invariant registry.
+# Keep the SQL projection and row mapping tied to the same tuple so adding an
+# invariant column cannot silently shift positional values into the wrong key.
+HANDSPLAYER_INVARIANT_PROJECTION = (
+    "cnt_gp_limp",
+    "cnt_gp_open_opp",
+    "raiseFirstInChance",
+    "raisedFirstIn",
+    "stealChance",
+    "stealDone",
+    "street0Aggr",
+    "street0AggrChance",
+    "street0OpenLimp",
+    "street0OpenLimpChance",
+    "street0VPI",
+    "street0VPIChance",
+    "street0_3BChance",
+    "street0_3BDone",
+    "street0_4BChance",
+    "street0_4BDone",
+    "street0_SqueezeChance",
+    "street0_SqueezeDone",
+)
+
+HUDCACHE_INVARIANT_PROJECTION = HANDSPLAYER_INVARIANT_PROJECTION
+
+
+def _named_projection_rows(cursor: Any, required_columns: Sequence[str]) -> list[dict[str, Any]]:
+    """Fetch projected counters by SQL column name and reject an omitted projection.
+
+    A selected SQL NULL is valid historical data and remains ``None``. A
+    column absent from the SELECT is a projection defect and must fail loudly.
+    """
+    description = cursor.description
+    if description is None:
+        raise RuntimeError("invariant query did not expose a SQL projection")
+    names = tuple(str(column[0]) for column in description)
+    missing = set(required_columns) - set(names)
+    if missing:
+        raise RuntimeError(f"invariant SQL projection missing columns: {', '.join(sorted(missing))}")
+    return [dict(zip(names, values, strict=True)) for values in cursor.fetchall()]
+
+
+def _fetch_handsplayer_invariant_rows(cursor: Any) -> list[dict[str, Any]]:
+    """Extract HandsPlayers invariant data without positional field shifting."""
+    projection = ", ".join(f"hp.{column} AS {column}" for column in HANDSPLAYER_INVARIANT_PROJECTION)
+    query = (
+        "SELECT hp.playerId AS playerId, hp.handId AS hand_id, g.siteId AS site_id, "
+        f"{projection} FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
+        "JOIN Gametypes g ON g.id = h.gametypeId"
+    )
+    try:
+        cursor.execute(query)
+    except Exception as error:  # noqa: BLE001 - DB adapters use different missing-column exception classes.
+        if "street0OpenLimpChance" in str(error):
+            raise RuntimeError(
+                "HandsPlayers schema is missing invariant projection column street0OpenLimpChance; "
+                "apply the additive schema migration before certification"
+            ) from error
+        raise
+    records = _named_projection_rows(
+        cursor,
+        ("playerId", "hand_id", "site_id", *HANDSPLAYER_INVARIANT_PROJECTION),
+    )
+    for row in records:
+        row["group"] = row.pop("playerId")
+    return records
+
+
 #: Schema 5 adds the optional "stats" header key (the --stats battery outcome);
 #: schema 4 added the optional "resumed" provenance key. Case records and the
 #: compared fields are unchanged, so older reports still load and compare.
@@ -1219,76 +1288,19 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
         except Exception as error:  # noqa: BLE001 - a failing query is a finding, not a bad run
             results.append({"name": name, "outcome": STATS_ERROR, "detail": scrub(_reason(error))})
     ok = sum(1 for result in results if result["outcome"] == STATS_OK)
-    invariant_columns = [
-        "cnt_gp_limp",
-        "cnt_gp_open_opp",
-        "raiseFirstInChance",
-        "raisedFirstIn",
-        "stealChance",
-        "stealDone",
-        "street0Aggr",
-        "street0AggrChance",
-        "street0OpenLimp",
-        "street0OpenLimpChance",
-        "street0VPI",
-        "street0VPIChance",
-        "street0_3BChance",
-        "street0_3BDone",
-        "street0_4BChance",
-        "street0_4BDone",
-        "street0_SqueezeChance",
-        "street0_SqueezeDone",
-    ]
     cursor = db.get_cursor()
     try:
+        cache_projection = ", ".join(HUDCACHE_INVARIANT_PROJECTION)
         cursor.execute(
-            "SELECT playerId, position, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, "
-            "stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0OpenLimpChance, "
-            "street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, street0_4BChance, "
-            "street0_4BDone, street0_SqueezeChance, street0_SqueezeDone FROM HudCache",
+            f"SELECT playerId, position, {cache_projection} FROM HudCache",
         )
-        cache_before = [
-            {"group": values[0], "position": values[1], **dict(zip(invariant_columns, values[2:]))}
-            for values in cursor.fetchall()
-        ]
-        detail_columns = [
-            "cnt_gp_limp",
-            "cnt_gp_open_opp",
-            "raiseFirstInChance",
-            "raisedFirstIn",
-            "stealChance",
-            "stealDone",
-            "street0Aggr",
-            "street0AggrChance",
-            "street0OpenLimp",
-            "street0VPI",
-            "street0VPIChance",
-            "street0_3BChance",
-            "street0_3BDone",
-            "street0_4BChance",
-            "street0_4BDone",
-            "street0_SqueezeChance",
-            "street0_SqueezeDone",
-        ]
-        cursor.execute(
-            "SELECT hp.playerId, hp.handId, g.siteId, hp.cnt_gp_limp, hp.cnt_gp_open_opp, "
-            "hp.raiseFirstInChance, hp.raisedFirstIn, hp.stealChance, hp.stealDone, hp.street0Aggr, "
-            "hp.street0AggrChance, hp.street0OpenLimp, hp.street0VPI, hp.street0VPIChance, "
-            "hp.street0_3BChance, hp.street0_3BDone, hp.street0_4BChance, hp.street0_4BDone, "
-            "hp.street0_SqueezeChance, hp.street0_SqueezeDone FROM HandsPlayers hp "
-            "JOIN Hands h ON h.id = hp.handId JOIN Gametypes g ON g.id = h.gametypeId",
-        )
-        detail_rows = []
-        for ordinal, values in enumerate(cursor.fetchall(), 1):
-            detail_rows.append(
-                {
-                    "id": str(ordinal),
-                    "group": values[0],
-                    "hand_id": values[1],
-                    "site_id": values[2],
-                    **dict(zip(detail_columns, values[3:])),
-                }
-            )
+        cache_before = _named_projection_rows(cursor, ("playerId", "position", *HUDCACHE_INVARIANT_PROJECTION))
+        for row in cache_before:
+            row["group"] = row["playerId"]
+            del row["playerId"]
+        detail_rows = _fetch_handsplayer_invariant_rows(cursor)
+        for ordinal, row in enumerate(detail_rows, 1):
+            row["id"] = str(ordinal)
     finally:
         cursor.close()
 
@@ -1297,22 +1309,15 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
     db.rebuild_cache(None, None, "HudCache")
     cursor = db.get_cursor()
     try:
-        cursor.execute(
-            "SELECT playerId, position, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, "
-            "stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0OpenLimpChance, "
-            "street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, street0_4BChance, "
-            "street0_4BDone, street0_SqueezeChance, street0_SqueezeDone FROM HudCache",
+        cache_projection = ", ".join(HUDCACHE_INVARIANT_PROJECTION)
+        cursor.execute(f"SELECT playerId, position, {cache_projection} FROM HudCache")
+        cache_after_attribution = _named_projection_rows(
+            cursor,
+            ("playerId", "position", *HUDCACHE_INVARIANT_PROJECTION),
         )
-        cache_after_attribution = []
-        for ordinal, values in enumerate(cursor.fetchall(), 1):
-            cache_after_attribution.append(
-                {
-                    "id": str(ordinal),
-                    "group": values[0],
-                    "position": values[1],
-                    **dict(zip(invariant_columns, values[2:])),
-                }
-            )
+        for ordinal, row in enumerate(cache_after_attribution, 1):
+            row["id"] = str(ordinal)
+            row["group"] = row.pop("playerId")
     finally:
         cursor.close()
 
