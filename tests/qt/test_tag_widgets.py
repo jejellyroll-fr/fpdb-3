@@ -35,6 +35,7 @@ DARK = dark_palette()
 LIGHT = light_palette()
 
 CATALOGUE = catalogue()
+FALLBACK_POINT_SIZE = 9.0
 
 
 @pytest.fixture
@@ -620,8 +621,8 @@ def test_a_chip_row_grows_with_the_application_text_size(qtbot) -> None:
     base_point_size = original.pointSizeF()
     if base_point_size <= 0:
         # Some platforms expose the application font in pixels, with no point size.
-        # Use the icon's reference size so the test still exercises larger text.
-        base_point_size = 9.0
+        # Use a fixed test baseline so the fallback still exercises larger text.
+        base_point_size = FALLBACK_POINT_SIZE
     larger.setPointSizeF(base_point_size * 2.5)
     app.setFont(larger)
     try:
