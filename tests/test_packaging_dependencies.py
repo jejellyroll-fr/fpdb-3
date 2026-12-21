@@ -101,6 +101,26 @@ def test_pyoxidizer_poker_eval_pin_matches_project(pyproject) -> None:
     assert "pypoker-eval.git" not in manifest, "PyOxidizer must not clone poker-eval during packaging"
 
 
+def test_poker_eval_version_and_artifact_smokes_match_the_project_pin(pyproject) -> None:
+    project_pins = [spec for spec in pyproject["project"]["dependencies"] if requirement_name(spec) == "pypoker-eval"]
+    assert len(project_pins) == 1, "expected one pypoker-eval project dependency"
+    tag = project_pins[0].rsplit("@", 1)[1]
+    expected_version = tag.removeprefix("v")
+
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    locked = [package for package in lock["package"] if package["name"] == "pypoker-eval"]
+    assert len(locked) == 1
+    assert f"?rev={tag}#" in locked[0]["source"]["git"]
+
+    smoke = (ROOT / "fpdb_3_legacy/equity_smoke.py").read_text()
+    assert f'PINNED_POKER_EVAL_VERSION = "{expected_version}"' in smoke
+
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "--copy-metadata pypoker-eval" in workflow, "PyInstaller must retain package version metadata"
+    assert workflow.count("Smoke-test packaged poker evaluator") == 1, "PyOxidizer needs a packaged evaluator smoke"
+    assert workflow.count("Smoke-test packaged PLO5 equity backend") == 1, "PyInstaller needs a packaged evaluator smoke"
+
+
 @pytest.mark.parametrize("package", ["beautifulsoup4", "pymysql", "defusedxml"])
 def test_a_dependency_imported_at_runtime_is_packaged(briefcase_app, package) -> None:
     # The three that were missing when this test was written.
