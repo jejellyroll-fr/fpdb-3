@@ -14,6 +14,9 @@ The structural tests below catch any future drift between ``CACHE_KEYS``,
 import re
 import sqlite3
 from contextlib import closing
+from decimal import Decimal as D
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -21,6 +24,7 @@ import fpdb_3_legacy.Database as Database
 import fpdb_3_legacy.SQL as SQL
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.sql_schema_hand_player import hand_player_schema_queries
 
 KEY_COLUMNS = 6  # gametypeId, playerId, seats, position, tourneyTypeId, styleKey
 
@@ -98,6 +102,96 @@ class TestDerivedStatsOpenLimpChance:
         stats.getStats(hand)
         return stats.handsplayers
 
+    def _stats_for(self, history: str):
+        parser = PokerStars(config=MockConfig())
+        parser.readFile = lambda: setattr(parser, "obs", history) is None or True
+        parser.index = 0
+        hand = parser.processHand(parser.allHandsAsList()[0])
+        stats = DerivedStats()
+        stats.getStats(hand)
+        return stats.handsplayers
+
+    def test_both_blind_post_then_free_check_keeps_rfi_but_not_limp_chance(self) -> None:
+        stats = DerivedStats()
+        stats.handsplayers = {
+            "BB": {"sitout": False, "position": "S", "street0OpenLimpChance": False},
+            "UTG": {"sitout": False, "position": "1", "street0OpenLimpChance": False},
+        }
+        hand = SimpleNamespace(
+            handid="both-blinds",
+            gametype={"base": "hold", "bb": D("1.0")},
+            actionStreets=("BLINDSANTES", "PREFLOP"),
+            actions={
+                "BLINDSANTES": [("BB", "both", D("1.0"), False)],
+                "PREFLOP": [("BB", "checks"), ("UTG", "calls", D("1.0"), False)],
+            },
+        )
+
+        stats.calcSteals(hand)
+
+        assert stats.handsplayers["BB"]["raiseFirstInChance"] is True
+        assert stats.handsplayers["BB"]["street0OpenLimpChance"] is False
+        assert stats.handsplayers["UTG"]["street0OpenLimpChance"] is True
+
+    @staticmethod
+    def _assert_extra_bb_decisions(parsed_by_id) -> None:
+        expected_limp_seats = {
+            "35824123646": 3,
+            "35824195938": 3,
+            "35824693077": 6,
+            "35824834814": 5,
+        }
+        for hand_id, expected_seat in expected_limp_seats.items():
+            hand, hp = parsed_by_id[hand_id]
+            name_at_seat = {seat: name for seat, name, *_ in hand.players}
+            caller = next(action[0] for action in hand.actions[hand.actionStreets[1]] if action[1] == "calls")
+            assert caller == name_at_seat[expected_seat]
+            assert hp[caller]["street0OpenLimpChance"] is True
+            assert hp[caller]["street0OpenLimp"] is True
+
+        free_check_hands = {
+            "35824123646": 2,
+            "35824195938": 2,
+            "35824693077": 3,
+            "35824834814": 3,
+            "35825152132": 3,
+        }
+        for hand_id, expected_seat in free_check_hands.items():
+            hand, hp = parsed_by_id[hand_id]
+            name_at_seat = {seat: name for seat, name, *_ in hand.players}
+            poster = name_at_seat[expected_seat]
+            assert any(
+                action[0] == poster and action[1] == "big blind" for action in hand.actions.get("BLINDSANTES", [])
+            )
+            assert any(action[0] == poster and action[1] == "checks" for action in hand.actions[hand.actionStreets[1]])
+            assert hp[poster]["raiseFirstInChance"] is True
+            assert hp[poster]["street0OpenLimpChance"] is False
+
+    @staticmethod
+    def _assert_expected_sb_identity(parsed_by_id) -> None:
+        expected_sb_hand_seats = {
+            "35824248670": 5,
+            "35824327130": 5,
+            "35824379534": 5,
+            "35824510640": 5,
+        }
+        expected_sb_names = set()
+        for hand_id, expected_seat in expected_sb_hand_seats.items():
+            hand, hp = parsed_by_id[hand_id]
+            name = {seat: name for seat, name, *_ in hand.players}[expected_seat]
+            expected_sb_names.add(name)
+            assert hp[name]["position"] == "S"
+            assert hp[name]["street0OpenLimpChance"] is True
+            assert hp[name]["street0OpenLimp"] is True
+        assert len(expected_sb_names) == 1
+        expected_sb_name = expected_sb_names.pop()
+        sb_totals = [0, 0]
+        for _, hp in parsed_by_id.values():
+            if expected_sb_name in hp and hp[expected_sb_name]["position"] == "S":
+                sb_totals[0] += int(bool(hp[expected_sb_name]["street0OpenLimp"]))
+                sb_totals[1] += int(bool(hp[expected_sb_name]["street0OpenLimpChance"]))
+        assert sb_totals == [4, 4]
+
     def test_open_limp_chance_key_present_for_all_players(self) -> None:
         """Every player dict must carry the key (else storeHudCache KeyErrors)."""
         hp = self._stats()
@@ -114,6 +208,109 @@ class TestDerivedStatsOpenLimpChance:
         """MP acts after the pot was opened by the limp: no open-limp chance."""
         hp = self._stats()
         assert hp["MP"]["street0OpenLimpChance"] is False
+
+    def test_cold_call_after_raise_is_not_an_open_limp(self) -> None:
+        history = OPEN_LIMP_HAND.replace(
+            "UTG: calls $0.10\nMP: folds",
+            "UTG: raises $0.20 to $0.30\nMP: calls $0.30",
+        )
+        hp = self._stats_for(history)
+        assert hp["UTG"]["street0OpenLimp"] is False
+        assert hp["MP"]["street0OpenLimp"] is False
+        assert hp["MP"]["street0OpenLimpChance"] is False
+
+    def test_isolation_raise_and_later_call_preserve_original_open_limp(self) -> None:
+        history = OPEN_LIMP_HAND.replace(
+            "UTG: calls $0.10\nMP: folds",
+            "UTG: calls $0.10\nMP: raises $0.20 to $0.30\nUTG: calls $0.20",
+        )
+        hp = self._stats_for(history)
+        assert hp["UTG"]["street0OpenLimpChance"] is True
+        assert hp["UTG"]["street0OpenLimp"] is True
+        assert hp["MP"]["street0OpenLimpChance"] is False
+        assert hp["MP"]["street0OpenLimp"] is False
+
+    def test_stars_fixture_open_limp_totals_and_additional_bb_hands(self) -> None:
+        fixture = Path(__file__).parents[1] / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+        parser = PokerStars(config=MockConfig())
+        parser.obs = fixture.read_text(errors="replace")
+        parser.index = 0
+        parser.readFile = lambda: True
+
+        totals = {
+            "standard": {
+                "hands": 0,
+                "opportunities": 0,
+                "raise_first_in": 0,
+                "done": 0,
+                "gp_limp_opportunities": 0,
+                "gp_open_opportunities": 0,
+                "gp_done": 0,
+            },
+            "additional_bb": {
+                "hands": 0,
+                "opportunities": 0,
+                "raise_first_in": 0,
+                "done": 0,
+                "gp_limp_opportunities": 0,
+                "gp_open_opportunities": 0,
+                "gp_done": 0,
+            },
+        }
+        parsed_by_id = {}
+        for raw_hand in parser.allHandsAsList():
+            hand = parser.processHand(raw_hand)
+            stats = DerivedStats()
+            stats.getStats(hand)
+            hp = stats.handsplayers
+            extra_bb = sum(action[1] == "big blind" for action in hand.actions.get("BLINDSANTES", [])) > 1
+            group = "additional_bb" if extra_bb else "standard"
+            totals[group]["hands"] += 1
+            totals[group]["opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
+            totals[group]["raise_first_in"] += sum(bool(player.get("raiseFirstInChance")) for player in hp.values())
+            totals[group]["done"] += sum(bool(player.get("street0OpenLimp")) for player in hp.values())
+            totals[group]["gp_limp_opportunities"] += sum(
+                bool(player.get("street0OpenLimpChance")) for player in hp.values()
+            )
+            totals[group]["gp_open_opportunities"] += sum(bool(player.get("cnt_gp_open_opp")) for player in hp.values())
+            totals[group]["gp_done"] += sum(bool(player.get("cnt_gp_limp")) for player in hp.values())
+            parsed_by_id[str(hand.handid)] = (hand, hp)
+
+        assert totals["standard"] == {
+            "hands": 72,
+            "opportunities": 216,
+            "raise_first_in": 216,
+            "done": 28,
+            "gp_limp_opportunities": 216,
+            "gp_open_opportunities": 216,
+            "gp_done": 28,
+        }
+        assert totals["additional_bb"] == {
+            "hands": 6,
+            "opportunities": 14,
+            "raise_first_in": 19,
+            "done": 4,
+            "gp_limp_opportunities": 14,
+            "gp_open_opportunities": 19,
+            "gp_done": 4,
+        }
+
+        self._assert_extra_bb_decisions(parsed_by_id)
+        self._assert_expected_sb_identity(parsed_by_id)
+
+        cold_call_hand, cold_call_hp = parsed_by_id["35824166461"]
+        actions = cold_call_hand.actions[cold_call_hand.actionStreets[1]]
+        raise_index = next(index for index, action in enumerate(actions) if action[1] == "raises")
+        callers_after_raise = {action[0] for action in actions[raise_index + 1 :] if action[1] == "calls"}
+        assert callers_after_raise
+        assert all(not cold_call_hp[player]["street0OpenLimp"] for player in callers_after_raise)
+
+        limp_raise_call_hand, limp_raise_call_hp = parsed_by_id["35824262964"]
+        actions = limp_raise_call_hand.actions[limp_raise_call_hand.actionStreets[1]]
+        first_caller = next(action[0] for action in actions if action[1] == "calls")
+        assert any(action[0] == first_caller and action[1] == "calls" for action in actions[1:])
+        assert limp_raise_call_hp[first_caller]["street0OpenLimpChance"] is True
+        assert limp_raise_call_hp[first_caller]["street0OpenLimp"] is True
 
 
 class TestHudCacheQuerySync:
@@ -140,6 +337,10 @@ class TestHudCacheQuerySync:
         # Each stat column is updated as "col=col+<placeholder>".
         n_set = query.count("+?") + query.count("+%s")
         assert n_set == self.n_keys, f"update_hudcache updates {n_set} columns, expected {self.n_keys}"
+
+    def test_new_limp_opportunities_can_accumulate_after_unknown_cache_history(self) -> None:
+        query = self.sql.query["update_hudcache"]
+        assert "street0OpenLimpChance=COALESCE(street0OpenLimpChance, 0)+?" in query
 
     def test_aggregated_stats_query_is_sqlite_compatible(self) -> None:
         """get_stats_from_hand_aggregated must not use PostgreSQL-only syntax.
@@ -220,6 +421,7 @@ class TestHudCacheQuerySync:
                 )
                 """,
             )
+            conn.execute("INSERT INTO HandsPlayers (handId, playerId, startCash) VALUES (1, 2, 100)")
 
             db = Database.Database.__new__(Database.Database)
             db.backend = Database.Database.SQLITE
@@ -231,6 +433,82 @@ class TestHudCacheQuerySync:
             columns = {row[1] for row in conn.execute("PRAGMA table_info(HandsPlayers)")}
             missing = [column for column in Database.HANDS_PLAYERS_KEYS if column not in columns]
             assert not missing
+            # Existing rows cannot be backfilled from RFI without fabricating
+            # call opportunities for free BB checks. Keep them unknown until
+            # a deliberate reimport or historical repair.
+            assert conn.execute("SELECT street0OpenLimpChance FROM HandsPlayers WHERE handId = 1").fetchone()[0] is None
+
+    def test_legacy_hudcache_limp_values_are_invalidated_when_denominator_is_added(self) -> None:
+        """Old cache chance aliases RFI and cannot be mixed with new limp rows."""
+        with closing(sqlite3.connect(":memory:")) as conn:
+            conn.execute(
+                "CREATE TABLE HandsPlayers (id INTEGER PRIMARY KEY, handId INT, playerId INT, startCash INT DEFAULT 0)",
+            )
+            conn.execute("INSERT INTO HandsPlayers (handId, playerId) VALUES (1, 2)")
+            conn.execute(
+                """CREATE TABLE HudCache (
+                    id INTEGER PRIMARY KEY, playerId INT, gametypeId INT, siteId INT,
+                    street0OpenLimpChance INT, street0OpenLimp INT, cnt_gp_limp INT
+                )""",
+            )
+            conn.execute(
+                """INSERT INTO HudCache
+                   (playerId, gametypeId, siteId, street0OpenLimpChance, street0OpenLimp, cnt_gp_limp)
+                   VALUES (2, 1, 1, 19, 4, 4)""",
+            )
+
+            db = Database.Database.__new__(Database.Database)
+            db.backend = Database.Database.SQLITE
+            db.connection = conn
+            db._in_transaction = 0
+            db.ensure_hudcache_columns()
+            db.ensure_handsplayers_columns()
+
+            cache = conn.execute(
+                "SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache",
+            ).fetchone()
+            assert cache == (None, 0, 0)
+            assert conn.execute("SELECT street0OpenLimpChance FROM HandsPlayers").fetchone()[0] is None
+            conn.execute(
+                "UPDATE HudCache SET street0OpenLimpChance = 2, street0OpenLimp = 1, cnt_gp_limp = 1",
+            )
+            db.ensure_handsplayers_columns()
+            assert conn.execute(
+                "SELECT street0OpenLimpChance, street0OpenLimp, cnt_gp_limp FROM HudCache",
+            ).fetchone() == (2, 1, 1)
+
+    @pytest.mark.parametrize("backend", ("mysql", "postgresql", "sqlite"))
+    def test_open_limp_opportunity_is_in_each_supported_schema(self, backend: str) -> None:
+        ddl = hand_player_schema_queries(backend)["createHandsPlayersTable"]
+        assert "street0OpenLimpChance" in ddl
+
+    @pytest.mark.parametrize(
+        ("backend", "expected"),
+        (("sqlite", "BOOLEAN"), ("postgresql", "BOOLEAN"), ("mysql", "INT")),
+    )
+    def test_legacy_migration_uses_the_fresh_schema_type(self, backend: str, expected: str) -> None:
+        db = Database.Database.__new__(Database.Database)
+        db.backend = {
+            "sqlite": Database.Database.SQLITE,
+            "postgresql": Database.Database.PGSQL,
+            "mysql": Database.Database.MYSQL_INNODB,
+        }[backend]
+        captured: dict = {}
+        db._get_table_columns = lambda _table: {"street0OpenLimpChance"}
+        db._ensure_table_columns = lambda _table, definitions: captured.update(definitions)
+
+        db.ensure_handsplayers_columns()
+
+        assert captured["street0OpenLimpChance"] == expected
+
+    def test_postgresql_lowercase_column_name_does_not_repeat_cache_invalidation(self) -> None:
+        db = Database.Database.__new__(Database.Database)
+        db.backend = Database.Database.PGSQL
+        db._get_table_columns = lambda _table: {"street0openlimpchance"}
+        db._ensure_table_columns = lambda _table, _definitions: None
+        db.get_cursor = lambda: pytest.fail("existing PostgreSQL column must not invalidate cache again")
+
+        db.ensure_handsplayers_columns()
 
 
 if __name__ == "__main__":

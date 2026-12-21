@@ -501,7 +501,7 @@ def hud_cache_write_queries() -> dict[str, str]:
         street2Discards=street2Discards+%s,
         street3Discards=street3Discards+%s,
         street0Limp=street0Limp+%s,
-        street0OpenLimpChance=street0OpenLimpChance+%s,
+        street0OpenLimpChance=COALESCE(street0OpenLimpChance, 0)+%s,
         street0OpenLimp=street0OpenLimp+%s,
         street1_3BChance=street1_3BChance+%s,
         street1_3BDone=street1_3BDone+%s,

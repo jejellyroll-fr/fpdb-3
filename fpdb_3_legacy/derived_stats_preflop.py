@@ -34,6 +34,49 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("derived_stats")
 
+
+def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bool]:
+    """Whether each preflop action faced a positive call amount before acting.
+
+    Forced antes and dead posts do not set a live price. Live blinds, live
+    straddles, and the button blind do. The ordered action pass then advances
+    each player's live commitment after calls and raises.
+    """
+    commitments: dict[str, Decimal] = {}
+    price = Decimal(0)
+    big_blind = _to_decimal(hand.gametype.get("bb", 0))
+    for action in hand.actions.get("BLINDSANTES", []):
+        player, kind = action[0], action[1]
+        if kind not in ("small blind", "big blind", "both", "straddle", "button blind"):
+            continue
+        amount = _to_decimal(action[2])
+        if kind == "both" and big_blind > 0:
+            amount = min(amount, big_blind)
+        commitments[player] = commitments.get(player, Decimal(0)) + amount
+        price = max(price, commitments[player])
+
+    decisions: list[bool] = []
+    for action in actions:
+        player, kind = action[0], action[1]
+        committed = commitments.get(player, Decimal(0))
+        decisions.append(price > committed)
+        if kind == "calls":
+            call_amount = _to_decimal(action[2]) if len(action) > 2 else Decimal(0)
+            commitments[player] = committed + call_amount
+        elif kind in ("raises", "completes"):
+            if len(action) > 4:
+                commitments[player] = committed + _to_decimal(action[4]) + _to_decimal(action[2])
+            elif len(action) > 3:
+                commitments[player] = _to_decimal(action[3])
+            price = max(price, commitments[player])
+        elif kind == "bets" and len(action) > 2:
+            commitments[player] = committed + _to_decimal(action[2])
+            price = max(price, commitments[player])
+        if kind == "calls":
+            price = max(price, commitments.get(player, committed))
+    return decisions
+
+
 # The preflop actions that put money in the pot voluntarily.
 VPIP_ACTIONS = ("calls", "raises", "bets", "completes")
 
@@ -337,7 +380,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
           player's own starting stack, otherwise a normal open ("2X"). The 40%
           threshold matches PT4's ``amt_p_raise_made / amt_before``.
         * ``cnt_gp_limp`` — the player's first voluntary preflop action was a
-          call while the pot was still unraised (PT4 ``flg_p_limp``).
+          call while the pot was still unraised (PT4 ``flg_p_limp``). This is
+          an open-limp, so it shares the ``raiseFirstInChance`` denominator;
+          calls after another player has limped are not included.
         """
         if not getattr(self, "handsplayers", None):
             return
@@ -352,12 +397,16 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if a[1] == "raises" and a[0] not in first_rt and len(a) > 3:
                 first_rt[a[0]] = _to_decimal(a[3])
 
-        # Limp = first voluntary action is a call while the pot is still unraised.
+        # Limp = first voluntary action is a positive call while the pot is
+        # still unraised. A free option check is not voluntary entry and must
+        # not consume the player's first-action status.
         limpers: set[str] = set()
         raised = False
         acted: set[str] = set()
         for a in preflop:
             pname, act = a[0], a[1]
+            if act == "checks":
+                continue
             if pname not in acted:
                 acted.add(pname)
                 if not raised and act in ("calls", "completes"):
@@ -376,7 +425,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     ps["cnt_gp_os"] = 1
                 else:
                     ps["cnt_gp_2x"] = 1
-            if pname in limpers:
+            if pname in limpers and ps.get("street0OpenLimpChance"):
                 ps["cnt_gp_limp"] = 1
 
     def calcSqueezeDefense(self, hand: Any) -> None:
@@ -450,8 +499,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             log.debug("calcLimpStreet0: No preflop actions, returning")
             return
 
-        # Track if anyone has limped yet (for open vs over-limp distinction)
-        someone_limped = False
+        # A limp is the first voluntary call into an unopened pot. Track the
+        # pot state across all actions: a call after any raise is never a limp,
+        # and later actions must not overwrite a player's first-in decision.
+        pot_opened = False
 
         for action in preflop_actions:
             player_name = action[0]
@@ -461,29 +512,19 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calcLimpStreet0: Player %s not found in handsplayers", player_name)
                 continue
 
-            log.debug(
-                "calcLimpStreet0: Processing %s action %s, someone_limped=%s", player_name, action_type, someone_limped
-            )
+            log.debug("calcLimpStreet0: Processing %s action %s, pot_opened=%s", player_name, action_type, pot_opened)
 
-            # Check if this is a limp (call without raise)
-            if action_type == "calls":
-                if not someone_limped:
-                    # This is an open limp (first to limp)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: open_limp_done = True
-                    log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = True
-                    someone_limped = True
-                else:
-                    # This is an over-limp (limping after someone else)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: limp_done = True
-                    log.debug("calcLimpStreet0: Setting over-limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = False
-            else:
-                log.debug("calcLimpStreet0: Action %s is not a call, skipping limp calculation", action_type)
+            if action_type == "calls" and not pot_opened:
+                # The first voluntary entry is a call into an unopened pot.
+                # Do not let a later isolation raise / call sequence erase it.
+                log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
+                player_stats["street0Limp"] = False
+                player_stats["street0OpenLimp"] = True
+
+            # Calls, raises, bets, and completions all make the pot no longer
+            # unopened. Folds and checks leave it open for the next player.
+            if action_type in ("calls", "raises", "bets", "completes"):
+                pot_opened = True
 
         log.debug("calcLimpStreet0: Completed calcLimpStreet0 for hand ID: %s", hand.handid)
 
@@ -534,9 +575,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             steal_positions = (1, 0, "S")
         log.debug("calcSteals: Steal positions: %s", steal_positions)
 
+        preflop_actions = hand.actions[hand.actionStreets[1]]
+        positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
         pot_opened = False
         first_raise_seen = False
-        for action in hand.actions[hand.actionStreets[1]]:
+        for action_index, action in enumerate(preflop_actions):
             pname, act = action[0], action[1]
             player_stats = self.handsplayers.get(pname)
             if not player_stats:
@@ -605,12 +648,19 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
                 player_stats["raiseFirstInChance"] = True
-                player_stats["street0OpenLimpChance"] = True
+                # RFI includes a free raise option. Open Limp is available
+                # only when the player owes a positive amount to call.
+                if positive_call_decisions[action_index]:
+                    player_stats["street0OpenLimpChance"] = True
                 if posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True
 
-                if act in ("bets", "raises", "calls", "completes", "checks"):
+                # A check (notably the BB option) does not enter chips into the
+                # pot and leaves it unopened for the next player's RFI/limp
+                # decision. A prior voluntary call is already covered by the
+                # `calls` branch above.
+                if act in ("bets", "raises", "calls", "completes"):
                     log.debug("calcSteals: Pot OPENED by %s with %s", pname, act)
                     pot_opened = True
 

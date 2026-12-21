@@ -46,7 +46,7 @@ def gp_os(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
 
 def gp_limp(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:
     """Return the frequency of open-limping."""
-    return postflop_ratio(stat_dict, player, "gp_open_opp", "gp_limp", "Limp", "% open-limp")
+    return postflop_ratio(stat_dict, player, "gp_limp_opp", "gp_limp", "Limp", "% open-limp")
 
 
 def fold_to_allin(stat_dict: Mapping[int, Mapping[str, Any]], player: int) -> StatTuple:

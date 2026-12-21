@@ -536,7 +536,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Description**: Percentage of the time that a player opened an unopened pot by limping, over the same opportunities as the open raise and open shove.
 - **Formula**: Number of open limps / Number of times the player could open an unopened pot × 100
 - **Formula (code)**: `gp_limp / gp_open_opp × 100`
-- **SQL database field / logic**: gp_open_opp = SUM(HudCache.cnt_gp_open_opp); gp_limp = SUM(HudCache.cnt_gp_limp)
+- **SQL database field / logic**: gp_limp_opp = SUM(HudCache.street0OpenLimpChance); gp_limp = SUM(HudCache.cnt_gp_limp)
 - **Tooltip**: % open-limp
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: yes
@@ -586,8 +586,8 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 ### Open Limp — `open_limp`
 
 - **HUD abbreviation**: `openlimp`
-- **Description**: Percentage of the time that a player, first to enter an unopened pot, called the big blind instead of raising or folding.
-- **Formula**: Number of open limps (first to enter the pot, by calling) / Number of times the pot was unopened when the player acted × 100
+- **Description**: Percentage of positive-call decisions into an unopened pot that the player completed as a call. A full live big blind with a free check has no open-limp opportunity, but may still have a raise-first-in opportunity.
+- **Formula**: Number of first voluntary calls into an unopened pot / Number of decisions where the player could call a positive amount into an unopened pot × 100
 - **Formula (code)**: `open_limp / open_limp_opp × 100`
 - **SQL database field / logic**: open_limp_opp = SUM(HudCache.street0OpenLimpChance); open_limp = SUM(HudCache.street0OpenLimp)
 - **Tooltip**: % open limp preflop
@@ -595,6 +595,8 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: yes, on 3rd street
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes, before the first draw
+
+HandsPlayers now stores the per-hand `street0OpenLimpChance` source separately from `raiseFirstInChance`. Existing databases receive this additive column as NULL, preserving unknown history instead of copying raise opportunities into call opportunities. On the first schema upgrade, the three affected HudCache fields are invalidated once; rebuilding then includes only HandsPlayers rows whose opportunity is known, so a legacy numerator is not paired with a partial denominator. New hands can accumulate after invalidation. Existing NULL source rows remain unknown through HudCache rebuild; reimport or a separately approved historical repair is required to populate them (see #1457).
 
 ### Price of Preflop Raise Faced — `p_2bet_facing`
 
