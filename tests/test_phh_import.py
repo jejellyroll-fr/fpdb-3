@@ -1077,6 +1077,21 @@ def test_the_fourth_street_big_bet_needs_an_open_pair() -> None:
 def test_razz_has_no_open_pair_big_bet() -> None:
     error = refusal(stud_fourth("FR", "9d", 10))
     assert "goes to 5, not 10" in str(error)
+
+
+def test_unverifiable_open_pair_does_not_relax_other_bet_sizes() -> None:
+    # Unknown upcards permit only the documented big bet as an unverifiable
+    # exception; a third size remains invalid and does not become a warning.
+    with pytest.raises(PHHImportError, match="goes to 5 or 10, not 15"):
+        build_hand(document(stud_fourth("F7S", "??", 15)))
+
+
+def test_unverifiable_opening_bet_keeps_full_big_bet_raise_increment() -> None:
+    text = stud_fourth("F7S", "??", 10).replace('"p1 f",', '"p1 cbr 20",\n  "p2 cbr 30",\n  "p1 f",')
+    hand = build_hand(document(text))
+    assert hand._phh_diagnostics[0]["code"] == "STUD_OPEN_PAIR_UNVERIFIABLE"
+    assert [action[3] for action in hand.actions["FOURTH"][-3:-1]] == [Decimal("20"), Decimal("30")]
+    assert hand.actions["FOURTH"][-1][1] == "folds"
     error = refusal(stud_fourth("FR", "??", 10))
     assert "goes to 5, not 10" in str(error)
 
