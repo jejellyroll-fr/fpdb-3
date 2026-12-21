@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:52+0100\n"
+"POT-Creation-Date: 2026-12-21 09:16+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -4283,6 +4283,11 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+# --- Vague 2: fpdb-3 UI (menus & database panel) ---
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Access to the database was denied."
+msgstr "L’accès à la base de données a été refusé."
+
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Cancelling the check before closing…"
 msgstr "Annulation de la vérification avant fermeture…"
@@ -4295,7 +4300,9 @@ msgstr "Annulation de la vérification…"
 msgid ""
 "Check the current SQLite database. The check runs on a working copy and does "
 "not change it."
-msgstr "Vérifier la base SQLite active. Le contrôle utilise une copie de travail et ne la modifie pas."
+msgstr ""
+"Vérifier la base SQLite active. Le contrôle utilise une copie de travail et "
+"ne la modifie pas."
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Checking a working copy… You can cancel safely."
@@ -4311,7 +4318,8 @@ msgstr "Contrôle réussi."
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Choose a quick check or a full integrity check."
-msgstr "Choisissez un contrôle rapide ou une vérification complète de l’intégrité."
+msgstr ""
+"Choisissez un contrôle rapide ou une vérification complète de l’intégrité."
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, python-brace-format
@@ -4329,11 +4337,6 @@ msgstr "Exporter le rapport d’état de la base de données"
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Export report…"
 msgstr "Exporter le rapport…"
-
-#: fpdb_3_legacy/database_health_dialog.py
-#, python-brace-format
-msgid "Failure type: {kind}"
-msgstr "Type d’erreur : {kind}"
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Full integrity check"
@@ -4360,12 +4363,27 @@ msgid "Scope:"
 msgstr "Portée :"
 
 #: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "The check failed. Diagnostic reference: {reference}"
+msgstr "Échec du contrôle. Référence de diagnostic : {reference}"
+
+#: fpdb_3_legacy/database_health_dialog.py
 msgid "The check failed. The database was not changed."
 msgstr "La vérification a échoué. La base de données n’a pas été modifiée."
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "The check was cancelled. The database was not changed."
-msgstr "La vérification a été annulée. La base de données n’a pas été modifiée."
+msgstr ""
+"La vérification a été annulée. La base de données n’a pas été modifiée."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database check could not access its working storage."
+msgstr "Le contrôle de la base n’a pas pu accéder à son espace de travail."
+
+# --- Vague 2: fpdb-3 UI (menus & database panel) ---
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database file is unavailable."
+msgstr "Le fichier de base de données est indisponible."
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "The result will appear here."
@@ -4980,10 +4998,10 @@ msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
 
 #: fpdb_3_legacy/fpdb.pyw
-#, fuzzy
-#| msgid "This backup is for SQLite databases."
 msgid "Health checks are currently available for SQLite databases."
-msgstr "Cette sauvegarde concerne les bases SQLite."
+msgstr ""
+"Les contrôles de santé sont actuellement disponibles pour les bases de "
+"données SQLite."
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Help"
@@ -6305,7 +6323,9 @@ msgstr "Calendrier des résultats"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Run a read-only SQLite integrity check and export a diagnostics report"
-msgstr "Exécuter un contrôle d’intégrité SQLite en lecture seule et exporter un rapport de diagnostic"
+msgstr ""
+"Exécuter un contrôle d’intégrité SQLite en lecture seule et exporter un "
+"rapport de diagnostic"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid ""
@@ -12935,6 +12955,10 @@ msgstr ""
 
 #~ msgid "Failed to send hand to HUD: %s"
 #~ msgstr "Échec de l'envoi de la main au HUD: %s"
+
+#, python-brace-format
+#~ msgid "Failure type: {kind}"
+#~ msgstr "Type d’erreur : {kind}"
 
 #~ msgid "Fake HUD Main Window"
 #~ msgstr "Mauvaise Fenêtre Principale de HUD"

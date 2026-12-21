@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 07:52+0100\n"
+"POT-Creation-Date: 2026-12-21 09:16+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -4730,6 +4730,11 @@ msgid "TOP :"
 msgstr "TOP:"
 
 #: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Access to the database was denied."
+msgstr "Serve un nome di database."
+
+#: fpdb_3_legacy/database_health_dialog.py
 msgid "Cancelling the check before closing…"
 msgstr ""
 
@@ -4782,11 +4787,6 @@ msgid "Export report…"
 msgstr "Esporta…"
 
 #: fpdb_3_legacy/database_health_dialog.py
-#, python-brace-format
-msgid "Failure type: {kind}"
-msgstr ""
-
-#: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
 #| msgid "Failed sanity check"
 msgid "Full integrity check"
@@ -4817,6 +4817,11 @@ msgid "Scope:"
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "The check failed. Diagnostic reference: {reference}"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
 msgid "The check failed. The database was not changed."
 msgstr ""
@@ -4829,6 +4834,15 @@ msgid "The check was cancelled. The database was not changed."
 msgstr ""
 "Lo stato del pacchetto non è cambiato:\n"
 "%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database check could not access its working storage."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The database file is unavailable."
+msgstr "Serve un nome di database."
 
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "The result will appear here."

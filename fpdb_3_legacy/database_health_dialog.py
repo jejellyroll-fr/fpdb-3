@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
+import traceback
+import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +29,19 @@ from PySide6.QtWidgets import (
 from fpdb_3_legacy.db_health import DiagnosisCancelled, diagnose
 from fpdb_3_legacy.i18n import gettext as _
 
+log = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class _HealthControls:
+    status: QLabel
+    progress: QProgressBar
+    details: QPlainTextEdit
+    quick_button: QPushButton
+    full_button: QPushButton
+    export_button: QPushButton
+    close_button: QPushButton
+
 
 class _DiagnosisWorker(QThread):
     completed = Signal(object)
@@ -39,16 +56,39 @@ class _DiagnosisWorker(QThread):
 
     def run(self) -> None:
         try:
-            report = diagnose(self.database_path, quick=self.quick, cancelled=self.cancel_event)
+            report = diagnose(
+                self.database_path,
+                quick=self.quick,
+                cancelled=self.cancel_event,
+                consistent_snapshot=True,
+            )
         except DiagnosisCancelled:
             self.cancelled.emit()
         except Exception as error:  # noqa: BLE001 - contain worker failures at the UI boundary
-            self.failed.emit(type(error).__name__)
+            reference = uuid.uuid4().hex[:8]
+            stack = "".join(traceback.format_tb(error.__traceback__))
+            log.error(
+                "Database health check failed (reference=%s, type=%s)\n%s",
+                reference,
+                type(error).__name__,
+                stack,
+            )
+            self.failed.emit(_safe_failure_message(error, reference))
         else:
             self.completed.emit(report)
 
     def cancel(self) -> None:
         self.cancel_event.set()
+
+
+def _safe_failure_message(error: Exception, reference: str) -> str:
+    if isinstance(error, FileNotFoundError):
+        return _("The database file is unavailable.")
+    if isinstance(error, PermissionError):
+        return _("Access to the database was denied.")
+    if isinstance(error, OSError):
+        return _("The database check could not access its working storage.")
+    return _("The check failed. Diagnostic reference: {reference}").format(reference=reference)
 
 
 class DatabaseHealthDialog(QDialog):
@@ -70,47 +110,56 @@ class DatabaseHealthDialog(QDialog):
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        self.status = QLabel(_("Choose a quick check or a full integrity check."), self)
-        self.status.setWordWrap(True)
-        layout.addWidget(self.status)
+        status = QLabel(_("Choose a quick check or a full integrity check."), self)
+        status.setWordWrap(True)
+        layout.addWidget(status)
 
-        self.progress = QProgressBar(self)
-        self.progress.setRange(0, 0)
-        self.progress.hide()
-        layout.addWidget(self.progress)
+        progress = QProgressBar(self)
+        progress.setRange(0, 0)
+        progress.hide()
+        layout.addWidget(progress)
 
-        self.details = QPlainTextEdit(self)
-        self.details.setReadOnly(True)
-        self.details.setPlaceholderText(_("The result will appear here."))
-        self.details.setMinimumHeight(190)
-        layout.addWidget(self.details)
+        details = QPlainTextEdit(self)
+        details.setReadOnly(True)
+        details.setPlaceholderText(_("The result will appear here."))
+        details.setMinimumHeight(190)
+        layout.addWidget(details)
 
         buttons = QHBoxLayout()
-        self.quick_button = QPushButton(_("Quick check"), self)
-        self.full_button = QPushButton(_("Full integrity check"), self)
-        self.export_button = QPushButton(_("Export report…"), self)
-        self.close_button = QPushButton(_("Close"), self)
-        self.export_button.setEnabled(False)
-        for button in (self.quick_button, self.full_button, self.export_button, self.close_button):
+        quick_button = QPushButton(_("Quick check"), self)
+        full_button = QPushButton(_("Full integrity check"), self)
+        export_button = QPushButton(_("Export report…"), self)
+        close_button = QPushButton(_("Close"), self)
+        export_button.setEnabled(False)
+        self._controls = _HealthControls(
+            status,
+            progress,
+            details,
+            quick_button,
+            full_button,
+            export_button,
+            close_button,
+        )
+        for button in (quick_button, full_button, export_button, close_button):
             buttons.addWidget(button)
         layout.addLayout(buttons)
 
-        self.quick_button.clicked.connect(lambda: self.start_check(quick=True))
-        self.full_button.clicked.connect(lambda: self.start_check(quick=False))
-        self.export_button.clicked.connect(self.export_report)
-        self.close_button.clicked.connect(self.reject)
+        quick_button.clicked.connect(lambda: self.start_check(quick=True))
+        full_button.clicked.connect(lambda: self.start_check(quick=False))
+        export_button.clicked.connect(self.export_report)
+        close_button.clicked.connect(self.reject)
 
     def start_check(self, *, quick: bool) -> None:
         if self._worker is not None and self._worker.isRunning():
             return
         self._report = None
-        self.export_button.setEnabled(False)
-        self.details.clear()
-        self.status.setText(_("Checking a working copy… You can cancel safely."))
-        self.progress.show()
-        self.quick_button.setEnabled(False)
-        self.full_button.setEnabled(False)
-        self.close_button.setText(_("Cancel"))
+        self._controls.export_button.setEnabled(False)
+        self._controls.details.clear()
+        self._controls.status.setText(_("Checking a working copy… You can cancel safely."))
+        self._controls.progress.show()
+        self._controls.quick_button.setEnabled(False)
+        self._controls.full_button.setEnabled(False)
+        self._controls.close_button.setText(_("Cancel"))
         worker = _DiagnosisWorker(self.database_path, quick=quick, parent=self)
         self._worker = worker
         worker.completed.connect(self._finished)
@@ -128,34 +177,34 @@ class DatabaseHealthDialog(QDialog):
         scope = integrity.get("scope", "unknown") if isinstance(integrity, dict) else "unknown"
         state = _("Checks passed.") if integrity.get("ok") else _("Checks found a problem.")
         scope_label = _("Scope:")
-        self.status.setText(f"{state}  {scope_label} {scope}")
-        self.details.setPlainText(json.dumps(report, indent=2, ensure_ascii=False, default=str))
-        self.export_button.setEnabled(True)
+        self._controls.status.setText(f"{state}  {scope_label} {scope}")
+        self._controls.details.setPlainText(json.dumps(report, indent=2, ensure_ascii=False, default=str))
+        self._controls.export_button.setEnabled(True)
 
     def _failed(self, error_type: str) -> None:
         self._report = None
-        self.status.setText(_("The check failed. The database was not changed."))
-        self.details.setPlainText(_("Failure type: {kind}").format(kind=error_type))
+        self._controls.status.setText(_("The check failed. The database was not changed."))
+        self._controls.details.setPlainText(error_type)
 
     def _cancelled(self) -> None:
         self._report = None
-        self.status.setText(_("The check was cancelled. The database was not changed."))
-        self.details.clear()
+        self._controls.status.setText(_("The check was cancelled. The database was not changed."))
+        self._controls.details.clear()
 
     def _worker_finished(self) -> None:
-        self.progress.hide()
-        self.quick_button.setEnabled(True)
-        self.full_button.setEnabled(True)
-        self.close_button.setText(_("Close"))
-        self.close_button.setEnabled(True)
+        self._controls.progress.hide()
+        self._controls.quick_button.setEnabled(True)
+        self._controls.full_button.setEnabled(True)
+        self._controls.close_button.setText(_("Close"))
+        self._controls.close_button.setEnabled(True)
         self._worker = None
 
     def reject(self) -> None:
         worker = self._worker
         if worker is not None and worker.isRunning():
             worker.cancel()
-            self.status.setText(_("Cancelling the check…"))
-            self.close_button.setEnabled(False)
+            self._controls.status.setText(_("Cancelling the check…"))
+            self._controls.close_button.setEnabled(False)
             return
         super().reject()
 
@@ -175,14 +224,15 @@ class DatabaseHealthDialog(QDialog):
         except OSError as error:
             QMessageBox.warning(self, _("Report export failed"), _("Could not write the report: {kind}").format(kind=type(error).__name__))
             return
-        self.status.setText(_("Report exported."))
+        self._controls.status.setText(_("Report exported."))
 
+    # Qt calls this virtual with camelCase; keep the framework's required name.
+    # pylint: disable=invalid-name
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._worker is not None and self._worker.isRunning():
             self._worker.cancel()
-            self.close_button.setEnabled(False)
-            self.status.setText(_("Cancelling the check before closing…"))
+            self._controls.close_button.setEnabled(False)
+            self._controls.status.setText(_("Cancelling the check before closing…"))
             event.ignore()
             return
         event.accept()
-
