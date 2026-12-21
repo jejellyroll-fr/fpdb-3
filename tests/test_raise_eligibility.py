@@ -10,7 +10,7 @@ class _Config:
         return {"saveActions": True, "callFpdbHud": False, "cacheSessions": False, "publicDB": False,
                 "importFilters": [], "handCount": 0, "fastFold": False, "ringFilter": True, "tourneyFilter": True}
 
-    def get_site_id(self, sitename):
+    def get_site_id(self, _sitename):
         return 32
 
 
@@ -80,7 +80,7 @@ def test_inactive_players_do_not_create_a_raise_option():
 
 
 def test_four_bet_chance_obeys_short_vs_full_all_in_reopening():
-    short_hand, short_stats = _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    _, short_stats = _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test VI' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
@@ -105,7 +105,7 @@ Seat 4: Big folded before Flop
 """)
     assert short_stats.handsplayers["Btn"]["street0_4BChance"] is False
 
-    full_hand, full_stats = _parsed_stats("""PokerStars Game #99000000010: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    _, full_stats = _parsed_stats("""PokerStars Game #99000000010: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test VII' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
