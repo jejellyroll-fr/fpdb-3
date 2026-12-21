@@ -103,7 +103,48 @@ HANDSPLAYER_INVARIANT_PROJECTION = (
     "street0_SqueezeDone",
 )
 
-HUDCACHE_INVARIANT_PROJECTION = HANDSPLAYER_INVARIANT_PROJECTION
+HUDCACHE_INVARIANT_PROJECTION = (
+    "cnt_gp_limp",
+    "cnt_gp_open_opp",
+    "raiseFirstInChance",
+    "raisedFirstIn",
+    "stealChance",
+    "stealDone",
+    "street0Aggr",
+    "street0AggrChance",
+    "street0OpenLimp",
+    "street0OpenLimpChance",
+    "street0VPI",
+    "street0VPIChance",
+    "street0_3BChance",
+    "street0_3BDone",
+    "street0_4BChance",
+    "street0_4BDone",
+    "street0_SqueezeChance",
+    "street0_SqueezeDone",
+)
+
+HANDSPLAYER_INVARIANT_QUERY = (
+    "SELECT hp.playerId AS playerId, hp.handId AS hand_id, g.siteId AS site_id, "
+    "hp.cnt_gp_limp AS cnt_gp_limp, hp.cnt_gp_open_opp AS cnt_gp_open_opp, "
+    "hp.raiseFirstInChance AS raiseFirstInChance, hp.street0OpenLimpChance AS street0OpenLimpChance, "
+    "hp.raisedFirstIn AS raisedFirstIn, "
+    "hp.stealChance AS stealChance, hp.stealDone AS stealDone, "
+    "hp.street0Aggr AS street0Aggr, hp.street0AggrChance AS street0AggrChance, "
+    "hp.street0OpenLimp AS street0OpenLimp, hp.street0VPI AS street0VPI, "
+    "hp.street0VPIChance AS street0VPIChance, hp.street0_3BChance AS street0_3BChance, "
+    "hp.street0_3BDone AS street0_3BDone, hp.street0_4BChance AS street0_4BChance, "
+    "hp.street0_4BDone AS street0_4BDone, hp.street0_SqueezeChance AS street0_SqueezeChance, "
+    "hp.street0_SqueezeDone AS street0_SqueezeDone FROM HandsPlayers hp "
+    "JOIN Hands h ON h.id = hp.handId JOIN Gametypes g ON g.id = h.gametypeId"
+)
+
+HUDCACHE_INVARIANT_QUERY = (
+    "SELECT playerId, position, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, "
+    "stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0OpenLimpChance, "
+    "street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, street0_4BChance, "
+    "street0_4BDone, street0_SqueezeChance, street0_SqueezeDone FROM HudCache"
+)
 
 
 def _named_projection_rows(cursor: Any, required_columns: Sequence[str]) -> list[dict[str, Any]]:
@@ -124,18 +165,15 @@ def _named_projection_rows(cursor: Any, required_columns: Sequence[str]) -> list
 
 def _fetch_handsplayer_invariant_rows(cursor: Any) -> list[dict[str, Any]]:
     """Extract HandsPlayers invariant data without positional field shifting."""
-    projection = ", ".join(f"hp.{column} AS {column}" for column in HANDSPLAYER_INVARIANT_PROJECTION)
-    query = (
-        "SELECT hp.playerId AS playerId, hp.handId AS hand_id, g.siteId AS site_id, "
-        f"{projection} FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
-        "JOIN Gametypes g ON g.id = h.gametypeId"
-    )
     try:
-        cursor.execute(query)
+        cursor.execute(HANDSPLAYER_INVARIANT_QUERY)
     except Exception as error:  # noqa: BLE001 - DB adapters use different missing-column exception classes.
-        if "street0OpenLimpChance" in str(error):
+        missing_column = next(
+            (column for column in ("cnt_gp_open_opp", "street0OpenLimpChance") if column in str(error)), None
+        )
+        if missing_column:
             raise RuntimeError(
-                "HandsPlayers schema is missing invariant projection column street0OpenLimpChance; "
+                f"HandsPlayers schema is missing invariant projection column {missing_column}; "
                 "apply the additive schema migration before certification"
             ) from error
         raise
@@ -1290,10 +1328,7 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
     ok = sum(1 for result in results if result["outcome"] == STATS_OK)
     cursor = db.get_cursor()
     try:
-        cache_projection = ", ".join(HUDCACHE_INVARIANT_PROJECTION)
-        cursor.execute(
-            f"SELECT playerId, position, {cache_projection} FROM HudCache",
-        )
+        cursor.execute(HUDCACHE_INVARIANT_QUERY)
         cache_before = _named_projection_rows(cursor, ("playerId", "position", *HUDCACHE_INVARIANT_PROJECTION))
         for row in cache_before:
             row["group"] = row["playerId"]
@@ -1309,8 +1344,7 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
     db.rebuild_cache(None, None, "HudCache")
     cursor = db.get_cursor()
     try:
-        cache_projection = ", ".join(HUDCACHE_INVARIANT_PROJECTION)
-        cursor.execute(f"SELECT playerId, position, {cache_projection} FROM HudCache")
+        cursor.execute(HUDCACHE_INVARIANT_QUERY)
         cache_after_attribution = _named_projection_rows(
             cursor,
             ("playerId", "position", *HUDCACHE_INVARIANT_PROJECTION),

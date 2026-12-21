@@ -21,8 +21,9 @@ class Invariant:
     eligible: str
 
 
-# Open Limp and GP Limp both use the distinct call-eligible opportunity count.
-# RFI remains on raiseFirstInChance/cnt_gp_open_opp.
+# HudCache persists its call-eligible Open Limp denominator separately.
+# HandsPlayers and HudCache both persist the positive-call opportunity count for
+# Open Limp and GP Limp; RFI keeps its separate raise-first-in denominator.
 INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),

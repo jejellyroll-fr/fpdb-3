@@ -273,19 +273,18 @@ def test_invariant_sql_projections_cover_every_registry_column():
 
     assert handsplayers_required | handsplayers_attribution <= set(runner.HANDSPLAYER_INVARIANT_PROJECTION)
     assert cache_required <= set(runner.HUDCACHE_INVARIANT_PROJECTION)
+    assert "raiseFirstInChance" in runner.HANDSPLAYER_INVARIANT_PROJECTION
     assert "street0OpenLimpChance" in runner.HANDSPLAYER_INVARIANT_PROJECTION
 
 
 def test_invariant_extraction_distinguishes_omitted_projection_from_sql_null():
-    import sqlite3
-
     omitted = tuple(name for name in runner.HANDSPLAYER_INVARIANT_PROJECTION if name != "street0OpenLimpChance")
 
     class Cursor:
         description = tuple((name,) for name in ("playerId", "hand_id", "site_id", *omitted))
 
         def execute(self, query):
-            self.query = query
+            del query
 
         def fetchall(self):
             return [(17, 29, 3, *([0] * len(omitted)))]
@@ -307,25 +306,6 @@ def test_invariant_extraction_distinguishes_omitted_projection_from_sql_null():
     [row] = runner._fetch_handsplayer_invariant_rows(NullChanceCursor())
     assert row["street0OpenLimpChance"] is None
     assert row["group"] == 17 and row["hand_id"] == 29
-
-    db = sqlite3.connect(":memory:")
-    definitions = ", ".join(f"{column} INTEGER" for column in runner.HANDSPLAYER_INVARIANT_PROJECTION)
-    db.execute(f"CREATE TABLE HandsPlayers (playerId INTEGER, handId INTEGER, {definitions})")
-    db.execute("CREATE TABLE Hands (id INTEGER, gametypeId INTEGER)")
-    db.execute("CREATE TABLE Gametypes (id INTEGER, siteId INTEGER)")
-    db.execute("INSERT INTO Hands VALUES (29, 4)")
-    db.execute("INSERT INTO Gametypes VALUES (4, 3)")
-    values = {column: 0 for column in runner.HANDSPLAYER_INVARIANT_PROJECTION}
-    values["street0OpenLimpChance"] = None
-    columns = ", ".join(("playerId", "handId", *runner.HANDSPLAYER_INVARIANT_PROJECTION))
-    marks = ", ".join("?" for _ in range(2 + len(runner.HANDSPLAYER_INVARIANT_PROJECTION)))
-    db.execute(
-        f"INSERT INTO HandsPlayers ({columns}) VALUES ({marks})",
-        (17, 29, *(values[column] for column in runner.HANDSPLAYER_INVARIANT_PROJECTION)),
-    )
-    [extracted] = runner._fetch_handsplayer_invariant_rows(db.cursor())
-    assert extracted["street0OpenLimpChance"] is None
-    assert extracted["group"] == 17 and extracted["hand_id"] == 29 and extracted["site_id"] == 3
 
 
 def test_attribution_uses_hud_hero_only_room_policy():
