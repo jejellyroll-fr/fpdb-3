@@ -25,11 +25,11 @@ these rows today:
 | --- | --- | --- |
 | Loaded hand | `HandsSituations.handId` | `Hand.handid_selected` / `Hands.id` |
 | Next action actor | `HandsSituations.playerId` | `HandsActions.playerId`, resolved through `HandsPlayers` |
-| `ReplayStep.actions_applied` | `HandsActions.actionNo` and `HandsSituations.actionNo` | The next action is the stream item at index `actions_applied`; its `actionNo` is the row key. The last action already shown is the preceding stream item. |
+| `ReplayStep.actions_applied` | `HandsActions.actionNo` and `HandsSituations.actionNo` | `actionNo` is 1-based: the next action is the stream item at index `actions_applied`, with `actionNo = actions_applied + 1`; the last action already shown has `actionNo = actions_applied`. |
 | Street / action at the replay step | `HandsActions.street`, `actionNo` | Taken from the same action stream used to construct the replay model. A street-opening step has no new `HandsActions` identity. |
 
-The stored row key is `(handId, playerId, actionNo)`. `actionNo` is hand-global
-and also appears in `HandsActions`; `playerId` must match the actor of that
+The stored row key is `(handId, playerId, actionNo)`. `actionNo` is 1-based and
+hand-global, and also appears in `HandsActions`; `playerId` must match the actor of that
 action. `situationVersion` is the extractor version
 `EXTRACTOR_VERSIONS["situations"]`. It identifies the derivation algorithm; it
 is not a revision of the hand's action stream and does not by itself prove
