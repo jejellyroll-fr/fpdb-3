@@ -786,53 +786,60 @@ def _seat_centers(
             len(anchors) >= 8
             and table_rect.width() <= 420.01
             and placer.usable_right >= 528
-            and placer.usable_bottom <= 408.01
+            and placer.usable_bottom <= 414.01
         )
-        if not compact_table or not seat_overlap(seats, middle):
+        compact_gap = 4 * placer.card_scale
+        if not compact_table or not seat_overlap(seats, middle, gap=compact_gap):
             return builtin
 
         # The ring can crowd itself once the cards reach their smallest readable size.
         # Search nearby, clamped placements for just those compact configurations.
         centers = list(builtin)
 
-        def score(candidate_centers: list[QPointF]) -> float:
-            candidate_seats = [
-                placer.place(anchor, center) for anchor, center in zip(anchors, candidate_centers, strict=True)
+        def score_seat(index: int, center: QPointF, candidate_centers: list[QPointF]) -> float:
+            anchor = anchors[index]
+            seat = placer.place(anchor, center)
+            margin = compact_gap / 2
+            seat = tuple(rect.adjusted(-margin, -margin, margin, margin) for rect in seat)
+            other_seats = [
+                rect.adjusted(-margin, -margin, margin, margin)
+                for other_index, (other_anchor, other_center) in enumerate(
+                    zip(anchors, candidate_centers, strict=True)
+                )
+                if other_index != index
+                for rect in placer.place(other_anchor, other_center)
             ]
             collisions = 0
             area = 0.0
-            for index, seat in enumerate(candidate_seats):
-                others = [rect for other in candidate_seats[index + 1 :] for rect in other]
-                for rect in seat:
-                    for other in (*others, *middle):
-                        shared = rect.intersected(other)
-                        shared_area = max(0.0, shared.width()) * max(0.0, shared.height())
-                        if shared_area:
-                            collisions += 1
-                            area += shared_area
-            movement = sum(
-                (center.x() - origin.x()) ** 2 + (center.y() - origin.y()) ** 2
-                for center, origin in zip(candidate_centers, builtin, strict=True)
-            )
+            for rect in seat:
+                for other in (*other_seats, *middle):
+                    shared = rect.intersected(other)
+                    shared_area = max(0.0, shared.width()) * max(0.0, shared.height())
+                    if shared_area:
+                        collisions += 1
+                        area += shared_area
+            origin = builtin[index]
+            movement = (center.x() - origin.x()) ** 2 + (center.y() - origin.y()) ** 2
             return collisions * 10_000 + area * 100 + movement * 10
 
         for _iteration in range(12):
             changed = False
             for index, center in enumerate(centers):
-                best_score = score(centers)
+                best_score = score_seat(index, center, centers)
                 best_center = center
                 for dx in range(-96, 97, 8):
                     for dy in range(-96, 97, 8):
+                        candidate_center = center + QPointF(dx, dy)
                         candidate_centers = list(centers)
-                        candidate_centers[index] = center + QPointF(dx, dy)
-                        candidate_score = score(candidate_centers)
+                        candidate_centers[index] = candidate_center
+                        candidate_score = score_seat(index, candidate_center, candidate_centers)
                         if candidate_score < best_score:
                             best_score = candidate_score
-                            best_center = candidate_centers[index]
+                            best_center = candidate_center
                 if best_center != center:
                     centers[index] = best_center
                     changed = True
-            if not changed or score(centers) == 0:
+            if not changed or all(score_seat(index, center, centers) == 0 for index, center in enumerate(centers)):
                 break
         return centers
     rx = table_rect.width() * 0.5 * SKIN_RING_FRACTION
@@ -849,6 +856,96 @@ def _seat_centers(
         if not overlap:
             break
     return best
+
+
+def _rect_gap(point: QPointF, rect: QRectF) -> float:
+    """The distance from a point to the nearest edge of a rectangle."""
+    dx = max(rect.left() - point.x(), 0.0, point.x() - rect.right())
+    dy = max(rect.top() - point.y(), 0.0, point.y() - rect.bottom())
+    return hypot(dx, dy)
+
+
+def _compact_bet_rects(
+    preferred: dict[str, QRectF],
+    bounds: QRectF,
+    obstacles: tuple[QRectF, ...],
+    seat_areas: dict[str, QRectF],
+) -> dict[str, QRectF]:
+    """Keep compact-table bet labels in open felt, clear of seats and the pot."""
+    margin = 4.0
+    step = 8
+    options: dict[str, list[QRectF]] = {}
+    for name, original in preferred.items():
+        width, height = original.width(), original.height()
+        candidates = []
+        min_x = int(bounds.left() + margin)
+        max_x = int(bounds.right() - width - margin)
+        min_y = int(bounds.top() + margin)
+        max_y = int(bounds.bottom() - height - margin)
+        for y in range(min_y, max_y + 1, step):
+            for x in range(min_x, max_x + 1, step):
+                rect = QRectF(x, y, width, height)
+                distance = (rect.center().x() - original.center().x()) ** 2 + (
+                    rect.center().y() - original.center().y()
+                ) ** 2
+                owner_gap = _rect_gap(rect.center(), seat_areas[name])
+                candidates.append((owner_gap, distance, rect))
+        candidates.sort(key=lambda item: (item[0], item[1]))
+        available = []
+        for owner_gap, _distance, rect in candidates:
+            padded = rect.adjusted(-margin, -margin, margin, margin)
+            if any(padded.intersects(obstacle) for obstacle in obstacles):
+                continue
+            other_gap = min(_rect_gap(rect.center(), area) for other, area in seat_areas.items() if other != name)
+            if other_gap < owner_gap:
+                continue
+            available.append(rect)
+            if len(available) == 256:
+                break
+        options[name] = available
+
+    order = sorted(preferred, key=lambda name: len(options[name]))
+    result: dict[str, QRectF] = {}
+    placed: list[QRectF] = []
+    nodes = 0
+    budget = 20_000
+
+    def assign(index: int) -> bool:
+        nonlocal nodes
+        if index == len(order):
+            return True
+        name = order[index]
+        for rect in options[name]:
+            nodes += 1
+            if nodes > budget:
+                return False
+            padded = rect.adjusted(-margin, -margin, margin, margin)
+            if any(padded.intersects(other.adjusted(-margin, -margin, margin, margin)) for other in placed):
+                continue
+            result[name] = rect
+            placed.append(rect)
+            feasible = all(
+                any(
+                    all(
+                        not candidate.adjusted(-margin, -margin, margin, margin).intersects(
+                            current.adjusted(-margin, -margin, margin, margin)
+                        )
+                        for current in placed
+                    )
+                    for candidate in options[remaining]
+                )
+                for remaining in order[index + 1 :]
+            )
+            if feasible and assign(index + 1):
+                return True
+            placed.pop()
+            del result[name]
+        return False
+
+    if assign(0):
+        return result
+    # No disjoint owner region was available; preserve the original seat-relative pills.
+    return preferred
 
 
 def build_replay_layout(
@@ -938,7 +1035,7 @@ def build_replay_layout(
     # card is dealt, and neither a neighbour nor an amount takes the room it will need.
     num_cards = full_hand_count(category) if category else 4
     num_cards = max(2, num_cards)
-    compact_panels = len(ordered_names) >= 8 and width <= 560 and height <= 420
+    compact_panels = len(ordered_names) >= 8 and width <= 560 and height <= 426
     panel_width = max(
         100 if compact_panels else 130,
         int(PLAYER_PANEL_WIDTH * card_scale * (0.78 if compact_panels else 1.0)),
@@ -956,6 +1053,7 @@ def build_replay_layout(
     anchors = seat_anchors(len(ordered_names))
     centers = _seat_centers(anchors, table_rect, contour, placer, (board_rect, pot_rect))
 
+    preferred_bets = {}
     for index, name in enumerate(ordered_names):
         anchor, center = anchors[index], centers[index]
         panel_rect, cards_rect = placer.place(anchor, center)
@@ -993,14 +1091,32 @@ def build_replay_layout(
 
         bet_w = int(88 * card_scale)
         bet_h = int(26 * card_scale)
+        preferred_bets[name] = QRectF(bet_x - bet_w / 2, bet_y - bet_h / 2, bet_w, bet_h)
         seats[name] = SeatLayout(
             seat=index,
             center=center,
             cards_rect=cards_rect,
             panel_rect=panel_rect,
-            bet_rect=QRectF(bet_x - bet_w / 2, bet_y - bet_h / 2, bet_w, bet_h),
+            bet_rect=preferred_bets[name],
             dealer_pos=dealer_pos,
         )
+
+    if len(ordered_names) >= 8 and width <= 560 and height <= 440:
+        bet_obstacles = [board_rect, pot_rect]
+        for seat in seats.values():
+            bet_obstacles.extend((seat.panel_rect, seat.cards_rect))
+            dealer_size = int(DEALER_BUTTON_BASE_SIZE * card_scale)
+            bet_obstacles.append(QRectF(
+                seat.dealer_pos.x() - dealer_size / 2,
+                seat.dealer_pos.y() - dealer_size / 2,
+                dealer_size,
+                dealer_size,
+            ))
+        bet_bounds = QRectF(8, HEADER_HEIGHT + 6, width - 16, usable_bottom - HEADER_HEIGHT - 12)
+        seat_areas = {name: seat.panel_rect.united(seat.cards_rect) for name, seat in seats.items()}
+        bet_rects = _compact_bet_rects(preferred_bets, bet_bounds, tuple(bet_obstacles), seat_areas)
+        for name, bet_rect in bet_rects.items():
+            seats[name].bet_rect = bet_rect
 
     return ReplayLayout(
         table_rect=table_rect,

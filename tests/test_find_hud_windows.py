@@ -30,6 +30,11 @@ def window(pid=1, owner="Winamax", name="", x=0.0, y=0.0, width=100.0, height=10
     return Window(pid=pid, owner=owner, name=name, x=x, y=y, width=width, height=height, layer=layer)
 
 
+def foreign_pid() -> int:
+    """A stable test pid that cannot collide with the current runner."""
+    return os.getpid() + 1
+
+
 TABLE = window(pid=100, owner="Winamax", name="Winamax Colorado 1", x=755, y=33, width=757, height=592)
 
 
@@ -140,11 +145,12 @@ def run_report(windows, site="Winamax", monkeypatch=None):
 
 def test_a_foreign_hud_is_named_with_its_pid(monkeypatch) -> None:
     """The whole point: a pid the reader can kill."""
-    blocks = [window(pid=1342, owner="PokerTracker 4", x=800 + i * 10, y=100, width=50, height=30) for i in range(6)]
+    pid = foreign_pid()
+    blocks = [window(pid=pid, owner="PokerTracker 4", x=800 + i * 10, y=100, width=50, height=30) for i in range(6)]
 
     status, text = run_report([TABLE, *blocks], monkeypatch=monkeypatch)
 
-    assert "pid   1342  PokerTracker 4  6 window(s)" in text
+    assert f"pid {pid:>6}  PokerTracker 4  6 window(s)" in text
     assert "kill <pid>" in text
     assert status == 1
 
@@ -284,7 +290,7 @@ def test_without_the_bindings_the_tool_says_what_it_needs(monkeypatch) -> None:
 def test_the_command_reports_a_foreign_hud(monkeypatch, capsys) -> None:
     import tools.find_hud_windows as tool
 
-    block = window(pid=1342, owner="PokerTracker 4", x=800, y=100, width=50, height=30)
+    block = window(pid=foreign_pid(), owner="PokerTracker 4", x=800, y=100, width=50, height=30)
     monkeypatch.setattr(tool, "on_screen_windows", lambda: [TABLE, block])
 
     assert tool.main([]) == 1
@@ -319,7 +325,7 @@ def test_running_it_as_a_command_carries_the_status_out(monkeypatch) -> None:
                 "kCGWindowBounds": {"X": 755, "Y": 33, "Width": 757, "Height": 592},
             },
             {
-                "kCGWindowOwnerPID": 1342,
+                "kCGWindowOwnerPID": foreign_pid(),
                 "kCGWindowOwnerName": "PokerTracker 4",
                 "kCGWindowName": "MVS Winamax Table: Colorado 1",
                 "kCGWindowLayer": 3,

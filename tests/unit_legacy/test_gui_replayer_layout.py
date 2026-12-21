@@ -195,18 +195,48 @@ def test_layout_scales_cards_down_for_compact_windows():
 def test_compact_full_tables_keep_neighbouring_seats_apart():
     for player_count in (8, 9, 10):
         names = [f"p{i}" for i in range(player_count)]
-        layout = build_replay_layout(
-            560, 420, names, hero_name="p0", category="holdem", timeline=False, reserved_bottom=12
-        )
-        boxes = [
-            (name, kind, getattr(layout.seats[name], f"{kind}_rect")) for name in names for kind in ("panel", "cards")
-        ]
+        for height in (420, 426):
+            layout = build_replay_layout(
+                560, height, names, hero_name="p0", category="holdem", timeline=False, reserved_bottom=12
+            )
+            boxes = [
+                (name, kind, getattr(layout.seats[name], f"{kind}_rect"))
+                for name in names
+                for kind in ("panel", "cards")
+            ]
 
-        assert all(
-            not left_rect.intersects(right_rect)
-            for (left_name, _left_kind, left_rect), (right_name, _right_kind, right_rect) in combinations(boxes, 2)
-            if left_name != right_name
-        ), f"overlapping seats with {player_count} players"
+            assert all(
+                not left_rect.intersects(right_rect)
+                for (left_name, _left_kind, left_rect), (right_name, _right_kind, right_rect) in combinations(boxes, 2)
+                if left_name != right_name
+            ), f"overlapping seats with {player_count} players at {height}px"
+
+
+def test_compact_ten_max_bet_targets_stay_in_canvas_near_their_seats():
+    for player_count in (8, 9, 10):
+        names = [f"p{i}" for i in range(player_count)]
+        for height in (420, 426):
+            layout = build_replay_layout(
+                560, height, names, hero_name="p0", category="holdem", timeline=False, reserved_bottom=12
+            )
+            bets = [layout.seats[name].bet_rect for name in names]
+            assert all(8 <= bet.left() and bet.right() <= 552 for bet in bets)
+            assert all(HEADER_HEIGHT + 6 <= bet.top() and bet.bottom() <= height - 18 for bet in bets)
+
+            areas = {name: seat.panel_rect.united(seat.cards_rect) for name, seat in layout.seats.items()}
+            for name, seat in layout.seats.items():
+                point = seat.bet_rect.center()
+                own = _point_rect_gap(point.x(), point.y(), areas[name])
+                others = min(
+                    _point_rect_gap(point.x(), point.y(), area) for other, area in areas.items() if other != name
+                )
+                assert others >= 0.75 * own, f"{name}'s bet is nearer another seat at {player_count}-max/{height}px"
+
+
+def _point_rect_gap(x, y, rect):
+    dx = max(rect.left() - x, 0, x - rect.right())
+    dy = max(rect.top() - y, 0, y - rect.bottom())
+    return (dx**2 + dy**2) ** 0.5
 
 
 def test_bomb_pot_groups_parallel_boards_by_street() -> None:

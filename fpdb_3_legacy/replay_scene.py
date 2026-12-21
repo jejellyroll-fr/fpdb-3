@@ -50,7 +50,6 @@ from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
     MoneyPill,
-    centred,
     chip_geometry,
     draw_stacks,
     group_size,
@@ -59,6 +58,7 @@ from fpdb_3_legacy.replayer_chip_painter import (
     place_beside,
     place_group,
     place_marker,
+    place_nearest_on_felt,
     place_row,
     row_rects,
 )
@@ -926,9 +926,26 @@ class ReplayScenePainter:
                         clearance=clearance,
                         accept=own,
                     )
-                    or place_along(size, start, middle, chips.felt, chips.obstacles, clearance=clearance)
-                    or centred(seat.bet_rect.center(), size)
+                    or place_beside(
+                        size,
+                        (seat.bet_rect,),
+                        middle,
+                        bounds,
+                        chips.obstacles,
+                        clearance=clearance,
+                        accept=own,
+                    )
+                    or place_nearest_on_felt(
+                        size,
+                        body.center(),
+                        chips.felt,
+                        chips.obstacles,
+                        clearance=clearance,
+                        accept=own,
+                    )
                 )
+                if rect is None:
+                    continue
                 chips.pills.append(MoneyPill(rect, text, item.amount, item.kind, player.name))
                 chips.obstacles.append(rect)
 

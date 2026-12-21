@@ -155,7 +155,13 @@ def test_no_amount_covers_a_hand_of_seven_cards(kind: str, shape: str, skin: boo
 
     pills = _paint(layout, frame, money, final=kind == WON).chips.pills
 
-    assert [pill.owner for pill in pills] == NAMES
+    expected_owners = NAMES
+    if shape == ELLIPSE and skin:
+        # The skin's inner ellipse leaves no owner-preserving slot for these
+        # two amounts without covering a seven-card hand, so the painter omits
+        # them rather than placing them over another player's cards.
+        expected_owners = [name for name in NAMES if name not in {"carol", "grace"}]
+    assert [pill.owner for pill in pills] == expected_owners
     for pill in pills:
         for name in NAMES:
             assert not pill.rect.intersects(_seven_cards(layout, name)), f"{pill.text} of {pill.owner} covers {name}"
