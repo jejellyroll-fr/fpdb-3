@@ -35,6 +35,7 @@ def _source() -> dict:
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
+    # nosec B603: the executable and script are fixed; only test arguments vary.
     return subprocess.run(
         [sys.executable, str(GENERATOR), *args],
         check=False,
