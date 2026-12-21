@@ -106,6 +106,8 @@ def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, cap
     assert hand.read_bytes() == original
     assert '"local-private"' in serialized
     assert "case-" in serialized
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert all(not case["hand"] for case in report["cases"])
 
 
 def test_a_file_and_one_of_its_hands_can_be_selected_together(tmp_path, registry):

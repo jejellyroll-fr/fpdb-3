@@ -1195,6 +1195,19 @@ def _finish_import_and_stats(
     return _run_stats(importer, stats, repository, db_folder)
 
 
+def _redact_private_cases(cases: Iterable[Case]) -> None:
+    """Strip parsed hand IDs and error details before private reports are shared."""
+    redacted = "private input failed; details are redacted from shared reports"
+    detail_fields = ("import_detail", "roundtrip_detail", "pokerkit_detail", "replay_detail")
+    for case in cases:
+        case.hand = ""
+        if case.status == REJECTED:
+            case.reason = redacted
+        for field_name in detail_fields:
+            if getattr(case, field_name):
+                setattr(case, field_name, redacted)
+
+
 def _seed_cases(resume: Resume | None) -> dict[str, Case]:
     """Carry a partial report's cases into the run.
 
@@ -1356,7 +1369,9 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
     cases = _seed_cases(resume)
     skipped_files = 0
     with contextlib.ExitStack() as stack:
-        stack.enter_context(_quiet(quiet))
+        # A parser exception can include a private filename or hand identifier.
+        # Private-directory runs stay quiet even when --verbose was requested.
+        stack.enter_context(_quiet(quiet or directory is not None))
         loaded = [config]
 
         def native_config() -> Any:
@@ -1423,6 +1438,9 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
                     pending.append((name, fresh, added))
 
         stats_outcome = _finish_import_and_stats(importer, db_config, pending, stats, repository, db_folder)
+
+    if directory is not None:
+        _redact_private_cases(cases.values())
 
     return build_report(
         selections,
