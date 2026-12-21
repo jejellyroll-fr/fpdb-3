@@ -89,6 +89,37 @@ def test_private_directory_plan_is_stable_anonymous_and_does_not_follow_links(tm
     assert first.rooms[visible_name] == "PokerStars"
 
 
+def test_private_directory_root_supplies_the_room_for_direct_files(tmp_path: Path) -> None:
+    root = tmp_path / "PokerStars"
+    root.mkdir()
+    hand = root / "account-name.txt"
+    hand.write_bytes((ROOT / WALK).read_bytes())
+
+    plan = runner.private_directory_plan(root)
+
+    assert len(plan.files) == 1
+    name, selected = plan.files[0]
+    assert selected == hand
+    assert plan.rooms[name] == "PokerStars"
+
+
+def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(tmp_path: Path) -> None:
+    from tools.corpus import coverage  # noqa: PLC0415
+
+    root = tmp_path / "private-player-folder"
+    hand = root / "iPoker" / "winner" / "account-name.xml"
+    hand.parent.mkdir(parents=True)
+    hand.write_text("<private history />", encoding="utf-8")
+
+    plan = runner.private_directory_plan(root)
+
+    name, selected = plan.files[0]
+    assert selected == hand
+    assert name.startswith("iPoker/winner/case-")
+    assert "account-name" not in name
+    assert coverage._parser_class_for(plan.rooms[name], name).__name__ == "WinnerIPoker"
+
+
 def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = tmp_path / "private-player-folder"
     room = root / "PokerStars"

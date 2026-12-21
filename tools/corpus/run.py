@@ -847,6 +847,19 @@ def _plan(
     return _Plan(selection, corpus, adapter, base, files, strata)
 
 
+def _private_reference(relative: str, root_name: str, suffix: str, corpus: fetch.Corpus) -> tuple[str, str | None]:
+    token = hashlib.sha256(relative.encode("utf-8", "surrogateescape")).hexdigest()[:20]
+    name = f"case-{token}{suffix.lower()}"
+    room = room_for(relative, corpus) or ROOM_DIRECTORIES.get(root_name.casefold())
+    if room == "iPoker":
+        from fpdb_3_legacy.iPoker.dispatcher import DEFAULT_DISPATCHER  # noqa: PLC0415
+
+        skin = DEFAULT_DISPATCHER.detect(relative)
+        if skin is not None:
+            name = f"iPoker/{skin.indicators[0]}/{name}"
+    return name, room
+
+
 def private_directory_plan(directory: Path) -> _Plan:
     """Build an anonymous, read-only plan for native files outside the registry."""
     try:
@@ -875,10 +888,8 @@ def private_directory_plan(directory: Path) -> _Plan:
                 relative = path.relative_to(root).as_posix()
             except ValueError:
                 continue
-            token = hashlib.sha256(relative.encode("utf-8", "surrogateescape")).hexdigest()[:20]
-            name = f"case-{token}{path.suffix.lower()}"
+            name, room = _private_reference(relative, root.name, path.suffix, corpus)
             files.append((name, path))
-            room = room_for(relative, corpus)
             if room:
                 rooms[name] = room
     files.sort()
