@@ -617,7 +617,12 @@ def test_a_chip_row_grows_with_the_application_text_size(qtbot) -> None:
     assert plain is not None and plain.minimumHeight() >= 24
 
     larger = QFont(original)
-    larger.setPointSizeF(original.pointSizeF() * 2.5)
+    base_point_size = original.pointSizeF()
+    if base_point_size <= 0:
+        # Some platforms expose the application font in pixels, with no point size.
+        # Use the icon's reference size so the test still exercises larger text.
+        base_point_size = 9.0
+    larger.setPointSizeF(base_point_size * 2.5)
     app.setFont(larger)
     try:
         big = TagChipRow()
