@@ -77,6 +77,24 @@ def test_call_after_a_raise_is_not_a_limp():
     assert ds.handsplayers["p2"].get("cnt_gp_limp", 0) == 0  # cold-call, not a limp
 
 
+def test_raise_first_in_with_zero_to_call_is_not_an_open_limp_opportunity():
+    ds = _ds({"extra_bb": {"position": 1, "sitout": False}})
+    hand = Mock()
+    hand.handid = "zero-call-rfi"
+    hand.gametype = {"base": "hold", "bb": D("0.10")}
+    hand.actionStreets = STREETS
+    hand.actions = {
+        "BLINDSANTES": [("extra_bb", "big blind", D("0.10"), False)],
+        "PREFLOP": [("extra_bb", "raises", D("0.20"), D("0.30"), D("0"), False)],
+    }
+
+    ds.calcSteals(hand)
+
+    assert ds.handsplayers["extra_bb"]["raiseFirstInChance"] is True
+    assert ds.handsplayers["extra_bb"]["raisedFirstIn"] is True
+    assert ds.handsplayers["extra_bb"].get("street0OpenLimpChance", False) is False
+
+
 def test_only_first_caller_in_unopened_pot_is_gp_open_limper():
     # Several callers before a raise include over-limps; only the first caller
     # had an unopened-pot opportunity and belongs in the GP open-limp bucket.

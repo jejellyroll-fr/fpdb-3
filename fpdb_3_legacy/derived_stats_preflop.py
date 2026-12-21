@@ -34,6 +34,48 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("derived_stats")
 
+
+def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bool]:
+    """Whether each preflop action faced a positive call amount before acting.
+
+    Forced antes and dead posts do not set a live price. Live blinds, live
+    straddles, and the button blind do. The ordered action pass then advances
+    each player's live commitment after calls and raises.
+    """
+    commitments: dict[str, Decimal] = {}
+    price = Decimal(0)
+    big_blind = _to_decimal(hand.gametype.get("bb", 0))
+    for action in hand.actions.get("BLINDSANTES", []):
+        player, kind = action[0], action[1]
+        if kind not in ("small blind", "big blind", "both", "straddle", "button blind"):
+            continue
+        amount = _to_decimal(action[2])
+        if kind == "both" and big_blind > 0:
+            amount = min(amount, big_blind)
+        commitments[player] = commitments.get(player, Decimal(0)) + amount
+        price = max(price, commitments[player])
+
+    decisions: list[bool] = []
+    for action in actions:
+        player, kind = action[0], action[1]
+        committed = commitments.get(player, Decimal(0))
+        decisions.append(price > committed)
+        if kind == "calls" and len(action) > 2:
+            commitments[player] = committed + _to_decimal(action[2])
+        elif kind in ("raises", "completes"):
+            if len(action) > 4:
+                commitments[player] = committed + _to_decimal(action[4]) + _to_decimal(action[2])
+            elif len(action) > 3:
+                commitments[player] = _to_decimal(action[3])
+            price = max(price, commitments[player])
+        elif kind == "bets" and len(action) > 2:
+            commitments[player] = committed + _to_decimal(action[2])
+            price = max(price, commitments[player])
+        if kind == "calls":
+            price = max(price, commitments[player])
+    return decisions
+
+
 # The preflop actions that put money in the pot voluntarily.
 VPIP_ACTIONS = ("calls", "raises", "bets", "completes")
 
@@ -532,9 +574,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             steal_positions = (1, 0, "S")
         log.debug("calcSteals: Steal positions: %s", steal_positions)
 
+        preflop_actions = hand.actions[hand.actionStreets[1]]
+        positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
         pot_opened = False
         first_raise_seen = False
-        for action in hand.actions[hand.actionStreets[1]]:
+        for action_index, action in enumerate(preflop_actions):
             pname, act = action[0], action[1]
             player_stats = self.handsplayers.get(pname)
             if not player_stats:
@@ -603,10 +647,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
                 player_stats["raiseFirstInChance"] = True
-                # RFI includes a free big-blind check option. Open Limp needs
-                # the separate ability to call a positive amount; a check
-                # cannot be a limp decision.
-                if act != "checks":
+                # RFI includes a free raise option. Open Limp is available
+                # only when the player owes a positive amount to call.
+                if positive_call_decisions[action_index]:
                     player_stats["street0OpenLimpChance"] = True
                 if posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
