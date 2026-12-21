@@ -1517,8 +1517,10 @@ class _Builder:
     def _check_unverifiable_open_pair(self, total: Decimal) -> None:
         if self.street != "FOURTH" or self.mapping.category != "studhi":
             return
+        small = _amount(self.data.get("small_bet"), "small_bet", self.fail)
         big = _amount(self.data.get("big_bet"), "big_bet", self.fail)
-        if total - self.level != big or self._open_pair() is not ValidationOutcome.UNVERIFIABLE:
+        increment = total - self.level
+        if increment <= small or self._open_pair() is not ValidationOutcome.UNVERIFIABLE:
             return
         diagnostic = {
             "code": "STUD_OPEN_PAIR_UNVERIFIABLE",
@@ -1526,8 +1528,8 @@ class _Builder:
             "validation": ValidationOutcome.UNVERIFIABLE.value,
             "street": "FOURTH",
             "action_index_1based": self.action_position + 1,
-            "observed_bet": str(big),
-            "small_bet": str(_amount(self.data.get("small_bet"), "small_bet", self.fail)),
+            "observed_bet": str(increment),
+            "small_bet": str(small),
             "big_bet": str(big),
             "reason": "Missing exposed ranks prevent open-pair verification",
             "import_accepted": not self.strict_validation,
@@ -2345,7 +2347,6 @@ def import_file(
         if isinstance(hand, PHHImportError):
             result.add_failure(hand)
             continue
-        _collect_hand_diagnostics(result, hand)
         # The names as they will be stored, read before the store: a hand the database refuses
         # must not reserve them.
         names = [str(player[1]) for player in hand.players]
@@ -2363,6 +2364,7 @@ def import_file(
             result.add_failure(PHHImportError(MALFORMED, f"not stored: {error}", source=item.where, hand=item.label))
             continue
         _notify_hand_stored(on_stored, db)
+        _collect_hand_diagnostics(result, hand)
         for name in names:
             taken[_storage_key(name)] = name
         result.imported += 1

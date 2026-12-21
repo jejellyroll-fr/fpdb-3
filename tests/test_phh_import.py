@@ -1074,6 +1074,15 @@ def test_the_fourth_street_big_bet_needs_an_open_pair() -> None:
     assert "goes to 5, not 10" in str(error)
 
 
+def test_unverifiable_open_pair_covers_short_all_in_above_small_bet() -> None:
+    text = stud_fourth("F7S", "??", 9).replace("starting_stacks = [100, 100]", "starting_stacks = [100, 12]")
+    hand = build_hand(document(text))
+    assert hand is not None
+    assert hand._phh_diagnostics[0]["observed_bet"] == "9"
+    with pytest.raises(PHHImportError, match="STUD_OPEN_PAIR_UNVERIFIABLE"):
+        build_hand(document(text), strict_validation=True)
+
+
 def test_razz_has_no_open_pair_big_bet() -> None:
     error = refusal(stud_fourth("FR", "9d", 10))
     assert "goes to 5, not 10" in str(error)

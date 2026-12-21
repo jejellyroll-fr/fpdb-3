@@ -237,7 +237,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
     def sort_key(self) -> tuple[str, str, int]:
         return (self.corpus, self.file, self.index or 0)
 
-    def record(self) -> dict[str, Any]:
+    def record(self, *, checkpoint: bool = False) -> dict[str, Any]:
         record = {
             "case": self.id,
             "status": self.status,
@@ -259,6 +259,8 @@ class Case:  # pylint: disable=too-many-instance-attributes
         if self.replay_outcome:
             record["replay"] = self.replay_outcome
             record["replay_detail"] = self.replay_detail
+        if checkpoint and self.phh_diagnostics:
+            record["_phh_diagnostics"] = [list(item) for item in self.phh_diagnostics]
         return record
 
     @classmethod
@@ -294,6 +296,7 @@ class Case:  # pylint: disable=too-many-instance-attributes
             pokerkit_detail=text("pokerkit_detail"),
             replay_outcome=text("replay"),
             replay_detail=text("replay_detail"),
+            phh_diagnostics=[(str(item[0]), str(item[1])) for item in record.get("_phh_diagnostics", [])],
         )
 
 
@@ -1445,7 +1448,7 @@ def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) ->
     if handle is None:
         return
     for case in cases:
-        handle.write(json.dumps(case.record(), sort_keys=True) + "\n")
+        handle.write(json.dumps(case.record(checkpoint=True), sort_keys=True) + "\n")
     handle.write(json.dumps({"done": str(plan.selection), "file": name}, sort_keys=True) + "\n")
     handle.flush()
 

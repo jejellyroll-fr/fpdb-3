@@ -361,6 +361,10 @@ def test_case_from_record_round_trips():
         replay_detail='{"frames": 12}',
     )
     assert runner.Case.from_record(case.record()) == case
+    case.phh_diagnostics = [("STUD_OPEN_PAIR_UNVERIFIABLE", "warning")]
+    checkpoint_case = runner.Case.from_record(case.record(checkpoint=True))
+    assert checkpoint_case.phh_diagnostics == case.phh_diagnostics
+    assert "_phh_diagnostics" not in case.record()
 
     minimal = runner.Case("c", "f.phh", None, runner.SKIPPED, "unsupported", "variant 'X'")
     assert runner.Case.from_record(minimal.record()).record() == minimal.record()
