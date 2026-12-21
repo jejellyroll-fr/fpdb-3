@@ -2627,7 +2627,13 @@ class HoldemOmahaHand(Hand):
 
         fh.write("*** HOLE CARDS ***\n")
         dealt_holecards = self.holecards.get(hole_street, {})
-        for player in self.dealt:
+        # Keep each group in table-seat order. `dealt` and `shown` are sets;
+        # iterating either directly makes exported hand bytes depend on
+        # PYTHONHASHSEED. Shown-only players remain a separate group below.
+        players_by_seat = [entry[1] for entry in self.players]
+        for player in players_by_seat:
+            if player not in self.dealt:
+                continue
             # A history may not name a dealt player's cards at all, so there
             # is no entry on file; the line is skipped rather than raising,
             # like the `shown` guard below (#1267). Players with an entry
@@ -2639,7 +2645,9 @@ class HoldemOmahaHand(Hand):
             )
 
         if self.hero == "":
-            for player in self.shown.difference(self.dealt):
+            for player in players_by_seat:
+                if player not in self.shown or player in self.dealt:
+                    continue
                 # Showing is not the same as having cards on file: a player may have shown
                 # with every card unknown (a hand history that never names them), and there
                 # is then nothing to print. The other readers of `shown` guard the same way
