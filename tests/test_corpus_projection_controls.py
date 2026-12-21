@@ -9,8 +9,15 @@ from tools.corpus.invariants import Invariant, validate_rows
 def test_swapped_sql_expressions_are_detected_after_extraction() -> None:
     db = sqlite3.connect(":memory:")
     columns = run.HANDSPLAYER_INVARIANT_PROJECTION
-    definitions = ", ".join(f"{column} INTEGER" for column in columns)
-    db.execute(f"CREATE TABLE HandsPlayers (playerId INTEGER, handId INTEGER, {definitions})")
+    db.execute(
+        "CREATE TABLE HandsPlayers ("
+        "playerId INTEGER, handId INTEGER, cnt_gp_limp INTEGER, cnt_gp_open_opp INTEGER, "
+        "raiseFirstInChance INTEGER, raisedFirstIn INTEGER, stealChance INTEGER, stealDone INTEGER, "
+        "street0Aggr INTEGER, street0AggrChance INTEGER, street0OpenLimp INTEGER, "
+        "street0OpenLimpChance INTEGER, street0VPI INTEGER, street0VPIChance INTEGER, "
+        "street0_3BChance INTEGER, street0_3BDone INTEGER, street0_4BChance INTEGER, "
+        "street0_4BDone INTEGER, street0_SqueezeChance INTEGER, street0_SqueezeDone INTEGER)"
+    )
     db.execute("CREATE TABLE Hands (id INTEGER, gametypeId INTEGER)")
     db.execute("CREATE TABLE Gametypes (id INTEGER, siteId INTEGER)")
     db.execute("INSERT INTO Hands VALUES (29, 4)")
@@ -18,10 +25,12 @@ def test_swapped_sql_expressions_are_detected_after_extraction() -> None:
     values = {column: 0 for column in columns}
     values["cnt_gp_limp"] = 1
     values["street0OpenLimpChance"] = 4
-    insert_columns = ", ".join(("playerId", "handId", *columns))
-    placeholders = ", ".join("?" for _ in range(2 + len(columns)))
     db.execute(
-        f"INSERT INTO HandsPlayers ({insert_columns}) VALUES ({placeholders})",
+        "INSERT INTO HandsPlayers (playerId, handId, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, "
+        "raisedFirstIn, stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, "
+        "street0OpenLimpChance, street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, "
+        "street0_4BChance, street0_4BDone, street0_SqueezeChance, street0_SqueezeDone) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (17, 29, *(values[column] for column in columns)),
     )
 
