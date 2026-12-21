@@ -208,7 +208,11 @@ def test_single_board_hilo_overlay_paints_the_stored_board_on_screen(  # noqa: P
         card_text = Card.valueSuitFromCard(card)
         rank, suit = card_text[0], card_text[1]
         card_index = Card.card_map[rank]
-        assert first_image.pixelColor(index * 30 + 15, 20) == colors[(suit, card_index)]
+        first_dpr = first_pixmap.devicePixelRatio()
+        assert first_image.pixelColor(round((index * 30 + 15) * first_dpr), round(20 * first_dpr)) == colors[(
+            suit,
+            card_index,
+        )]
 
     second_cards = tuple(Card.encodeCard(card) for card in ("2c", "3c", "4c", "5c", "6c"))
     fake.hud.cards["common"] = second_cards
@@ -224,7 +228,9 @@ def test_single_board_hilo_overlay_paints_the_stored_board_on_screen(  # noqa: P
         card_text = Card.valueSuitFromCard(card)
         rank, suit = card_text[0], card_text[1]
         card_index = Card.card_map[rank]
-        assert image.pixelColor(index * 30 + 15, 20) == colors[(suit, card_index)]
+        assert image.pixelColor(round((index * 30 + 15) * effective_dpr), round(20 * effective_dpr)) == colors[
+            (suit, card_index)
+        ]
 
     screen = qapp.primaryScreen()
     assert screen is not None
