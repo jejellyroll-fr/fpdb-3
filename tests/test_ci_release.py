@@ -56,17 +56,25 @@ def test_a_tag_drafts_its_release_with_the_release_notes() -> None:
     assert 'echo "drafted=true" >> "$GITHUB_OUTPUT"' in job
 
 
-def test_both_builds_run_on_a_tag_or_by_hand_after_the_draft() -> None:
-    # `release` is skipped on a branch; always() lets a manual packaging build
-    # continue while still rejecting an actual failed or cancelled release job.
-    condition = (
+def test_pyinstaller_build_runs_on_pr_without_expanding_pyoxidizer_release_builds() -> None:
+    # `release` is skipped on a branch. PyInstaller also runs on PRs for the
+    # real AppDir graphics smoke; PyOxidizer remains a release/manual build.
+    release_condition = (
         "    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' "
         "&& (startsWith(github.ref, 'refs/tags/v') "
         "|| github.event_name == 'workflow_dispatch') }}\n"
     )
-    for job in (_job("build", "build-pyoxidizer"), _job("build-pyoxidizer", "publish-release")):
-        assert "    needs: release\n" in job
-        assert condition in job
+    pyinstaller_condition = release_condition.replace(
+        "github.event_name == 'workflow_dispatch')",
+        "github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request')",
+    )
+    pyinstaller_job = _job("build", "build-pyoxidizer")
+    pyoxidizer_job = _job("build-pyoxidizer", "publish-release")
+    assert "    needs: release\n" in pyinstaller_job
+    assert pyinstaller_condition in pyinstaller_job
+    assert "    needs: release\n" in pyoxidizer_job
+    assert release_condition in pyoxidizer_job
+    for job in (pyinstaller_job, pyoxidizer_job):
         assert "          RELEASE_TAG: ${{ env.FPDB_RELEASE_TAG }}\n" in job
         assert 'gh release upload "$RELEASE_TAG"' in job
 
