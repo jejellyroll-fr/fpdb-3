@@ -23,7 +23,8 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Iterator
 
-from PySide6.QtWidgets import QApplication
+import shiboken6
+from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleFactory
 
 #: The application properties a theme switch writes, and that a later test inherits.
 THEMED_PROPERTIES = ("fpdb_applied_stylesheet", "fpdb_unscaled_base_stylesheet", "fpdb_qt_material_theme")
@@ -34,24 +35,81 @@ def application() -> QApplication:
     return QApplication.instance() or QApplication([])
 
 
+def _property_names(app: QApplication) -> set[str]:
+    return {bytes(name).decode("utf-8") for name in app.dynamicPropertyNames()}
+
+
+def _factory_key(style: QStyle) -> str | None:
+    """Return a Qt factory key only for a built-in, non-proxy style."""
+    if isinstance(style, QProxyStyle) or type(style).__module__ != "PySide6.QtWidgets":
+        return None
+    name = style.objectName()
+    return next((key for key in QStyleFactory.keys() if key.casefold() == name.casefold()), None)
+
+
+def _application_factory_key(app: QApplication, style: QStyle, stylesheet: str) -> str | None:
+    """Find the built-in style below Qt's stylesheet wrapper, when present."""
+    key = _factory_key(style)
+    if key is not None or not stylesheet:
+        return key
+    app.setStyleSheet("")
+    try:
+        return _factory_key(app.style())
+    finally:
+        app.setStyleSheet(stylesheet)
+
+
+def _restore_style(app: QApplication, style: QStyle, factory_key: str | None, style_name: str) -> None:
+    if shiboken6.isValid(style):
+        app.setStyle(style)
+        return
+    if factory_key is None:
+        raise RuntimeError(
+            f"Cannot restore the original custom Qt style {style_name!r}: "
+            "its C++ object was deleted and it has no safe factory key",
+        )
+    restored = QStyleFactory.create(factory_key)
+    if restored is None:
+        raise RuntimeError(f"Qt could not recreate the original style {factory_key!r}")
+    app.setStyle(restored)
+
+
+def _restore(app: QApplication, stylesheet: str, palette, font, style: QStyle, factory_key, style_name, properties) -> None:
+    # Stylesheet first: setStyle repolishes every live widget with what is installed.
+    app.setStyleSheet(stylesheet)
+    app.setPalette(palette)
+    app.setFont(font)
+    style_error = None
+    try:
+        _restore_style(app, style, factory_key, style_name)
+    except RuntimeError as error:
+        style_error = error
+    for name, (was_present, value) in properties.items():
+        app.setProperty(name, value if was_present else None)
+    app.processEvents()
+    if style_error is not None:
+        raise style_error
+
+
 @contextlib.contextmanager
 def application_state() -> Iterator[None]:
     """Put the application back as it was found, whatever the block did to it."""
     app = application()
-    stylesheet = app.styleSheet()
+    stylesheet = app.styleSheet() or ""
     palette = app.palette()
     font = app.font()
     style = app.style()
-    properties = {name: app.property(name) for name in THEMED_PROPERTIES}
+    style_name = style.objectName()
+    factory_key = _application_factory_key(app, style, stylesheet)
+    property_names = _property_names(app)
+    properties = {name: (name in property_names, app.property(name)) for name in THEMED_PROPERTIES}
     try:
         yield
-    finally:
-        # Stylesheet first: setStyle repolishes every live widget with what is installed.
-        app.setStyleSheet(stylesheet if isinstance(stylesheet, str) else "")
-        app.setPalette(palette)
-        app.setFont(font)
-        if style is not None:
-            app.setStyle(style)
-        for name, value in properties.items():
-            app.setProperty(name, value)
-        app.processEvents()
+    except BaseException as original_error:
+        try:
+            _restore(app, stylesheet, palette, font, style, factory_key, style_name, properties)
+        except Exception as restore_error:
+            original_error.add_note(f"Qt application state restoration also failed: {restore_error}")
+        raise
+    else:
+        _restore(app, stylesheet, palette, font, style, factory_key, style_name, properties)
