@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 09:16+0100\n"
+"POT-Creation-Date: 2026-12-21 11:07+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -6308,6 +6308,11 @@ msgstr ""
 #, fuzzy
 msgid "EV cashout"
 msgstr "EV-kifizetés"
+
+#: fpdb_3_legacy/hand_share_dialog.py
+#, fuzzy
+msgid "Export preview"
+msgstr "HUD előnézet"
 
 #: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
