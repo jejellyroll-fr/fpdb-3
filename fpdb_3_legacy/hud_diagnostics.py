@@ -17,7 +17,10 @@ from __future__ import annotations
 
 import contextlib
 import faulthandler
+import hashlib
+import hmac
 import os
+import secrets
 import sys
 import threading
 import traceback
@@ -34,6 +37,9 @@ APP_TRANSLOCATION_MARKER = "/AppTranslocation/"
 
 #: Children inherit the launch id through this variable.
 SESSION_ENV_VAR = "FPDB_SESSION_ID"
+
+# Inherited by child processes for stable, session-only hand pseudonyms.
+HAND_TRACE_CONTEXT_ENV_VAR = "FPDB_TRACE_CONTEXT"
 
 #: Values accepted for the ``role`` field of an identity banner.
 ROLE_MAIN = "main"
@@ -56,6 +62,25 @@ def session_id() -> str:
     generated = uuid.uuid4().hex[:12]
     os.environ[SESSION_ENV_VAR] = generated
     return generated
+
+
+def hand_trace_key(hand_id: object) -> str:
+    """Return a session-local pseudonymous key for correlating HUD events.
+
+    The per-launch secret is inherited by HUD child processes and is never
+    written to a log. The raw database hand id is deliberately not logged.
+    """
+    session_id()
+    secret_hex = os.environ.get(HAND_TRACE_CONTEXT_ENV_VAR, "")
+    try:
+        secret = bytes.fromhex(secret_hex)
+    except ValueError:
+        secret = b""
+    if len(secret) != 16:
+        secret = secrets.token_bytes(16)
+        os.environ[HAND_TRACE_CONTEXT_ENV_VAR] = secret.hex()
+    material = str(hand_id).encode("utf-8", errors="replace")
+    return hmac.new(secret, material, hashlib.sha256).hexdigest()[:12]
 
 
 def executable_path() -> str:

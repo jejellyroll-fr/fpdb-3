@@ -6,6 +6,7 @@ flop, a turn and a river, so they load the board too (#1157).
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,7 +14,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from fpdb_3_legacy import Card, Hud
+from fpdb_3_legacy import Card, Hud, loggingFpdb
 from fpdb_3_legacy.FulltiltToFpdb import Fulltilt
 from fpdb_3_legacy.hud_main_huds import HudMainHudsMixin
 from fpdb_3_legacy.hud_read_service import HudReadService
@@ -68,7 +69,7 @@ def _read_service_cards(category: str) -> dict:
 
 def _read_service_prefetched_cards(category: str) -> dict:
     service = SimpleNamespace(database=MagicMock())
-    prefetched = {"cards": {"42": dict(HOLE)}, "common": {"42": BOARD}}
+    prefetched = {"cards": {"42": dict(HOLE)}, "common": {"42": BOARD}, "common_rows": {"42"}}
     return HudReadService._cards(service, "42", category, prefetched)
 
 
@@ -111,6 +112,94 @@ def test_five_card_omaha_hi_lo_has_a_board() -> None:
     assert Card.has_board("5_omaha8")
     assert not Card.has_board(None)
     assert not Card.has_board("studhilo")
+
+
+@pytest.mark.parametrize(
+    ("common_result", "expected_key"),
+    [({"common": ()}, "present"), ({}, "absent")],
+)
+def test_read_trace_distinguishes_an_absent_board_from_an_empty_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, common_result: dict, expected_key: str
+) -> None:
+    database = _database()
+    database.get_common_cards.return_value = common_result
+    handler = logging.FileHandler(tmp_path / "hud-trace.log", encoding="utf-8")
+    trace_logger = loggingFpdb._hud_trace_log
+    old_handlers, old_level = trace_logger.handlers[:], trace_logger.level
+    monkeypatch.setattr(trace_logger, "handlers", [handler])
+    trace_logger.setLevel(logging.INFO)
+    try:
+        service = SimpleNamespace(database=database)
+        cards = HudReadService._cards(service, "private-hand-id-123", "5_omaha8")
+        handler.flush()
+    finally:
+        handler.close()
+        trace_logger.handlers = old_handlers
+        trace_logger.setLevel(old_level)
+
+    trace = (tmp_path / "hud-trace.log").read_text(encoding="utf-8")
+    assert f"board_key={expected_key}" in trace
+    assert "stage=read category=5_omaha8 board_eligible=True" in trace
+    assert "cards_source=database board_source=database" in trace
+    assert "private-hand-id-123" not in trace
+    assert "Qh" not in trace and "Ah" not in trace
+    expected_present = common_result.get("common") is not None
+    assert ("common" in cards) is expected_present
+    if expected_present:
+        assert cards["common"] == common_result["common"]
+
+
+def test_single_read_keeps_a_missing_board_absent() -> None:
+    database = _database()
+    database.get_common_cards.return_value = {"common": None}
+    cards = HudReadService._cards(SimpleNamespace(database=database), "42", "5_omaha8")
+
+    assert "common" not in cards
+
+
+def test_bulk_read_keeps_absent_and_empty_boards_distinct_without_fallback() -> None:
+    database = MagicMock()
+    absent = HudReadService._cards(
+        SimpleNamespace(database=database),
+        "42",
+        "5_omaha8",
+        {"cards": {"42": dict(HOLE)}, "common": {"42": []}, "common_rows": set()},
+    )
+    empty = HudReadService._cards(
+        SimpleNamespace(database=database),
+        "43",
+        "5_omaha8",
+        {"cards": {"43": dict(HOLE)}, "common": {"43": ()}, "common_rows": {"43"}},
+    )
+
+    assert "common" not in absent
+    assert empty["common"] == ()
+    database.get_common_cards.assert_not_called()
+
+
+def test_direct_hud_read_trace_records_counts_without_names_or_card_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "hud-trace.log"
+    handler = logging.FileHandler(target, encoding="utf-8")
+    trace_logger = loggingFpdb._hud_trace_log
+    old_handlers, old_level = trace_logger.handlers[:], trace_logger.level
+    monkeypatch.setattr(trace_logger, "handlers", [handler])
+    trace_logger.setLevel(logging.INFO)
+    try:
+        hud = SimpleNamespace(db_hud_connection=_database(), poker_game="5_omaha8")
+        Hud.Hud.get_cards(hud, "private-hand-id-456")
+        handler.flush()
+    finally:
+        handler.close()
+        trace_logger.handlers = old_handlers
+        trace_logger.setLevel(old_level)
+
+    trace = target.read_text(encoding="utf-8")
+    assert "stage=read category=5_omaha8 board_eligible=True" in trace
+    assert "cards_source=database board_source=database board_key=present visible_cards=5 known_seats=2" in trace
+    assert "private-hand-id-456" not in trace
+    assert "Qh" not in trace and "Ah" not in trace
 
 
 def test_the_drawmaha_hybrids_have_a_board_and_the_other_draw_games_do_not() -> None:

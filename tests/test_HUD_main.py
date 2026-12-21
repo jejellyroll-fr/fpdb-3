@@ -673,6 +673,69 @@ def test_identity_snapshot_requests_a_loading_hud_before_stats_arrive(hud_main) 
     assert hud_main._db_batch_inflight is True
 
 
+def test_snapshot_trace_correlates_identity_and_refresh_with_sequence_and_revision(
+    hud_main, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import logging
+
+    from fpdb_3_legacy import loggingFpdb
+
+    target = tmp_path / "hud-trace.log"
+    handler = logging.FileHandler(target, encoding="utf-8")
+    trace_logger = loggingFpdb._hud_trace_log
+    old_handlers, old_level = trace_logger.handlers[:], trace_logger.level
+    monkeypatch.setattr(trace_logger, "handlers", [handler])
+    trace_logger.setLevel(logging.INFO)
+
+    prepared = MagicMock()
+    prepared.hand_id = "private-hand-id-101"
+    prepared.table_info = ("table-a", 6, "holdem", "ring", False, 1, "site", 6, None, None, None)
+    prepared.positions = {}
+    prepared.seat_players = {}
+    identity = HUD_main.HudBatchSnapshot(
+        6,
+        (prepared.hand_id,),
+        (prepared.hand_id,),
+        {prepared.hand_id: prepared},
+        {},
+        {},
+        {},
+        {},
+        revision=1,
+        final=False,
+        identity_only=True,
+    )
+    complete = HUD_main.HudBatchSnapshot(
+        6,
+        (prepared.hand_id,),
+        (prepared.hand_id,),
+        {prepared.hand_id: prepared},
+        {},
+        {},
+        {},
+        {},
+        revision=2,
+        final=False,
+    )
+    hud_main._db_worker = MagicMock()
+
+    try:
+        with patch.object(hud_main, "_show_loading_hud"), patch.object(hud_main, "read_stdin", return_value="table-a"):
+            hud_main._on_db_snapshot(identity)
+            hud_main._on_db_snapshot(complete)
+        handler.flush()
+    finally:
+        handler.close()
+        trace_logger.handlers = old_handlers
+        trace_logger.setLevel(old_level)
+
+    trace = target.read_text(encoding="utf-8")
+    assert "stage=snapshot_apply sequence=6 revision=1 identity_only=True final=False" in trace
+    assert "stage=snapshot_apply sequence=6 revision=2 identity_only=False final=False" in trace
+    assert "stage=hud_refresh sequence=6 revision=2 outcome=refreshed" in trace
+    assert prepared.hand_id not in trace
+
+
 def test_identity_snapshot_contains_a_loading_hud_failure_per_hand(hud_main) -> None:
     # #990: the loading-HUD loop of _apply_db_snapshot had no per-hand guard,
     # unlike the full-snapshot loop below it. One hand whose loading HUD

@@ -1755,9 +1755,14 @@ _WRAPPER_CODES = frozenset(
 _hud_trace_log = logging.getLogger("hud_trace")
 
 
+def hud_trace_enabled() -> bool:
+    """Whether the opt-in HUD trace channel has an active handler."""
+    return bool(_hud_trace_log.handlers)
+
+
 def hud_trace(msg: str, *args: object) -> None:
     """Emit a HUD diagnostic line when trace mode is active; a no-op otherwise."""
-    if _hud_trace_log.handlers:
+    if hud_trace_enabled():
         _hud_trace_log.info(msg, *args)
 
 

@@ -28,10 +28,11 @@ from typing import Any
 
 #    FreePokerTools modules
 from fpdb_3_legacy import Card, Database, Hand
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.hud_profiles import HudContext, HudPositionScope
 
 #    Standard Library modules
-from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.loggingFpdb import get_logger, hud_trace, hud_trace_enabled
 
 # logging has been set up in fpdb.py or HUD_main.py, use their settings:
 log = get_logger("hud")
@@ -105,6 +106,7 @@ class Hud:
         self.max = max_players
         self.type = game_type
         self.cards: dict[str, Any] | None = None
+        self.common_board_present: bool | None = None
         # Table-scope stats (e.g. live_min_stack_bb), refreshed once per hand by
         # HUD_main._set_table_stats; read by table-scope stat widgets.
         self.table_stats: dict[str, Any] = {}
@@ -457,6 +459,7 @@ class Hud:
         self.stat_dict = stat_dict  # stat_dict from HUD_main.read_stdin is mapped here
         if prepared:
             self.cards = cards or {}
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = boards or []
             self.hand_instance = hand_instance
         # the db_connection created in HUD_Main is NOT available to the
@@ -471,6 +474,7 @@ class Hud:
                 self.db_hud_connection = None
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = self.get_board_cards(hand)
         if not prepared and self.db_hud_connection is not None:
             try:
@@ -496,6 +500,7 @@ class Hud:
         if prepared:
             self.hand_instance = hand_instance
             self.cards = cards or {}
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = boards or []
         # re-load a hand instance (factory will load correct type for this hand)
         elif self.db_hud_connection is not None:
@@ -506,6 +511,7 @@ class Hud:
         # Get updated cards
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = self.get_board_cards(hand)
 
         self._update_live_state_from_import(hand)
@@ -596,11 +602,36 @@ class Hud:
 
         try:
             cards = self.db_hud_connection.get_cards(hand)
+            board_key = "not_applicable"
             if Card.has_board(self.poker_game):
                 comm_cards = self.db_hud_connection.get_common_cards(hand)
-                cards["common"] = comm_cards["common"]
+                board_key = "present" if "common" in comm_cards else "absent"
+                cards["common"] = comm_cards.get("common", [])
+            if hud_trace_enabled():
+                common = cards.get("common") or ()
+                known_seats = sum(
+                    1
+                    for seat, seat_cards in cards.items()
+                    if seat != "common" and any(card not in (None, 0) for card in seat_cards)
+                )
+                hud_trace(
+                    "muck_event hand_key=%s stage=read category=%s board_eligible=%s cards_source=database "
+                    "board_source=%s board_key=%s visible_cards=%d known_seats=%d",
+                    hand_trace_key(hand),
+                    self.poker_game,
+                    Card.has_board(self.poker_game),
+                    "database" if Card.has_board(self.poker_game) else "ineligible",
+                    board_key,
+                    sum(card not in (None, 0) for card in common),
+                    known_seats,
+                )
             return cards
-        except Exception:  # intentional broad catch: HUD card lookup spans DB backends.
+        except Exception as error:  # intentional broad catch: HUD card lookup spans DB backends.
+            hud_trace(
+                "muck_event hand_key=%s stage=read_failure exception_type=%s source=cards",
+                hand_trace_key(hand),
+                type(error).__name__,
+            )
             log.exception("Error getting cards for hand %d", hand)
             return {}
 
@@ -610,8 +641,20 @@ class Hud:
             return []
         try:
             boards = self.db_hud_connection.get_board_cards(hand)
+            if hud_trace_enabled():
+                hud_trace(
+                    "muck_event hand_key=%s stage=read_multi_board source=database stored_runs=%d visible_cards=%s",
+                    hand_trace_key(hand),
+                    len(boards),
+                    tuple(sum(card not in (None, 0) for card in board[1:6]) for board in boards),
+                )
             return [tuple(board) for board in boards] if len(boards) > 1 else []
-        except Exception:  # intentional broad catch: HUD board lookup spans DB backends.
+        except Exception as error:  # intentional broad catch: HUD board lookup spans DB backends.
+            hud_trace(
+                "muck_event hand_key=%s stage=read_failure exception_type=%s source=multi_board",
+                hand_trace_key(hand),
+                type(error).__name__,
+            )
             log.exception("Error getting board cards for hand %d", hand)
             return []
 

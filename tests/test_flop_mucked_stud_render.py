@@ -8,18 +8,22 @@ side by side without truncation or error, for both unscaled and scaled decks.
 
 from __future__ import annotations
 
+import logging
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QApplication, QLabel
 
-# Uses the pytest-qt `qapp` fixture; group with the other Qt UI tests so it is
-# deselected in the default (non-qt) run instead of erroring on a missing fixture.
+from fpdb_3_legacy import Card, loggingFpdb
+from fpdb_3_legacy.hud_diagnostics import hand_trace_key
+from fpdb_3_legacy.hud_read_service import HudReadService
+from fpdb_3_legacy.Mucked import Flop_Mucked, _board_trace_state, _window_visibility
+
 pytestmark = pytest.mark.qt
-
-from fpdb_3_legacy import Card
-from fpdb_3_legacy.Mucked import Flop_Mucked
 
 CARD_W, CARD_H = 30, 42
 
@@ -53,7 +57,13 @@ def _make_flop_mucked(cards_by_seat: dict, scale: float, images: dict) -> Flop_M
 
 
 def _fake_container() -> SimpleNamespace:
-    return SimpleNamespace(seen_cards=QLabel(), adjustSize=lambda: None, show=lambda: None)
+    return SimpleNamespace(
+        seen_cards=QLabel(),
+        adjustSize=lambda: None,
+        show=lambda: None,
+        isVisible=lambda: True,
+        frameGeometry=lambda: QRect(0, 0, CARD_W * 5, CARD_H),
+    )
 
 
 def test_flop_mucked_renders_seven_stud_cards_unscaled(qapp) -> None:
@@ -115,3 +125,136 @@ def test_flop_mucked_no_cards_renders_nothing(qapp) -> None:
 
     assert container.seen_cards.pixmap().isNull()
     assert fm.displayed is False
+
+
+def test_muck_trace_records_board_paint_and_window_state_without_card_values(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert qapp is QApplication.instance()
+    target = tmp_path / "hud-trace.log"
+    handler = logging.FileHandler(target, encoding="utf-8")
+    trace_logger = loggingFpdb._hud_trace_log
+    old_handlers, old_level = trace_logger.handlers[:], trace_logger.level
+    monkeypatch.setattr(trace_logger, "handlers", [handler])
+    trace_logger.setLevel(logging.INFO)
+    try:
+        board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+        fm = _make_flop_mucked({"common": board}, scale=1.0, images=_fake_card_images())
+        fm.hud.common_boards = [(1, *board)]
+        fm._trace_hand_key = hand_trace_key("private-hand-id-123")
+        fm.update_contents(_fake_container(), "common")
+        handler.flush()
+    finally:
+        handler.close()
+        trace_logger.handlers = old_handlers
+        trace_logger.setLevel(old_level)
+
+    trace = target.read_text(encoding="utf-8")
+    assert "stage=board_paint decision=paint runs=1 visible_cards=(5,)" in trace
+    assert "stage=board_window shown=1 qt_visible=True screen_intersects=" in trace
+    assert "private-hand-id-123" not in trace
+    assert all(re.search(rf"(?<!\w){card}(?!\w)", trace) is None for card in ("Qh", "Jh", "Th", "2c", "3d"))
+
+
+def test_board_trace_distinguishes_absent_and_empty_boards() -> None:
+    absent = SimpleNamespace(cards={}, common_boards=[], common_board_present=False)
+    empty = SimpleNamespace(cards={"common": ()}, common_boards=[], common_board_present=True)
+
+    assert _board_trace_state(absent) == ("absent", ())
+    assert _board_trace_state(empty) == ("empty", (0,))
+
+
+def test_window_trace_reports_hidden_shown_and_repositioned_state(qapp) -> None:
+    window = QLabel()
+    window.resize(20, 20)
+
+    assert _window_visibility(window)[0] is False
+    window.show()
+    qapp.processEvents()
+    assert _window_visibility(window) == (True, True)
+    window.move(-10000, -10000)
+    qapp.processEvents()
+    assert _window_visibility(window) == (True, False)
+    window.hide()
+    qapp.processEvents()
+    assert _window_visibility(window) == (False, False)
+    window.deleteLater()
+    qapp.processEvents()
+
+
+def test_timeout_trace_uses_the_hand_key_that_started_the_timer(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    fm = Flop_Mucked.__new__(Flop_Mucked)
+    fm._trace_hand_key = "current-hand-key"
+    fm._trace_timer_keys = {17: "timer-hand-key"}
+    fm.timer_on = True
+    killed = []
+    hidden = []
+    events = []
+    fm.hide = lambda: hidden.append(True)
+    monkeypatch.setattr(mucked_module.QObject, "killTimer", lambda _self, timer_id: killed.append(timer_id))
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: True)
+    monkeypatch.setattr(mucked_module, "hud_trace", lambda message, *args: events.append(message % args))
+
+    fm.timerEvent(SimpleNamespace(timerId=lambda: 17))
+
+    assert killed == [17]
+    assert hidden == [True]
+    assert any("hand_key=timer-hand-key" in event and "reason=timeout" in event for event in events)
+
+
+def test_trace_failure_does_not_break_board_paint(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+    fm = _make_flop_mucked({"common": board}, scale=1.0, images=_fake_card_images())
+    fm._trace_hand_key = "safe-key"
+    fm.hud.common_boards = [(1, *board)]
+    container = _fake_container()
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: True)
+    monkeypatch.setattr(mucked_module, "hud_trace", lambda *_args: (_ for _ in ()).throw(RuntimeError("trace")))
+
+    fm.update_contents(container, "common")
+
+    assert container.seen_cards.pixmap() is not None
+
+
+def test_disabled_trace_skips_bounded_repeated_board_events(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: False)
+    monkeypatch.setattr(
+        mucked_module,
+        "hud_trace",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("disabled trace wrote an event")),
+    )
+    board = ((1, Card.encodeCard("Qh"), Card.encodeCard("Jh"), 0, 0, 0),)
+
+    for _ in range(10):
+        mucked_module._trace_board_paint("private-hand-id-123", board)
+        mucked_module._trace_single_board_paint("private-hand-id-123", 2)
+
+
+
+def test_5_omaha8_single_board_read_reaches_muck_board_painter(qapp) -> None:
+    assert qapp is QApplication.instance()
+    board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+    database = SimpleNamespace(
+        get_cards=lambda _hand: {1: (Card.encodeCard("As"),), 2: (Card.encodeCard("Kd"),)},
+        get_common_cards=lambda _hand: {"common": board},
+    )
+    cards = HudReadService._cards(SimpleNamespace(database=database), "42", "5_omaha8")
+    images = _fake_card_images()
+    fm = _make_flop_mucked(cards, scale=1.0, images=images)
+    fm.hud.poker_game = "5_omaha8"
+    fm.hud.common_boards = []
+    container = _fake_container()
+
+    assert Card.has_board(fm.hud.poker_game)
+    fm.update_contents(container, "common")
+
+    pixmap = container.seen_cards.pixmap()
+    assert pixmap is not None and not pixmap.isNull()
+    assert (pixmap.width(), pixmap.height()) == (CARD_W * 5, CARD_H)
+    assert fm.displayed is True

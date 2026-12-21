@@ -22,6 +22,7 @@ import pytest
 
 from fpdb_3_legacy import hud_diagnostics
 from fpdb_3_legacy.hud_diagnostics import (
+    HAND_TRACE_CONTEXT_ENV_VAR,
     HUD_CRASH_LOG_NAME,
     MAIN_CRASH_LOG_NAME,
     ROLE_HUD,
@@ -30,6 +31,7 @@ from fpdb_3_legacy.hud_diagnostics import (
     bundle_path,
     enable_crash_log,
     format_identity,
+    hand_trace_key,
     is_app_translocated,
     log_process_identity,
     process_identity,
@@ -69,6 +71,23 @@ def test_an_inherited_session_is_not_replaced(monkeypatch) -> None:
     monkeypatch.setenv(SESSION_ENV_VAR, "abc123abc123")
 
     assert session_id() == "abc123abc123"
+
+
+def test_hand_trace_key_is_stable_in_a_session_and_hides_the_raw_id(monkeypatch) -> None:
+    monkeypatch.setenv(SESSION_ENV_VAR, "trace-session-1")
+    monkeypatch.setenv(HAND_TRACE_CONTEXT_ENV_VAR, "not-hex")
+    raw_id = "private-hand-id-987654"
+
+    first = hand_trace_key(raw_id)
+
+    assert first == hand_trace_key(raw_id)
+    assert len(os.environ[HAND_TRACE_CONTEXT_ENV_VAR]) == 32
+    assert raw_id not in os.environ[HAND_TRACE_CONTEXT_ENV_VAR]
+    assert raw_id not in first
+    assert first != hand_trace_key("another-private-hand-id")
+    monkeypatch.setenv(SESSION_ENV_VAR, "trace-session-2")
+    monkeypatch.delenv(HAND_TRACE_CONTEXT_ENV_VAR)
+    assert first != hand_trace_key(raw_id)
 
 
 def test_identity_reports_every_field_a_report_needs() -> None:
