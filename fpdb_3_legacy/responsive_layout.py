@@ -194,7 +194,13 @@ def cap_context_block(block: QScrollArea, window: QWidget, *, capped: bool = Tru
     block.setMaximumHeight(limit)
 
 
-def labelled_field(label: str, widget: QWidget, muted: str) -> QWidget:
+def labelled_field(
+    label: str,
+    widget: QWidget,
+    muted: str,
+    *,
+    ink_sites: list[tuple[QLabel, str, str, bool]] | None = None,
+) -> QWidget:
     """A field with its caption above it, so it can be reflowed in a grid.
 
     A ``QFormLayout`` puts the caption in a column of its own and cannot be
@@ -208,7 +214,10 @@ def labelled_field(label: str, widget: QWidget, muted: str) -> QWidget:
     box_layout.setContentsMargins(0, 0, 0, 0)
     box_layout.setSpacing(2)
     caption = QLabel(label)
-    caption.setStyleSheet(f"color: {muted}; font-size: 11px;")
+    if ink_sites is None:
+        caption.setStyleSheet(f"color: {muted}; font-size: 11px;")
+    else:
+        set_theme_ink(ink_sites, caption, "muted_text", "font-size: 11px;")
     box_layout.addWidget(caption)
     box_layout.addWidget(widget)
     return box
