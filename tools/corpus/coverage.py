@@ -499,6 +499,17 @@ def _write_report(report: Mapping[str, Any], args: argparse.Namespace) -> None:
     print(f"{len(report['gaps'])} coverage gaps, {len(report['unattributed_files'])} unattributed files")
 
 
+def _coverage_plans(
+    args: argparse.Namespace,
+    registry: Mapping[str, fetch.Corpus],
+    corpus_ids: list[str],
+) -> list[Any]:
+    if args.directory is not None:
+        return [corpus_run.private_directory_plan(args.directory, limit=args.limit, cache=args.cache)]
+    _validate_native_corpora(corpus_ids, registry)
+    return _plans(registry, corpus_ids, args.cache, args.limit)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -510,12 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not corpus_ids:
             raise fetch.CorpusError("no local raw-room-hh corpus is registered")
-        if args.directory is not None:
-            plans = [corpus_run.private_directory_plan(args.directory, limit=args.limit, cache=args.cache)]
-        else:
-            _validate_native_corpora(corpus_ids, registry)
-            plans = _plans(registry, corpus_ids, args.cache, args.limit)
-        resolved = _resolve(plans)
+        resolved = _resolve(_coverage_plans(args, registry, corpus_ids))
         if args.emit_selections:
             for selection in runner_selections(
                 corpus_ids,
