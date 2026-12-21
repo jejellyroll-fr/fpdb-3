@@ -46,7 +46,7 @@ def test_visual_details_redact_paths_and_arbitrary_text(monkeypatch) -> None:
         "ratio": 3.2,
         "caption": "<redacted>",
         "path": "<redacted>",
-        "theme": "dark_teal.xml",
+        "theme": "dark_teal",
         "unknown_theme": "<redacted>",
     }
 

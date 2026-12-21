@@ -33,9 +33,11 @@ _SAFE_ENUMS = {
     "dark_teal",
     "light_teal",
     "light_blue",
-    "dark_teal.xml",
-    "light_teal.xml",
-    "light_blue.xml",
+}
+_SAFE_THEME_FILES = {
+    "dark_teal.xml": "dark_teal",
+    "light_teal.xml": "light_teal",
+    "light_blue.xml": "light_blue",
 }
 
 
@@ -97,6 +99,8 @@ def _safe_value(value: Any) -> Any:
     if isinstance(value, float):
         return value if math.isfinite(value) else "<non-finite>"
     if isinstance(value, str):
+        if value in _SAFE_THEME_FILES:
+            return _SAFE_THEME_FILES[value]
         return value if re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS else "<redacted>"
     if isinstance(value, dict):
         return {str(key): _safe_value(item) for key, item in value.items() if _SAFE_TEXT.fullmatch(str(key))}
