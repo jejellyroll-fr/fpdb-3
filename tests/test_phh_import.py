@@ -1051,12 +1051,76 @@ def stud_fourth(variant: str, fourth: str, bet: int) -> str:
 def test_the_fourth_street_big_bet_needs_an_open_pair() -> None:
     assert build_hand(document(stud_fourth("F7S", "9d", 10))) is not None  # 9c 9d showing
     assert build_hand(document(stud_fourth("F7S", "9d", 5))) is not None  # the small bet stays allowed
+    unverifiable = build_hand(document(stud_fourth("F7S", "??", 10)))
+    assert unverifiable is not None  # unknown upcard may pair
+    assert unverifiable._phh_diagnostics == [
+        {
+            "code": "STUD_OPEN_PAIR_UNVERIFIABLE",
+            "severity": "warning",
+            "validation": "UNVERIFIABLE",
+            "street": "FOURTH",
+            "action_index_1based": 7,
+            "observed_bet": "10",
+            "small_bet": "5",
+            "big_bet": "10",
+            "reason": "Missing exposed ranks prevent open-pair verification",
+            "import_accepted": True,
+        }
+    ]
+    with pytest.raises(PHHImportError, match="STUD_OPEN_PAIR_UNVERIFIABLE"):
+        build_hand(document(stud_fourth("F7S", "??", 10)), strict_validation=True)
+    assert build_hand(document(stud_fourth("F7S", "??", 5)), strict_validation=True)._phh_diagnostics == []
     error = refusal(stud_fourth("F7S", "Kd", 10))
     assert "goes to 5, not 10" in str(error)
 
 
+def test_unverifiable_open_pair_covers_short_all_in_above_small_bet() -> None:
+    text = stud_fourth("F7S", "??", 9).replace("starting_stacks = [100, 100]", "starting_stacks = [100, 12]")
+    hand = build_hand(document(text))
+    assert hand is not None
+    assert hand._phh_diagnostics[0]["observed_bet"] == "9"
+    with pytest.raises(PHHImportError, match="STUD_OPEN_PAIR_UNVERIFIABLE"):
+        build_hand(document(text), strict_validation=True)
+
+
 def test_razz_has_no_open_pair_big_bet() -> None:
     error = refusal(stud_fourth("FR", "9d", 10))
+    assert "goes to 5, not 10" in str(error)
+
+
+def test_unverifiable_open_pair_does_not_relax_other_bet_sizes() -> None:
+    # Unknown upcards permit only the documented big bet as an unverifiable
+    # exception; a third size remains invalid and does not become a warning.
+    with pytest.raises(PHHImportError, match="goes to 5 or 10, not 15"):
+        build_hand(document(stud_fourth("F7S", "??", 15)))
+
+
+def test_unverifiable_opening_bet_keeps_full_big_bet_raise_increment() -> None:
+    text = stud_fourth("F7S", "??", 10).replace('"p1 f",', '"p1 cbr 20",\n  "p2 cbr 30",\n  "p1 f",')
+    hand = build_hand(document(text))
+    assert hand._phh_diagnostics[0]["code"] == "STUD_OPEN_PAIR_UNVERIFIABLE"
+    assert [action[3] for action in hand.actions["FOURTH"][-3:-1]] == [Decimal("20"), Decimal("30")]
+    assert hand.actions["FOURTH"][-1][1] == "folds"
+
+
+def test_folded_player_pair_does_not_authorize_fourth_street_big_bet() -> None:
+    text = """
+variant = "F7S"
+antes = [1, 1, 1, 1]
+bring_in = 2
+small_bet = 5
+big_bet = 10
+starting_stacks = [100, 100, 100, 100]
+actions = [
+  "d dh p1 ????9c", "d dh p2 ????2c", "d dh p3 ????7c", "d dh p4 ????8c",
+  "p2 pb", "p3 cc", "p4 cc", "p1 cc",
+  "d dh p1 3h", "d dh p2 4d", "d dh p3 7d", "d dh p4 5d",
+  "p2 f", "p3 f", "p4 cc", "p1 cbr 10", "p4 f",
+]
+"""
+    error = refusal(text)
+    assert "goes to 5, not 10" in str(error)
+    error = refusal(stud_fourth("FR", "??", 10))
     assert "goes to 5, not 10" in str(error)
 
 
@@ -1553,6 +1617,7 @@ def test_completing_in_place_of_the_bring_in_is_a_completion() -> None:
 
 def test_stud_hi_lo_has_no_open_pair_big_bet() -> None:
     assert "goes to 5, not 10" in str(refusal(stud_fourth("F7S/8", "9d", 10)))
+    assert "goes to 5, not 10" in str(refusal(stud_fourth("F7S/8", "??", 10)))
 
 
 def test_the_stud_hero_s_seventh_card_is_where_fpdb_reads_it() -> None:
