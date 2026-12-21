@@ -88,6 +88,34 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert record["import"] == runner.IMPORT_OK
 
 
+def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
+    fixture = "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+    report = runner.run(
+        [runner.Selection("fpdb-native-fixtures", fixture)],
+        registry=registry,
+        repository=ROOT,
+        stats=True,
+    )
+
+    assert len(report["cases"]) == 78
+    assert all(case["import"] == runner.IMPORT_OK for case in report["cases"])
+    invariants = report["stats"]["invariants"]
+    assert invariants["checked_hand_player_rows"] == 417
+    assert "by_position_before_rebuild" in invariants
+    assert "by_position_after_rebuild" in invariants
+    assert invariants["hands_players_unsupported_rules"] == {"open_limp": "missing_persisted_opportunity_counter"}
+    # This fixture is expected to expose the known source-counter defects.
+    # Keep the findings privacy-safe and ensure they fail certification rather
+    # than being hidden by an aggregate position total.
+    assert any(
+        finding["source"] == "hands_players"
+        and finding["invariant"] == "gp_limp"
+        and finding["reason"] == "done_exceeds_eligible"
+        for finding in invariants["findings"]
+    )
+    assert all("handId" not in finding and "playerId" not in finding for finding in invariants["findings"])
+
+
 def test_the_stats_stage_is_absent_without_the_flag(tmp_path, registry):
     entries = _one_hand_corpus(tmp_path, registry)
 
