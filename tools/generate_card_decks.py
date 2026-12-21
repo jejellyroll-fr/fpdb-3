@@ -10,10 +10,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
+
+from PySide6.QtCore import QByteArray, QRectF, Qt
+from PySide6.QtGui import QImage, QPainter
+from PySide6.QtSvg import QSvgRenderer
 
 SUITS = ("s", "h", "d", "c")
 RANKS = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "j", "q", "k", "a")
@@ -48,7 +54,34 @@ def _path_data(value: Any, context: str) -> str:
         raise DeckSourceError(f"{context} must be a non-empty SVG path using path commands only")
     if not re.search(r"[Mm]", value) or not re.search(r"[Zz]", value):
         raise DeckSourceError(f"{context} must contain a closed path")
-    return value.strip()
+    path = value.strip()
+    document = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+        f'<path id="mark" d="{path}" fill="#000000"/>'
+        "</svg>"
+    )
+    renderer = QSvgRenderer(QByteArray(document.encode("utf-8")))
+    if not renderer.isValid():
+        raise DeckSourceError(f"{context} is not valid SVG path geometry")
+    bounds = renderer.boundsOnElement("mark")
+    if bounds.isEmpty() or bounds.width() <= 0 or bounds.height() <= 0:
+        raise DeckSourceError(f"{context} must contain visible filled geometry")
+    tolerance = 1e-6
+    if (
+        bounds.left() < -tolerance
+        or bounds.top() < -tolerance
+        or bounds.right() > 100 + tolerance
+        or bounds.bottom() > 100 + tolerance
+    ):
+        raise DeckSourceError(f"{context} must stay within the normalized 0..100 source square")
+    image = QImage(100, 100, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    renderer.render(painter, "mark", QRectF(0, 0, 100, 100))
+    painter.end()
+    if not any(image.pixelColor(x, y).alpha() for y in range(100) for x in range(100)):
+        raise DeckSourceError(f"{context} must contain visible filled geometry")
+    return path
 
 
 def _validate_pack(pack: Any) -> None:
@@ -84,7 +117,8 @@ def _validate_paths(label: str, paths: Any, expected: set[str]) -> None:
     for token, item in paths.items():
         if not isinstance(item, dict):
             raise DeckSourceError(f"{label}.{token} must be a JSON object")
-        _require_keys(item, {"path"}, f"{label}.{token}")
+        if set(item) != {"path"}:
+            raise DeckSourceError(f"{label}.{token} must contain only the playable path; size-specific paths are unsupported")
         _path_data(item["path"], f"{label}.{token}.path")
         if "compact_path" in item:
             _path_data(item["compact_path"], f"{label}.{token}.compact_path")
@@ -111,14 +145,12 @@ def _source_hash(source: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _rank_path(source: dict[str, Any], token: str, compact: bool) -> str:
-    rank = source["ranks"][token]
-    return rank.get("compact_path", rank["path"]) if compact else rank["path"]
+def _rank_path(source: dict[str, Any], token: str) -> str:
+    return source["ranks"][token]["path"]
 
 
-def _suit_path(source: dict[str, Any], suit: str, compact: bool) -> str:
-    item = source["suits"][suit]
-    return item.get("compact_path", item["path"]) if compact else item["path"]
+def _suit_path(source: dict[str, Any], suit: str) -> str:
+    return source["suits"][suit]["path"]
 
 
 def _path(path: str, colour: str, transform: str) -> str:
@@ -126,11 +158,11 @@ def _path(path: str, colour: str, transform: str) -> str:
 
 
 def _card_svg(source: dict[str, Any], suit: str, token: str, *, size: str = "standard") -> str:
-    compact = size == "compact"
+    del size  # all proof sizes must render the same playable geometry
     palette = source["palette"]
     suit_colour = palette["suits"][suit]
-    rank_path = _rank_path(source, token, compact)
-    pip_path = _suit_path(source, suit, compact)
+    rank_path = _rank_path(source, token)
+    pip_path = _suit_path(source, suit)
     # Each source path occupies a 100×100 square. These fixed transforms keep
     # the complete index inside the left 45% of the normalized 140×190 face.
     # The lower index uses the same path geometry and is rotated as a group.
@@ -207,10 +239,14 @@ def _check_output(files: dict[str, bytes], output: Path) -> None:
 
 
 def _prepare_output(files: dict[str, bytes], output: Path) -> None:
+    if output.is_symlink():
+        raise DeckSourceError(f"refusing to write through an output symlink: {output}")
     if output.exists():
         if not output.is_dir():
             raise DeckSourceError(f"output path is not a directory: {output}")
         marker = output / "generated-manifest.json"
+        if marker.is_symlink():
+            raise DeckSourceError(f"refusing to read a symlinked pack marker: {marker}")
         if not marker.is_file():
             raise DeckSourceError(f"refusing to overwrite an unmarked directory: {output}")
         current = json.loads(marker.read_text(encoding="utf-8"))
@@ -221,9 +257,45 @@ def _prepare_output(files: dict[str, bytes], output: Path) -> None:
         unrelated = sorted(p.name for p in output.iterdir() if p.name not in allowed)
         if unrelated:
             raise DeckSourceError(f"refusing to overwrite a directory with unrelated files: {', '.join(unrelated)}")
+        linked = sorted(name for name in allowed if (output / name).is_symlink())
+        if linked:
+            raise DeckSourceError(f"refusing to overwrite symlinked generated files: {', '.join(linked)}")
     output.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
-        (output / name).write_bytes(content)
+        _atomic_write(output / name, content)
+
+
+def _atomic_write(path: Path, content: bytes) -> None:
+    """Write bytes by replacement so an existing symlink is never followed."""
+    fd, temporary_name = tempfile.mkstemp(prefix=".deck-write-", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _validate_proof_destinations(
+    proof_four: Path | None,
+    sheet: Path | None,
+    output: Path,
+    files: dict[str, bytes],
+) -> None:
+    destinations = [path for path in (proof_four, sheet) if path is not None]
+    resolved = [path.resolve() for path in destinations]
+    if len(set(resolved)) != len(resolved):
+        raise DeckSourceError("proof and sheet destinations must be different files")
+    generated = {(output / name).resolve() for name in files}
+    if generated.intersection(resolved):
+        raise DeckSourceError("proof and sheet destinations cannot replace generated pack files")
+    symlinks = [str(path) for path in destinations if path.is_symlink()]
+    if symlinks:
+        raise DeckSourceError(f"refusing to write a proof through a symlink: {', '.join(symlinks)}")
 
 
 def _write_or_check(files: dict[str, bytes], output: Path, *, check: bool) -> None:
@@ -261,15 +333,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         source = _load_source(args.source)
         files = _expected_files(source)
+        if args.check and (args.proof_four or args.sheet):
+            raise DeckSourceError("--check cannot be combined with --proof-four or --sheet")
+        _validate_proof_destinations(args.proof_four, args.sheet, args.output, files)
         _write_or_check(files, args.output, check=args.check)
         proof_cards = [("s", "a"), ("h", "k"), ("d", "q"), ("c", "j")]
         if args.proof_four:
             args.proof_four.parent.mkdir(parents=True, exist_ok=True)
-            args.proof_four.write_text(_proof_svg(source, proof_cards, args.size, columns=4), encoding="utf-8")
+            _atomic_write(args.proof_four, _proof_svg(source, proof_cards, args.size, columns=4).encode("utf-8"))
         if args.sheet:
             args.sheet.parent.mkdir(parents=True, exist_ok=True)
             cards = [(suit, token) for suit in SUITS for token in RANKS]
-            args.sheet.write_text(_proof_svg(source, cards, args.size, columns=13), encoding="utf-8")
+            _atomic_write(args.sheet, _proof_svg(source, cards, args.size, columns=13).encode("utf-8"))
     except (DeckSourceError, OSError, json.JSONDecodeError) as exc:
         print(f"card deck generation failed: {exc}", file=sys.stderr)
         return 1

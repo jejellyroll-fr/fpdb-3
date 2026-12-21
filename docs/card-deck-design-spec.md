@@ -24,7 +24,7 @@ The 45% left safe area is the visible information zone when another card covers 
 
 ## Size variants
 
-Each face is one logical master with three tested compositions. A size-specific composition may remove secondary decoration or substitute a simpler pip layout; it may not alter card identity, suit silhouette or the corner safe-area contract.
+Each face is one logical master. Compact, standard and large proofs scale the same playable geometry until the renderer supports authored size-specific assets. A future size-specific composition may remove secondary decoration or substitute a simpler pip layout; it may not alter card identity, suit silhouette or the corner safe-area contract.
 
 | Rendered card width | Variant | Minimum checks |
 |---:|---|---|
@@ -42,6 +42,7 @@ Use the real `Deck` Qt render path at 20, 30, 35, 36, 52, 64 and 65 px. Include 
 - White face stock, dark neutral outline, transparent outside the face. Keep the face independent of felt, chips and HUD themes.
 - Candidate four-colour tokens for proofing (not yet a default): spades `#14213D`, hearts `#B00020`, diamonds `#005EB8`, clubs `#006B3C`.
 - Relative-luminance contrast on white is 15.97:1, 7.33:1, 6.38:1 and 6.63:1 respectively. Rank contrast must be at least 4.5:1; target 7:1. Essential suit silhouettes must reach 3:1 against adjacent face regions.
+- The generator test renders each ace SVG at 30×42 logical pixels and checks an actual opaque suit-colour glyph pixel against the white face. These checks cover the candidate palette token at small size; they do not certify recognition, grayscale, colour-vision simulation or the final authored artwork.
 - Heart, diamond, club and spade must remain identifiable in grayscale and common colour-vision simulations. Check the actual small glyphs, not only the palette swatches. Document any exception before a design is approved.
 - The approved two-colour fallback uses red hearts/diamonds and dark spades/clubs while preserving all four different shapes.
 
@@ -49,6 +50,7 @@ Use the real `Deck` Qt render path at 20, 30, 35, 36, 52, 64 and 65 px. Include 
 
 - Face masters and card backs use separate templates and asset directories.
 - A back contains no rank, suit, mirrored face index or other identifying mark. Every hidden card uses the same configured back regardless of face identity.
+- State definitions: **front** shows the face; **back/hidden** shows the configured shared back; **folded** shows a neutral folded marker with no rank, suit or identity detail; **unknown** uses the existing explicit placeholder. A folded marker is not a hidden-card back and must not expose the original face.
 - Folded cards, hidden cards and unknown-card placeholders remain governed by the existing loader and replayer rules; the art pack cannot reveal face identity through a back or fallback.
 - A missing or invalid face falls back through the existing explicit placeholder path. It must not silently switch to another face or another user pack.
 
@@ -76,4 +78,4 @@ The generator consumes editable sources outside selectable deck directories and 
 
 Generated assets must pass `QSvgRenderer` validation and the existing deck loader without changes to runtime card identity or packaging paths. New default selection waits for a separate visual review.
 
-The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. Rank and suit path data use a normalized 100×100 coordinate system; each rank or suit may provide an optional `compact_path`. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` for SVG contact proofs.
+The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. Rank and suit path data use a normalized 100×100 coordinate system. The generator currently accepts only one playable path per rank or suit; size-specific paths are rejected until runtime and proof rendering support them consistently. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` for SVG contact proofs.
