@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -240,6 +241,39 @@ def test_save_png_writes_the_neutral_file_atomically(qtbot, legacy_config, tmp_p
     assert str(target) in dialog.decision_status.text()
 
 
+def test_save_gif_exports_the_selected_anonymous_prefix(qtbot, legacy_config, tmp_path, monkeypatch) -> None:
+    from fpdb_3_legacy import replay_gif
+
+    dialog = HandShareDialog(parse(legacy_config, "holdem/cash_nl_6max.txt"))
+    qtbot.addWidget(dialog)
+    dialog.step_combo.setCurrentIndex(4)
+    dialog.hero_cards_check.setChecked(False)
+    target = tmp_path / "spot.animation"
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_share_dialog.QFileDialog.getSaveFileName",
+        lambda *args, **kwargs: (str(target), ""),
+    )
+    captured = {}
+
+    def fake_export(hand, options, **kwargs):
+        captured.update(hand=hand, options=options, kwargs=kwargs)
+        return SimpleNamespace(path=tmp_path / "spot.gif")
+
+    monkeypatch.setattr(replay_gif, "export_gif", fake_export)
+
+    dialog.save_gif()
+
+    assert captured["kwargs"]["filename"] == "spot.gif"
+    assert captured["kwargs"]["directory"] == tmp_path
+    assert captured["kwargs"]["progress"](0, 1) is None
+    safe_hand = captured["hand"]
+    assert str(safe_hand.handid) == "0"
+    aliases = [row[1] for row in safe_hand.players]
+    assert "Hero" in aliases and any(alias.startswith("Villain ") for alias in aliases)
+    assert "Player1" not in aliases and "Player2" not in aliases
+    assert "spot.gif" in dialog.decision_status.text()
+
+
 def test_dialog_previews_the_export_without_reducing_its_saved_resolution(qtbot, legacy_config) -> None:
     dialog = HandShareDialog(parse(legacy_config, "holdem/cash_nl_6max.txt"))
     qtbot.addWidget(dialog)
@@ -288,6 +322,7 @@ def test_keyboard_navigation_reaches_the_decision_controls(qtbot, legacy_config)
         dialog.hero_cards_check,
         dialog.copy_decision_button,
         dialog.save_png_button,
+        dialog.save_gif_button,
     ):
         assert widget in visited
 
@@ -300,7 +335,7 @@ def test_a_narrow_screen_keeps_the_decision_controls_usable(qtbot, legacy_config
 
     assert dialog.step_combo.width() > 0
     assert dialog.image_label.width() <= dialog.width()
-    for button in (dialog.copy_decision_button, dialog.save_png_button):
+    for button in (dialog.copy_decision_button, dialog.save_png_button, dialog.save_gif_button):
         assert button.isVisibleTo(dialog)
         assert button.geometry().right() <= dialog.width()
 
