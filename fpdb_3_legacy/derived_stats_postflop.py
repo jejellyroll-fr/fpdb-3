@@ -24,6 +24,7 @@ from fpdb_3_legacy.derived_stats_base import (
     DerivedStatsBase,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility
 
 log = get_logger("derived_stats")
 
@@ -219,7 +220,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             raiser = None  # player who pushed bet_level to 2 (the "raise")
-            for action in hand.actions.get(street, []):
+            street_actions = hand.actions.get(street, [])
+            for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
                 if ps is None:
@@ -227,9 +229,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 aggr = act in ("bets", "raises", "completes")
                 # Facing a raise after a bet: this player can re-raise (3-bet).
                 if bet_level == 2 and pname != raiser:
-                    ps[f"street{idx}_3BChance"] = True
+                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, tuple(self.handsplayers))
+                    ps[f"street{idx}_3BChance"] = eligibility.can_raise
                     if aggr:
-                        ps[f"street{idx}_3BDone"] = True
+                        ps[f"street{idx}_3BDone"] = eligibility.can_raise
                 # The level-2 raiser, once a 3-bet has landed, faces fold-to-3bet.
                 if bet_level >= 3 and pname == raiser:
                     ps[f"street{idx}_FoldTo3BChance"] = True
@@ -254,7 +257,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             three_bettor = None
-            for action in hand.actions.get(street, []):
+            street_actions = hand.actions.get(street, [])
+            for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
                 if ps is None:
@@ -262,9 +266,10 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
 
                 aggr = act in ("bets", "raises", "completes")
                 if bet_level == 3 and pname != three_bettor:
-                    ps[f"street{idx}_4BChance"] = True
+                    eligibility = classify_raise_eligibility(street_actions[:action_index], pname, tuple(self.handsplayers))
+                    ps[f"street{idx}_4BChance"] = eligibility.can_raise
                     if aggr:
-                        ps[f"street{idx}_4BDone"] = True
+                        ps[f"street{idx}_4BDone"] = eligibility.can_raise
                 if bet_level >= 4 and pname == three_bettor:
                     ps[f"street{idx}_FoldTo4BChance"] = True
                     if act == "folds":

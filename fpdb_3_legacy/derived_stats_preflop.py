@@ -31,6 +31,7 @@ from fpdb_3_legacy.derived_stats_base import (
     _to_decimal,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility
 
 log = get_logger("derived_stats")
 
@@ -225,7 +226,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             action_cnt[p] = 0
 
         log.debug("calc34BetStreet0: Processing preflop actions")
-        for action in hand.actions[hand.actionStreets[1]]:
+        street_actions = hand.actions[hand.actionStreets[1]]
+        for action_index, action in enumerate(street_actions):
+            prior_actions = street_actions[:action_index]
             pname, act = action[0], action[1]
             # For Stud, 'completes' is an aggressive action like 'raises' and 'bets'
             aggr = act in ("raises", "bets", "completes")
@@ -284,7 +287,8 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if bet_level == THREE_BET_LEVEL:
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
-                player_stats["street0_3BChance"] = raise_chance
+                eligibility = classify_raise_eligibility(prior_actions, pname, tuple(self.handsplayers))
+                player_stats["street0_3BChance"] = raise_chance and eligibility.can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
                 if pname == first_agressor:
@@ -299,7 +303,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     continue
                 if aggr:
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
-                    player_stats["street0_3BDone"] = True
+                    player_stats["street0_3BDone"] = eligibility.can_raise
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
                     player_stats["street0_SqueezeDone"] = squeeze_chance
                     bet_level += 1
