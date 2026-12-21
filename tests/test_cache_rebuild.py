@@ -226,6 +226,11 @@ def test_the_action_enum_counters_follow_the_import() -> None:
 def test_unknown_historical_limp_rows_are_excluded_from_both_sides_of_rebuild() -> None:
     keys = ["street0OpenLimp", "street0OpenLimpChance", "cnt_gp_limp"]
     expressions = stat_expressions("sqlite", keys)
+    assert expressions == [
+        "sum(case when hp.street0OpenLimpChance is not null then hp.street0OpenLimp else 0 end)",
+        "sum(hp.street0OpenLimpChance)",
+        "sum(case when hp.street0OpenLimpChance is not null then hp.cnt_gp_limp else 0 end)",
+    ]
     connection = sqlite3.connect(":memory:")
     connection.execute(
         "CREATE TABLE HandsPlayers (street0OpenLimp INT, street0OpenLimpChance INT, cnt_gp_limp INT)",
@@ -236,7 +241,12 @@ def test_unknown_historical_limp_rows_are_excluded_from_both_sides_of_rebuild() 
         "INSERT INTO HandsPlayers VALUES (?, ?, ?)",
         [(1, None, 1), (0, 1, 0), (1, 1, 1)],
     )
-    query = "SELECT " + ", ".join(expressions) + " FROM HandsPlayers hp"
+    query = (
+        "SELECT sum(case when hp.street0OpenLimpChance is not null then hp.street0OpenLimp else 0 end), "
+        "sum(hp.street0OpenLimpChance), "
+        "sum(case when hp.street0OpenLimpChance is not null then hp.cnt_gp_limp else 0 end) "
+        "FROM HandsPlayers hp"
+    )
     assert connection.execute(query).fetchone() == (1, 2, 1)
 
     connection.execute("UPDATE HandsPlayers SET street0OpenLimpChance = NULL")
