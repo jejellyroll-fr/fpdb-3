@@ -117,7 +117,7 @@ def interpreter_info() -> dict[str, str]:
     return json.loads(result)
 
 
-def install(extra: str | None, wheel_directory: Path | None = None) -> None:
+def install(extra: str | None) -> None:
     with (ROOT / "pyproject.toml").open("rb") as handle:
         pyproject = tomllib.load(handle)
 
@@ -168,7 +168,7 @@ def install(extra: str | None, wheel_directory: Path | None = None) -> None:
         subprocess.run(
             [uv, "pip", "install", "--python", interpreter, "--no-deps", "-e", "."], cwd=ROOT, check=True
         )  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
-        wheel = download_verified_wheel(tag, filename, (wheel_directory or temp) / filename)
+        wheel = download_verified_wheel(tag, filename, temp / filename)
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         subprocess.run([uv, "pip", "install", "--python", interpreter, str(wheel)], cwd=ROOT, check=True)  # nosemgrep  # noqa: S603  # nosec B603 - fixed argv
     smoke_test = (
@@ -197,15 +197,14 @@ def download_wheel(directory: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extra", help="pyproject optional dependency group to install")
-    parser.add_argument("--wheel-dir", type=Path, help="keep the verified wheel in this directory after installing it")
     parser.add_argument("--download-wheel-dir", type=Path, help="download and verify the wheel without installing it")
     args = parser.parse_args()
     if args.download_wheel_dir is not None:
-        if args.extra is not None or args.wheel_dir is not None:
+        if args.extra is not None:
             parser.error("--download-wheel-dir cannot be combined with install options")
         print(download_wheel(args.download_wheel_dir))
         return 0
-    install(args.extra, args.wheel_dir)
+    install(args.extra)
     return 0
 
 

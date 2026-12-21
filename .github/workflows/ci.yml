@@ -741,7 +741,8 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if python tools/install_ci_dependencies.py --wheel-dir build/poker-eval-wheel; then
+            if python tools/install_ci_dependencies.py --download-wheel-dir build/poker-eval-wheel \
+              && python tools/install_ci_dependencies.py; then
               break
             fi
             if [[ "$attempt" == 3 ]]; then
