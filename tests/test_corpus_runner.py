@@ -133,6 +133,25 @@ def test_private_directory_sampling_applies_limit_and_seed(tmp_path: Path) -> No
     assert first.files == second.files
 
 
+def test_private_plan_includes_xml_and_paired_summary_files(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder" / "Winamax"
+    root.mkdir(parents=True)
+    cash = next((ROOT / "regression-test-files/cash/Winamax/Flop").glob("NLHE-*.txt"))
+    summary = ROOT / "regression-test-files/summaries/Winamax/20110305_Freeroll 150%80(5142226)_real_holdem_no-limit_summary.txt"
+    (root / "account-history.txt").write_bytes(cash.read_bytes())
+    (root / "account-history.xml").write_text("<history />", encoding="utf-8")
+    (root / summary.name).write_bytes(summary.read_bytes())
+    (root / "notes.md").write_text("ignored", encoding="utf-8")
+
+    plan = runner.private_directory_plan(root.parent)
+    names = [name for name, _path in plan.files]
+
+    assert len(names) == 3
+    assert any(name.endswith(".xml") for name in names)
+    assert any(name.endswith(summary.suffix) for name in names)
+    assert all("notes" not in name for name in names)
+
+
 def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = tmp_path / "private-player-folder"
     room = root / "PokerStars"
