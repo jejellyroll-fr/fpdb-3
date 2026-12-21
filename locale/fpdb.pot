@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 23:29+0100\n"
+"POT-Creation-Date: 2026-12-21 01:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1508,8 +1508,25 @@ msgstr ""
 msgid "Profit"
 msgstr ""
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiTourneyGraphViewer.py
-msgid "FPDB 3 info"
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "Export graph"
+msgstr ""
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "PNG images (*.png)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "Graph export"
+msgstr ""
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+msgid "The graph could not be saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiGraphViewer.py
+#, python-format
+msgid "Your graph was saved to %s"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -2905,6 +2922,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
 #, python-format
 msgid "ICM $EV-adjusted: %(total)s | %(priced)s of %(allins)s all-ins priced"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourneyGraphViewer.py
+msgid "FPDB 3 info"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
