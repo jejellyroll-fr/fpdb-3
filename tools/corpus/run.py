@@ -860,7 +860,7 @@ def _private_reference(relative: str, root_name: str, suffix: str, corpus: fetch
     return name, room
 
 
-def private_directory_plan(directory: Path) -> _Plan:
+def private_directory_plan(directory: Path, limit: int | None = None, seed: int | None = None) -> _Plan:
     """Build an anonymous, read-only plan for native files outside the registry."""
     try:
         root = directory.expanduser().resolve(strict=True)
@@ -895,6 +895,9 @@ def private_directory_plan(directory: Path) -> _Plan:
     files.sort()
     if not files:
         raise fetch.CorpusError("--directory contains no supported TXT/XML hand-history files")
+    if limit is not None:
+        rng = random.Random(seed) if seed is not None else None  # nosec B311 - reproducible local sampling
+        files = sorted(rng.sample(files, min(limit, len(files)))) if rng else files[:limit]
     return _Plan(Selection(corpus.id), corpus, "native", root, files, rooms=rooms)
 
 
@@ -1350,7 +1353,9 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
     if not selections and directory is None:
         raise fetch.CorpusError("Select at least one corpus with --corpus")
-    plans = [private_directory_plan(directory)] if directory is not None else [
+    if directory is not None and stratified:
+        raise fetch.CorpusError("--stratified is not supported with --directory; use --limit and optionally --seed")
+    plans = [private_directory_plan(directory, limit=limit, seed=seed)] if directory is not None else [
         _plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections
     ]
     if site or wanted_parser:

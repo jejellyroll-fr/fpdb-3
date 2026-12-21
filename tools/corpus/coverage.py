@@ -501,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
         if not corpus_ids:
             raise fetch.CorpusError("no local raw-room-hh corpus is registered")
         if args.directory is not None:
-            plans = [corpus_run.private_directory_plan(args.directory)]
+            plans = [corpus_run.private_directory_plan(args.directory, limit=args.limit)]
         else:
             _validate_native_corpora(corpus_ids, registry)
             plans = _plans(registry, corpus_ids, args.cache, args.limit)

@@ -120,6 +120,19 @@ def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(tmp_path: P
     assert coverage._parser_class_for(plan.rooms[name], name).__name__ == "WinnerIPoker"
 
 
+def test_private_directory_sampling_applies_limit_and_seed(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder" / "PokerStars"
+    root.mkdir(parents=True)
+    for filename in ("one.txt", "two.txt", "three.txt"):
+        (root / filename).write_bytes((ROOT / WALK).read_bytes())
+
+    first = runner.private_directory_plan(root.parent, limit=1, seed=7)
+    second = runner.private_directory_plan(root.parent, limit=1, seed=7)
+
+    assert len(first.files) == 1
+    assert first.files == second.files
+
+
 def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = tmp_path / "private-player-folder"
     room = root / "PokerStars"
