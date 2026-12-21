@@ -1051,7 +1051,25 @@ def stud_fourth(variant: str, fourth: str, bet: int) -> str:
 def test_the_fourth_street_big_bet_needs_an_open_pair() -> None:
     assert build_hand(document(stud_fourth("F7S", "9d", 10))) is not None  # 9c 9d showing
     assert build_hand(document(stud_fourth("F7S", "9d", 5))) is not None  # the small bet stays allowed
-    assert build_hand(document(stud_fourth("F7S", "??", 10))) is not None  # unknown upcard may pair
+    unverifiable = build_hand(document(stud_fourth("F7S", "??", 10)))
+    assert unverifiable is not None  # unknown upcard may pair
+    assert unverifiable._phh_diagnostics == [
+        {
+            "code": "STUD_OPEN_PAIR_UNVERIFIABLE",
+            "severity": "warning",
+            "validation": "UNVERIFIABLE",
+            "street": "FOURTH",
+            "action_index_1based": 7,
+            "observed_bet": "10",
+            "small_bet": "5",
+            "big_bet": "10",
+            "reason": "Missing exposed ranks prevent open-pair verification",
+            "import_accepted": True,
+        }
+    ]
+    with pytest.raises(PHHImportError, match="STUD_OPEN_PAIR_UNVERIFIABLE"):
+        build_hand(document(stud_fourth("F7S", "??", 10)), strict_validation=True)
+    assert build_hand(document(stud_fourth("F7S", "??", 5)), strict_validation=True)._phh_diagnostics == []
     error = refusal(stud_fourth("F7S", "Kd", 10))
     assert "goes to 5, not 10" in str(error)
 

@@ -258,6 +258,16 @@ cannot verify the open-pair condition on its fourth-street bets. Known upcards
 that rule out a pair still require the small bet. Stud hi/lo and razz never use
 this exception.
 
+`build_hand(document)` and `import_file(...)` use this controlled tolerance
+by default. A built hand exposes its structured warning objects in
+`_phh_diagnostics`; `PHHImportResult.diagnostics` collects those objects and
+`accepted_with_warnings` counts affected hands. Dataset certification can call
+`build_hand(document, strict_validation=True)` or
+`import_file(..., strict_validation=True)` to refuse an unverifiable big bet.
+That refusal includes `STUD_OPEN_PAIR_UNVERIFIABLE` and does not change the
+action's amount, actor, or street. Corpus reporting has not yet been wired to
+these diagnostics.
+
 ## Known limits
 
 - Showdown results come from the file (`winnings` or `finishing_stacks`); fpdb

@@ -21,6 +21,7 @@ The PHH <-> fpdb matrix and the conventions are documented in ``docs/phh-import.
 from __future__ import annotations
 
 import datetime
+import enum
 import hashlib
 import math
 import os
@@ -241,6 +242,14 @@ MALFORMED: Final = "malformed"
 PARTIAL: Final = "partial"
 
 
+class ValidationOutcome(enum.StrEnum):
+    """Whether an action is established, contradicted, or cannot be checked from PHH."""
+
+    VALID = "VALID"
+    INVALID = "INVALID"
+    UNVERIFIABLE = "UNVERIFIABLE"
+
+
 @dataclass
 class PHHImportResult:
     """What an import found and did."""
@@ -253,6 +262,8 @@ class PHHImportResult:
     partial: int = 0
     seconds: float = 0.0
     errors: list[str] = field(default_factory=list)
+    diagnostics: list[dict[str, Any]] = field(default_factory=list)
+    accepted_with_warnings: int = 0
 
     def add_failure(self, error: PHHImportError) -> None:
         if error.kind == UNSUPPORTED:
@@ -618,9 +629,7 @@ def _start_time(data: Mapping[str, Any], fail: Any) -> datetime.datetime:
     dated = any(part is not None for part in (year, month, day, moment))
     # PHH's fields are optional one by one (its own example gives only the year): each one
     # given is kept, each one missing is the epoch's (1970, January, the 1st, 00:00).
-    year, month, day = (
-        part if part is not None else default for part, default in ((year, 1970), (month, 1), (day, 1))
-    )
+    year, month, day = (part if part is not None else default for part, default in ((year, 1970), (month, 1), (day, 1)))
     clock = moment if isinstance(moment, datetime.time) else datetime.time(0, 0)
     try:
         local = datetime.datetime.combine(datetime.date(year, month, day), clock.replace(tzinfo=None))
@@ -737,7 +746,9 @@ _SHAPES: Final[dict[str, Callable[[Any], bool]]] = {
     "integer": lambda value: isinstance(value, int) and not isinstance(value, bool),
     "number": _is_number,
     "boolean": lambda value: isinstance(value, bool),
-    "string or integer": lambda value: isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool)),
+    "string or integer": lambda value: (
+        isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))
+    ),
     "local time": lambda value: isinstance(value, datetime.time) and not isinstance(value, datetime.datetime),
     "list": _is_numbers,
     "stacks": _is_stacks,
@@ -903,6 +914,8 @@ class _Builder:
         # (``_storage_key``): a name that meets one of them there is that player's row.
         self.taken: Mapping[str, str] = taken if taken is not None else {}
         self.tournament = tournament
+        self.strict_validation = False
+        self.diagnostics: list[dict[str, Any]] = []
         # Whether the antes are part of each player's wager the pots are cut at (#419): set
         # when they are posted.
         self.layered_antes = False
@@ -942,7 +955,13 @@ class _Builder:
             if cents != cents.to_integral_value():
                 raise self.fail(f"tournament {label} has more than two decimal places", UNSUPPORTED)
             amounts.append(cents)
-        return context.number.strip(), context.name or self.data.get("event") or context.number, amounts[0], amounts[1], context.currency
+        return (
+            context.number.strip(),
+            context.name or self.data.get("event") or context.number,
+            amounts[0],
+            amounts[1],
+            context.currency,
+        )
 
     def _apply_tournament_context(self, hand: Any) -> None:
         if self.tournament is None:
@@ -1471,6 +1490,7 @@ class _Builder:
             raise self.fail(f"a bet or raise to {total} does not exceed the current bet of {self.level}")
         if added > seat.behind:
             raise self.fail(f"{seat.name} bets {added} with {seat.behind} behind")
+        self._check_unverifiable_open_pair(total)
         if self.level > 0 and not any(
             other is not seat and not other.folded and other.behind > 0 for other in self.seats
         ):
@@ -1493,6 +1513,28 @@ class _Builder:
         else:
             self.hand.addRaiseTo(self.street, seat.name, str(total))
         self._put_in(seat, added)
+
+    def _check_unverifiable_open_pair(self, total: Decimal) -> None:
+        if self.street != "FOURTH" or self.mapping.category != "studhi":
+            return
+        big = _amount(self.data.get("big_bet"), "big_bet", self.fail)
+        if total - self.level != big or self._open_pair() is not ValidationOutcome.UNVERIFIABLE:
+            return
+        diagnostic = {
+            "code": "STUD_OPEN_PAIR_UNVERIFIABLE",
+            "severity": "warning",
+            "validation": ValidationOutcome.UNVERIFIABLE.value,
+            "street": "FOURTH",
+            "action_index_1based": self.action_position + 1,
+            "observed_bet": str(big),
+            "small_bet": str(_amount(self.data.get("small_bet"), "small_bet", self.fail)),
+            "big_bet": str(big),
+            "reason": "Missing exposed ranks prevent open-pair verification",
+            "import_accepted": not self.strict_validation,
+        }
+        self.diagnostics.append(diagnostic)
+        if self.strict_validation:
+            raise self.fail("STUD_OPEN_PAIR_UNVERIFIABLE: missing exposed ranks prevent open-pair verification")
 
     def _check_size(self, seat: _Seat, total: Decimal, added: Decimal) -> None:
         """The amount is one the variant allows; all in for less always is.
@@ -1534,7 +1576,7 @@ class _Builder:
         early = {"hold": ("PREFLOP", "FLOP"), "stud": ("THIRD",), "draw": ("DEAL", "DRAWONE")}[self.base]
         if self.street == "FOURTH" and self.mapping.category == "studhi":
             open_pair = self._open_pair()
-            if open_pair is not False:
+            if open_pair is not ValidationOutcome.INVALID:
                 # A known open pair permits the big bet in stud high. If the upcards are
                 # missing, either size may be legal, so keep both available. Once the
                 # big bet is made, the raises after it are big bets too.
@@ -1543,8 +1585,8 @@ class _Builder:
             return [small]
         return [small] if self.street in early else [big]
 
-    def _open_pair(self) -> bool | None:
-        """Return true/false when known, or None when missing upcards could form a pair."""
+    def _open_pair(self) -> ValidationOutcome:
+        """Classify whether a live exposed pair is proven, ruled out, or unknown."""
         unknown = False
         for seat in self.seats:
             up = self.cards[seat.name][2:4]
@@ -1554,8 +1596,8 @@ class _Builder:
                 unknown = True
                 continue
             if up[0][0] == up[1][0]:
-                return True
-        return None if unknown else False
+                return ValidationOutcome.VALID
+        return ValidationOutcome.UNVERIFIABLE if unknown else ValidationOutcome.INVALID
 
     def _completes(self) -> bool:
         if self.base != "stud" or self.street_index or self.completed:
@@ -2018,8 +2060,7 @@ class _Builder:
                 # grow the pot to match and store a win nobody paid for.
                 raise self.fail(f"{total} is collected from a pot of {available}")
             shares = [
-                amount - returned.get(seat.name, Decimal(0))
-                for seat, amount in zip(self.seats, collected, strict=True)
+                amount - returned.get(seat.name, Decimal(0)) for seat, amount in zip(self.seats, collected, strict=True)
             ]
             gross_collectors = collectors
         self._check_shares(shares)
@@ -2132,6 +2173,8 @@ def build_hand(
     config: Any = None,
     taken: Mapping[str, str] | None = None,
     tournament: PHHTournamentContext | None = None,
+    *,
+    strict_validation: bool = False,
 ) -> Any:
     """The fpdb Hand a PHH hand describes, or :class:`PHHImportError`.
 
@@ -2144,7 +2187,11 @@ def build_hand(
         raise PHHImportError(MALFORMED, "missing required field 'variant'", source=document.where, hand=document.label)
     mapping = mapping_for(data["variant"], source=document.where, hand=document.label)
     try:
-        return _Builder(document, mapping, config or _PHHConfig(), taken, tournament).build()
+        builder = _Builder(document, mapping, config or _PHHConfig(), taken, tournament)
+        builder.strict_validation = strict_validation
+        hand = builder.build()
+        hand._phh_diagnostics = list(builder.diagnostics)
+        return hand
     except PHHImportError:
         raise
     except Exception as error:  # noqa: BLE001 - Hand.py's own refusal of a hand that does not add up.
@@ -2262,6 +2309,7 @@ def import_file(
     file_id: int = 0,
     on_stored: Callable[[list[Any]], None] | None = None,
     tournament: PHHTournamentContext | None = None,
+    strict_validation: bool = False,
 ) -> PHHImportResult:
     """Import every hand of one PHH file into *db*; what was found and done.
 
@@ -2293,10 +2341,11 @@ def import_file(
         if isinstance(item, PHHImportError):
             result.add_failure(item)
             continue
-        hand = _build_import_hand(item, build_config, taken, tournament)
+        hand = _build_import_hand(item, build_config, taken, tournament, strict_validation)
         if isinstance(hand, PHHImportError):
             result.add_failure(hand)
             continue
+        _collect_hand_diagnostics(result, hand)
         # The names as they will be stored, read before the store: a hand the database refuses
         # must not reserve them.
         names = [str(player[1]) for player in hand.players]
@@ -2326,11 +2375,19 @@ def _build_import_hand(
     config: Any,
     taken: Mapping[str, str],
     tournament: PHHTournamentContext | None,
+    strict_validation: bool = False,
 ) -> Any | PHHImportError:
     try:
-        return build_hand(document, config, taken, tournament)
+        return build_hand(document, config, taken, tournament, strict_validation=strict_validation)
     except PHHImportError as error:
         return error
+
+
+def _collect_hand_diagnostics(result: PHHImportResult, hand: Any) -> None:
+    diagnostics = getattr(hand, "_phh_diagnostics", [])
+    if diagnostics:
+        result.diagnostics.extend(diagnostics)
+        result.accepted_with_warnings += 1
 
 
 def _notify_hand_stored(callback: Callable[[list[Any]], None] | None, db: Any) -> None:
@@ -2374,7 +2431,9 @@ def _tournament_sidecar(path: str | Path) -> PHHTournamentContext | None:
         raise PHHImportError(MALFORMED, "sidecar must contain a [tournament] table", source=str(source))
     unexpected = set(section) - {"number", "name", "buyin", "fee", "currency"}
     if unexpected:
-        raise PHHImportError(MALFORMED, f"unknown tournament sidecar fields: {', '.join(sorted(unexpected))}", source=str(source))
+        raise PHHImportError(
+            MALFORMED, f"unknown tournament sidecar fields: {', '.join(sorted(unexpected))}", source=str(source)
+        )
     number, name = section.get("number"), section.get("name")
     if not isinstance(number, str) or not number.strip():
         raise PHHImportError(MALFORMED, "tournament.number must be a non-empty string", source=str(source))
