@@ -120,6 +120,36 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         for line in log_lines:
             terminalreporter.write_line(line)
 
+    diagnostics_path = os.environ.get("FPDB_QT_DIAGNOSTICS")
+    if diagnostics_path:
+        from tests.helpers.qt_visual_diagnostics import build_report, write_report
+
+        report_path = write_report(diagnostics_path, build_report(terminalreporter, exitstatus, config))
+        terminalreporter.section("Qt visual diagnostics")
+        terminalreporter.write_line(f"Wrote privacy-safe JSON diagnostics to {report_path}")
+
+
+def pytest_runtest_call(item):
+    if os.environ.get("FPDB_QT_DIAGNOSTICS"):
+        from tests.helpers.qt_visual_diagnostics import begin_test
+
+        begin_test(item.nodeid)
+
+
+def pytest_runtest_logreport(report):
+    if os.environ.get("FPDB_QT_DIAGNOSTICS"):
+        from tests.helpers.qt_visual_diagnostics import log_report
+
+        log_report(report)
+
+
+@pytest.fixture
+def qt_visual_diagnostic():
+    """Record an explicit, privacy-safe expected/actual detail for the active test."""
+    from tests.helpers.qt_visual_diagnostics import record_visual_detail
+
+    return record_visual_detail
+
 
 # Collect on the main thread only, as fpdb and the HUD do (#707). Left to
 # Python, a collection runs on whichever thread crosses the threshold: a worker
@@ -136,6 +166,10 @@ def pytest_sessionstart():
 def pytest_runtest_teardown():
     import gc
 
+    if os.environ.get("FPDB_QT_DIAGNOSTICS"):
+        from tests.helpers.qt_visual_diagnostics import end_test
+
+        end_test()
     from fpdb_3_legacy.main_thread_gc import collect_if_due
 
     gc.disable()  # in case a test turned it back on
