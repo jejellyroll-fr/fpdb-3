@@ -15,11 +15,15 @@ The HUD appends to:
 
 The current trace setup uses this home-directory path even when FPDB's data
 directory is customized. A launch session and process id in each line separate
-multiple HUD runs in the same file. The muck events use a session-local hashed
-hand key; they record category, read source, board-key presence, run/card
+multiple HUD runs in the same file. The muck events use a keyed, per-launch
+pseudonymous hand key shared with child HUD processes; they record category,
+read source, board-key presence, run/card
 counts, shown-seat counts, stage, exception type and final Qt visibility and
-screen intersection. They do not record card values, player/table names,
-history text, or the database hand id.
+screen intersection. The key secret is inherited through the process
+environment and is never logged. Muck events do not record card values,
+player/table names, history text, or the database hand id. Other pre-existing
+events in the full trace can contain identifiers, so review and redact the
+file before sharing it; send only the smallest relevant `muck_event` excerpt.
 
 Collect the hand time and a small excerpt covering the `read`,
 `muck_decision`, `board_paint` and `render_result` events for the same

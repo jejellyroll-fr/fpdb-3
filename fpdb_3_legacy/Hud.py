@@ -106,6 +106,7 @@ class Hud:
         self.max = max_players
         self.type = game_type
         self.cards: dict[str, Any] | None = None
+        self.common_board_present: bool | None = None
         # Table-scope stats (e.g. live_min_stack_bb), refreshed once per hand by
         # HUD_main._set_table_stats; read by table-scope stat widgets.
         self.table_stats: dict[str, Any] = {}
@@ -458,6 +459,7 @@ class Hud:
         self.stat_dict = stat_dict  # stat_dict from HUD_main.read_stdin is mapped here
         if prepared:
             self.cards = cards or {}
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = boards or []
             self.hand_instance = hand_instance
         # the db_connection created in HUD_Main is NOT available to the
@@ -472,6 +474,7 @@ class Hud:
                 self.db_hud_connection = None
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = self.get_board_cards(hand)
         if not prepared and self.db_hud_connection is not None:
             try:
@@ -497,6 +500,7 @@ class Hud:
         if prepared:
             self.hand_instance = hand_instance
             self.cards = cards or {}
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = boards or []
         # re-load a hand instance (factory will load correct type for this hand)
         elif self.db_hud_connection is not None:
@@ -507,6 +511,7 @@ class Hud:
         # Get updated cards
         if not prepared:
             self.cards = self.get_cards(hand)
+            self.common_board_present = "common" in self.cards and self.cards["common"] is not None
             self.common_boards = self.get_board_cards(hand)
 
         self._update_live_state_from_import(hand)

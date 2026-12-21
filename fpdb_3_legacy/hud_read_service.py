@@ -24,6 +24,22 @@ from fpdb_3_legacy.table_info import TableInfo
 log = get_logger("hud_read_service")
 
 
+def _hud_trace_enabled() -> bool:
+    try:
+        return hud_trace_enabled()
+    except Exception:
+        log.debug("HUD read diagnostic trace could not be written", exc_info=True)
+        return False
+
+
+def _safe_hud_trace(message: str, *args) -> None:
+    """Optional diagnostics must not turn a successful HUD read into a failure."""
+    try:
+        hud_trace(message, *args)
+    except Exception:
+        log.debug("HUD read diagnostic trace could not be written", exc_info=True)
+
+
 def _hand_key(value: Any) -> str:
     return str(value)
 
@@ -420,37 +436,45 @@ class HudReadService:
             cards = dict(cards)
         common_source = "ineligible"
         common_key = "not_applicable"
+        trace_enabled = _hud_trace_enabled()
         if Card.has_board(poker_game):
             common_cache = prefetched.get("common", {})
-            common = common_cache.get(key)
-            if common is None:
+            prefetched_rows = prefetched.get("common_rows")
+            if prefetched_rows is not None:
+                common_source = "prefetched"
+                common_key = "present" if key in prefetched_rows else "absent"
+                if key in prefetched_rows:
+                    cards["common"] = common_cache.get(key, [])
+                else:
+                    cards.pop("common", None)
+            else:
                 common_source = "database"
                 try:
                     stored_common = self.database.get_common_cards(hand_id)
-                    common_key = "present" if "common" in stored_common else "absent"
-                    cards["common"] = stored_common.get("common", [])
+                    common = stored_common.get("common") if isinstance(stored_common, dict) else None
+                    common_key = "present" if common is not None else "absent"
+                    if common is not None:
+                        cards["common"] = common
+                    else:
+                        cards.pop("common", None)
                 except Exception as error:
-                    if hud_trace_enabled():
-                        hud_trace(
+                    if trace_enabled:
+                        _safe_hud_trace(
                             "muck_event hand_key=%s stage=read_failure exception_type=%s source=board",
                             hand_trace_key(hand_id),
                             type(error).__name__,
                         )
                     raise
-            else:
-                common_source = "prefetched"
-                common_key = "present"
-                cards["common"] = common
-        if hud_trace_enabled():
-            common_present = "common" in cards
-            common_cards = cards.get("common") or ()
-            board_count = sum(card not in (None, 0) for card in common_cards) if common_present else 0
-            known_seats = sum(
-                1
-                for seat, seat_cards in cards.items()
-                if seat != "common" and any(card not in (None, 0) for card in seat_cards)
-            )
-            hud_trace(
+        common_present = "common" in cards
+        common_cards = cards.get("common") or ()
+        board_count = sum(card not in (None, 0) for card in common_cards) if common_present else 0
+        known_seats = sum(
+            1
+            for seat, seat_cards in cards.items()
+            if seat != "common" and any(card not in (None, 0) for card in seat_cards)
+        )
+        if trace_enabled:
+            _safe_hud_trace(
                 "muck_event hand_key=%s stage=read category=%s board_eligible=%s cards_source=%s "
                 "board_source=%s board_key=%s visible_cards=%d known_seats=%d",
                 hand_trace_key(hand_id),
@@ -481,8 +505,8 @@ class HudReadService:
         if boards is None:
             get_boards = getattr(self.database, "get_board_cards", None)
             boards = get_boards(hand_id) if callable(get_boards) else []
-        if hud_trace_enabled():
-            hud_trace(
+        if _hud_trace_enabled():
+            _safe_hud_trace(
                 "muck_event hand_key=%s stage=read_multi_board source=%s stored_runs=%d visible_cards=%s",
                 hand_trace_key(hand_id),
                 source,
@@ -608,7 +632,7 @@ class HudReadService:
         individual query, so this can only reduce round trips, never change
         what is read.
         """
-        out: dict[str, dict] = {
+        out: dict[str, Any] = {
             "positions": {},
             "seat_players": {},
             "cards": {},
@@ -616,6 +640,7 @@ class HudReadService:
             "boards": {},
             "min_stack": {},
         }
+        out["common_rows"] = None
         batch_reads = (
             ("positions", "get_hand_positions_many"),
             ("seat_players", "get_seat_players_many"),
@@ -628,6 +653,8 @@ class HudReadService:
             data = self._batched(hand_ids, method_name)
             if data is not None:
                 out[key] = data
+                if key == "common":
+                    out["common_rows"] = {hand_key for hand_key, row in data.items() if row}
         return out
 
     def _handle_read_error(self, exc: BaseException) -> None:

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from fpdb_3_legacy import Card, loggingFpdb
 from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.hud_read_service import HudReadService
-from fpdb_3_legacy.Mucked import Flop_Mucked
+from fpdb_3_legacy.Mucked import Flop_Mucked, _board_trace_state, _window_visibility
 
 pytestmark = pytest.mark.qt
 
@@ -154,6 +154,70 @@ def test_muck_trace_records_board_paint_and_window_state_without_card_values(
     assert "stage=board_window shown=1 qt_visible=True screen_intersects=" in trace
     assert "private-hand-id-123" not in trace
     assert all(re.search(rf"(?<!\w){card}(?!\w)", trace) is None for card in ("Qh", "Jh", "Th", "2c", "3d"))
+
+
+def test_board_trace_distinguishes_absent_and_empty_boards() -> None:
+    absent = SimpleNamespace(cards={}, common_boards=[], common_board_present=False)
+    empty = SimpleNamespace(cards={"common": ()}, common_boards=[], common_board_present=True)
+
+    assert _board_trace_state(absent) == ("absent", ())
+    assert _board_trace_state(empty) == ("empty", (0,))
+
+
+def test_window_trace_reports_hidden_shown_and_repositioned_state(qapp) -> None:
+    window = QLabel()
+    window.resize(20, 20)
+
+    assert _window_visibility(window)[0] is False
+    window.show()
+    qapp.processEvents()
+    assert _window_visibility(window) == (True, True)
+    window.move(-10000, -10000)
+    qapp.processEvents()
+    assert _window_visibility(window) == (True, False)
+    window.hide()
+    qapp.processEvents()
+    assert _window_visibility(window) == (False, False)
+    window.deleteLater()
+    qapp.processEvents()
+
+
+def test_timeout_trace_uses_the_hand_key_that_started_the_timer(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    fm = Flop_Mucked.__new__(Flop_Mucked)
+    fm._trace_hand_key = "current-hand-key"
+    fm._trace_timer_keys = {17: "timer-hand-key"}
+    fm.timer_on = True
+    killed = []
+    hidden = []
+    events = []
+    fm.killTimer = killed.append
+    fm.hide = lambda: hidden.append(True)
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: True)
+    monkeypatch.setattr(mucked_module, "hud_trace", lambda message, *args: events.append(message % args))
+
+    fm.timerEvent(SimpleNamespace(timerId=lambda: 17))
+
+    assert killed == [17]
+    assert hidden == [True]
+    assert any("hand_key=timer-hand-key" in event and "reason=timeout" in event for event in events)
+
+
+def test_trace_failure_does_not_break_board_paint(monkeypatch) -> None:
+    import fpdb_3_legacy.Mucked as mucked_module
+
+    board = tuple(Card.encodeCard(card) for card in ("Qh", "Jh", "Th", "2c", "3d"))
+    fm = _make_flop_mucked({"common": board}, scale=1.0, images=_fake_card_images())
+    fm._trace_hand_key = "safe-key"
+    fm.hud.common_boards = [(1, *board)]
+    container = _fake_container()
+    monkeypatch.setattr(mucked_module, "hud_trace_enabled", lambda: True)
+    monkeypatch.setattr(mucked_module, "hud_trace", lambda *_args: (_ for _ in ()).throw(RuntimeError("trace")))
+
+    fm.update_contents(container, "common")
+
+    assert container.seen_cards.pixmap() is not None
 
 
 def test_5_omaha8_single_board_read_reaches_muck_board_painter(qapp) -> None:

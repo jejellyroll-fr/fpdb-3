@@ -46,7 +46,7 @@ log = get_logger("mucked_hud")
 
 def visible_cards(cards):
     """Return known card identifiers, preserving their display order."""
-    return [card for card in cards if card not in (None, 0)]
+    return [card for card in (cards or ()) if card not in (None, 0)]
 
 
 def valid_cards(ct):
@@ -58,10 +58,14 @@ def _board_trace_state(hud) -> tuple[str, tuple[int, ...]]:
     boards = getattr(hud, "common_boards", ()) or ()
     if boards:
         counts = tuple(valid_cards(board[1:6]) for board in boards)
-    elif "common" in getattr(hud, "cards", {}):
-        counts = (valid_cards(hud.cards["common"]),)
     else:
-        return "absent", ()
+        present = getattr(hud, "common_board_present", None)
+        cards = getattr(hud, "cards", {}) or {}
+        if present is None:
+            present = "common" in cards and cards.get("common") is not None
+        if not present:
+            return "absent", ()
+        counts = (valid_cards(cards.get("common")),)
     if not any(counts):
         return "empty", counts
     if any(count != 5 for count in counts):
@@ -79,10 +83,24 @@ def _window_visibility(window) -> tuple[bool, bool]:
     return visible, intersects
 
 
+def _muck_trace(message: str, *args) -> None:
+    """Tracing must never interrupt a HUD window or its paint path."""
+    try:
+        if hud_trace_enabled():
+            hud_trace(message, *args)
+    except Exception:
+        log.debug("Muck diagnostic trace could not be written", exc_info=True)
+
+
+def _muck_trace_enabled() -> bool:
+    try:
+        return hud_trace_enabled()
+    except Exception:
+        return False
+
+
 def _trace_missing_card_key(hand_key: str, i: object) -> None:
-    if not hud_trace_enabled():
-        return
-    hud_trace(
+    _muck_trace(
         "muck_event hand_key=%s stage=paint_decision slot=%s reason=absent_card_key",
         hand_key,
         "common" if i == "common" else "seat",
@@ -90,30 +108,32 @@ def _trace_missing_card_key(hand_key: str, i: object) -> None:
 
 
 def _trace_board_paint(hand_key: str, boards) -> None:
-    if not hud_trace_enabled():
-        return
-    hud_trace(
+    try:
+        counts = tuple(valid_cards(board[1:6]) for board in boards)
+    except Exception:
+        counts = ()
+    _muck_trace(
         "muck_event hand_key=%s stage=board_paint decision=paint runs=%d visible_cards=%s",
         hand_key,
         len(boards),
-        tuple(valid_cards(board[1:6]) for board in boards),
+        counts,
     )
 
 
 def _trace_single_board_paint(hand_key: str, count: int) -> None:
-    if hud_trace_enabled():
-        hud_trace(
-            "muck_event hand_key=%s stage=board_paint decision=paint runs=1 visible_cards=(%d,)",
-            hand_key,
-            count,
-        )
+    _muck_trace(
+        "muck_event hand_key=%s stage=board_paint decision=paint runs=1 visible_cards=(%d,)",
+        hand_key,
+        count,
+    )
 
 
 def _trace_board_window(hand_key: str, window) -> None:
-    if not hud_trace_enabled():
-        return
-    visible, intersects = _window_visibility(window)
-    hud_trace(
+    try:
+        visible, intersects = _window_visibility(window)
+    except Exception:
+        visible, intersects = False, False
+    _muck_trace(
         "muck_event hand_key=%s stage=board_window shown=1 qt_visible=%s screen_intersects=%s",
         hand_key,
         visible,
@@ -338,6 +358,8 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
     def __init__(self, hud, config, params) -> None:
         super().__init__(hud, config, params)  # type: ignore[call-arg]
         QObject.__init__(self)
+        self._trace_timer_keys: dict[int, str] = {}
+        self._trace_stage = "prepare"
         self.card_images = self.hud.parent.deck.get_all_card_images()
 
         # Get card dimensions and scale them (default scale to 70% if not specified)
@@ -430,6 +452,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
         boards = getattr(self.hud, "common_boards", ()) if i == "common" else ()
         if boards:
+            self._trace_stage = "board_paint"
             _trace_board_paint(getattr(self, "_trace_hand_key", "unknown"), boards)
             Flop_Mucked._update_board_rows(self, container, i, boards)
             self.displayed = True
@@ -442,6 +465,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         # (card_num, card_num, ...)
         n_cards = valid_cards(cards)
         if n_cards:
+            self._trace_stage = "board_paint" if i == "common" else "seat_paint"
             if i == "common":
                 _trace_single_board_paint(getattr(self, "_trace_hand_key", "unknown"), n_cards)
             # Compose in LOGICAL units: the deck's pixmaps carry the screen
@@ -482,6 +506,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
             if container is not None:
                 container.seen_cards.setPixmap(scratch)
                 container.adjustSize()
+                self._trace_stage = "window_placement"
                 self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
                 container.show()
                 if i == "common":
@@ -495,6 +520,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
     def _update_board_rows(self, container, i, boards) -> None:
         """Paint one ordered, five-slot row for each stored board."""
+        self._trace_stage = "board_paint"
         dpr = self.card_images[0].devicePixelRatio()
         card_w = max(1, int(self.card_width))
         card_h = max(1, int(self.card_height))
@@ -531,6 +557,7 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
         if container is not None:
             container.seen_cards.setPixmap(scratch)
             container.adjustSize()
+            self._trace_stage = "window_placement"
             self._move_next_to_hud(container, i, scratch.width() / dpr, scratch.height() / dpr)
             container.show()
             _trace_board_window(getattr(self, "_trace_hand_key", "unknown"), container)
@@ -548,20 +575,25 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
     def update_gui(self, new_hand_id) -> None:
         """Prepare and show the mucked cards."""
-        trace_active = hud_trace_enabled()
-        self._trace_hand_key = hand_trace_key(new_hand_id) if trace_active else "disabled"
         if self.displayed:
+            previous_hand_key = getattr(self, "_trace_hand_key", "unknown")
             self.hide()
-            hud_trace("muck_event hand_key=%s stage=hide reason=next_update", self._trace_hand_key)
+            _muck_trace("muck_event hand_key=%s stage=hide reason=next_update", previous_hand_key)
+        trace_active = _muck_trace_enabled()
+        self._trace_hand_key = hand_trace_key(new_hand_id) if trace_active else "disabled"
+        self._trace_stage = "muck_decision"
         #   See how many players showed a hand. Skip if only 1 shows (= hero)
         n_sd = self.count_seats_with_cards(self.hud.cards)
         if trace_active:
-            board_state, board_counts = _board_trace_state(self.hud)
+            try:
+                board_state, board_counts = _board_trace_state(self.hud)
+            except Exception:
+                board_state, board_counts = "unknown", ()
             poker_game = getattr(self.hud, "poker_game", "unknown")
             known_seats = sum(
                 1 for seat, cards in self.hud.cards.items() if seat != "common" and valid_cards(cards) > 0
             )
-            hud_trace(
+            _muck_trace(
                 "muck_event hand_key=%s stage=muck_decision category=%s board_eligible=%s "
                 "board_state=%s runs=%d visible_cards=%s known_seats=%d shown_seats=%d",
                 self._trace_hand_key,
@@ -574,22 +606,27 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
                 n_sd,
             )
         if n_sd < 2:
-            hud_trace("muck_event hand_key=%s stage=muck_decision decision=skip reason=insufficient_shown_seats", self._trace_hand_key)
+            _muck_trace("muck_event hand_key=%s stage=muck_decision decision=skip reason=insufficient_shown_seats", self._trace_hand_key)
             return
 
+        self._trace_stage = "render"
         try:
             super().update_gui(new_hand_id)
         except Exception as error:
-            hud_trace(
-                "muck_event hand_key=%s stage=render_failure exception_type=%s",
+            _muck_trace(
+                "muck_event hand_key=%s stage=render_failure operation_stage=%s exception_type=%s",
                 self._trace_hand_key,
+                self._trace_stage,
                 type(error).__name__,
             )
             raise
 
         if trace_active:
-            visible, intersects = _window_visibility(getattr(self, "m_windows", {}).get("common"))
-            hud_trace(
+            try:
+                visible, intersects = _window_visibility(getattr(self, "m_windows", {}).get("common"))
+            except Exception:
+                visible, intersects = False, False
+            _muck_trace(
                 "muck_event hand_key=%s stage=render_result displayed=%s qt_visible=%s screen_intersects=%s",
                 self._trace_hand_key,
                 self.displayed,
@@ -599,14 +636,17 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
         if self.displayed and float(self.params["timeout"]) > 0:
             self.timer_on = True
-            self.startTimer(int(1000 * float(self.params["timeout"])))
-            hud_trace("muck_event hand_key=%s stage=timeout decision=armed", self._trace_hand_key)
+            timer_id = self.startTimer(int(1000 * float(self.params["timeout"])))
+            self._trace_timer_keys[timer_id] = self._trace_hand_key
+            _muck_trace("muck_event hand_key=%s stage=timeout decision=armed", self._trace_hand_key)
 
     def timerEvent(self, event) -> None:
-        self.killTimer(event.timerId())
+        timer_id = event.timerId()
+        hand_key = self._trace_timer_keys.pop(timer_id, getattr(self, "_trace_hand_key", "unknown"))
+        self.killTimer(timer_id)
         if self.timer_on:
             self.hide()
-            hud_trace("muck_event hand_key=%s stage=hide reason=timeout", getattr(self, "_trace_hand_key", "unknown"))
+            _muck_trace("muck_event hand_key=%s stage=hide reason=timeout", hand_key)
 
     def button_press_cb(self, widget, event, i, *args) -> None:
         """Handle button clicks in the event boxes."""

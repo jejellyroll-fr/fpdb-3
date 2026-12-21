@@ -69,7 +69,7 @@ def _read_service_cards(category: str) -> dict:
 
 def _read_service_prefetched_cards(category: str) -> dict:
     service = SimpleNamespace(database=MagicMock())
-    prefetched = {"cards": {"42": dict(HOLE)}, "common": {"42": BOARD}}
+    prefetched = {"cards": {"42": dict(HOLE)}, "common": {"42": BOARD}, "common_rows": {"42"}}
     return HudReadService._cards(service, "42", category, prefetched)
 
 
@@ -143,7 +143,38 @@ def test_read_trace_distinguishes_an_absent_board_from_an_empty_one(
     assert "cards_source=database board_source=database" in trace
     assert "private-hand-id-123" not in trace
     assert "Qh" not in trace and "Ah" not in trace
-    assert cards["common"] == common_result.get("common", [])
+    expected_present = common_result.get("common") is not None
+    assert ("common" in cards) is expected_present
+    if expected_present:
+        assert cards["common"] == common_result["common"]
+
+
+def test_single_read_keeps_a_missing_board_absent() -> None:
+    database = _database()
+    database.get_common_cards.return_value = {"common": None}
+    cards = HudReadService._cards(SimpleNamespace(database=database), "42", "5_omaha8")
+
+    assert "common" not in cards
+
+
+def test_bulk_read_keeps_absent_and_empty_boards_distinct_without_fallback() -> None:
+    database = MagicMock()
+    absent = HudReadService._cards(
+        SimpleNamespace(database=database),
+        "42",
+        "5_omaha8",
+        {"cards": {"42": dict(HOLE)}, "common": {"42": []}, "common_rows": set()},
+    )
+    empty = HudReadService._cards(
+        SimpleNamespace(database=database),
+        "43",
+        "5_omaha8",
+        {"cards": {"43": dict(HOLE)}, "common": {"43": ()}, "common_rows": {"43"}},
+    )
+
+    assert "common" not in absent
+    assert empty["common"] == ()
+    database.get_common_cards.assert_not_called()
 
 
 def test_direct_hud_read_trace_records_counts_without_names_or_card_values(
