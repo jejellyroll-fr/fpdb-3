@@ -72,7 +72,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -1278,6 +1278,118 @@ def _unit_complete(resume: Resume, plan: _Plan, name: str) -> bool:
     return resume.whole and (plan.corpus.id, name) in resume.recorded_files
 
 
+def _filter_plans(plans: Sequence[_Plan], site: str, wanted_parser: str) -> None:
+    """Keep only files matching the requested room and parser, if specified."""
+    if not site and not wanted_parser:
+        return
+
+    from tools.corpus import coverage  # noqa: PLC0415
+
+    wanted_parser = coverage.parser_aliases().get(wanted_parser, wanted_parser)
+    for plan in plans:
+        kept: list[tuple[str, Path]] = []
+        for name, path in plan.files:
+            room = plan.rooms.get(name, "") or room_for(name, plan.corpus)
+            if not room or (site and room.casefold() != site.casefold()):
+                continue
+            if wanted_parser:
+                try:
+                    parser_name = coverage._parser_class_for(room, name).__name__  # pylint: disable=protected-access
+                except KeyError:
+                    continue
+                if parser_name != wanted_parser:
+                    continue
+            kept.append((name, path))
+        plan.files = kept
+    if not any(plan.files for plan in plans):
+        raise fetch.CorpusError("--site/--parser matched no private hand-history files")
+
+
+def _prepare_plans(
+    selections: Sequence[Selection],
+    registry: Mapping[str, fetch.Corpus],
+    repository: Path,
+    cache: Path,
+    limit: int | None,
+    seed: int | None,
+    stratified: bool,
+    directory: Path | None,
+    case_ref: str,
+    site: str,
+    wanted_parser: str,
+) -> list[_Plan]:
+    """Resolve public or private inputs and apply the requested file filters."""
+    if not selections and directory is None:
+        raise fetch.CorpusError("Select at least one corpus with --corpus")
+    if case_ref and directory is None:
+        raise fetch.CorpusError("--case-ref requires --directory")
+    if directory is not None and stratified:
+        raise fetch.CorpusError("--stratified is not supported with --directory; use --limit and optionally --seed")
+    plans = [private_directory_plan(directory, limit=limit, seed=seed, cache=cache)] if directory is not None else [
+        _plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections
+    ]
+    if case_ref:
+        selected_name, separator, selected_index = case_ref.removeprefix("local-private:").rpartition("#")
+        if not separator:
+            selected_name = case_ref.removeprefix("local-private:")
+        elif not selected_index.isdigit() or int(selected_index) < 1:
+            raise fetch.CorpusError("--case-ref must be a case from the private run report")
+        for plan in plans:
+            plan.files = [(name, path) for name, path in plan.files if name == selected_name]
+            if selected_index.isdigit() and plan.files:
+                plan.selection = Selection(plan.selection.corpus, selected_name, int(selected_index))
+        if not any(plan.files for plan in plans):
+            raise fetch.CorpusError("--case-ref did not match a file in the selected private directory")
+    _filter_plans(plans, site, wanted_parser)
+    return plans
+
+
+def _process_plan_file(
+    plan: _Plan,
+    name: str,
+    path: Path,
+    scrub: _Scrubber,
+    native_config: Callable[[], Any],
+    cases: dict[str, Case],
+    importer: Any,
+    checkpoint_handle: Any,
+    *,
+    directory: Path | None,
+    round_trip_path: Path | None,
+    pokerkit: bool,
+    replay: bool,
+) -> tuple[list[Case], tuple[str, list[Case], bool] | None]:
+    """Process a planned file and return its new cases and queued import."""
+    found = _run_file(
+        plan,
+        name,
+        path,
+        scrub,
+        native_config,
+        round_trip_path=round_trip_path,
+        pokerkit=pokerkit,
+        replay=replay,
+        room_override=plan.rooms.get(name, ""),
+    )
+    if directory is not None:
+        for case in found:
+            if case.status == REJECTED:
+                case.reason = "private input failed; details are redacted from shared reports"
+    if plan.selection.index is not None:
+        found = [case for case in found if case.index == plan.selection.index]
+        if not found:
+            raise fetch.CorpusError(f"{plan.selection}: the file has no hand {plan.selection.index}")
+    # Keep the first object of a case: duplicate selections are parsed twice,
+    # and the first pass is the one the import stage verifies.
+    fresh = [case for case in found if case.id not in cases]
+    cases.update((case.id, case) for case in fresh)
+    _write_checkpoint(checkpoint_handle, fresh, plan, name)
+    if importer is not None and any(case.status == READ for case in fresh):
+        added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
+        return fresh, (name, fresh, added)
+    return fresh, None
+
+
 def _open_checkpoint(
     stack: contextlib.ExitStack,
     checkpoint: Path | None,
@@ -1331,7 +1443,7 @@ def _write_checkpoint(handle: Any, cases: list[Case], plan: _Plan, name: str) ->
     handle.flush()
 
 
-def run(  # noqa: C901, PLR0912, PLR0915 - orchestration of the selected corpus stages
+def run(  # noqa: C901 - orchestration of selections, stages and files
     selections: Sequence[Selection],
     *,
     registry: Mapping[str, fetch.Corpus] | None = None,
@@ -1378,48 +1490,19 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration of the selected corpus 
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
     selections = sorted(set(selections), key=lambda selection: selection.sort_key)
-    if not selections and directory is None:
-        raise fetch.CorpusError("Select at least one corpus with --corpus")
-    if case_ref and directory is None:
-        raise fetch.CorpusError("--case-ref requires --directory")
-    if directory is not None and stratified:
-        raise fetch.CorpusError("--stratified is not supported with --directory; use --limit and optionally --seed")
-    plans = [private_directory_plan(directory, limit=limit, seed=seed, cache=cache)] if directory is not None else [
-        _plan(selection, registry, repository, cache, limit, seed, stratified) for selection in selections
-    ]
-    if case_ref:
-        selected_name, separator, selected_index = case_ref.removeprefix("local-private:").rpartition("#")
-        if not separator:
-            selected_name = case_ref.removeprefix("local-private:")
-        elif not selected_index.isdigit() or int(selected_index) < 1:
-            raise fetch.CorpusError("--case-ref must be a case from the private run report")
-        for plan in plans:
-            plan.files = [(name, path) for name, path in plan.files if name == selected_name]
-            if selected_index.isdigit() and plan.files:
-                plan.selection = Selection(plan.selection.corpus, selected_name, int(selected_index))
-        if not any(plan.files for plan in plans):
-            raise fetch.CorpusError("--case-ref did not match a file in the selected private directory")
-    if site or wanted_parser:
-        from tools.corpus import coverage  # noqa: PLC0415
-
-        wanted_parser = coverage.parser_aliases().get(wanted_parser, wanted_parser)
-        for plan in plans:
-            kept: list[tuple[str, Path]] = []
-            for name, path in plan.files:
-                room = plan.rooms.get(name, "") or room_for(name, plan.corpus)
-                if not room or (site and room.casefold() != site.casefold()):
-                    continue
-                if wanted_parser:
-                    try:
-                        parser_name = coverage._parser_class_for(room, name).__name__  # pylint: disable=protected-access
-                    except KeyError:
-                        continue
-                    if parser_name != wanted_parser:
-                        continue
-                kept.append((name, path))
-            plan.files = kept
-        if not any(plan.files for plan in plans):
-            raise fetch.CorpusError("--site/--parser matched no private hand-history files")
+    plans = _prepare_plans(
+        selections,
+        registry,
+        repository,
+        cache,
+        limit,
+        seed,
+        stratified,
+        directory,
+        case_ref,
+        site,
+        wanted_parser,
+    )
     selections = [plan.selection for plan in plans]
     commit = _git_commit(repository)
 
@@ -1473,26 +1556,22 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration of the selected corpus 
                 if resume is not None and _unit_complete(resume, plan, name):
                     skipped_files += 1
                     continue
-                found = _run_file(
-                    plan, name, path, scrub, native_config, round_trip_path=round_trip_path, pokerkit=pokerkit,
-                    replay=replay, room_override=plan.rooms.get(name, "")
+                _, pending_import = _process_plan_file(
+                    plan,
+                    name,
+                    path,
+                    scrub,
+                    native_config,
+                    cases,
+                    importer,
+                    checkpoint_handle,
+                    directory=directory,
+                    round_trip_path=round_trip_path,
+                    pokerkit=pokerkit,
+                    replay=replay,
                 )
-                if directory is not None:
-                    for case in found:
-                        if case.status == REJECTED:
-                            case.reason = "private input failed; details are redacted from shared reports"
-                if plan.selection.index is not None:
-                    found = [case for case in found if case.index == plan.selection.index]
-                    if not found:
-                        raise fetch.CorpusError(f"{plan.selection}: the file has no hand {plan.selection.index}")
-                # Keep the first object of a case: a file selected twice is parsed
-                # twice, and the first pass is the one the import stage verifies.
-                fresh = [case for case in found if case.id not in cases]
-                cases.update((case.id, case) for case in fresh)
-                _write_checkpoint(checkpoint_handle, fresh, plan, name)
-                if importer is not None and any(case.status == READ for case in fresh):
-                    added = str(path) in importer.filelist or importer.addImportFile(str(path), "auto")
-                    pending.append((name, fresh, added))
+                if pending_import is not None:
+                    pending.append(pending_import)
 
         stats_outcome = _finish_import_and_stats(importer, db_config, pending, stats, repository, db_folder)
 
