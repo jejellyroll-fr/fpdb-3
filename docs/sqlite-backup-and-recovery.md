@@ -99,3 +99,18 @@ through 3.51.2 and is fixed in 3.51.3 and later, with backports in 3.44.6 and
 number alone does not prove a runtime affected. `python -c "import sqlite3;
 print(sqlite3.sqlite_version, sqlite3.sqlite_version_info)"` shows the library a
 build actually uses.
+
+## Future statistical repairs (#1457)
+
+Do not run a historical statistics repair against an existing database until its
+recovery path has been tested on a disposable copy. A repair tool will need a
+versioned rule definition, idempotent updates, and restartable recalculation with
+a durable checkpoint. It must require a verified backup before the first write,
+invalidate dependent HudCache and other derived caches, and record enough state
+to resume or roll back after interruption. Recovery evidence should compare
+source hand/player rows and annotations, tournament records, and rebuilt caches,
+then run SQLite integrity checks before and after the operation.
+
+The current tests exercise backup and restore with synthetic SQLite files. They
+do not certify a native Windows packaged workflow or long-running, multi-table
+endurance under interrupted writes; those checks remain required for #969.

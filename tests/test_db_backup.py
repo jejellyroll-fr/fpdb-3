@@ -278,6 +278,39 @@ def test_restore_replaces_the_database_and_keeps_the_old_one_with_its_log(live, 
     assert not [p for p in target.parent.iterdir() if p.name.endswith(".tmp")]
 
 
+def test_restore_preserves_related_hand_player_annotation_tournament_and_cache_rows(live, tmp_path) -> None:
+    path, connection = live
+    connection.executescript(
+        """
+        CREATE TABLE Players (id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE Notes (id INTEGER PRIMARY KEY, player_id INTEGER, text TEXT);
+        CREATE TABLE Tourneys (id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE HudCache (id INTEGER PRIMARY KEY, player_id INTEGER, hands INTEGER);
+        INSERT INTO Players VALUES (7, 'Synthetic player');
+        INSERT INTO Notes VALUES (11, 7, 'synthetic annotation');
+        INSERT INTO Tourneys VALUES (13, 'Synthetic tournament');
+        INSERT INTO HudCache VALUES (17, 7, 50);
+        """
+    )
+    result = backup_database(path, tmp_path / "backups")
+    connection.close()
+    target = damaged_target(tmp_path)
+
+    restore_backup(result.path, target, expected_version=SCHEMA_VERSION)
+
+    restored = sqlite3.connect(target)
+    try:
+        assert restored.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        assert restored.execute("SELECT id, name FROM Players").fetchall() == [(7, "Synthetic player")]
+        assert restored.execute("SELECT id, player_id, text FROM Notes").fetchall() == [(11, 7, "synthetic annotation")]
+        assert restored.execute("SELECT id, name FROM Tourneys").fetchall() == [(13, "Synthetic tournament")]
+        assert restored.execute("SELECT id, player_id, hands FROM HudCache").fetchall() == [(17, 7, 50)]
+        assert restored.execute("SELECT count(*) FROM Hands").fetchone() == (50,)
+        assert restored.execute("SELECT count(*) FROM HandsPlayers").fetchone() == (50,)
+    finally:
+        restored.close()
+
+
 def test_restore_into_an_empty_place_has_nothing_to_set_aside(live, tmp_path) -> None:
     path, _connection = live
     result = backup_database(path, tmp_path / "backups")
