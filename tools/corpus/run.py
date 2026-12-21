@@ -1342,7 +1342,7 @@ def run(  # noqa: C901, PLR0912, PLR0915 - orchestration plus private-directory 
                 if wanted_parser:
                     try:
                         parser_name = coverage._parser_class_for(room, name).__name__  # pylint: disable=protected-access
-                    except Exception:  # noqa: BLE001 - malformed room path remains excluded by a parser filter
+                    except KeyError:
                         continue
                     if parser_name != wanted_parser:
                         continue
