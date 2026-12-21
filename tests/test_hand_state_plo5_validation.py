@@ -33,6 +33,7 @@ class Case:
     hole: tuple[str, ...]
     native_fields: tuple[tuple[str, Any], ...]
     projected_fields: tuple[tuple[str, Any], ...] = ()
+    flush_draws: frozenset[str] = frozenset()
 
 
 CASES = (
@@ -105,6 +106,7 @@ CASES = (
         ("Jc", "2d", "3c", "5h", "6s"),
         (("made", native.MadeHand.FULL_HOUSE), ("is_nuts", False)),
         (("made_hand", "full_house"), ("draws", frozenset())),
+        flush_draws=frozenset({"backdoor_flush_draw"}),
     ),
     Case(
         "quads",
@@ -112,6 +114,7 @@ CASES = (
         ("As", "Ac", "2h", "3s", "4h"),
         (("made", native.MadeHand.QUADS), ("is_nuts", True)),
         (("made_hand", "four_of_a_kind"), ("draws", frozenset())),
+        flush_draws=frozenset({"backdoor_flush_draw"}),
     ),
     Case(
         "straight flush",
@@ -133,6 +136,7 @@ CASES = (
             ("made_hand", "high_card"),
             ("draws", frozenset({"backdoor_flush_draw", "wrap"})),
         ),
+        flush_draws=frozenset({"backdoor_flush_draw"}),
     ),
     Case(
         "gutshot and redraw",
@@ -158,6 +162,7 @@ CASES = (
             ("made_hand", "high_card"),
             ("draws", frozenset({"flush_draw", "wrap", "combo_draw"})),
         ),
+        flush_draws=frozenset({"flush_draw"}),
     ),
     Case(
         "flush and gutshot are not a combo draw",
@@ -169,6 +174,7 @@ CASES = (
             ("combo_draw", False),
         ),
         (("made_hand", "high_card"), ("draws", frozenset({"flush_draw", "gutshot"}))),
+        flush_draws=frozenset({"flush_draw"}),
     ),
     Case(
         "two per-suit flush draws behind one aggregate state",
@@ -186,6 +192,7 @@ CASES = (
                 frozenset({"nut_flush_draw", "flush_draw", "double_flush_draw", "wrap", "combo_draw"}),
             ),
         ),
+        flush_draws=frozenset({"nut_flush_draw", "flush_draw", "double_flush_draw"}),
     ),
     Case(
         "made straight with a flush redraw",
@@ -200,6 +207,7 @@ CASES = (
             ("made_hand", "straight"),
             ("draws", frozenset({"flush_draw", "gutshot", "redraw"})),
         ),
+        flush_draws=frozenset({"flush_draw"}),
     ),
     Case(
         "nothing draws on the river",
@@ -250,6 +258,7 @@ CASES = (
             ("blockers", native.Blocker.TOP_CARD),
         ),
         (("made_hand", "full_house"), ("blockers", frozenset({"paired_board_blocker"}))),
+        flush_draws=frozenset({"backdoor_flush_draw"}),
     ),
 )
 
@@ -376,12 +385,13 @@ def test_the_projected_vocabulary_matches_the_independent_reading(case: Case) ->
     for field, value in case.projected_fields:
         assert getattr(projected, field) == value, f"{case.name}: {field}"
 
-    # Keep the existing per-suit production helper checked against the
-    # independent PLO5 projection without routing PLO5 through the classifier.
+    # Keep the existing per-suit production helper checked against a second
+    # implementation, and pin each result from the Omaha draw rules.
     street = hs.street_of(case.board)
     actual_flush_draws = omaha._suit_draws(case.hole, case.board, street)
     expected_flush_draws = validation._reference_flush_draws(case.hole, case.board, street)
-    assert actual_flush_draws == expected_flush_draws, f"{case.name}: per-suit flush draws"
+    assert expected_flush_draws == case.flush_draws, f"{case.name}: expected flush draws"
+    assert actual_flush_draws == case.flush_draws, f"{case.name}: per-suit flush draws"
 
 
 @needs_native

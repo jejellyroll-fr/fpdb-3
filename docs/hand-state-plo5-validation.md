@@ -27,10 +27,11 @@ The single-card and batch native paths return the same typed record for every
 fixture. A missing backend skips the engine tests; a backend with the wrong
 feature version fails them.
 
-The PLO5 fixtures also compare the existing per-suit `_suit_draws` helper with
-the independent reference model. This checks the helper on five-card holes
-without routing PLO5 through `native_flush_draws` or the production classifier.
-It does not establish a public PLO5 mapper or enable stored Research output.
+The PLO5 fixtures compare the existing per-suit `_suit_draws` helper with a
+second implementation and separately pin each expected draw set from the Omaha
+draw rules. This checks the helper on five-card holes without routing PLO5
+through `native_flush_draws` or the production classifier. It does not
+establish a public PLO5 mapper or enable stored Research output.
 
 ## Independent fixtures
 
