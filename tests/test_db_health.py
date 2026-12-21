@@ -12,12 +12,13 @@ import hashlib
 import json
 import shutil
 import sqlite3
+import threading
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy import db_health
-from fpdb_3_legacy.db_health import RecoveryError, classify, diagnose, recover, wal_reset_status
+from fpdb_3_legacy.db_health import DiagnosisCancelled, RecoveryError, classify, diagnose, recover, wal_reset_status
 
 PAGE = 4096
 HANDS = 500
@@ -113,6 +114,19 @@ def test_a_healthy_database_has_no_damage(healthy) -> None:
     assert report["schema_version"] == 224
 
 
+def test_an_integrity_scan_can_be_cancelled_without_changing_its_connection() -> None:
+    connection = sqlite3.connect(":memory:")
+    connection.execute("CREATE TABLE Hands (id INTEGER PRIMARY KEY, body TEXT)")
+    cancelled = threading.Event()
+    cancelled.set()
+
+    with pytest.raises(DiagnosisCancelled):
+        db_health.integrity_report(connection, cancelled=cancelled)
+
+    assert connection.execute("SELECT count(*) FROM Hands").fetchone() == (0,)
+    connection.close()
+
+
 def test_the_report_holds_the_environment_and_no_private_path(healthy) -> None:
     report = diagnose(healthy)
 
@@ -142,6 +156,45 @@ def test_a_database_whose_commits_are_in_the_wal_is_diagnosed_with_them(tmp_path
 
     assert report["hand_count"] == 2
     assert report["files"]["wal_bytes"]
+
+
+def test_a_live_database_uses_a_consistent_snapshot_including_wal_commits(tmp_path) -> None:
+    path = tmp_path / "fpdb.db"
+    connection = sqlite3.connect(path, isolation_level=None)
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA wal_autocheckpoint=0")
+    connection.execute("CREATE TABLE Hands (id INTEGER PRIMARY KEY, body TEXT)")
+    connection.execute("CREATE TABLE Settings (version INTEGER)")
+    connection.execute("INSERT INTO Hands (body) VALUES ('a'), ('b')")
+    try:
+        report = diagnose(path, consistent_snapshot=True)
+    finally:
+        connection.close()
+
+    assert report["copy_method"] == "sqlite-backup"
+    assert report["hand_count"] == 2
+
+
+def test_cancelling_a_working_copy_stops_diagnosis(healthy) -> None:
+    cancelled = threading.Event()
+    cancelled.set()
+
+    with pytest.raises(DiagnosisCancelled):
+        diagnose(healthy, consistent_snapshot=True, cancelled=cancelled)
+
+
+def test_cancellation_after_integrity_check_does_not_return_a_completed_report(healthy, monkeypatch) -> None:
+    cancelled = threading.Event()
+    original_count = db_health._count
+
+    def cancel_after_first_count(connection: sqlite3.Connection, query: str) -> int | str:
+        result = original_count(connection, query)
+        cancelled.set()
+        return result
+
+    monkeypatch.setattr(db_health, "_count", cancel_after_first_count)
+    with pytest.raises(DiagnosisCancelled):
+        diagnose(healthy, cancelled=cancelled, consistent_snapshot=True)
 
 
 def test_damage_to_an_index_is_localised_to_that_index(pristine, tmp_path) -> None:

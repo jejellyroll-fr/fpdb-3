@@ -210,6 +210,11 @@ def menu_layout() -> tuple[Menu, ...]:
             N_("Database"),
             (
                 MenuItem(N_("Statistics"), "dia_database_stats", tip=N_("View database statistics")),
+                MenuItem(
+                    N_("Check Database Health…"),
+                    "dia_database_health",
+                    tip=N_("Run a read-only SQLite integrity check and export a diagnostics report"),
+                ),
                 MenuItem(N_("Create or Recreate Tables"), "dia_recreate_tables"),
                 MenuItem(N_("Rebuild HUD Cache"), "dia_recreate_hudcache"),
                 MenuItem(N_("Rebuild DB Indexes"), "dia_rebuild_indexes"),

@@ -432,6 +432,16 @@ class fpdb(QMainWindow):
 
     # end def dia_database_stats
 
+    def dia_database_health(self, widget=None, data=None) -> None:
+        """Open read-only SQLite checks and diagnostics export (#969)."""
+        path = self._sqlite_database_path()
+        if path is None:
+            self.info_box(_("Database health"), _("Health checks are currently available for SQLite databases."))
+            return
+        from fpdb_3_legacy.database_health_dialog import DatabaseHealthDialog
+
+        DatabaseHealthDialog(path, self).exec()
+
     @staticmethod
     def get_text(widget: QWidget):
         """Return text of widget, depending on widget type."""

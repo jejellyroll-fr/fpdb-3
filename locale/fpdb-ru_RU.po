@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 01:52+0100\n"
+"POT-Creation-Date: 2026-12-21 09:16+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -79,8 +79,8 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -4267,7 +4267,8 @@ msgstr "Автосохранение изменений"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4744,6 +4745,125 @@ msgstr "SwC Poker - Консоль захвата и проигрыватель"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Access to the database was denied."
+msgstr "Требуется имя базы данных."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check before closing…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checking a working copy… You can cancel safely."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks found a problem."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Checks passed."
+msgstr "Чек"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Choose a quick check or a full integrity check."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy, python-brace-format
+msgid "Could not write the report: {kind}"
+msgstr ""
+"Не удалось прочитать пакет:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database health"
+msgstr "Раздачи из базы"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export database health report"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Export report…"
+msgstr "Экспорт…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+#| msgid "Failed sanity check"
+msgid "Full integrity check"
+msgstr "Не удалось проверить вменяемость"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "JSON files (*.json)"
+msgstr "Разбор раздачи (*.json)"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Quick check"
+msgstr "Рабочая копия Git"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report export failed"
+msgstr "Ошибка экспорта"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report exported."
+msgstr "Сообщить о проблеме"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Scope:"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "The check failed. Diagnostic reference: {reference}"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check failed. The database was not changed."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check was cancelled. The database was not changed."
+msgstr ""
+"Состояние пакета не изменено:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database check could not access its working storage."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The database file is unavailable."
+msgstr "Требуется имя базы данных."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The result will appear here."
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Back 03"
@@ -5396,6 +5516,10 @@ msgstr "Фильтры"
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Health checks are currently available for SQLite databases."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Help"
@@ -6590,6 +6714,11 @@ msgstr "Кэш"
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Check Database Health…"
+msgstr "Базы данных…"
+
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr ""
@@ -6825,6 +6954,10 @@ msgstr "Research Browser для Омахи"
 #, fuzzy
 msgid "Results Calendar"
 msgstr "Результаты"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Run a read-only SQLite integrity check and export a diagnostics report"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -13471,9 +13604,6 @@ msgstr ""
 
 #~ msgid "FPDB WARNING"
 #~ msgstr "FPDB ПРЕДУПРЕЖДЕНИЕ"
-
-#~ msgid "Failed sanity check"
-#~ msgstr "Не удалось проверить вменяемость"
 
 #, fuzzy
 #~ msgid "Failed to identify all streets"

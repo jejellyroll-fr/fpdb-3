@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 01:52+0100\n"
+"POT-Creation-Date: 2026-12-21 09:16+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -83,8 +83,8 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 
-#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 msgid "Close"
 msgstr "Fermer"
@@ -3878,7 +3878,8 @@ msgstr "Enregistrer automatiquement les modifications"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4281,6 +4282,112 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "TOP :"
 msgstr "TOP :"
+
+# --- Vague 2: fpdb-3 UI (menus & database panel) ---
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Access to the database was denied."
+msgstr "L’accès à la base de données a été refusé."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check before closing…"
+msgstr "Annulation de la vérification avant fermeture…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check…"
+msgstr "Annulation de la vérification…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
+msgstr ""
+"Vérifier la base SQLite active. Le contrôle utilise une copie de travail et "
+"ne la modifie pas."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checking a working copy… You can cancel safely."
+msgstr "Vérification de la copie de travail… Vous pouvez annuler sans risque."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks found a problem."
+msgstr "Le contrôle a détecté un problème."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks passed."
+msgstr "Contrôle réussi."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Choose a quick check or a full integrity check."
+msgstr ""
+"Choisissez un contrôle rapide ou une vérification complète de l’intégrité."
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "Could not write the report: {kind}"
+msgstr "Impossible d’écrire le rapport : {kind}"
+
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/fpdb.pyw
+msgid "Database health"
+msgstr "Santé de la base de données"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export database health report"
+msgstr "Exporter le rapport d’état de la base de données"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export report…"
+msgstr "Exporter le rapport…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Full integrity check"
+msgstr "Vérification complète de l’intégrité"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "JSON files (*.json)"
+msgstr "Fichiers JSON (*.json)"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Quick check"
+msgstr "Contrôle rapide"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Report export failed"
+msgstr "Échec de l’export du rapport"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Report exported."
+msgstr "Rapport exporté."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Scope:"
+msgstr "Portée :"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "The check failed. Diagnostic reference: {reference}"
+msgstr "Échec du contrôle. Référence de diagnostic : {reference}"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The check failed. The database was not changed."
+msgstr "La vérification a échoué. La base de données n’a pas été modifiée."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The check was cancelled. The database was not changed."
+msgstr ""
+"La vérification a été annulée. La base de données n’a pas été modifiée."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database check could not access its working storage."
+msgstr "Le contrôle de la base n’a pas pu accéder à son espace de travail."
+
+# --- Vague 2: fpdb-3 UI (menus & database panel) ---
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database file is unavailable."
+msgstr "Le fichier de base de données est indisponible."
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The result will appear here."
+msgstr "Le résultat s’affichera ici."
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Back 03"
@@ -4889,6 +4996,12 @@ msgstr "Densité des filtres"
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Health checks are currently available for SQLite databases."
+msgstr ""
+"Les contrôles de santé sont actuellement disponibles pour les bases de "
+"données SQLite."
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 msgid "Help"
@@ -5990,6 +6103,10 @@ msgstr "Cash"
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr "Résultats cash par jour, semaine et mois, avec leurs courbes de profit"
 
+#: fpdb_3_legacy/menu_layout.py
+msgid "Check Database Health…"
+msgstr "Vérifier l’état de la base de données…"
+
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr "Rechercher des mises à jour"
@@ -6203,6 +6320,12 @@ msgstr "Research Browser pour l'Omaha"
 #: fpdb_3_legacy/menu_layout.py
 msgid "Results Calendar"
 msgstr "Calendrier des résultats"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Run a read-only SQLite integrity check and export a diagnostics report"
+msgstr ""
+"Exécuter un contrôle d’intégrité SQLite en lecture seule et exporter un "
+"rapport de diagnostic"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid ""
@@ -12807,9 +12930,6 @@ msgstr ""
 #~ msgid "FPDB WARNING"
 #~ msgstr "ALERTE FPDB"
 
-#~ msgid "Failed sanity check"
-#~ msgstr "Échec de la vérification de la cohérence"
-
 #~ msgid "Failed to add streets. handtext=%s"
 #~ msgstr "Impossible d'ajouter les rues. Texte de main=%s"
 
@@ -12835,6 +12955,10 @@ msgstr ""
 
 #~ msgid "Failed to send hand to HUD: %s"
 #~ msgstr "Échec de l'envoi de la main au HUD: %s"
+
+#, python-brace-format
+#~ msgid "Failure type: {kind}"
+#~ msgstr "Type d’erreur : {kind}"
 
 #~ msgid "Fake HUD Main Window"
 #~ msgstr "Mauvaise Fenêtre Principale de HUD"

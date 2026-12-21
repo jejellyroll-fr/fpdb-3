@@ -26,7 +26,8 @@ Command line (stdlib only, no Qt)::
     python -m fpdb_3_legacy.db_health diagnose DB [--json FILE] [--quick]
     python -m fpdb_3_legacy.db_health recover  DB OUT [--yes]
 
-Run both with fpdb and the HUD closed: the working copy is a copy of the files as they are.
+Run the CLI with fpdb and the HUD closed: its offline working copy reflects the files as they are.
+The GUI takes a consistent SQLite backup so its check remains safe while writers are active.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -81,6 +83,10 @@ WAL_RESET_BACKPORTS = ((3, 44, 6), (3, 50, 7))
 
 class RecoveryError(Exception):
     """A recovery could not be started or finished; the original database is untouched."""
+
+
+class DiagnosisCancelled(Exception):
+    """A read-only check was cancelled by the caller."""
 
 
 # --- runtime and environment -----------------------------------------------------------
@@ -201,8 +207,14 @@ def _family(db_path: Path) -> list[Path]:
     return [p for p in (db_path, Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")) if p.exists()]
 
 
-def make_working_copy(db_path: Path, directory: Path) -> Path:
-    """Copy the database and its log beside each other; every read of a diagnosis is from the copy."""
+def make_working_copy(
+    db_path: Path,
+    directory: Path,
+    *,
+    consistent_snapshot: bool = False,
+    cancelled: threading.Event | None = None,
+) -> Path:
+    """Copy a closed database family, or take a consistent SQLite snapshot for a live database."""
     if not db_path.is_file():
         msg = f"No such database: {db_path}"
         raise RecoveryError(msg)
@@ -210,9 +222,37 @@ def make_working_copy(db_path: Path, directory: Path) -> Path:
     if shutil.disk_usage(directory).free < needed:
         msg = f"Not enough free space for a working copy: {needed} bytes needed"
         raise RecoveryError(msg)
+    target = directory / db_path.name
+    if consistent_snapshot:
+        source = sqlite3.connect(db_path, timeout=BUSY_TIMEOUT_S)
+        destination = sqlite3.connect(target)
+        try:
+            source.backup(
+                destination,
+                pages=128,
+                progress=lambda _status, _remaining, _total: _raise_if_cancelled(cancelled),
+                sleep=0.025,
+            )
+        finally:
+            destination.close()
+            source.close()
+        _raise_if_cancelled(cancelled)
+        return target
+
     for path in _family(db_path):
-        shutil.copy2(path, directory / path.name)
-    return directory / db_path.name
+        copy = directory / path.name
+        with path.open("rb") as source_file, copy.open("wb") as destination_file:
+            while chunk := source_file.read(1024 * 1024):
+                _raise_if_cancelled(cancelled)
+                destination_file.write(chunk)
+        shutil.copystat(path, copy)
+    _raise_if_cancelled(cancelled)
+    return target
+
+
+def _raise_if_cancelled(cancelled: threading.Event | None) -> None:
+    if cancelled is not None and cancelled.is_set():
+        raise DiagnosisCancelled("Database check cancelled")
 
 
 def _quote(name: str) -> str:
@@ -246,36 +286,54 @@ def read_schema(connection: sqlite3.Connection) -> Schema:
     return schema
 
 
-def _check_messages(connection: sqlite3.Connection, query: str) -> list[str]:
+def _check_messages(
+    connection: sqlite3.Connection, query: str, cancelled: threading.Event | None = None
+) -> list[str]:
     """Rows of a check pragma, or the error that stopped it, as strings."""
+    if cancelled is not None and cancelled.is_set():
+        raise DiagnosisCancelled("Database check cancelled")
     try:
         rows = [str(r[0]) for r in connection.execute(query)]  # nosemgrep
     except sqlite3.Error as error:
+        if cancelled is not None and cancelled.is_set():
+            raise DiagnosisCancelled("Database check cancelled") from error
         return [f"the check could not finish: {error}"]
     return [] if rows == ["ok"] else rows
 
 
-def _scans(connection: sqlite3.Connection, query: str) -> bool:
+def _scans(connection: sqlite3.Connection, query: str, cancelled: threading.Event | None = None) -> bool:
+    if cancelled is not None and cancelled.is_set():
+        raise DiagnosisCancelled("Database check cancelled")
     try:
         connection.execute(query).fetchone()  # nosemgrep
-    except sqlite3.Error:
+    except sqlite3.Error as error:
+        if cancelled is not None and cancelled.is_set():
+            raise DiagnosisCancelled("Database check cancelled") from error
         return False
     return True
 
 
-def _localise(connection: sqlite3.Connection, schema: Schema) -> list[dict[str, str]]:
+def _localise(
+    connection: sqlite3.Connection, schema: Schema, cancelled: threading.Event | None = None
+) -> list[dict[str, str]]:
     """Which tables and indexes are damaged, found by checking each one on its own."""
     damaged: list[dict[str, str]] = []
     for table in schema.tables:
+        if cancelled is not None and cancelled.is_set():
+            raise DiagnosisCancelled("Database check cancelled")
         quoted = _quote(table)
-        if not _check_messages(connection, _sql("PRAGMA integrity_check(", quoted, ")")):
+        if not _check_messages(connection, _sql("PRAGMA integrity_check(", quoted, ")"), cancelled):
             continue
-        if not _scans(connection, _sql("SELECT count(*) FROM (SELECT * FROM ", quoted, " NOT INDEXED)")):
+        if not _scans(
+            connection, _sql("SELECT count(*) FROM (SELECT * FROM ", quoted, " NOT INDEXED)"), cancelled
+        ):
             damaged.append({"object": table, "kind": "table", "table": table})
             continue
         mine = [index for index, owner in schema.indexes.items() if owner == table]
         broken = [
-            i for i in mine if not _scans(connection, _sql("SELECT count(*) FROM ", quoted, " INDEXED BY ", _quote(i)))
+            i
+            for i in mine
+            if not _scans(connection, _sql("SELECT count(*) FROM ", quoted, " INDEXED BY ", _quote(i)), cancelled)
         ]
         # The table reads, so the fault is in an index; when none fails to read it is out of step
         # with the table, and all of them are suspect.
@@ -296,26 +354,38 @@ def classify(damaged: list[dict[str, str]], *, schema_readable: bool = True) -> 
     return "index-only"
 
 
-def integrity_report(connection: sqlite3.Connection, *, quick: bool = False) -> dict[str, Any]:
+def integrity_report(
+    connection: sqlite3.Connection, *, quick: bool = False, cancelled: threading.Event | None = None
+) -> dict[str, Any]:
     report: dict[str, Any] = {}
-    report["quick_check"] = _check_messages(connection, "PRAGMA quick_check")[:20]
-    if quick:
-        report["integrity_check"] = None
-        failing = bool(report["quick_check"])
-    else:
-        report["integrity_check"] = _check_messages(connection, "PRAGMA integrity_check")[:20]
-        failing = bool(report["integrity_check"]) or bool(report["quick_check"])
+    if cancelled is not None:
+        connection.set_progress_handler(lambda: int(cancelled.is_set()), 1000)
     try:
-        schema = read_schema(connection)
-        schema_readable = True
-    except sqlite3.Error as error:
-        schema, schema_readable = Schema(), False
-        report["schema_error"] = str(error)
-    try:
-        report["foreign_key_violations"] = len(connection.execute("PRAGMA foreign_key_check").fetchall())
-    except sqlite3.Error as error:
-        report["foreign_key_violations"] = f"the check could not finish: {error}"
-    damaged = _localise(connection, schema) if failing and schema_readable else []
+        report["quick_check"] = _check_messages(connection, "PRAGMA quick_check", cancelled)[:20]
+        if quick:
+            report["integrity_check"] = None
+            failing = bool(report["quick_check"])
+        else:
+            report["integrity_check"] = _check_messages(connection, "PRAGMA integrity_check", cancelled)[:20]
+            failing = bool(report["integrity_check"]) or bool(report["quick_check"])
+        try:
+            schema = read_schema(connection)
+            schema_readable = True
+        except sqlite3.Error as error:
+            if cancelled is not None and cancelled.is_set():
+                raise DiagnosisCancelled("Database check cancelled") from error
+            schema, schema_readable = Schema(), False
+            report["schema_error"] = str(error)
+        try:
+            report["foreign_key_violations"] = len(connection.execute("PRAGMA foreign_key_check").fetchall())
+        except sqlite3.Error as error:
+            if cancelled is not None and cancelled.is_set():
+                raise DiagnosisCancelled("Database check cancelled") from error
+            report["foreign_key_violations"] = f"the check could not finish: {error}"
+        damaged = _localise(connection, schema, cancelled) if failing and schema_readable else []
+    finally:
+        if cancelled is not None:
+            connection.set_progress_handler(None, 0)
     report["ok"] = not failing
     report["damaged_objects"] = damaged
     report["scope"] = (
@@ -330,24 +400,46 @@ def integrity_report(connection: sqlite3.Connection, *, quick: bool = False) -> 
     return report
 
 
-def diagnose(db_path: str | Path, *, quick: bool = False) -> dict[str, Any]:
-    """The diagnostic report for a database. The original is only ever read through a copy."""
+def diagnose(
+    db_path: str | Path,
+    *,
+    quick: bool = False,
+    cancelled: threading.Event | None = None,
+    consistent_snapshot: bool = False,
+) -> dict[str, Any]:
+    """Diagnose a copy; choose a SQLite snapshot when writers may be active."""
     source = Path(db_path)
     with tempfile.TemporaryDirectory(prefix="fpdb-health-") as scratch:
-        copy = make_working_copy(source, Path(scratch))
+        copy = make_working_copy(
+            source,
+            Path(scratch),
+            consistent_snapshot=consistent_snapshot,
+            cancelled=cancelled,
+        )
         connection = sqlite3.connect(copy, timeout=BUSY_TIMEOUT_S)
         try:
+            _raise_if_cancelled(cancelled)
             report: dict[str, Any] = {
                 "generated": datetime.datetime.now(tz=datetime.UTC).isoformat(timespec="seconds"),
                 "database": source.name,
+                "copy_method": "sqlite-backup" if consistent_snapshot else "offline-file-copy",
                 "runtime": runtime_report(),
                 "location": path_category(source),
                 "files": file_facts(source),
                 "connection": connection_settings(connection),
-                "integrity": integrity_report(connection, quick=quick),
+                "integrity": integrity_report(connection, quick=quick, cancelled=cancelled),
             }
-            report["hand_count"] = _count(connection, "SELECT count(*) FROM Hands")
-            report["schema_version"] = _count(connection, "SELECT version FROM Settings")
+            if cancelled is not None:
+                connection.set_progress_handler(lambda: int(cancelled.is_set()), 1000)
+            try:
+                _raise_if_cancelled(cancelled)
+                report["hand_count"] = _count(connection, "SELECT count(*) FROM Hands")
+                _raise_if_cancelled(cancelled)
+                report["schema_version"] = _count(connection, "SELECT version FROM Settings")
+                _raise_if_cancelled(cancelled)
+            finally:
+                if cancelled is not None:
+                    connection.set_progress_handler(None, 0)
         finally:
             connection.close()
     return report

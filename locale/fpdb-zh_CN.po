@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 01:52+0100\n"
+"POT-Creation-Date: 2026-12-21 09:16+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -77,8 +77,8 @@ msgstr ""
 msgid "Choose one of this table's recent hands to bookmark"
 msgstr ""
 
-#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/help_reader.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/help_reader.py fpdb_3_legacy/help_search_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #, fuzzy
 msgid "Close"
@@ -4261,7 +4261,8 @@ msgstr "自动保存更改"
 
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4736,6 +4737,123 @@ msgstr "SwC Poker - 捕获控制台与回放器"
 #, fuzzy
 msgid "TOP :"
 msgstr "上道:"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Access to the database was denied."
+msgstr "需要数据库名称。"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check before closing…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Cancelling the check…"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checking a working copy… You can cancel safely."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Checks found a problem."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Checks passed."
+msgstr "过牌"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Choose a quick check or a full integrity check."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy, python-brace-format
+msgid "Could not write the report: {kind}"
+msgstr ""
+"无法读取统计包:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Database health"
+msgstr "数据库手牌"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Export database health report"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Export report…"
+msgstr "导出…"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Full integrity check"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "JSON files (*.json)"
+msgstr "手牌复盘 (*.json)"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Quick check"
+msgstr "Git 检出"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report export failed"
+msgstr "导出失败"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "Report exported."
+msgstr "报告问题"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "Scope:"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, python-brace-format
+msgid "The check failed. Diagnostic reference: {reference}"
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check failed. The database was not changed."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The check was cancelled. The database was not changed."
+msgstr ""
+"统计包状态未更改:\n"
+"%s"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The database check could not access its working storage."
+msgstr ""
+
+#: fpdb_3_legacy/database_health_dialog.py
+#, fuzzy
+msgid "The database file is unavailable."
+msgstr "需要数据库名称。"
+
+#: fpdb_3_legacy/database_health_dialog.py
+msgid "The result will appear here."
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Back 03"
@@ -5379,6 +5497,10 @@ msgstr "筛选"
 #, fuzzy
 msgid "Free Poker DB 3"
 msgstr "Free Poker DB 3"
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Health checks are currently available for SQLite databases."
+msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -6567,6 +6689,11 @@ msgstr "现金局"
 msgid "Cash results per day, week and month, with their profit curves"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Check Database Health…"
+msgstr "数据库…"
+
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/update_notice.py
 msgid "Check for updates"
 msgstr ""
@@ -6801,6 +6928,10 @@ msgstr "奥马哈研究浏览器"
 #, fuzzy
 msgid "Results Calendar"
 msgstr "结果"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Run a read-only SQLite integrity check and export a diagnostics report"
+msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
