@@ -192,6 +192,8 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     _assert_same_rows(rebuilt, imported)
     assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
     assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
+    open_limp_database.rebuild_cache(None, None, "HudCache")
+    _assert_same_rows(_rows(open_limp_database, "HudCache"), imported)
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])
