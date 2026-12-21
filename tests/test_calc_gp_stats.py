@@ -126,6 +126,9 @@ def test_gp_hud_stats_format_and_registration():
     assert Stats.gp_2x(sd, 0)[1] == "60.0"
     assert Stats.gp_os(sd, 0)[1] == "15.0"
     assert Stats.gp_limp(sd, 0)[1] == "25.0"
+    # GP limp uses its positive-call denominator, not the larger RFI count.
+    distinct_denominators = {0: {"gp_limp_opp": 230, "gp_open_opp": 235, "gp_limp": 32}}
+    assert Stats.gp_limp(distinct_denominators, 0)[1] == "13.9"
     for fn in ("gp_2x", "gp_os", "gp_limp"):
         assert fn in Stats.STATLIST
         assert getattr(Stats, fn)({0: {}}, 0)[1] in ("-", "NA")
