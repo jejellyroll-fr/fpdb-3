@@ -80,11 +80,11 @@
     "_comment": "Sub-expressions of a PT4 value expression that fpdb answers with one column of its own, under the definition the note states.",
     "cnt_hands - cnt_walks - cnt_p_no_action": {
       "fpdb": "street0VPIChance",
-      "note": "PT4's VPIP opportunity is every hand but a walk or a hand the player saw the flop without acting preflop, which since PT4 4.19 leaves bomb pots out; fpdb's is every hand but a walk, a bomb pot and a hand sat out."
+      "note": "PT4's VPIP opportunity is every hand but a walk or a hand the player saw the flop without acting preflop, which since PT4 4.19 leaves bomb pots out; fpdb's is every hand but a walk, a bomb pot, a hand sat out and one where the player is all-in from posting, flop or not."
     },
     "cnt_hands - cnt_walks": {
       "fpdb": "street0VPIChance",
-      "note": "PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot and a hand sat out."
+      "note": "PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a hand sat out and a player all-in from posting."
     }
   }
 }

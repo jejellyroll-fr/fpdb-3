@@ -926,8 +926,8 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'formula_words': '(Number of hands where the player voluntarily put money in the pot preflop (call, raise '
                              'or complete; posting a blind does not count) minus Number of hands where the player '
                              'raised preflop) / Number of hands where the player had the chance to put money in '
-                             'voluntarily (every hand but a walk, a hand sat out and a bomb pot; a folded blind '
-                             'counts) × 100',
+                             'voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that '
+                             'put the player all-in; a folded blind counts) × 100',
             'xml_titles': [],
             'category': 'preflop',
             'title': 'Limp',
@@ -1802,8 +1802,8 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'status': 'active',
             'formula_words': 'Number of hands where the player voluntarily put money in the pot preflop (call, raise '
                              'or complete; posting a blind does not count) / Number of hands where the player had the '
-                             'chance to put money in voluntarily (every hand but a walk, a hand sat out and a bomb '
-                             'pot; a folded blind counts) × 100',
+                             'chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot '
+                             'and a blind or ante that put the player all-in; a folded blind counts) × 100',
             'xml_titles': ['VPIP'],
             'category': 'preflop',
             'title': 'Voluntarily Put $ In Pot (VPIP)',
@@ -1814,8 +1814,8 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'pt4': {'stat': 'VPIP',
                     'formula': '(street0VPI / (street0VPIChance)) * 100',
                     'parity': 'same formula',
-                    'note': "PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot and a "
-                            'hand sat out.'},
+                    'note': "PT4's VPIP opportunity is every hand but a walk; fpdb's also leaves out a bomb pot, a "
+                            'hand sat out and a player all-in from posting.'},
             'pt4_tests': ['test_pt4_adapter.py'],
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
@@ -6293,8 +6293,8 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'status': 'active',
             'formula_words': 'Number of hands where the player voluntarily put money in the pot preflop (call, raise '
                              'or complete; posting a blind does not count) / Number of hands where the player had the '
-                             'chance to put money in voluntarily (every hand but a walk, a hand sat out and a bomb '
-                             'pot; a folded blind counts) × 100',
+                             'chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot '
+                             'and a blind or ante that put the player all-in; a folded blind counts) × 100',
             'xml_titles': [],
             'category': 'aof',
             'title': 'All-in (AoF)',
@@ -6385,11 +6385,12 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'note': '',
             'status': 'active',
             'formula_words': '(Number of hands where the player had the chance to put money in voluntarily (every hand '
-                             'but a walk, a hand sat out and a bomb pot; a folded blind counts) minus Number of hands '
-                             'where the player voluntarily put money in the pot preflop (call, raise or complete; '
-                             'posting a blind does not count)) / Number of hands where the player had the chance to '
-                             'put money in voluntarily (every hand but a walk, a hand sat out and a bomb pot; a folded '
-                             'blind counts) × 100',
+                             'but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a '
+                             'folded blind counts) minus Number of hands where the player voluntarily put money in the '
+                             'pot preflop (call, raise or complete; posting a blind does not count)) / Number of hands '
+                             'where the player had the chance to put money in voluntarily (every hand but a walk, a '
+                             'hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind '
+                             'counts) × 100',
             'xml_titles': [],
             'category': 'aof',
             'title': 'Fold (AoF)',

@@ -19,6 +19,11 @@ FLOP = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / 
 WALK = FLOP / "LHE-10max-USD-1.00-2.00-200508.hero.takes.a.walk.txt"
 # Six-handed hands, some with a player sitting out, some where a blind calls or raises then folds.
 RING = FLOP / "NLHE-6max-USD-0.05-0.10-200911.txt"
+CASH = FLOP.parents[1]
+# Hand 2949203894: the big blind is all-in from posting, and the small blind folds to it.
+FOLD_TO_ALL_IN_BLIND = CASH / "Bovada" / "Flop" / "NLHE-USD-ZONE - $0.02-$0.05 - 201411.Allin.blind.txt"
+# Hand 1410171: two straddles, nobody plays, and the big blind folds to them.
+FOLD_TO_STRADDLES = CASH / "GGPoker" / "Flop" / "PLO5-6max-USD-0.1-0.25-202104.over.straddle.txt"
 
 original = DerivedStats.vpip
 
@@ -120,6 +125,34 @@ def test_an_all_in_blind_is_left_without_an_opportunity(affected_db) -> None:
 
     cursor.execute("SELECT street0VPIChance FROM HandsPlayers WHERE id = ?", (player_id,))
     assert cursor.fetchone()[0] == 0
+
+
+@pytest.mark.parametrize(
+    ("path", "hand", "position"), [(FOLD_TO_ALL_IN_BLIND, 2949203894, "S"), (FOLD_TO_STRADDLES, 1410171, "B")]
+)
+@pytest.mark.parametrize("action_type", [True, False], ids=["actionType", "no actionType"])
+def test_a_blind_who_folded_with_no_voluntary_money_in_is_repaired(
+    importer, fresh_db, monkeypatch, path, hand, position, action_type
+) -> None:
+    # From HandsPlayers alone these look like a walk; the stored fold tells them apart.
+    with monkeypatch.context() as affected:
+        affected.setattr(DerivedStats, "vpip", _as_stored_before_1440)
+        _import(importer, path)
+    (before,) = [row for row in _chances(fresh_db) if row[0] == hand and row[2] == position]
+    assert before[3:] == (0, 0, 0)
+    if not action_type:  # imported before 3.10
+        fresh_db.get_cursor().execute("UPDATE HandsActions SET actionType = NULL")
+
+    fresh_db.repair_blind_chances()
+    # The other repair must not take it away again.
+    fresh_db.repair_walk_chances()
+    repaired = _chances(fresh_db)
+    assert [row[3:] for row in repaired if row[0] == hand and row[2] == position] == [(1, 0, 0)]
+
+    fresh_db.recreate_tables()
+    importer.clearFileList()
+    _import(importer, path)
+    assert repaired == _chances(fresh_db)
 
 
 def test_the_count_and_the_repair_read_the_same_rows() -> None:

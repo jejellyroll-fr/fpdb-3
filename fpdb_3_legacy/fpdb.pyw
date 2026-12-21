@@ -1270,8 +1270,9 @@ class fpdb(QMainWindow):
             confirm.setInformativeText(
                 _(
                     "{count} player row(s) hold a VPIP or aggression opportunity they never had: the big blind"
-                    " of a hand everyone folded to, or a player sitting out. They are corrected from the data"
-                    " already stored, then the statistics caches are rebuilt: no hand history files are needed."
+                    " of a hand everyone folded to, a player sitting out, or one all-in from posting a blind or an"
+                    " ante. They are corrected from the data already stored, then the statistics caches are"
+                    " rebuilt: no hand history files are needed."
                     " It can take a while on a large database.",
                 ).format(count=wrong),
             )

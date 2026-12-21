@@ -216,6 +216,11 @@ Hands imported before #1440 still store the missing opportunity, so their VPIP
 remains wrong until the blind-opportunity repair runs or those histories are
 reimported. A fresh import is the reference result.
 
+V6 passed on a post the parsers never write: the rule compared the amount posted
+with `"allin"`, so on real hands an all-in blind kept both opportunities. #1440
+reads the all-in flag of the post instead, and Database > Repair Walk Opportunities
+corrects the stored hands that kept their actions.
+
 ## Persisted data and remaining limits
 
 These values are stored per hand in `HandsPlayers`; updating calculation code

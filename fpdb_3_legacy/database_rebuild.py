@@ -93,12 +93,21 @@ WHERE EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId = Hands.id)
 # A big blind nobody played against (in short deck, the button blind), and a
 # player sitting out, have no VPIP and no aggression opportunity. Imports from
 # v3.0.0-beta2 until the fix of #968 stored both as true. A walk is a hand with
-# no voluntary money in it whose blind never acted. It is recognised by what is
-# stored, not by the actions: no board was dealt (or a blind went all-in, the
+# no voluntary money in it whose blind never acted. HandsPlayers is enough to
+# recognise most of them: no board was dealt (or a blind went all-in, the
 # room recording it as an all-in or the small blind's whole stack being what it
 # posted, and the board ran out), and the blind lost nothing, since a big blind
 # who folded to a straddle, or checked after a second blind posted out of turn,
-# did act. So did a player marked as sitting out who came back and put money in.
+# did act. So did a player marked as sitting out who came back and put money in, or
+# checked (action 11). Hands imported with saveActions off have no actions: there, one
+# who saw the next street with something at stake is taken to have checked.
+# A player whose whole stack went in with a blind or an ante (street -1) and who has
+# no preflop action was never asked either; only the stored actions tell that from a
+# stack that went in later, so without them the row is left alone (#1440).
+# The stored actions also show a walk outright: the first to post the big blind (4) or
+# the button blind (16) has no preflop action. That covers a small blind all-in from the
+# ante and the blind together, whose committed leaves the ante out, and a big blind
+# stored in another position. What is stored in HandsPlayers decides the other hands.
 # The all-in-or-fold games are left out: a fold from a blind is the one
 # decision of the hand.
 #
@@ -111,7 +120,27 @@ WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0
         AND NOT EXISTS (SELECT 1 FROM HandsActions ha
                         WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
-                          AND ha.street = 0 AND ha.actionType = 'checks'))
+                          AND ha.street = 0 AND ha.actionId = 11)
+        AND (street1Seen = FALSE OR (winnings = 0 AND totalProfit = 0)
+          OR EXISTS (SELECT 1 FROM HandsActions ha WHERE ha.handId = HandsPlayers.handId)))
+    OR (handId IN (SELECT handId FROM HandsActions WHERE street = -1 AND allIn = TRUE)
+        AND EXISTS (SELECT 1 FROM HandsActions ha
+                    WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                      AND ha.street = -1 AND ha.allIn = TRUE)
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0))
+    OR (handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                   WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%')
+        AND EXISTS (SELECT 1 FROM HandsActions ha
+                    WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                      AND ha.street = -1 AND ha.actionId IN (4, 16)
+                      AND NOT EXISTS (SELECT 1 FROM HandsActions earlier
+                                      WHERE earlier.handId = ha.handId AND earlier.street = -1
+                                        AND earlier.actionId IN (4, 16) AND earlier.actionNo < ha.actionNo))
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0))
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -132,7 +161,27 @@ WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
   AND ((sitout = TRUE AND street0VPI = FALSE AND street0Aggr = FALSE AND street0Calls = 0
         AND NOT EXISTS (SELECT 1 FROM HandsActions ha
                         WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
-                          AND ha.street = 0 AND ha.actionType = 'checks'))
+                          AND ha.street = 0 AND ha.actionId = 11)
+        AND (street1Seen = FALSE OR (winnings = 0 AND totalProfit = 0)
+          OR EXISTS (SELECT 1 FROM HandsActions ha WHERE ha.handId = HandsPlayers.handId)))
+    OR (handId IN (SELECT handId FROM HandsActions WHERE street = -1 AND allIn = TRUE)
+        AND EXISTS (SELECT 1 FROM HandsActions ha
+                    WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                      AND ha.street = -1 AND ha.allIn = TRUE)
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0))
+    OR (handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
+                   WHERE h.playersVpi = 0 AND g.category NOT LIKE 'aof%')
+        AND EXISTS (SELECT 1 FROM HandsActions ha
+                    WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                      AND ha.street = -1 AND ha.actionId IN (4, 16)
+                      AND NOT EXISTS (SELECT 1 FROM HandsActions earlier
+                                      WHERE earlier.handId = ha.handId AND earlier.street = -1
+                                        AND earlier.actionId IN (4, 16) AND earlier.actionNo < ha.actionNo))
+        AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                        WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                          AND ha.street = 0))
     OR ((position = 'B'
          OR (position = '0'
              AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
@@ -155,8 +204,12 @@ WHERE (street0VPIChance = TRUE OR street0AggrChance = TRUE)
 # are a player sitting out, and the big blind of a walk or anyone in a bomb pot:
 # hands with no voluntary money in them, and no aggression opportunity. A blind who
 # folded when nobody was left to raise holds none either, but someone had put money
-# in; the rare one where nobody had is stored exactly like a walk, and is left alone.
-# The all-in-or-fold games already counted a folded blind.
+# in, or the stored actions hold the fold (action 10): without them, the rare one where
+# nobody had put money in looks exactly like a walk, and is left alone. A blind all-in
+# from posting never had the opportunity. The all-in-or-fold games already counted a
+# folded blind.
+#
+# Actions are matched by actionId: actionType is empty in hands imported before 3.10.
 #
 # Before the fix of #691 a blind who called or raised and then folded lost the VPIP
 # too: it is restored with the opportunity, and the hand's count of the players who
@@ -168,9 +221,15 @@ FROM HandsPlayers
 WHERE street0VPIChance = FALSE
   AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
   AND NOT (startCash > 0 AND committed >= startCash AND street0Aggr = FALSE AND street0Calls = 0)
+  AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                  WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                    AND ha.street = -1 AND ha.allIn = TRUE)
   AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                  WHERE g.category NOT LIKE 'aof%')
-  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))
+  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0)
+    OR EXISTS (SELECT 1 FROM HandsActions ha
+               WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                 AND ha.street = 0 AND ha.actionId = 10))
 """
 REPAIR_BLIND_PLAYERS_VPI = """UPDATE Hands
 SET playersVpi = (SELECT COUNT(*) FROM HandsPlayers hp
@@ -187,9 +246,15 @@ SET street0VPI = CASE WHEN street0Aggr = TRUE OR street0Calls > 0 THEN TRUE ELSE
 WHERE street0VPIChance = FALSE
   AND (sitout = FALSE OR street0Aggr = TRUE OR street0Calls > 0)
   AND NOT (startCash > 0 AND committed >= startCash AND street0Aggr = FALSE AND street0Calls = 0)
+  AND NOT EXISTS (SELECT 1 FROM HandsActions ha
+                  WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                    AND ha.street = -1 AND ha.allIn = TRUE)
   AND handId IN (SELECT h.id FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId
                  WHERE g.category NOT LIKE 'aof%')
-  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0))
+  AND (street0AggrChance = TRUE OR handId IN (SELECT id FROM Hands WHERE playersVpi > 0)
+    OR EXISTS (SELECT 1 FROM HandsActions ha
+               WHERE ha.handId = HandsPlayers.handId AND ha.playerId = HandsPlayers.playerId
+                 AND ha.street = 0 AND ha.actionId = 10))
 """
 
 

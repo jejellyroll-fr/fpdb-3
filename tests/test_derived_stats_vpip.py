@@ -85,16 +85,30 @@ def test_a_returning_sat_out_big_blind_keeps_opportunities_when_checking() -> No
     assert derived.handsplayers["bb"]["street0VPIChance"] is True
 
 
-def test_an_all_in_blind_stays_out_of_the_opportunity() -> None:
+@pytest.mark.parametrize("post", ["small blind", "big blind", "both", "ante"])
+def test_a_player_all_in_from_posting_stays_out_of_the_opportunity(post) -> None:
+    # The posts as Hand.addBlind and Hand.addAnte write them: player, type, amount, all-in.
+    derived = DerivedStats()
+    derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "short", "bb")}
+    derived.hands = {}
+    hand = _Hand([("utg", "calls", 2, 2, False), ("bb", "checks")])
+    hand.actions["BLINDSANTES"] = [("short", post, 1, True), ("bb", "big blind", 2, False)]
+    derived.vpip(hand)
+
+    row = derived.handsplayers["short"]
+    assert (row["street0VPIChance"], row["street0VPI"], row["street0AggrChance"]) == (False, False, False)
+    assert derived.handsplayers["bb"]["street0VPIChance"] is True
+
+
+def test_a_blind_who_posts_with_chips_behind_keeps_the_opportunity() -> None:
     derived = DerivedStats()
     derived.handsplayers = {name: _buildStatsInitializer() for name in ("utg", "sb")}
     derived.hands = {}
-    hand = _Hand([("utg", "calls", 2, 2, False)])
-    hand.actions["BLINDSANTES"] = [("sb", "small blind", "allin")]
+    hand = _Hand([("utg", "calls", 2, 2, False), ("sb", "folds")])
+    hand.actions["BLINDSANTES"] = [("sb", "small blind", 1, False)]
     derived.vpip(hand)
 
-    assert derived.handsplayers["sb"]["street0VPIChance"] is False
-    assert derived.handsplayers["sb"]["street0VPI"] is False
+    assert derived.handsplayers["sb"]["street0VPIChance"] is True
 
 
 def test_a_stud_completion_is_voluntary() -> None:

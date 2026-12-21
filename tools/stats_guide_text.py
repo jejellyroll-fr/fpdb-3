@@ -49,7 +49,7 @@ SITUATIONS = {
 _FIXED: dict[str, str] = {
     "n": "hands played",
     "vpip": "hands where the player voluntarily put money in the pot preflop (call, raise or complete; posting a blind does not count)",
-    "vpip_opp": "hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out and a bomb pot; a folded blind counts)",
+    "vpip_opp": "hands where the player had the chance to put money in voluntarily (every hand but a walk, a hand sat out, a bomb pot and a blind or ante that put the player all-in; a folded blind counts)",
     "pfr": "hands where the player raised preflop",
     "pfr_opp": "hands where the player had the chance to raise preflop",
     "car_0": "calls of a preflop raise (each call counts; after a call, counting resumes at the next raise)",
