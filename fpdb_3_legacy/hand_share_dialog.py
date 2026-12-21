@@ -465,7 +465,11 @@ class HandShareDialog(QDialog):  # pylint: disable=too-many-instance-attributes 
         try:
             result = export_gif(
                 safe_hand,
-                GifOptions(),
+                GifOptions(
+                    hero_name=str(safe_hand.hero),
+                    hero_cards_visible=self.hero_cards_check.isChecked(),
+                    open_streets=(cutoff.street,),
+                ),
                 directory=target.parent,
                 filename=target.name,
                 progress=update_progress,

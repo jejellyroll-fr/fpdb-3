@@ -112,6 +112,39 @@ def test_export_produces_a_valid_legible_gif(config: Any, tmp_path: Path) -> Non
     assert pixels[0] != pixels[-1]  # the sequence advances through distinct states
 
 
+def test_default_range_stops_before_the_synthetic_end_state(config: Any, tmp_path: Path) -> None:
+    hand = parse(config, HOLDEM)
+    model = build_replay_model(hand, info=format_hand_info(hand))
+    decision_frames = len(model.states) - 1
+
+    result = export_gif(hand, replace(SMALL, max_frames=decision_frames), directory=tmp_path)
+
+    assert result.frame_count == decision_frames
+
+
+def test_hero_visibility_and_open_streets_reach_every_render(config: Any, tmp_path: Path, monkeypatch: Any) -> None:
+    hand = parse(config, HOLDEM)
+    real_render = rg.render_frame_image
+    observed: list[tuple[str | None, bool, tuple[str, ...]]] = []
+
+    def checking_render(render_hand: Any, index: int, options: RenderOptions, **kwargs: Any) -> RenderResult:
+        observed.append((options.hero_name, options.hero_cards_visible, kwargs.get("open_streets", ())))
+        return real_render(render_hand, index, options, **kwargs)
+
+    monkeypatch.setattr(rg, "render_frame_image", checking_render)
+    options = replace(
+        SMALL,
+        last_frame=1,
+        hero_name="Hero",
+        hero_cards_visible=False,
+        open_streets=("Flop",),
+    )
+
+    export_gif(hand, options, directory=tmp_path)
+
+    assert observed == [("Hero", False, ("Flop",)), ("Hero", False, ("Flop",))]
+
+
 def test_a_stud_hand_exports(config: Any, tmp_path: Path) -> None:
     hand = parse(config, STUD8)
     result = export_gif(hand, replace(SMALL, last_frame=2), directory=tmp_path, filename="stud.gif")

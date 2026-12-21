@@ -94,11 +94,12 @@ class GifOptions:  # pylint: disable=too-many-instance-attributes  # every expor
     Every value the pixels and the timing depend on is here, so equal inputs
     produce a byte-identical GIF: the frame range, the per-frame duration and
     the final-frame hold (defined here, never read from the desktop timer), the
-    render size/ratio/theme/locale, and the memory bounds.
+    render size/ratio/theme/locale, hero-card visibility, opened streets, and
+    the memory bounds.
     """
 
     first_frame: int = 0
-    last_frame: int | None = None  # inclusive; None renders through the final frame
+    last_frame: int | None = None  # inclusive; None stops before synthetic settlement
     frame_ms: int = 700  # per-frame duration; the desktop timer is never read
     final_hold_ms: int = 1400  # extra hold added to the final frame only
     logical_width: int = 640
@@ -106,6 +107,9 @@ class GifOptions:  # pylint: disable=too-many-instance-attributes  # every expor
     dpr: float = 1.0
     theme: str = "dark_teal.xml"
     locale: str = "en"
+    hero_name: str | None = None
+    hero_cards_visible: bool = True
+    open_streets: tuple[str, ...] = ()
     header_info: str | None = None  # explicit public header line; None derives it from the hand
     big_blind: Decimal | None = None
     max_frames: int = 48  # memory bound on the number of frames held at once
@@ -161,7 +165,10 @@ def _resolve_range(options: GifOptions, frame_count: int) -> list[int]:
     """
     reasons: list[str] = []
     first = options.first_frame
-    last = frame_count - 1 if options.last_frame is None else options.last_frame
+    # ``build_replay_model`` appends a synthetic settlement frame. It clears
+    # committed chips and pots, so the default animation ends on the last
+    # decision state instead of showing an artificial disappearance of money.
+    last = frame_count - 2 if options.last_frame is None else options.last_frame
     if first < 0:
         reasons.append(f"the first frame {first} is negative")
     if last >= frame_count:
@@ -282,6 +289,8 @@ def export_gif(
         dpr=options.dpr,
         theme=options.theme,
         locale=options.locale,
+        hero_name=options.hero_name,
+        hero_cards_visible=options.hero_cards_visible,
         header_info=options.header_info,
         big_blind=options.big_blind,
         skin_from_env=False,  # the built-in theme: no ambient skin reaches a shared image
@@ -289,7 +298,11 @@ def export_gif(
     background, _text = _resolve_colors(render_options)
     started = time.perf_counter()
     with _RENDER_LOCK:
-        model = build_replay_model(hand, info=options.header_info or format_hand_info(hand, options.big_blind))
+        model = build_replay_model(
+            hand,
+            info=options.header_info or format_hand_info(hand, options.big_blind),
+            open_streets=options.open_streets,
+        )
         indices = _resolve_range(options, len(model.states))
         frames, durations = _render_sequence(
             hand,
@@ -301,6 +314,7 @@ def export_gif(
             options.final_hold_ms,
             progress,
             cancel,
+            options.open_streets,
         )
         written = _write_gif(frames, durations, target_dir, filename, cancel)
     width, height = frames[0].size
@@ -325,6 +339,7 @@ def _render_sequence(
     final_hold_ms: int,
     progress: Callable[[int, int], None] | None,
     cancel: Callable[[], bool] | None,
+    open_streets: tuple[str, ...] = (),
 ) -> tuple[list[Any], list[int]]:
     """Render each index in playback order; return the RGB frames and durations.
 
@@ -339,7 +354,7 @@ def _render_sequence(
         if cancel is not None and bool(cancel()):
             raise GifCancelled(["the export was cancelled before a frame render"])
         try:
-            result = render_frame_image(hand, index, render_options, cancel=cancel)
+            result = render_frame_image(hand, index, render_options, cancel=cancel, open_streets=open_streets)
         except RenderCancelled as error:
             raise GifCancelled(["the export was cancelled during a frame render"]) from error
         frames.append(_frame_to_rgb(result.image, background, image_module))
