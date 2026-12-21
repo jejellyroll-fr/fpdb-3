@@ -626,6 +626,7 @@ def test_command_line_writes_the_report_and_fails_on_a_changed_hand(tmp_path, ca
     assert "15 cases: 15 read, 0 skipped, 0 rejected" in capsys.readouterr().out
 
     baseline = json.loads(output.read_text(encoding="utf-8"))
+    assert set(baseline["metrics"]) == {"elapsed_seconds", "cases_per_second", "peak_memory_bytes"}
     baseline["cases"][0]["digest"] = "0" * 16
     stale = tmp_path / "baseline.json"
     stale.write_text(runner.dumps(baseline), encoding="utf-8")
@@ -779,6 +780,25 @@ def test_the_baseline_comparison_includes_the_stage_outcomes(config):
 
     assert not runner.compare(staged, staged).failed
     assert runner.compare(staged, plain).failed
+
+
+def test_the_baseline_comparison_fails_on_a_statistics_query_regression():
+    baseline = {
+        "cases": [],
+        "stats": {"queries": [{"name": "metric:hands", "outcome": runner.STATS_OK}], "totals": {"error": 0}},
+        "metrics": {"elapsed_seconds": 1.0, "cases_per_second": 1.0, "peak_memory_bytes": 100},
+    }
+    current = {
+        "cases": [],
+        "stats": {"queries": [{"name": "metric:hands", "outcome": runner.STATS_ERROR}], "totals": {"error": 1}},
+        "metrics": {"elapsed_seconds": 2.0, "cases_per_second": 0.5, "peak_memory_bytes": 200},
+    }
+
+    comparison = runner.compare(baseline, current)
+
+    assert comparison.failed
+    assert any("stats metric:hands" in regression for regression in comparison.regressions)
+    assert not comparison.changes
 
 
 def test_load_report_accepts_every_readable_schema(tmp_path):

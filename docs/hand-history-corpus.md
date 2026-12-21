@@ -246,8 +246,8 @@ throwaway-database import, PHH round-trip, replay and stats, once a week, keepin
 the report as an artifact. Gates on crash-free completion only: no baseline covers
 the full selection yet, so divergences and refusals are recorded, not failed —
 triage them from the artifact. Does not validate downloaded external corpora
-(the job uses no network), stats or replayer stages, and regression gating
-until a full-corpus baseline exists.
+(the job uses no network), or apply regression gating until a full-corpus
+baseline exists.
 
 ## Parser coverage matrix
 
