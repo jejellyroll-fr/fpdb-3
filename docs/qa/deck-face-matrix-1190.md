@@ -2,7 +2,7 @@
 
 ## Automated render coverage
 
-`tests/unit_legacy/test_deck_pixmaps.py::TestRealArtworkAtEveryTarget` renders each of the 52 rank/suit identities from the shipped `simple`, `simple_4color`, `simple_flat_4color`, `colour`, and `goodall` decks through the production `Deck.card()` path. It compares each result pixel-for-pixel with an independently aspect-fitted `QSvgRenderer` reference at 30×42, 41×52, 70×90, and 140×180 logical pixels. This catches missing/misnamed assets, wrong face selection, and stretching or placement differences at these sizes.
+`tests/unit_legacy/test_deck_pixmaps.py::TestRealArtworkAtEveryTarget` renders each of the 52 rank/suit identities from the shipped `simple`, `simple_4color`, `simple_flat_4color`, `colour`, and `goodall` decks through the production `Deck.card()` path. It compares each result pixel-for-pixel with an independently aspect-fitted `QSvgRenderer` reference at 30×42, 41×52, 70×90, and 140×180 logical pixels, at both DPR 1 and DPR 2. Each deck instance is reused for its 52 faces, avoiding repeated inventory scans. The 2,080 cases catch missing/misnamed assets, wrong face selection, physical-size errors, and stretching or placement differences at these sizes.
 
 Existing tests in the same module cover transparent corners and insets, card backs, deterministic rerenders, and light/dark backgrounds. `tests/qt/test_card_pixmaps.py` covers the viewer/replayer draw sites and DPR 1/2 muck composition.
 
