@@ -17,6 +17,12 @@ the stack is weighted:
 
 Only the geometry is shared. Which query fills the results, when a filter counts as
 applied and where the rows come from stay in each report.
+
+When a pane inherits Qt's vertical spacing (``spacing() == -1``), the report stack
+uses the current filter-density metric as an explicit gap. That keeps the measured gap
+the same as its pixel contract under styles that resolve spacing per control pair.
+Theme changes cannot alter that explicit gap; changing filter density recomputes it.
+Zero and positive spacings chosen by a report remain explicit overrides.
 """
 
 from __future__ import annotations
@@ -57,6 +63,8 @@ class ReportLayout:
         self._chips_bar = chips_bar
         self._results: QWidget | None = None
         self._filler: QSpacerItem | None = None
+        self._uses_density_spacing = layout.spacing() < 0
+        self.refresh_density_spacing()
         layout.addWidget(chips_bar, BAR_STRETCH)
         self._hold_the_growth()
 
@@ -72,8 +80,24 @@ class ReportLayout:
 
     @property
     def spacing(self) -> int:
-        """The space the pane leaves between the bar and what follows it."""
+        """The explicit gap the layout promises between adjacent stack items."""
         return self._layout.spacing()
+
+    def refresh_density_spacing(self, density: str | None = None) -> None:
+        """Resolve inherited spacing from density; leave every report override intact.
+
+        Called at construction and when the user changes density. A stylesheet change
+        cannot alter the explicit pixel gap; the layout stores the density-derived value.
+        """
+        if not self._uses_density_spacing:
+            return
+        from fpdb_3_legacy.filter_density import metrics_for
+
+        if density is None:
+            from fpdb_3_legacy.ThemeManager import ThemeManager
+
+            density = ThemeManager().get_filter_density()
+        self._layout.setSpacing(metrics_for(density).spacing)
 
     def add_control(self, widget: QWidget) -> None:
         """Put a control of this report between the bar and the results.

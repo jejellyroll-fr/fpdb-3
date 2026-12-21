@@ -2109,3 +2109,8 @@ def _restyle_filters() -> None:
     for widget in QApplication.allWidgets():
         if isinstance(widget, Filters):
             widget.apply_density()
+            continue
+        report_layout = getattr(widget, "report_layout", None)
+        refresh_report_spacing = getattr(report_layout, "refresh_density_spacing", None)
+        if callable(refresh_report_spacing):
+            refresh_report_spacing()
