@@ -503,11 +503,11 @@ jobs:
 
   build:
     name: Build with PyInstaller (${{ matrix.label }})
-    # Release artefacts only (#669), with Linux packaging also exercised on
-    # pull requests so the AppDir resource smoke covers the real frozen tree.
+    # Release artefacts only (#669), with PyInstaller packaging also exercised
+    # on pull requests so Linux's AppDir resource smoke covers the frozen tree.
     # `release` is skipped on a branch, hence the explicit status check.
     needs: release
-    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest')) }}
+    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request') }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
