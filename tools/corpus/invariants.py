@@ -79,20 +79,22 @@ def _pair_reason(done: Any, eligible: Any) -> str | None:
     if done is None:
         return None
     done_value = _integer_counter(done)
+    reason = None
     if done_value is None:
-        return "non_integer_counter"
-    if done_value < 0:
-        return "negative_counter"
-    if eligible is None:
-        return "missing_eligible" if done_value > 0 else None
-    eligible_value = _integer_counter(eligible)
-    if eligible_value is None:
-        return "non_integer_counter"
-    if eligible_value < 0:
-        return "negative_counter"
-    if done_value > eligible_value:
-        return "done_exceeds_eligible"
-    return None
+        reason = "non_integer_counter"
+    elif done_value < 0:
+        reason = "negative_counter"
+    elif eligible is None:
+        reason = "missing_eligible" if done_value > 0 else None
+    else:
+        eligible_value = _integer_counter(eligible)
+        if eligible_value is None:
+            reason = "non_integer_counter"
+        elif eligible_value < 0:
+            reason = "negative_counter"
+        elif done_value > eligible_value:
+            reason = "done_exceeds_eligible"
+    return reason
 
 
 def _integer_counter(value: Any) -> int | None:
@@ -133,4 +135,3 @@ def compare_attribution(detail_rows, cache_rows, mappings=HANDSPLAYER_INVARIANTS
                 reason = "missing_attribution" if delta > 0 else "duplicate_attribution"
                 findings.append(Finding(str(ordinal), metric, reason))
     return findings
-

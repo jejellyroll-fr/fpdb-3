@@ -87,4 +87,3 @@ def test_legitimate_multi_action_metric_is_not_in_subset_registry():
     names = {rule.name for rule in INVARIANTS}
     assert "street0CalledRaiseDone" not in names
     assert "street0CalledRaiseChance" not in names
-

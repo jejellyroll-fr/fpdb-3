@@ -1201,16 +1201,36 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
         except Exception as error:  # noqa: BLE001 - a failing query is a finding, not a bad run
             results.append({"name": name, "outcome": STATS_ERROR, "detail": scrub(_reason(error))})
     ok = sum(1 for result in results if result["outcome"] == STATS_OK)
-    invariant_columns = sorted({column for rule in INVARIANTS for column in (rule.done, rule.eligible)})
+    invariant_columns = [
+        "cnt_gp_limp", "cnt_gp_open_opp", "raiseFirstInChance", "raisedFirstIn", "stealChance", "stealDone",
+        "street0Aggr", "street0AggrChance", "street0OpenLimp", "street0OpenLimpChance", "street0VPI",
+        "street0VPIChance", "street0_3BChance", "street0_3BDone", "street0_4BChance", "street0_4BDone",
+        "street0_SqueezeChance", "street0_SqueezeDone",
+    ]
     cursor = db.get_cursor()
     try:
-        cursor.execute("SELECT playerId, position, " + ", ".join(invariant_columns) + " FROM HudCache")
+        cursor.execute(
+            "SELECT playerId, position, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, "
+            "stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0OpenLimpChance, "
+            "street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, street0_4BChance, "
+            "street0_4BDone, street0_SqueezeChance, street0_SqueezeDone FROM HudCache",
+        )
         cache_before = [
             {"group": values[0], "position": values[1], **dict(zip(invariant_columns, values[2:]))}
             for values in cursor.fetchall()
         ]
-        detail_columns = sorted({column for _, done, eligible in HANDSPLAYER_INVARIANTS for column in (done, eligible)})
-        cursor.execute("SELECT playerId, " + ", ".join(detail_columns) + " FROM HandsPlayers")
+        detail_columns = [
+            "cnt_gp_limp", "cnt_gp_open_opp", "raiseFirstInChance", "raisedFirstIn", "stealChance", "stealDone",
+            "street0Aggr", "street0AggrChance", "street0OpenLimp", "street0VPI", "street0VPIChance",
+            "street0_3BChance", "street0_3BDone", "street0_4BChance", "street0_4BDone",
+            "street0_SqueezeChance", "street0_SqueezeDone",
+        ]
+        cursor.execute(
+            "SELECT playerId, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, stealChance, "
+            "stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0VPI, street0VPIChance, "
+            "street0_3BChance, street0_3BDone, street0_4BChance, street0_4BDone, street0_SqueezeChance, "
+            "street0_SqueezeDone FROM HandsPlayers",
+        )
         detail_rows = []
         for ordinal, values in enumerate(cursor.fetchall(), 1):
             detail_rows.append({"id": str(ordinal), "group": values[0], **dict(zip(detail_columns, values[1:]))})
@@ -1222,7 +1242,12 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
     db.rebuild_cache(None, None, "HudCache")
     cursor = db.get_cursor()
     try:
-        cursor.execute("SELECT playerId, position, " + ", ".join(invariant_columns) + " FROM HudCache")
+        cursor.execute(
+            "SELECT playerId, position, cnt_gp_limp, cnt_gp_open_opp, raiseFirstInChance, raisedFirstIn, "
+            "stealChance, stealDone, street0Aggr, street0AggrChance, street0OpenLimp, street0OpenLimpChance, "
+            "street0VPI, street0VPIChance, street0_3BChance, street0_3BDone, street0_4BChance, "
+            "street0_4BDone, street0_SqueezeChance, street0_SqueezeDone FROM HudCache",
+        )
         cache_after_attribution = []
         for ordinal, values in enumerate(cursor.fetchall(), 1):
             cache_after_attribution.append({
@@ -1250,16 +1275,6 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
         + [{"stage": "after_rebuild", "source": "hud_cache", **item.as_dict()} for item in cache_after_findings]
         + [{"stage": "after_rebuild", "source": "attribution", **item.as_dict()} for item in attribution_after]
     )
-    def position_totals(rows):
-        totals_by_position = {}
-        for row in rows:
-            position = str(row.get("position") or "unknown")
-            totals = totals_by_position.setdefault(position, {})
-            for rule in INVARIANTS:
-                bucket = totals.setdefault(rule.name, {"done": 0, "eligible": 0})
-                bucket["done"] += row.get(rule.done) or 0
-                bucket["eligible"] += row.get(rule.eligible) or 0
-        return totals_by_position
     # Row IDs are ordinals within the local cache result; no player names or
     # hand identifiers enter a shared corpus report.
     return {
@@ -1271,11 +1286,32 @@ def _stats_battery(db: Any, scrub: _Scrubber) -> Mapping[str, Any]:  # noqa: PLR
             "rules": [rule.name for rule in INVARIANTS],
             "before_rebuild_findings": len(cache_before_findings) + len(detail_findings) + len(attribution_before),
             "after_rebuild_findings": len(cache_after_findings) + len(detail_findings) + len(attribution_after),
-            "by_position_before_rebuild": position_totals(cache_before),
-            "by_position_after_rebuild": position_totals(cache_after_attribution),
+            "by_position_before_rebuild": _position_totals(cache_before, INVARIANTS),
+            "by_position_after_rebuild": _position_totals(cache_after_attribution, INVARIANTS),
             "findings": findings,
         },
     }
+
+
+def _position_totals(rows: Sequence[Mapping[str, Any]], rules: Sequence[Any]) -> dict[str, Any]:
+    """Aggregate valid integer counters without hiding validation findings.
+
+    Malformed values are reported by ``validate_rows``. They must not make
+    this supplementary diagnostic fail and replace the completed stats run.
+    """
+    totals_by_position: dict[str, Any] = {}
+    for row in rows:
+        position = str(row.get("position") or "unknown")
+        totals = totals_by_position.setdefault(position, {})
+        for rule in rules:
+            bucket = totals.setdefault(rule.name, {"done": 0, "eligible": 0})
+            for key, column in (("done", rule.done), ("eligible", rule.eligible)):
+                value = row.get(column)
+                if value is None:
+                    continue
+                if type(value) is int:
+                    bucket[key] += value
+    return totals_by_position
 
 
 def _run_stats(importer: Any, stats: bool, repository: Path, db_folder: Path | None) -> Mapping[str, Any] | None:
