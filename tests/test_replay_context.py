@@ -627,9 +627,9 @@ def _assert_contexts_match(stored, parsed, db, backend: str, hand_id: int, site_
     assert from_db.at(0).db_hand_id == hand_id
     decision_indices = [frame.frame_index for frame in from_text.all() if frame.decision is not None]
     if decision_indices:
-        seek_order = [decision_indices[-1], decision_indices[0], decision_indices[len(decision_indices) // 2]]
-        if len(decision_indices) > 1:
-            seek_order.append(decision_indices[1])
+        random_seek_order = decision_indices.copy()
+        random.Random(hand_id).shuffle(random_seek_order)
+        seek_order = [decision_indices[-1], decision_indices[0], *random_seek_order[:3]]
         stored_seek = contexts_of(stored, table_size=stored_table_size(db, hand_id))
         parsed_seek = contexts_of(parsed)
         for frame_index in dict.fromkeys(seek_order):
