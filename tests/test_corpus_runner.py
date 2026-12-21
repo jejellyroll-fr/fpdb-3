@@ -63,6 +63,167 @@ def test_selection_names_a_corpus_a_path_and_a_hand():
     assert str(runner.Selection.parse("fpdb-phh-fixtures")) == "fpdb-phh-fixtures"
 
 
+def test_private_directory_plan_is_stable_anonymous_and_does_not_follow_links(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder"
+    room = root / "PokerStars" / "nested"
+    room.mkdir(parents=True)
+    hand = room / "account-name.txt"
+    hand.write_bytes((ROOT / WALK).read_bytes())
+    (room / "notes.md").write_text("ignored", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_bytes(hand.read_bytes())
+    try:
+        (root / "PokerStars" / "linked.txt").symlink_to(outside)
+    except OSError:
+        pass
+
+    first = runner.private_directory_plan(root)
+    second = runner.private_directory_plan(root)
+
+    assert first.files == second.files
+    assert len(first.files) == 1
+    visible_name, selected_path = first.files[0]
+    assert visible_name.startswith("case-")
+    assert "account-name" not in visible_name
+    assert selected_path == hand
+    assert first.rooms[visible_name] == "PokerStars"
+
+
+def test_private_directory_root_supplies_the_room_for_direct_files(tmp_path: Path) -> None:
+    root = tmp_path / "PokerStars"
+    root.mkdir()
+    hand = root / "account-name.txt"
+    hand.write_bytes((ROOT / WALK).read_bytes())
+
+    plan = runner.private_directory_plan(root)
+
+    assert len(plan.files) == 1
+    name, selected = plan.files[0]
+    assert selected == hand
+    assert plan.rooms[name] == "PokerStars"
+
+
+def test_private_ipoker_name_preserves_only_the_skin_dispatch_marker(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    from tools.corpus import coverage  # noqa: PLC0415
+
+    root = tmp_path / "private-player-folder"
+    hand = root / "iPoker" / "winner" / "account-name.xml"
+    hand.parent.mkdir(parents=True)
+    hand.write_text("<private history />", encoding="utf-8")
+    caplog.set_level("INFO", logger="fpdb_3_legacy.iPoker.dispatcher")
+
+    plan = runner.private_directory_plan(root)
+
+    name, selected = plan.files[0]
+    assert selected == hand
+    assert name.startswith("iPoker/winner/case-")
+    assert "account-name" not in name
+    assert coverage._parser_class_for(plan.rooms[name], name).__name__ == "WinnerIPoker"
+    assert str(root) not in caplog.text
+    assert "account-name.xml" not in caplog.text
+
+
+def test_private_directory_sampling_applies_limit_and_seed(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder" / "PokerStars"
+    root.mkdir(parents=True)
+    for filename in ("one.txt", "two.txt", "three.txt"):
+        (root / filename).write_bytes((ROOT / WALK).read_bytes())
+
+    first = runner.private_directory_plan(root.parent, limit=1, seed=7)
+    second = runner.private_directory_plan(root.parent, limit=1, seed=7)
+
+    assert len(first.files) == 1
+    assert first.files == second.files
+
+
+def test_private_checkpoint_redacts_cases_before_flushing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "private-player-folder" / "PokerStars"
+    root.mkdir(parents=True)
+    (root / "account-name.txt").write_bytes((ROOT / WALK).read_bytes())
+    checkpoint = tmp_path / "partial.jsonl"
+
+    def interrupt_after_files(*_args, **_kwargs):
+        raise RuntimeError("simulated interruption")
+
+    monkeypatch.setattr(runner, "_finish_import_and_stats", interrupt_after_files)
+
+    with pytest.raises(RuntimeError, match="simulated interruption"):
+        runner.run(
+            [],
+            repository=ROOT,
+            cache=tmp_path / "cache",
+            directory=root.parent,
+            checkpoint=checkpoint,
+        )
+
+    contents = checkpoint.read_text(encoding="utf-8")
+    records = [json.loads(line) for line in contents.splitlines()[1:] if '"case"' in line]
+    assert records
+    assert "account-name" not in contents
+    assert all(record["hand"] == "" for record in records)
+    assert all(not record.get(field) for record in records for field in ("import_detail", "roundtrip_detail"))
+
+
+def test_private_plan_includes_xml_and_paired_summary_files(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder" / "Winamax"
+    root.mkdir(parents=True)
+    cash = next((ROOT / "regression-test-files/cash/Winamax/Flop").glob("NLHE-*.txt"))
+    summary = ROOT / "regression-test-files/summaries/Winamax/20110305_Freeroll 150%80(5142226)_real_holdem_no-limit_summary.txt"
+    (root / "account-history.txt").write_bytes(cash.read_bytes())
+    (root / "account-history.xml").write_text("<history />", encoding="utf-8")
+    (root / summary.name).write_bytes(summary.read_bytes())
+    (root / "notes.md").write_text("ignored", encoding="utf-8")
+
+    plan = runner.private_directory_plan(root.parent)
+    names = [name for name, _path in plan.files]
+
+    assert len(names) == 3
+    assert any(name.endswith(".xml") for name in names)
+    assert any(name.endswith(summary.suffix) for name in names)
+    assert all("notes" not in name for name in names)
+
+
+def test_private_directory_cli_writes_anonymous_parse_report(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = tmp_path / "private-player-folder"
+    room = root / "PokerStars"
+    room.mkdir(parents=True)
+    hand = room / "account-name.txt"
+    original = (ROOT / WALK).read_bytes()
+    hand.write_bytes(original)
+    (room / "second-account.txt").write_bytes(original)
+    (room / "broken-account.txt").write_text("not a hand history", encoding="utf-8")
+    output = tmp_path / "report.json"
+
+    assert runner.main(["--directory", str(root), "--output", str(output)]) == 0
+    serialized = output.read_text(encoding="utf-8") + capsys.readouterr().out
+
+    assert "account-name" not in serialized
+    assert str(root) not in serialized
+    assert hand.read_bytes() == original
+    assert '"local-private"' in serialized
+    assert "case-" in serialized
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert all(not case["hand"] for case in report["cases"])
+    case_ref = report["cases"][0]["case"]
+    assert len(report["cases"]) >= 2
+    replay_report = {
+        "totals": {"files": 1, "cases": 1, runner.READ: 0, runner.SKIPPED: 0, runner.REJECTED: 1},
+        "categories": {},
+        "cases": [{"case": case_ref, "status": runner.REJECTED, "category": "parse-error", "reason": "redacted"}],
+    }
+    assert any("--case-ref " in line and case_ref in line for line in runner.summary_lines(replay_report))
+
+    selected_output = tmp_path / "selected-report.json"
+    assert runner.main(
+        ["--directory", str(root), "--case-ref", case_ref, "--output", str(selected_output)]
+    ) == 0
+    selected = json.loads(selected_output.read_text(encoding="utf-8"))
+    assert len(selected["cases"]) == 1
+    assert selected["cases"][0]["case"] == case_ref
+
+
 def test_a_file_and_one_of_its_hands_can_be_selected_together(tmp_path, registry):
     entries = _local(registry, "fpdb-phh-fixtures", "phh")
     (tmp_path / "phh").mkdir()

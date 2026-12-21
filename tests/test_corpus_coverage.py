@@ -253,3 +253,40 @@ def test_scan_filters_by_site(tmp_path: Path) -> None:
     assert coverage.main(["--site", "winamax", "--output", str(output)]) == 0
     report = json.loads(output.read_text(encoding="utf-8"))
     assert set(report["parsers"]) == {"Winamax"}
+
+
+def test_private_directory_coverage_uses_anonymous_file_references(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    root = tmp_path / "private-player-folder"
+    room = root / "PokerStars"
+    room.mkdir(parents=True)
+    (room / "account-name.txt").write_bytes(
+        (Path(__file__).resolve().parents[1] / "tests/fixtures/hands/pokerstars/holdem/walk.txt").read_bytes()
+    )
+    output = tmp_path / "private-coverage.json"
+
+    assert coverage.main(["--directory", str(root), "--output", str(output)]) == 0
+    serialized = output.read_text(encoding="utf-8") + capsys.readouterr().out
+
+    assert "account-name" not in serialized
+    assert str(root) not in serialized
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["corpora"] == ["local-private"]
+    assert report["parsers"]
+
+
+def test_private_site_filter_excludes_unknown_room_files(tmp_path: Path) -> None:
+    root = tmp_path / "private-player-folder"
+    stars = root / "PokerStars"
+    unknown = root / "unknown-room"
+    stars.mkdir(parents=True)
+    unknown.mkdir()
+    hand = (Path(__file__).resolve().parents[1] / "tests/fixtures/hands/pokerstars/holdem/walk.txt").read_bytes()
+    (stars / "stars.txt").write_bytes(hand)
+    (unknown / "other.txt").write_bytes(hand)
+    output = tmp_path / "site-filtered.json"
+
+    assert coverage.main(["--directory", str(root), "--site", "PokerStars", "--output", str(output)]) == 0
+
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["unattributed_files"] == []
+    assert set(report["parsers"]) == {"PokerStars"}
