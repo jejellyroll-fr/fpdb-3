@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.metadata
 import json
+import math
 import os
 import platform
 import re
@@ -70,10 +71,10 @@ def _safe_system_text(value: Any) -> str:
 
 
 def _safe_value(value: Any) -> Any:
-    if isinstance(value, bool) or value is None or isinstance(value, int):
+    if value is None or isinstance(value, (bool, int)):
         return value
     if isinstance(value, float):
-        return value if value == value and abs(value) != float("inf") else "<non-finite>"
+        return value if math.isfinite(value) else "<non-finite>"
     if isinstance(value, str):
         if re.fullmatch(r"#[0-9a-fA-F]{6}", value) or value in _SAFE_ENUMS:
             return value
@@ -220,7 +221,7 @@ def build_report(terminalreporter, exitstatus: int, config) -> dict[str, Any]:
     groups: dict[str, list[str]] = defaultdict(list)
     for record in records:
         groups[record["signature"]].append(record["test_id"])
-    tests = [nodeid for nodeid in _TEST_ORDER]
+    tests = list(_TEST_ORDER)
     modules = []
     for arg in getattr(config.invocation_params, "args", ()):
         if isinstance(arg, str) and arg.startswith("tests/") and "::" not in arg:
