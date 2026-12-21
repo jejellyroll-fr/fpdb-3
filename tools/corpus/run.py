@@ -1372,9 +1372,7 @@ def _process_plan_file(
         room_override=plan.rooms.get(name, ""),
     )
     if directory is not None:
-        for case in found:
-            if case.status == REJECTED:
-                case.reason = "private input failed; details are redacted from shared reports"
+        _redact_private_cases(found)
     if plan.selection.index is not None:
         found = [case for case in found if case.index == plan.selection.index]
         if not found:

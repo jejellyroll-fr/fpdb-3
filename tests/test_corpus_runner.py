@@ -133,6 +133,34 @@ def test_private_directory_sampling_applies_limit_and_seed(tmp_path: Path) -> No
     assert first.files == second.files
 
 
+def test_private_checkpoint_redacts_cases_before_flushing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "private-player-folder" / "PokerStars"
+    root.mkdir(parents=True)
+    (root / "account-name.txt").write_bytes((ROOT / WALK).read_bytes())
+    checkpoint = tmp_path / "partial.jsonl"
+
+    def interrupt_after_files(*_args, **_kwargs):
+        raise RuntimeError("simulated interruption")
+
+    monkeypatch.setattr(runner, "_finish_import_and_stats", interrupt_after_files)
+
+    with pytest.raises(RuntimeError, match="simulated interruption"):
+        runner.run(
+            [],
+            repository=ROOT,
+            cache=tmp_path / "cache",
+            directory=root.parent,
+            checkpoint=checkpoint,
+        )
+
+    contents = checkpoint.read_text(encoding="utf-8")
+    records = [json.loads(line) for line in contents.splitlines()[1:] if '"case"' in line]
+    assert records
+    assert "account-name" not in contents
+    assert all(record["hand"] == "" for record in records)
+    assert all(not record.get(field) for record in records for field in ("import_detail", "roundtrip_detail"))
+
+
 def test_private_plan_includes_xml_and_paired_summary_files(tmp_path: Path) -> None:
     root = tmp_path / "private-player-folder" / "Winamax"
     root.mkdir(parents=True)
