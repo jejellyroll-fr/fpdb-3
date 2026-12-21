@@ -275,6 +275,25 @@ def parser_aliases() -> dict[str, str]:
     return aliases
 
 
+def canonical_parser_name(name: str) -> str:
+    """Resolve an accepted parser class/module spelling or report a CLI error."""
+    aliases = parser_aliases()
+    if name not in aliases:
+        known = ", ".join(sorted(aliases))
+        raise fetch.CorpusError(f"unknown parser {name!r}; known parsers: {known}")
+    return aliases[name]
+
+
+def _validate_native_corpora(corpus_ids: list[str], registry: Mapping[str, fetch.Corpus]) -> None:
+    """Keep native parser coverage selectors scoped to raw room histories."""
+    for corpus_id in corpus_ids:
+        corpus = registry.get(corpus_id)
+        if corpus is None:
+            raise fetch.CorpusError(f"unknown corpus {corpus_id!r}")
+        if corpus.kind != "raw-room-hh":
+            raise fetch.CorpusError(f"corpus {corpus_id!r} is {corpus.kind}, not raw-room-hh")
+
+
 def missing_parsers(matrix: Mapping[str, Any], registered: Mapping[str, str]) -> list[str]:
     """Registered parsers with no fixture in the matrix, sorted by class name."""
     return sorted(parser for parser in registered if parser not in matrix["parsers"])
@@ -362,13 +381,8 @@ def runner_selections(
     """
     registry = fetch.load_registry() if registry is None else registry
     cache = fetch.cache_root() if cache is None else cache
-    wanted_parser = parser
-    if wanted_parser:
-        aliases = parser_aliases()
-        if wanted_parser not in aliases:
-            known = ", ".join(sorted(aliases))
-            raise fetch.CorpusError(f"unknown parser {wanted_parser!r}; known parsers: {known}")
-        wanted_parser = aliases[wanted_parser]
+    _validate_native_corpora(corpus_ids, registry)
+    wanted_parser = canonical_parser_name(parser) if parser else ""
     resolved = _resolve(_plans(registry, corpus_ids, cache, limit))
     return [
         f"{plan.corpus.id}:{name}"
@@ -483,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not corpus_ids:
             raise fetch.CorpusError("no local raw-room-hh corpus is registered")
+        _validate_native_corpora(corpus_ids, registry)
         resolved = _resolve(_plans(registry, corpus_ids, args.cache, args.limit))
         if args.emit_selections:
             for selection in runner_selections(
@@ -497,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         wanted_parser = args.wanted_parser
         if wanted_parser:
-            wanted_parser = parser_aliases()[wanted_parser]
+            wanted_parser = canonical_parser_name(wanted_parser)
         records = _scan(resolved, args.site, wanted_parser)
     except fetch.CorpusError as exc:
         print(f"coverage: error: {exc}", file=sys.stderr)
