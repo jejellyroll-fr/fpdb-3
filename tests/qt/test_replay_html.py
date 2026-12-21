@@ -50,7 +50,7 @@ def test_every_decision_frame_up_to_the_selected_one_becomes_a_page(config: Any)
         1 for context in contexts.all() if context.next_action is not None and context.frame_index <= cutoff.frame_index
     )
     assert document.page_count == expected
-    assert document.html.count('<section class="frame"') == expected
+    assert document.html.count('<article class="decision"') == expected
     assert document.html.count("data:image/png;base64,") == expected
     for payload in re.findall(r"data:image/png;base64,([A-Za-z0-9+/=]+)", document.html):
         assert base64.b64decode(payload).startswith(b"\x89PNG")  # every embedded image is a real PNG

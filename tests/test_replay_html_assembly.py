@@ -66,10 +66,10 @@ def test_navigation_is_anchor_links_without_javascript() -> None:
     ]
     document = assemble_html(pages, title="t")
     assert 'id="f0"' in document and 'href="#f1"' in document and 'href="#f2"' in document
-    first = document.split('id="f0"')[1].split("</section>")[0]
+    first = document.split('id="f0"')[1].split("</article>")[0]
     assert 'rel="prev"' not in first  # the first page has no previous link
     assert 'rel="next"' in first
-    last = document.split('id="f2"')[1].split("</section>")[0]
+    last = document.split('id="f2"')[1].split("</article>")[0]
     assert 'rel="next"' not in last  # the last page has no next link
     assert 'rel="prev"' in last
     streets = document.split('aria-label="Streets"')[1].split("</nav>")[0]
@@ -82,6 +82,28 @@ def test_the_document_declares_language_viewport_and_focusable_links() -> None:
     assert '<html lang="en">' in document
     assert 'name="viewport"' in document  # mobile layout
     assert "<a href=" in document  # natively focusable and activatable from the keyboard
+
+
+def test_decisions_are_grouped_in_responsive_street_columns() -> None:
+    pages = [
+        page("f0", "PREFLOP", "Preflop", "Open $1"),
+        page("f1", "PREFLOP", "Preflop", "Call $1"),
+        page("f2", "FLOP", "Flop", "Bet $2"),
+        page("f3", "TURN", "Turn", "Check"),
+        page("f4", "RIVER", "River", "Showdown"),
+    ]
+    document = assemble_html(pages, title="Compact replay")
+
+    assert document.count('class="street"') == 4
+    assert document.count('class="decision"') == 5
+    assert document.count('class="decisions"') == 4
+    assert 'grid-template-columns: repeat(4, minmax(0, 1fr))' in document
+    assert 'grid-template-columns: repeat(2, minmax(0, 1fr))' in document
+    assert 'grid-template-columns: minmax(0, 1fr)' in document
+    assert 'article.decision img { display: block; max-width: 100%; height: auto;' in document
+    assert 'nav.pages { display: flex; gap: .75rem;' in document
+    assert 'aria-labelledby="street-0"' in document
+    assert '<h3>Decision 1/5</h3>' in document and 'id="f1"' in document
 
 
 def test_images_ride_as_base64_data_uris() -> None:
