@@ -57,10 +57,11 @@ def test_a_tag_drafts_its_release_with_the_release_notes() -> None:
 
 
 def test_both_builds_run_on_a_tag_or_by_hand_after_the_draft() -> None:
-    # `release` is skipped on a branch; without a status check the builds
-    # would be skipped with it on a workflow_dispatch.
+    # `release` is skipped on a branch; always() lets a manual packaging build
+    # continue while still rejecting an actual failed or cancelled release job.
     condition = (
-        "    if: ${{ !cancelled() && !failure() && (startsWith(github.ref, 'refs/tags/v') "
+        "    if: ${{ always() && needs.release.result != 'failure' && needs.release.result != 'cancelled' "
+        "&& (startsWith(github.ref, 'refs/tags/v') "
         "|| github.event_name == 'workflow_dispatch') }}\n"
     )
     for job in (_job("build", "build-pyoxidizer"), _job("build-pyoxidizer", "publish-release")):

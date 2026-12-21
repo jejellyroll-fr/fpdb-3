@@ -7,7 +7,6 @@ layout it demands is, because getting that wrong is what breaks the build.
 from __future__ import annotations
 
 import plistlib
-import re
 from pathlib import Path
 
 import pytest
@@ -235,17 +234,12 @@ def test_native_ci_installs_the_released_poker_eval_wheel() -> None:
     start = test_job.index("- name: Install the native equity backend (Python 3.13)")
     native = test_job[start : test_job.index("\n      - name:", start + 1)]
 
-    # The wheel the CI tests against is the version the project pins.
-    pinned = re.search(r"poker-eval\.git@v(\d+\.\d+\.\d+)", (REPO_ROOT / "pyproject.toml").read_text())
-    assert pinned is not None
-    version = pinned.group(1)
-
     assert "runner.os != 'Windows'" in native
-    assert f"releases/download/v{version}/" in native
-    assert f"pypoker_eval-{version}-cp313-" in native
-    assert "git clone --depth 1 https://github.com/jejellyroll-fr/poker-eval.git" not in native
-    assert "manylinux_2_17_x86_64.manylinux2014_x86_64.whl" in native
-    assert "macosx_11_0_arm64.whl" in native
+    assert '"$venv/bin/python" tools/install_ci_dependencies.py --extra test' in native
+    installer = (REPO_ROOT / "tools/install_ci_dependencies.py").read_text()
+    assert "releases/tags/{tag}" in installer
+    assert "release_asset(tag, filename)" in installer
+    assert "digest != expected_digest" in installer
     # Its own environment: the 3.11 suite keeps testing the pure-Python fallback.
     assert 'uv venv --python 3.13 "$venv"' in native
 
@@ -447,9 +441,8 @@ def test_no_step_of_the_test_job_uses_a_shell_continuation() -> None:
         if line.rstrip().endswith("\\") and not line.strip().startswith("#")
     ]
 
-    assert not offenders, (
-        "these lines continue with a backslash, which PowerShell does not understand:\n"
-        + "\n".join(offenders)
+    assert not offenders, "these lines continue with a backslash, which PowerShell does not understand:\n" + "\n".join(
+        offenders
     )
 
 

@@ -87,15 +87,18 @@ def test_pyoxidizer_dependency_file_matches_project(pyproject, pyoxidizer_requir
 
 
 def test_pyoxidizer_poker_eval_pin_matches_project(pyproject) -> None:
-    """The native build must package the same evaluator revision as Python installs."""
+    """The native build must use the released wheel for Python's pinned tag."""
     project_pins = [
         spec for spec in pyproject["project"]["dependencies"] if requirement_name(spec) == "pypoker-eval"
     ]
     manifest = (ROOT / "pyoxidizer.bzl").read_text()
-    build_pins = re.findall(r'"(pypoker-eval @ git\+[^"\n]+)"', manifest)
 
     assert len(project_pins) == 1, "expected one pypoker-eval project dependency"
-    assert build_pins == project_pins, "PyOxidizer and Python installs must use the same pypoker-eval pin"
+    tag = project_pins[0].rsplit("@", 1)[1]
+    wheel_prefix = f"pypoker_eval-{tag.removeprefix('v')}-cp311-cp311-"
+
+    assert wheel_prefix in manifest, "PyOxidizer must install the release wheel for the project pin"
+    assert "pypoker-eval.git" not in manifest, "PyOxidizer must not clone poker-eval during packaging"
 
 
 @pytest.mark.parametrize("package", ["beautifulsoup4", "pymysql", "defusedxml"])
