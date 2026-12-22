@@ -211,6 +211,38 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     assert panel.find_button.isHidden()
 
 
+def test_relink_keeps_a_custom_python_outside_the_moved_install(
+    qtbot, starter: launch.Starter, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv(profiles.HOME_ENV, str(tmp_path / "launcher"))
+    monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
+    monkeypatch.setattr(window, "nearby_folders", lambda: [tmp_path / "empty", tmp_path / "empty"])
+    moved = make_source(tmp_path / "empty" / "source")
+    custom_python = tmp_path / "custom-python"
+    custom_python.write_text("python", encoding="utf-8")
+    chosen = settings.Settings()
+    record = chosen.register(
+        tmp_path / "before" / "source",
+        kind=window.installs.SOURCE,
+        interpreter=custom_python,
+        slot=DEVELOPMENT,
+    )
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    made.use_folder(DEVELOPMENT, str(moved), relink_identifier=record.identifier)
+    qtbot.waitUntil(made.panels[DEVELOPMENT].open_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.selections[DEVELOPMENT] == record.identifier
+    assert restored.installations[record.identifier].location == str(moved)
+    assert restored.installations[record.identifier].interpreter == str(custom_python)
+    assert restored.interpreters[DEVELOPMENT] == str(custom_python)
+
+
 def test_a_folder_check_result_from_an_older_selection_is_ignored(open_window, tmp_path: Path, monkeypatch) -> None:
     made = open_window()
     found = window.installs.inspect(make_source(tmp_path / "source"))

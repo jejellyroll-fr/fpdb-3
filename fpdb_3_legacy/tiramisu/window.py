@@ -419,12 +419,18 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
         """Keep a chosen folder, and read it."""
         interpreter = self.settings.interpreters.get(slot, "")
+        interpreters = dict(self.settings.interpreters)
         if relink_identifier is not None:
             if not Path(interpreter).is_file():
                 interpreter = ""
             self.settings.relink(relink_identifier, folder, interpreter=interpreter)
-        self.settings.interpreters.pop(slot, None)  # it belonged to the folder before
-        self._remember(folders={**self.settings.folders, slot: folder}, interpreters=dict(self.settings.interpreters))
+            if interpreter:
+                interpreters[slot] = interpreter
+            else:
+                interpreters.pop(slot, None)
+        else:
+            interpreters.pop(slot, None)  # it belonged to the folder before
+        self._remember(folders={**self.settings.folders, slot: folder}, interpreters=interpreters)
         self.check_folders()
 
     def _choose_python(self, slot: str) -> None:
