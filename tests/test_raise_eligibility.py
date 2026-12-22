@@ -80,6 +80,23 @@ def test_incremental_state_keeps_short_all_in_below_opening_increment_closed():
     assert decision.reason == "action_not_reopened"
 
 
+def test_postflop_short_all_in_opening_bet_keeps_nominal_minimum_raise():
+    state = PreActionBettingState(
+        {"B": Decimal("0.5"), "C": Decimal("10"), "D": Decimal("1"), "E": Decimal("10")},
+        minimum_raise=Decimal("1"),
+    )
+    state.next_street()
+    state.apply(BettingAction("B", "bet", Decimal("0.5"), Decimal("0.5"), all_in=True))
+    state.apply(BettingAction("C", "call", Decimal("0.5")))
+    state.apply(BettingAction("D", "raise", Decimal("0.5"), Decimal("1"), all_in=True))
+    state.apply(BettingAction("E", "call", Decimal("1")))
+
+    decision = state.decision("C")
+    assert decision.to_call == Decimal("0.5")
+    assert decision.can_raise is False
+    assert decision.reason == "action_not_reopened"
+
+
 def test_stack_exhaustion_infers_short_all_in_when_flag_is_missing():
     def after_short_all_in(*, explicit_all_in: bool) -> PreActionBettingState:
         state = PreActionBettingState({"A": Decimal("2"), "B": Decimal("2"), "C": Decimal("1.15")})

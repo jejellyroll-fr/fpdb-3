@@ -126,7 +126,13 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
     unsupported and are never inferred from action tuples.
     """
 
-    def __init__(self, stacks: dict[str, Decimal], live_posts: dict[str, Decimal] | None = None):
+    def __init__(
+        self,
+        stacks: dict[str, Decimal],
+        live_posts: dict[str, Decimal] | None = None,
+        minimum_raise: Decimal = Decimal(0),
+    ):
+        self.minimum_raise = Decimal(minimum_raise)
         self._players = _PlayerState(
             remaining={player: Decimal(stack) for player, stack in stacks.items()},
             street_commitment={player: Decimal(0) for player in stacks},
@@ -269,7 +275,7 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         self.street_commitment = {player: Decimal(0) for player in self.remaining}
         self.last_faced_price = {player: Decimal(0) for player in self.remaining}
         self.live_price = Decimal(0)
-        self.last_full_raise = Decimal(0)
+        self.last_full_raise = self.minimum_raise
         self.cumulative_short_raises = Decimal(0)
         self.acted_since_full_raise.clear()
         self.last_action_price.clear()
@@ -542,7 +548,7 @@ def _initialize_hand_state(
     stacks: dict[str, Decimal],
     big_blind: Decimal,
 ) -> PreActionBettingState | None:
-    state = PreActionBettingState(stacks)
+    state = PreActionBettingState(stacks, minimum_raise=big_blind)
     player_names = set(stacks)
     for action in actions_by_street.get(blind_street, ()):
         if len(action) >= 2 and str(action[1]).strip().lower() == "straddle":
