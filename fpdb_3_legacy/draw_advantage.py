@@ -7,7 +7,7 @@ states; callers must retain those observations as UNKNOWN/UNSUPPORTED.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -36,7 +36,7 @@ class DrawRateEstimate:
     unsupported: int
 
 
-def estimate_draw_rate(counts, *, min_sample: int = 1) -> DrawRateEstimate:
+def estimate_draw_rate(counts: Mapping[str, int], *, min_sample: int = 1) -> DrawRateEstimate:
     """Estimate one summarized rate without turning absent evidence into 0%."""
     minimum = max(1, int(min_sample))
     numerator = int(counts.get("numerator", 0))
