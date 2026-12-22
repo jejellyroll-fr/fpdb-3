@@ -1,7 +1,14 @@
 """Independent outcome edge cases for distinct final-street call rates (#1497)."""
 from pathlib import Path
+from types import SimpleNamespace
+from xml.dom import minidom
+
+from PySide6.QtWidgets import QApplication, QLabel
 
 from fpdb_3_legacy import analytics_definitions, hud_analytics_stats
+from fpdb_3_legacy.Aux_Hud import SimpleStat
+from fpdb_3_legacy.hud_read_service import HudPreparedHand, HudReadService
+from fpdb_3_legacy.table_info import TableInfo
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "7stud.txt"
 WIN = "stud7_final_street_call_win_frequency_v1"
@@ -117,8 +124,56 @@ def test_native_holdem_fixture_is_excluded_from_stud_call_metrics(importer, fres
     assert binding is not None
     provider = hud_analytics_stats.AnalyticsStatProvider()
     scope = hud_analytics_stats.PlayerScope(alias="Player1", site="PokerStars")
-    hud_value = provider.compute(fresh_db, binding, scope)
-    report_value = provider.report_entry(fresh_db, binding, scope)
-    assert hud_value.state == hud_analytics_stats.STATE_UNSUPPORTED
-    assert "grouped by site, game, player" in hud_value.reason
+    hud_value = provider.compute(fresh_db, binding, scope, context={"game": ["holdem"]})
+    report_value = provider.report_entry(fresh_db, binding, scope, context={"game": ["holdem"]})
+    assert hud_value.state == hud_analytics_stats.STATE_NO_DATA
+    assert report_value["value"] == analytics_definitions.NO_DATA
     assert report_value["name"] == WIN
+
+
+def test_stud_call_definition_reaches_a_rendered_hud_cell(importer, fresh_db):
+    app = QApplication.instance() or QApplication([])
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored
+
+    config = SimpleNamespace(
+        doc=minidom.parseString(
+            f'<stat_set><stat _stat_name="stud_call_win" data_source="analytics" data_definition="{WIN}"/></stat_set>'
+        )
+    )
+    service = HudReadService(config, fresh_db)
+    prepared = HudPreparedHand(
+        hand_id="native-stud",
+        table_info=TableInfo(table_name="stud", site_name="PokerStars.COM"),
+        stat_dict={1: {"screen_name": "Player3"}},
+        hand_instance=SimpleNamespace(gametype={"category": "studhi"}),
+    )
+    service._attach_analytics(prepared)
+    value = prepared.analytics_values[1]["stud_call_win"]
+    assert value.state == hud_analytics_stats.STATE_OK
+    assert (value.numerator, value.sample, value.rendered) == (0, 1, "0%")
+
+    binding = service._analytics()[1][0]
+    session = hud_analytics_stats.AnalyticsStatSession(bindings=[binding], values=prepared.analytics_values)
+    aw = SimpleNamespace(
+        aw_class_label=lambda text: QLabel(text),
+        hud=SimpleNamespace(layout=SimpleNamespace(hh_seats={1: 1}), hand_instance=None),
+        aux_params={"font_size": 8},
+        analytics_session=lambda: session,
+    )
+    cell = SimpleStat("stud_call_win", 1, "default", aw)
+    cell.update(1, prepared.stat_dict)
+    assert cell.lab.text() == "0%"
+    cell.lab.show()
+    app.processEvents()
+    assert cell.lab.isVisible()
+
+    report = service._analytics()[0].report_entry(
+        fresh_db,
+        binding,
+        hud_analytics_stats.PlayerScope(alias="Player3", site="PokerStars.COM"),
+        context={"game": ["studhi"]},
+    )
+    assert report["value"] == cell.lab.text()
+    assert (report["actions"], report["opportunities"]) == (0, 1)
