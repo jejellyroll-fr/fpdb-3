@@ -4178,12 +4178,336 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 
 ## Other
 
+### Mean known number of cards exchanged at the first draw. — `avg_draw_1`
+
+- **HUD abbreviation**: `First draw: mean cards exchanged`
+- **Description**: Mean known number of cards exchanged at the first draw.
+- **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Mean known number of cards exchanged at the second draw. — `avg_draw_2`
+
+- **HUD abbreviation**: `Second draw: mean cards exchanged`
+- **Description**: Mean known number of cards exchanged at the second draw.
+- **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Mean known number of cards exchanged at the third draw. — `avg_draw_3`
+
+- **HUD abbreviation**: `Third draw: mean cards exchanged`
+- **Description**: Mean known number of cards exchanged at the third draw.
+- **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### One-card exchanges / draw decisions with a known exchange count. — `d1_1`
+
+- **HUD abbreviation**: `First draw: exchange 1`
+- **Description**: One-card exchanges / draw decisions with a known exchange count.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### One-card exchanges / known second-draw decisions. — `d1_2`
+
+- **HUD abbreviation**: `Second draw: exchange 1`
+- **Description**: One-card exchanges / known second-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### One-card exchanges / known third-draw decisions. — `d1_3`
+
+- **HUD abbreviation**: `Third draw: exchange 1`
+- **Description**: One-card exchanges / known third-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Two-card exchanges / draw decisions with a known exchange count. — `d2_1`
+
+- **HUD abbreviation**: `First draw: exchange 2`
+- **Description**: Two-card exchanges / draw decisions with a known exchange count.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Two-card exchanges / known second-draw decisions. — `d2_2`
+
+- **HUD abbreviation**: `Second draw: exchange 2`
+- **Description**: Two-card exchanges / known second-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Two-card exchanges / known third-draw decisions. — `d2_3`
+
+- **HUD abbreviation**: `Third draw: exchange 2`
+- **Description**: Two-card exchanges / known third-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly three cards exchanged on the first draw. — `d3_1`
+
+- **HUD abbreviation**: `First draw: exchange 3`
+- **Description**: Exactly three cards exchanged on the first draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly three cards exchanged on the second draw. — `d3_2`
+
+- **HUD abbreviation**: `Second draw: exchange 3`
+- **Description**: Exactly three cards exchanged on the second draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly three cards exchanged on the third draw. — `d3_3`
+
+- **HUD abbreviation**: `Third draw: exchange 3`
+- **Description**: Exactly three cards exchanged on the third draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Three or more cards exchanged / known draw decisions. — `d3p_1`
+
+- **HUD abbreviation**: `First draw: exchange 3+`
+- **Description**: Three or more cards exchanged / known draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Three or more cards exchanged / known second-draw decisions. — `d3p_2`
+
+- **HUD abbreviation**: `Second draw: exchange 3+`
+- **Description**: Three or more cards exchanged / known second-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Three or more cards exchanged / known third-draw decisions. — `d3p_3`
+
+- **HUD abbreviation**: `Third draw: exchange 3+`
+- **Description**: Three or more cards exchanged / known third-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly four cards exchanged on the first draw. — `d4_1`
+
+- **HUD abbreviation**: `First draw: exchange 4`
+- **Description**: Exactly four cards exchanged on the first draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly four cards exchanged on the second draw. — `d4_2`
+
+- **HUD abbreviation**: `Second draw: exchange 4`
+- **Description**: Exactly four cards exchanged on the second draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly four cards exchanged on the third draw. — `d4_3`
+
+- **HUD abbreviation**: `Third draw: exchange 4`
+- **Description**: Exactly four cards exchanged on the third draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly five cards exchanged on the first draw. — `d5_1`
+
+- **HUD abbreviation**: `First draw: exchange 5`
+- **Description**: Exactly five cards exchanged on the first draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly five cards exchanged on the second draw. — `d5_2`
+
+- **HUD abbreviation**: `Second draw: exchange 5`
+- **Description**: Exactly five cards exchanged on the second draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Exactly five cards exchanged on the third draw. — `d5_3`
+
+- **HUD abbreviation**: `Third draw: exchange 5`
+- **Description**: Exactly five cards exchanged on the third draw.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
 ### Counts explicit stand-pat and discard decisions for every draw round present in the hand history. Zero means stand pat; unknown discard counts remain in an unknown group. — `draw_decision_distribution`
 
 - **HUD abbreviation**: `Draw decisions by round and cards drawn`
 - **Description**: Counts explicit stand-pat and discard decisions for every draw round present in the hand history. Zero means stand pat; unknown discard counts remain in an unknown group.
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
 - **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'action_taken': ['discards', 'stands pat']}; grouped by draw_number, cards_drawn
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Explicit stand-pat decisions / draw decisions with a known exchange count. — `pat_1`
+
+- **HUD abbreviation**: `First draw: stand pat`
+- **Description**: Explicit stand-pat decisions / draw decisions with a known exchange count.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Explicit stand-pat decisions / known second-draw decisions. — `pat_2`
+
+- **HUD abbreviation**: `Second draw: stand pat`
+- **Description**: Explicit stand-pat decisions / known second-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Explicit stand-pat decisions / known third-draw decisions. — `pat_3`
+
+- **HUD abbreviation**: `Third draw: stand pat`
+- **Description**: Explicit stand-pat decisions / known third-draw decisions.
+- **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Draw decisions with unknown cards exchanged. — `unknown_draw_1`
+
+- **HUD abbreviation**: `First draw: unknown exchange count`
+- **Description**: Draw decisions with unknown cards exchanged.
+- **Formula (code)**: `metric opportunities over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Draw decisions with unknown cards exchanged. — `unknown_draw_2`
+
+- **HUD abbreviation**: `Second draw: unknown exchange count`
+- **Description**: Draw decisions with unknown cards exchanged.
+- **Formula (code)**: `metric opportunities over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
+- **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Draw decisions with unknown cards exchanged. — `unknown_draw_3`
+
+- **HUD abbreviation**: `Third draw: unknown exchange count`
+- **Description**: Draw decisions with unknown cards exchanged.
+- **Formula (code)**: `metric opportunities over the decisions matching the filters`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
