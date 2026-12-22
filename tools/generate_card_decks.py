@@ -238,11 +238,11 @@ def _path(path: str, colour: str, transform: str) -> str:
     return f'<path d="{path}" fill="{colour}" transform="{transform}"/>'
 
 
-def _card_svg(source: dict[str, Any], suit: str, token: str, *, size: str = "standard") -> str:
-    """One face. The index is the same at every size; ``compact`` only leaves the decoration out."""
+def _card_svg(source: dict[str, Any], suit: str, token: str, *, compact: bool = False) -> str:
+    """One face. The index is the same at every size; ``compact`` leaves out the decoration."""
     layout = source.get("layout", "classic")
     if layout in PERFORMANCE_ART:
-        return _performance_svg(source, suit, token, compact=size == "compact")
+        return _performance_svg(source, suit, token, compact=compact)
     if layout != "classic":
         return _four_colour_svg(source, suit, token, layout)
     palette = source["palette"]
@@ -454,7 +454,7 @@ def _proof_svg(source: dict[str, Any], cards: list[tuple[str, str]], size: str, 
     for index, (suit, token) in enumerate(cards):
         x = gap + (index % columns) * (face_width + gap)
         y = gap + (index // columns) * (face_height + gap)
-        face = _card_svg(source, suit, token, size=size)
+        face = _card_svg(source, suit, token, compact=face_width < COMPACT_BELOW)
         inner = face.split("\n", 1)[1].rsplit("</svg>", 1)[0]
         # A group, not a nested <svg>: QSvgRenderer skips those and the proof comes out blank.
         parts.append(f'<g transform="translate({x} {y}) scale({face_width / 140:g})">{inner}</g>')
@@ -463,21 +463,26 @@ def _proof_svg(source: dict[str, Any], cards: list[tuple[str, str]], size: str, 
 
 
 def _review_svg(source: dict[str, Any]) -> str:
-    """The comparable proof of #1192: four faces, six at 52% exposure, viewer thumbnails and a Stud strip."""
+    """The comparable proof of #1192: four faces, six at 52% exposure, viewer thumbnails, a Stud strip, the back."""
     hand = [("s", "a"), ("h", "k"), ("d", "q"), ("c", "j"), ("s", "10"), ("h", "8")]
     stud = [("c", "6"), ("c", "9"), ("d", "q"), ("d", "8"), ("s", "7"), ("s", "10"), ("h", "3")]
     placed = [(card, 16 + index * 152, 16, 140) for index, card in enumerate(hand[:4])]
     placed += [(card, 640 + index * 72.8, 16, 140) for index, card in enumerate(hand)]
     placed += [(card, 16 + index * 36, 226, 30) for index, card in enumerate(hand)]
     placed += [(card, 250 + index * 15.6, 226, 30) for index, card in enumerate(hand)]
-    placed += [(card, 400 + index * 62, 226 + (0 if index in (0, 1, 6) else 16), 60) for index, card in enumerate(stud)]
+    placed += [(card, 400 + index * 38, 226 + (0 if index in (0, 1, 6) else 14), 36) for index, card in enumerate(stud)]
+    drawn = [
+        (_card_svg(source, suit, token, compact=width < COMPACT_BELOW), x, y, width)
+        for (suit, token), x, y, width in placed
+    ]
+    if "back" in source:
+        drawn.append((_back_svg(source), 720, 226, 70))
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 340">',
         f'<rect x="0" y="0" width="1160" height="340" fill="{REVIEW_FELT}"/>',
     ]
-    for (suit, token), x, y, width in placed:
-        face = _card_svg(source, suit, token, size="compact" if width < COMPACT_BELOW else "standard")
-        inner = face.split("\n", 1)[1].rsplit("</svg>", 1)[0]
+    for card, x, y, width in drawn:
+        inner = card.split("\n", 1)[1].rsplit("</svg>", 1)[0]
         parts.append(f'<g transform="translate({x:g} {y}) scale({width / 140:.5f})">{inner}</g>')
     parts.append("</svg>")
     return "\n".join(parts) + "\n"

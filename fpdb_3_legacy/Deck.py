@@ -400,12 +400,8 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-def _without_detail(path: Path, renderer: QSvgRenderer) -> QSvgRenderer:
+def _without_detail(artwork: bytes, renderer: QSvgRenderer) -> QSvgRenderer:
     """The face without its marked decoration, or the given renderer when it marks none (#1192)."""
-    try:
-        artwork = path.read_bytes()
-    except OSError:
-        return renderer
     plain, removed = _DETAIL_GROUP.subn(b"", artwork)
     if not removed:
         return renderer
@@ -562,7 +558,7 @@ class Deck:
         painter.end()
         return pm
 
-    def __load_svg(self, path: Path) -> QPixmap | None:
+    def __load_svg(self, path: Path, kind: str) -> QPixmap | None:
         """Render one SVG at physical resolution, or None when not renderable.
 
         The pixmap is cleared to transparent before painting, the face is
@@ -575,7 +571,11 @@ class Deck:
         (#1185 review). Returns None for an invalid asset (#1183); callers
         fall back to the explicit placeholders.
         """
-        renderer = QSvgRenderer(str(path))
+        try:
+            artwork = path.read_bytes()
+        except OSError:
+            return None
+        renderer = QSvgRenderer(QByteArray(artwork))
         if not renderer.isValid():
             return None
         physical_w, physical_h = self.__physical_size()
@@ -583,8 +583,8 @@ class Deck:
         pm.setDevicePixelRatio(self.__dpr)
         pm.fill(Qt.GlobalColor.transparent)
         target = self.__target_rect(renderer)
-        if target.width() < COMPACT_BELOW:
-            renderer = _without_detail(path, renderer)
+        if kind == "face" and target.width() < COMPACT_BELOW:
+            renderer = _without_detail(artwork, renderer)
         painter = QPainter(pm)
         try:
             renderer.render(painter, target)
@@ -624,7 +624,7 @@ class Deck:
         )
 
         def render() -> QPixmap | None:
-            pm = self.__load_svg(path)
+            pm = self.__load_svg(path, kind)
             if pm is None:
                 log.warning("%s %s could not be rendered; using the explicit placeholder", kind, path.name)
                 self.placeholders_used = True

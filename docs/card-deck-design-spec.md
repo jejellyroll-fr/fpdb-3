@@ -30,7 +30,7 @@ the issue asks.
 
 ## Size variants
 
-Each face is one logical master. Compact, standard and large sizes scale the same playable geometry. A face may put decoration in one `<g id="fpdb-detail">` group, which holds no other group: `Deck` leaves it out below 36 logical pixels, and so do the generator's compact proofs (#1192). A size-specific composition may not alter card identity, suit silhouette or the corner safe-area contract.
+Each face is one logical master. Compact, standard and large sizes scale the same playable geometry. A face may put decoration in one `<g id="fpdb-detail">` group, which holds no other group: `Deck` leaves it out below 36 logical pixels (#1192). The rule applies to faces only, and the generator's proofs follow it by drawn width. A size-specific composition may not alter card identity, suit silhouette or the corner safe-area contract.
 
 | Rendered card width | Variant | Minimum checks |
 |---:|---|---|

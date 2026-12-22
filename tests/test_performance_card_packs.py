@@ -143,8 +143,8 @@ def test_the_whole_index_stays_in_the_strip_an_overlap_leaves(pack: str) -> None
         drawn = GENERATOR._with_ten_as_t(source) if token == "T" else source  # noqa: SLF001
         rank = "10" if token == "T" else token
         # Compact, so that Carbon's inlay, which shares the corner pip's shape, is the only other difference.
-        full = _render(GENERATOR._card_svg(drawn, suit, rank, size="compact"), 140, 190)  # noqa: SLF001
-        empty = _render(GENERATOR._card_svg(bare, suit, rank, size="compact"), 140, 190)  # noqa: SLF001
+        full = _render(GENERATOR._card_svg(drawn, suit, rank, compact=True), 140, 190)  # noqa: SLF001
+        empty = _render(GENERATOR._card_svg(bare, suit, rank, compact=True), 140, 190)  # noqa: SLF001
         changed = {
             (x, y) for y in range(190) for x in range(73) if full.pixel(x, y) != empty.pixel(x, y)
         }
@@ -185,7 +185,7 @@ def test_a_rail_marks_one_side_only_and_stays_inside_the_outline(pack: str) -> N
     """The replayer's highlight is a frame on all four sides; a rail never reaches the edge of the card."""
     source = _source(pack)
     for suit in Deck.SUITS:
-        image = _render(GENERATOR._card_svg(source, suit, "a", size="compact"), 140, 190)  # noqa: SLF001
+        image = _render(GENERATOR._card_svg(source, suit, "a", compact=True), 140, 190)  # noqa: SLF001
         rail = QColor(source["palette"]["rail"][suit]).name()
         assert image.pixelColor(7, 95).name() == rail
         assert image.pixelColor(3, 95).name() == source["palette"]["outline"].lower()
@@ -196,7 +196,7 @@ def test_a_rail_marks_one_side_only_and_stays_inside_the_outline(pack: str) -> N
 @pytest.mark.parametrize("pack", PACKS)
 def test_decoration_is_left_out_of_a_compact_card_only(graphics: Path, pack: str) -> None:
     source = _source(pack)
-    compact = GENERATOR._card_svg(source, "h", "k", size="compact")  # noqa: SLF001
+    compact = GENERATOR._card_svg(source, "h", "k", compact=True)  # noqa: SLF001
     standard = GENERATOR._card_svg(source, "h", "k")  # noqa: SLF001
     assert GENERATOR.DETAIL_OPEN in standard
     assert GENERATOR.DETAIL_OPEN not in compact
@@ -210,6 +210,23 @@ def test_decoration_is_left_out_of_a_compact_card_only(graphics: Path, pack: str
         QSvgRenderer(expected.encode("utf-8")).render(painter, fitted)
         painter.end()
         assert drawn.convertToFormat(reference.format()) == reference, (width, height)
+
+
+def test_a_small_back_keeps_everything_it_draws(tmp_path: Path) -> None:
+    """Only a face marks decoration: a back with a group of that name is somebody's artwork."""
+    (tmp_path / "cards" / "backs").mkdir(parents=True)
+    body = '<g id="fpdb-detail"><rect width="140" height="190" fill="#ff0000"/></g>'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 190">{body}</svg>'
+    (tmp_path / "cards" / "backs" / "mine.svg").write_text(svg, encoding="utf-8")
+    assert _deck(tmp_path, "mine", 30, 42).back().toImage().pixelColor(15, 21).name() == "#ff0000"
+
+
+def test_a_compact_proof_draws_its_cards_as_the_loader_does_at_that_width(tmp_path: Path) -> None:
+    """A compact proof card is 70 wide, where the loader still draws the decoration."""
+    proof = tmp_path / "four.svg"
+    arguments = ["--output", str(tmp_path / "pack"), "--proof-four", str(proof), "--size", "compact"]
+    assert GENERATOR.main([str(SOURCES / "carbon_4c.json"), *arguments]) == 0
+    assert proof.read_text(encoding="utf-8").count(GENERATOR.DETAIL_OPEN) == 4
 
 
 @pytest.mark.parametrize("pack", PACKS)
