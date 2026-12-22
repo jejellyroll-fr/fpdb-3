@@ -171,6 +171,21 @@ def test_impossible_event_opportunity_counters_are_invalid_source_data() -> None
     assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
+def test_negative_event_counters_are_invalid_without_opportunity_fields() -> None:
+    aggregate = compare_aggregate_counters("m", -1, None, -1, None, "EXACT_EQUIVALENCE")
+    assert aggregate["event_status"] == "INVALID_SOURCE_DATA"
+    assert aggregate["verdict"] == "INVALID_SOURCE_DATA"
+
+    spec = MetricSpec("event", "event", semantic_compatibility="EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "event": -1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "event": -1}],
+        {"m": spec},
+    )
+    assert rows[0].event_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
 def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
     pt4 = [{"hand_anon": "h1", "player_anon": "p1", "cnt_p_raise": "2"}]
     fpdb = [{"hand_anon": "h1", "player_anon": "p1", "street0Aggr": "1"}]

@@ -172,6 +172,12 @@ def _rate_validity(event: int | None, opportunity: int | None) -> str:
     return "VERIFIED_MATCH"
 
 
+def _event_status(left: int | None, right: int | None) -> str:
+    if any(value is not None and value < 0 for value in (left, right)):
+        return "INVALID_SOURCE_DATA"
+    return _pair_status(left, right)
+
+
 def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> int | None:
     value = _counter(row.get(field))
     if value is None or mode == "value":
@@ -258,7 +264,7 @@ def compare_player_hand_rows(
                     "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in source_validity else _pair_status(opp_p, opp_f)
                 )
 
-            event_status = _pair_status(event_p, event_f)
+            event_status = _event_status(event_p, event_f)
             verdict = _verdict(event_status, opp_status, spec.semantic_compatibility)
 
             results.append(
@@ -288,7 +294,7 @@ def compare_aggregate_counters(
         raise ValueError(f"unknown semantic compatibility: {semantic_compatibility}")
     pn, pd = _counter(pt4_num), _counter(pt4_den)
     fn, fd = _counter(fpdb_num), _counter(fpdb_den)
-    event_status = _pair_status(pn, fn)
+    event_status = _event_status(pn, fn)
     pt4_validity = _rate_validity(pn, pd)
     fpdb_validity = _rate_validity(fn, fd)
     opportunity_status = (
