@@ -240,7 +240,7 @@ def test_missing_aggregate_pfr_opportunity_keeps_pfr_comparable(tmp_path, monkey
 
     assert result.selected_hand_count == 1
     assert not result.missing_fields
-    assert result.unsupported_metrics == ()
+    assert not result.unsupported_metrics
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["optional_missing_fields"] == []
 
