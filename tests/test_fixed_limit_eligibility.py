@@ -71,6 +71,103 @@ def test_short_all_in_call_is_not_a_raise_and_does_not_consume_cap():
     assert state.decision("A", rules).can_raise is False
 
 
+def test_missing_bet_size_keeps_timeline_unknown_without_division_by_zero():
+    timeline = fixed_limit_timeline(
+        {"BLINDSANTES": [], "PREFLOP": [("A", "bets", Decimal("1"), False)]},
+        ("BLINDSANTES", "PREFLOP"),
+        {"A": Decimal("10"), "B": Decimal("10")},
+        {},
+        4,
+    )
+    assert timeline[(0, 1)].can_raise is None
+    assert timeline[(0, 1)].reason == "fixed_limit_rule_unknown"
+
+
+def test_big_blind_counts_as_first_full_preflop_bet_toward_cap():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [("BB", "big blind", Decimal("1"))],
+            "PREFLOP": [
+                ("A", "raises", Decimal("1"), Decimal("2"), Decimal("0"), False),
+                ("BB", "raises", Decimal("1"), Decimal("3"), Decimal("0"), False),
+                ("A", "raises", Decimal("1"), Decimal("4"), Decimal("0"), False),
+                ("BB", "calls", Decimal("1"), False),
+            ],
+        },
+        ("BLINDSANTES", "PREFLOP"),
+        {"A": Decimal("20"), "BB": Decimal("20")},
+        {0: Decimal("1")},
+        4,
+    )
+    assert timeline[(0, 5)].full_bets_used == 4
+    assert timeline[(0, 5)].can_raise is False
+
+
+def test_stud_completion_consumes_call_and_raise_and_uses_cap():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "THIRD": [
+                ("Bringin", "bringin", Decimal("0.5")),
+                ("Hero", "completes", Decimal("0.5"), Decimal("1"), Decimal("0.5"), False),
+            ],
+            "FOURTH": [
+                ("Villain", "bets", Decimal("1"), Decimal("1"), False),
+                ("Hero", "calls", Decimal("1"), False),
+            ],
+        },
+        ("BLINDSANTES", "THIRD", "FOURTH"),
+        {"Bringin": Decimal("10"), "Hero": Decimal("2"), "Villain": Decimal("10")},
+        {0: Decimal("1"), 1: Decimal("1")},
+        4,
+    )
+    assert timeline[(1, 4)].to_call == Decimal("1")
+    assert timeline[(1, 4)].can_raise is False
+    assert timeline[(1, 4)].reason == "stack_cannot_raise"
+
+
+def test_stud_completion_of_partial_bringin_consumes_one_full_bet():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "THIRD": [
+                ("Bringin", "bringin", Decimal("0.10")),
+                ("Hero", "completes", Decimal("0.15"), Decimal("0.25"), Decimal("0.10"), False),
+                ("Villain", "checks", Decimal("0"), False),
+            ],
+        },
+        ("BLINDSANTES", "THIRD"),
+        {"Bringin": Decimal("10"), "Hero": Decimal("10"), "Villain": Decimal("10")},
+        {0: Decimal("0.25")},
+        1,
+    )
+    assert timeline[(0, 3)].full_bets_used == 1
+    assert timeline[(0, 3)].can_raise is False
+    assert timeline[(0, 3)].reason == "fixed_limit_cap"
+
+
+def test_partial_all_in_threshold_is_explicit_or_cap_eligibility_is_unknown():
+    state = FixedLimitRound(
+        stacks={"A": Decimal("10"), "B": Decimal("0.5")}, commitments={"A": 0, "B": 0}
+    )
+    state.apply(
+        "B", "bets", Decimal("0.5"), total_to=Decimal("0.5"), all_in=True,
+        rules=FixedLimitRules(Decimal("1"), 1, all_in_full_bet_fraction=Decimal("0.5")),
+    )
+    assert state.full_bets_used == 1
+    assert state.decision("A", FixedLimitRules(Decimal("1"), 1)).can_raise is False
+
+    unknown = FixedLimitRound(
+        stacks={"A": Decimal("10"), "B": Decimal("0.25"), "C": Decimal("10")},
+        commitments={"A": 0, "B": 0, "C": 0},
+    )
+    unknown.apply(
+        "B", "bets", Decimal("0.25"), total_to=Decimal("0.25"), all_in=True,
+        rules=FixedLimitRules(Decimal("1"), 1),
+    )
+    assert unknown.decision("A", FixedLimitRules(Decimal("1"), 1)).can_raise is None
+
+
 def test_timeline_keeps_action_no_across_draw_events_and_marks_unknown_cap():
     timeline = fixed_limit_timeline(
         actions_by_street={

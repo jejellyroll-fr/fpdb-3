@@ -17,6 +17,7 @@ from decimal import Decimal
 class FixedLimitRules:
     bet_size: Decimal
     max_full_bets: int | None
+    all_in_full_bet_fraction: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class FixedLimitRound:
     last_action_price: dict[str, Decimal] | None = None
     acted_since_full_raise: set[str] | None = None
     cumulative_short_raises: Decimal = Decimal(0)
+    cap_accounting_unknown: bool = False
 
     def __post_init__(self) -> None:
         self.stacks = {p: Decimal(v) for p, v in self.stacks.items()}
@@ -83,6 +85,8 @@ class FixedLimitRound:
             can_raise, reason = False, "no_responsive_opponent"
         elif self.stacks[player] <= due:
             can_raise, reason = False, "stack_cannot_raise"
+        elif self.cap_accounting_unknown:
+            can_raise, reason = None, "partial_all_in_rule_unknown"
         elif rules.bet_size <= 0 or rules.max_full_bets is None or rules.max_full_bets <= 0:
             can_raise, reason = None, "fixed_limit_rule_unknown"
         elif self.full_bets_used >= rules.max_full_bets:
@@ -159,27 +163,54 @@ class FixedLimitRound:
         self.last_faced_price[player] = self.live_price
         self.checked_without_wager.discard(player)
         if kind in {"bet", "bets", "raise", "raises", "complete", "completes"}:
+            previous_price = self.live_price
             target = Decimal(total_to) if total_to is not None else self.commitments[player] + paid
             increment = max(Decimal(0), target - self.live_price)
             self.commitments[player] = target
             self.live_price = max(self.live_price, target)
-            if rules.bet_size <= 0:
-                # Missing room/variant sizing cannot produce cap information.
-                pass
-            elif increment >= rules.bet_size:
-                self.full_bets_used += max(1, int(increment / rules.bet_size))
-                self.acted_since_full_raise.clear()
-                self.cumulative_short_raises = Decimal(0)
-            elif increment > 0:
-                self.cumulative_short_raises += increment
-                if self.cumulative_short_raises >= rules.bet_size:
-                    self.full_bets_used += 1
-                    self.acted_since_full_raise.clear()
-                    self.cumulative_short_raises = Decimal(0)
+            self._account_bet_increment(kind, previous_price, target, increment, all_in, rules)
         elif kind in {"call", "calls"}:
             self.commitments[player] = min(self.live_price, self.commitments[player] + paid)
         self.acted_since_full_raise.add(player)
         self.last_action_price[player] = self.live_price
+
+    def _account_bet_increment(
+        self,
+        kind: str,
+        previous_price: Decimal,
+        target: Decimal,
+        increment: Decimal,
+        all_in: bool,
+        rules: FixedLimitRules,
+    ) -> None:
+        if rules.bet_size <= 0:
+            return
+        completion = kind in {"complete", "completes"} and previous_price < rules.bet_size <= target
+        qualifying_partial_all_in = (
+            all_in
+            and increment > 0
+            and rules.all_in_full_bet_fraction is not None
+            and increment >= rules.bet_size * rules.all_in_full_bet_fraction
+        )
+        if all_in and 0 < increment < rules.bet_size and rules.all_in_full_bet_fraction is None:
+            self.cap_accounting_unknown = True
+        if completion or qualifying_partial_all_in:
+            self._record_full_bet()
+        elif increment >= rules.bet_size:
+            self.full_bets_used += max(1, int(increment / rules.bet_size))
+            self._reset_short_raise_state()
+        elif increment > 0:
+            self.cumulative_short_raises += increment
+            if self.cumulative_short_raises >= rules.bet_size:
+                self._record_full_bet()
+
+    def _record_full_bet(self) -> None:
+        self.full_bets_used += 1
+        self._reset_short_raise_state()
+
+    def _reset_short_raise_state(self) -> None:
+        self.acted_since_full_raise.clear()
+        self.cumulative_short_raises = Decimal(0)
 
 
 def decision_from_prior_actions(
@@ -232,9 +263,14 @@ def fixed_limit_timeline(
     action_no = 0
     for source_index, street_name in enumerate(action_streets):
         street_index = source_index - 1
+        bet_size = bet_sizes_by_street.get(street_index)
         if source_index > 1:
             state = FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in)
-        bet_size = bet_sizes_by_street.get(street_index)
+        elif source_index == 1 and bet_size is not None and Decimal(bet_size) > 0:
+            # The live big blind is the first full preflop bet for cap
+            # accounting, even though its forced post happened on street -1.
+            if state.live_price >= Decimal(bet_size) and state.full_bets_used == 0:
+                state.full_bets_used = 1
         rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
@@ -296,7 +332,7 @@ def _apply_timeline_action(
 ) -> None:
     amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
     total_to = Decimal(str(action[3])) if len(action) >= 4 and _is_number(action[3]) else None
-    if kind in {"raises", "raise"} and len(action) >= 5 and _is_number(action[4]):
+    if kind in {"raises", "raise", "completes", "complete"} and len(action) >= 5 and _is_number(action[4]):
         amount += Decimal(str(action[4]))
     state.apply(player, kind, amount, all_in=_action_all_in(action), total_to=total_to, rules=rules)
 
