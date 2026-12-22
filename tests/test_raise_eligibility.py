@@ -4,8 +4,10 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
+from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.derived_stats_preflop import _preflop_raise_is_open
 from fpdb_3_legacy.DerivedStats import DerivedStats
+from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.raise_eligibility import (
     BettingAction,
@@ -13,6 +15,7 @@ from fpdb_3_legacy.raise_eligibility import (
     classify_raise_eligibility,
     hand_decision_timeline,
 )
+from tests.helpers import analytics_golden as golden
 
 
 class _Config:
@@ -44,6 +47,56 @@ def _parsed_stats(hand_text):
     stats = DerivedStats()
     stats.getStats(hand)
     return hand, stats
+
+
+def _no_responder_hand_text() -> str:
+    return """PokerStars Game #99000000001: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($1 in chips)
+Seat 3: Small ($10 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: folds
+Btn: raises $0.90 to $1 and is all-in
+Small: folds
+Big: folds
+Uncalled bet ($0.90) returned to Btn
+Btn collected $0.25 from pot
+*** SUMMARY ***
+Total pot $0.25 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn collected ($0.25)
+Seat 3: Small folded before Flop
+Seat 4: Big folded before Flop
+"""
+
+
+def _short_opening_shove_hand_text() -> str:
+    return """PokerStars Game #99000000011: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XI' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($1.50 in chips)
+Seat 3: C ($10 in chips)
+B: posts small blind $0.50
+C: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: calls $1.00
+B: raises $0.50 to $1.50 and is all-in
+C: calls $0.50
+A: folds
+Uncalled bet ($0.50) returned to C
+C collected $4.00 from pot
+*** SUMMARY ***
+Total pot $4.00 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B collected ($4.00)
+Seat 3: C folded before Flop
+"""
 
 
 def test_shove_with_no_responsive_opponent_cannot_be_raised():
@@ -525,31 +578,7 @@ def test_unacted_deep_player_can_raise_over_all_in():
 
 
 def test_issue_99000000001_parses_and_does_not_count_bb_3bet():
-    hand, stats = (
-        _parsed_stats("""PokerStars Game #99000000001: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
-Table 'Test IV' 6-max Seat #2 is the button
-Seat 1: Co ($10 in chips)
-Seat 2: Btn ($1 in chips)
-Seat 3: Small ($10 in chips)
-Seat 4: Big ($10 in chips)
-Small: posts small blind $0.05
-Big: posts big blind $0.10
-*** HOLE CARDS ***
-Dealt to Big [4c 8h]
-Co: folds
-Btn: raises $0.90 to $1 and is all-in
-Small: folds
-Big: folds
-Uncalled bet ($0.90) returned to Btn
-Btn collected $0.25 from pot
-*** SUMMARY ***
-Total pot $0.25 | Rake $0
-Seat 1: Co folded before Flop
-Seat 2: Btn collected ($0.25)
-Seat 3: Small folded before Flop
-Seat 4: Big folded before Flop
-""")
-    )
+    hand, stats = _parsed_stats(_no_responder_hand_text())
     assert hand.handid == "99000000001"
     assert stats.handsplayers["Big"]["street0_3BChance"] is False
     timeline = hand_decision_timeline(hand)
@@ -561,6 +590,47 @@ Seat 4: Big folded before Flop
     actions = hand.actions[hand.actionStreets[1]]
     result = classify_raise_eligibility(actions[:3], "Big", tuple(stats.handsplayers))
     assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_real_import_and_cache_rebuild_persist_short_shove_raise_eligibility(tmp_path):
+    hand_path = tmp_path / "short_opening_shove.txt"
+    hand_path.write_text(_short_opening_shove_hand_text(), encoding="utf-8")
+    database_dir = tmp_path / "db"
+    database_dir.mkdir()
+    config = golden.build_config(database_dir)
+    database = Database(config)
+    database.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    importer.addImportFile(str(hand_path), "PokerStars")
+    importer.runImport()
+
+    cursor = database.get_cursor()
+
+    def player_stats(player_name: str):
+        return cursor.execute(
+            """SELECT hp.street0_3BChance, hp.street0_3BDone
+               FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+               JOIN Players p ON p.id = hp.playerId WHERE h.siteHandNo = ? AND p.name = ?""",
+            ("99000000011", player_name),
+        ).fetchone()
+
+    expected = (False, False)
+    assert player_stats("A") == expected
+
+    def hud_stats(player_name: str):
+        player_id = cursor.execute("SELECT id FROM Players WHERE name = ?", (player_name,)).fetchone()[0]
+        return cursor.execute(
+            """SELECT sum(street0_3BChance), sum(street0_3BDone)
+               FROM HudCache WHERE playerId = ?""",
+            (player_id,),
+        ).fetchone()
+
+    assert hud_stats("A") == (0, 0)
+    database.rebuild_cache(None, None, "HudCache")
+    assert player_stats("A") == expected
+    assert hud_stats("A") == (0, 0)
+    database.disconnect()
 
 
 def test_ambiguous_both_blind_is_marked_unsupported_instead_of_guessed():
