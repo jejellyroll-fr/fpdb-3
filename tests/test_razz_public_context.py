@@ -1,9 +1,12 @@
+from types import SimpleNamespace
+
 from fpdb_3_legacy.razz_public_context import (
     RULE_VERSION,
     fourth_street_catch,
     fourth_street_response_context,
     public_rank,
     razz_public_board,
+    razz_public_board_at_decision,
 )
 
 
@@ -56,6 +59,66 @@ def test_unknown_active_door_prevents_complete_relative_counts():
     board = razz_public_board({"Hero": ["4s"]}, ["Hero", "Unknown"])
     assert board.higher_count_behind("Hero") is None
     assert board.low_count_behind("Hero") is None
+
+
+def test_decision_projection_uses_only_prefix_cards_and_responders():
+    context = SimpleNamespace(
+        variant="razz",
+        street=0,
+        player_id="Hero",
+        opponents_able_to_respond=("Villain",),
+        exposed_upcards=(
+            ("Hero", "THIRD", ("7s",)),
+            ("Hero", "FOURTH", ("4c",)),
+            ("Hero", "SIXTH", ("9h",)),
+            ("Hero", "SEVENTH", ("Qs",)),
+            ("Villain", "THIRD", ("8d",)),
+            ("Villain", "FOURTH", ("Kd",)),
+            ("Folded", "THIRD", ("2h",)),
+        ),
+    )
+
+    board = razz_public_board_at_decision(context)
+
+    assert board is not None
+    assert board.ranks("Hero") == (7,)
+    assert board.ranks("Villain") == (8,)
+    assert board.ranks("Folded") is None
+    assert board.higher_count_behind("Hero") == 1
+    assert board.low_count_behind("Hero") == 1
+
+
+def test_decision_projection_excludes_seventh_private_card_and_unknown_responders():
+    context = SimpleNamespace(
+        variant="razz",
+        street=4,
+        player_id="Hero",
+        opponents_able_to_respond=(),
+        exposed_upcards=(
+            ("Hero", "THIRD", ("7s",)),
+            ("Hero", "FOURTH", ("4c",)),
+            ("Hero", "FIFTH", ("6s",)),
+            ("Hero", "SIXTH", ("9h",)),
+            ("Hero", "SEVENTH", ("Qs",)),
+        ),
+    )
+    board = razz_public_board_at_decision(context)
+    assert board is not None
+    assert board.ranks("Hero") == (7, 4, 6, 9)
+
+    context.opponents_able_to_respond = None
+    assert razz_public_board_at_decision(context) is None
+
+
+def test_decision_projection_rejects_non_razz_context():
+    context = SimpleNamespace(
+        variant="studhi",
+        street=0,
+        player_id="Hero",
+        opponents_able_to_respond=("Villain",),
+        exposed_upcards=(("Hero", "THIRD", ("7s",)),),
+    )
+    assert razz_public_board_at_decision(context) is None
 
 
 def test_fourth_street_brick_and_reverse_catch_classifications():

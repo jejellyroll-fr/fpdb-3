@@ -10,12 +10,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from fpdb_3_legacy import Card
 
 RULE_VERSION = "razz-a5-public-ranks-v1"
 
 _RANKS = {"A": 1, **{str(rank): rank for rank in range(2, 10)}, "T": 10, "J": 11, "Q": 12, "K": 13}
+_RAZZ_EXPOSED_STREETS = ("THIRD", "FOURTH", "FIFTH", "SIXTH")
 
 
 def public_rank(card: str | None) -> int | None:
@@ -61,6 +63,51 @@ class RazzPublicBoard:
             return None
         door = own[0]
         return sum(rank > door for name, ranks in self.ranks_by_player if name != player for rank in ranks[:1])
+
+
+class _RazzDecisionContext(Protocol):
+    """The minimum public projection consumed from a real decision context."""
+
+    player_id: str
+    variant: str
+    street: int
+    opponents_able_to_respond: tuple[str, ...] | None
+    exposed_upcards: tuple[tuple[str, str, tuple[str, ...]], ...] | None
+
+
+def razz_public_board_at_decision(
+    context: _RazzDecisionContext,
+    *,
+    low_cutoff: int = 8,
+) -> RazzPublicBoard | None:
+    """Project only cards visible to the actor and known responders pre-action.
+
+    ``DecisionContext.exposed_upcards`` is already sliced before the action.
+    The action street maps to one through four exposed cards; seventh street
+    is private and therefore does not add a fifth exposed card. A missing
+    responder list leaves the player-to-act population unknown, so no board is
+    returned for a public frequency consumer.
+    """
+    if str(context.variant).lower() != "razz" or context.exposed_upcards is None:
+        return None
+    if context.opponents_able_to_respond is None or context.street < 0:
+        return None
+
+    players_to_act = tuple(dict.fromkeys((context.player_id, *context.opponents_able_to_respond)))
+    exposed_by_player: dict[str, list[str]] = {}
+    expected_exposed_count = min(context.street + 1, 4)
+    if expected_exposed_count < 1:
+        return None
+    visible_streets = set(_RAZZ_EXPOSED_STREETS[:expected_exposed_count])
+    for player, street_name, cards in context.exposed_upcards:
+        if player in players_to_act and str(street_name).upper() in visible_streets:
+            exposed_by_player.setdefault(player, []).extend(cards)
+    return razz_public_board(
+        exposed_by_player,
+        players_to_act,
+        low_cutoff=low_cutoff,
+        expected_exposed_count=expected_exposed_count,
+    )
 
 
 def razz_public_board(
