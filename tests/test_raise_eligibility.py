@@ -264,8 +264,9 @@ def test_stack_exhaustion_infers_short_all_in_when_flag_is_missing():
 def test_incremental_preflop_state_seeds_reopening_minimum_from_live_big_blind():
     state = PreActionBettingState(
         {"A": Decimal("10"), "B": Decimal("1.5"), "BB": Decimal("10")},
-        live_posts={"BB": Decimal("1")},
+        minimum_raise=Decimal("1"),
     )
+    state.apply(BettingAction("BB", "post", Decimal("1"), live_post=True))
     state.apply(BettingAction("A", "call", Decimal("1")))
     state.apply(BettingAction("B", "raise", Decimal("0.5"), Decimal("1.5"), all_in=True))
     state.apply(BettingAction("BB", "call", Decimal("0.5")))

@@ -143,11 +143,12 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             all_in=set(),
         )
         self._round = _BettingRoundState(acted_since_full_raise=set(), last_action_price={})
+        self.last_full_raise = self.minimum_raise
         posts = live_posts or {}
         for player, amount in posts.items():
             self._post(player, Decimal(amount), live=True)
         if posts:
-            self.last_full_raise = max(Decimal(amount) for amount in posts.values())
+            self.last_full_raise = max(self.minimum_raise, *(Decimal(amount) for amount in posts.values()))
 
     @property
     def remaining(self) -> dict[str, Decimal]:
