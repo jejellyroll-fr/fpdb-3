@@ -50,10 +50,10 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
     if reason is not None:
         return DrawDecisionResult(False, None, False, reason=reason)
     own_round = context.draw_number
-    opponent, opponent_count = context.opponent_cards_drawn[0]
+    _, opponent_count = context.opponent_cards_drawn[0]
     own = context.cards_drawn
-    assert own is not None and own_round is not None
-    assert opponent_count is not None
+    if own is None or own_round is None or opponent_count is None:
+        return DrawDecisionResult(False, None, False, reason="draw_evidence_incomplete")
     pat_vs_draw = own == 0 and opponent_count > 0
     if own < opponent_count:
         cell = "advantage"
