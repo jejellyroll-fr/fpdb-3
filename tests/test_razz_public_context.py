@@ -13,6 +13,9 @@ def test_razz_a5_public_rank_table_and_unknown_cards():
     assert public_rank("9d") == 9
     assert public_rank("Kc") == 13
     assert public_rank("0x") is None
+    assert public_rank("Asx") is None
+    assert public_rank("1s") is None
+    assert public_rank("A?") is None
     assert RULE_VERSION == "razz-a5-public-ranks-v1"
 
 
@@ -23,6 +26,30 @@ def test_low_door_counts_only_players_to_act_and_excludes_folded_exposed_cards()
     )
     assert board.higher_count_behind("Hero") == 2
     assert board.low_count_behind("Hero") == 1
+
+
+def test_low_count_behind_uses_opponents_door_cards_not_latest_upcards():
+    board = razz_public_board(
+        {"Hero": ["4s", "9c", "2d"], "Active": ["6h", "Kd", "2c"]},
+        ["Hero", "Active"],
+    )
+    assert board.low_count_behind("Hero") == 1
+
+
+def test_missing_fourth_card_is_unknown_and_future_cards_are_ignored():
+    missing = razz_public_board(
+        {"Hero": ["4s"], "Villain": ["6h"]},
+        ["Hero", "Villain"],
+        expected_exposed_count=2,
+    )
+    assert missing.low_count_behind("Hero") is None
+    later = razz_public_board(
+        {"Hero": ["4s", "9c", "2d"], "Villain": ["6h", "Kd", "2c"]},
+        ["Hero", "Villain"],
+        expected_exposed_count=2,
+    )
+    assert later.ranks("Hero") == (4, 9)
+    assert later.low_count_behind("Hero") == 1
 
 
 def test_unknown_active_door_prevents_complete_relative_counts():
@@ -44,15 +71,38 @@ def test_fourth_street_pair_and_unknown_are_not_folded_into_brick():
     assert fourth_street_catch(["4s"], "4d") == "PAIRED"
     assert fourth_street_catch([], "Kd") == "UNKNOWN"
     assert fourth_street_catch(["4s", "0x"], "Kd") == "UNKNOWN"
+    for cutoff in (0, 14):
+        try:
+            fourth_street_catch(["4s"], "Kd", low_cutoff=cutoff)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid low cutoff was accepted")
     assert fourth_street_response_context("PAIRED", "LOW", facing_bet=True) == "PAIRED_SEPARATE"
 
 
 def test_hidden_cards_cannot_change_public_classification():
-    # The classifier has no holecard/private-card input; only public upcards
-    # can influence the result, so changing hidden cards leaves it invariant.
-    public = {"Hero": ["4s"], "Villain": ["6h"]}
-    before = razz_public_board(public, ["Hero", "Villain"])
-    changed_private_cards = ("2c 3d", "As Kh")
-    after = razz_public_board(public, ["Hero", "Villain"])
-    assert changed_private_cards[0] != changed_private_cards[1]
-    assert before == after
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.player_situations import _exposed_upcards_at_prefix
+
+    def hand_with(private: tuple[str, str]):
+        return SimpleNamespace(
+            holecards={
+                "THIRD": {
+                    "Hero": (["7s"], list(private)),
+                    "Villain": (["8d"], ["Ah", "5c"]),
+                },
+                "FOURTH": {
+                    "Hero": (["4c"], []),
+                    "Villain": (["Kd"], []),
+                },
+            },
+            gametype={"category": "razz"},
+            actionStreets=("BLINDSANTES", "THIRD", "FOURTH"),
+        )
+
+    first = _exposed_upcards_at_prefix(hand_with(("2h", "3d")), "razz", 0, {"Hero": {}, "Villain": {}})
+    changed = _exposed_upcards_at_prefix(hand_with(("As", "Kh")), "razz", 0, {"Hero": {}, "Villain": {}})
+    assert first == changed
+    assert first[0] == (("Hero", "THIRD", ("7s",)), ("Villain", "THIRD", ("8d",)))

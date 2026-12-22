@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from fpdb_3_legacy import Card
+
 RULE_VERSION = "razz-a5-public-ranks-v1"
 
 _RANKS = {"A": 1, **{str(rank): rank for rank in range(2, 10)}, "T": 10, "J": 11, "Q": 12, "K": 13}
@@ -18,9 +20,12 @@ _RANKS = {"A": 1, **{str(rank): rank for rank in range(2, 10)}, "T": 10, "J": 11
 
 def public_rank(card: str | None) -> int | None:
     """Return A=1..K=13 for a single exposed card; unknown/malformed => None."""
-    if not isinstance(card, str) or card in {"", "0x"} or len(card) < 2:
+    if not isinstance(card, str) or len(card) != 2:
         return None
-    return _RANKS.get(card[0].upper())
+    token = f"{card[0].upper()}{card[1].lower()}"
+    if Card.encodeCard(token) == 0:
+        return None
+    return _RANKS.get(token[0])
 
 
 @dataclass(frozen=True)
@@ -46,7 +51,7 @@ class RazzPublicBoard:
             or any(name != player for name in self.unknown_players)
         ):
             return None
-        return sum(rank <= self.low_cutoff for name, ranks in self.ranks_by_player if name != player for rank in ranks[-1:])
+        return sum(rank <= self.low_cutoff for name, ranks in self.ranks_by_player if name != player for rank in ranks[:1])
 
     def higher_count_behind(self, player: str) -> int | None:
         if player in self.unknown_players or any(name != player for name in self.unknown_players):
@@ -63,6 +68,7 @@ def razz_public_board(
     players_to_act: Sequence[str],
     *,
     low_cutoff: int = 8,
+    expected_exposed_count: int | None = None,
 ) -> RazzPublicBoard:
     """Build a public state from exposed-card prefixes for players still to act.
 
@@ -72,15 +78,20 @@ def razz_public_board(
     """
     if not 1 <= low_cutoff <= 13:
         raise ValueError("low_cutoff must be between Ace (1) and King (13)")
+    if expected_exposed_count is not None and not 1 <= expected_exposed_count <= 7:
+        raise ValueError("expected_exposed_count must be between 1 and 7")
     ranks_by_player: list[tuple[str, tuple[int, ...]]] = []
     unknown: list[str] = []
     for player in players_to_act:
         cards = exposed_by_player.get(player)
-        if cards is None or not cards:
+        if cards is None or not cards or (
+            expected_exposed_count is not None and len(cards) < expected_exposed_count
+        ):
             unknown.append(player)
             continue
-        ranks = tuple(rank for card in cards if (rank := public_rank(card)) is not None)
-        if len(ranks) != len(cards):
+        visible_cards = cards[:expected_exposed_count] if expected_exposed_count is not None else cards
+        ranks = tuple(rank for card in visible_cards if (rank := public_rank(card)) is not None)
+        if len(ranks) != len(visible_cards):
             unknown.append(player)
         else:
             ranks_by_player.append((player, ranks))
@@ -98,6 +109,8 @@ def fourth_street_catch(
     A paired door is kept distinct from a high-card brick. No hidden-card data
     is accepted by this function.
     """
+    if not 1 <= low_cutoff <= 13:
+        raise ValueError("low_cutoff must be between Ace (1) and King (13)")
     ranks = [public_rank(card) for card in previous_exposed]
     new_rank = public_rank(fourth_card)
     if not previous_exposed or new_rank is None or any(rank is None for rank in ranks):
