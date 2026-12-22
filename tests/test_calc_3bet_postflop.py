@@ -153,3 +153,30 @@ def test_real_hand_stacks_feed_incremental_short_raise_reopening():
     # remains a deep responsive opponent. This exercises the real Hand tuple
     # adapter and the same incremental state used by preflop stats.
     assert ds.handsplayers["p1"]["street1_3BChance"] is False
+
+
+def test_checker_can_raise_over_two_short_all_in_bets_in_derived_stats():
+    ds = _ds(["A", "B", "C", "D"])
+    hand = _hand(
+        {
+            "FLOP": [
+                ("A", "checks", Decimal("0"), None, False),
+                ("B", "bets", Decimal("0.20"), Decimal("0.20"), True),
+                ("C", "raises", Decimal("0.20"), Decimal("0.40"), Decimal("0.20"), True),
+                ("D", "calls", Decimal("0.40"), None, False),
+                ("A", "raises", Decimal("0.60"), Decimal("1.00"), Decimal("1.00"), False),
+            ],
+        },
+    )
+    hand.gametype = {"base": "hold", "limitType": "nl", "bb": Decimal("1.00")}
+    hand.players = [
+        [1, "A", "10.00", "BTN", None],
+        [2, "B", "0.20", "SB", None],
+        [3, "C", "0.40", "BB", None],
+        [4, "D", "10.00", "CO", None],
+    ]
+
+    ds.calc3BetPostflop(hand)
+
+    assert ds.handsplayers["A"]["street1_3BChance"] is True
+    assert ds.handsplayers["A"]["street1_3BDone"] is True
