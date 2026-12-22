@@ -1,5 +1,7 @@
 """Regression tests for primary HUD cache write queries."""
 
+import sqlite3
+
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_hud_cache_write import hud_cache_write_queries
 
@@ -37,6 +39,20 @@ def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> N
         for field in ("Chance", "Done"):
             column = f"street{street}CheckRaise{field}V2"
             assert f"{column}=COALESCE({column}, 0)+COALESCE(%s, 0)" in update
+
+
+def test_v2_hud_cache_recovers_known_counts_after_unknown_null() -> None:
+    columns = [f"street{street}CheckRaise{field}V2" for street in range(1, 5) for field in ("Chance", "Done")]
+    assignments = ", ".join(f"{column}=COALESCE({column}, 0)+COALESCE(?, 0)" for column in columns)
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.execute("CREATE TABLE HudCache (" + ", ".join(f"{column} INTEGER" for column in columns) + ")")
+        connection.execute("INSERT INTO HudCache VALUES (" + ", ".join("NULL" for _ in columns) + ")")
+        connection.execute(f"UPDATE HudCache SET {assignments}", [None] * len(columns))
+        connection.execute(f"UPDATE HudCache SET {assignments}", [1] * len(columns))
+        assert connection.execute("SELECT " + ", ".join(columns) + " FROM HudCache").fetchone() == (1,) * len(columns)
+    finally:
+        connection.close()
 
 
 def test_hud_cache_bulk_lookups_cover_both_families_in_one_statement() -> None:
