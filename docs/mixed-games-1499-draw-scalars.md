@@ -55,6 +55,10 @@ SQLite backend. PostgreSQL and other backend execution, a live HUD session,
 custom packs, import/cache recovery and per-variant round limits are not
 certified by this change.
 
+A five-hand manifest variant of the pinned fixture gives one first-draw
+decision each for PAT, D1, D2, D4 and unknown. Expected and observed groups are
+`{0: 1, 1: 1, 2: 1, 4: 1, unknown: 1}`; known scalar denominator is 4, PAT/D1/D2/D3+/D4/D5 counts are 1/1/1/1/1/0, mean is 1.75 and unknown coverage is 1. The Merge all-in-on-second-draw fixture also confirms that round-three zero discard counts stay unknown (two unknown decisions, zero known PAT decisions).
+
 ## Documentation française
 
 ### Règle `draw_exchange_count_v1`
@@ -97,3 +101,11 @@ manche absente, un contrôle hors Draw et le groupe historique des comptes nuls.
 Le test d’intégration HUD sélectionne `avg_draw_1`, calcule 2 cartes sur une
 décision et retourne l’état sans données quand le minimum d’échantillon vaut
 deux.
+
+Une variante de la fixture à cinq mains fournit une décision de premier tirage
+pour PAT, D1, D2, D4 et un compte inconnu. Les groupes attendus et observés sont
+`{0: 1, 1: 1, 2: 1, 4: 1, inconnu: 1}`; le dénominateur connu vaut 4, les
+comptes PAT/D1/D2/D3+/D4/D5 valent 1/1/1/1/1/0, la moyenne vaut 1,75 et la
+couverture inconnue vaut 1. La fixture Merge « all-in au deuxième tirage »
+confirme aussi que deux comptes nuls au troisième tirage restent inconnus et
+ne deviennent pas des décisions PAT.
