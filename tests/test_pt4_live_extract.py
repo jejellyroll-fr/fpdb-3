@@ -170,3 +170,15 @@ def test_empty_selection_fails_closed(tmp_path, monkeypatch) -> None:
         live_extract.extract_live_bundle(Pt4Config(), _request(), tmp_path / "private")
 
     assert conn.closed
+
+
+def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(sites=("PokerStars", "Unknown Room")), tmp_path / "private")
+
+    assert result.unsupported_rooms == ("Unknown Room",)
+    manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
+    assert manifest["unsupported_rooms"] == ["Unknown Room"]
