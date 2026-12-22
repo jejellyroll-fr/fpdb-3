@@ -32,4 +32,3 @@ def test_native_five_card_draw_discard_check_call_recount(importer, fresh_db):
     # so the old implementation recorded 0/0/0 over this one-hand manifest.
     # The corrected implementation records 1/1/0. Player1 remains 0/0/0.
     assert tuple(sum(row[index] for row in rows) for index in (1, 2, 3)) == (1, 1, 0)
-
