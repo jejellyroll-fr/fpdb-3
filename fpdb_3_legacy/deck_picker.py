@@ -73,6 +73,9 @@ DECK_NAME_MESSAGES: Final[dict[str, str]] = {
     "riviera_4c": N_("Riviera 4C"),
     "sundae_4c": N_("Sundae 4C"),
     "tempo_4c": N_("Tempo 4C"),
+    "kyoto_4c": N_("Kyoto 4C"),
+    "vitrail_4c": N_("Vitrail 4C"),
+    "rodeo_4c": N_("Rodeo 4C"),
     "white": N_("White"),
     Deck.PLACEHOLDER_DECK_TYPE: N_("Unknown (placeholder)"),
 }
@@ -92,6 +95,9 @@ BACK_NAME_MESSAGES: Final[dict[str, str]] = {
     "riviera_4c": N_("Riviera 4C"),
     "sundae_4c": N_("Sundae 4C"),
     "tempo_4c": N_("Tempo 4C"),
+    "kyoto_4c": N_("Kyoto 4C"),
+    "vitrail_4c": N_("Vitrail 4C"),
+    "rodeo_4c": N_("Rodeo 4C"),
 }
 
 #: The preview cards: four suits, then the ten (rank token T, file "10").

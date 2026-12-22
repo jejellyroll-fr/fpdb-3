@@ -1,8 +1,8 @@
-# Illustrated card concepts (#1194): Kyoto, Vitrail and Rodeo
+# Illustrated card decks (#1194): Kyoto, Vitrail and Rodeo
 
-Status: **proofs for review.** No pack is selectable and the default deck is
-unchanged. The decisions below are recommendations; the project owner's accept,
-revise or defer is pending for each design.
+Status: the three designs ship as selectable packs, `kyoto_4c`, `vitrail_4c` and
+`rodeo_4c`, each with a matching back. The project owner accepted all three as
+drawn on 22 December 2026. The default deck is unchanged (`simple`, back `back04`).
 
 ![Kyoto, Vitrail and Rodeo above Pro 4C: four large cards, a six-card hand at 52 percent exposure, viewer thumbnails, a seven-card Stud strip and the back](proofs/concepts-1194-comparison.png)
 
@@ -17,11 +17,11 @@ Vector proofs with the same rows on the same felt:
 
 ## Recommendations
 
-| Concept | What works | Reservation | Recommended | Owner decision |
+| Concept | What works | Reservation | Recommended | Decision |
 |---|---|---|---|---|
-| Kyoto | The whole card has the suit colour, so it shows at any overlap. Ivory index at 5.8:1 or better. | Every index is ivory: only the ground and the pip's shape tell suits apart. | Accept | Pending |
-| Vitrail | Clear index pane, and a strip of coloured glass that stays visible under an overlap. | Busiest of the three below 40 px. Its files are the heaviest. | Accept | Pending |
-| Rodeo | Four landscapes that differ by outline as well as colour. | Lowest heart contrast (5.19:1). The rope is only a brown edge below 50 px. | Accept | Pending |
+| Kyoto | The whole card has the suit colour, so it shows at any overlap. Ivory index at 5.8:1 or better. | Every index is ivory: only the ground and the pip's shape tell suits apart. | Accept | **Accepted** |
+| Vitrail | Clear index pane, and a strip of coloured glass that stays visible under an overlap. | Busiest of the three below 40 px. Its files are the heaviest. | Accept | **Accepted** |
+| Rodeo | Four landscapes that differ by outline as well as colour. | Lowest heart contrast (5.19:1). The rope is only a brown edge below 50 px. | Accept | **Accepted** |
 
 ## The illustrations
 
@@ -40,12 +40,13 @@ red on a diamond could be read as a heart.
 
 ## Small sizes
 
-![All thirteen ranks of each pack at 30 by 42, drawn directly and reduced from 70 by 90, magnified three times](proofs/concepts-1194-small.png)
+![All thirteen ranks of each pack: at 30 by 42, then as the replayer draws them 30 and 38 pixels wide, magnified three times](proofs/concepts-1194-small.png)
 
 DPR 1, magnified three times. For each pack the first row is drawn at 30 × 42, as
-in the hand viewers: `Deck` leaves the scene, rope and glass out below 36 logical
-pixels (#1192). The second row is drawn at 70 × 90 and scaled down, as the replayer
-does for small Open Face boards, so the scene stays.
+in the hand viewers. The other two are 70 × 90 cards reduced as the replayer does,
+to 30 and 38 pixels wide. `Deck` leaves the scene, rope and glass out below 36
+logical pixels (#1192), so the second row has none; the third shows the scene
+near its smallest size.
 
 The scene keeps at least 4 units from the rank and corner pip and never touches the
 outline. Tests check both for every face and for the T variant. The second pip, and
@@ -131,19 +132,17 @@ The editable sources are `tools/deck_sources/{kyoto,vitrail,rodeo}_4c.json`. All
 ranks, suits, scenes and backs are new geometry drawn for fpdb-3: no typeface was
 outlined and no third-party artwork was used. The licence is AGPL-3.0-only.
 
-Each source already generates its 52 faces and a back. To look at one, write it
-outside `gfx/cards`:
+Rebuild a pack and its back, or add `--check` to compare without writing:
 
 ```bash
-python tools/generate_card_decks.py tools/deck_sources/kyoto_4c.json --output /tmp/gfx/cards/kyoto_4c --back /tmp/gfx/cards/backs/kyoto_4c.svg
+python tools/generate_card_decks.py tools/deck_sources/kyoto_4c.json --output gfx/cards/kyoto_4c --back gfx/cards/backs/kyoto_4c.svg
 ```
+
+Redraw the comparison sheet:
 
 ```bash
-python tools/deck_review_sheet.py /tmp/sheet.png kyoto_4c --graphics /tmp/gfx
+python tools/deck_review_sheet.py sheet.png kyoto_4c vitrail_4c rodeo_4c pro_4c
 ```
-
-An accepted design ships by generating it into `gfx/cards`, naming it in the deck
-picker and adding it to the #1190 face matrix.
 
 ## Not verified
 

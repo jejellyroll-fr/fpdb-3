@@ -33,7 +33,7 @@ x=63 and end their corner pip lower (y=114, 116 and 118). `sundae` has a corner
 radius of 24 units, on its faces and its back. `riviera` crops its lower pip at
 the outline's inner edge; the crop is in the source path, so nothing is clipped.
 
-**Exceptions of the #1194 concepts.** `kyoto`, `vitrail` and `rodeo` keep x=63 and
+**Exceptions of the #1194 packs.** `kyoto`, `vitrail` and `rodeo` keep x=63 and
 end their corner pip lower (y=113, 112 and 112). `kyoto` has its second pip in a
 seal at the upper right, and `rodeo` has it there without a seal. Their
 illustration, rope and glass are all in the removable `fpdb-detail` group.

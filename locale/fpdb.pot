@@ -4198,6 +4198,18 @@ msgid "Tempo 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "White"
 msgstr ""
 
