@@ -13,13 +13,14 @@ def test_small_blind_facing_only_all_in_big_blind_cannot_steal(importer, fresh_d
     cursor.execute(
         """SELECT hp.playerId, hp.street0VPIChance, hp.street0AggrChance,
                   hp.raiseFirstInChance, hp.stealChance, hp.stealDone,
-                  hp.foldSbToStealChance, hp.raiseToStealChance, hp.raiseToStealDone
+                  hp.foldSbToStealChance, hp.raiseToStealChance, hp.raiseToStealDone,
+                  hp.street0OpenLimpChance, hp.cnt_gp_open_opp, hp.cnt_gp_limp
            FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
            WHERE h.siteHandNo = ? AND hp.position = ?""",
         ("2949203894", "S"),
     )
     player_id, *row = cursor.fetchone()
-    expected = (1, 0, 0, 0, 0, 0, 0, 0)
+    expected = (1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0)
     assert tuple(row) == expected
 
     def hud_counters():
