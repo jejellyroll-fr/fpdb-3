@@ -464,6 +464,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if ps is None:
                 continue
 
+            aggr = act in ("raises", "bets", "completes")
             # A squeeze is live: defenders who still act face it (record once).
             if squeeze and pname in defenders and pname not in faced:
                 faced.add(pname)
@@ -472,9 +473,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     ps["street0_FoldToSqueezeDone"] = True
 
             if squeeze:
-                continue
+                if aggr:
+                    # A back-raise is a new unanswered aggression. Later actors
+                    # face that raise, not the earlier squeeze.
+                    squeeze = False
+                    defenders.clear()
+                else:
+                    continue
 
-            aggr = act in ("raises", "bets", "completes")
             if bet_level == 2 and act == "calls":
                 callers.append(pname)
             if aggr:
