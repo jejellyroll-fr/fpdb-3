@@ -85,6 +85,7 @@ def test_stud_cfi_unknown_legal_choices_do_not_enter_known_denominator():
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (1, 1, 1)
+    assert result.value is None
 
 
 def test_native_raise_to_small_bet_is_completion_and_closes_window():

@@ -30,7 +30,9 @@ class StudCFIRate:
 
     @property
     def value(self) -> float | None:
-        return self.numerator / self.denominator if self.denominator else None
+        if not self.denominator or self.unknown:
+            return None
+        return self.numerator / self.denominator
 
 
 def stud_cfi_decisions(
