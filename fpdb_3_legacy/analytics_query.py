@@ -1400,6 +1400,15 @@ def _apply_cutoff(
     aliases.add("H")
 
 
+def _opportunities_sql(spec: _Metric) -> str:
+    if spec.name == "average_draw_count":
+        # A mean's denominator is valid draw decisions, not all draw rows.
+        return f"SUM(CASE WHEN {_DRAW_COUNT_KNOWN_PREDICATE} THEN 1 ELSE 0 END) AS opportunities"
+    if spec.distinct_hands:
+        return "COUNT(DISTINCT A.handId) AS opportunities"
+    return "COUNT(*) AS opportunities"
+
+
 def compile_query(
     query: Query,
     placeholder: str = "%s",
@@ -1434,9 +1443,8 @@ def compile_query(
         select.append(f"{expression} AS {_dimension_alias(dimension)}")
         group_expressions.append(expression)
 
-    select.append(
-        "COUNT(DISTINCT A.handId) AS opportunities" if spec.distinct_hands else "COUNT(*) AS opportunities",
-    )
+    # This stays correct for direct Research queries lacking a known-count filter.
+    select.append(_opportunities_sql(spec))
 
     case_conditions = [f"({condition})" for condition in numerator_conditions]
     case_condition = " AND ".join(case_conditions) if case_conditions else "1=1"

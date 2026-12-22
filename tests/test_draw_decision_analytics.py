@@ -267,6 +267,7 @@ def test_average_draw_count_without_known_filter_excludes_zero_discard(importer,
         "UPDATE HandsActions SET numDiscarded = 0 WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
     )
     result = run_query(fresh_db, Query(metric="average_draw_count", filters={"draw_number": (1, 1)}))
+    assert result.rows[0].opportunities == 2
     assert result.rows[0].value == pytest.approx(2)
 
 
