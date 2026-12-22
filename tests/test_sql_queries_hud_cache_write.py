@@ -42,15 +42,37 @@ def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> N
 
 
 def test_v2_hud_cache_recovers_known_counts_after_unknown_null() -> None:
-    columns = [f"street{street}CheckRaise{field}V2" for street in range(1, 5) for field in ("Chance", "Done")]
-    assignments = ", ".join(f"{column}=COALESCE({column}, 0)+COALESCE(?, 0)" for column in columns)
     connection = sqlite3.connect(":memory:")
     try:
-        connection.execute("CREATE TABLE HudCache (" + ", ".join(f"{column} INTEGER" for column in columns) + ")")
-        connection.execute("INSERT INTO HudCache VALUES (" + ", ".join("NULL" for _ in columns) + ")")
-        connection.execute(f"UPDATE HudCache SET {assignments}", [None] * len(columns))
-        connection.execute(f"UPDATE HudCache SET {assignments}", [1] * len(columns))
-        assert connection.execute("SELECT " + ", ".join(columns) + " FROM HudCache").fetchone() == (1,) * len(columns)
+        connection.execute(
+            "CREATE TABLE HudCache ("
+            "street1CheckRaiseChanceV2 INTEGER, street1CheckRaiseDoneV2 INTEGER, "
+            "street2CheckRaiseChanceV2 INTEGER, street2CheckRaiseDoneV2 INTEGER, "
+            "street3CheckRaiseChanceV2 INTEGER, street3CheckRaiseDoneV2 INTEGER, "
+            "street4CheckRaiseChanceV2 INTEGER, street4CheckRaiseDoneV2 INTEGER)"
+        )
+        connection.execute(
+            "INSERT INTO HudCache VALUES (NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)"
+        )
+        update = (
+            "UPDATE HudCache SET "
+            "street1CheckRaiseChanceV2=COALESCE(street1CheckRaiseChanceV2, 0)+COALESCE(?, 0), "
+            "street1CheckRaiseDoneV2=COALESCE(street1CheckRaiseDoneV2, 0)+COALESCE(?, 0), "
+            "street2CheckRaiseChanceV2=COALESCE(street2CheckRaiseChanceV2, 0)+COALESCE(?, 0), "
+            "street2CheckRaiseDoneV2=COALESCE(street2CheckRaiseDoneV2, 0)+COALESCE(?, 0), "
+            "street3CheckRaiseChanceV2=COALESCE(street3CheckRaiseChanceV2, 0)+COALESCE(?, 0), "
+            "street3CheckRaiseDoneV2=COALESCE(street3CheckRaiseDoneV2, 0)+COALESCE(?, 0), "
+            "street4CheckRaiseChanceV2=COALESCE(street4CheckRaiseChanceV2, 0)+COALESCE(?, 0), "
+            "street4CheckRaiseDoneV2=COALESCE(street4CheckRaiseDoneV2, 0)+COALESCE(?, 0)"
+        )
+        connection.execute(update, (None, None, None, None, None, None, None, None))
+        connection.execute(update, (1, 1, 1, 1, 1, 1, 1, 1))
+        assert connection.execute(
+            "SELECT street1CheckRaiseChanceV2, street1CheckRaiseDoneV2, "
+            "street2CheckRaiseChanceV2, street2CheckRaiseDoneV2, "
+            "street3CheckRaiseChanceV2, street3CheckRaiseDoneV2, "
+            "street4CheckRaiseChanceV2, street4CheckRaiseDoneV2 FROM HudCache"
+        ).fetchone() == (1, 1, 1, 1, 1, 1, 1, 1)
     finally:
         connection.close()
 
