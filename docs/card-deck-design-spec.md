@@ -28,7 +28,7 @@ below y=82 (y=95, 92 and 136) to gain a larger rank. `pro` replaces the
 rotated lower index with one large pip, and `jumbo` with a pale watermark, as
 the issue asks.
 
-**Exceptions of the #1193 concepts.** `riviera`, `sundae` and `tempo` also keep
+**Exceptions of the #1193 packs.** `riviera`, `sundae` and `tempo` also keep
 x=63 and end their corner pip lower (y=114, 116 and 118). `sundae` has a corner
 radius of 24 units, on its faces and its back. `riviera` crops its lower pip at
 the outline's inner edge; the crop is in the source path, so nothing is clipped.

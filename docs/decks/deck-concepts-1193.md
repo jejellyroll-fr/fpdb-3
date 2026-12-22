@@ -1,8 +1,8 @@
-# Daylight card concepts (#1193): Riviera, Sundae and Tempo
+# Daylight card decks (#1193): Riviera, Sundae and Tempo
 
-Status: **proofs for review.** No pack is selectable and the default deck is
-unchanged. The decisions below are recommendations; the project owner's accept,
-revise or defer is pending for each design.
+Status: the three designs ship as selectable packs, `riviera_4c`, `sundae_4c` and
+`tempo_4c`, each with a matching back. The project owner accepted all three as
+drawn on 22 December 2026. The default deck is unchanged (`simple`, back `back04`).
 
 ![Riviera, Sundae and Tempo above Pro 4C: four large cards, a six-card hand at 52 percent exposure, viewer thumbnails, a seven-card Stud strip and the back](proofs/concepts-1193-comparison.png)
 
@@ -17,11 +17,11 @@ Vector proofs with the same rows on the same felt:
 
 ## Recommendations
 
-| Concept | What works | Reservation | Recommended | Owner decision |
+| Concept | What works | Reservation | Recommended | Decision |
 |---|---|---|---|---|
-| Riviera | Serif ranks that hold at 30 px; the cropped pip is the largest suit mark of the three. | Lightest strokes of the three; at 20 px the serifs merge into the stem. | Accept | Pending |
-| Sundae | Suit colour covers the whole card, so it shows at any overlap. | Lavender and periwinkle are close, and nearly the same under simulated protanopia and deuteranopia. The inks still differ there, but the heart and club inks come close under simulated deuteranopia (14, against 24 for Pro 4C). | Accept, review the lavender | Pending |
-| Tempo | Heaviest ranks; the poster shapes stay in the part an overlap hides. | Tomato has the lowest rank contrast (4.70:1). The shapes blur when the replayer shrinks a card. | Accept | Pending |
+| Riviera | Serif ranks that hold at 30 px; the cropped pip is the largest suit mark of the three. | Lightest strokes of the three; at 20 px the serifs merge into the stem. | Accept | **Accepted** |
+| Sundae | Suit colour covers the whole card, so it shows at any overlap. | Lavender and periwinkle are close, and nearly the same under simulated protanopia and deuteranopia. The inks still differ there, but the heart and club inks come close under simulated deuteranopia (14, against 24 for Pro 4C). | Accept, review the lavender | **Accepted** as drawn |
+| Tempo | Heaviest ranks; the poster shapes stay in the part an overlap hides. | Tomato has the lowest rank contrast (4.70:1). The shapes blur when the replayer shrinks a card. | Accept | **Accepted** |
 
 ## Thin serifs at 30 pixels
 
@@ -83,10 +83,10 @@ of artwork, but not removed.
 ![Two boards and a four-card hand in each pack, with gold and violet winning frames](proofs/concepts-1193-replayer.png)
 
 Rendered by the replayer's offscreen path from the synthetic double-board hand
-(#1116), magnified twice. Left to right: Riviera, Sundae, Tempo. Every
-frame stays visible, but the violet one stands out least on Sundae's lavender spades:
-a second reason to review that colour. Frames have small corners, so dark gaps show
-at the corners of Sundae's rounder cards.
+(#1116), magnified twice. Left to right: Riviera, Sundae, Tempo. Every frame stays
+visible. The violet one stands out least on Sundae's lavender spades; the colour is
+kept, as accepted. Frames have small corners, so dark gaps show at the corners of
+Sundae's rounder cards.
 
 ## Without colour, and on other felts
 
@@ -114,19 +114,17 @@ The editable sources are `tools/deck_sources/{riviera,sundae,tempo}_4c.json`. Al
 ranks, suits and backs are new geometry drawn for fpdb-3: no typeface was outlined
 and no third-party artwork was used. The licence is AGPL-3.0-only.
 
-Each source already generates its 52 faces and a back. To look at one, write it
-outside `gfx/cards`:
+Rebuild a pack and its back, or add `--check` to compare without writing:
 
 ```bash
-python tools/generate_card_decks.py tools/deck_sources/riviera_4c.json --output /tmp/gfx/cards/riviera_4c --back /tmp/gfx/cards/backs/riviera_4c.svg
+python tools/generate_card_decks.py tools/deck_sources/riviera_4c.json --output gfx/cards/riviera_4c --back gfx/cards/backs/riviera_4c.svg
 ```
+
+Redraw the comparison sheet:
 
 ```bash
-python tools/deck_review_sheet.py /tmp/sheet.png riviera_4c --graphics /tmp/gfx
+python tools/deck_review_sheet.py sheet.png riviera_4c sundae_4c tempo_4c pro_4c
 ```
-
-An accepted design ships by generating it into `gfx/cards`, naming it in the deck
-picker and adding it to the #1190 face matrix.
 
 ## Not verified
 
