@@ -12,6 +12,8 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.pt4_adapter import Pt4Config, live_extract
+from tools import pt4_fresh_export
+from tools import pt4_live_pipeline
 from tools.pt4_live_pipeline import PipelineExitError, run_live
 
 
@@ -124,6 +126,52 @@ def test_invalid_live_options_fail_before_terminal_or_output_setup(tmp_path) -> 
         )
 
     assert not output_dir.exists()
+
+
+def test_live_cli_prompts_interactively_and_does_not_persist_password(tmp_path, monkeypatch, capsys) -> None:
+    password = "synthetic-only-password"
+    prompts = []
+    received = []
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty():
+            return True
+
+    class StopBeforeDatabase(Exception):
+        pass
+
+    def fake_extract(config, _request, _output):
+        received.append(config.password)
+        raise StopBeforeDatabase
+
+    monkeypatch.setattr(pt4_live_pipeline.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(pt4_live_pipeline, "getpass", lambda prompt: prompts.append(prompt) or password)
+    monkeypatch.setattr(live_extract, "extract_live_bundle", fake_extract)
+    monkeypatch.setattr(pt4_fresh_export, "_ensure_private_dir", lambda *_args: None)
+
+    with pytest.raises(StopBeforeDatabase):
+        run_live(
+            tmp_path / "private-run",
+            limit=1,
+            sites=("PokerStars",),
+            variant=None,
+            stakes=None,
+            date_from=None,
+            date_to=None,
+            seed=0,
+            metrics=("3bet",),
+        )
+
+    assert prompts == ["PokerTracker 4 PostgreSQL password: "]
+    assert received == [password]
+    captured = capsys.readouterr()
+    assert password not in captured.out + captured.err
+    assert all(
+        password.encode() not in path.read_bytes()
+        for path in (tmp_path / "private-run").rglob("*")
+        if path.is_file()
+    )
 
 
 @pytest.mark.parametrize(("tx_gate", "default_gate"), [("off", "on"), ("on", "off")])
