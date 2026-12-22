@@ -454,12 +454,16 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                     selected = installs.inspect(selected.root, saved_interpreter) or selected
                 found[slot] = selected
             nearby = installs.discover(nearby_folders())
+            inspected_nearby = []
+            for copy in nearby:
+                known = known_installations.find(copy.root)
+                inspected_nearby.append(_registered_inspection(copy, known.interpreter if known is not None else None))
             if len(found) < len(SLOTS):
                 for slot in SLOTS:
-                    match = next((copy for copy in nearby if copy.kind == KINDS[slot]), None)
+                    match = next((copy for copy in inspected_nearby if copy.kind == KINDS[slot]), None)
                     if slot not in found and match is not None:
                         found[slot] = match
-            return FolderCheckResult(found, tuple(nearby))
+            return FolderCheckResult(found, tuple(inspected_nearby))
 
         self._run(read, lambda found: self._folders_read(found, generation))
 
@@ -483,14 +487,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         inspections = dict(self._manager_inspections)
         for copy in discovered:
             known = self.settings.find(copy.root)
-            inspected = _registered_inspection(copy, known.interpreter if known is not None else None)
             record = self.settings.register(
                 copy.root,
                 kind=copy.kind,
                 interpreter=None if known is not None else copy.interpreter,
                 source_metadata=_source_metadata(copy),
             )
-            inspections[record.identifier] = inspected
+            inspections[record.identifier] = copy
         for slot in tuple(self.settings.folders):
             selected = found.get(slot)
             if selected is not None:

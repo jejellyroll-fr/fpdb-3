@@ -6,7 +6,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
-from threading import Event
+from threading import Event, current_thread, main_thread
 
 import pytest
 from PySide6.QtCore import Qt
@@ -386,6 +386,14 @@ def test_folder_check_uses_saved_python_for_discovered_registered_installation(
     chosen = settings.Settings()
     record = chosen.register(source, kind=window.installs.SOURCE, interpreter=missing_python)
     monkeypatch.setattr(window, "nearby_folders", lambda: [tmp_path])
+    inspected_on_worker = []
+    inspect_registered = window._registered_inspection
+
+    def track_thread(copy, interpreter):
+        inspected_on_worker.append(current_thread() is not main_thread())
+        return inspect_registered(copy, interpreter)
+
+    monkeypatch.setattr(window, "_registered_inspection", track_thread)
     made = window.LauncherWindow(chosen, starter)
     qtbot.addWidget(made)
     made.show()
@@ -400,6 +408,7 @@ def test_folder_check_uses_saved_python_for_discovered_registered_installation(
     assert inspected.interpreter is None
     assert any("No Python environment" in check.message for check in inspected.checks)
     assert "Broken environment" in made.manager._items[record.identifier].text()
+    assert inspected_on_worker == [True]
 
 
 def test_manager_scan_does_not_restore_python_changed_during_scan(starter, tmp_path: Path, qtbot, monkeypatch) -> None:
