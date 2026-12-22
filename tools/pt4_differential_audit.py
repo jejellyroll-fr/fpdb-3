@@ -171,9 +171,11 @@ def _verdict(event_status: str, opportunity_status: str, semantic_compatibility:
 
 
 def _rate_validity(event: int | None, opportunity: int | None) -> str:
+    if (event is not None and event < 0) or (opportunity is not None and opportunity < 0):
+        return "INVALID_SOURCE_DATA"
     if event is None or opportunity is None:
         return "MISSING_SOURCE_DATA"
-    if event < 0 or opportunity < 0 or event > opportunity:
+    if event > opportunity:
         return "INVALID_SOURCE_DATA"
     return "VERIFIED_MATCH"
 
