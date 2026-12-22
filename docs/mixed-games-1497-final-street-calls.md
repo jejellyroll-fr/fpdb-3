@@ -1,0 +1,19 @@
+# Mixed Games #1497: final-street call win frequency v1
+
+## Implemented slice
+
+The analytics catalog now includes `stud7_final_street_call_win_frequency_v1` for seven-card Stud High, Stud Eight-or-Better, and Razz. It qualifies a player-hand when `HandsActions` contains a call on stored street index 4 (the seventh-street betting round) and the joined `HandsPlayers` row records `sawShowdown`. The numerator is the subset with `wonAtSD = true`, which is set for a showdown collectee; a positive shared-pot collectee therefore counts as a win. Both sides use distinct hand IDs in the player population, so two calls in the same hand do not duplicate that hand.
+
+This is explicitly a showdown-conditioned win frequency, not the probability of winning after every final-street call. Calls without showdown outcome are excluded from the known denominator. Zero qualifying hands are N/A. A missing action/outcome row cannot be treated as a loss. The name carries rule version v1; metadata tags include `rule:v1`.
+
+The definition is not enabled for Five Card Stud because its final betting-street index has not been independently established in this change. Early all-ins are included only when a final-street call event is actually recorded and the player reaches showdown. Other all-in outcomes are outside this metric's denominator.
+
+## Monetary efficiency
+
+No monetary call-efficiency metric is published. `HandsPlayers.winnings` and `committed` are hand-level totals; the current evidence does not attribute return to an individual call across side pots, returned bets, or shared pots. Do not infer this from `wmsd / call_4`.
+
+## Source and test
+
+`HandsActions` is joined to `HandsPlayers` on `(handId, playerId)`. The analytics engine's `hand_frequency` uses `COUNT(DISTINCT handId)` for both opportunities and winning hands. The native PokerStars seven-card Stud fixture is imported into an isolated SQLite test database; an independent SQL count over the source tables is compared with the public definition in `tests/test_final_street_call_analytics.py`.
+
+Validation executed: `tests/test_analytics_definitions.py` and `tests/test_final_street_call_analytics.py` — 77 passed. This checks catalog loading and source-table reconciliation on the fixture; it does not certify PostgreSQL/MySQL, HUD binding/display, full corpus totals, or a historical repair. No production historical counters or the legacy `river_call_efficiency` key were changed.
