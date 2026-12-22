@@ -38,8 +38,9 @@ def stud_cfi_decisions(
     *,
     variant: str,
     action_nos: Sequence[int] | None = None,
+    street_index: int | None = None,
     small_bet: int | None = None,
-    full_completion_legal: Mapping[int, bool | None] | None = None,
+    full_completion_legal: Mapping[tuple[int, int], bool | None] | None = None,
 ) -> tuple[StudCFIDecision, ...] | None:
     """Return first-in completion choices from one ordered THIRD-street list.
 
@@ -50,8 +51,10 @@ def stud_cfi_decisions(
     small-bet amount and a bring-in exists earlier on this street. Other
     choices require a separate full-completion legality fact; ``can_raise``
     alone does not prove the stack can reach the full completion amount.
-    ``full_completion_legal`` is keyed by global actionNo, never a local street
-    list offset. Missing legality remains UNKNOWN.
+    ``full_completion_legal`` is keyed by ``(HandsActions.street, actionNo)``,
+    never a local street-list offset. Its value must mean that the player can
+    fund a full completion, not merely that a raise is reopened. Missing
+    sizing/stack facts remain UNKNOWN.
     ``None`` means unsupported variant or malformed action input.
     """
     if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
@@ -81,7 +84,8 @@ def stud_cfi_decisions(
                 and any(str(prior[1]).lower().replace(" ", "") in {"bringin", "bring-in", "bringin"} for prior in actions[:action_index])
             )
             completion = explicit_completion or native_completion
-            can_complete = (full_completion_legal or {}).get(action_no)
+            key = (street_index, action_no) if street_index is not None else None
+            can_complete = (full_completion_legal or {}).get(key) if key is not None else None
             opportunity = True if completion else can_complete
             result.append(
                 StudCFIDecision(

@@ -14,7 +14,8 @@ def test_stud_cfi_skips_forced_bringin_and_stops_after_first_caller():
         ],
         variant="7stud",
         action_nos=[0, 1, 2, 3],
-        full_completion_legal={1: True, 2: True},
+        street_index=0,
+        full_completion_legal={(0, 1): True, (0, 2): True},
     )
     assert decisions is not None
     assert [(d.player, d.action, d.completed) for d in decisions] == [
@@ -33,7 +34,8 @@ def test_stud_cfi_counts_completion_and_only_prior_folds_as_first_in():
         ],
         variant="studhi",
         action_nos=[0, 1, 2, 3],
-        full_completion_legal={1: True},
+        street_index=0,
+        full_completion_legal={(0, 1): True},
     )
     assert decisions is not None
     assert len(decisions) == 2
@@ -56,7 +58,8 @@ def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
         [("BringIn", "bringin"), ("A", "folds"), ("B", "calls")],
         variant="7stud",
         action_nos=[0, 1, 2],
-        full_completion_legal={1: True, 2: True},
+        street_index=0,
+        full_completion_legal={(0, 1): True, (0, 2): True},
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 2, 0)
@@ -94,7 +97,8 @@ def test_short_stack_without_full_completion_right_is_excluded():
         [("BringIn", "bringin"), ("Short", "calls")],
         variant="7stud",
         action_nos=[8, 9],
-        full_completion_legal={9: False},
+        street_index=0,
+        full_completion_legal={(0, 9): False},
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 0, 0)
@@ -111,7 +115,11 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
     ]
     result = summarize_stud_cfi(
         stud_cfi_decisions(
-            raw_actions, variant="7stud", action_nos=[0, 1, 2, 3], full_completion_legal={1: True}
+            raw_actions,
+            variant="7stud",
+            action_nos=[0, 1, 2, 3],
+            street_index=0,
+            full_completion_legal={(0, 1): True},
         )
     )
     assert (result.numerator, result.denominator, result.unknown) == (1, 2, 0)
@@ -150,7 +158,13 @@ def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_d
         ("calls", 6),
     ]
     ledger = summarize_stud_cfi(
-        stud_cfi_decisions(raw, variant="7stud", action_nos=[4, 5, 6], full_completion_legal={5: True})
+        stud_cfi_decisions(
+            raw,
+            variant="7stud",
+            action_nos=[4, 5, 6],
+            street_index=0,
+            full_completion_legal={(0, 5): True},
+        )
     )
 
     result = analytics_definitions.run_definition(
@@ -182,6 +196,7 @@ def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_d
         [(player, action, None, raise_to) for player, action, raise_to, _action_no in decision_rows],
         variant="razz",
         action_nos=[action_no for _player, _action, _raise_to, action_no in decision_rows],
+        street_index=0,
         small_bet=native[0][5],
     )
     assert decisions is not None
