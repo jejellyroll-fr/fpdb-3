@@ -1482,10 +1482,10 @@ def native_pokerstars_stud_hand(fixture_name):
         / "stud"
         / fixture_name
     )
-    parser = PokerStars(NativeStudConfig(), in_path=str(fixture), autostart=False)
-    hand_texts = parser.allHandsAsList()
-    assert len(hand_texts) == 1
-    native_hand = parser.processHand(hand_texts[0])
+    parser = PokerStars(NativeStudConfig(), in_path=str(fixture), autostart=True)
+    processed_hands = parser.getProcessedHands()
+    assert len(processed_hands) == 1
+    native_hand = processed_hands[0]
     # AutoNotes receives database IDs after importer assembly and storage.
     native_hand.dbid_hands = 100
     native_hand.playerIds = {player[1]: player[0] for player in native_hand.players}
@@ -1506,6 +1506,13 @@ def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, exp
     # Independently transcribed from the raw *** 3rd STREET *** section.
     observed = {player: _stud_door_card(native_hand, player) for player in expected}
     assert observed == expected
+    if fixture_name == "7stud.txt":
+        # Player1 shows the seventh downcard at showdown; the model and all
+        # join_holecards consumers must conserve it as the seventh card.
+        assert native_hand.join_holecards("Player1", asList=True) == ["2h", "2s", "2d", "4d", "Ad", "Ah", "As"]
+        # Player3 mucks: the source's final Ts stays in the private slot.
+        assert native_hand.holecards["SEVENTH"]["Player3"] == [[], ["Ts"]]
+        assert native_hand.join_holecards("Player3", asList=True)[-1] == "Ts"
 
     if fixture_name == "razz.txt":
         # PokerStars prints prior cards cumulatively inside brackets and the
@@ -1517,7 +1524,9 @@ def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, exp
         assert native_hand.holecards["FIFTH"]["Player1"] == [["6s"], ["2h", "3d"]]
         assert native_hand.holecards["SIXTH"]["Player1"] == [["9h"], ["2h", "3d"]]
         final_street = native_hand.holecards.get("SEVENTH", native_hand.holecards.get("RIVER", {}))
-        assert final_street["Player1"] == [[], ["2h", "3d"]]
+        assert final_street["Player1"] == [[], ["Qs"]]
+        assert native_hand.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+        assert native_hand.join_holecards("Player2", asList=True) == ["Ah", "5c", "8d", "Kd", "Ts", "Jc"]
         assert native_hand.holecards["FOURTH"]["Player2"] == [["Kd"], ["Ah", "5c"]]
 
 
@@ -1557,21 +1566,37 @@ def test_native_razz_autonotes_survive_each_street_prefix_and_missing_door():
     full_action_streets = native_hand.actionStreets
     full_actions = native_hand.actions
     street_prefixes = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+    expected_hero = (
+        ["2h", "3d", "7s"],
+        ["2h", "3d", "7s", "4c"],
+        ["2h", "3d", "7s", "4c", "6s"],
+        ["2h", "3d", "7s", "4c", "6s", "9h"],
+        ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"],
+    )
+    expected_villain = (
+        ["Ah", "5c", "8d"],
+        ["Ah", "5c", "8d", "Kd"],
+        ["Ah", "5c", "8d", "Kd", "Ts"],
+        ["Ah", "5c", "8d", "Kd", "Ts", "Jc"],
+        ["Ah", "5c", "8d", "Kd", "Ts", "Jc"],
+    )
 
     for end in range(1, len(street_prefixes) + 1):
         prefix_streets = ("BLINDSANTES", *street_prefixes[:end])
         native_hand.actionStreets = list(prefix_streets)
         native_hand.actions = {street: full_actions.get(street, []) for street in prefix_streets}
+        dealt_streets = set(street_prefixes[:end])
         native_hand.holecards = {
-            street: full_holecards[street]
-            for street in street_prefixes[:end]
-            if street in full_holecards
+            street: full_holecards.get(street, {}) if street in dealt_streets else {}
+            for street in native_hand.holeStreets
         }
         notes = generate_for_hand(native_hand, config=config)
         assert [(note.rule_id, note.evidence["door_card"]) for note in notes] == [
             ("stud_draw_001", "7s"),
             ("stud_draw_002", "8d"),
         ]
+        assert native_hand.join_holecards("Player1", asList=True) == expected_hero[end - 1]
+        assert native_hand.join_holecards("Player2", asList=True) == expected_villain[end - 1]
 
     native_hand.holecards = full_holecards
     native_hand.actionStreets = full_action_streets
@@ -1594,6 +1619,60 @@ def test_native_razz_autonotes_deduplicate_and_respect_wpn_hero_gate():
     assert [note.rule_id for note in generate_for_hand(native_hand, config=config)] == [
         "stud_draw_001",
         "stud_draw_002",
+    ]
+
+
+def test_native_razz_final_downcard_is_joined_once_and_shared_seventh_is_shared_once():
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    assert native_hand.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+
+    # Legacy/cumulative producer rows may repeat prior private cards at
+    # SEVENTH. join_holecards conserves the final card without duplicating them.
+    native_hand.holecards["SEVENTH"]["Player1"] = ([], ["2h", "3d", "Qs"])
+    assert native_hand.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+
+    # The synthetic shared-seven path clears private seventh slots and appends
+    # the shared card once for each eligible player.
+    native_hand.setSharedStudCard("As", ["Player1", "Player2"])
+    assert native_hand.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "As"]
+    assert native_hand.join_holecards("Player2", asList=True) == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "As"]
+
+
+def test_replayer_receives_native_hero_seventh_card_from_joined_hand():
+    from fpdb_3_legacy.GuiReplayer import Player as ReplayPlayer
+
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    replayer_player = ReplayPlayer(native_hand, "Player1", 1.50, 0)
+    assert replayer_player.streetcards["SEVENTH"] == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+
+    # Player2 folded before seventh; the replayer keeps the six known cards
+    # and does not manufacture a seventh card for a non-Hero player.
+    opponent = ReplayPlayer(native_hand, "Player2", 2.00, 0)
+    assert opponent.streetcards["SEVENTH"] == ["Ah", "5c", "8d", "Kd", "Ts", "Jc"]
+
+
+def test_unknown_final_stud_card_remains_unknown_not_a_public_card():
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    native_hand.holecards["SEVENTH"]["Player1"] = ([], ["0x"])
+    assert native_hand.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "0x"]
+
+
+def test_native_razz_import_persists_final_private_card_in_order(importer, fresh_db):
+    fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
+    importer.addImportFile(str(fixture), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+
+    from fpdb_3_legacy.Card import encodeCard
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "SELECT P.name, HP.card1, HP.card2, HP.card3, HP.card4, HP.card5, HP.card6, HP.card7 "
+        "FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId ORDER BY P.name"
+    )
+    assert cursor.fetchall() == [
+        ("Player1", *(encodeCard(card) for card in ("2h", "3d", "7s", "4c", "6s", "9h", "Qs"))),
+        ("Player2", *(encodeCard(card) for card in ("Ah", "5c", "8d", "Kd", "Ts", "Jc")), 0),
     ]
 
 

@@ -2082,18 +2082,24 @@ class PokerStars(HandHistoryConverter):
         is_final_stud_street = street in {"SEVENTH", "RIVER"}
         cumulative_re = re.compile(
             r"^Dealt to (?P<PNAME>.+?) \[(?P<CUMULATIVE>[^\]]*)\]"
-            r"(?: (?P<NEW>[2-9TJQKA][cdhs]))?\s*$",
+            r"(?: \[(?P<BRACKET_NEW>[^\]]*)\]| (?P<NEW>[2-9TJQKA][cdhs]))?\s*$",
             re.MULTILINE,
         )
         result: dict[str, tuple[list[str], list[str]]] = {}
         for match in cumulative_re.finditer(text):
             player = match.group("PNAME")
-            new_card = match.group("NEW")
+            new_card = match.group("BRACKET_NEW") or match.group("NEW")
             # Single-bracket THIRD lines already have established semantics.
             if new_card is None and not is_final_stud_street:
                 continue
             if street == "THIRD":
                 closed = match.group("CUMULATIVE").split()
+            elif is_final_stud_street:
+                # The optional trailing card on RIVER is a known downcard.
+                # Keep only that new card in this street's private slot; the
+                # cumulative bracket repeats earlier cards and must not be
+                # copied into SEVENTH or they are lost/duplicated downstream.
+                closed = [new_card] if new_card and re.fullmatch(r"[2-9TJQKA][cdhs]", new_card) else []
             else:
                 prior = hand.holecards.get("THIRD", {}).get(player)
                 closed = list(prior[1]) if isinstance(prior, (tuple, list)) and len(prior) > 1 else []
