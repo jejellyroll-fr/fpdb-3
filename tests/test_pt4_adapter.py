@@ -102,7 +102,14 @@ class TestPt4Connection:
             def fetchone(self):
                 return next(self.values)
 
-        conn = SimpleNamespace(cursor=lambda: Cursor(), close=lambda: statements.append("closed"))
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
         seen = {}
 
         def fake_connect(**kwargs):
@@ -132,8 +139,19 @@ class TestPt4Connection:
             def fetchone(self):
                 return ("off",)
 
-        conn = SimpleNamespace(cursor=lambda: Cursor(), close=lambda: statements.append("closed"))
-        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=lambda **_kwargs: conn))
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
+
+        def fake_connect(**_kwargs):
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
 
         with pytest.raises(RuntimeError, match="transaction_read_only is not on"):
             connect_pt4(Pt4Config())
@@ -158,8 +176,19 @@ class TestPt4Connection:
             def fetchone(self):
                 return next(self.values)
 
-        conn = SimpleNamespace(cursor=lambda: Cursor(), close=lambda: statements.append("closed"))
-        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=lambda **_kwargs: conn))
+        class Connection:
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                statements.append("closed")
+
+        conn = Connection()
+
+        def fake_connect(**_kwargs):
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
 
         with pytest.raises(RuntimeError, match="default_transaction_read_only is not on"):
             connect_pt4(Pt4Config())
