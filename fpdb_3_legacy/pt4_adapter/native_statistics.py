@@ -8,12 +8,13 @@ Only evaluator keys declared by :class:`EvaluatorKey` are exposed to callers.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from hashlib import sha256
+from pathlib import Path
 
-from fpdb_3_legacy.pt4_import import DecodedStat
+from fpdb_3_legacy.pt4_import import DecodedStat, read_stat_definitions_from_bytes
 
 PT4_4191_VERSION = "4.19.1"
 PT4_4191_DEFINITION_SHA256 = "1964d62d2cae046afb6902fabdac1f920c2a13a6a06e3cee5dd8407f502843cf"
@@ -237,11 +238,30 @@ _COMPONENTS = {
 
 
 def _normalize_signature(expression: str) -> str:
-    """Ignore case and whitespace only; preserve operators and literals."""
-    return re.sub(r"\s+", "", expression).casefold()
+    """Ignore whitespace outside quoted text while preserving literal contents."""
+    result: list[str] = []
+    quote: str | None = None
+    index = 0
+    while index < len(expression):
+        character = expression[index]
+        if quote is not None:
+            result.append(character)
+            if character == quote:
+                if index + 1 < len(expression) and expression[index + 1] == quote:
+                    result.append(expression[index + 1])
+                    index += 1
+                else:
+                    quote = None
+        elif character in "'\"`":
+            quote = character
+            result.append(character)
+        elif not character.isspace():
+            result.append(character.casefold())
+        index += 1
+    return "".join(result)
 
 
-def resolve_native_metric(
+def _resolve_native_metric_definitions(
     metric: str,
     *,
     definitions: Iterable[DecodedStat],
@@ -296,3 +316,22 @@ def _validate_installed_components(
             return ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION, ()
         resolved.append(expected)
     return ResolutionStatus.SUPPORTED, tuple(resolved)
+
+
+def resolve_native_metric(
+    metric: str,
+    *,
+    definition_path: str | Path,
+    pt4_version: str | None,
+    category: str,
+) -> ResolvedNativeMetric:
+    """Resolve using definitions parsed from the exact resource whose hash is checked."""
+    payload = Path(definition_path).read_bytes()
+    definitions = read_stat_definitions_from_bytes(payload, definition_path)
+    return _resolve_native_metric_definitions(
+        metric,
+        definitions=definitions,
+        pt4_version=pt4_version,
+        definition_sha256=sha256(payload).hexdigest(),
+        category=category,
+    )

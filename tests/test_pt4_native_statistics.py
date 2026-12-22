@@ -5,6 +5,8 @@ from pathlib import Path
 from fpdb_3_legacy.pt4_adapter.native_statistics import (
     PT4_4191_DEFINITION_SHA256,
     ResolutionStatus,
+    _normalize_signature,
+    _resolve_native_metric_definitions,
     resolve_native_metric,
 )
 from fpdb_3_legacy.pt4_import import DecodedStat
@@ -51,7 +53,7 @@ def _cash_definitions() -> list[DecodedStat]:
 
 
 def test_resolver_returns_derived_components_and_reviewed_leaf_columns() -> None:
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=_cash_definitions(),
         pt4_version="4.19.1",
@@ -82,7 +84,7 @@ def test_resolver_returns_derived_components_and_reviewed_leaf_columns() -> None
 
 
 def test_resolver_exposes_vpip_walk_exclusion_dependencies() -> None:
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "vpip",
         definitions=_cash_definitions(),
         pt4_version="4.19.1",
@@ -102,7 +104,7 @@ def test_resolver_exposes_vpip_walk_exclusion_dependencies() -> None:
 
 
 def test_resolver_fails_closed_for_an_unregistered_definition_hash() -> None:
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=_cash_definitions(),
         pt4_version="4.19.1",
@@ -115,7 +117,7 @@ def test_resolver_fails_closed_for_an_unregistered_definition_hash() -> None:
 
 
 def test_resolver_fails_closed_for_an_unregistered_pt4_version() -> None:
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=_cash_definitions(),
         pt4_version="4.20.0",
@@ -130,7 +132,7 @@ def test_resolver_rejects_metric_formula_or_component_drift() -> None:
     definitions = _cash_definitions()
     definitions[0].columns["cnt_pfr_opp"] = "sum(if[attacker_supplied_sql,1,0])"
 
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=definitions,
         pt4_version="4.19.1",
@@ -147,7 +149,7 @@ def test_signature_matching_ignores_only_case_and_whitespace() -> None:
     definitions[0].value_expr = "( CNT_PFR / CNT_PFR_OPP ) * 100"
     definitions[0].columns["cnt_pfr"] = "SUM( IF[ cash_hand_player_statistics.cnt_p_raise > 0, 1, 0 ] )"
 
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=definitions,
         pt4_version="4.19.1",
@@ -163,7 +165,7 @@ def test_resolver_distinguishes_missing_components_from_physical_schema() -> Non
     definitions = _cash_definitions()
     definitions[0].columns.pop("cnt_pfr_opp")
 
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "pfr",
         definitions=definitions,
         pt4_version="4.19.1",
@@ -176,7 +178,7 @@ def test_resolver_distinguishes_missing_components_from_physical_schema() -> Non
 
 
 def test_resolver_rejects_unsupported_metric_without_executing_expression() -> None:
-    result = resolve_native_metric(
+    result = _resolve_native_metric_definitions(
         "attacker_supplied_sql",
         definitions=_cash_definitions(),
         pt4_version="4.19.1",
@@ -185,4 +187,24 @@ def test_resolver_rejects_unsupported_metric_without_executing_expression() -> N
     )
 
     assert result.status is ResolutionStatus.UNSUPPORTED_METRIC
+
+
+def test_signature_normalization_preserves_quoted_literal_whitespace() -> None:
+    assert _normalize_signature("lookup_actions_p.action = ''") != _normalize_signature(
+        "lookup_actions_p.action = ' '"
+    )
+
+
+def test_public_resolver_hashes_the_same_resource_it_parses(tmp_path: Path) -> None:
+    resource = tmp_path / "StatDefinitions.pt4"
+    resource.write_bytes(b"not the reviewed PT4 resource")
+
+    result = resolve_native_metric(
+        "vpip",
+        definition_path=resource,
+        pt4_version="4.19.1",
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE
     assert result.metric is None
