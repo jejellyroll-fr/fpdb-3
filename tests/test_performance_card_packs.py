@@ -153,9 +153,7 @@ def test_the_whole_index_stays_in_the_strip_an_overlap_leaves(pack: str) -> None
         # Compact, so that Carbon's inlay, which shares the corner pip's shape, is the only other difference.
         full = _render(GENERATOR._card_svg(drawn, suit, rank, compact=True), 140, 190)  # noqa: SLF001
         empty = _render(GENERATOR._card_svg(bare, suit, rank, compact=True), 140, 190)  # noqa: SLF001
-        changed = {
-            (x, y) for y in range(190) for x in range(73) if full.pixel(x, y) != empty.pixel(x, y)
-        }
+        changed = {(x, y) for y in range(190) for x in range(73) if full.pixel(x, y) != empty.pixel(x, y)}
         assert changed, (suit, token)
         assert max(x for x, _y in changed) < 63, (suit, token)
         assert min(x for x, _y in changed) >= 5, (suit, token)
@@ -182,6 +180,8 @@ def test_a_rail_does_not_have_the_colour_of_an_action_or_a_highlight(pack: str) 
     """
     indicators = set(RUN_COLORS)
     for action in ("folds", "bets", "calls", "collected", "ante"):
+        indicators |= {colour.name() for colour in action_colors(action)[1:]}
+    for action in ("posts", "discards"):
         indicators |= {colour.name() for colour in action_colors(action)[1:]}
     for suit, rail in _source(pack)["palette"]["rail"].items():
         distance, closest = min((_difference(rail, colour), colour) for colour in indicators)

@@ -38,20 +38,17 @@ test keeps it at 15 or more.
 
 | Suit | Circuit rail | Carbon rail |
 |---|---|---|
-| Spades | 62 | 21 (blinds) |
+| Spades | 19 | 15 (posts/discards) |
 | Hearts | 38 | 39 |
 | Diamonds | 34 | 30 |
-| Clubs | 51 | **18** (winning card) |
+| Clubs | 23 | **18** (winning card) |
 
 On a winning club, Carbon's gold rail and the gold frame touch, so the left side
 looks thicker. That is the main reason for the "revise" recommendation above.
 
-The action history is a separate list, where colour is on text and never around
-a card, so the test leaves it out. Measured the same way, two pairs come close:
-Carbon's silver spade rail is almost the grey of posts and discards (distance 3)
-and near the grey-blue of checks (10). Every other rail is at 20 or more from
-every history colour. Silver is a neutral here, not a signal. Both colours are kept,
-as accepted.
+The rail test now also checks the neutral colours used for posts and discards.
+Carbon's spade rail uses a cooler silver so it remains distinct from those labels.
+The vector review proofs include the card back alongside the face examples.
 
 ## Carbon and Circuit at maximum overlap
 
