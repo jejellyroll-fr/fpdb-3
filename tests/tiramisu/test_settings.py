@@ -1,0 +1,268 @@
+"""Versioned launcher registry, migration and preservation guarantees (#1469)."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.tiramisu import settings
+from tests.helpers.tiramisu_copies import make_packaged, make_source
+
+
+def test_legacy_settings_migrate_once_and_keep_choices(tmp_path: Path) -> None:
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    development = make_source(tmp_path / "development")
+    path = tmp_path / "launcher" / "launcher.json"
+    path.parent.mkdir()
+    path.write_text(
+        json.dumps(
+            {
+                "folders": {"release": str(release), "development": str(development)},
+                "interpreters": {"development": str(development / ".venv" / "bin" / "python")},
+                "test_profiles": ["release"],
+                "skin": str(tmp_path / "skins"),
+                "check_on_start": False,
+                "updates_on_start": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    migrated = settings.load(path)
+    first_ids = dict(migrated.selections)
+    persisted = json.loads(path.read_text(encoding="utf-8"))
+    loaded_again = settings.load(path)
+
+    assert persisted["schema_version"] == settings.SCHEMA_VERSION
+    assert set(persisted["installations"]) == set(first_ids.values())
+    assert migrated.folders == {"release": str(release), "development": str(development)}
+    assert migrated.interpreters == {"development": str(development / ".venv" / "bin" / "python")}
+    assert migrated.installations[first_ids["release"]].kind == "packaged"
+    assert migrated.installations[first_ids["development"]].kind == "source"
+    assert migrated.test_profiles == ["release"]
+    assert migrated.skin == str(tmp_path / "skins")
+    assert not migrated.check_on_start and migrated.updates_on_start
+    assert loaded_again.selections == first_ids
+    assert len(loaded_again.installations) == 2
+
+
+def test_registry_merges_resolved_aliases_but_keeps_distinct_copies(tmp_path: Path) -> None:
+    first = make_source(tmp_path / "copies" / "first")
+    same_revision = make_source(tmp_path / "copies" / "second")
+    settings_store = settings.Settings()
+
+    one = settings_store.register(first, kind="source", alias="worktree", source_metadata={"revision": "a" * 40})
+    repeated = settings_store.register(first / ".", kind="source", alias="primary", source_metadata={"branch": "main"})
+    two = settings_store.register(same_revision, kind="source", source_metadata={"revision": "a" * 40})
+    settings_store.select("release", one.identifier)
+    settings_store.select("development", one.identifier)
+    path = tmp_path / "launcher.json"
+
+    settings.save(settings_store, path)
+    restored = settings.load(path)
+
+    assert one.identifier == repeated.identifier
+    assert one.identifier != two.identifier
+    assert len(restored.installations) == 2
+    assert restored.selections == {"release": one.identifier, "development": one.identifier}
+    assert restored.installations[one.identifier].alias == "primary"
+    assert restored.installations[one.identifier].source_metadata == {"revision": "a" * 40, "branch": "main"}
+
+
+def test_restart_keeps_five_source_copies_one_release_and_both_selections(tmp_path: Path) -> None:
+    copies = [make_source(tmp_path / "sources" / f"copy-{number}") for number in range(5)]
+    release = make_packaged(tmp_path / "release", describe="v3.12.0")
+    store = settings.Settings(test_profiles=["development"])
+    records = [
+        store.register(copy, kind="source", source_metadata={"revision": f"{number:040x}"})
+        for number, copy in enumerate(copies)
+    ]
+    packaged = store.register(release, kind="packaged", alias="stable")
+    store.select("release", packaged.identifier)
+    store.select("development", records[2].identifier)
+    path = tmp_path / "launcher.json"
+
+    settings.save(store, path)
+    restarted = settings.load(path)
+
+    assert len(restarted.installations) == 6
+    assert sum(item.kind == "source" for item in restarted.installations.values()) == 5
+    assert sum(item.kind == "packaged" for item in restarted.installations.values()) == 1
+    assert restarted.selections == {"release": packaged.identifier, "development": records[2].identifier}
+    assert restarted.test_profiles == ["development"]
+
+
+def test_symlink_aliases_merge_when_the_filesystem_resolves_them(tmp_path: Path) -> None:
+    root = make_source(tmp_path / "source")
+    alias = tmp_path / "source-alias"
+    try:
+        alias.symlink_to(root, target_is_directory=True)
+    except OSError:
+        pytest.skip("directory symlinks are unavailable")
+    store = settings.Settings()
+
+    first = store.register(root, kind="source")
+    second = store.register(alias, kind="source", alias="linked")
+
+    assert first.identifier == second.identifier
+    assert len(store.installations) == 1
+
+
+def test_case_aliases_follow_the_filesystem_case_semantics(tmp_path: Path) -> None:
+    root = make_source(tmp_path / "CaseSensitive")
+    alternate = root.with_name(root.name.swapcase())
+    store = settings.Settings()
+
+    first = store.register(root, kind="source")
+    second = store.register(alternate, kind="source")
+
+    try:
+        same_location = os.path.samefile(root, alternate)
+    except OSError:
+        same_location = False
+    assert (first.identifier == second.identifier) is same_location
+
+
+def test_alias_can_be_cleared_without_changing_the_installation_id(tmp_path: Path) -> None:
+    store = settings.Settings()
+    record = store.register(tmp_path / "source", kind="source", alias="worktree")
+
+    cleared = store.register(tmp_path / "source", alias="")
+
+    assert cleared.identifier == record.identifier
+    assert cleared.alias == ""
+
+
+def test_an_installation_id_cannot_be_reused_for_another_location(tmp_path: Path) -> None:
+    store = settings.Settings()
+    record = store.register(tmp_path / "first", kind="source")
+
+    with pytest.raises(ValueError, match="different location"):
+        store.register(tmp_path / "second", kind="source", identifier=record.identifier)
+
+
+def test_loading_duplicate_v2_locations_collapses_alias_records(tmp_path: Path) -> None:
+    location = str(tmp_path / "same-copy")
+    path = tmp_path / "launcher.json"
+    first_id, second_id = "first", "second"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": settings.SCHEMA_VERSION,
+                "installations": {
+                    first_id: {"identifier": first_id, "location": location, "kind": "source", "alias": "one"},
+                    second_id: {"identifier": second_id, "location": location, "kind": "source", "alias": "two"},
+                },
+                "selections": {"development": second_id},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = settings.load(path)
+
+    assert len(loaded.installations) == 1
+    assert loaded.selections == {"development": first_id}
+    assert loaded.installations[first_id].alias == "two"
+
+
+def test_moved_installation_keeps_its_id_and_forgetting_only_changes_settings(tmp_path: Path) -> None:
+    original = make_source(tmp_path / "before" / "source")
+    moved = make_source(tmp_path / "after" / "source")
+    store = settings.Settings()
+    record = store.register(original, kind="source", slot="development", alias="daily")
+    marker = original / "keep-me.txt"
+    marker.write_text("untouched", encoding="utf-8")
+
+    relinked = store.relink(record.identifier, moved, kind="source")
+    saved = tmp_path / "launcher.json"
+    settings.save(store, saved)
+    restored = settings.load(saved)
+    assert relinked.identifier == record.identifier
+    assert restored.selections["development"] == record.identifier
+    assert restored.installations[record.identifier].location == str(moved)
+    assert store.forget(record.identifier)
+    settings.save(store, saved)
+
+    assert marker.read_text(encoding="utf-8") == "untouched"
+    assert restored.installations[record.identifier].alias == "daily"
+    assert settings.load(saved).installations == {}
+
+
+def test_relink_to_a_known_location_collapses_records_and_updates_selections(tmp_path: Path) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    store = settings.Settings()
+    lost = store.register(first, kind="source", slot="release")
+    known = store.register(second, kind="packaged", slot="development", alias="release copy")
+
+    moved = store.relink(lost.identifier, second, kind="packaged")
+
+    assert moved.identifier == lost.identifier
+    assert store.selections == {"release": lost.identifier, "development": lost.identifier}
+    assert list(store.installations) == [lost.identifier]
+    assert store.installations[lost.identifier].alias == "release copy"
+    assert known.identifier != moved.identifier
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "[]",
+        "{broken",
+        '{"folders": {"release": 4}, "check_on_start": "maybe"}',
+        '{"schema_version": 2}',
+    ],
+)
+def test_corrupt_settings_are_not_overwritten_by_a_later_save(tmp_path: Path, text: str) -> None:
+    path = tmp_path / "launcher.json"
+    path.write_text(text, encoding="utf-8")
+    loaded = settings.load(path)
+
+    with pytest.raises(settings.SettingsStorageError):
+        settings.save(loaded, path)
+
+    assert path.read_text(encoding="utf-8") == text
+
+
+def test_future_schema_is_kept_intact(tmp_path: Path) -> None:
+    path = tmp_path / "launcher.json"
+    text = json.dumps({"schema_version": settings.SCHEMA_VERSION + 1, "installations": {"future": {"private": True}}})
+    path.write_text(text, encoding="utf-8")
+    loaded = settings.load(path)
+
+    with pytest.raises(settings.SettingsStorageError):
+        settings.save(loaded, path)
+
+    assert path.read_text(encoding="utf-8") == text
+
+
+def test_failed_atomic_replace_keeps_previous_file_and_cleans_draft(tmp_path: Path, monkeypatch) -> None:
+    path = tmp_path / "launcher.json"
+    path.write_text('{"schema_version":2,"kept":true}', encoding="utf-8")
+
+    def fail_replace(_source: str | os.PathLike[str], _target: str | os.PathLike[str]) -> None:
+        raise OSError("simulated interrupted save")
+
+    monkeypatch.setattr(settings.os, "replace", fail_replace)
+    with pytest.raises(OSError, match="simulated interrupted save"):
+        settings.save(settings.Settings(), path)
+
+    assert path.read_text(encoding="utf-8") == '{"schema_version":2,"kept":true}'
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_launcher_settings_stay_outside_an_installation(tmp_path: Path, monkeypatch) -> None:
+    root = make_packaged(tmp_path / "readonly-install")
+    launcher_home = tmp_path / "user-data" / "fpdb-tiramisu"
+    monkeypatch.setattr(settings, "launcher_home", lambda: launcher_home)
+
+    target = settings.settings_file()
+    settings.save(settings.Settings(folders={"release": str(root)}), target)
+
+    assert target.is_relative_to(launcher_home)
+    assert not target.is_relative_to(root)

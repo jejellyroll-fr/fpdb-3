@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +87,25 @@ def short(path: Path) -> str:
         return str(Path("~") / path.relative_to(Path.home()))
     except (ValueError, RuntimeError):
         return str(path)
+
+
+def _source_metadata(copy: installs.Installation) -> dict[str, str]:
+    """Keep build provenance useful for identifying copies, without retaining local paths."""
+    if copy.kind == installs.UNKNOWN:
+        return {}
+    metadata = {"version": copy.identity.version, "channel": copy.identity.channel}
+    if copy.revision:
+        metadata["revision"] = copy.revision
+    metadata["git_checkout"] = str(copy.git_checkout).lower()
+    return metadata
+
+
+@dataclass(frozen=True)
+class FolderCheckResult:
+    """The selected slots to display and every nearby copy to remember."""
+
+    selected: dict[str, installs.Installation]
+    discovered: tuple[installs.Installation, ...]
 
 
 class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # the widgets it fills
@@ -332,29 +352,59 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.message.setText("Reading the folders…")
         folders, pythons = dict(self.settings.folders), dict(self.settings.interpreters)
 
-        def read() -> dict[str, installs.Installation]:
+        def read() -> FolderCheckResult:
             found = {
                 slot: installs.inspect(folder, pythons.get(slot)) or installs.missing(folder)
                 for slot, folder in folders.items()
             }
+            nearby = installs.discover(nearby_folders())
             if len(found) < len(SLOTS):
-                beside = installs.discover(nearby_folders())
                 for slot in SLOTS:
-                    match = next((copy for copy in beside if copy.kind == KINDS[slot]), None)
+                    match = next((copy for copy in nearby if copy.kind == KINDS[slot]), None)
                     if slot not in found and match is not None:
                         found[slot] = match
-            return found
+            return FolderCheckResult(found, tuple(nearby))
 
         self._run(read, lambda found: self._folders_read(found, generation))
 
-    def _folders_read(self, found: dict[str, installs.Installation] | Exception, generation: int) -> None:
+    def _folders_read(
+        self, result: FolderCheckResult | dict[str, installs.Installation] | Exception, generation: int
+    ) -> None:
         if generation != self._folder_check_generation:
             return
         self.check_button.setEnabled(True)
-        if isinstance(found, Exception):
-            self.message.setText(f"The folders could not be read: {type(found).__name__}.")
+        if isinstance(result, Exception):
+            self.message.setText(f"The folders could not be read: {type(result).__name__}.")
             return
+        if isinstance(result, FolderCheckResult):
+            found = result.selected
+            discovered = result.discovered
+        else:
+            # Kept for callers that supply a completed scan directly (including Qt tests).
+            found = result
+            discovered = tuple(result.values())
         self.message.setText("")
+        for copy in discovered:
+            self.settings.register(
+                copy.root,
+                kind=copy.kind,
+                interpreter=copy.interpreter,
+                source_metadata=_source_metadata(copy),
+            )
+        for slot, folder in tuple(self.settings.folders.items()):
+            selected = found.get(slot)
+            if selected is not None:
+                self.settings.register(
+                    folder,
+                    kind=selected.kind,
+                    interpreter=self.settings.interpreters.get(slot, ""),
+                    source_metadata=_source_metadata(selected),
+                    slot=slot,
+                )
+        try:
+            store.save(self.settings)
+        except OSError as exc:
+            self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
         for slot, panel in self.panels.items():
             panel.show_installation(found.get(slot))
         self.refresh_states()
@@ -366,10 +416,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if folder:
             self.use_folder(slot, folder)
 
-    def use_folder(self, slot: str, folder: str) -> None:
+    def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
         """Keep a chosen folder, and read it."""
+        interpreter = self.settings.interpreters.get(slot, "")
+        if relink_identifier is not None:
+            if not Path(interpreter).is_file():
+                interpreter = ""
+            self.settings.relink(relink_identifier, folder, interpreter=interpreter)
         self.settings.interpreters.pop(slot, None)  # it belonged to the folder before
-        self._remember(folders={**self.settings.folders, slot: folder})
+        self._remember(folders={**self.settings.folders, slot: folder}, interpreters=dict(self.settings.interpreters))
         self.check_folders()
 
     def _choose_python(self, slot: str) -> None:
@@ -401,7 +456,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         folders = [str(copy.root) for copy in found]
         folder, chosen = QInputDialog.getItem(self, "Found", "Use this folder from now on?", folders, 0, False)
         if chosen:
-            self.use_folder(slot, folder)
+            self.use_folder(slot, folder, relink_identifier=self.settings.selections.get(slot))
 
     def _remember(self, **changes: Any) -> None:
         for name, value in changes.items():

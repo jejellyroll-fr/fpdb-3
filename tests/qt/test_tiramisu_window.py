@@ -98,6 +98,26 @@ def test_what_lies_beside_the_launcher_is_offered_but_not_saved(open_window, tmp
     assert made.panels[RELEASE].build_label.text() == "3.12.0"
     assert "commit unknown" in made.panels[DEVELOPMENT].build_label.text()
     assert made.settings.folders == {}
+    assert {copy.kind for copy in made.settings.installations.values()} == {
+        window.installs.PACKAGED,
+        window.installs.SOURCE,
+    }
+    assert made.settings.selections == {}
+
+
+def test_every_nearby_copy_is_saved_without_changing_the_two_selections(open_window, tmp_path: Path) -> None:
+    for number in range(5):
+        make_source(tmp_path / "empty" / f"source-{number}")
+    make_packaged(tmp_path / "empty" / "release", describe="v3.12.0")
+
+    made = open_window()
+    restored = settings.load()
+
+    assert len(made.settings.installations) == 6
+    assert len(restored.installations) == 6
+    assert sum(copy.kind == window.installs.SOURCE for copy in restored.installations.values()) == 5
+    assert sum(copy.kind == window.installs.PACKAGED for copy in restored.installations.values()) == 1
+    assert made.settings.selections == restored.selections == {}
 
 
 def test_the_data_is_named_before_the_click(open_window, tmp_path: Path) -> None:
@@ -178,6 +198,7 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     moved = make_source(tmp_path / "empty" / "source")
     made = open_window(development=tmp_path / "before" / "source")
     panel = made.panels[DEVELOPMENT]
+    identifier = made.settings.selections[DEVELOPMENT]
     assert panel.build_label.text() == "Not found"
     assert not panel.open_button.isEnabled()
     monkeypatch.setattr(window.QInputDialog, "getItem", lambda *args: (args[3][0], True))
@@ -186,6 +207,7 @@ def test_a_folder_that_is_gone_can_be_found_again(open_window, tmp_path: Path, q
     qtbot.waitUntil(panel.open_button.isEnabled)
 
     assert settings.load().folders == {DEVELOPMENT: str(moved)}
+    assert settings.load().selections[DEVELOPMENT] == identifier
     assert panel.find_button.isHidden()
 
 
