@@ -67,6 +67,9 @@ DECK_NAME_MESSAGES: Final[dict[str, str]] = {
     "pro_4c": N_("Pro 4C"),
     "solid_4c": N_("Solid 4C"),
     "jumbo_4c": N_("Jumbo 4C"),
+    "eclipse_4c": N_("Eclipse 4C"),
+    "circuit_4c": N_("Circuit 4C"),
+    "carbon_4c": N_("Carbon 4C"),
     "white": N_("White"),
     Deck.PLACEHOLDER_DECK_TYPE: N_("Unknown (placeholder)"),
 }
@@ -80,6 +83,9 @@ BACK_NAME_MESSAGES: Final[dict[str, str]] = {
     "pro_4c": N_("Pro 4C"),
     "solid_4c": N_("Solid 4C"),
     "jumbo_4c": N_("Jumbo 4C"),
+    "eclipse_4c": N_("Eclipse 4C"),
+    "circuit_4c": N_("Circuit 4C"),
+    "carbon_4c": N_("Carbon 4C"),
 }
 
 #: The preview cards: four suits, then the ten (rank token T, file "10").

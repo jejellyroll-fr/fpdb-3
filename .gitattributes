@@ -25,3 +25,4 @@ tests/fixtures/hand_review_contract/** -text
 gfx/cards/*_4c/** -text
 gfx/cards/backs/*_4c.svg -text
 docs/decks/proofs/*_4c-four.svg -text
+docs/decks/proofs/*_4c-review.svg -text
