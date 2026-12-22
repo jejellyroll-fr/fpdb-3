@@ -3,7 +3,6 @@
 import csv
 import json
 import sqlite3
-import subprocess
 
 import pytest
 
@@ -137,38 +136,26 @@ def test_export_rejects_non_private_output_directory(tmp_path):
 
 def test_private_directory_uses_restricted_windows_acl(tmp_path, monkeypatch):
     calls = []
-
-    def fake_run(command, **kwargs):
-        calls.append((command, kwargs.get("executable")))
-        if command[0] == "whoami":
-            return subprocess.CompletedProcess(["whoami"], 0, stdout="DOMAIN\\sample-user\n")
-        return subprocess.CompletedProcess(["icacls"], 0, stdout="", stderr="")
-
     monkeypatch.setattr(fresh_export.os, "name", "nt")
-    monkeypatch.setattr(fresh_export.subprocess, "run", fake_run)
-    monkeypatch.setattr(
-        fresh_export.shutil,
-        "which",
-        lambda command: f"C:\\Windows\\System32\\{command}.exe",
-    )
+    monkeypatch.setattr(fresh_export, "_apply_private_windows_dacl", calls.append)
     output = tmp_path / "private"
     output.mkdir()
 
     fresh_export._ensure_private_dir(output, "live output directory")
 
-    assert calls == [
-        (["whoami"], "C:\\Windows\\System32\\whoami.exe"),
-        (
-            [
-                "icacls",
-                str(output.resolve()),
-                "/inheritance:r",
-                "/grant:r",
-                "DOMAIN\\sample-user:(OI)(CI)F",
-            ],
-            "C:\\Windows\\System32\\icacls.exe",
-        ),
-    ]
+    assert calls == [output]
+
+
+def test_private_directory_fails_closed_when_windows_acl_setup_fails(tmp_path, monkeypatch):
+    def fail(_path):
+        raise OSError("ACL denied")
+
+    monkeypatch.setattr(fresh_export.os, "name", "nt")
+    monkeypatch.setattr(fresh_export, "_apply_private_windows_dacl", fail)
+    output = tmp_path / "private"
+    output.mkdir()
+    with pytest.raises(ValueError, match="ACL could not be restricted"):
+        fresh_export._ensure_private_dir(output, "live output directory")
 
 
 def test_counter_mutation_changes_export_fingerprint(tmp_path):
