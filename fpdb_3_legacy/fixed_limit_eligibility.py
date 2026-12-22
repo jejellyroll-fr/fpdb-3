@@ -237,7 +237,10 @@ def fixed_limit_timeline(
                 continue
             if raw_kind in {"discards", "stands pat"}:
                 continue
-            if street_index == -1 and _is_forced_post(raw_kind):
+            # Stud bring-ins are forced posts on THIRD, not on the separate
+            # blind/ante street. Keep them out of the decision stream while
+            # still applying their live price before the first response.
+            if _is_forced_post(raw_kind):
                 _apply_forced_post(state, action, player, raw_kind, rules)
                 continue
             timeline[(street_index, action_no)] = state.decision(player, rules)
@@ -248,7 +251,16 @@ def fixed_limit_timeline(
 
 
 def _is_forced_post(kind: str) -> bool:
-    return kind in {"ante", "antes", "small blind", "big blind", "bring-in", "bring in", "dead blind"}
+    return kind in {
+        "ante",
+        "antes",
+        "small blind",
+        "big blind",
+        "bring-in",
+        "bring in",
+        "bringin",
+        "dead blind",
+    }
 
 
 def _apply_forced_post(
