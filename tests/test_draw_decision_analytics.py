@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from fpdb_3_legacy import analytics_definitions
 from fpdb_3_legacy.analytics_query import Query, run_query
 
@@ -104,6 +106,61 @@ def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_
         (2, 1): 1,
         (3, 0): 2,
     }
+
+
+def test_draw_scalar_definitions_reconcile_with_grouped_decisions(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+
+    registry = analytics_definitions.load_default_registry()
+    expected = {
+        1: {"pat_1": (0, 3), "d1_1": (1, 3), "d2_1": (2, 3), "d3p_1": (0, 3), "avg_draw_1": (5 / 3, 3)},
+        2: {"pat_2": (1, 2), "d1_2": (1, 2), "d2_2": (0, 2), "d3p_2": (0, 2), "avg_draw_2": (0.5, 2)},
+        3: {"pat_3": (2, 2), "d1_3": (0, 2), "d2_3": (0, 2), "d3p_3": (0, 2), "avg_draw_3": (0.0, 2)},
+    }
+    for stats in expected.values():
+        for name, (value, sample) in stats.items():
+            result = analytics_definitions.run_definition(fresh_db, registry.resolve(name))
+            assert len(result.rows) == 1
+            row = result.rows[0]
+            assert row.opportunities == sample
+            if name.startswith("avg_draw_"):
+                assert row.value == pytest.approx(value)
+            else:
+                assert row.actions == value
+
+
+def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = NULL "
+        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+    )
+    definition = analytics_definitions.load_default_registry().resolve("d2_1")
+    result = analytics_definitions.run_definition(fresh_db, definition)
+    assert result.rows[0].opportunities == 2
+    assert result.rows[0].actions == 2
+    unknown = analytics_definitions.run_definition(
+        fresh_db,
+        analytics_definitions.load_default_registry().resolve("unknown_draw_1"),
+    )
+    assert unknown.rows[0].opportunities == 1
+
+
+def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:
+    registry = analytics_definitions.load_default_registry()
+    for name in (
+        "pat_1", "d1_1", "d2_1", "d3p_1", "d3_1", "d4_1", "d5_1", "avg_draw_1", "unknown_draw_1",
+        "pat_2", "d1_2", "d2_2", "d3p_2", "d3_2", "d4_2", "d5_2", "avg_draw_2", "unknown_draw_2",
+        "pat_3", "d1_3", "d2_3", "d3p_3", "d3_3", "d4_3", "d5_3", "avg_draw_3", "unknown_draw_3",
+    ):
+        display = registry.resolve(name).display
+        assert display.label["en"]
+        assert display.label["fr"]
 
 
 def test_draw_definition_excludes_non_draw_discard_actions(importer, fresh_db) -> None:

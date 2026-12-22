@@ -494,6 +494,14 @@ FILTERS: Final[dict[str, _Filter]] = {
         "THEN A.numDiscarded ELSE NULL END",
         ("A", "G"), "range",
     ),
+    # Boolean companion used by scalar draw definitions: unknown discard counts
+    # stay outside the known-rate denominator and can be counted separately.
+    "draw_count_known": _Filter(
+        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 1 "
+        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+        "THEN 1 ELSE 0 END",
+        ("A", "G"), "bool",
+    ),
     "pot_type": _Filter("SI.potType", ("SI",), "set"),
     "pot_before": _Filter("A.potBefore", ("A",), "range"),
     "to_call": _Filter("A.toCall", ("A",), "range"),
@@ -1168,6 +1176,16 @@ class _Metric:
 
 METRICS: Final[dict[str, _Metric]] = {
     "opportunities": _Metric("opportunities", "count", value_sql="COUNT(*)"),
+    "average_draw_count": _Metric(
+        "average_draw_count",
+        "cards",
+        value_sql=(
+            "AVG(CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
+            "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+            "THEN A.numDiscarded ELSE NULL END)"
+        ),
+        aliases=("G",),
+    ),
     # The population spread of a filtered set (#307): the decision count is the
     # engine's native denominator, but a population is also described by how
     # many hands and how many distinct players those decisions came from. Both
