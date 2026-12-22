@@ -291,6 +291,8 @@ def test_manager_explains_unavailable_and_missing_files_and_unreadable_roots(
     assert "Unavailable" in made._items[gone_record.identifier].text()
     assert "Choose the folder again." in inspections[gone_record.identifier].problems[0].repair
     assert "Missing files" in made._items[empty_record.identifier].text()
+    made._items[empty_record.identifier].listWidget().setCurrentItem(made._items[empty_record.identifier])
+    assert made.relink_button.isEnabled()
     assert "cannot be read" in inspections[private_record.identifier].problems[0].message
 
 
@@ -349,6 +351,34 @@ def test_manager_scan_preserves_custom_python_and_marks_removed_files(starter, t
     assert inspected.interpreter == custom_python
     assert "Ready" in made.manager._items[record.identifier].text()
     assert "Missing files" in made.manager._items[missing_record.identifier].text()
+
+
+def test_manager_scan_does_not_restore_python_changed_during_scan(starter, tmp_path: Path, qtbot, monkeypatch) -> None:
+    source = make_source(tmp_path / "source")
+    original_python = make_environment(tmp_path / "original-python")
+    changed_python = make_environment(tmp_path / "changed-python")
+    chosen = settings.Settings(manager_roots=[str(tmp_path)])
+    record = chosen.register(source, kind=window.installs.SOURCE, interpreter=original_python)
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    entered, release = Event(), Event()
+
+    def blocked_discover(_folders, *, cancelled=None):
+        assert cancelled is not None
+        entered.set()
+        assert release.wait(5)
+        found = window.installs.inspect(source)
+        assert found is not None
+        return [found]
+
+    monkeypatch.setattr(window.installs, "discover", blocked_discover)
+    made._rescan_manager()
+    qtbot.waitUntil(entered.is_set)
+    made.settings.register(source, kind=window.installs.SOURCE, interpreter=changed_python)
+    release.set()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    assert made.settings.installations[record.identifier].interpreter == str(changed_python)
 
 
 def test_manager_keeps_distinct_case_sensitive_installations(open_window, tmp_path: Path, qtbot) -> None:

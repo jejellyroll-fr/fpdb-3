@@ -300,7 +300,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.use_a_button.setEnabled(enabled)
         self.use_b_button.setEnabled(enabled)
         self.open_button.setEnabled(enabled and self._status(record) != "Unavailable")
-        self.relink_button.setEnabled(enabled and self._status(record) == "Unavailable")
+        self.relink_button.setEnabled(enabled and self._status(record) in {"Unavailable", "Missing files"})
         if record is None:
             self.details.setText("Choose an installation to see its location and status.")
             return

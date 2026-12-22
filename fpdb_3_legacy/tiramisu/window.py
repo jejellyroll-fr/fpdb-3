@@ -126,7 +126,7 @@ class ManagerScanResult:
     discovered: tuple[installs.Installation, ...] = ()
     cancelled: bool = False
     omitted_roots: int = 0
-    registered: tuple[tuple[str, installs.Installation, str | None], ...] = ()
+    registered: tuple[tuple[str, installs.Installation, str | None, str | None], ...] = ()
     omitted_installations: int = 0
 
 
@@ -581,7 +581,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                     return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
                 interpreter = record.interpreter if record.interpreter and Path(record.interpreter).is_file() else None
                 found = installs.inspect(record.location, interpreter) or installs.missing(record.location)
-                registered.append((identifier, found, str(interpreter) if interpreter else None))
+                registered.append(
+                    (identifier, found, str(interpreter) if interpreter else None, record.interpreter or None)
+                )
             if cancel.is_set():
                 return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
             return ManagerScanResult(
@@ -609,14 +611,22 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.manager.set_scanning(False, "Scan cancelled. The previous inventory and assignments were kept.")
             return
         registered_by_path = {
-            os.path.normcase(os.path.realpath(found.root)): (identifier, found, interpreter)
-            for identifier, found, interpreter in result.registered
+            os.path.normcase(os.path.realpath(found.root)): (identifier, found, interpreter, saved_interpreter)
+            for identifier, found, interpreter, saved_interpreter in result.registered
+        }
+        changed_interpreters = {
+            identifier
+            for identifier, _found, _interpreter, saved_interpreter in result.registered
+            if (current := self.settings.installations.get(identifier)) is not None
+            and (current.interpreter or None) != saved_interpreter
         }
         for found in result.discovered:
             known = self.settings.find(found.root)
             scanned = registered_by_path.get(os.path.normcase(os.path.realpath(found.root)))
-            interpreter = scanned[2] if scanned is not None else (known.interpreter if known else found.interpreter)
-            if scanned is not None:
+            stale = scanned is not None and scanned[0] in changed_interpreters
+            interpreter = known.interpreter if known is not None else found.interpreter
+            if scanned is not None and not stale:
+                interpreter = scanned[2]
                 found = scanned[1]
             record = self.settings.register(
                 found.root,
@@ -624,9 +634,10 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 interpreter=interpreter,
                 source_metadata=_source_metadata(found),
             )
-            self._manager_inspections[record.identifier] = found
-        for identifier, found, _interpreter in result.registered:
-            if identifier in self.settings.installations:
+            if record.identifier not in changed_interpreters:
+                self._manager_inspections[record.identifier] = found
+        for identifier, found, _interpreter, _saved_interpreter in result.registered:
+            if identifier in self.settings.installations and identifier not in changed_interpreters:
                 self._manager_inspections[identifier] = found
         try:
             store.save(self.settings)
@@ -729,10 +740,37 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             return
         saved_python = Path(record.interpreter) if record.interpreter else None
         if record.kind == installs.SOURCE and saved_python is not None and saved_python.is_file():
-            selected = installs.inspect(selected.root, saved_python) or selected
-            interpreter = saved_python
-        else:
-            interpreter = selected.interpreter
+            candidate = selected
+
+            def reinspect(result: installs.Installation | Exception) -> None:
+                self.manager.set_scanning(False, "Relink check complete.")
+                if isinstance(result, Exception):
+                    self.manager.status.setText(f"The moved installation could not be checked: {type(result).__name__}.")
+                    return
+                self._commit_manager_relink(identifier, record, result or candidate, saved_python)
+
+            self.manager.set_scanning(True, "Checking the moved installation with its saved Python…")
+            self._run(lambda: installs.inspect(candidate.root, saved_python) or candidate, reinspect)
+            return
+        self._commit_manager_relink(identifier, record, selected, selected.interpreter)
+
+    def _commit_manager_relink(
+        self,
+        identifier: str,
+        record: store.InstallationRecord,
+        selected: installs.Installation,
+        interpreter: str | Path | None,
+    ) -> None:
+        destination = self.settings.find(selected.root)
+        affected = {identifier} | ({destination.identifier} if destination is not None else set())
+        active = [
+            TITLES[slot]
+            for slot, selected_id in self.settings.selections.items()
+            if selected_id in affected and self.starter.running(slot)
+        ]
+        if active:
+            self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
+            return
         self.settings.relink(identifier, selected.root, kind=selected.kind, interpreter=interpreter)
         if destination is not None and destination.identifier != identifier:
             self._manager_inspections.pop(destination.identifier, None)
