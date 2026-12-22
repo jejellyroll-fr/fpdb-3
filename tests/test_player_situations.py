@@ -395,7 +395,7 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
         {"actionNo": 5, "street": 2, "player": "Villain", "actionType": "checks", "toCall": 0},
     ]
     # An ambiguous identity cannot borrow a later row as its pre-action prefix.
-    assert decision_contexts(hand, players, duplicate_action_no_rows) == ()
+    assert not decision_contexts(hand, players, duplicate_action_no_rows)
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
