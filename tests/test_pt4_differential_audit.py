@@ -171,6 +171,22 @@ def test_impossible_event_opportunity_counters_are_invalid_source_data() -> None
     assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
+def test_negative_opportunity_remains_invalid_when_event_is_missing() -> None:
+    aggregate = compare_aggregate_counters("m", None, -1, None, -1, "EXACT_EQUIVALENCE")
+    assert aggregate["opportunity_status"] == "INVALID_SOURCE_DATA"
+    assert aggregate["verdict"] == "INVALID_SOURCE_DATA"
+
+    spec = MetricSpec("event", "event", "opportunity", "opportunity", "EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "opportunity": -1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "opportunity": -1}],
+        {"m": spec},
+    )
+    assert rows[0].event_status == "MISSING_SOURCE_DATA"
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
 def test_negative_event_counters_are_invalid_without_opportunity_fields() -> None:
     aggregate = compare_aggregate_counters("m", -1, None, -1, None, "EXACT_EQUIVALENCE")
     assert aggregate["event_status"] == "INVALID_SOURCE_DATA"
@@ -217,6 +233,18 @@ def test_default_metrics_use_available_fpdb_opportunity_evidence() -> None:
     )
     assert rows[0].opportunity_status == "UNRESOLVED"
     assert rows[0].verdict == "UNRESOLVED"
+
+
+@pytest.mark.parametrize("opportunity", [-1, 0])
+def test_default_metrics_report_invalid_available_opportunity_evidence(opportunity: int) -> None:
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_vpip": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0VPI": 1, "street0VPIChance": opportunity}],
+        {"vpip": DEFAULT_METRICS["vpip"]},
+    )
+
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
 def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
