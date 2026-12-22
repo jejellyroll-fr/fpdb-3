@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -35,8 +36,22 @@ NUMERIC_PIPS = {
     10: ((45, 38), (95, 38), (45, 68), (95, 68), (45, 98), (95, 98), (45, 128), (95, 128), (45, 158), (95, 158)),
 }
 #: Card compositions. ``classic`` is the original mirrored-index face with
-#: numeric pips and courts; the others are the four-colour directions of #1191, #1192 and #1193.
-LAYOUTS = ("classic", "pro", "solid", "jumbo", "eclipse", "circuit", "carbon", "riviera", "sundae", "tempo")
+#: numeric pips and courts; the others are the four-colour directions of #1191, #1192, #1193 and #1195.
+LAYOUTS = (
+    "classic",
+    "pro",
+    "solid",
+    "jumbo",
+    "eclipse",
+    "circuit",
+    "carbon",
+    "riviera",
+    "sundae",
+    "tempo",
+    "orbit",
+    "prism",
+    "pop",
+)
 #: Palette tokens, one colour per suit, that only some layouts draw.
 LAYOUT_COLOURS = {
     "jumbo": ("watermark",),
@@ -46,11 +61,23 @@ LAYOUT_COLOURS = {
     "riviera": ("detail",),
     "sundae": ("detail", "wave"),
     "tempo": ("detail", "paper"),
+    "orbit": ("detail", "shade", "light"),
+    "prism": ("detail", "shade", "light"),
+    "pop": ("detail", "shadow", "burst"),
 }
-#: Second set of suit shapes, for the layouts whose secondary suit is not the corner pip.
-LAYOUT_SHAPES = {"jumbo": "watermarks", "circuit": "outline_suits", "riviera": "cropped_suits"}
+#: More suit shapes: a secondary suit that is not the corner pip, or what is drawn over or behind it.
+LAYOUT_SHAPES = {
+    "jumbo": ("watermarks",),
+    "circuit": ("outline_suits",),
+    "riviera": ("cropped_suits",),
+    "orbit": ("shades", "lights"),
+    "prism": ("shades", "lights"),
+    "pop": ("bursts",),
+}
 #: Corner radius of the face and the back, for the layouts that do not use the nominal 12.
 LAYOUT_RADIUS = {"sundae": 24}
+#: Length of the straight cut that replaces each rounded corner, along either side of the card.
+LAYOUT_CHAMFER = {"prism": 15}
 #: Decoration a small card is drawn without. ``Deck`` removes this group, so it never holds another one.
 DETAIL_OPEN = '<g id="fpdb-detail">'
 #: Cards narrower than this, in logical pixels, are drawn without decoration; ``Deck`` uses the same limit.
@@ -82,6 +109,20 @@ TEMPO_INK = (
     "M 93 35 A 18 18 0 0 0 93 71 Z"
     " M 75 81 L 130 78 L 130 81 L 75 84 Z M 77 87 L 130 84 L 130 87 L 77 90 Z M 82 93 L 130 90 L 130 93 L 82 96 Z"
 )
+#: The star field of ``orbit``, as (x, y, radius): dots, away from the index and the planet.
+ORBIT_STARS = (
+    (76, 20, 1.6), (91, 34, 1), (104, 15, 1.2), (121, 25, 2), (84, 53, 1.2), (110, 47, 1.4), (128, 58, 1),
+    (72, 77, 1), (97, 71, 1.8), (117, 83, 1.1), (77, 100, 1.5), (128, 101, 1.3), (17, 134, 1.2), (34, 147, 1.7),
+    (54, 137, 1), (18, 168, 1.6), (47, 172, 1.1),
+)  # fmt: skip
+#: Broad pale facets cut into the stock of ``prism``: a cluster top right, and one below the index.
+PRISM_FACETS = (
+    "M 72 9 L 98 9 L 84 34 Z M 102 9 L 119 9 L 131 21 L 131 40 Z M 99 14 L 125 40 L 87 37 Z"
+    " M 131 46 L 131 88 L 108 66 Z M 86 42 L 124 45 L 105 62 Z M 72 40 L 81 40 L 100 65 L 72 82 Z"
+    " M 9 130 L 32 146 L 9 168 Z M 36 143 L 58 130 L 58 158 Z M 33 152 L 55 164 L 40 181 L 21 181 L 11 172 Z"
+)
+#: How far the offset print of ``pop`` falls from its index, right and down, and the width of its keylines.
+POP_OFFSET, POP_KEYLINE = 3, 3.2
 PATH_CHARS = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\-\s]+$")
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 PACK_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
@@ -216,9 +257,9 @@ def _validate_courts(courts: Any, layout: str) -> None:
 
 def _validate_layout_artwork(source: dict[str, Any], layout: str) -> None:
     """Each layout needs its own second set of shapes and colours, and refuses those it would ignore."""
-    needed = LAYOUT_SHAPES.get(layout)
-    for name in sorted(set(LAYOUT_SHAPES.values())):
-        if name == needed:
+    needed = LAYOUT_SHAPES.get(layout, ())
+    for name in sorted({name for names in LAYOUT_SHAPES.values() for name in names}):
+        if name in needed:
             _validate_paths(name, source.get(name), set(SUITS))
         elif name in source:
             raise DeckSourceError(f"{name} are not drawn by the {layout} layout")
@@ -340,15 +381,30 @@ def _four_colour_svg(source: dict[str, Any], suit: str, token: str, layout: str)
 
 def _face_document(palette: dict[str, Any], suit: str, token: str, art: str, under: str = "", layout: str = "") -> str:
     """The stock, what is painted straight on it, then the marks that name the card."""
-    radius = LAYOUT_RADIUS.get(layout, 12)
+    paint = f'fill="{_colour(palette, "face", suit)}" stroke="{palette["outline"]}" stroke-width="3"'
     view = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 190">',
-        f'<rect x="3" y="3" width="134" height="184" rx="{radius}" fill="{_colour(palette, "face", suit)}" stroke="{palette["outline"]}" stroke-width="3"/>',
+        _panel(layout, 3, paint),
         *([under] if under else []),
         f'<g aria-label="{token} of {suit}" role="img">{art}</g>',
         "</svg>",
     ]
     return "\n".join(view) + "\n"
+
+
+def _panel(layout: str, inset: int, paint: str) -> str:
+    """The card's outline, or one drawn further in: rounded, or cut straight across the corners."""
+    right, bottom, inner = 140 - inset, 190 - inset, inset - 3
+    if layout in LAYOUT_CHAMFER:
+        # The cut moves in with the sides, so its own margin stays the same.
+        cut = LAYOUT_CHAMFER[layout] - inner * (2 - 2**0.5)
+        corners = (
+            f"M {inset + cut:g} {inset} L {right - cut:g} {inset} L {right} {inset + cut:g} L {right} {bottom - cut:g}"
+            f" L {right - cut:g} {bottom} L {inset + cut:g} {bottom} L {inset} {bottom - cut:g} L {inset} {inset + cut:g} Z"
+        )
+        return f'<path d="{corners}" {paint}/>'
+    radius = LAYOUT_RADIUS.get(layout, 12) - (6 if inner else 0)
+    return f'<rect x="{inset}" y="{inset}" width="{right - inset}" height="{bottom - inset}" rx="{radius}" {paint}/>'
 
 
 def _stroke(path: str, colour: str, width: float) -> str:
@@ -446,7 +502,85 @@ def _tempo_art(source: dict[str, Any], suit: str, token: str) -> tuple[str, str,
     )
 
 
-#: What each #1192 and #1193 layout paints: structure on the stock, removable decoration, then the marks.
+def _dots(dots: Iterable[tuple[float, float, float]]) -> str:
+    """Any number of (x, y, radius) discs as one path."""
+    return " ".join(
+        f"M {x - r:g} {y:g} A {r:g} {r:g} 0 1 1 {x + r:g} {y:g} A {r:g} {r:g} 0 1 1 {x - r:g} {y:g} Z" for x, y, r in dots
+    )
+
+
+def _halftone() -> str:
+    """A staggered screen of dots, top right of ``pop``, that shrinks away from the corner."""
+    dots = []
+    for row in range(10):
+        for column in range(8):
+            x, y = 129 - column * 8 - (row % 2) * 4, 13 + row * 8
+            radius = round(3.6 - 0.032 * ((129 - x) + (y - 13)), 2)
+            if x - radius >= 69 and radius >= 0.8:
+                dots.append((x, y, radius))
+    return _dots(dots)
+
+
+def _surfaced_pip(source: dict[str, Any], suit: str, transform: str) -> tuple[str, str]:
+    """A whole secondary pip, and the darker and lighter artwork that only a large card draws over it."""
+    palette = source["palette"]
+    return (
+        _path(_suit_path(source, suit), palette["suits"][suit], transform),
+        _path(source["shades"][suit]["path"], palette["shade"][suit], transform)
+        + _path(source["lights"][suit]["path"], palette["light"][suit], transform),
+    )
+
+
+def _orbit_art(source: dict[str, Any], suit: str, token: str) -> tuple[str, str, str]:
+    palette = source["palette"]
+    planet, surface = _surfaced_pip(source, suit, "translate(69 114) scale(.63 .63)")
+    return (
+        planet,
+        _path(_dots(ORBIT_STARS), palette["detail"][suit], "translate(0 0)") + surface,
+        _path(_rank_path(source, token), _colour(palette, "rank", suit), "translate(11 13) scale(.47 .56)")
+        + _path(_suit_path(source, suit), palette["suits"][suit], "translate(12 76) scale(.45 .45)"),
+    )
+
+
+def _prism_art(source: dict[str, Any], suit: str, token: str) -> tuple[str, str, str]:
+    palette = source["palette"]
+    gem, facets = _surfaced_pip(source, suit, "translate(68 110) scale(.63 .66)")
+    return (
+        gem,
+        _path(PRISM_FACETS, palette["detail"][suit], "translate(0 0)") + facets,
+        _path(_rank_path(source, token), _colour(palette, "rank", suit), "translate(11 14) scale(.47 .58)")
+        + _path(_suit_path(source, suit), palette["suits"][suit], "translate(14 79) scale(.41 .41)"),
+    )
+
+
+def _pop_art(source: dict[str, Any], suit: str, token: str) -> tuple[str, str, str]:
+    """The offset print and the keylines lie under the index, so a small card keeps the plain letter."""
+    palette = source["palette"]
+    index = ((_rank_path(source, token), 9, 12, 0.47, 0.58), (_suit_path(source, suit), 11, 79, 0.42, 0.42))
+    shadow, keylines, marks = [], [], []
+    for path, x, y, across, down in index:
+        size = f"scale({across} {down})"
+        shadow.append(_path(path, palette["shadow"][suit], f"translate({x + POP_OFFSET} {y + POP_OFFSET}) {size}"))
+        keylines.append(_keyline(path, palette["outline"], f"translate({x} {y}) {size}", (across + down) / 2))
+        colour = _colour(palette, "rank", suit) if not marks else palette["suits"][suit]
+        marks.append(_path(path, colour, f"translate({x} {y}) {size}"))
+    burst, place = source["bursts"][suit]["path"], "translate(64 107) scale(.70 .77)"
+    return (
+        _keyline(burst, palette["outline"], place, 0.735) + _path(burst, palette["burst"][suit], place),
+        _path(_halftone(), palette["detail"][suit], "translate(0 0)") + "".join(shadow) + "".join(keylines),
+        "".join(marks) + _path(_suit_path(source, suit), palette["suits"][suit], "translate(81.5 128) scale(.35 .35)"),
+    )
+
+
+def _keyline(path: str, colour: str, transform: str, scale: float) -> str:
+    """The border of a mark that is painted next, over the inner half of this stroke."""
+    return (
+        f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="{POP_KEYLINE / scale:.2f}"'
+        f' stroke-linejoin="round" transform="{transform}"/>'
+    )
+
+
+#: What each layout from #1192 on paints: structure on the stock, removable decoration, then the marks.
 DECORATED_ART = {
     "eclipse": _eclipse_art,
     "circuit": _circuit_art,
@@ -454,11 +588,14 @@ DECORATED_ART = {
     "riviera": _riviera_art,
     "sundae": _sundae_art,
     "tempo": _tempo_art,
+    "orbit": _orbit_art,
+    "prism": _prism_art,
+    "pop": _pop_art,
 }
 
 
 def _decorated_svg(source: dict[str, Any], suit: str, token: str, *, compact: bool) -> str:
-    """One face of the #1192 and #1193 directions, without its decoration when ``compact``."""
+    """One face of the #1192, #1193 and #1195 directions, without its decoration when ``compact``."""
     structure, detail, marks = DECORATED_ART[source["layout"]](source, suit, token)
     under = structure if compact else f"{structure}{DETAIL_OPEN}{detail}</g>"
     return _face_document(source["palette"], suit, token, marks, under, source["layout"])
@@ -467,7 +604,7 @@ def _decorated_svg(source: dict[str, Any], suit: str, token: str, *, compact: bo
 def _back_svg(source: dict[str, Any]) -> str:
     """The pack's card back: one motif on a regular grid, the same whichever way up the card is."""
     back = source["back"]
-    radius = LAYOUT_RADIUS.get(source.get("layout", "classic"), 12)
+    layout = source.get("layout", "classic")
     columns, rows, cell = 6, 9, 18
     left, top = (140 - columns * cell) / 2, (190 - rows * cell) / 2
     motifs = "".join(
@@ -478,8 +615,8 @@ def _back_svg(source: dict[str, Any]) -> str:
     view = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 190">',
         f"<!-- {BACK_MARKER} {source['pack']['id']} -->",
-        f'<rect x="3" y="3" width="134" height="184" rx="{radius}" fill="{back["border"]}" stroke="{source["palette"]["outline"]}" stroke-width="3"/>',
-        f'<rect x="11" y="11" width="118" height="168" rx="{radius - 6}" fill="{back["field"]}"/>',
+        _panel(layout, 3, f'fill="{back["border"]}" stroke="{source["palette"]["outline"]}" stroke-width="3"'),
+        _panel(layout, 11, f'fill="{back["field"]}"'),
         f"<g>{motifs}</g>",
         "</svg>",
     ]
@@ -526,7 +663,7 @@ def _proof_svg(source: dict[str, Any], cards: list[tuple[str, str]], size: str, 
 
 
 def _review_svg(source: dict[str, Any]) -> str:
-    """The comparable proof of #1192 and #1193: four faces, six at 52% exposure, viewer thumbnails, a Stud strip, the back."""
+    """The comparable proof of #1192, #1193 and #1195: four faces, six at 52% exposure, viewer thumbnails, a Stud strip, the back."""
     hand = [("s", "a"), ("h", "k"), ("d", "q"), ("c", "j"), ("s", "10"), ("h", "8")]
     stud = [("c", "6"), ("c", "9"), ("d", "q"), ("d", "8"), ("s", "7"), ("s", "10"), ("h", "3")]
     placed = [(card, 16 + index * 152, 16, 140) for index, card in enumerate(hand[:4])]
