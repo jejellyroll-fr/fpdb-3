@@ -271,6 +271,39 @@ def test_generic_4bet_plus_cli_reports_experimental_metric_without_private_keys(
     assert document["comparisons"][0]["player_anon"] == ""
 
 
+def test_generic_4bet_plus_cli_redacts_keys_in_join_findings(tmp_path) -> None:
+    pt4_path, fpdb_path, output_path = (tmp_path / name for name in ("pt4.csv", "fpdb.csv", "out.json"))
+    pt4_path.write_text("hand_anon,player_anon,flg_p_4bet,flg_p_4bet_opp\nprivate-h,private-p,1,1\n", encoding="utf-8")
+    fpdb_path.write_text(
+        "hand_anon,player_anon,fpdb_fourbet_plus_done,fpdb_fourbet_plus_opp\nother-h,other-p,1,1\n",
+        encoding="utf-8",
+    )
+
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output_path),
+                "--format",
+                "json",
+                "--metrics",
+                "4bet_plus",
+            ]
+        )
+        == 0
+    )
+
+    document = json.loads(output_path.read_text(encoding="utf-8"))
+    assert document["join_findings"]
+    assert all(not row["hand_anon"] and not row["player_anon"] for row in document["join_findings"])
+    assert "private-h" not in output_path.read_text(encoding="utf-8")
+    assert "private-p" not in output_path.read_text(encoding="utf-8")
+
+
 def test_historical_fourbet_oracle_remains_separate_from_comparator() -> None:
     from tools.pt4_differential_audit import summarize_fourbet_legal_evidence
 

@@ -117,6 +117,14 @@ def _differential_dict(row: DifferentialRow) -> dict[str, Any]:
     return values
 
 
+def _join_finding_dict(row: JoinFinding, redact_keys: bool) -> dict[str, str]:
+    values = asdict(row)
+    if redact_keys:
+        values["hand_anon"] = ""
+        values["player_anon"] = ""
+    return values
+
+
 DEFAULT_METRICS: dict[str, MetricSpec] = {
     # Event flags are comparable, but exact global parity depends on matching
     # room/variant/position and opportunity definitions supplied by the audit.
@@ -493,12 +501,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("comparison output and sidecars must be separate from both input snapshots")
     results, findings = compare_player_hand_rows(_read_csv(args.pt4_csv), _read_csv(args.fpdb_csv), selected)
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    redact_join_keys = any(spec.experimental for spec in selected.values())
     if args.format == "json":
         args.output.write_text(
             json.dumps(
                 {
                     "comparisons": [_differential_dict(row) for row in results],
-                    "join_findings": [asdict(row) for row in findings],
+                    "join_findings": [_join_finding_dict(row, redact_join_keys) for row in findings],
                     "experimental_metrics": [name for name, spec in selected.items() if spec.experimental],
                 },
                 indent=2,
@@ -514,7 +523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with joins_path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(JoinFinding)])
             writer.writeheader()
-            writer.writerows(asdict(row) for row in findings)
+            writer.writerows(_join_finding_dict(row, redact_join_keys) for row in findings)
     else:
         counts: dict[str, dict[str, int]] = {}
         discrepancy_counts: dict[str, dict[str, int]] = {}
