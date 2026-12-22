@@ -333,6 +333,7 @@ def test_emptying_the_profiles_asks_first(open_window, monkeypatch, qtbot) -> No
 def test_the_menu_numbers_still_work(open_window, starter: launch.Starter, tmp_path, qtbot, key, slot) -> None:
     made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
     made.activateWindow()
+    made.raise_()
     qtbot.waitUntil(made.isActiveWindow)
 
     QTest.keyClick(made, key)
