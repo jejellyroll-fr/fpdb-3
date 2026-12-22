@@ -159,6 +159,24 @@ def test_signature_matching_ignores_only_case_and_whitespace() -> None:
     assert "cash_hand_player_statistics.cnt_p_raise" in result.physical_inputs
 
 
+def test_signature_matching_preserves_whitespace_inside_quoted_literals() -> None:
+    definitions = _cash_definitions()
+    definitions[1].columns["cnt_walks"] = (
+        "sum(if[lookup_actions_p.action = ' ' AND cash_hand_summary.cnt_players_f < 2, 1, 0])"
+    )
+
+    result = resolve_native_metric(
+        "vpip",
+        definitions=definitions,
+        pt4_version="4.19.1",
+        definition_sha256=PT4_4191_DEFINITION_SHA256,
+        category="Cash Player",
+    )
+
+    assert result.status is ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION
+    assert result.metric is None
+
+
 def test_resolver_distinguishes_missing_components_from_physical_schema() -> None:
     definitions = _cash_definitions()
     definitions[0].columns.pop("cnt_pfr_opp")

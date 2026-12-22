@@ -8,7 +8,6 @@ Only evaluator keys declared by :class:`EvaluatorKey` are exposed to callers.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -237,8 +236,27 @@ _COMPONENTS = {
 
 
 def _normalize_signature(expression: str) -> str:
-    """Ignore case and whitespace only; preserve operators and literals."""
-    return re.sub(r"\s+", "", expression).casefold()
+    """Ignore whitespace outside quoted text while preserving literal contents."""
+    result: list[str] = []
+    quote: str | None = None
+    index = 0
+    while index < len(expression):
+        character = expression[index]
+        if quote is not None:
+            result.append(character)
+            if character == quote:
+                if index + 1 < len(expression) and expression[index + 1] == quote:
+                    result.append(expression[index + 1])
+                    index += 1
+                else:
+                    quote = None
+        elif character in "'\"`":
+            quote = character
+            result.append(character)
+        elif not character.isspace():
+            result.append(character.casefold())
+        index += 1
+    return "".join(result)
 
 
 def resolve_native_metric(
