@@ -11,13 +11,21 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QRectF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
-from fpdb_3_legacy import Deck, deck_picker
+from fpdb_3_legacy import Card, Deck, deck_picker
 from fpdb_3_legacy.color_contrast import contrast_ratio
-from fpdb_3_legacy.GuiReplayer import RUN_COLORS, action_colors
+from fpdb_3_legacy.GuiReplayer import (
+    CARD_HEIGHT,
+    CARD_WIDTH,
+    MIN_CARD_SCALE,
+    RUN_COLORS,
+    GuiReplayer,
+    action_colors,
+    card_pixmap,
+)
 
 pytestmark = pytest.mark.qt
 
@@ -176,8 +184,8 @@ def test_a_rail_does_not_have_the_colour_of_an_action_or_a_highlight(pack: str) 
     for action in ("folds", "bets", "calls", "collected", "ante"):
         indicators |= {colour.name() for colour in action_colors(action)[1:]}
     for suit, rail in _source(pack)["palette"]["rail"].items():
-        closest = min(indicators, key=lambda colour: _difference(rail, colour))
-        assert _difference(rail, closest) >= 15, (suit, rail, closest)
+        distance, closest = min((_difference(rail, colour), colour) for colour in indicators)
+        assert distance >= 15, (suit, rail, closest)
 
 
 @pytest.mark.parametrize("pack", RAILED)
@@ -210,6 +218,63 @@ def test_decoration_is_left_out_of_a_compact_card_only(graphics: Path, pack: str
         QSvgRenderer(expected.encode("utf-8")).render(painter, fitted)
         painter.end()
         assert drawn.convertToFormat(reference.format()) == reference, (width, height)
+
+
+def _decorated(pixmap: QPixmap, plain: QPixmap) -> bool:
+    return pixmap.toImage() != plain.toImage()
+
+
+@pytest.mark.parametrize("pack", PACKS)
+def test_a_card_scaled_down_by_its_caller_leaves_the_decoration_out(graphics: Path, pack: str) -> None:
+    deck = _deck(graphics, pack, CARD_WIDTH, CARD_HEIGHT)
+    full, small = deck.card("h", 13), deck.card("h", 13, drawn_width=28)
+    assert small.size() == full.size()
+    assert _decorated(full, small)
+    assert deck.card("h", 13, drawn_width=37) is small  # 37 wide with its side margins, 35 of artwork
+    assert deck.card("h", 13, drawn_width=46) is full
+
+
+def test_the_replayer_asks_for_the_card_it_is_about_to_draw(graphics: Path) -> None:
+    deck = _deck(graphics, "carbon_4c", CARD_WIDTH, CARD_HEIGHT)
+    images: list = [deck.back()] + [None] * 52
+    for suit, rank in product(Deck.SUITS, range(2, 15)):
+        images[Card.cardFromValueSuit(rank, suit)] = deck.card(suit, rank)
+    view = SimpleNamespace(cardImages=images, deck_inst=deck)
+    for suit, rank in product(Deck.SUITS, range(2, 15)):
+        index = Card.cardFromValueSuit(rank, suit)
+        assert card_pixmap(view, index, CARD_WIDTH) is images[index]
+        assert card_pixmap(view, index, 28) is deck.card(suit, rank, drawn_width=28)
+    assert card_pixmap(view, 0, 28) is images[0]
+
+
+def test_an_open_face_card_is_painted_without_its_weave(graphics: Path) -> None:
+    """The Open Face boards draw cards down to 28 wide, from pictures made at 70."""
+    deck = _deck(graphics, "carbon_4c", CARD_WIDTH, CARD_HEIGHT)
+    king = Card.encodeCard("Kh")
+    images: list = [None] * 53
+    images[king] = deck.card("h", 13)
+
+    def paint(view: SimpleNamespace) -> QImage:
+        image = QImage(40, 50, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        GuiReplayer._draw_cards(view, painter, ["Kh"], QRectF(4, 4, 28, 36), overlap=False)  # noqa: SLF001
+        painter.end()
+        return image
+
+    size = {"cardwidth": CARD_WIDTH, "cardheight": CARD_HEIGHT}
+    size |= {"render_card_width": 28, "render_card_height": 36, "render_card_spacing": 32}
+    plain: list = [None] * 53
+    plain[king] = deck.card("h", 13, drawn_width=28)
+    drawn = paint(SimpleNamespace(cardImages=images, deck_inst=deck, **size))
+    assert drawn == paint(SimpleNamespace(cardImages=plain, **size))
+    assert drawn != paint(SimpleNamespace(cardImages=images, **size))
+
+
+def test_the_smallest_table_still_draws_its_cards_above_the_compact_limit() -> None:
+    """The table never scales its cards below this, so its scene painter needs no compact pictures."""
+    box = QRectF(0, 0, int(CARD_WIDTH * MIN_CARD_SCALE), int(CARD_HEIGHT * MIN_CARD_SCALE))
+    assert Deck.aspect_fit_rect(140, 190, box).width() >= Deck.COMPACT_BELOW
 
 
 def test_a_small_back_keeps_everything_it_draws(tmp_path: Path) -> None:

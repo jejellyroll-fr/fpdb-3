@@ -659,6 +659,15 @@ def full_hand_count(category: str) -> int:
     return visible_hole_card_count(category, None, final_frame=True)
 
 
+def card_pixmap(view: Any, card_index: int, drawn_width: float) -> QPixmap:
+    """The picture of a card drawn ``drawn_width`` wide, without its decoration when that is small (#1192)."""
+    deck = getattr(view, "deck_inst", None)
+    if deck is None or not card_index or drawn_width >= CARD_WIDTH:
+        return view.cardImages[card_index]
+    suit, rank = divmod(card_index - 1, 13)
+    return deck.card("hdcs"[suit], rank + 2, drawn_width=drawn_width)
+
+
 def action_colors(action: str | None, highlighted: bool = False) -> tuple[QColor, QColor, QColor]:
     """Return panel, border and accent colors for a player/action state."""
     normalized = (action or "").lower()
@@ -1968,7 +1977,8 @@ class GuiReplayer(QWidget):
                 QRectF(margin, margin, slot_w, content_h),
                 QRectF(margin + slot_w + gap, margin, max(1, content_w - slot_w - gap), content_h),
             )
-            for slot, pixmap in zip(slots, (self.deck_inst.card("s", 14), self.deck_inst.back())):
+            drawn_width = Deck.aspect_fit_rect(CARD_WIDTH, CARD_HEIGHT, slots[0]).width()
+            for slot, pixmap in zip(slots, (self.deck_inst.card("s", 14, drawn_width=drawn_width), self.deck_inst.back())):
                 target = Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), slot)
                 painter.drawPixmap(target.toRect(), pixmap)
         finally:
@@ -2736,7 +2746,7 @@ class GuiReplayer(QWidget):
             card_token = f"T{card[-1]}" if isinstance(card, str) and len(card) == 3 and card.startswith("10") else card
             card_index = Card.encodeCard(card_token)
             assert self.cardImages is not None
-            pixmap = self.cardImages[card_index]
+            pixmap = card_pixmap(self, card_index, card_width)
             card_y = y + lift if is_win else (y + down_drop if is_down else y)
             card_rect = QRectF(x, card_y, card_width, card_height)
             if highlight and not is_win and dim_others:

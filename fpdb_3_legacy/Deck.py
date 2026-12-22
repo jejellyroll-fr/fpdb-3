@@ -558,7 +558,7 @@ class Deck:
         painter.end()
         return pm
 
-    def __load_svg(self, path: Path, kind: str) -> QPixmap | None:
+    def __load_svg(self, path: Path, kind: str, scale: float = 1.0) -> QPixmap | None:
         """Render one SVG at physical resolution, or None when not renderable.
 
         The pixmap is cleared to transparent before painting, the face is
@@ -583,7 +583,7 @@ class Deck:
         pm.setDevicePixelRatio(self.__dpr)
         pm.fill(Qt.GlobalColor.transparent)
         target = self.__target_rect(renderer)
-        if kind == "face" and target.width() < COMPACT_BELOW:
+        if kind == "face" and target.width() * scale < COMPACT_BELOW:
             renderer = _without_detail(artwork, renderer)
         painter = QPainter(pm)
         try:
@@ -605,7 +605,12 @@ class Deck:
         size = renderer.defaultSize()
         return aspect_fit_rect(size.width(), size.height(), box)
 
-    def __cached(self, path: Path, kind: str, blank: Callable[[], QPixmap]) -> QPixmap:
+    def __drawn_width(self, box_width: float | None = None) -> float:
+        """Width of a 14:19 face in this deck's box, once the box is scaled to ``box_width``."""
+        fitted = aspect_fit_rect(140, 190, QRectF(0, 0, self.__width, self.__height)).width()
+        return fitted if box_width is None else fitted * box_width / self.__width
+
+    def __cached(self, path: Path, kind: str, blank: Callable[[], QPixmap], scale: float = 1.0) -> QPixmap:
         """The cached render of one asset at this deck's size and DPR (#1185).
 
         A refused render (None, #1183) is replaced by the caller's explicit
@@ -620,11 +625,11 @@ class Deck:
             self.__height,
             self.__dpr,
             RENDER_PRESENTATION,
-            kind,
+            kind if scale == 1.0 else f"{kind}-compact",
         )
 
         def render() -> QPixmap | None:
-            pm = self.__load_svg(path, kind)
+            pm = self.__load_svg(path, kind, scale)
             if pm is None:
                 log.warning("%s %s could not be rendered; using the explicit placeholder", kind, path.name)
                 self.placeholders_used = True
@@ -632,7 +637,7 @@ class Deck:
 
         return _cache.get_or_render(key, render, blank)
 
-    def card(self, suit: str, rank: int = 0) -> QPixmap:
+    def card(self, suit: str, rank: int = 0, *, drawn_width: float | None = None) -> QPixmap:
         """Get card pixmap for specified suit and rank, rendered on demand.
 
         Every access goes through the shared bounded cache, so repeated
@@ -641,6 +646,8 @@ class Deck:
         Args:
             suit: Suit character (s, h, d, c)
             rank: Card rank (2-14)
+            drawn_width: Logical width the caller scales the pixmap to, when it is not this
+                deck's own: a card that ends up small leaves its decoration out (#1192)
 
         Returns:
             QPixmap of the requested card at physical resolution
@@ -657,7 +664,9 @@ class Deck:
         if self.deck_type == PLACEHOLDER_DECK_TYPE:
             return self.__unknown()
         path = self.__cardspath / f"{suit}_{_RANK_TOKEN[rank]}.svg"
-        return self.__cached(path, "face", self.__unknown)
+        # Only "small or not" matters: every small width shares one render.
+        small = drawn_width is not None and self.__drawn_width(drawn_width) < COMPACT_BELOW <= self.__drawn_width()
+        return self.__cached(path, "face", self.__unknown, scale=0.0 if small else 1.0)
 
     def back(self) -> QPixmap:
         """Get card back pixmap, rendered on demand at physical resolution.

@@ -70,8 +70,10 @@ Each face keeps its decoration (arcs, speed marks or weave) in one marked group.
 pixels. Rank, pips and rails do not change. Packs without the marker are drawn
 exactly as before.
 
-**Limit.** The replayer rasterizes its cards once at 70 × 90 and scales them
-down on a small table, so decoration is reduced there but not removed.
+The replayer draws its cards at 70 × 90 and scales them down, so it tells `Deck`
+the final width. This matters for Open Face Chinese boards (28 to 48 wide) and
+the deck preview. The ordinary table never scales a card below about 38 pixels
+of artwork, so it stays above the limit and keeps the decoration.
 
 ## Contrast
 
