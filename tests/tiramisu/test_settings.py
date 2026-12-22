@@ -187,6 +187,24 @@ def test_saving_a_new_legacy_folder_does_not_inspect_it_on_the_ui_thread(tmp_pat
     assert selected.kind == settings.UNKNOWN_KIND
 
 
+def test_shared_installation_keeps_an_interpreter_choice_across_both_slots(tmp_path: Path) -> None:
+    root = tmp_path / "shared-source"
+    interpreter = tmp_path / "python"
+    store = settings.Settings()
+    record = store.register(root, kind="source", slot="release")
+    store.select("development", record.identifier)
+    store._legacy_folders = dict(store.folders)
+    store._legacy_interpreters = dict(store.interpreters)
+    store.interpreters["release"] = str(interpreter)
+    path = tmp_path / "launcher.json"
+
+    settings.save(store, path)
+    loaded = settings.load(path)
+
+    assert loaded.installations[record.identifier].interpreter == str(interpreter)
+    assert loaded.interpreters == {"release": str(interpreter), "development": str(interpreter)}
+
+
 def test_loading_duplicate_v2_locations_collapses_alias_records(tmp_path: Path) -> None:
     location = str(tmp_path / "same-copy")
     path = tmp_path / "launcher.json"
@@ -299,13 +317,31 @@ def test_failed_atomic_replace_keeps_previous_file_and_cleans_draft(tmp_path: Pa
     assert list(tmp_path.iterdir()) == [path]
 
 
-def test_launcher_settings_stay_outside_an_installation(tmp_path: Path, monkeypatch) -> None:
+def test_launcher_settings_stay_outside_a_readonly_installation(tmp_path: Path, monkeypatch) -> None:
     root = make_packaged(tmp_path / "readonly-install")
     launcher_home = tmp_path / "user-data" / "fpdb-tiramisu"
     monkeypatch.setattr(settings, "launcher_home", lambda: launcher_home)
-
     target = settings.settings_file()
-    settings.save(settings.Settings(folders={"release": str(root)}), target)
-
-    assert target.is_relative_to(launcher_home)
-    assert not target.is_relative_to(root)
+    if os.name == "nt":
+        pytest.skip("Windows read-only folder ACLs are not controlled by chmod")
+    entries_before = set(root.iterdir())
+    try:
+        root.chmod(0o555)
+        probe = root / ".write-probe"
+        try:
+            probe.write_text("probe", encoding="utf-8")
+        except OSError:
+            pass
+        else:
+            probe.unlink()
+            pytest.skip("chmod does not prevent writes on this filesystem")
+        record = settings.Settings().register(root, kind="packaged", slot="release")
+        settings.save(
+            settings.Settings(installations={record.identifier: record}, selections={"release": record.identifier}),
+            target,
+        )
+        assert target.is_relative_to(launcher_home)
+        assert not target.is_relative_to(root)
+        assert set(root.iterdir()) == entries_before
+    finally:
+        root.chmod(0o755)
