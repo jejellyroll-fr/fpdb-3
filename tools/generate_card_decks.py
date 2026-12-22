@@ -348,7 +348,8 @@ def _proof_svg(source: dict[str, Any], cards: list[tuple[str, str]], size: str, 
         y = gap + (index // columns) * (face_height + gap)
         face = _card_svg(source, suit, token, size=size)
         inner = face.split("\n", 1)[1].rsplit("</svg>", 1)[0]
-        parts.append(f'<svg x="{x}" y="{y}" width="{face_width}" height="{face_height}" viewBox="0 0 140 190">{inner}</svg>')
+        # A group, not a nested <svg>: QSvgRenderer skips those and the proof comes out blank.
+        parts.append(f'<g transform="translate({x} {y}) scale({face_width / 140:g})">{inner}</g>')
     parts.append("</svg>")
     return "\n".join(parts) + "\n"
 

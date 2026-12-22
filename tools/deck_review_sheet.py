@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fpdb_3_legacy import Deck  # noqa: E402  # the checkout has to be importable first
+from fpdb_3_legacy import Deck  # noqa: E402  # pylint: disable=wrong-import-position  # needs the path above
 
 FELTS = {"green": "#456B54", "dark": "#1E2329", "light": "#C9D6CC"}
 HAND = (("s", 14), ("h", 13), ("d", 12), ("c", 11), ("s", 10), ("h", 8))

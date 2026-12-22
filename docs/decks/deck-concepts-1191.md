@@ -61,6 +61,11 @@ Drawn by the production `Deck` loader at DPR 2. The columns are A K Q J at
 The project owner approved all three designs on 22 December 2026. The default
 stays `simple`; changing it is a separate decision.
 
+Vector proofs of A K Q J, to zoom or print:
+[Pro 4C](proofs/pro_4c-four.svg), [Solid 4C](proofs/solid_4c-four.svg),
+[Jumbo 4C](proofs/jumbo_4c-four.svg). The sheets on this page are PNG because
+they show the pixels the application draws.
+
 **Against the existing packs.** Overlapped at 52%, `simple_flat_4color` loses
 most of its suit mark, and `colour` cuts its ranks and never draws a suit.
 `simple_4color` keeps both, with a rank about half the height of Pro's. The new

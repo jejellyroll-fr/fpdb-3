@@ -48,6 +48,15 @@ def _render(path: Path, width: int, height: int) -> QImage:
     return image
 
 
+def _assert_same_picture(first: QImage, second: QImage) -> None:
+    """Equal pixels, give or take the rounding of an antialiased edge."""
+    assert first.size() == second.size()
+    for y in range(first.height()):
+        for x in range(first.width()):
+            one, other = first.pixelColor(x, y).getRgb(), second.pixelColor(x, y).getRgb()
+            assert max(abs(a - b) for a, b in zip(one, other, strict=True)) <= 8, (x, y)
+
+
 def _luminance(colour: str) -> float:
     channels = [int(colour[index : index + 2], 16) / 255 for index in (1, 3, 5)]
     linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in channels]
@@ -124,10 +133,7 @@ def test_the_back_reads_the_same_upside_down(pack: str) -> None:
     """A back that told one way up from the other would mark the card."""
     upright = _render(CARDS / "backs" / f"{pack}.svg", 140, 190)
     turned = upright.mirrored(True, True)
-    for y in range(190):
-        for x in range(140):
-            one, other = upright.pixelColor(x, y).getRgb(), turned.pixelColor(x, y).getRgb()
-            assert max(abs(a - b) for a, b in zip(one, other, strict=True)) <= 8, (x, y)
+    _assert_same_picture(upright, turned)
 
 
 @pytest.mark.parametrize("pack", PACKS)
@@ -141,6 +147,18 @@ def _run(tmp_path: Path, source: dict, *extra: str) -> int:
     manifest = tmp_path / "source.json"
     manifest.write_text(json.dumps(source), encoding="utf-8")
     return GENERATOR.main([str(manifest), "--output", str(tmp_path / "pack"), *extra])
+
+
+@pytest.mark.parametrize("pack", PACKS)
+def test_the_vector_proof_shows_its_four_cards_in_qt(tmp_path: Path, pack: str) -> None:
+    """Each card of the committed proof is the face itself, drawn where the proof puts it."""
+    proof = tmp_path / "four.svg"
+    assert _run(tmp_path, _source(pack), "--proof-four", str(proof)) == 0
+    assert proof.read_bytes() == (ROOT / "docs" / "decks" / "proofs" / f"{pack}-four.svg").read_bytes()
+    image = _render(proof, 620, 214)
+    for index, face in enumerate(("s_a", "h_k", "d_q", "c_j")):
+        card = _render(CARDS / pack / f"{face}.svg", 140, 190)
+        _assert_same_picture(image.copy(12 + index * 152, 12, 140, 190), card)
 
 
 def test_a_back_drawn_by_someone_else_is_never_replaced(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
