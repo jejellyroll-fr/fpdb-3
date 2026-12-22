@@ -8,7 +8,8 @@
         "game_base": ["stud"],
         "street": ["third"],
         "stud_first_in": true,
-        "action_taken": ["completes"]
+        "stud_cfi_completion_event": true,
+        "action_taken": ["completes", "raises"]
       },
       "label": {
         "en": "Observed first-in Stud completions",

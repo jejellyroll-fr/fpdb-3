@@ -13,7 +13,8 @@ def test_stud_cfi_skips_forced_bringin_and_stops_after_first_caller():
             ("C", "completes", 2),
         ],
         variant="7stud",
-        legal_decisions={1: True, 2: True},
+        action_nos=[0, 1, 2, 3],
+        full_completion_legal={1: True, 2: True},
     )
     assert decisions is not None
     assert [(d.player, d.action, d.completed) for d in decisions] == [
@@ -31,7 +32,8 @@ def test_stud_cfi_counts_completion_and_only_prior_folds_as_first_in():
             ("C", "raises", 4),
         ],
         variant="studhi",
-        legal_decisions={1: True},
+        action_nos=[0, 1, 2, 3],
+        full_completion_legal={1: True},
     )
     assert decisions is not None
     assert len(decisions) == 2
@@ -53,7 +55,8 @@ def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
     decisions = stud_cfi_decisions(
         [("BringIn", "bringin"), ("A", "folds"), ("B", "calls")],
         variant="7stud",
-        legal_decisions={1: True, 2: True},
+        action_nos=[0, 1, 2],
+        full_completion_legal={1: True, 2: True},
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 2, 0)
@@ -68,6 +71,35 @@ def test_stud_cfi_unknown_legal_choices_do_not_enter_known_denominator():
     assert (result.numerator, result.denominator, result.unknown) == (1, 1, 1)
 
 
+def test_native_raise_to_small_bet_is_completion_and_closes_window():
+    decisions = stud_cfi_decisions(
+        [
+            ("BringIn", "bringin", 2, 2),
+            ("Opener", "raises", 2, 4),
+            ("Folded", "folds", 0, 0),
+            ("Caller", "calls", 2, 4),
+        ],
+        variant="razz",
+        action_nos=[3, 4, 5, 6],
+        small_bet=4,
+    )
+    assert decisions is not None
+    assert [(decision.action_index, decision.completed, decision.opportunity) for decision in decisions] == [
+        (4, True, True)
+    ]
+
+
+def test_short_stack_without_full_completion_right_is_excluded():
+    decisions = stud_cfi_decisions(
+        [("BringIn", "bringin"), ("Short", "calls")],
+        variant="7stud",
+        action_nos=[8, 9],
+        full_completion_legal={9: False},
+    )
+    result = summarize_stud_cfi(decisions)
+    assert (result.numerator, result.denominator, result.unknown) == (0, 0, 0)
+
+
 def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
     # Independent action ledger: forced bring-in, one fold, then completion;
     # the later call belongs to the after-limper population.
@@ -78,7 +110,9 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
         ("Caller", "calls", 2),
     ]
     result = summarize_stud_cfi(
-        stud_cfi_decisions(raw_actions, variant="7stud", legal_decisions={1: True})
+        stud_cfi_decisions(
+            raw_actions, variant="7stud", action_nos=[0, 1, 2, 3], full_completion_legal={1: True}
+        )
     )
     assert (result.numerator, result.denominator, result.unknown) == (1, 2, 0)
     assert result.value == 0.5
@@ -88,7 +122,8 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
     assert compiled.metric == "opportunities"
     assert "NOT EXISTS (SELECT 1 FROM HandsActions prior" in compiled.sql
     assert "A.actionType <> 'bringin'" in compiled.sql
-    assert "A.actionType = ?" in compiled.sql
+    assert "A.raiseTo = G.smallBlind" in compiled.sql
+    assert "A.actionType IN (?, ?)" in compiled.sql
     assert "completes" in compiled.params
     assert "third" in compiled.params
     assert definition.display.label["en"] and definition.display.label["fr"]
@@ -114,10 +149,46 @@ def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_d
         ("calls", 5),
         ("calls", 6),
     ]
-    ledger = summarize_stud_cfi(stud_cfi_decisions(raw, variant="7stud", legal_decisions={1: True}))
+    ledger = summarize_stud_cfi(
+        stud_cfi_decisions(raw, variant="7stud", action_nos=[4, 5, 6], full_completion_legal={5: True})
+    )
 
     result = analytics_definitions.run_definition(
         fresh_db, analytics_definitions.load_default_registry().resolve("stud_cfi")
     )
     row = result.rows[0]
     assert row.opportunities == ledger.numerator == 0
+
+
+def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_db):
+    fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
+    importer.addImportFile(str(fixture), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "SELECT A.actionType, A.amount, A.raiseTo, A.street, A.actionNo, G.smallBlind, G.bigBet, A.playerId "
+        "FROM HandsActions A JOIN Hands H ON H.id = A.handId "
+        "JOIN GameTypes G ON G.id = H.gametypeId "
+        "WHERE A.street = 0 ORDER BY A.actionNo"
+    )
+    native = cursor.fetchall()
+    assert [(row[0], row[3], row[4]) for row in native] == [
+        ("bringin", 0, 3), ("raises", 0, 4), ("calls", 0, 5)
+    ]
+    assert native[1][1:3] == (2, 4) and native[1][5:7] == (4, 8)
+    decision_rows = [(row[7], row[0], row[2], row[4]) for row in native]
+    decisions = stud_cfi_decisions(
+        [(player, action, None, raise_to) for player, action, raise_to, _action_no in decision_rows],
+        variant="razz",
+        action_nos=[action_no for _player, _action, _raise_to, action_no in decision_rows],
+        small_bet=native[0][5],
+    )
+    assert decisions is not None
+    assert [(decision.action_index, decision.completed, decision.opportunity) for decision in decisions] == [
+        (4, True, True)
+    ]
+    result = analytics_definitions.run_definition(
+        fresh_db, analytics_definitions.load_default_registry().resolve("stud_cfi")
+    )
+    assert result.rows[0].opportunities == 1

@@ -37,20 +37,26 @@ def stud_cfi_decisions(
     actions: Sequence[Sequence[Any]],
     *,
     variant: str,
-    legal_decisions: Mapping[int, Any] | None = None,
+    action_nos: Sequence[int] | None = None,
+    small_bet: int | None = None,
+    full_completion_legal: Mapping[int, bool | None] | None = None,
 ) -> tuple[StudCFIDecision, ...] | None:
     """Return first-in completion choices from one ordered THIRD-street list.
 
     A forced ``bringin`` is not a voluntary decision. Fold choices leave the
     first-in window open; the first voluntary call or completion closes it, so
-    later completions after a limper are excluded. An observed completion
-    proves the actor had an opportunity; other choices require the optional
-    rule timeline. Missing raise legality remains UNKNOWN, not a zero chance.
+    later completions after a limper are excluded. A native ``raises`` row is
+    treated as a completion only when its explicit raiseTo equals the known
+    small-bet amount and a bring-in exists earlier on this street. Other
+    choices require a separate full-completion legality fact; ``can_raise``
+    alone does not prove the stack can reach the full completion amount.
+    ``full_completion_legal`` is keyed by global actionNo, never a local street
+    list offset. Missing legality remains UNKNOWN.
     ``None`` means unsupported variant or malformed action input.
     """
     if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
         return None
-    if not actions:
+    if not actions or (action_nos is not None and len(action_nos) != len(actions)):
         return None
 
     result: list[StudCFIDecision] = []
@@ -58,27 +64,36 @@ def stud_cfi_decisions(
     for action_index, raw in enumerate(actions):
         if len(raw) < 2:
             return None
+        action_no = action_nos[action_index] if action_nos is not None else action_index
         player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "")
         if action in {"bringin", "ante", "posts"}:
             continue
         if not first_in_open:
             continue
         if action in {"fold", "folds", "call", "calls", "complete", "completes", "raise", "raises"}:
-            completion = action in {"complete", "completes"}
-            legal = (legal_decisions or {}).get(action_index)
-            can_complete = legal if isinstance(legal, bool) else getattr(legal, "can_raise", None)
+            explicit_completion = action in {"complete", "completes"}
+            native_completion = (
+                action in {"raise", "raises"}
+                and small_bet is not None
+                and len(raw) >= 4
+                and raw[3] is not None
+                and int(raw[3]) == small_bet
+                and any(str(prior[1]).lower().replace(" ", "") in {"bringin", "bring-in", "bringin"} for prior in actions[:action_index])
+            )
+            completion = explicit_completion or native_completion
+            can_complete = (full_completion_legal or {}).get(action_no)
             opportunity = True if completion else can_complete
             result.append(
                 StudCFIDecision(
                     player=player,
-                    action_index=action_index,
+                    action_index=action_no,
                     action=action,
                     opportunity=opportunity,
                     completed=completion,
                     reason="first_in_completion_choice",
                 )
             )
-            if action in {"call", "calls", "complete", "completes"}:
+            if action in {"call", "calls", "complete", "completes", "raise", "raises"}:
                 first_in_open = False
     return tuple(result)
 
