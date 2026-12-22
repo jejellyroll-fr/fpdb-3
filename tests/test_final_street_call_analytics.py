@@ -16,21 +16,20 @@ def test_stud7_final_street_call_win_frequency_matches_distinct_hand_pairs(impor
         "stud7_final_street_call_win_frequency_v1",
     )
     result = analytics_definitions.run_definition(fresh_db, definition)
-    assert len(result.rows) == 1
-    row = result.rows[0]
+    actual = {row.group["player"]: (row.opportunities, row.actions) for row in result.rows}
 
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "SELECT COUNT(DISTINCT A.handId), "
+        "SELECT P.name, COUNT(DISTINCT A.handId), "
         "COUNT(DISTINCT CASE WHEN HP.wonAtSD THEN A.handId END) "
         "FROM HandsActions A "
         "JOIN Hands H ON H.id=A.handId "
         "JOIN Gametypes G ON G.id=H.gametypeId "
+        "JOIN Players P ON P.id=A.playerId "
         "JOIN HandsPlayers HP ON HP.handId=A.handId AND HP.playerId=A.playerId "
         "WHERE G.base='stud' AND G.category IN ('studhi','studhilo','razz') "
-        "AND A.street=4 AND A.actionType='calls' AND HP.sawShowdown=1",
+        "AND A.street=4 AND A.actionType='calls' AND HP.sawShowdown=1 GROUP BY P.name",
     )
-    expected_opportunities, expected_wins = cursor.fetchone()
-    assert row.opportunities == expected_opportunities
-    assert row.actions == expected_wins
-    assert row.opportunities >= row.actions
+    expected = {name: (opportunities, wins) for name, opportunities, wins in cursor.fetchall()}
+    assert actual == expected
+    assert all(opportunities >= wins for opportunities, wins in actual.values())

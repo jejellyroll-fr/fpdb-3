@@ -32,6 +32,7 @@
         "showdown_seen": true
       },
       "numerator": {"showdown_win": true},
+      "group_by": ["player"],
       "label": {
         "en": "Seven-card Stud final-street call win frequency",
         "fr": "Fréquence de gain après call final — Stud à sept cartes"
