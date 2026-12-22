@@ -4,6 +4,7 @@ import json
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from xml.dom import minidom
 
 import pytest
@@ -16,6 +17,7 @@ from fpdb_3_legacy.AutoNotePlo import (
 )
 from fpdb_3_legacy.AutoNoteRules import PreflopContext
 from fpdb_3_legacy.AutoNotes import (
+    STUD_DRAW_FIRST_STREET_RULES,
     AutoNoteRule,
     GeneratedAutoNote,
     _stud_door_card,
@@ -1390,35 +1392,44 @@ def test_stud_door_card_ignores_shared_seventh_and_hidden_down_cards():
         {"Hero": 0, "Villain": 1},
     )
     legacy_hand.holecards["THIRD"]["Hero"] = (["As"], ["2c", "3d"])
-    legacy_hand.holecards["SEVENTH"] = {"Hero": ([], ["7c"]), "Villain": ([], ["8s"])}
+    legacy_hand.holecards["FOURTH"]["Hero"] = ([], ["9h"])
+    legacy_hand.holecards["FIFTH"]["Hero"] = ([], ["6d"])
+    legacy_hand.holecards["SIXTH"]["Hero"] = ([], ["Qc"])
+    # Both opponents receive the same private seventh when the deck is short.
+    legacy_hand.holecards["SEVENTH"] = {"Hero": ([], ["7c"]), "Villain": ([], ["7c"])}
 
     assert _stud_door_card(legacy_hand, "Hero") == "As"
     assert _stud_door_card(legacy_hand, "Villain") == "Kh"
 
 
 @pytest.mark.parametrize(
-    "street",
-    ["FOURTH", "FIFTH", "SIXTH", "SEVENTH"],
-    ids=["truncated-fourth", "truncated-fifth", "truncated-sixth", "truncated-seventh"],
+    "dealt_cards",
+    [3, 4, 5, 6, 7],
+    ids=["after-third", "after-fourth", "after-fifth", "after-sixth", "after-seventh"],
 )
-def test_stud_first_street_notes_survive_later_street_truncation(street):
+def test_stud_first_street_notes_survive_each_street_prefix(dealt_cards):
     legacy_hand = stud_hand(
         ["Seat1", "Seat2", "Seat3"],
         {
-            "Seat1": ["2c", "7d", "Kc", "9s"],
-            "Seat2": ["3c", "4d", "8s", "Th"],
-            "Seat3": ["5h", "6h", "9d", "Jc"],
+            "Seat1": ["2c", "7d", "Kc", "9s", "4h", "5c", "6d"][:dealt_cards],
+            "Seat2": ["3c", "4d", "8s", "Th", "2h", "3s", "4c"][:dealt_cards],
+            "Seat3": ["5h", "6h", "9d", "Jc", "3c", "4s", "5d"][:dealt_cards],
         },
         [("Seat1", "bringin", 1), ("Seat2", "completes", 2), ("Seat3", "calls", 2)],
         {"Seat1": 2, "Seat2": 1, "Seat3": 0},
     )
+    if dealt_cards == 7:
+        # Seventh is a down card, and may be shared when the deck is exhausted.
+        legacy_hand.holecards["SEVENTH"] = {
+            "Seat1": ([], ["6d"]),
+            "Seat2": ([], ["6d"]),
+            "Seat3": ([], ["6d"]),
+        }
     config = config_from_xml(
         '<FreePokerToolsConfig><autonotes enabled="True">'
         '<ruleset name="stud_draw_first_street" enabled="True"/>'
         "</autonotes></FreePokerToolsConfig>",
     )
-    del legacy_hand.holecards[street]
-
     notes = generate_for_hand(legacy_hand, config=config)
 
     assert [note.rule_id for note in notes] == ["stud_draw_001", "stud_draw_002"]
@@ -1445,15 +1456,7 @@ def test_five_card_stud_door_card_comes_from_second_street():
     assert _stud_door_card(legacy_hand, "Hero") == "As"
 
 
-@pytest.mark.parametrize(
-    ("fixture_name", "expected"),
-    [
-        ("7stud.txt", {"Player1": "2d", "Player2": "3d", "Player3": "7s"}),
-        ("razz.txt", {"Player1": "7s", "Player2": "8d"}),
-    ],
-)
-def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, expected):
-    """Cross-check AutoNotes against actual PokerStars parser Hand objects."""
+def native_pokerstars_stud_hand(fixture_name):
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     class NativeStudConfig:
@@ -1483,6 +1486,22 @@ def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, exp
     hand_texts = parser.allHandsAsList()
     assert len(hand_texts) == 1
     native_hand = parser.processHand(hand_texts[0])
+    # AutoNotes receives database IDs after importer assembly and storage.
+    native_hand.dbid_hands = 100
+    native_hand.playerIds = {player[1]: player[0] for player in native_hand.players}
+    return native_hand
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "expected"),
+    [
+        ("7stud.txt", {"Player1": "2d", "Player2": "3d", "Player3": "7s"}),
+        ("razz.txt", {"Player1": "7s", "Player2": "8d"}),
+    ],
+)
+def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, expected):
+    """Cross-check AutoNotes against actual PokerStars parser Hand objects."""
+    native_hand = native_pokerstars_stud_hand(fixture_name)
 
     # Independently transcribed from the raw *** 3rd STREET *** section.
     observed = {player: _stud_door_card(native_hand, player) for player in expected}
@@ -1500,6 +1519,82 @@ def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, exp
         final_street = native_hand.holecards.get("SEVENTH", native_hand.holecards.get("RIVER", {}))
         assert final_street["Player1"] == [[], ["2h", "3d"]]
         assert native_hand.holecards["FOURTH"]["Player2"] == [["Kd"], ["Ah", "5c"]]
+
+
+def enabled_stud_draw_config(rule_xml=""):
+    return config_from_xml(
+        '<FreePokerToolsConfig><autonotes enabled="True">'
+        f'<ruleset name="stud_draw_first_street" enabled="True">{rule_xml}</ruleset>'
+        "</autonotes></FreePokerToolsConfig>",
+    )
+
+
+def test_native_razz_autonotes_generate_enabled_rule_ids_and_evidence():
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    assert generate_for_hand(native_hand) == []
+
+    notes = generate_for_hand(native_hand, config=enabled_stud_draw_config())
+    assert [(note.rule_id, note.evidence["door_card"]) for note in notes] == [
+        ("stud_draw_001", "7s"),
+        ("stud_draw_002", "8d"),
+    ]
+
+    disabled_completion = enabled_stud_draw_config('<rule id="stud_draw_001" enabled="False"/>')
+    assert [note.rule_id for note in generate_for_hand(native_hand, config=disabled_completion)] == [
+        "stud_draw_002",
+    ]
+    # Native Stud High has no third-street completion/call-complete event.
+    assert generate_for_hand(
+        native_pokerstars_stud_hand("7stud.txt"),
+        config=enabled_stud_draw_config(),
+    ) == []
+
+
+def test_native_razz_autonotes_survive_each_street_prefix_and_missing_door():
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    config = enabled_stud_draw_config()
+    full_holecards = native_hand.holecards
+    full_action_streets = native_hand.actionStreets
+    full_actions = native_hand.actions
+    street_prefixes = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+
+    for end in range(1, len(street_prefixes) + 1):
+        prefix_streets = ("BLINDSANTES", *street_prefixes[:end])
+        native_hand.actionStreets = list(prefix_streets)
+        native_hand.actions = {street: full_actions.get(street, []) for street in prefix_streets}
+        native_hand.holecards = {
+            street: full_holecards[street]
+            for street in street_prefixes[:end]
+            if street in full_holecards
+        }
+        notes = generate_for_hand(native_hand, config=config)
+        assert [(note.rule_id, note.evidence["door_card"]) for note in notes] == [
+            ("stud_draw_001", "7s"),
+            ("stud_draw_002", "8d"),
+        ]
+
+    native_hand.holecards = full_holecards
+    native_hand.actionStreets = full_action_streets
+    native_hand.actions = full_actions
+    missing_initial_upcard = native_hand.holecards["THIRD"].pop("Player1")
+    assert [note.rule_id for note in generate_for_hand(native_hand, config=config)] == ["stud_draw_002"]
+    native_hand.holecards["THIRD"]["Player1"] = missing_initial_upcard
+
+
+def test_native_razz_autonotes_deduplicate_and_respect_wpn_hero_gate():
+    native_hand = native_pokerstars_stud_hand("razz.txt")
+    config = enabled_stud_draw_config()
+    duplicate_rules = (*STUD_DRAW_FIRST_STREET_RULES[:2], *STUD_DRAW_FIRST_STREET_RULES[:2])
+    notes = generate_for_hand(native_hand, rules=duplicate_rules, config=config)
+    assert [note.rule_id for note in notes] == ["stud_draw_001", "stud_draw_002"]
+
+    native_hand.sitename = "WinningPoker"
+    assert generate_for_hand(native_hand, config=config) == []
+    config.supported_sites = {"WinningPoker": SimpleNamespace(screen_name="Player1")}
+    assert [note.rule_id for note in generate_for_hand(native_hand, config=config)] == [
+        "stud_draw_001",
+        "stud_draw_002",
+    ]
 
 
 def test_stud_draw_first_street_generates_draw_open_and_call_notes():
@@ -1711,6 +1806,26 @@ def test_database_stores_and_reads_autonotes_idempotently(sqlite_autonote_db):
     assert notes[0]["evidenceText"] == "hole_cards=Ks Kh Qd 7c; action=3bet"
     assert db.getPlayerAutoNotes(1, rule_set_ids={"holdem_cash_preflop"}) == []
     assert db.getPlayerAutoNotes(1, rule_ids={"hwang_plo_081"})[0]["ruleSet"] == "hwang_plo_preflop"
+
+
+def test_stud_generated_notes_are_idempotent_and_leave_manual_comment_intact(sqlite_autonote_db):
+    db = sqlite_autonote_db
+    cursor = db.get_cursor()
+    cursor.execute("UPDATE Players SET comment = ? WHERE id = ?", ("manual note survives", 1))
+    notes = [
+        GeneratedAutoNote(1, 100, "stud_draw_001", 1, "completed first street", {"door_card": "7s"}),
+        GeneratedAutoNote(1, 100, "stud_draw_002", 1, "called complete", {"door_card": "8d"}),
+    ]
+
+    db.storePlayerAutoNotes(notes, doinsert=True)
+    db.storePlayerAutoNotes(notes, doinsert=True)
+
+    assert db.getPlayerAutoNoteCount(1) == 2
+    stored = db.getPlayerAutoNotes(1)
+    assert {note["ruleId"] for note in stored} == {"stud_draw_001", "stud_draw_002"}
+    assert {note["ruleSet"] for note in stored} == {"stud_draw_first_street"}
+    cursor.execute("SELECT comment FROM Players WHERE id = ?", (1,))
+    assert cursor.fetchone() == ("manual note survives",)
 
 
 def test_database_summarizes_autonotes_for_workbench(sqlite_autonote_db):
