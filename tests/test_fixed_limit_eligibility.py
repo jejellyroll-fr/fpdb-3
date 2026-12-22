@@ -91,3 +91,24 @@ def test_timeline_keeps_action_no_across_draw_events_and_marks_unknown_cap():
     assert (0, 3) in timeline
     assert timeline[(0, 3)].can_call is True
     assert timeline[(0, 3)].can_raise is None
+
+
+def test_stud_bringin_on_third_street_is_a_forced_live_post():
+    timeline = fixed_limit_timeline(
+        actions_by_street={
+            "BLINDSANTES": [],
+            "THIRD": [
+                ("Bringin", "bringin", Decimal("0.5")),
+                ("Hero", "calls", Decimal("0.5")),
+                ("Villain", "calls", Decimal("0.5")),
+            ],
+        },
+        action_streets=("BLINDSANTES", "THIRD"),
+        starting_stacks={"Bringin": Decimal("10"), "Hero": Decimal("10"), "Villain": Decimal("10")},
+        bet_sizes_by_street={0: Decimal("1")},
+        max_full_bets=4,
+    )
+    assert (0, 1) not in timeline
+    assert timeline[(0, 2)].to_call == Decimal("0.5")
+    assert timeline[(0, 2)].can_call is True
+    assert timeline[(0, 3)].to_call == Decimal("0.5")
