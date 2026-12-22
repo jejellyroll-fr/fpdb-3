@@ -52,6 +52,13 @@ STATES = {
 _POLL_MILLISECONDS = 1000
 
 
+class _BuildChangedError(launch.LaunchRefusedError):
+    def __init__(self, slot: str, installation: installs.Installation) -> None:
+        super().__init__([f"{TITLES[slot]} changed since it was checked. Check the folders before opening it."])
+        self.slot = slot
+        self.installation = installation
+
+
 class _Signals(QObject):
     done = Signal(object, object)  # (callback, result)
 
@@ -693,17 +700,14 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             inspected.revision,
         )
         if new_identity != old_identity:
-            panel.show_installation(inspected)
-            self.refresh_states()
-            raise launch.LaunchRefusedError(
-                [f"{TITLES[slot]} changed since it was checked. Check the folders before opening it."]
-            )
+            raise _BuildChangedError(slot, inspected)
         wanted = panel.wants_profile() if test_profile is None else test_profile
         return launch.plan(slot, inspected, profiles.profile(slot) if wanted else None)
 
     def open_one(self, slot: str) -> None:
         button = self.panels[slot].open_button
         generation = self._selection_generation[slot]
+        test_profile = self.panels[slot].wants_profile()
         button.setEnabled(False)
 
         def prepared(plan: launch.Plan | Exception) -> None:
@@ -711,7 +715,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if generation != self._selection_generation[slot]:
                 self.message.setText(f"{TITLES[slot]} changed while it was checked. Open the selected build again.")
                 return
+            if self.panels[slot].wants_profile() != test_profile:
+                self.message.setText(f"The data choice for {TITLES[slot]} changed while it was checked. Try again.")
+                return
             if isinstance(plan, Exception):
+                self._apply_build_change(plan)
                 self._show_launch_error(plan)
                 return
             try:
@@ -721,7 +729,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self._show_launch_error(exc)
             self.refresh_states()
 
-        self._run(lambda: self.plan(slot), prepared)
+        self._run(lambda: self.plan(slot, test_profile=test_profile), prepared)
 
     def open_both(self) -> None:
         """Two copies, always in test profiles: the panels' own choice is for opening one."""
@@ -738,6 +746,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self.message.setText("An installation changed while the comparison was checked. Try again.")
                 return
             if isinstance(plans, Exception):
+                self._apply_build_change(plans)
                 reasons = self._launch_reasons(plans)
                 self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
                 return
@@ -764,6 +773,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _show_launch_error(self, error: Exception) -> None:
         self.message.setText("\n".join(self._launch_reasons(error)))
         self.refresh_states()
+
+    def _apply_build_change(self, error: Exception) -> None:
+        if isinstance(error, _BuildChangedError):
+            self.panels[error.slot].show_installation(error.installation)
+            self.refresh_states()
 
     def _why_not_both(self) -> str:
         """The reason the comparison is not offered, or "" when it is."""

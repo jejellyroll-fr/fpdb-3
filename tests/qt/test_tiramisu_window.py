@@ -360,9 +360,9 @@ def test_launch_refuses_a_build_that_changed_since_it_was_checked(open_window, t
     assert replacement_installation is not None
     monkeypatch.setattr(window.installs, "inspect", lambda *_args: replacement_installation)
 
-    with pytest.raises(launch.LaunchRefusedError, match="changed since it was checked"):
+    with pytest.raises(launch.LaunchRefusedError, match="changed since it was checked") as error:
         made.plan(DEVELOPMENT)
-    assert made.panels[DEVELOPMENT].installation == replacement_installation
+    assert error.value.installation == replacement_installation
 
 
 def test_prelaunch_result_is_discarded_after_the_selected_build_changes(open_window, tmp_path: Path) -> None:
@@ -382,6 +382,47 @@ def test_prelaunch_result_is_discarded_after_the_selected_build_changes(open_win
 
     assert not made.starter.instances
     assert "changed while it was checked" in made.message.text()
+
+
+def test_prelaunch_result_is_discarded_after_the_data_choice_changes(open_window, tmp_path: Path) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(DEVELOPMENT)
+    plan = pending[0][0]()
+    panel = made.panels[DEVELOPMENT]
+    if panel.wants_profile():
+        panel.normal_data.setChecked(True)
+    else:
+        panel.test_profile.setChecked(True)
+    pending[0][1](plan)
+
+    assert not made.starter.instances
+    assert "data choice" in made.message.text()
+
+
+def test_changed_build_inspection_updates_the_panel_on_the_gui_callback(
+    open_window, tmp_path: Path, monkeypatch
+) -> None:
+    original = make_source(tmp_path / "original")
+    replacement = make_source(tmp_path / "replacement")
+    made = open_window(development=original)
+    replacement_installation = window.installs.inspect(replacement)
+    assert replacement_installation is not None
+    monkeypatch.setattr(window.installs, "inspect", lambda *_args: replacement_installation)
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(DEVELOPMENT)
+    try:
+        result = pending[0][0]()
+    except Exception as error:  # mirrors the worker's result handoff
+        result = error
+    pending[0][1](result)
+
+    assert made.panels[DEVELOPMENT].installation == replacement_installation
+    assert "changed since it was checked" in made.message.text()
 
 
 def test_relink_result_is_discarded_after_the_selected_build_changes(open_window, tmp_path: Path, monkeypatch) -> None:
