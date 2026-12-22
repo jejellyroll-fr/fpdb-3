@@ -13,6 +13,7 @@ import importlib
 import json
 import os
 import plistlib
+import re
 import stat
 import sys
 from collections.abc import Iterator
@@ -488,6 +489,33 @@ def _preflight_output_dir(output_dir: Path) -> None:
         raise NotADirectoryError("schema output parent is not a directory")
 
 
+def _safe_sqlstate(exc: Exception) -> str | None:
+    state = getattr(exc, "sqlstate", None)
+    return state if isinstance(state, str) and re.fullmatch(r"[0-9A-Z]{5}", state) else None
+
+
+def _failure_category(stage: str, exc: Exception, sqlstate: str | None) -> str:
+    if stage == "connect":
+        if sqlstate == "28P01":
+            return "authentication_failed"
+        if isinstance(exc, (RuntimeError, SchemaDiscoveryError)):
+            return "read_only_gate"
+        return "connection_failed"
+    if stage == "catalog":
+        if isinstance(exc, SchemaDiscoveryError):
+            return "read_only_gate"
+        if sqlstate == "42501":
+            return "catalog_permission"
+        if sqlstate == "57014" or isinstance(exc, TimeoutError):
+            return "catalog_timeout"
+        return "catalog_query"
+    if stage == "connection_close":
+        return "connection_close"
+    if stage == "credential_prompt":
+        return "credential_prompt"
+    return "manifest_output"
+
+
 def _write_manifest(output_dir: Path, manifest: dict[str, Any]) -> Path:
     _preflight_output_dir(output_dir)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -524,19 +552,34 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not sys.stdin.isatty():
         raise SystemExit("interactive TTY required for secure PT4 password prompt")
+    stage = "credential_prompt"
     try:
         config = Pt4Config.from_env()
         config.password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
+        stage = "manifest_output"
         _preflight_output_dir(args.output_dir)
+        stage = "connect"
         conn = connect_pt4(config, connect_timeout=10, statement_timeout=STATEMENT_TIMEOUT)
         try:
+            stage = "catalog"
             manifest = discover_schema(conn, metrics)
-        finally:
-            conn.close()
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            raise
+        stage = "connection_close"
+        conn.close()
+        stage = "manifest_output"
         manifest["requested_metrics"] = list(metrics)
         path = _write_manifest(args.output_dir, manifest)
-    except Exception:
-        print("PT4 schema discovery failed; no credential or database details were written.", file=sys.stderr)
+    except Exception as exc:
+        sqlstate = _safe_sqlstate(exc)
+        failure = {"status": "error", "failure_category": _failure_category(stage, exc, sqlstate)}
+        if sqlstate:
+            failure["sqlstate"] = sqlstate
+        print(json.dumps(failure, sort_keys=True), file=sys.stderr)
         return 2
     print(
         json.dumps(

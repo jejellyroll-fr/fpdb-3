@@ -301,6 +301,9 @@ def test_catalog_permission_error_is_sanitized_by_live_cli(
     secret = "synthetic-password-never-print"
     private_connection_text = "permission denied for role local_user at host private-host password=" + secret
 
+    class CatalogPermissionError(PermissionError):
+        sqlstate = "42501"
+
     class InteractiveInput:
         @staticmethod
         def isatty() -> bool:
@@ -311,7 +314,7 @@ def test_catalog_permission_error_is_sanitized_by_live_cli(
     monkeypatch.setattr(
         schema,
         "connect_pt4",
-        lambda _config, **_kwargs: FakeConnection(catalog_error=PermissionError(private_connection_text)),
+        lambda _config, **_kwargs: FakeConnection(catalog_error=CatalogPermissionError(private_connection_text)),
     )
     destination = tmp_path / "private-catalog"
 
@@ -319,10 +322,66 @@ def test_catalog_permission_error_is_sanitized_by_live_cli(
     captured = capsys.readouterr()
 
     assert status == 2
-    assert "PT4 schema discovery failed" in captured.err
+    failure = json.loads(captured.err)
+    assert failure == {"failure_category": "catalog_permission", "sqlstate": "42501", "status": "error"}
     assert private_connection_text not in captured.err
     assert secret not in captured.out + captured.err
     assert not destination.exists()
+
+
+def test_read_only_gate_failure_is_reported_without_server_error_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    secret = "private-server-detail"
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: "synthetic-password")
+    monkeypatch.setattr(
+        schema,
+        "connect_pt4",
+        lambda _config, **_kwargs: (_ for _ in ()).throw(RuntimeError(f"read-only off at {secret}")),
+    )
+    destination = tmp_path / "private-catalog"
+
+    status = schema.main(["--live", "--metrics", "vpip", "--output-dir", str(destination)])
+    captured = capsys.readouterr()
+
+    assert status == 2
+    assert json.loads(captured.err) == {"failure_category": "read_only_gate", "status": "error"}
+    assert secret not in captured.out + captured.err
+    assert not destination.exists()
+
+
+def test_manifest_write_failure_is_attributed_without_raw_path_details(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    private_path = "private-directory-name"
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    def fail_write(_output_dir: Path, _manifest: dict[str, Any]) -> Path:
+        raise PermissionError(f"write failed at {private_path}")
+
+    monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: "synthetic-password")
+    monkeypatch.setattr(schema, "connect_pt4", lambda _config, **_kwargs: FakeConnection())
+    monkeypatch.setattr(schema, "_write_manifest", fail_write)
+    destination = tmp_path / "private-catalog"
+
+    status = schema.main(["--live", "--metrics", "vpip", "--output-dir", str(destination)])
+    captured = capsys.readouterr()
+
+    assert status == 2
+    assert json.loads(captured.err) == {"failure_category": "manifest_output", "status": "error"}
+    assert private_path not in captured.out + captured.err
 
 
 def test_live_cli_keeps_password_out_of_output_and_manifest(
@@ -442,9 +501,7 @@ def test_missing_tournament_export_dependencies_are_reported() -> None:
     catalog = _catalog()
     catalog["tables"] = [row for row in catalog["tables"] if row[1] != "tourney_summary"]
     catalog["columns"] = [
-        row
-        for row in catalog["columns"]
-        if not (row[1] == "tourney_hand_summary" and row[2] == "id_tourney")
+        row for row in catalog["columns"] if not (row[1] == "tourney_hand_summary" and row[2] == "id_tourney")
     ]
 
     result = schema.discover_schema(FakeConnection(catalog))
@@ -458,9 +515,7 @@ def test_missing_tournament_export_dependencies_are_reported() -> None:
 def test_bytea_history_columns_are_supported(table: str) -> None:
     catalog = _catalog()
     catalog["columns"] = [
-        (row[0], row[1], row[2], row[3], "bytea", *row[5:])
-        if row[1] == table and row[2] == "history"
-        else row
+        (row[0], row[1], row[2], row[3], "bytea", *row[5:]) if row[1] == table and row[2] == "history" else row
         for row in catalog["columns"]
     ]
 
