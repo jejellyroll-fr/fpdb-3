@@ -19,8 +19,24 @@ def test_registry_covers_subset_metrics_with_declared_denominators():
 def test_handsplayers_keeps_open_limp_and_rfi_denominators_distinct():
     pairs = {name: (done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS}
     assert pairs["rfi"] == ("raisedFirstIn", "raiseFirstInChance")
-    assert pairs["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
+    assert pairs["open_limp"] == ("street0OpenLimp", "raiseFirstInChance")
     assert pairs["gp_limp"] == ("cnt_gp_limp", "street0OpenLimpChance")
+
+
+def test_open_limp_uses_source_specific_persisted_opportunity_counters():
+    cache = {rule.name: (rule.done, rule.eligible) for rule in INVARIANTS}
+    attribution = {
+        name: (detail_done, detail_eligible, cache_done, cache_eligible)
+        for name, detail_done, detail_eligible, cache_done, cache_eligible in ATTRIBUTION_INVARIANTS
+    }
+
+    assert cache["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
+    assert attribution["open_limp"] == (
+        "street0OpenLimp",
+        "raiseFirstInChance",
+        "street0OpenLimp",
+        "street0OpenLimpChance",
+    )
 
 
 def test_numerator_only_and_impossible_opportunity_fail_with_row_and_reason():
@@ -152,6 +168,14 @@ def test_opportunity_attribution_mismatch_is_reported():
     assert [finding.as_dict() for finding in findings] == [
         {"id": "1", "invariant": "sample_opportunity", "reason": "duplicate_attribution"}
     ]
+
+
+def test_open_limp_event_attribution_allows_source_specific_denominators():
+    detail = [{"id": "private-hand", "group": 41, "street0OpenLimp": 1, "raiseFirstInChance": 2}]
+    cache = [{"id": "private-cache", "group": 41, "street0OpenLimp": 1, "street0OpenLimpChance": 3}]
+    open_limp = next(mapping for mapping in ATTRIBUTION_INVARIANTS if mapping[0] == "open_limp")
+
+    assert compare_attribution(detail, cache, (open_limp,)) == []
 
 
 def test_gp_limp_opportunity_attribution_uses_its_persisted_counter():
