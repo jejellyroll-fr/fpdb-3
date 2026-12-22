@@ -7,6 +7,7 @@ import json
 import stat
 from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -260,3 +261,127 @@ def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatc
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["unsupported_metrics"] == ["3bet"]
     assert manifest["optional_missing_fields"] == ["flg_p_3bet_opp"]
+
+
+def _native_plan_fixture():
+    # Test-only mock of Agent2's supported resolver result. These candidate
+    # relation bindings are not verified against a retained PT4 schema source.
+    vpip = SimpleNamespace(status=SimpleNamespace(value="supported"), physical_inputs=(
+        "cash_hand_player_statistics.flg_vpip",
+        "cash_hand_summary.cnt_players_f",
+        "id_hand",
+        "lookup_actions_p.action",
+    ))
+    pfr = SimpleNamespace(status=SimpleNamespace(value="supported"), physical_inputs=(
+        "action", "amt_ante", "amt_before", "amt_blind", "amt_p_raise_facing",
+        "cash_limit.amt_bb", "cnt_p_face_limpers", "cnt_p_raise", "flg_p_3bet_opp",
+        "flg_p_4bet_opp", "flg_p_open_opp",
+    ))
+    columns = {
+        "cash_hand_player_statistics": {
+            "id_hand", "id_player", "amt_ante", "amt_before", "amt_blind",
+            "amt_p_raise_facing", "cnt_p_face_limpers", "cnt_p_raise",
+            "flg_p_3bet_opp", "flg_p_4bet_opp", "flg_p_open_opp", "flg_vpip", "id_limit",
+        },
+        "cash_hand_summary": {"id_hand", "cnt_players_f"},
+        "lookup_actions_p": {"action"},
+        "cash_limit": {"amt_bb"},
+    }
+    leaf_sql = {
+        "action": "a.action",
+        "lookup_actions_p.action": "a.action",
+        "cash_hand_player_statistics.flg_vpip": "s.flg_vpip",
+        "cash_hand_summary.cnt_players_f": "h.cnt_players_f",
+        "id_hand": "s.id_hand",
+        "amt_ante": "s.amt_ante",
+        "amt_before": "s.amt_before",
+        "amt_blind": "s.amt_blind",
+        "amt_p_raise_facing": "s.amt_p_raise_facing",
+        "cash_limit.amt_bb": "cl.amt_bb",
+        "cnt_p_face_limpers": "s.cnt_p_face_limpers",
+        "cnt_p_raise": "s.cnt_p_raise",
+        "flg_p_3bet_opp": "s.flg_p_3bet_opp",
+        "flg_p_4bet_opp": "s.flg_p_4bet_opp",
+        "flg_p_open_opp": "s.flg_p_open_opp",
+    }
+    # Candidate joins solely for planner shape testing; neither key is verified.
+    candidate_joins = (
+        "LEFT JOIN lookup_actions_p a ON a.id_hand = s.id_hand AND a.id_player = s.id_player",
+        "LEFT JOIN cash_limit cl ON cl.id_limit = s.id_limit",
+    )
+    return (vpip, pfr), columns, leaf_sql, candidate_joins
+
+
+def test_native_projection_plans_only_resolver_leaves_at_player_hand_grain() -> None:
+    resolved, columns, leaf_sql, candidate_joins = _native_plan_fixture()
+
+    plan = live_extract._native_projection_plan(
+        resolved, columns, joins=candidate_joins, leaf_sql=leaf_sql
+    )
+
+    assert 'SELECT s.id_hand, s.id_player' in plan.sql
+    assert 'ORDER BY s.id_hand, s.id_player' in plan.sql
+    assert "cnt_pfr_opp" not in plan.physical_inputs
+    assert "cnt_pfr_opp" not in plan.sql
+    assert "cash_limit.amt_bb" in plan.physical_inputs
+    assert "lookup_actions_p.action" in plan.physical_inputs
+
+
+def test_native_pfr_opportunity_uses_only_whitelisted_python_predicate() -> None:
+    component = SimpleNamespace(evaluator_key="pfr_opportunity", physical_inputs=())
+    leaves = {
+        "action": "r",
+        "amt_ante": 1,
+        "amt_before": 12,
+        "amt_blind": 1,
+        "amt_p_raise_facing": 0,
+        "cash_limit.amt_bb": 2,
+        "cnt_p_face_limpers": 0,
+        "flg_p_open_opp": True,
+        "flg_p_3bet_opp": False,
+        "flg_p_4bet_opp": False,
+    }
+
+    assert live_extract.evaluate_native_component(component, leaves) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "action": "c"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "action": "cc"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "action": ""}) == 0
+    assert live_extract.evaluate_native_component(component, {**leaves, "action": "c", "flg_p_open_opp": False}) == 0
+
+
+def test_native_projection_fails_closed_without_reviewed_joins() -> None:
+    resolved, columns, leaf_sql, _candidate_joins = _native_plan_fixture()
+
+    with pytest.raises(RuntimeError, match="explicitly reviewed PT4 join bindings"):
+        live_extract._native_projection_plan(resolved, columns)
+
+
+def test_native_projection_fetch_fails_before_sql_without_reviewed_joins() -> None:
+    resolved, columns, _leaf_sql, _candidate_joins = _native_plan_fixture()
+    conn = FakeConn()
+
+    with pytest.raises(RuntimeError, match="explicitly reviewed PT4 join bindings"):
+        live_extract.fetch_native_projection_rows(conn, resolved, columns, (10,))
+
+    assert not conn.statements
+
+
+def test_native_projection_fetch_preserves_both_read_only_gates() -> None:
+    resolved, columns, leaf_sql, candidate_joins = _native_plan_fixture()
+    conn = FakeConn(tx_gate="off")
+
+    with pytest.raises(RuntimeError, match="read-only gate failed"):
+        live_extract.fetch_native_projection_rows(
+            conn, resolved, columns, (10,), joins=candidate_joins, leaf_sql=leaf_sql
+        )
+
+    assert sum(query.startswith("SHOW ") for query, _params in conn.statements) == 2
+    assert not any(query.startswith("SELECT s.id_hand, s.id_player") for query, _params in conn.statements)
+
+
+def test_native_projection_fails_closed_when_leaf_missing_from_schema() -> None:
+    resolved, columns, leaf_sql, candidate_joins = _native_plan_fixture()
+    columns["cash_hand_player_statistics"].remove("amt_p_raise_facing")
+
+    with pytest.raises(RuntimeError, match="PT4 schema does not support native leaves: amt_p_raise_facing"):
+        live_extract._native_projection_plan(resolved, columns, joins=candidate_joins, leaf_sql=leaf_sql)
