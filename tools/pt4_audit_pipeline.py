@@ -144,6 +144,13 @@ def definitions(input_csv: Path, output_csv: Path) -> dict[str, Any]:
 
 def extract_snapshot(snapshot: Path, output_csv: Path) -> dict[str, Any]:
     """Validate and copy an existing sanitized snapshot; never connect to PT4."""
+    inputs = {snapshot.expanduser().resolve()}
+    generated = {
+        output_csv.expanduser().resolve(),
+        output_csv.with_suffix(output_csv.suffix + ".provenance.json").expanduser().resolve(),
+    }
+    if inputs & generated:
+        raise AuditPipelineError("extract output must be separate from its input snapshot")
     rows = _read_csv(snapshot)
     if not rows:
         raise AuditPipelineError("snapshot must contain a header and at least one row")
@@ -346,6 +353,9 @@ def investigate(residual_csv: Path, output: Path) -> dict[str, Any]:
 
 def regression(snapshots: Sequence[Path], fields: Sequence[str], output: Path) -> dict[str, Any]:
     """Compare row-key and selected-counter stability across sanitized snapshots."""
+    inputs = {path.expanduser().resolve() for path in snapshots}
+    if output.expanduser().resolve() in inputs:
+        raise AuditPipelineError("regression output must be separate from its input snapshots")
     if len(snapshots) < 2:
         raise AuditPipelineError("regression needs at least two snapshots")
     fields = tuple(field.strip() for field in fields if field.strip())

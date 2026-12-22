@@ -13,6 +13,7 @@ from tools.pt4_audit_pipeline import (
     _run_import_files,
     assess_import_accounting,
     discover,
+    extract_snapshot,
     main,
     reconcile,
     regression,
@@ -237,6 +238,18 @@ def test_live_extraction_fails_closed_without_using_a_connection(tmp_path, capsy
     assert "live PT4 extraction is blocked" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("alias_kind", ["primary", "provenance"])
+def test_extract_rejects_output_aliases_before_overwriting_snapshot(tmp_path, alias_kind):
+    output = tmp_path / "snapshot.csv"
+    snapshot = output if alias_kind == "primary" else output.with_suffix(".csv.provenance.json")
+    snapshot.write_text("hand_anon,player_anon,counter\nh1,p1,1\n", encoding="utf-8")
+    original = snapshot.read_bytes()
+
+    with pytest.raises(AuditPipelineError, match="output must be separate"):
+        extract_snapshot(snapshot, output)
+    assert snapshot.read_bytes() == original
+
+
 def test_import_return_counters_cannot_override_persisted_table_counts():
     result = assess_import_accounting([0, 859, 0, 0, 0], persisted_hands=859)
 
@@ -348,6 +361,17 @@ def test_regression_rejects_empty_counter_selection(tmp_path):
 
     with pytest.raises(AuditPipelineError, match="at least one counter field"):
         regression([first, second], ["", "  "], tmp_path / "report.json")
+
+
+def test_regression_rejects_output_alias_before_overwriting_snapshot(tmp_path):
+    first, second = tmp_path / "first.csv", tmp_path / "second.csv"
+    _write_csv(first, [{"hand_anon": "h1", "player_anon": "p1", "counter": "1"}])
+    _write_csv(second, [{"hand_anon": "h1", "player_anon": "p1", "counter": "1"}])
+    original = first.read_bytes()
+
+    with pytest.raises(AuditPipelineError, match="output must be separate"):
+        regression([first, second], ["counter"], first)
+    assert first.read_bytes() == original
 
 
 def test_investigate_buckets_free_text_legal_opportunity_values(tmp_path):
