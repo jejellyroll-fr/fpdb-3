@@ -236,6 +236,88 @@ def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypa
     assert sum(pair[0] for pair in expected_by_player.values()) == 236
 
 
+def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> None:
+    """Check two persisted event counters directly against the hand text."""
+    source = FIXTURE.read_text(encoding="utf-8")
+    expected: dict[tuple[str, str], tuple[int, int]] = {}
+    for segment in source.split("PokerStars Game #")[1:]:
+        hand_id = segment.split(":", 1)[0]
+        body = "PokerStars Game #" + segment
+        players = {
+            name
+            for _seat, name in re.findall(r"^Seat (\d+): (.+?) \(\$[0-9.]+ in chips\)$", body, re.M)
+        }
+        preflop = body.split("*** HOLE CARDS ***", 1)[1].split("*** FLOP ***", 1)[0]
+        actions = {name: [] for name in players}
+        for line in preflop.splitlines():
+            if ": " not in line:
+                continue
+            name, action = line.split(": ", 1)
+            if name in actions and action.startswith(("calls ", "raises ", "bets ", "completes ")):
+                actions[name].append(action.split(None, 1)[0])
+        for name, player_actions in actions.items():
+            expected[(hand_id, name)] = (
+                int(bool(player_actions)),
+                int(any(action in {"raises", "bets", "completes"} for action in player_actions)),
+            )
+    assert len(expected) == 417
+
+    captured: list[dict[str, object]] = []
+    original = runner._stats_battery
+
+    def done_totals(db):
+        cursor = db.get_cursor()
+        cursor.execute(
+            "SELECT p.name, SUM(hc.street0VPI), SUM(hc.street0Aggr) "
+            "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
+        )
+        totals = {
+            str(name): (int(vpip or 0), int(pfr or 0))
+            for name, vpip, pfr in cursor.fetchall()
+        }
+        cursor.close()
+        return totals
+
+    def capture(db, scrub):
+        cache_before = done_totals(db)
+        result = original(db, scrub)
+        cache_after = done_totals(db)
+        cursor = db.get_cursor()
+        cursor.execute(
+            "SELECT h.siteHandNo, p.name, hp.street0VPI, hp.street0Aggr "
+            "FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
+            "JOIN Players p ON p.id=hp.playerId"
+        )
+        actual = {
+            (str(hand_id), str(name)): (int(vpip or 0), int(pfr or 0))
+            for hand_id, name, vpip, pfr in cursor.fetchall()
+        }
+        cursor.close()
+        captured.append({"actual": actual, "cache_before": cache_before, "cache_after": cache_after})
+        return result
+
+    monkeypatch.setattr(runner, "_stats_battery", capture)
+    report = runner.run(
+        [runner.Selection("fpdb-native-fixtures", FIXTURE_REL)],
+        registry=fetch.load_registry(),
+        repository=ROOT,
+        stats=True,
+    )
+    assert len(report["cases"]) == 78
+    assert len(captured) == 1
+    actual = captured[0]["actual"]
+    assert actual == expected
+
+    expected_by_player: dict[str, list[int]] = {}
+    for (_hand_id, name), (vpip, pfr) in expected.items():
+        totals = expected_by_player.setdefault(name, [0, 0])
+        totals[0] += vpip
+        totals[1] += pfr
+    expected_cache = {name: tuple(totals) for name, totals in expected_by_player.items()}
+    assert captured[0]["cache_before"] == expected_cache
+    assert captured[0]["cache_after"] == expected_cache
+
+
 def test_raw_rfi_oracle_rejects_call_only_stack_and_stops_after_first_call() -> None:
     """Actor and amount-to-call controls guard the independent raw oracle."""
     call_only = """PokerStars Game #1: Hold'em No Limit ($0.05/$0.10 USD)
