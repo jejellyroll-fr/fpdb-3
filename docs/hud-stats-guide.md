@@ -4178,7 +4178,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 
 ## Other
 
-### Mean known number of cards exchanged at the first draw. — `avg_draw_1`
+### Mean exchange, draw 1 — `avg_draw_1`
 
 - **HUD abbreviation**: `First draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the first draw.
@@ -4190,7 +4190,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Mean known number of cards exchanged at the second draw. — `avg_draw_2`
+### Mean exchange, draw 2 — `avg_draw_2`
 
 - **HUD abbreviation**: `Second draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the second draw.
@@ -4202,7 +4202,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Mean known number of cards exchanged at the third draw. — `avg_draw_3`
+### Mean exchange, draw 3 — `avg_draw_3`
 
 - **HUD abbreviation**: `Third draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the third draw.
@@ -4214,7 +4214,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### One-card exchanges / draw decisions with a known exchange count. — `d1_1`
+### Exchange 1, draw 1 — `d1_1`
 
 - **HUD abbreviation**: `First draw: exchange 1`
 - **Description**: One-card exchanges / draw decisions with a known exchange count.
@@ -4226,7 +4226,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### One-card exchanges / known second-draw decisions. — `d1_2`
+### Exchange 1, draw 2 — `d1_2`
 
 - **HUD abbreviation**: `Second draw: exchange 1`
 - **Description**: One-card exchanges / known second-draw decisions.
@@ -4238,7 +4238,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### One-card exchanges / known third-draw decisions. — `d1_3`
+### Exchange 1, draw 3 — `d1_3`
 
 - **HUD abbreviation**: `Third draw: exchange 1`
 - **Description**: One-card exchanges / known third-draw decisions.
@@ -4250,7 +4250,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Two-card exchanges / draw decisions with a known exchange count. — `d2_1`
+### Exchange 2, draw 1 — `d2_1`
 
 - **HUD abbreviation**: `First draw: exchange 2`
 - **Description**: Two-card exchanges / draw decisions with a known exchange count.
@@ -4262,7 +4262,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Two-card exchanges / known second-draw decisions. — `d2_2`
+### Exchange 2, draw 2 — `d2_2`
 
 - **HUD abbreviation**: `Second draw: exchange 2`
 - **Description**: Two-card exchanges / known second-draw decisions.
@@ -4274,7 +4274,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Two-card exchanges / known third-draw decisions. — `d2_3`
+### Exchange 2, draw 3 — `d2_3`
 
 - **HUD abbreviation**: `Third draw: exchange 2`
 - **Description**: Two-card exchanges / known third-draw decisions.
@@ -4286,7 +4286,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly three cards exchanged on the first draw. — `d3_1`
+### Exchange 3, draw 1 — `d3_1`
 
 - **HUD abbreviation**: `First draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the first draw.
@@ -4298,7 +4298,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly three cards exchanged on the second draw. — `d3_2`
+### Exchange 3, draw 2 — `d3_2`
 
 - **HUD abbreviation**: `Second draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the second draw.
@@ -4310,7 +4310,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly three cards exchanged on the third draw. — `d3_3`
+### Exchange 3, draw 3 — `d3_3`
 
 - **HUD abbreviation**: `Third draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the third draw.
@@ -4322,7 +4322,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Three or more cards exchanged / known draw decisions. — `d3p_1`
+### Exchange 3+, draw 1 — `d3p_1`
 
 - **HUD abbreviation**: `First draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known draw decisions.
@@ -4334,7 +4334,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Three or more cards exchanged / known second-draw decisions. — `d3p_2`
+### Exchange 3+, draw 2 — `d3p_2`
 
 - **HUD abbreviation**: `Second draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known second-draw decisions.
@@ -4346,7 +4346,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Three or more cards exchanged / known third-draw decisions. — `d3p_3`
+### Exchange 3+, draw 3 — `d3p_3`
 
 - **HUD abbreviation**: `Third draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known third-draw decisions.
@@ -4358,7 +4358,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly four cards exchanged on the first draw. — `d4_1`
+### Exchange 4, draw 1 — `d4_1`
 
 - **HUD abbreviation**: `First draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the first draw.
@@ -4370,7 +4370,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly four cards exchanged on the second draw. — `d4_2`
+### Exchange 4, draw 2 — `d4_2`
 
 - **HUD abbreviation**: `Second draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the second draw.
@@ -4382,7 +4382,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly four cards exchanged on the third draw. — `d4_3`
+### Exchange 4, draw 3 — `d4_3`
 
 - **HUD abbreviation**: `Third draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the third draw.
@@ -4394,7 +4394,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly five cards exchanged on the first draw. — `d5_1`
+### Exchange 5, draw 1 — `d5_1`
 
 - **HUD abbreviation**: `First draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the first draw.
@@ -4406,7 +4406,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly five cards exchanged on the second draw. — `d5_2`
+### Exchange 5, draw 2 — `d5_2`
 
 - **HUD abbreviation**: `Second draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the second draw.
@@ -4418,7 +4418,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Exactly five cards exchanged on the third draw. — `d5_3`
+### Exchange 5, draw 3 — `d5_3`
 
 - **HUD abbreviation**: `Third draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the third draw.
@@ -4442,7 +4442,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Explicit stand-pat decisions / draw decisions with a known exchange count. — `pat_1`
+### Stand pat, draw 1 — `pat_1`
 
 - **HUD abbreviation**: `First draw: stand pat`
 - **Description**: Explicit stand-pat decisions / draw decisions with a known exchange count.
@@ -4454,7 +4454,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Explicit stand-pat decisions / known second-draw decisions. — `pat_2`
+### Stand pat, draw 2 — `pat_2`
 
 - **HUD abbreviation**: `Second draw: stand pat`
 - **Description**: Explicit stand-pat decisions / known second-draw decisions.
@@ -4466,7 +4466,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Explicit stand-pat decisions / known third-draw decisions. — `pat_3`
+### Stand pat, draw 3 — `pat_3`
 
 - **HUD abbreviation**: `Third draw: stand pat`
 - **Description**: Explicit stand-pat decisions / known third-draw decisions.
@@ -4478,7 +4478,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Draw decisions with unknown cards exchanged. — `unknown_draw_1`
+### Unknown count, draw 1 — `unknown_draw_1`
 
 - **HUD abbreviation**: `First draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.
@@ -4490,7 +4490,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Draw decisions with unknown cards exchanged. — `unknown_draw_2`
+### Unknown count, draw 2 — `unknown_draw_2`
 
 - **HUD abbreviation**: `Second draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.
@@ -4502,7 +4502,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
 
-### Draw decisions with unknown cards exchanged. — `unknown_draw_3`
+### Unknown count, draw 3 — `unknown_draw_3`
 
 - **HUD abbreviation**: `Third draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.

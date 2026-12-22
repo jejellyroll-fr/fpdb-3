@@ -189,6 +189,15 @@ def test_tournament_only_and_variant_only_stats() -> None:
             assert entry["applies"]["variants"] == {"hold": "", "stud": "", "draw": "yes"}, entry["name"]
 
 
+def test_draw_scalar_guide_picker_uses_compact_titles() -> None:
+    average = BY_NAME[("analytics", "avg_draw_1")]
+    exchange = BY_NAME[("analytics", "d3p_2")]
+
+    assert average["title"] == "Mean exchange, draw 1"
+    assert average["detail"] == "Mean known number of cards exchanged at the first draw."
+    assert exchange["title"] == "Exchange 3+, draw 2"
+
+
 def test_corpus_covers_every_game_family() -> None:
     hands = GUIDE["corpus"]["hands"]
     for base in ("hold", "stud", "draw"):
