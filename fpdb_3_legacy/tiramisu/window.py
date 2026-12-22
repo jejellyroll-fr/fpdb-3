@@ -579,10 +579,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             for identifier, record in known_records:
                 if cancel.is_set():
                     return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
-                interpreter = record.interpreter if record.interpreter and Path(record.interpreter).is_file() else None
+                interpreter = Path(record.interpreter) if record.interpreter else None
                 found = installs.inspect(record.location, interpreter) or installs.missing(record.location)
                 registered.append(
-                    (identifier, found, str(interpreter) if interpreter else None, record.interpreter or None)
+                    (
+                        identifier,
+                        found,
+                        str(interpreter) if interpreter is not None else None,
+                        record.interpreter or None,
+                    )
                 )
             if cancel.is_set():
                 return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)

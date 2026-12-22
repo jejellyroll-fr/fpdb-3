@@ -353,6 +353,30 @@ def test_manager_scan_preserves_custom_python_and_marks_removed_files(starter, t
     assert "Missing files" in made.manager._items[missing_record.identifier].text()
 
 
+def test_manager_scan_does_not_replace_a_missing_saved_python_with_another_environment(
+    starter, tmp_path: Path, qtbot
+) -> None:
+    source = make_source(tmp_path / "source")
+    make_environment(source / "venv")
+    missing_python = tmp_path / "deleted-python" / "bin" / "python"
+    chosen = settings.Settings(manager_roots=[str(tmp_path)])
+    record = chosen.register(source, kind=window.installs.SOURCE, interpreter=missing_python)
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    saved = made.settings.installations[record.identifier]
+    inspected = made._manager_inspections[record.identifier]
+    assert saved.interpreter == str(missing_python)
+    assert inspected.interpreter is None
+    assert any("No Python environment" in check.message for check in inspected.checks)
+    assert "Broken environment" in made.manager._items[record.identifier].text()
+
+
 def test_manager_scan_does_not_restore_python_changed_during_scan(starter, tmp_path: Path, qtbot, monkeypatch) -> None:
     source = make_source(tmp_path / "source")
     original_python = make_environment(tmp_path / "original-python")
