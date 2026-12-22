@@ -15,6 +15,7 @@ from tools.corpus import run as runner
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+FIXTURE_REL = FIXTURE.relative_to(ROOT).as_posix()
 
 
 def test_all_78_raw_hands_reconstruct_open_limp_decisions_and_match_persisted_totals() -> None:
@@ -35,9 +36,8 @@ def test_all_78_raw_hands_reconstruct_open_limp_decisions_and_match_persisted_to
     assert sum(len(eligible) for eligible, _ in expected_by_hand.values()) == 230
     assert sum(limper is not None for _, limper in expected_by_hand.values()) == 32
 
-    fixture_rel = str(FIXTURE.relative_to(ROOT))
     report = runner.run(
-        [runner.Selection("fpdb-native-fixtures", fixture_rel)],
+        [runner.Selection("fpdb-native-fixtures", FIXTURE_REL)],
         registry=fetch.load_registry(),
         repository=ROOT,
         stats=True,
@@ -90,7 +90,7 @@ def test_all_417_persisted_rows_match_raw_action_open_limp_oracle(monkeypatch) -
 
     monkeypatch.setattr(runner, "_stats_battery", capture)
     report = runner.run(
-        [runner.Selection("fpdb-native-fixtures", str(FIXTURE.relative_to(ROOT)))],
+        [runner.Selection("fpdb-native-fixtures", FIXTURE_REL)],
         registry=fetch.load_registry(),
         repository=ROOT,
         stats=True,
