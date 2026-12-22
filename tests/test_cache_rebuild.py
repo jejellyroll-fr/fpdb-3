@@ -9,6 +9,7 @@ each cache and require the rows the import wrote.
 
 from __future__ import annotations
 
+import re
 import shutil
 import sqlite3
 from pathlib import Path
@@ -22,7 +23,9 @@ from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns, stat_expressions
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS, SESSION_CACHE_KEYS
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.stats_preflop import open_limp as open_limp_stat
 from tests.helpers import analytics_golden as golden
+from tests.test_corpus_stats import _raw_unopened_call_decisions
 
 REPO = Path(__file__).resolve().parent.parent
 OPEN_LIMP_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
@@ -128,6 +131,30 @@ def _assert_same_rows(rebuilt: dict[tuple, dict], imported: dict[tuple, dict]) -
                 assert other == value, (key, column, value, other)
 
 
+def _raw_open_limp_rows() -> tuple[dict[tuple[str, int], tuple[int, int]], set[str]]:
+    source = OPEN_LIMP_FILE.read_text(encoding="utf-8")
+    extra_bb_hands = {
+        "35824123646",
+        "35824150484",
+        "35824195938",
+        "35824693077",
+        "35824834814",
+        "35825152132",
+    }
+    expected: dict[tuple[str, int], tuple[int, int]] = {}
+    for segment in source.split("PokerStars Game #")[1:]:
+        hand_id = segment.split(":", 1)[0]
+        body = "PokerStars Game #" + segment
+        seats = {
+            int(seat): name
+            for seat, name in re.findall(r"^Seat (\d+): (.+?) \(\$[0-9.]+ in chips\)$", body, re.M)
+        }
+        eligible, limper = _raw_unopened_call_decisions(body)
+        for seat in seats:
+            expected[(hand_id, seat)] = (int(seat in eligible), int(seat == limper))
+    return expected, extra_bb_hands
+
+
 @pytest.mark.parametrize("table", ["HudCache", "CardsCache", "PositionsCache"])
 @pytest.mark.parametrize("dates", [(None, None), ("1970-01-01", "1970-01-01")], ids=["all-hands", "from-a-date"])
 def test_a_rebuild_gives_back_what_the_import_wrote(database, table, dates) -> None:
@@ -166,6 +193,50 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     ).fetchone()
     assert hand_totals == (32, 230, 236)
 
+    expected_rows, extra_bb_hands = _raw_open_limp_rows()
+
+    def persisted_open_limp_rows():
+        rows = cursor.execute(
+            """SELECT h.siteHandNo, hp.seatNo, hp.street0OpenLimpChance, hp.street0OpenLimp
+               FROM Hands h JOIN HandsPlayers hp ON hp.handId = h.id""",
+        ).fetchall()
+        return {(str(hand_id), int(seat)): (chance, done) for hand_id, seat, chance, done in rows}
+
+    assert len(expected_rows) == 417
+    assert sum(chance for (hand_id, _seat), (chance, _done) in expected_rows.items() if hand_id not in extra_bb_hands) == 216
+    assert sum(done for (hand_id, _seat), (_chance, done) in expected_rows.items() if hand_id not in extra_bb_hands) == 28
+    assert sum(chance for (hand_id, _seat), (chance, _done) in expected_rows.items() if hand_id in extra_bb_hands) == 14
+    assert sum(done for (hand_id, _seat), (_chance, done) in expected_rows.items() if hand_id in extra_bb_hands) == 4
+    assert persisted_open_limp_rows() == expected_rows
+
+    expected_named_rows = {
+        # A cold call after a raise is not an open limp. Four players still
+        # faced a positive call before the first voluntary action.
+        "35824166461": {1: (1, 0), 3: (1, 0), 4: (1, 0), 5: (0, 0), 6: (1, 0)},
+        # The button limps first; the later raise does not erase its credit.
+        "35824262964": {1: (0, 0), 2: (1, 0), 4: (1, 0), 5: (1, 1), 6: (0, 0)},
+    }
+
+    def named_rows():
+        rows = cursor.execute(
+            """SELECT h.siteHandNo, hp.seatNo, hp.street0OpenLimpChance, hp.street0OpenLimp
+               FROM Hands h JOIN HandsPlayers hp ON hp.handId = h.id
+               WHERE h.siteHandNo IN (?, ?)
+               ORDER BY h.siteHandNo, hp.seatNo""",
+            tuple(expected_named_rows),
+        ).fetchall()
+        return {
+            str(hand_id): {
+                int(seat_no): (chance, done)
+                for row_hand_id, seat_no, chance, done in rows
+                if str(row_hand_id) == str(hand_id)
+            }
+            for hand_id in expected_named_rows
+        }
+
+    assert named_rows() == expected_named_rows
+    assert persisted_open_limp_rows() == expected_rows
+
     imported = _rows(open_limp_database, "HudCache")
     assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
     assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 230
@@ -187,9 +258,27 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     ).fetchone()
     assert sb_totals == (4, 4)
 
+    def sb_hud_totals():
+        return cursor.execute(
+            """SELECT sum(street0OpenLimp), sum(street0OpenLimpChance)
+               FROM HudCache WHERE playerId = ? AND position = 'S'""",
+            (identified_sb,),
+        ).fetchone()
+
+    assert sb_hud_totals() == (4, 4)
+    assert open_limp_stat(
+        {identified_sb: {"open_limp": sb_hud_totals()[0], "open_limp_opp": sb_hud_totals()[1]}}, identified_sb
+    )[4] == "(4/4)"
+
     open_limp_database.rebuild_cache(None, None, "HudCache")
     rebuilt = _rows(open_limp_database, "HudCache")
     _assert_same_rows(rebuilt, imported)
+    assert named_rows() == expected_named_rows
+    assert persisted_open_limp_rows() == expected_rows
+    assert sb_hud_totals() == (4, 4)
+    assert open_limp_stat(
+        {identified_sb: {"open_limp": sb_hud_totals()[0], "open_limp_opp": sb_hud_totals()[1]}}, identified_sb
+    )[4] == "(4/4)"
     assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
     assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
     open_limp_database.rebuild_cache(None, None, "HudCache")
