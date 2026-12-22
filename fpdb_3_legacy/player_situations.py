@@ -247,6 +247,8 @@ class PlayerSituation:
 
 
 @dataclass(frozen=True)
+# This immutable record is a flat public API consumed by research and UI code.
+# pylint: disable=too-many-instance-attributes
 class DecisionContext:
     """Canonical pre-action slice for a mixed-game decision (#1498).
 

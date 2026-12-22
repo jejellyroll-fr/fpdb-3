@@ -20,6 +20,8 @@ class FixedLimitRules:
 
 
 @dataclass(frozen=True)
+# This immutable result is a flat public record for one pre-action decision.
+# pylint: disable=too-many-instance-attributes
 class FixedLimitDecision:
     player: str
     to_call: Decimal
@@ -34,6 +36,8 @@ class FixedLimitDecision:
 
 
 @dataclass
+# Street-local poker state intentionally keeps its independent facts together.
+# pylint: disable=too-many-instance-attributes
 class FixedLimitRound:
     """Street-local state; callers provide normalized, ordered actions."""
 

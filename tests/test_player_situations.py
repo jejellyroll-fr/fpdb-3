@@ -329,8 +329,6 @@ def test_decision_context_is_invariant_to_later_actions(parsed) -> None:
 
 def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> None:
     """A missing round stays missing and fixed-limit raise rights can be injected."""
-    from types import SimpleNamespace
-
     hand = SimpleNamespace(
         handid=77,
         sitename="test",
