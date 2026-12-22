@@ -1,5 +1,7 @@
 """Synthetic, PT4-independent tests for anonymous differential comparisons."""
 
+import pytest
+
 from tools.pt4_differential_audit import (
     DEFAULT_METRICS,
     MetricSpec,
@@ -114,6 +116,16 @@ def test_integer_opportunities_are_compared_before_percentages() -> None:
     assert result["event_status"] == "UNRESOLVED"
     assert result["opportunity_status"] == "UNRESOLVED"
     assert result["verdict"] == "UNRESOLVED"
+
+
+def test_fractional_counters_are_rejected_and_integral_floats_are_preserved() -> None:
+    with pytest.raises(ValueError, match="counter values must be integral"):
+        compare_aggregate_counters("m", 1.9, 10.9, 1.1, 10.1, "EXACT_EQUIVALENCE")
+
+    integral = compare_aggregate_counters("m", 1.0, 10.0, 1, 10, "EXACT_EQUIVALENCE")
+    assert integral["pt4_numerator"] == 1
+    assert integral["pt4_denominator"] == 10
+    assert integral["verdict"] == "VERIFIED_MATCH"
 
 
 def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:

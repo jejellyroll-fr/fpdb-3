@@ -11,7 +11,7 @@ import argparse
 import csv
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -37,18 +37,45 @@ class MetricSpec:
 
 
 @dataclass(frozen=True)
+class CounterComparison:
+    pt4: int | None
+    fpdb: int | None
+    status: str
+
+
+@dataclass(frozen=True)
 class DifferentialRow:
     hand_anon: str
     player_anon: str
     metric: str
-    pt4_event: int | None
-    fpdb_event: int | None
-    pt4_opportunity: int | None
-    fpdb_opportunity: int | None
-    event_status: str
-    opportunity_status: str
+    event: CounterComparison
+    opportunity: CounterComparison
     semantic_compatibility: str
     verdict: str
+
+    @property
+    def pt4_event(self) -> int | None:
+        return self.event.pt4
+
+    @property
+    def fpdb_event(self) -> int | None:
+        return self.event.fpdb
+
+    @property
+    def pt4_opportunity(self) -> int | None:
+        return self.opportunity.pt4
+
+    @property
+    def fpdb_opportunity(self) -> int | None:
+        return self.opportunity.fpdb
+
+    @property
+    def event_status(self) -> str:
+        return self.event.status
+
+    @property
+    def opportunity_status(self) -> str:
+        return self.opportunity.status
 
 
 @dataclass(frozen=True)
@@ -56,6 +83,25 @@ class JoinFinding:
     hand_anon: str
     player_anon: str
     verdict: str
+
+
+DIFFERENTIAL_FIELDS = (
+    "hand_anon",
+    "player_anon",
+    "metric",
+    "pt4_event",
+    "fpdb_event",
+    "pt4_opportunity",
+    "fpdb_opportunity",
+    "event_status",
+    "opportunity_status",
+    "semantic_compatibility",
+    "verdict",
+)
+
+
+def _differential_dict(row: DifferentialRow) -> dict[str, Any]:
+    return {field: getattr(row, field) for field in DIFFERENTIAL_FIELDS}
 
 
 DEFAULT_METRICS: dict[str, MetricSpec] = {
@@ -79,17 +125,17 @@ def _counter(value: Any) -> int | None:
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        return int(value)
-    if isinstance(value, int):
-        return value
-    if isinstance(value, str):
-        value = value.strip()
-        if value in {"true", "True", "t", "yes"}:
-            return 1
-        if value in {"false", "False", "f", "no"}:
-            return 0
-        return int(value)
-    return int(value)
+        value = int(value)
+    elif isinstance(value, str):
+        normalized = value.strip()
+        boolean_values = {"true": 1, "True": 1, "t": 1, "yes": 1, "false": 0, "False": 0, "f": 0, "no": 0}
+        if normalized in boolean_values:
+            return boolean_values[normalized]
+        return int(normalized)
+    normalized = int(value)
+    if normalized != value:
+        raise ValueError("counter values must be integral")
+    return normalized
 
 
 def _pair_status(left: int | None, right: int | None) -> str:
@@ -99,21 +145,18 @@ def _pair_status(left: int | None, right: int | None) -> str:
 
 
 def _verdict(event_status: str, opportunity_status: str, semantic_compatibility: str) -> str:
-    if semantic_compatibility == "UNAVAILABLE":
+    if semantic_compatibility == "UNAVAILABLE" or opportunity_status == "UNAVAILABLE":
         return "UNAVAILABLE"
-    if opportunity_status == "UNAVAILABLE":
-        return "UNAVAILABLE"
-    if event_status == "UNRESOLVED" or opportunity_status == "UNRESOLVED":
+    statuses = {event_status, opportunity_status}
+    if "UNRESOLVED" in statuses:
         return "UNRESOLVED"
-    if event_status == "MISSING_SOURCE_DATA" or opportunity_status == "MISSING_SOURCE_DATA":
+    if "MISSING_SOURCE_DATA" in statuses:
         return "MISSING_SOURCE_DATA"
-    if semantic_compatibility == "UNVERIFIED":
-        return "UNVERIFIED"
-    if semantic_compatibility == "EXACT_EQUIVALENCE":
-        return "VERIFIED_MATCH"
-    if semantic_compatibility == "DIFFERENT_DEFINITION":
-        return "LEGITIMATE_DEFINITION_DIFFERENCE"
-    return "PARTIALLY_COMPARABLE"
+    return {
+        "UNVERIFIED": "UNVERIFIED",
+        "EXACT_EQUIVALENCE": "VERIFIED_MATCH",
+        "DIFFERENT_DEFINITION": "LEGITIMATE_DEFINITION_DIFFERENCE",
+    }.get(semantic_compatibility, "PARTIALLY_COMPARABLE")
 
 
 def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> int | None:
@@ -126,7 +169,7 @@ def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> in
 
 
 def _index_rows(
-    rows: Sequence[Mapping[str, Any]], side: str
+    rows: Sequence[Mapping[str, Any]],
 ) -> tuple[dict[tuple[str, str], Mapping[str, Any]], list[JoinFinding]]:
     indexed: dict[tuple[str, str], Mapping[str, Any]] = {}
     findings: list[JoinFinding] = []
@@ -145,7 +188,7 @@ def _index_rows(
         if not hand or not player:
             findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA"))
             continue
-        elif key in indexed:
+        if key in indexed:
             duplicate_keys.add(key)
             findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH"))
         else:
@@ -158,11 +201,13 @@ def _index_rows(
 def compare_player_hand_rows(
     pt4_rows: Sequence[Mapping[str, Any]],
     fpdb_rows: Sequence[Mapping[str, Any]],
-    metrics: Mapping[str, MetricSpec] = DEFAULT_METRICS,
+    metrics: Mapping[str, MetricSpec] | None = None,
 ) -> tuple[list[DifferentialRow], list[JoinFinding]]:
     """Compare rows joined by `(hand_anon, player_anon)`, never display name."""
-    pt4, pt4_findings = _index_rows(pt4_rows, "pt4")
-    fpdb, fpdb_findings = _index_rows(fpdb_rows, "fpdb")
+    if metrics is None:
+        metrics = DEFAULT_METRICS
+    pt4, pt4_findings = _index_rows(pt4_rows)
+    fpdb, fpdb_findings = _index_rows(fpdb_rows)
     findings = [*pt4_findings, *fpdb_findings]
     invalid_keys = {
         (finding.hand_anon, finding.player_anon) for finding in findings if finding.verdict == "CORPUS_MISMATCH"
@@ -205,12 +250,8 @@ def compare_player_hand_rows(
                     hand,
                     player,
                     metric,
-                    event_p,
-                    event_f,
-                    opp_p,
-                    opp_f,
-                    event_status,
-                    opp_status,
+                    CounterComparison(event_p, event_f, event_status),
+                    CounterComparison(opp_p, opp_f, opp_status),
                     spec.semantic_compatibility,
                     verdict,
                 )
@@ -274,19 +315,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.format == "json":
         args.output.write_text(
             json.dumps(
-                {"comparisons": [asdict(row) for row in results], "join_findings": [asdict(row) for row in findings]},
+                {
+                    "comparisons": [_differential_dict(row) for row in results],
+                    "join_findings": [asdict(row) for row in findings],
+                },
                 indent=2,
             ),
             encoding="utf-8",
         )
     elif args.format == "csv":
         with args.output.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(DifferentialRow.__dataclass_fields__))
+            writer = csv.DictWriter(stream, fieldnames=DIFFERENTIAL_FIELDS)
             writer.writeheader()
-            writer.writerows(asdict(row) for row in results)
+            writer.writerows(_differential_dict(row) for row in results)
         joins_path = args.output.with_suffix(args.output.suffix + ".joins.csv")
         with joins_path.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(JoinFinding.__dataclass_fields__))
+            writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(JoinFinding)])
             writer.writeheader()
             writer.writerows(asdict(row) for row in findings)
     else:
