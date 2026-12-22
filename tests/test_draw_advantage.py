@@ -4,6 +4,7 @@ import pytest
 
 from fpdb_3_legacy.draw_advantage import (
     classify_heads_up_draw_bet,
+    estimate_draw_rate,
     fold_vs_pat,
     summarize_heads_up_draw_decisions,
 )
@@ -50,6 +51,20 @@ def test_unknown_opponent_count_is_excluded(count):
     assert result.reason == "opponent_draw_unknown"
 
 
+def test_opponent_count_must_belong_to_the_sole_active_opponent():
+    ctx = context(1, 2)
+    ctx = SimpleNamespace(
+        **{
+            **ctx.__dict__,
+            "opponent_cards_drawn": (("Other Player", 2),),
+            "opponent_draw_rounds": (("Other Player", 1),),
+        }
+    )
+    result = classify_heads_up_draw_bet(ctx, "bets")
+    assert result.eligible is False
+    assert result.reason == "opponent_draw_unknown"
+
+
 def test_missing_or_different_opponent_round_is_unknown():
     ctx = context(1, 2)
     ctx = SimpleNamespace(**{**ctx.__dict__, "opponent_draw_rounds": (("Villain", 2),)})
@@ -80,6 +95,21 @@ def test_missing_bet_or_responder_eligibility_stays_unknown():
     assert classify_heads_up_draw_bet(missing_responder, "bets").reason == "response_eligibility_unknown"
 
 
+def test_missing_check_or_call_eligibility_stays_unknown():
+    ctx = context(1, 2)
+    missing_check = SimpleNamespace(**{key: value for key, value in ctx.__dict__.items() if key != "can_check"})
+    missing_call = SimpleNamespace(**{**ctx.__dict__, "to_call": None})
+    assert classify_heads_up_draw_bet(missing_check, "bets").reason == "check_eligibility_unknown"
+    assert classify_heads_up_draw_bet(missing_call, "bets").reason == "call_amount_unknown"
+
+
+@pytest.mark.parametrize("own, other", [(-1, 2), (1, -1)])
+def test_negative_exchange_counts_remain_unknown(own, other):
+    result = classify_heads_up_draw_bet(context(own, other), "bets")
+    assert result.eligible is False
+    assert result.reason in {"own_draw_unknown", "opponent_draw_unknown"}
+
+
 def test_fold_vs_known_pat_bettor_only():
     ctx = context(1, 0, to_call=50, facing="bets")
     assert fold_vs_pat(ctx, "folds").bet is True
@@ -92,6 +122,29 @@ def test_fold_vs_pat_rejects_multiway_and_inactive_bettor():
     assert fold_vs_pat(multiway, "folds").reason == "not_heads_up"
     inactive = context(1, 0, to_call=50, facing="bets", bettor="Gone")
     assert fold_vs_pat(inactive, "folds").reason == "bettor_not_active"
+
+
+def test_fold_vs_pat_requires_the_facing_bettors_own_pat_observation():
+    ctx = context(1, 0, to_call=50, facing="bets")
+    mismatched = SimpleNamespace(
+        **{**ctx.__dict__, "opponent_cards_drawn": (("Other Player", 0),)}
+    )
+    result = fold_vs_pat(mismatched, "folds")
+    assert result.eligible is False
+    assert result.reason == "bettor_draw_unknown"
+
+
+def test_negative_bettor_count_is_unknown_not_pat():
+    result = fold_vs_pat(context(1, -1, to_call=50, facing="bets"), "folds")
+    assert result.eligible is False
+    assert result.reason == "bettor_draw_unknown"
+
+
+def test_missing_facing_action_is_unknown_not_an_unsupported_non_bet():
+    ctx = context(1, 0, to_call=50, facing=None)
+    result = fold_vs_pat(ctx, "folds")
+    assert result.eligible is False
+    assert result.reason == "facing_action_unknown"
 
 
 def test_research_summary_uses_conditional_denominators_and_variant_buckets():
@@ -124,3 +177,51 @@ def test_summary_never_pools_variants():
     assert summary["27_td"]["bet_draw_advantage"]["denominator"] == 1
     assert summary["a5_td"]["bet_draw_advantage"]["denominator"] == 1
     assert set(summary) == {"27_td", "a5_td"}
+
+
+@pytest.mark.parametrize(
+    ("counts", "minimum", "state"),
+    [
+        ({"numerator": 0, "denominator": 0, "unknown": 1, "unsupported": 0}, 1, "unknown"),
+        ({"numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 1}, 1, "unsupported"),
+        ({"numerator": 0, "denominator": 1, "unknown": 0, "unsupported": 0}, 2, "below_sample"),
+    ],
+)
+def test_unknown_unsupported_and_low_sample_rates_are_not_zero(counts, minimum, state):
+    estimate = estimate_draw_rate(counts, min_sample=minimum)
+    assert estimate.state == state
+    assert estimate.rate is None
+
+
+def test_zero_rate_is_returned_only_for_an_adequate_known_sample():
+    estimate = estimate_draw_rate(
+        {"numerator": 0, "denominator": 2, "unknown": 1, "unsupported": 1},
+        min_sample=2,
+    )
+    assert estimate.state == "ok"
+    assert estimate.rate == 0
+
+
+def test_fold_vs_pat_summary_counts_only_headsup_responses_to_known_pat():
+    valid_pat_fold = context(1, 0, to_call=50, facing="bets")
+    valid_pat_call = context(1, 0, to_call=50, facing="bets")
+    non_pat_fold = context(1, 2, to_call=50, facing="bets")
+    unknown_pat_fold = context(1, None, to_call=50, facing="bets")
+    multiway_pat_fold = context(1, 0, to_call=50, facing="bets", active=("Villain", "Third"))
+
+    summary = summarize_heads_up_draw_decisions(
+        [
+            (valid_pat_fold, "folds"),
+            (valid_pat_call, "calls"),
+            (non_pat_fold, "folds"),
+            (unknown_pat_fold, "folds"),
+            (multiway_pat_fold, "folds"),
+        ]
+    )
+
+    assert summary["27_td"]["fold_vs_pat"] == {
+        "numerator": 1,
+        "denominator": 2,
+        "unknown": 1,
+        "unsupported": 2,
+    }

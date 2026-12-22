@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 DrawCell = Literal["advantage", "disadvantage", "equal"]
+RateState = Literal["ok", "unknown", "unsupported", "below_sample", "no_data"]
 
 
 @dataclass(frozen=True)
@@ -23,18 +24,61 @@ class DrawDecisionResult:
     reason: str | None = None
 
 
+@dataclass(frozen=True)
+class DrawRateEstimate:
+    """A rate that distinguishes a real zero from missing or thin evidence."""
+
+    state: RateState
+    rate: float | None
+    numerator: int
+    denominator: int
+    unknown: int
+    unsupported: int
+
+
+def estimate_draw_rate(counts, *, min_sample: int = 1) -> DrawRateEstimate:
+    """Estimate one summarized rate without turning absent evidence into 0%."""
+    minimum = max(1, int(min_sample))
+    numerator = int(counts.get("numerator", 0))
+    denominator = int(counts.get("denominator", 0))
+    unknown = int(counts.get("unknown", 0))
+    unsupported = int(counts.get("unsupported", 0))
+    if denominator >= minimum:
+        return DrawRateEstimate("ok", numerator / denominator, numerator, denominator, unknown, unsupported)
+    if denominator > 0:
+        state: RateState = "below_sample"
+    elif unknown:
+        state = "unknown"
+    elif unsupported:
+        state = "unsupported"
+    else:
+        state = "no_data"
+    return DrawRateEstimate(state, None, numerator, denominator, unknown, unsupported)
+
+
 def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None:
     own_round = context.draw_number
     opponent_rounds = dict(getattr(context, "opponent_draw_rounds", ()))
-    opponent, opponent_count = context.opponent_cards_drawn[0] if len(context.active_opponents) == 1 and len(context.opponent_cards_drawn) == 1 else (None, None)
+    active_opponents = tuple(getattr(context, "active_opponents", ()))
+    opponent = active_opponents[0] if len(active_opponents) == 1 else None
+    observations = tuple(getattr(context, "opponent_cards_drawn", ()))
+    observed_name, opponent_count = observations[0] if len(observations) == 1 else (None, None)
+    if observed_name != opponent:
+        opponent_count = None
+    to_call = getattr(context, "to_call", None)
+    facing_action = getattr(context, "facing_action", None)
+    can_check = getattr(context, "can_check", None)
     checks = (
-        (context.to_call != 0 or context.facing_action is not None or not context.can_check, "facing_wager"),
+        (to_call is None, "call_amount_unknown"),
+        (to_call != 0 or facing_action is not None, "facing_wager"),
+        (can_check is None, "check_eligibility_unknown"),
+        (can_check is False, "cannot_check"),
         (len(context.active_opponents) != 1, "not_heads_up"),
         (getattr(context, "opponents_able_to_respond", None) is None, "response_eligibility_unknown"),
         (len(getattr(context, "opponents_able_to_respond", ()) or ()) != 1, "no_single_responder"),
-        (context.cards_drawn is None, "own_draw_unknown"),
+        (context.cards_drawn is None or context.cards_drawn < 0, "own_draw_unknown"),
         (own_round is None, "own_round_unknown"),
-        (opponent_count is None, "opponent_draw_unknown"),
+        (opponent_count is None or opponent_count < 0, "opponent_draw_unknown"),
         (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
         (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
         (action_type == "checks" and getattr(context, "can_bet", None) is None, "bet_eligibility_unknown"),
@@ -77,20 +121,24 @@ def fold_vs_pat(context, action_type: str) -> DrawDecisionResult:
 
 
 def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
+    facing_player = getattr(context, "facing_player", None)
+    to_call = getattr(context, "to_call", None)
+    facing_action = getattr(context, "facing_action", None)
     faced = next(
-        (count for name, count in context.opponent_cards_drawn if name == context.facing_player),
+        (count for name, count in getattr(context, "opponent_cards_drawn", ()) if name == facing_player),
         None,
     )
     checks = (
         (len(context.active_opponents) != 1, "not_heads_up"),
-        (context.to_call <= 0 or context.facing_action is None, "not_facing_bet"),
+        (to_call is None or facing_action is None, "facing_action_unknown"),
+        (to_call is not None and to_call <= 0, "not_facing_bet"),
         (action_type not in {"folds", "calls", "raises"}, "not_response"),
-        (getattr(context, "facing_player", None) not in context.active_opponents, "bettor_not_active"),
-        (faced is None, "bettor_draw_unknown"),
+        (facing_player not in context.active_opponents, "bettor_not_active"),
+        (faced is None or faced < 0, "bettor_draw_unknown"),
         (faced is not None and faced != 0, "bettor_not_pat"),
         (
             getattr(context, "draw_number", None) is None
-            or dict(getattr(context, "opponent_draw_rounds", ())).get(context.facing_player)
+            or dict(getattr(context, "opponent_draw_rounds", ())).get(facing_player)
             != context.draw_number,
             "bettor_round_unknown_or_mismatched",
         ),
@@ -104,6 +152,8 @@ def _opening_evidence_unknown(reason: str | None) -> bool:
         "own_round_unknown",
         "opponent_draw_unknown",
         "opponent_round_unknown_or_mismatched",
+        "call_amount_unknown",
+        "check_eligibility_unknown",
         "response_eligibility_unknown",
         "bet_eligibility_unknown",
     }
@@ -130,7 +180,11 @@ def _record_fold_vs_pat(current: dict[str, dict[str, int]], response: DrawDecisi
     if response.eligible:
         current["fold_vs_pat"]["denominator"] += 1
         current["fold_vs_pat"]["numerator"] += int(response.bet)
-    elif response.reason in {"bettor_draw_unknown", "bettor_round_unknown_or_mismatched"}:
+    elif response.reason in {
+        "bettor_draw_unknown",
+        "bettor_round_unknown_or_mismatched",
+        "facing_action_unknown",
+    }:
         current["fold_vs_pat"]["unknown"] += 1
     else:
         current["fold_vs_pat"]["unsupported"] += 1
