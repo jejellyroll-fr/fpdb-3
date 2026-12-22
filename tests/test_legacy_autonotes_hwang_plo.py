@@ -1364,19 +1364,21 @@ def test_stud_draw_first_street_generates_stud_complete_and_call_notes():
 
 
 @pytest.mark.parametrize("category", ["studhi", "studhilo", "razz"])
-def test_stud_door_card_is_first_exposed_card_through_later_streets(category):
+@pytest.mark.parametrize("dealt_cards", [3, 4, 5, 6, 7])
+def test_stud_door_card_is_first_exposed_card_in_each_prefix(category, dealt_cards):
     legacy_hand = stud_hand(
         ["Hero", "Villain"],
-        {"Hero": ["2c", "3d", "As", "9h", "6d"], "Villain": ["4c", "5d", "Kh", "Jc", "8d"]},
+        {
+            "Hero": ["2c", "3d", "As", "9h", "6d", "Qc", "7h"][:dealt_cards],
+            "Villain": ["4c", "5d", "Kh", "Jc", "8d", "2s", "3h"][:dealt_cards],
+        },
         [],
         {"Hero": 0, "Villain": 1},
         category=category,
     )
 
-    for street in ("FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
-        assert _stud_door_card(legacy_hand, "Hero") == "As"
-        assert _stud_door_card(legacy_hand, "Villain") == "Kh"
-        del legacy_hand.holecards[street]
+    assert _stud_door_card(legacy_hand, "Hero") == "As"
+    assert _stud_door_card(legacy_hand, "Villain") == "Kh"
 
 
 def test_stud_door_card_ignores_shared_seventh_and_hidden_down_cards():
