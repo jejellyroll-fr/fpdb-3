@@ -311,8 +311,14 @@ def decision_contexts(
     draw_round_by_name = {name: index + 1 for index, name in enumerate(draw_streets)}
     variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
     contexts: list[DecisionContext] = []
+    row_positions = {int(row["actionNo"]): index for index, row in enumerate(rows)}
     for situation in situations:
-        prefix = [row for row in rows if int(row.get("actionNo") or 0) < situation.action_no]
+        # A supplied actionNo is authoritative where present, but fallback IDs
+        # on legacy/mixed input shapes are only positional. Slice by the
+        # already-normalized event order so a missing ID cannot move a later
+        # fold/draw in front of this decision's strict prefix.
+        decision_position = row_positions.get(situation.action_no, len(rows))
+        prefix = rows[:decision_position]
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)

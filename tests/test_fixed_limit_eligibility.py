@@ -258,3 +258,46 @@ def test_short_all_in_does_not_reopen_after_check_and_cashout_is_not_decision():
     )
     assert (0, 1) not in timeline
     assert (0, 2) in timeline
+
+
+def test_aggregate_short_all_in_raises_reopen_after_one_full_bet_increment():
+    rules = FixedLimitRules(
+        Decimal("1"), max_full_bets=4, all_in_full_bet_fraction=Decimal("0.75")
+    )
+    state = FixedLimitRound(
+        stacks={"A": Decimal("10"), "B": Decimal("0.5"), "C": Decimal("10"), "D": Decimal("0.5")},
+        commitments={},
+    )
+    state.apply("A", "check", rules=rules)
+    state.apply("B", "bets", Decimal("0.5"), total_to=Decimal("0.5"), all_in=True, rules=rules)
+    state.apply("C", "calls", Decimal("0.5"), rules=rules)
+    state.apply("D", "raises", Decimal("0.5"), total_to=Decimal("1"), all_in=True, rules=rules)
+
+    decision = state.decision("A", rules)
+
+    assert state.full_bets_used == 1
+    assert decision.can_raise is True
+    assert decision.reason == "raise_open"
+
+
+def test_stud_completion_called_component_consumes_stack_and_cap():
+    timeline = fixed_limit_timeline(
+        {
+            "BLINDSANTES": [],
+            "THIRD": [
+                ("Bringin", "bringin", Decimal("0.10")),
+                # The .15 completion plus .10 called component spends the full .25 stack.
+                ("Hero", "completes", Decimal("0.15"), Decimal("0.25"), Decimal("0.10"), False),
+                ("Villain", "calls", Decimal("0.25"), False),
+            ],
+        },
+        ("BLINDSANTES", "THIRD"),
+        {"Bringin": Decimal("10"), "Hero": Decimal("0.25"), "Villain": Decimal("10")},
+        {0: Decimal("0.25")},
+        1,
+    )
+
+    response = timeline[(0, 3)]
+    assert response.full_bets_used == 1
+    assert response.can_raise is False
+    assert "Hero" not in response.responders
