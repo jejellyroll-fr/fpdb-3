@@ -255,30 +255,44 @@ def resolve_native_metric(
     used to construct SQL or passed to an evaluator. Physical leaf columns and
     evaluator names come from this module's reviewed registry only.
     """
-    if not any(spec.name == metric for spec in _METRICS.values()):
-        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_METRIC)
-    if pt4_version != PT4_4191_VERSION or definition_sha256 != PT4_4191_DEFINITION_SHA256:
-        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE)
-    spec = _METRICS.get((category, metric))
-    if spec is None:
-        return ResolvedNativeMetric(ResolutionStatus.DEFINITION_NOT_FOUND)
-    candidates = [stat for stat in definitions if stat.category == spec.category and stat.label == spec.label]
-    if not candidates:
-        return ResolvedNativeMetric(ResolutionStatus.DEFINITION_NOT_FOUND)
-    if len(candidates) != 1:
-        return ResolvedNativeMetric(ResolutionStatus.AMBIGUOUS_DEFINITION)
-    stat = candidates[0]
-    if _normalize_signature(stat.value_expr) != _normalize_signature(spec.formula):
-        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION)
+    status = ResolutionStatus.UNSUPPORTED_METRIC
+    spec: NativeMetricSpec | None = None
+    components: tuple[NativeComponentSpec, ...] = ()
+    if metric in {candidate.name for candidate in _METRICS.values()}:
+        status = ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE
+        if pt4_version == PT4_4191_VERSION and definition_sha256 == PT4_4191_DEFINITION_SHA256:
+            spec = _METRICS.get((category, metric))
+            status = ResolutionStatus.DEFINITION_NOT_FOUND
+            if spec is not None:
+                candidates = [
+                    item for item in definitions if item.category == spec.category and item.label == spec.label
+                ]
+                status = _candidate_status(candidates)
+                if len(candidates) == 1:
+                    status, components = _validate_installed_components(spec, candidates[0], category, metric)
+    resolved_spec = spec if status is ResolutionStatus.SUPPORTED else None
+    return ResolvedNativeMetric(status, resolved_spec, components)
 
+
+def _candidate_status(candidates: list[DecodedStat]) -> ResolutionStatus:
+    if not candidates:
+        return ResolutionStatus.DEFINITION_NOT_FOUND
+    return ResolutionStatus.SUPPORTED if len(candidates) == 1 else ResolutionStatus.AMBIGUOUS_DEFINITION
+
+
+def _validate_installed_components(
+    spec: NativeMetricSpec, stat: DecodedStat, category: str, metric: str
+) -> tuple[ResolutionStatus, tuple[NativeComponentSpec, ...]]:
+    if _normalize_signature(stat.value_expr) != _normalize_signature(spec.formula):
+        return ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION, ()
     expected_components = _COMPONENTS[(category, metric)]
-    resolved_components: list[NativeComponentSpec] = []
+    resolved: list[NativeComponentSpec] = []
     for name in spec.component_names:
         expected = expected_components[name]
         observed = stat.columns.get(name)
         if observed is None:
-            return ResolvedNativeMetric(ResolutionStatus.MISSING_DEFINITION_COMPONENT)
+            return ResolutionStatus.MISSING_DEFINITION_COMPONENT, ()
         if _normalize_signature(observed) != _normalize_signature(expected.native_expression):
-            return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION)
-        resolved_components.append(expected)
-    return ResolvedNativeMetric(ResolutionStatus.SUPPORTED, spec, tuple(resolved_components))
+            return ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION, ()
+        resolved.append(expected)
+    return ResolutionStatus.SUPPORTED, tuple(resolved)
