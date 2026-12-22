@@ -384,6 +384,7 @@ def _record_action(
     all_in: set[str],
     acted: set[str],
     last_action_prices: dict[str, Decimal],
+    checked_without_wager: set[str],
     live_price: Decimal,
     last_full_raise: Decimal | None,
     cumulative_short_raises: Decimal,
@@ -391,10 +392,7 @@ def _record_action(
     if len(action) < 2:
         return live_price, last_full_raise, cumulative_short_raises
     player, word = str(action[0]), action[1]
-    if word in {"folds", "fold"}:
-        folded.add(player)
-    if _is_all_in(action):
-        all_in.add(player)
+    _update_action_status(action, player, word, folded, all_in, checked_without_wager)
     if word in {"raises", "bets", "completes"}:
         raise_size = _raise_size(action)
         try:
@@ -422,12 +420,31 @@ def _record_action(
     return live_price, last_full_raise, cumulative_short_raises
 
 
+def _update_action_status(
+    action: Sequence[Any],
+    player: str,
+    word: str,
+    folded: set[str],
+    all_in: set[str],
+    checked_without_wager: set[str],
+) -> None:
+    if word in {"folds", "fold"}:
+        folded.add(player)
+    if word in {"checks", "check"}:
+        checked_without_wager.add(player)
+    else:
+        checked_without_wager.discard(player)
+    if _is_all_in(action):
+        all_in.add(player)
+
+
 def _decision_reason(
     actor: str,
     folded: set[str],
     all_in: set[str],
     responders: set[str],
     last_action_prices: dict[str, Decimal],
+    checked_without_wager: set[str],
     live_price: Decimal,
     last_full_raise: Decimal | None,
 ) -> str:
@@ -435,6 +452,8 @@ def _decision_reason(
         return "actor_cannot_act"
     if not responders:
         return "no_responsive_opponent"
+    if actor in checked_without_wager:
+        return "raise_open"
     last_action_price = last_action_prices.get(actor)
     if last_action_price is not None and last_full_raise is not None:
         if live_price - last_action_price < last_full_raise:
@@ -460,6 +479,7 @@ def classify_raise_eligibility(
     all_in: set[str] = set()
     acted_since_full_raise: set[str] = set()
     last_action_prices: dict[str, Decimal] = {}
+    checked_without_wager: set[str] = set()
     # Preflop Hold'em/Omaha callers seed this with the big blind. Without that
     # baseline, a first short all-in opening raise is mistaken for a full raise.
     last_full_raise = initial_full_raise
@@ -473,13 +493,23 @@ def classify_raise_eligibility(
             all_in,
             acted_since_full_raise,
             last_action_prices,
+            checked_without_wager,
             live_price,
             last_full_raise,
             cumulative_short_raises,
         )
     responders = set(players) or {str(action[0]) for action in actions if len(action) >= 2}
     responders.difference_update(folded | all_in | {actor})
-    reason = _decision_reason(actor, folded, all_in, responders, last_action_prices, live_price, last_full_raise)
+    reason = _decision_reason(
+        actor,
+        folded,
+        all_in,
+        responders,
+        last_action_prices,
+        checked_without_wager,
+        live_price,
+        last_full_raise,
+    )
     return RaiseEligibility(reason == "raise_open", reason)
 
 

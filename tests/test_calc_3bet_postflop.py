@@ -180,3 +180,24 @@ def test_checker_can_raise_over_two_short_all_in_bets_in_derived_stats():
 
     assert ds.handsplayers["A"]["street1_3BChance"] is True
     assert ds.handsplayers["A"]["street1_3BDone"] is True
+
+
+def test_checker_can_raise_over_two_short_all_in_bets_in_pot_limit_fallback():
+    ds = _ds(["A", "B", "C", "D"])
+    hand = _hand(
+        {
+            "FLOP": [
+                ("A", "checks", Decimal("0"), None, False),
+                ("B", "bets", Decimal("0.20"), Decimal("0.20"), True),
+                ("C", "raises", Decimal("0.20"), Decimal("0.40"), Decimal("0.20"), True),
+                ("D", "calls", Decimal("0.40"), None, False),
+                ("A", "raises", Decimal("1.00"), Decimal("1.40"), Decimal("0.40"), False),
+            ],
+        },
+    )
+    hand.gametype = {"base": "hold", "limitType": "pl", "bb": Decimal("1.00")}
+
+    ds.calc3BetPostflop(hand)
+
+    assert ds.handsplayers["A"]["street1_3BChance"] is True
+    assert ds.handsplayers["A"]["street1_3BDone"] is True
