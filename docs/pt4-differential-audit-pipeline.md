@@ -1,0 +1,50 @@
+# PT4 differential audit pipeline
+
+`tools/pt4_audit_pipeline.py` orchestrates safe local audit stages and delegates all counter comparison to the existing PR #1479 comparator (`tools/pt4_differential_audit.py`). The CLI does not implement a second comparator or connect to a user database.
+
+## Offline snapshot run
+
+The supported one-command mode consumes a pre-existing, sanitized PT4 snapshot, a sanitized FPDB row snapshot, and an approved HMAC-to-anonymous-key bridge:
+
+```bash
+uv run python tools/pt4_audit_pipeline.py run \
+  --pt4-snapshot /secure/path/pt4-snapshot-hmac.csv \
+  --fpdb-snapshot /secure/path/fpdb-snapshot.csv \
+  --bridge /secure/path/approved-hmac-bridge.csv \
+  --output-dir /secure/path/audit-output \
+  --metrics three_bet \
+  --format json
+```
+
+This mode is labelled `offline_snapshot`, records SHA-256 digests, rejects duplicate or unknown identity keys as join findings, and never opens PT4. The `pipeline-provenance.json` output explicitly says that extraction and FPDB import were not run. It cannot describe an old snapshot as a live extraction.
+
+Optionally include a fresh standard-import check in a brand-new disposable SQLite directory:
+
+```bash
+uv run python tools/pt4_audit_pipeline.py run \
+  --pt4-snapshot /secure/path/pt4-snapshot-hmac.csv \
+  --fpdb-snapshot /secure/path/fpdb-snapshot.csv \
+  --bridge /secure/path/approved-hmac-bridge.csv \
+  --output-dir /secure/path/audit-output \
+  --metrics three_bet \
+  --import-source /secure/path/immutable-history-corpus \
+  --disposable-import-dir /secure/path/private/run-001
+```
+
+The import folder must not already exist. The importer runs only against the new local SQLite file. The report compares importer return counters with persisted `Hands`, `HandsPlayers`, and `Files` counts and marks `return_vs_persisted_mismatch` separately. The comparison still uses the supplied pre-existing FPDB snapshot; the provenance names that boundary. This optional check is not a claim that the comparison counters came from the newly imported database.
+
+The live PT4 stage remains blocked. `extract --live` fails closed; the CLI does not accept PT4 credentials, bypass the PR #1480 read-only guard, or issue SQL. To compare new live data, a separately reviewed extraction implementation must use the guarded `pt4_adapter.connection.connect_pt4` path and record a new snapshot/provenance.
+
+## Stages
+
+- `discover`: inventories a history directory and writes a path-free manifest containing per-file content digests. Treat this manifest as private because per-file digests can correlate source histories.
+- `definitions`: copies an already sanitized installed-definitions CSV and records its digest. It does not decode proprietary PT4 resources itself.
+- `extract`: validates/copies a pre-existing sanitized snapshot. It never queries PT4.
+- `import`: imports source files in original, reversed, or seeded-shuffled order into a fresh disposable SQLite directory and verifies persisted row counts and foreign keys.
+- `reconcile`: maps a PT4 HMAC snapshot to opaque anonymous keys through a one-to-one approved bridge. Unknown HMACs remain unmatched; duplicate keys fail closed.
+- `compare`: delegates to the existing PR #1479 comparator.
+- `investigate`: aggregates a supplied independent action-oracle ledger into coarse reason/action counts without emitting keys.
+- `regression`: compares keyset digests and selected counter columns across two or more sanitized snapshots.
+- `run`: performs offline extract/reconcile/compare, with an optional isolated import check. Live extraction, automatic raw-history identity reconciliation, and fresh-DB counter export are explicitly not part of this snapshot mode.
+
+Per-file manifests, bridges, raw histories, PT4 IDs, names, credentials, and database files must remain in restricted local paths. Share only aggregate summaries, anonymous comparison outputs, and pipeline provenance.
