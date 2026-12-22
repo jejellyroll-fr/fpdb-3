@@ -4183,7 +4183,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the first draw.
 - **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4195,7 +4195,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the second draw.
 - **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4207,7 +4207,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: mean cards exchanged`
 - **Description**: Mean known number of cards exchanged at the third draw.
 - **Formula (code)**: `metric average_draw_count over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4219,7 +4219,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 1`
 - **Description**: One-card exchanges / draw decisions with a known exchange count.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4231,7 +4231,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 1`
 - **Description**: One-card exchanges / known second-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4243,7 +4243,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 1`
 - **Description**: One-card exchanges / known third-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4255,7 +4255,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 2`
 - **Description**: Two-card exchanges / draw decisions with a known exchange count.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4267,7 +4267,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 2`
 - **Description**: Two-card exchanges / known second-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4279,7 +4279,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 2`
 - **Description**: Two-card exchanges / known third-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4291,7 +4291,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the first draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4303,7 +4303,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the second draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4315,7 +4315,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 3`
 - **Description**: Exactly three cards exchanged on the third draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4327,7 +4327,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4339,7 +4339,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known second-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4351,7 +4351,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 3+`
 - **Description**: Three or more cards exchanged / known third-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4363,7 +4363,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the first draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4375,7 +4375,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the second draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4387,7 +4387,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 4`
 - **Description**: Exactly four cards exchanged on the third draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4399,7 +4399,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the first draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4411,7 +4411,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the second draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4423,7 +4423,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: exchange 5`
 - **Description**: Exactly five cards exchanged on the third draw.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4447,7 +4447,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: stand pat`
 - **Description**: Explicit stand-pat decisions / draw decisions with a known exchange count.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4459,7 +4459,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: stand pat`
 - **Description**: Explicit stand-pat decisions / known second-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4471,7 +4471,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: stand pat`
 - **Description**: Explicit stand-pat decisions / known third-draw decisions.
 - **Formula (code)**: `decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × 100`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4483,7 +4483,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `First draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', 'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4495,7 +4495,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Second draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
@@ -4507,7 +4507,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **HUD abbreviation**: `Third draw: unknown exchange count`
 - **Description**: Draw decisions with unknown cards exchanged.
 - **Formula (code)**: `metric opportunities over the decisions matching the filters`
-- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}
 - **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
 - **Hold'em / Omaha (flop games)**: no data (its columns stay empty on all 6756 Hold'em / Omaha test hands)
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)

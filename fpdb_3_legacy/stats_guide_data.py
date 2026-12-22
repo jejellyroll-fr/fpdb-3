@@ -6882,8 +6882,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'First draw: mean cards exchanged',
             'description': 'Mean known number of cards exchanged at the first draw.',
             'formula': 'metric average_draw_count over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* '
                     'attributes the editor writes.',
             'status': 'active',
@@ -6904,8 +6906,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Second draw: mean cards exchanged',
             'description': 'Mean known number of cards exchanged at the second draw.',
             'formula': 'metric average_draw_count over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* '
                     'attributes the editor writes.',
             'status': 'active',
@@ -6926,8 +6929,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Third draw: mean cards exchanged',
             'description': 'Mean known number of cards exchanged at the third draw.',
             'formula': 'metric average_draw_count over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric average_draw_count): a HUD cell shows it only with the data_* '
                     'attributes the editor writes.',
             'status': 'active',
@@ -6949,8 +6953,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'One-card exchanges / draw decisions with a known exchange count.',
             'formula': "decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -6972,8 +6978,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'One-card exchanges / known second-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -6995,8 +7002,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'One-card exchanges / known third-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [1, 1]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7018,8 +7026,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Two-card exchanges / draw decisions with a known exchange count.',
             'formula': "decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7041,8 +7051,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Two-card exchanges / known second-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7064,8 +7075,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Two-card exchanges / known third-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [2, 2]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7087,8 +7099,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly three cards exchanged on the first draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7110,8 +7124,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly three cards exchanged on the second draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7133,8 +7148,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly three cards exchanged on the third draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 3]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7156,8 +7172,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Three or more cards exchanged / known draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7179,8 +7197,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Three or more cards exchanged / known second-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7202,8 +7221,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Three or more cards exchanged / known third-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [3, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7225,8 +7245,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly four cards exchanged on the first draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7248,8 +7270,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly four cards exchanged on the second draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7271,8 +7294,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly four cards exchanged on the third draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [4, 4]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7294,7 +7318,8 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly five cards exchanged on the first draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], "
                    "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
@@ -7317,8 +7342,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly five cards exchanged on the second draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], 'action_taken': "
+                   "['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7340,8 +7366,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Exactly five cards exchanged on the third draw.',
             'formula': "decisions matching the numerator {'cards_drawn': [5, 5]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], 'action_taken': "
+                   "['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7388,8 +7415,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Explicit stand-pat decisions / draw decisions with a known exchange count.',
             'formula': "decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'True}',
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7411,8 +7440,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Explicit stand-pat decisions / known second-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7434,8 +7464,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'description': 'Explicit stand-pat decisions / known third-draw decisions.',
             'formula': "decisions matching the numerator {'cards_drawn': [0, 0]} / decisions matching the filters × "
                        '100',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': True}",
             'note': 'Analytics definition (metric frequency): a HUD cell shows it only with the data_* attributes the '
                     'editor writes.',
             'status': 'active',
@@ -7456,8 +7487,10 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'First draw: unknown exchange count',
             'description': 'Draw decisions with unknown cards exchanged.',
             'formula': 'metric opportunities over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_1draw', "
+                   "'a5_1draw', 'fivedraw', '27_3draw', 'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': "
+                   "['draw'], 'draw_number': [1, 1], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': "
+                   'False}',
             'note': 'Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes '
                     'the editor writes.',
             'status': 'active',
@@ -7478,8 +7511,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Second draw: unknown exchange count',
             'description': 'Draw decisions with unknown cards exchanged.',
             'formula': 'metric opportunities over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [2, 2], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [2, 2], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}",
             'note': 'Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes '
                     'the editor writes.',
             'status': 'active',
@@ -7500,8 +7534,9 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'detail_label': 'Third draw: unknown exchange count',
             'description': 'Draw decisions with unknown cards exchanged.',
             'formula': 'metric opportunities over the decisions matching the filters',
-            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['draw'], "
-                   "'draw_number': [3, 3], 'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game': ['27_3draw', "
+                   "'a5_3draw', 'badugi', 'badacey', 'badeucey'], 'game_base': ['draw'], 'draw_number': [3, 3], "
+                   "'action_taken': ['discards', 'stands pat'], 'draw_count_known': False}",
             'note': 'Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes '
                     'the editor writes.',
             'status': 'active',

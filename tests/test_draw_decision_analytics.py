@@ -98,6 +98,7 @@ def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_
     assert stored == 1
 
     definition = analytics_definitions.load_default_registry().resolve("draw_decision_distribution")
+    assert "game" not in definition.filters
     result = analytics_definitions.run_definition(fresh_db, definition)
     grouped = {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows}
     assert grouped == {
