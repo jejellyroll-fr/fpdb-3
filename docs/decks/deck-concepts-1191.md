@@ -1,7 +1,9 @@
 # Four-colour card concepts (#1191)
 
-Status: concept review. The proof does not add a selectable pack or change the
-default deck.
+Status: the three designs ship as selectable packs, `pro_4c`, `solid_4c` and
+`jumbo_4c`, each with a matching back. The default deck is unchanged
+(`simple`, back `back04`). See [Shipped packs](#shipped-packs); the sections
+before it are the original concept review.
 
 ![Three four-colour card concepts shown as standard faces, 52 percent overlap, 30 by 42 thumbnails, and a seven-card Stud strip](proofs/three-candidates-1191.svg)
 
@@ -42,16 +44,72 @@ the small rendered glyphs have been certified.
 | Diamonds `#1758C7` | 6.07:1 | 6.45:1 |
 | Clubs `#087650` | 5.32:1 | 5.65:1 |
 
-## Evidence and next review
+## Shipped packs
 
-The SVG sheet was rendered with Qt 6.11.1 on macOS 27.0.1 arm64 at the native
-2× display scale and visually checked at its included 30 × 42 and overlapping
-sizes. It is still a static proof, not a render through fpdb's `Deck` loader.
-No design is approved for shipping yet.
+![The three packs above simple_4color, simple_flat_4color and colour: four large cards, a six-card hand at 52 percent exposure, viewer thumbnails, a seven-card Stud strip and the back](proofs/packs-1191-comparison.png)
 
-The next review should load these concepts through the real Qt `Deck` path at
-20, 30, 35, 36, 52, 64 and 65 logical px, at DPR 1 and 2, then inspect the
-grayscale and colour-vision simulations and the three felt values. Record
-accept/revise/defer for each concept. The provisional recommendation is Pro
-4C; keep the existing user choice and default unchanged until that review and
-the outlined glyph rights are complete.
+Drawn by the production `Deck` loader at DPR 2. The columns are A K Q J at
+70 × 95, the six-card hand at 52% exposed width (52 × 70), the same cards at
+30 × 42 apart and overlapped, a Stud strip at 36 × 50, and the back.
+
+| Pack | What changed from the concept | Proposed decision |
+|---|---|---|
+| Pro 4C | Taller condensed rank, corner pip enlarged, lower-right pip in full ink instead of a tint. | **Accept, and first candidate for a future default.** |
+| Solid 4C | Hearts, diamonds and clubs darkened for contrast. The lower corner carries a mirrored index. A light edge separates the cards. | **Accept** as the alternative for players who want coloured faces. |
+| Jumbo 4C | Rank about 1.5 times as tall as Pro's; the watermark is a flat pale tint cut at the face edge, clear of the index. | **Accept.** Its index is the largest of the three in Stud and PLO6. |
+
+These are proposals. The project owner's approval of each design is still to be
+recorded here, and nothing switches the default.
+
+**Against the existing packs.** Overlapped at 52%, `simple_flat_4color` loses
+most of its suit mark, and `colour` cuts its ranks and never draws a suit.
+`simple_4color` keeps both, with a rank about half the height of Pro's. The new
+packs keep the whole rank and pip in the exposed strip.
+
+**T or 10.** Both fit the strip. At 30 × 42 the T is the more open glyph, and
+the 10 is what `simple_4color` and `simple_flat_4color` draw, so the packs draw
+10. `--ten-as-t` builds the T variant under the same `*_10.svg` names.
+
+**Contrast** (WCAG, rank and pip against the face):
+
+| Suit | Pro / Jumbo | Solid |
+|---|---:|---:|
+| Spades | 15.31:1 | 13.48:1 |
+| Hearts | 5.38:1 | 6.85:1 |
+| Diamonds | 6.07:1 | 7.32:1 |
+| Clubs | 5.32:1 | 6.71:1 |
+
+**Without colour.** The sheet below repeats the three packs in greyscale, then
+simulated protanopia, deuteranopia and tritanopia. In greyscale, hearts,
+diamonds and clubs have nearly the same tone in every pack, and under
+tritanopia diamonds and clubs come close; the pip's shape is what tells
+them apart, so it stays in the index at every size.
+
+![The three packs in greyscale and three colour-vision simulations](proofs/packs-1191-vision.png)
+
+### Sources and rights
+
+The editable sources are `tools/deck_sources/*.json`. Ranks, pips, watermarks
+and backs are original geometry drawn for fpdb-3: no typeface was outlined and
+no third-party artwork was used. The licence is the project's, AGPL-3.0-only.
+Every pack carries its version, credit, licence and hashes in
+`generated-manifest.json`.
+
+Rebuild a pack and its back, or add `--check` to compare without writing:
+
+```bash
+python tools/generate_card_decks.py tools/deck_sources/pro_4c.json --output gfx/cards/pro_4c --back gfx/cards/backs/pro_4c.svg
+```
+
+Redraw the comparison sheet:
+
+```bash
+python tools/deck_review_sheet.py sheet.png pro_4c solid_4c jumbo_4c simple_4color simple_flat_4color colour
+```
+
+### Not verified
+
+- Rendering on Windows and Linux screens. The images above come from macOS.
+- The packs inside the Replayer, the cash and tournament hand viewers, a live
+  HUD, and an installed build. The deck picker was checked.
+- Recognition by colour-blind players: the simulations are not a user test.

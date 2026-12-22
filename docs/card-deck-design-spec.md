@@ -22,6 +22,12 @@
 
 The 45% left safe area is the visible information zone when another card covers the right half. The index must be composed as one compact unit: no rank, pip or outline may cross x=63. T and 10 use the same encoded rank and both display variants must fit. Court ranks must remain distinct from 10 and from one another.
 
+**Exceptions of the #1191 packs.** Cards overlap sideways, so x=63 is the limit
+that matters: `pro`, `solid` and `jumbo` keep it but let the corner pip end
+below y=82 (y=95, 92 and 136) to gain a larger rank. `pro` replaces the
+rotated lower index with one large pip, and `jumbo` with a pale watermark, as
+the issue asks.
+
 ## Size variants
 
 Each face is one logical master. Compact, standard and large proofs scale the same playable geometry until the renderer supports authored size-specific assets. A future size-specific composition may remove secondary decoration or substitute a simpler pip layout; it may not alter card identity, suit silhouette or the corner safe-area contract.
@@ -78,4 +84,4 @@ The generator consumes editable sources outside selectable deck directories and 
 
 Generated assets must pass `QSvgRenderer` validation and the existing deck loader without changes to runtime card identity or packaging paths. New default selection waits for a separate visual review.
 
-The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. Rank and suit path data use a normalized 100×100 coordinate system. The generator currently accepts only one playable path per rank or suit; size-specific paths are rejected until runtime and proof rendering support them consistently. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` for SVG contact proofs.
+The initial tool accepts one JSON source manifest with `pack` (`id`, `version`, `license`, `attribution`), `palette`, `ranks`, `suits` and `courts` objects. An optional `layout` picks the composition: `classic` (the default, and the only one that draws `courts`), `pro`, `solid` or `jumbo` (which needs `watermarks`). `palette.face` and `palette.rank` take one colour or one per suit. An optional `back` object is written by `--back`, which refuses to replace a back it did not generate, and `ten_as_t` is drawn instead of 10 with `--ten-as-t`. Rank and suit path data use a normalized 100×100 coordinate system. The generator currently accepts only one playable path per rank or suit; size-specific paths are rejected until runtime and proof rendering support them consistently. Rank keys match the current loader (`2`…`10`, `j`, `q`, `k`, `a`) and suit keys are `s`, `h`, `d`, `c`. `T` remains an input alias for encoded rank 10 and does not create an extra face file. Generated packs are written to a new isolated output directory with a source hash and per-face hashes. Use `--check` to compare output bytes without writing, and `--proof-four` / `--sheet` for SVG contact proofs.

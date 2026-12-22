@@ -206,7 +206,7 @@ class TestRealArtworkAtEveryTarget:
 
     @pytest.mark.parametrize(
         "deck_type",
-        ["simple", "simple_4color", "simple_flat_4color", "colour", "goodall"],
+        ["simple", "simple_4color", "simple_flat_4color", "colour", "goodall", "pro_4c", "solid_4c", "jumbo_4c"],
     )
     @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90), (140, 180)])
     @pytest.mark.parametrize("dpr", [1.0, 2.0])

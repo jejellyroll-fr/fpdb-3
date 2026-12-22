@@ -64,6 +64,9 @@ DECK_NAME_MESSAGES: Final[dict[str, str]] = {
     "goodall": N_("Goodall"),
     "simple_4color": N_("Simple four-colour"),
     "simple_flat_4color": N_("Simple flat four-colour"),
+    "pro_4c": N_("Pro 4C"),
+    "solid_4c": N_("Solid 4C"),
+    "jumbo_4c": N_("Jumbo 4C"),
     "white": N_("White"),
     Deck.PLACEHOLDER_DECK_TYPE: N_("Unknown (placeholder)"),
 }
@@ -74,6 +77,9 @@ BACK_NAME_MESSAGES: Final[dict[str, str]] = {
     "back03old": N_("Back 03 (old)"),
     "back04": N_("Back 04"),
     "back04-old": N_("Back 04 (old)"),
+    "pro_4c": N_("Pro 4C"),
+    "solid_4c": N_("Solid 4C"),
+    "jumbo_4c": N_("Jumbo 4C"),
 }
 
 #: The preview cards: four suits, then the ten (rank token T, file "10").

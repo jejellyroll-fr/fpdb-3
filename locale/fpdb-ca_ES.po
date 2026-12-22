@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:34+0100\n"
+"POT-Creation-Date: 2026-12-22 16:40+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -4928,6 +4928,10 @@ msgid "Goodall"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Jumbo 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "List of complete card face sets. Use the up and down arrow keys to change "
 "the selection."
@@ -4951,6 +4955,10 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
+#: fpdb_3_legacy/deck_picker.py
+msgid "Pro 4C"
+msgstr ""
+
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
@@ -4969,6 +4977,10 @@ msgstr ""
 #, fuzzy
 msgid "Simple four-colour"
 msgstr "Columna de mostra"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Solid 4C"
+msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
 #, fuzzy
