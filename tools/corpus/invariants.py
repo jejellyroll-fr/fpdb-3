@@ -21,9 +21,9 @@ class Invariant:
     eligible: str
 
 
-# HudCache persists its call-eligible Open Limp denominator separately.
-# HandsPlayers and HudCache both persist the positive-call opportunity count for
-# Open Limp and GP Limp; RFI keeps its separate raise-first-in denominator.
+# Open Limp and GP Limp both use the persisted positive-call opportunity count.
+# RFI remains a separate raise-eligibility metric; an all-in call can be a
+# valid Open Limp without a raise opportunity.
 INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),
