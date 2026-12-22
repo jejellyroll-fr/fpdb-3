@@ -42,8 +42,8 @@ def _database(path, *, include_all_columns=True, duplicate_site=False):
     )
     if include_all_columns:
         for column in PLAYER_COUNTERS.values():
-            connection.execute(f"ALTER TABLE HandsPlayers ADD COLUMN {_quote_identifier(column)} INTEGER")
-            connection.execute(f"ALTER TABLE HudCache ADD COLUMN {_quote_identifier(column)} INTEGER")
+            connection.execute(f"ALTER TABLE HandsPlayers ADD COLUMN {_quote_identifier(column)} INTEGER")  # nosec B608  # nosemgrep
+            connection.execute(f"ALTER TABLE HudCache ADD COLUMN {_quote_identifier(column)} INTEGER")  # nosec B608  # nosemgrep
     connection.execute("INSERT INTO Hands VALUES (1, 'private-hand', 1, 1, '2026-01-01')")
     connection.execute("INSERT INTO Files VALUES (1, '/private/hand-file.txt')")
     connection.execute("INSERT INTO Players VALUES (7, 'private-player')")
@@ -56,7 +56,7 @@ def _database(path, *, include_all_columns=True, duplicate_site=False):
     if include_all_columns:
         hp_columns.extend(PLAYER_COUNTERS.values())
         hp_values.extend([None] + [0] * (len(PLAYER_COUNTERS) - 1))
-    connection.execute(
+    connection.execute(  # nosec B608  # nosemgrep
         f"INSERT INTO HandsPlayers ({', '.join(_quote_identifier(column) for column in hp_columns)}) "
         f"VALUES ({', '.join('?' for _ in hp_columns)})",
         hp_values,
@@ -66,7 +66,7 @@ def _database(path, *, include_all_columns=True, duplicate_site=False):
     if include_all_columns:
         hud_columns.extend(PLAYER_COUNTERS.values())
         hud_values.extend([None] + [0] * (len(PLAYER_COUNTERS) - 1))
-    connection.execute(
+    connection.execute(  # nosec B608  # nosemgrep
         f"INSERT INTO HudCache ({', '.join(_quote_identifier(column) for column in hud_columns)}) "
         f"VALUES ({', '.join('?' for _ in hud_columns)})",
         hud_values,

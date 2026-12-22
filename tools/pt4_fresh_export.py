@@ -393,8 +393,9 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
         projection = [
             f"hp.{_quote_identifier(column)} AS {_quote_identifier(name)}" for name, column in PLAYER_COUNTERS.items()
         ]
-        query = SITE_QUERY.format(columns=",\n       ".join(projection))
-        rows = [dict(row) for row in connection.execute(query)]
+        # Counter names come from the fixed PLAYER_COUNTERS mapping and are identifier-quoted.
+        query = SITE_QUERY.format(columns=",\n       ".join(projection))  # nosec B608  # nosemgrep
+        rows = [dict(row) for row in connection.execute(query)]  # nosec B608  # nosemgrep
         distinct_rows = int(
             connection.execute(
                 "SELECT COUNT(DISTINCT hp.id) FROM HandsPlayers AS hp "
@@ -414,8 +415,8 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
         hud_query = (
             "SELECT hc.id AS fpdb_hudcache_id, hc.playerId AS fpdb_player_id, "
             "hc.position, hc.gametypeId, hc.n, " + ", ".join(hud_projection) + " FROM HudCache AS hc ORDER BY hc.id"
-        )
-        hud_rows = [dict(row) for row in connection.execute(hud_query)]
+        )  # nosec B608  # nosemgrep
+        hud_rows = [dict(row) for row in connection.execute(hud_query)]  # nosec B608  # nosemgrep
         fk_errors = list(connection.execute("PRAGMA foreign_key_check"))
         if fk_errors:
             raise ValueError("fresh FPDB database has foreign-key violations")

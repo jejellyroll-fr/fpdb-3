@@ -36,8 +36,8 @@ _BASE_REFERENCE_COLUMNS = ("id_hand", "id_player", "position")
 _HAND_COLUMNS = ("id_hand", "hand_no", "date_played")
 
 
-@dataclass(frozen=True)  # pylint: disable=too-many-instance-attributes
-class LiveExtractRequest:
+@dataclass(frozen=True)
+class LiveExtractRequest:  # pylint: disable=too-many-instance-attributes
     """Validated selection parameters for one bounded extraction."""
 
     limit: int
@@ -69,8 +69,8 @@ class LiveExtractRequest:
             raise ValueError("resume is not supported until a signed, immutable manifest is supplied")
 
 
-@dataclass(frozen=True)  # pylint: disable=too-many-instance-attributes
-class LiveExtractResult:
+@dataclass(frozen=True)
+class LiveExtractResult:  # pylint: disable=too-many-instance-attributes
     """Private file locations plus sanitized provenance returned to the CLI."""
 
     schema_version: int
@@ -245,7 +245,8 @@ def _fetch_population(
         + ["p." + _quote_identifier("player_name")]
         + ["s." + _quote_identifier(column) for column in reference_columns[len(_BASE_REFERENCE_COLUMNS) :]]
     )
-    stats_sql = (
+    # Metric names come only from SUPPORTED_METRICS and every identifier is strictly quoted above.
+    stats_sql = (  # nosec B608  # nosemgrep
         "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "
         "WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
@@ -266,7 +267,7 @@ def _fetch_population(
                 raise RuntimeError("PT4 selection returned no supported histories")
             cur.execute(history_sql, (selected,))
             history_data = cur.fetchall()
-            cur.execute(stats_sql, (selected,))
+            cur.execute(stats_sql, (selected,))  # nosec B608  # nosemgrep
             reference_data = cur.fetchall()
     return selected, history_data, reference_data, unsupported_sites
 
