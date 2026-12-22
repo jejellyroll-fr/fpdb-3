@@ -1,4 +1,4 @@
-"""The Performance deck concepts of #1192: Eclipse, Circuit and Carbon, drawn from their sources."""
+"""The Performance card packs shipped for #1192: Eclipse, Circuit and Carbon."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
-from fpdb_3_legacy import Deck
+from fpdb_3_legacy import Deck, deck_picker
 from fpdb_3_legacy.color_contrast import contrast_ratio
 from fpdb_3_legacy.GuiReplayer import RUN_COLORS, action_colors
 
@@ -111,8 +111,20 @@ def test_each_concept_generates_a_complete_loadable_pack(graphics: Path) -> None
 
 
 @pytest.mark.parametrize("pack", PACKS)
-def test_the_concepts_are_not_selectable_before_they_are_accepted(pack: str) -> None:
-    assert not (ROOT / "gfx" / "cards" / pack).exists()
+def test_the_committed_pack_is_what_its_source_generates(pack: str) -> None:
+    cards = ROOT / "gfx" / "cards"
+    arguments = ["--output", str(cards / pack), "--back", str(cards / "backs" / f"{pack}.svg"), "--check"]
+    assert GENERATOR.main([str(SOURCES / f"{pack}.json"), *arguments]) == 0
+
+
+def test_the_packs_and_backs_are_selectable_and_the_default_is_unchanged() -> None:
+    inventory = Deck.scan_deck_inventory(ROOT / "gfx" / "cards")
+    assert set(PACKS) <= set(inventory.decks)
+    assert set(PACKS) <= set(inventory.backs)
+    assert set(PACKS) <= set(deck_picker.DECK_NAME_MESSAGES)
+    assert set(PACKS) <= set(deck_picker.BACK_NAME_MESSAGES)
+    assert Deck.DEFAULT_DECK_TYPE == "simple"
+    assert Deck.DEFAULT_CARD_BACK == "back04"
 
 
 @pytest.mark.parametrize("pack", PACKS)

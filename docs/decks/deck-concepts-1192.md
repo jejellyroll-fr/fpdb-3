@@ -1,8 +1,9 @@
-# Performance card concepts (#1192): Eclipse, Circuit and Carbon
+# Performance card decks (#1192): Eclipse, Circuit and Carbon
 
-Status: **proofs for review.** No pack is selectable yet and the default deck is
-unchanged. The decisions below are recommendations; the project owner's
-accept, revise or defer is pending for each design.
+Status: the three designs ship as selectable packs, `eclipse_4c`, `circuit_4c`
+and `carbon_4c`, each with a matching back. The project owner accepted all three
+as drawn on 22 December 2026. The default deck is unchanged (`simple`, back
+`back04`).
 
 ![Eclipse, Circuit and Carbon above Pro 4C: four large cards, a six-card hand at 52 percent exposure, viewer thumbnails, a seven-card Stud strip and the back](proofs/concepts-1192-comparison.png)
 
@@ -17,11 +18,11 @@ Vector proofs with the same rows on the same felt:
 
 ## Recommendations
 
-| Concept | What works | Reservation | Recommended | Owner decision |
+| Concept | What works | Reservation | Recommended | Decision |
 |---|---|---|---|---|
-| Eclipse | Coloured rank and pip on a near-black card; no rail to misread. | Neighbouring dark cards are separated by the outline alone. | Accept | Pending |
-| Circuit | Largest area of suit colour in the exposed strip; the only light stock of the three. | Under simulated protanopia and deuteranopia the spade and club rails come close. | Accept | Pending |
-| Carbon | Highest rank contrast; the narrow rail separates the cards. | The gold club rail is the nearest to a replayer highlight, and hearts and clubs share a hue under simulated protanopia. | Revise the gold, review the silver | Pending |
+| Eclipse | Coloured rank and pip on a near-black card; no rail to misread. | Neighbouring dark cards are separated by the outline alone. | Accept | **Accepted** |
+| Circuit | Largest area of suit colour in the exposed strip; the only light stock of the three. | Under simulated protanopia and deuteranopia the spade and club rails come close. | Accept | **Accepted** |
+| Carbon | Highest rank contrast; the narrow rail separates the cards. | The gold club rail is the nearest to a replayer highlight, and hearts and clubs share a hue under simulated protanopia. | Revise the gold, review the silver | **Accepted** as drawn |
 
 ## Rails and action indicators
 
@@ -43,14 +44,14 @@ test keeps it at 15 or more.
 | Clubs | 51 | **18** (winning card) |
 
 On a winning club, Carbon's gold rail and the gold frame touch, so the left side
-looks thicker. That is the main reason for the "revise" above.
+looks thicker. That is the main reason for the "revise" recommendation above.
 
 The action history is a separate list, where colour is on text and never around
 a card, so the test leaves it out. Measured the same way, two pairs come close:
 Carbon's silver spade rail is almost the grey of posts and discards (distance 3)
 and near the grey-blue of checks (10). Every other rail is at 20 or more from
-every history colour. Silver is a neutral here, not a signal, but a revision of
-Carbon should look at it with the gold.
+every history colour. Silver is a neutral here, not a signal. Both colours are kept,
+as accepted.
 
 ## Carbon and Circuit at maximum overlap
 
@@ -104,19 +105,17 @@ suits of Solid 4C, and Carbon those of Pro 4C (#1191). All of it is original
 geometry drawn for fpdb-3: no typeface was outlined and no third-party artwork
 was used. The licence is AGPL-3.0-only.
 
-Each source already generates its 52 faces and a back. To look at one, write it
-outside `gfx/cards`:
+Rebuild a pack and its back, or add `--check` to compare without writing:
 
 ```bash
-python tools/generate_card_decks.py tools/deck_sources/circuit_4c.json --output /tmp/gfx/cards/circuit_4c --back /tmp/gfx/cards/backs/circuit_4c.svg --proof-review /tmp/circuit.svg
+python tools/generate_card_decks.py tools/deck_sources/circuit_4c.json --output gfx/cards/circuit_4c --back gfx/cards/backs/circuit_4c.svg
 ```
+
+Redraw the comparison sheet:
 
 ```bash
-python tools/deck_review_sheet.py /tmp/sheet.png circuit_4c --graphics /tmp/gfx
+python tools/deck_review_sheet.py sheet.png eclipse_4c circuit_4c carbon_4c pro_4c
 ```
-
-An accepted design ships by generating it into `gfx/cards`, naming it in the
-deck picker and adding it to the #1190 face matrix.
 
 ## Not verified
 
