@@ -168,6 +168,7 @@ def test_opening_one(open_window, starter: launch.Starter, tmp_path: Path, qtbot
 
     qtbot.mouseClick(panel.open_button, Qt.MouseButton.LeftButton)
 
+    qtbot.waitUntil(lambda: starter.running(DEVELOPMENT))
     assert starter.running(DEVELOPMENT)
     assert starter.instances[DEVELOPMENT].plan.profile == profiles.profile(DEVELOPMENT)
     assert not panel.open_button.isEnabled()
@@ -197,6 +198,7 @@ def test_opening_both_uses_two_test_profiles(open_window, starter: launch.Starte
 
     qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
 
+    qtbot.waitUntil(lambda: len(starter.instances) == 2)
     assert {slot: instance.plan.profile for slot, instance in starter.instances.items()} == {
         slot: profiles.profile(slot) for slot in settings.SLOTS
     }
@@ -242,6 +244,7 @@ def test_registered_builds_can_fill_either_slot_and_the_same_build_can_fill_both
 
     qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
 
+    qtbot.waitUntil(lambda: len(starter.instances) == 2)
     assert [instance.plan.installation.root for instance in starter.instances.values()] == [packaged, packaged]
     assert [instance.plan.profile for instance in starter.instances.values()] == [
         profiles.profile(RELEASE),
@@ -261,6 +264,9 @@ def test_registered_builds_can_fill_either_slot_and_the_same_build_can_fill_both
 
     qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
 
+    qtbot.waitUntil(
+        lambda: [instance.plan.installation.root for instance in starter.instances.values()] == [source, source]
+    )
     assert [instance.plan.installation.root for instance in starter.instances.values()] == [source, source]
 
 
@@ -280,6 +286,7 @@ def test_two_different_compatible_releases_can_be_compared(
     qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.root == second)
     qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
 
+    qtbot.waitUntil(lambda: len(starter.instances) == 2)
     assert [instance.plan.installation.root for instance in starter.instances.values()] == [first, second]
     assert [instance.plan.profile for instance in starter.instances.values()] == [
         profiles.profile(RELEASE),
@@ -297,6 +304,7 @@ def test_changing_b_does_not_change_a_running_target(
     made.panels[RELEASE].test_profile.setChecked(True)
     running_a = made.plan(RELEASE)
     made.open_one(RELEASE)
+    qtbot.waitUntil(lambda: RELEASE in starter.instances)
     selected = made.settings.register(third, kind=window.installs.PACKAGED)
     panel_b = made.panels[DEVELOPMENT]
     panel_b.show_installations(made.settings.installations, made.settings.selections.get(DEVELOPMENT))
@@ -332,13 +340,14 @@ def test_a_folder_scan_cannot_overwrite_a_newer_registered_selection(open_window
     assert first_id != second_id
 
 
-def test_launch_rechecks_that_the_selected_build_is_still_available(open_window, tmp_path: Path) -> None:
+def test_launch_rechecks_that_the_selected_build_is_still_available(open_window, tmp_path: Path, qtbot) -> None:
     packaged = make_packaged(tmp_path / "release", describe="v3.12.0")
     made = open_window(release=packaged)
     (packaged / "fpdb").unlink()
 
     made.open_one(RELEASE)
 
+    qtbot.waitUntil(lambda: "no longer a usable FPDB installation" in made.message.text())
     assert not made.starter.instances
     assert "no longer a usable FPDB installation" in made.message.text()
 
@@ -354,18 +363,22 @@ def test_an_old_release_is_not_compared_and_says_why(
     assert "still opens alone" in made.both_label.text()
     assert "read and change your own fpdb" in made.panels[RELEASE].data_label.text()
     made.open_both()
+    qtbot.waitUntil(lambda: "Neither copy was opened." in made.message.text())
     assert not starter.instances
-    assert "Neither copy was opened." in made.message.text()
     qtbot.mouseClick(made.panels[RELEASE].open_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: RELEASE in starter.instances)
     assert starter.instances[RELEASE].plan.profile is None
 
 
-def test_a_test_profile_for_an_old_release_is_refused_in_words(open_window, starter: launch.Starter, tmp_path) -> None:
+def test_a_test_profile_for_an_old_release_is_refused_in_words(
+    open_window, starter: launch.Starter, tmp_path, qtbot
+) -> None:
     made = open_window(release=make_packaged(tmp_path / "build", data_dir=False))
     made.panels[RELEASE].test_profile.setChecked(True)
 
     made.open_one(RELEASE)
 
+    qtbot.waitUntil(lambda: "cannot keep its data in a test profile" in made.message.text())
     assert "cannot keep its data in a test profile" in made.message.text()
     assert not starter.instances
 
@@ -504,16 +517,33 @@ def test_the_menu_numbers_still_work(open_window, starter: launch.Starter, tmp_p
 
     QTest.keyClick(made, key)
 
+    qtbot.waitUntil(lambda: list(starter.instances) == [slot])
     assert list(starter.instances) == [slot]
 
 
-def test_closing_the_launcher_leaves_fpdb_open(open_window, starter: launch.Starter, tmp_path: Path) -> None:
+def test_closing_the_launcher_leaves_fpdb_open(open_window, starter: launch.Starter, tmp_path: Path, qtbot) -> None:
     made = open_window(development=make_source(tmp_path / "source"))
     made.open_one(DEVELOPMENT)
+    qtbot.waitUntil(lambda: DEVELOPMENT in starter.instances)
 
     made.close()
 
     assert starter.instances[DEVELOPMENT].process.poll() is None
+
+
+def test_relink_uses_the_registered_kind_for_a_missing_selected_build(open_window, tmp_path: Path, monkeypatch) -> None:
+    source = make_source(tmp_path / "source")
+    made = open_window(development=source)
+    panel = made.panels[DEVELOPMENT]
+    panel.show_installation(window.installs.missing(source))
+    calls = []
+    monkeypatch.setattr(window.installs, "relink", lambda lost, kind, around: calls.append((lost, kind, around)) or [])
+    monkeypatch.setattr(made, "_run", lambda work, _callback: work())
+
+    made._find_moved(DEVELOPMENT)
+
+    assert calls[0][1] == window.installs.SOURCE
+    assert calls[0][0] == str(source)
 
 
 def test_a_folder_name_is_text_not_markup(open_window, tmp_path: Path) -> None:

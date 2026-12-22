@@ -547,7 +547,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         around = [*nearby_folders(), Path(lost).parent]
         self.message.setText(f"Looking for {TITLES[slot]} beside the launcher and where it was…")
         selected = self.panels[slot].installation
-        kind = selected.kind if selected is not None and selected.kind != installs.UNKNOWN else KINDS[slot]
+        identifier = self.settings.selections.get(slot)
+        record = self.settings.installations.get(identifier) if identifier else None
+        kind = record.kind if record is not None else (selected.kind if selected is not None else KINDS[slot])
+        if kind == installs.UNKNOWN:
+            kind = KINDS[slot]
         self._run(lambda: installs.relink(lost, kind, around), lambda found: self._offer_moved(slot, found))
 
     def _offer_moved(self, slot: str, found: list[installs.Installation] | Exception) -> None:
@@ -665,26 +669,59 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         return launch.plan(slot, inspected, profiles.profile(slot) if wanted else None)
 
     def open_one(self, slot: str) -> None:
-        try:
-            self.starter.start(self.plan(slot))
-            self.message.setText("")
-        except launch.LaunchRefusedError as exc:
-            self.message.setText("\n".join(exc.reasons))
-        self.refresh_states()
+        button = self.panels[slot].open_button
+        button.setEnabled(False)
+
+        def prepared(plan: launch.Plan | Exception) -> None:
+            button.setEnabled(True)
+            if isinstance(plan, Exception):
+                self._show_launch_error(plan)
+                return
+            try:
+                self.starter.start(plan)
+                self.message.setText("")
+            except launch.LaunchRefusedError as exc:
+                self._show_launch_error(exc)
+            self.refresh_states()
+
+        self._run(lambda: self.plan(slot), prepared)
 
     def open_both(self) -> None:
         """Two copies, always in test profiles: the panels' own choice is for opening one."""
-        try:
+        self.both_button.setEnabled(False)
+
+        def prepare() -> tuple[launch.Plan, launch.Plan]:
             first, second = (self.plan(slot, test_profile=True) for slot in SLOTS)
-            started, failure = self.starter.start_pair(first, second)
-        except launch.LaunchRefusedError as exc:
-            self.message.setText("\n".join(["Neither copy was opened.", *exc.reasons]))
-        else:
-            if failure is None:
-                self.message.setText("")
+            return first, second
+
+        def prepared(plans: tuple[launch.Plan, launch.Plan] | Exception) -> None:
+            self.both_button.setEnabled(True)
+            if isinstance(plans, Exception):
+                reasons = self._launch_reasons(plans)
+                self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
+                return
+            try:
+                started, failure = self.starter.start_pair(*plans)
+            except launch.LaunchRefusedError as exc:
+                self.message.setText("\n".join(["Neither copy was opened.", *exc.reasons]))
             else:
-                opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
-                self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
+                if failure is None:
+                    self.message.setText("")
+                else:
+                    opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
+                    self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
+            self.refresh_states()
+
+        self._run(prepare, prepared)
+
+    @staticmethod
+    def _launch_reasons(error: Exception) -> list[str]:
+        if isinstance(error, launch.LaunchRefusedError):
+            return error.reasons
+        return [f"Could not inspect the selected build: {type(error).__name__}."]
+
+    def _show_launch_error(self, error: Exception) -> None:
+        self.message.setText("\n".join(self._launch_reasons(error)))
         self.refresh_states()
 
     def _why_not_both(self) -> str:
