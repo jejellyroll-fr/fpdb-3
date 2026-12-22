@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from fpdb_3_legacy.tiramisu import launch, profiles, settings, updates, window
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
@@ -334,6 +334,7 @@ def test_the_menu_numbers_still_work(open_window, starter: launch.Starter, tmp_p
     made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
     made.activateWindow()
     made.raise_()
+    QApplication.setActiveWindow(made)
     qtbot.waitUntil(made.isActiveWindow)
 
     QTest.keyClick(made, key)
