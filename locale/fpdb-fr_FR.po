@@ -4436,6 +4436,16 @@ msgstr "Prism 4C"
 #: fpdb_3_legacy/deck_picker.py
 msgid "Orbit 4C"
 msgstr "Orbit 4C"
+msgid "Rodeo 4C"
+msgstr "Rodeo 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr "Vitrail 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
+msgstr "Kyoto 4C"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Tempo 4C"
