@@ -247,7 +247,7 @@ def _fetch_population(
     )
     # Metric names come only from SUPPORTED_METRICS and every identifier is strictly quoted above.
     stats_sql = (  # nosec B608  # nosemgrep
-        "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "
+        "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "  # nosec B608  # nosemgrep
         "WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
     with conn.transaction():
