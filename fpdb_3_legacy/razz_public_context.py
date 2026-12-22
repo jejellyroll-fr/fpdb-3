@@ -1,0 +1,121 @@
+"""Prefix-safe public-card classification helpers for standard A-5 Razz.
+
+These helpers accept only cards exposed by the decision prefix. They never
+inspect a player's private cards or later streets. Rule v1 treats Ace through
+Eight as low and Nine through King as high; this is an analysis classification,
+not a hand-qualification rule.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+RULE_VERSION = "razz-a5-public-ranks-v1"
+
+_RANKS = {"A": 1, **{str(rank): rank for rank in range(2, 10)}, "T": 10, "J": 11, "Q": 12, "K": 13}
+
+
+def public_rank(card: str | None) -> int | None:
+    """Return A=1..K=13 for a single exposed card; unknown/malformed => None."""
+    if not isinstance(card, str) or card in {"", "0x"} or len(card) < 2:
+        return None
+    return _RANKS.get(card[0].upper())
+
+
+@dataclass(frozen=True)
+class RazzPublicBoard:
+    """Public rank facts at one action prefix, keyed only by eligible players."""
+
+    ranks_by_player: tuple[tuple[str, tuple[int, ...]], ...]
+    unknown_players: tuple[str, ...]
+    low_cutoff: int
+    rule_version: str = RULE_VERSION
+
+    def ranks(self, player: str) -> tuple[int, ...] | None:
+        return next((ranks for name, ranks in self.ranks_by_player if name == player), None)
+
+    def paired(self, player: str) -> bool | None:
+        ranks = self.ranks(player)
+        return None if ranks is None else len(set(ranks)) < len(ranks)
+
+    def low_count_behind(self, player: str) -> int | None:
+        if player in self.unknown_players or any(name != player for name in self.unknown_players):
+            return None
+        return sum(rank <= self.low_cutoff for name, ranks in self.ranks_by_player if name != player for rank in ranks[-1:])
+
+    def higher_count_behind(self, player: str) -> int | None:
+        if player in self.unknown_players or any(name != player for name in self.unknown_players):
+            return None
+        own = self.ranks(player)
+        if not own:
+            return None
+        door = own[0]
+        return sum(rank > door for name, ranks in self.ranks_by_player if name != player for rank in ranks[:1])
+
+
+def razz_public_board(
+    exposed_by_player: Mapping[str, Sequence[str | None]],
+    players_to_act: Sequence[str],
+    *,
+    low_cutoff: int = 8,
+) -> RazzPublicBoard:
+    """Build a public state from exposed-card prefixes for players still to act.
+
+    Callers must pass only street cards dealt before the target action and only
+    players who remain eligible to act. Missing upcards stay UNKNOWN instead
+    of being borrowed from a later street or a folded player's final cards.
+    """
+    ranks_by_player: list[tuple[str, tuple[int, ...]]] = []
+    unknown: list[str] = []
+    for player in players_to_act:
+        cards = exposed_by_player.get(player)
+        if cards is None or not cards:
+            unknown.append(player)
+            continue
+        ranks = tuple(rank for card in cards if (rank := public_rank(card)) is not None)
+        if len(ranks) != len(cards):
+            unknown.append(player)
+        else:
+            ranks_by_player.append((player, ranks))
+    return RazzPublicBoard(tuple(ranks_by_player), tuple(unknown), low_cutoff)
+
+
+def fourth_street_catch(
+    previous_exposed: Sequence[str | None],
+    fourth_card: str | None,
+    *,
+    low_cutoff: int = 8,
+) -> str:
+    """Classify one public fourth-street card as low, high brick, pair, or unknown.
+
+    A paired door is kept distinct from a high-card brick. No hidden-card data
+    is accepted by this function.
+    """
+    ranks = [public_rank(card) for card in previous_exposed]
+    new_rank = public_rank(fourth_card)
+    if new_rank is None or any(rank is None for rank in ranks):
+        return "UNKNOWN"
+    if new_rank in ranks:
+        return "PAIRED"
+    return "LOW" if new_rank <= low_cutoff else "HIGH_BRICK"
+
+
+def fourth_street_response_context(
+    player_catch: str,
+    opponent_catch: str,
+    *,
+    facing_bet: bool,
+) -> str:
+    """Return a narrow heads-up response cell, or UNKNOWN for ambiguous state."""
+    if player_catch not in {"LOW", "HIGH_BRICK", "PAIRED"} or opponent_catch not in {"LOW", "HIGH_BRICK", "PAIRED"}:
+        return "UNKNOWN"
+    if player_catch == "PAIRED" or opponent_catch == "PAIRED":
+        return "PAIRED_SEPARATE"
+    if player_catch == opponent_catch:
+        return "SAME_CATCH_CLASS"
+    if player_catch == "HIGH_BRICK" and opponent_catch == "LOW":
+        return "FACING_BET_HIGH_VS_LOW" if facing_bet else "BET_CHECK_HIGH_VS_LOW"
+    if player_catch == "LOW" and opponent_catch == "HIGH_BRICK":
+        return "FACING_BET_LOW_VS_HIGH" if facing_bet else "BET_CHECK_LOW_VS_HIGH"
+    return "UNKNOWN"
