@@ -9,7 +9,7 @@ from fpdb_3_legacy.draw_advantage import (
 )
 
 
-def context(own, opponent, *, to_call=0, facing=None, active=("Villain",), bettor="Villain"):
+def context(own, opponent, *, to_call=0, facing=None, active=("Villain",), bettor="Villain", variant="27_td"):
     return SimpleNamespace(
         cards_drawn=own,
         opponent_cards_drawn=(("Villain", opponent),),
@@ -20,6 +20,9 @@ def context(own, opponent, *, to_call=0, facing=None, active=("Villain",), betto
         can_check=to_call == 0,
         draw_number=1,
         opponent_draw_rounds=(("Villain", 1),),
+        variant=variant,
+        opponents_able_to_respond=active,
+        can_bet=True,
     )
 
 
@@ -67,6 +70,16 @@ def test_multiway_is_not_collapsed_to_heads_up():
     assert result.reason == "not_heads_up"
 
 
+def test_missing_bet_or_responder_eligibility_stays_unknown():
+    ctx = context(1, 2)
+    missing_bet = SimpleNamespace(**{key: value for key, value in ctx.__dict__.items() if key != "can_bet"})
+    assert classify_heads_up_draw_bet(missing_bet, "checks").reason == "bet_eligibility_unknown"
+    missing_responder = SimpleNamespace(
+        **{key: value for key, value in ctx.__dict__.items() if key != "opponents_able_to_respond"}
+    )
+    assert classify_heads_up_draw_bet(missing_responder, "bets").reason == "response_eligibility_unknown"
+
+
 def test_fold_vs_known_pat_bettor_only():
     ctx = context(1, 0, to_call=50, facing="bets")
     assert fold_vs_pat(ctx, "folds").bet is True
@@ -74,7 +87,14 @@ def test_fold_vs_known_pat_bettor_only():
     assert fold_vs_pat(context(1, 2, to_call=50, facing="bets"), "folds").eligible is False
 
 
-def test_research_summary_reconciles_exact_hu_fixture_matrix():
+def test_fold_vs_pat_rejects_multiway_and_inactive_bettor():
+    multiway = context(1, 0, to_call=50, facing="bets", active=("Villain", "Third"))
+    assert fold_vs_pat(multiway, "folds").reason == "not_heads_up"
+    inactive = context(1, 0, to_call=50, facing="bets", bettor="Gone")
+    assert fold_vs_pat(inactive, "folds").reason == "bettor_not_active"
+
+
+def test_research_summary_uses_conditional_denominators_and_variant_buckets():
     # One action per cell. Bets: D1/D2, D2/D1, D3/D4 and PAT/D1.
     matrix = [
         (context(0, 0), "checks"),
@@ -87,7 +107,20 @@ def test_research_summary_reconciles_exact_hu_fixture_matrix():
         (context(1, None), "checks"),
     ]
     summary = summarize_heads_up_draw_decisions(matrix)
-    assert summary["bet_draw_advantage"] == {"numerator": 3, "denominator": 7, "unknown": 1}
-    assert summary["bet_draw_disadvantage"] == {"numerator": 0, "denominator": 7, "unknown": 1}
-    assert summary["bet_equal_draw"] == {"numerator": 1, "denominator": 7, "unknown": 1}
-    assert summary["bet_pat_vs_draw"] == {"numerator": 1, "denominator": 7, "unknown": 1}
+    # Independent ledger: only cell decisions enter each denominator.
+    expected = {
+        "bet_draw_advantage": {"numerator": 3, "denominator": 3, "unknown": 1, "unsupported": 0},
+        "bet_draw_disadvantage": {"numerator": 0, "denominator": 2, "unknown": 1, "unsupported": 0},
+        "bet_equal_draw": {"numerator": 1, "denominator": 2, "unknown": 1, "unsupported": 0},
+        "bet_pat_vs_draw": {"numerator": 1, "denominator": 1, "unknown": 1, "unsupported": 0},
+    }
+    assert {name: summary["27_td"][name] for name in expected} == expected
+
+
+def test_summary_never_pools_variants():
+    summary = summarize_heads_up_draw_decisions(
+        [(context(1, 2, variant="27_td"), "bets"), (context(1, 2, variant="a5_td"), "checks")]
+    )
+    assert summary["27_td"]["bet_draw_advantage"]["denominator"] == 1
+    assert summary["a5_td"]["bet_draw_advantage"]["denominator"] == 1
+    assert set(summary) == {"27_td", "a5_td"}
