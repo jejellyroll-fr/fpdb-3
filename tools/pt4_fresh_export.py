@@ -115,10 +115,10 @@ def _ensure_private_dir(path: Path, label: str) -> None:
         icacls = shutil.which("icacls")
         if whoami is None or icacls is None:
             raise ValueError(f"{label} ACL tools are unavailable")
-        account = subprocess.run(
+        account = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
             ["whoami"], executable=whoami, check=True, capture_output=True, text=True, shell=False
         ).stdout.strip()  # nosec B603 - fixed executable, no shell, output used only as account name  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-        result = subprocess.run(
+        result = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
             ["icacls", str(path.resolve()), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
             executable=icacls,
             capture_output=True,
