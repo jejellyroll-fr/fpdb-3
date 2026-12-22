@@ -486,6 +486,31 @@ Seat 3: C folded before Flop
     assert stats.handsplayers["A"]["street0_3BChance"] is False
 
 
+def test_preflop_consumer_does_not_count_all_in_call_as_three_bet_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000012: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XII' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($10 in chips)
+Seat 3: C ($0.90 in chips)
+B: posts small blind $0.05
+C: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: raises $0.20 to $0.30
+B: raises $0.60 to $0.90
+C: calls $0.80 and is all-in
+A: folds
+B: folds
+C collected $2.00 from pot
+*** SUMMARY ***
+Total pot $2.00 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B folded before Flop
+Seat 3: C collected ($2.00)
+""")
+    assert stats.handsplayers["C"]["street0_3BChance"] is False
+
+
 def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
     prior = [("Short", "calls", 25, True)]
     result = classify_raise_eligibility(prior, "Deep", ["Deep", "Short"])
