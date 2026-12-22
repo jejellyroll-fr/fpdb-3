@@ -243,10 +243,7 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
     for segment in source.split("PokerStars Game #")[1:]:
         hand_id = segment.split(":", 1)[0]
         body = "PokerStars Game #" + segment
-        players = {
-            name
-            for _seat, name in re.findall(r"^Seat (\d+): (.+?) \(\$[0-9.]+ in chips\)$", body, re.M)
-        }
+        players = {name for _seat, name in re.findall(r"^Seat (\d+): (.+?) \(\$[0-9.]+ in chips\)$", body, re.M)}
         preflop = body.split("*** HOLE CARDS ***", 1)[1].split("*** FLOP ***", 1)[0]
         actions = {name: [] for name in players}
         for line in preflop.splitlines():
@@ -271,10 +268,7 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
             "SELECT p.name, SUM(hc.street0VPI), SUM(hc.street0Aggr) "
             "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
         )
-        totals = {
-            str(name): (int(vpip or 0), int(pfr or 0))
-            for name, vpip, pfr in cursor.fetchall()
-        }
+        totals = {str(name): (int(vpip or 0), int(pfr or 0)) for name, vpip, pfr in cursor.fetchall()}
         cursor.close()
         return totals
 
@@ -289,8 +283,7 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
             "JOIN Players p ON p.id=hp.playerId"
         )
         actual = {
-            (str(hand_id), str(name)): (int(vpip or 0), int(pfr or 0))
-            for hand_id, name, vpip, pfr in cursor.fetchall()
+            (str(hand_id), str(name)): (int(vpip or 0), int(pfr or 0)) for hand_id, name, vpip, pfr in cursor.fetchall()
         }
         cursor.close()
         captured.append({"actual": actual, "cache_before": cache_before, "cache_after": cache_after})
