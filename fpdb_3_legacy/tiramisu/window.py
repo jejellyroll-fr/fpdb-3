@@ -17,6 +17,7 @@ from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Si
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -39,7 +40,7 @@ from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE, SLOTS
 from fpdb_3_legacy.tiramisu.workshop import WORKSHOP
 from fpdb_3_legacy.tiramisu.workshop_window import WorkshopDialog
 
-TITLES = {RELEASE: "Release", DEVELOPMENT: "Development"}
+TITLES = {RELEASE: "Copy A", DEVELOPMENT: "Copy B"}
 KINDS = {RELEASE: installs.PACKAGED, DEVELOPMENT: installs.SOURCE}
 MARKS = {installs.OK: "✓", installs.PROBLEM: "✗", installs.UNSURE: "?"}
 STATES = {
@@ -49,6 +50,13 @@ STATES = {
     launch.FAILED: "Ended with an error",
 }
 _POLL_MILLISECONDS = 1000
+
+
+class _BuildChangedError(launch.LaunchRefusedError):
+    def __init__(self, slot: str, installation: installs.Installation) -> None:
+        super().__init__([f"{TITLES[slot]} changed since it was checked. Check the folders before opening it."])
+        self.slot = slot
+        self.installation = installation
 
 
 class _Signals(QObject):
@@ -119,14 +127,18 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
         self.build_label = QLabel()
         self.build_label.setStyleSheet("font-weight: 600;")
         self.path_label = self._text()
+        self.runtime_label = self._text()
         self.checks_label = self._text()
         self.data_label = self._text()
         self.state_label = self._text()
+        self.installation_choice = QComboBox()
+        self.installation_choice.setAccessibleName(f"Installation for {TITLES[slot]}")
+        self.installation_choice.setToolTip("Choose any registered FPDB installation for this comparison slot.")
         self.normal_data = QRadioButton("My normal fpdb data")
         self.test_profile = QRadioButton("A test profile, apart from my data")
         self.choose_button = QPushButton("Choose the folder…")
         self.python_button = QPushButton("Choose its Python…")
-        self.python_button.setVisible(KINDS[slot] == installs.SOURCE)
+        self.python_button.setVisible(False)
         self.find_button = QPushButton("Find where it went…")
         self.open_button = QPushButton(f"Open {TITLES[slot].lower()}")
 
@@ -135,13 +147,37 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
             buttons.addWidget(button)
         buttons.addStretch(1)
         layout = QVBoxLayout(self)
-        for widget in (self.build_label, self.path_label, self.checks_label):
+        for widget in (
+            self.installation_choice,
+            self.build_label,
+            self.path_label,
+            self.runtime_label,
+            self.checks_label,
+        ):
             layout.addWidget(widget)
         layout.addLayout(buttons)
         for widget in (self.normal_data, self.test_profile, self.data_label, self.open_button, self.state_label):
             layout.addWidget(widget)
         layout.addStretch(1)
         self.show_installation(None)
+
+    def show_installations(self, records: dict[str, store.RegisteredInstallation], selected: str | None) -> None:
+        """Offer every known build while keeping this slot's selected registry record."""
+        self.installation_choice.blockSignals(True)
+        self.installation_choice.clear()
+        for identifier, record in sorted(
+            records.items(), key=lambda item: (item[1].alias.casefold(), item[1].location.casefold())
+        ):
+            title = record.alias or Path(record.location).name or record.location
+            kind = record.kind.capitalize()
+            self.installation_choice.addItem(f"{title} · {kind}", identifier)
+            self.installation_choice.setItemData(
+                self.installation_choice.count() - 1, record.location, Qt.ItemDataRole.ToolTipRole
+            )
+        index = self.installation_choice.findData(selected)
+        self.installation_choice.setCurrentIndex(index)
+        self.installation_choice.blockSignals(False)
+        self.installation_choice.setEnabled(self.installation_choice.count() > 0)
 
     @staticmethod
     def _text() -> QLabel:
@@ -155,13 +191,21 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
         self.installation = found
         gone = found is not None and found.kind == installs.UNKNOWN
         self.find_button.setVisible(gone)
+        self.python_button.setVisible(found is not None and found.kind == installs.SOURCE)
         if found is None:
             self.build_label.setText("Not chosen yet")
             self.path_label.setText("")
+            self.runtime_label.setText("")
             self.checks_label.setText("Choose the folder that holds this copy of fpdb.")
             return
         self.build_label.setText("Not found" if gone else found.label)
         self.path_label.setText(short(found.root))
+        if found.kind == installs.SOURCE and found.interpreter is not None:
+            self.runtime_label.setText(f"Python: {short(found.interpreter)}")
+        elif found.kind == installs.PACKAGED:
+            self.runtime_label.setText(f"Bundled application: {short(found.entry)}")
+        else:
+            self.runtime_label.setText("Interpreter: not known")
         self.checks_label.setText(
             "\n".join(
                 f"{MARKS[check.state]} {check.message} {check.repair}".rstrip()
@@ -218,8 +262,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._signals = _Signals(self)
         self._signals.done.connect(lambda callback, result: callback(result))
         self._folder_check_generation = 0
+        self._selection_generation = dict.fromkeys(SLOTS, 0)
 
         self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
+        for slot, panel in self.panels.items():
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
         self.both_button = QPushButton("Open both, each in its own test profile")
         self.both_label = CopyPanel._text()
         self.check_button = QPushButton("Check the folders")
@@ -298,6 +345,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     def _connect(self) -> None:
         for slot, panel in self.panels.items():
             panel.choose_button.clicked.connect(lambda _=False, slot=slot: self._choose_folder(slot))
+            panel.installation_choice.currentIndexChanged.connect(
+                lambda _index, slot=slot: self._installation_changed(slot)
+            )
             panel.python_button.clicked.connect(lambda _=False, slot=slot: self._choose_python(slot))
             panel.find_button.clicked.connect(lambda _=False, slot=slot: self._find_moved(slot))
             panel.open_button.clicked.connect(lambda _=False, slot=slot: self.open_one(slot))
@@ -346,6 +396,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.refresh_states()
 
     def check_folders(self) -> None:
+        for slot in SLOTS:
+            self._selection_generation[slot] += 1
         self._folder_check_generation += 1
         generation = self._folder_check_generation
         self.check_button.setEnabled(False)
@@ -421,6 +473,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
         for slot, panel in self.panels.items():
             panel.show_installation(found.get(slot))
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
         self.refresh_states()
         self._compare_with_upstream()
 
@@ -433,9 +486,33 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     def _choose_folder(self, slot: str) -> None:
         start = self.settings.folders.get(slot) or str(nearby_folders()[1])
-        folder = QFileDialog.getExistingDirectory(self, f"The folder of the {slot} copy", start)
+        folder = QFileDialog.getExistingDirectory(self, f"The folder of {TITLES[slot]}", start)
         if folder:
             self.use_folder(slot, folder)
+
+    def _installation_changed(self, slot: str) -> None:
+        """Revalidate a registered build when A or B changes selection."""
+        panel = self.panels[slot]
+        identifier = panel.installation_choice.currentData()
+        if not isinstance(identifier, str) or identifier == self.settings.selections.get(slot):
+            return
+        self._selection_generation[slot] += 1
+        if self.starter.running(slot):
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
+            self.message.setText(f"Close {TITLES[slot]} before changing its installation.")
+            return
+        try:
+            self.settings.select(slot, identifier)
+        except KeyError:
+            self.message.setText("That installation is no longer in the registry. Check the folders and try again.")
+            panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
+            self.refresh_states()
+            return
+        self._remember(selections=dict(self.settings.selections), folders=dict(self.settings.folders))
+        # Until the fresh inspection returns, the previous installation is not A/B's target.
+        panel.show_installation(None)
+        self.refresh_states()
+        self.check_folders()
 
     def use_folder(self, slot: str, folder: str, *, relink_identifier: str | None = None) -> None:
         """Keep a chosen folder, and read it."""
@@ -472,18 +549,40 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if lost is None:
             return
         around = [*nearby_folders(), Path(lost).parent]
-        self.message.setText("Looking beside the launcher and where it was…")
-        self._run(lambda: installs.relink(lost, KINDS[slot], around), lambda found: self._offer_moved(slot, found))
+        self.message.setText(f"Looking for {TITLES[slot]} beside the launcher and where it was…")
+        selected = self.panels[slot].installation
+        identifier = self.settings.selections.get(slot)
+        record = self.settings.installations.get(identifier) if identifier else None
+        if identifier is None:
+            self.message.setText(f"Choose an installation for {TITLES[slot]} first.")
+            return
+        kind = record.kind if record is not None else (selected.kind if selected is not None else KINDS[slot])
+        if kind == installs.UNKNOWN:
+            kind = KINDS[slot]
+        generation = self._selection_generation[slot]
 
-    def _offer_moved(self, slot: str, found: list[installs.Installation] | Exception) -> None:
+        def found(candidates: list[installs.Installation] | Exception) -> None:
+            if (
+                self.settings.selections.get(slot) != identifier
+                or self._selection_generation[slot] != generation
+                or self.starter.running(slot)
+            ):
+                return
+            self._offer_moved(slot, identifier, candidates)
+
+        self._run(lambda: installs.relink(lost, kind, around), found)
+
+    def _offer_moved(self, slot: str, identifier: str, found: list[installs.Installation] | Exception) -> None:
+        if self.settings.selections.get(slot) != identifier or self.starter.running(slot):
+            return
         self.message.setText("")
         if isinstance(found, Exception) or not found:
-            self.message.setText("Nothing that looks like it. Use “Choose the folder…”.")
+            self.message.setText(f"Nothing that looks like {TITLES[slot]}. Choose its folder.")
             return
         folders = [str(copy.root) for copy in found]
         folder, chosen = QInputDialog.getItem(self, "Found", "Use this folder from now on?", folders, 0, False)
-        if chosen:
-            self.use_folder(slot, folder, relink_identifier=self.settings.selections.get(slot))
+        if chosen and self.settings.selections.get(slot) == identifier and not self.starter.running(slot):
+            self.use_folder(slot, folder, relink_identifier=identifier)
 
     def _remember(self, **changes: Any) -> None:
         for name, value in changes.items():
@@ -552,7 +651,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
         def compare() -> list[str]:
             return [
-                f"{TITLES[slot]}: {updates.compare(KINDS[slot], found, known).message}"
+                f"{TITLES[slot]}: {updates.compare(found.kind, found, known).message}"
                 for slot, found in copies.items()
                 if found is not None and found.kind != installs.UNKNOWN
             ]
@@ -579,50 +678,127 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         """The plan of a panel, or the refusal that explains why there is none."""
         panel = self.panels[slot]
         if panel.installation is None:
-            raise launch.LaunchRefusedError([f"Choose the folder of the {slot} copy first."])
+            raise launch.LaunchRefusedError([f"Choose an installation for {TITLES[slot]} first."])
+        selected = panel.installation
+        inspected = installs.inspect(selected.root, selected.interpreter)
+        if inspected is None:
+            raise launch.LaunchRefusedError(
+                [f"{TITLES[slot]} is no longer a usable FPDB installation. Check the folders."]
+            )
+        old_identity = (
+            selected.root.resolve(),
+            selected.kind,
+            selected.entry.resolve(),
+            selected.interpreter.resolve() if selected.interpreter is not None else None,
+            selected.identity,
+            selected.revision,
+        )
+        new_identity = (
+            inspected.root.resolve(),
+            inspected.kind,
+            inspected.entry.resolve(),
+            inspected.interpreter.resolve() if inspected.interpreter is not None else None,
+            inspected.identity,
+            inspected.revision,
+        )
+        if new_identity != old_identity:
+            raise _BuildChangedError(slot, inspected)
         wanted = panel.wants_profile() if test_profile is None else test_profile
-        return launch.plan(slot, panel.installation, profiles.profile(slot) if wanted else None)
+        return launch.plan(slot, inspected, profiles.profile(slot) if wanted else None)
 
     def open_one(self, slot: str) -> None:
-        try:
-            self.starter.start(self.plan(slot))
-            self.message.setText("")
-        except launch.LaunchRefusedError as exc:
-            self.message.setText("\n".join(exc.reasons))
-        self.refresh_states()
+        button = self.panels[slot].open_button
+        generation = self._selection_generation[slot]
+        test_profile = self.panels[slot].wants_profile()
+        button.setEnabled(False)
+
+        def prepared(plan: launch.Plan | Exception) -> None:
+            button.setEnabled(True)
+            if generation != self._selection_generation[slot]:
+                self.message.setText(f"{TITLES[slot]} changed while it was checked. Open the selected build again.")
+                return
+            if self.panels[slot].wants_profile() != test_profile:
+                self.message.setText(f"The data choice for {TITLES[slot]} changed while it was checked. Try again.")
+                return
+            if isinstance(plan, Exception):
+                self._apply_build_change(plan)
+                self._show_launch_error(plan)
+                return
+            try:
+                self.starter.start(plan)
+                self.message.setText("")
+            except launch.LaunchRefusedError as exc:
+                self._show_launch_error(exc)
+            self.refresh_states()
+
+        self._run(lambda: self.plan(slot, test_profile=test_profile), prepared)
 
     def open_both(self) -> None:
         """Two copies, always in test profiles: the panels' own choice is for opening one."""
-        try:
+        generations = dict(self._selection_generation)
+        self.both_button.setEnabled(False)
+
+        def prepare() -> tuple[launch.Plan, launch.Plan]:
             first, second = (self.plan(slot, test_profile=True) for slot in SLOTS)
-            started, failure = self.starter.start_pair(first, second)
-        except launch.LaunchRefusedError as exc:
-            self.message.setText("\n".join(["Neither copy was opened.", *exc.reasons]))
-        else:
-            if failure is None:
-                self.message.setText("")
+            return first, second
+
+        def prepared(plans: tuple[launch.Plan, launch.Plan] | Exception) -> None:
+            self.both_button.setEnabled(True)
+            if generations != self._selection_generation:
+                self.message.setText("An installation changed while the comparison was checked. Try again.")
+                return
+            if isinstance(plans, Exception):
+                self._apply_build_change(plans)
+                reasons = self._launch_reasons(plans)
+                self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
+                return
+            try:
+                started, failure = self.starter.start_pair(*plans)
+            except launch.LaunchRefusedError as exc:
+                self.message.setText("\n".join(["Neither copy was opened.", *exc.reasons]))
             else:
-                opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
-                self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
+                if failure is None:
+                    self.message.setText("")
+                else:
+                    opened = " and ".join(TITLES[instance.plan.slot].lower() for instance in started)
+                    self.message.setText("\n".join([f"Only {opened} was opened.", *failure.reasons]))
+            self.refresh_states()
+
+        self._run(prepare, prepared)
+
+    @staticmethod
+    def _launch_reasons(error: Exception) -> list[str]:
+        if isinstance(error, launch.LaunchRefusedError):
+            return error.reasons
+        return [f"Could not inspect the selected build: {type(error).__name__}."]
+
+    def _show_launch_error(self, error: Exception) -> None:
+        self.message.setText("\n".join(self._launch_reasons(error)))
         self.refresh_states()
+
+    def _apply_build_change(self, error: Exception) -> None:
+        if isinstance(error, _BuildChangedError):
+            self.panels[error.slot].show_installation(error.installation)
+            self.refresh_states()
 
     def _why_not_both(self) -> str:
         """The reason the comparison is not offered, or "" when it is."""
         if all(self.starter.running(slot) for slot in SLOTS):
             return "Both copies are open. Close each from its own window."
         for slot, panel in self.panels.items():
+            label = TITLES[slot]
             found = panel.installation
             if found is None:
-                return f"To compare, choose the folder of the {slot} copy."
+                return f"To compare, choose an installation for {label}."
             if not found.launchable:
-                return f"To compare, repair the {slot} copy first."
+                return f"To compare, repair {label} first."
             if found.capabilities.data_dir is not True:
                 return (
-                    f"The {slot} copy ({found.label}) is not known to keep its data in a test profile, so it could "
+                    f"{label} ({found.label}) is not known to keep its data in a test profile, so it could "
                     "change your own. Compare with a build made after 3.11.1; this one still opens alone."
                 )
             if self.starter.running(slot):
-                return f"To compare, close the {slot} copy first."
+                return f"To compare, close {label} first."
         return ""
 
     def refresh_states(self) -> None:
@@ -635,6 +811,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             panel.state_label.setText("" if instance is None else self._state_text(instance))
             for choice in (panel.normal_data, panel.test_profile, panel.choose_button, panel.python_button):
                 choice.setEnabled(not running)
+            panel.installation_choice.setEnabled(not running and panel.installation_choice.count() > 0)
             self._show_data(panel)
             panel.data_label.setVisible(not running)  # while it runs, its state says which data it has
         reason = self._why_not_both()
