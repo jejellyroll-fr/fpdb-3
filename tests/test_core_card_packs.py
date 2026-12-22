@@ -89,16 +89,19 @@ def test_every_face_is_a_different_picture_at_the_viewer_size(pack: str) -> None
 
 
 @pytest.mark.parametrize("pack", PACKS)
-def test_the_strip_left_by_an_overlap_shows_the_whole_index(pack: str) -> None:
-    """No index ink between x=63 and the 52% line, down to the end of the corner pip."""
+def test_the_strip_left_by_an_overlap_shows_the_whole_index(tmp_path: Path, pack: str) -> None:
+    """No index ink between x=63 and the 52% line, down to the end of the corner pip, for the 10 and for the T."""
     source = _source(pack)
+    assert _run(tmp_path, source, "--ten-as-t") == 0
     end = 138 if pack == "jumbo_4c" else 100
-    for face in FACES:
-        suit = face[0]
-        image = _render(CARDS / pack / f"{face}.svg", 140, 190)
+    paths = [CARDS / pack / f"{face}.svg" for face in FACES]
+    paths += [tmp_path / "pack" / f"{suit}_10.svg" for suit in Deck.SUITS]
+    for path in paths:
+        suit = path.name[0]
+        image = _render(path, 140, 190)
         ground = GENERATOR._colour(source["palette"], "face", suit).lower()  # noqa: SLF001
         strip = {image.pixelColor(x, y).name() for x in range(64, 67) for y in range(6, end)}
-        assert strip == {ground}, f"{pack} {face}: {strip}"
+        assert strip == {ground}, f"{path}: {strip}"
 
 
 @pytest.mark.parametrize("pack", PACKS)
@@ -154,6 +157,17 @@ def test_the_ten_can_be_drawn_as_t_under_the_same_file_name(tmp_path: Path) -> N
     for face in FACES:
         same = (tmp_path / "pack" / f"{face}.svg").read_bytes() == (CARDS / "jumbo_4c" / f"{face}.svg").read_bytes()
         assert same is not face.endswith("_10")
+
+
+def test_a_t_variant_records_its_choice_and_the_hash_of_the_editable_source(tmp_path: Path) -> None:
+    sheet = tmp_path / "sheet.svg"
+    assert _run(tmp_path, _source("jumbo_4c"), "--ten-as-t", "--sheet", str(sheet)) == 0
+    variant = json.loads((tmp_path / "pack" / "generated-manifest.json").read_text(encoding="utf-8"))
+    shipped = json.loads((CARDS / "jumbo_4c" / "generated-manifest.json").read_text(encoding="utf-8"))
+    assert variant["source_sha256"] == shipped["source_sha256"]
+    assert variant["ten"] == "T"
+    assert "ten" not in shipped
+    assert _source("jumbo_4c")["ten_as_t"] in sheet.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(

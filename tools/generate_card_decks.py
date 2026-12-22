@@ -353,7 +353,18 @@ def _proof_svg(source: dict[str, Any], cards: list[tuple[str, str]], size: str, 
     return "\n".join(parts) + "\n"
 
 
-def _expected_files(source: dict[str, Any]) -> dict[str, bytes]:
+def _with_ten_as_t(source: dict[str, Any]) -> dict[str, Any]:
+    """The source with its ten drawn as T; the given source is left alone."""
+    if "ten_as_t" not in source:
+        raise DeckSourceError("--ten-as-t needs a ten_as_t path in the source manifest")
+    return {**source, "ranks": {**source["ranks"], "10": {"path": source["ten_as_t"]}}}
+
+
+def _expected_files(source: dict[str, Any], *, ten_as_t: bool = False) -> dict[str, bytes]:
+    # The recorded hash is the editable source's, whichever way the ten is drawn.
+    source_hash = _source_hash(source)
+    if ten_as_t:
+        source = _with_ten_as_t(source)
     files = {
         f"{suit}_{token}.svg": _card_svg(source, suit, token).encode("utf-8")
         for suit in SUITS
@@ -363,9 +374,11 @@ def _expected_files(source: dict[str, Any]) -> dict[str, bytes]:
         "generator": "generate_card_decks.py",
         "schema_version": 1,
         "pack": source["pack"],
-        "source_sha256": _source_hash(source),
+        "source_sha256": source_hash,
         "faces": {name: hashlib.sha256(content).hexdigest() for name, content in sorted(files.items())},
     }
+    if ten_as_t:
+        manifest["ten"] = "T"
     files["generated-manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     return files
 
@@ -478,11 +491,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         source = _load_source(args.source)
-        if args.ten_as_t:
-            if "ten_as_t" not in source:
-                raise DeckSourceError("--ten-as-t needs a ten_as_t path in the source manifest")
-            source["ranks"]["10"] = {"path": source["ten_as_t"]}
-        files = _expected_files(source)
+        files = _expected_files(source, ten_as_t=args.ten_as_t)
         if args.check and (args.proof_four or args.sheet):
             raise DeckSourceError("--check cannot be combined with --proof-four or --sheet")
         _validate_proof_destinations(args.proof_four, args.sheet, args.output, files)
@@ -492,14 +501,15 @@ def main(argv: list[str] | None = None) -> int:
         _write_or_check(files, args.output, check=args.check)
         if args.back:
             _write_or_check_back(source, args.back, check=args.check)
+        drawn = _with_ten_as_t(source) if args.ten_as_t else source
         proof_cards = [("s", "a"), ("h", "k"), ("d", "q"), ("c", "j")]
         if args.proof_four:
             args.proof_four.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_write(args.proof_four, _proof_svg(source, proof_cards, args.size, columns=4).encode("utf-8"))
+            _atomic_write(args.proof_four, _proof_svg(drawn, proof_cards, args.size, columns=4).encode("utf-8"))
         if args.sheet:
             args.sheet.parent.mkdir(parents=True, exist_ok=True)
             cards = [(suit, token) for suit in SUITS for token in RANKS]
-            _atomic_write(args.sheet, _proof_svg(source, cards, args.size, columns=13).encode("utf-8"))
+            _atomic_write(args.sheet, _proof_svg(drawn, cards, args.size, columns=13).encode("utf-8"))
     except (DeckSourceError, OSError, json.JSONDecodeError) as exc:
         print(f"card deck generation failed: {exc}", file=sys.stderr)
         return 1
