@@ -408,8 +408,6 @@ def test_regression_rejects_output_alias_before_overwriting_snapshot(tmp_path):
 
 
 def test_investigate_buckets_free_text_legal_opportunity_values(tmp_path):
-    from tools.pt4_audit_pipeline import investigate
-
     source, output = tmp_path / "ledger.csv", tmp_path / "summary.json"
     _write_csv(
         source,
