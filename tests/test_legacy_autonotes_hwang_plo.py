@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass, field
+from pathlib import Path
 from xml.dom import minidom
 
 import pytest
@@ -1442,6 +1443,44 @@ def test_five_card_stud_door_card_comes_from_second_street():
     assert _stud_door_card(legacy_hand, "Hero") == "As"
     legacy_hand.holecards["FIFTH"]["Hero"] = (["Kd"], [])
     assert _stud_door_card(legacy_hand, "Hero") == "As"
+
+
+def test_native_stud_fixture_door_cards_match_raw_third_street():
+    """Cross-check AutoNotes against actual PokerStars parser Hand objects."""
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    class NativeStudConfig:
+        def get_import_parameters(self):
+            return {
+                "saveActions": True,
+                "callFpdbHud": False,
+                "cacheSessions": False,
+                "publicDB": False,
+                "importFilters": [],
+                "handCount": 0,
+                "fastFold": False,
+            }
+
+        def get_site_id(self, _sitename):
+            return 1
+
+    fixture = (
+        Path(__file__).parent
+        / "fixtures"
+        / "hands"
+        / "pokerstars"
+        / "stud"
+        / "7stud.txt"
+    )
+    parser = PokerStars(NativeStudConfig(), in_path=str(fixture), autostart=False)
+    hand_texts = parser.allHandsAsList()
+    assert len(hand_texts) == 1
+    native_hand = parser.processHand(hand_texts[0])
+
+    # Independently transcribed from the raw *** 3rd STREET *** section.
+    expected = {"Player1": "2d", "Player2": "3d", "Player3": "7s"}
+    observed = {player: _stud_door_card(native_hand, player) for player in expected}
+    assert observed == expected
 
 
 def test_stud_draw_first_street_generates_draw_open_and_call_notes():
