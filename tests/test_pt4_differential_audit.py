@@ -1,0 +1,155 @@
+"""Synthetic, PT4-independent tests for anonymous differential comparisons."""
+
+from tools.pt4_differential_audit import (
+    DEFAULT_METRICS,
+    MetricSpec,
+    compare_aggregate_counters,
+    compare_player_hand_rows,
+    main,
+)
+
+
+def test_rows_join_by_opaque_hand_and_player_keys_not_display_names() -> None:
+    pt4 = [{"hand_anon": "h1", "player_anon": "p1", "pt4_vpip": 1}]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "fpdb_vpip": 1}]
+    spec = {"vpip": MetricSpec("pt4_vpip", "fpdb_vpip", semantic_compatibility="EXACT_EQUIVALENCE")}
+
+    rows, findings = compare_player_hand_rows(pt4, fpdb, spec)
+
+    assert findings == []
+    assert len(rows) == 1
+    assert rows[0].event_status == "VERIFIED_MATCH"
+    assert rows[0].verdict == "VERIFIED_MATCH"
+
+
+def test_missing_and_duplicate_identity_joins_are_visible() -> None:
+    pt4 = [
+        {"hand_anon": "h1", "player_anon": "p1", "event": 1},
+        {"hand_anon": "h1", "player_anon": "p1", "event": 0},
+        {"hand_anon": "h2", "player_anon": "p2", "event": 1},
+    ]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "event": 1}]
+    spec = {"event": MetricSpec("event", "event", semantic_compatibility="EXACT_EQUIVALENCE")}
+
+    rows, findings = compare_player_hand_rows(pt4, fpdb, spec)
+
+    assert [(f.hand_anon, f.player_anon, f.verdict) for f in findings] == [
+        ("h1", "p1", "CORPUS_MISMATCH"),
+        ("h2", "p2", "CORPUS_MISMATCH"),
+    ]
+    assert rows == []
+
+
+def test_null_is_missing_source_data_and_never_coerced_to_zero() -> None:
+    pt4 = [{"hand_anon": "h1", "player_anon": "p1", "event": None, "opp": None}]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "event": 0, "opp": 0}]
+    spec = {"m": MetricSpec("event", "event", "opp", "opp", "EXACT_EQUIVALENCE")}
+
+    rows, _ = compare_player_hand_rows(pt4, fpdb, spec)
+
+    assert rows[0].pt4_event is None
+    assert rows[0].event_status == "MISSING_SOURCE_DATA"
+    assert rows[0].opportunity_status == "MISSING_SOURCE_DATA"
+    assert rows[0].verdict == "MISSING_SOURCE_DATA"
+
+
+def test_integer_opportunities_are_compared_before_percentages() -> None:
+    result = compare_aggregate_counters("3bet", 1, 10, 2, 20, "EXACT_EQUIVALENCE")
+
+    assert result["pt4_numerator"] == 1
+    assert result["pt4_denominator"] == 10
+    assert result["fpdb_numerator"] == 2
+    assert result["fpdb_denominator"] == 20
+    assert result["pt4_percentage"] == result["fpdb_percentage"] == 0.1
+    assert result["event_status"] == "UNRESOLVED"
+    assert result["opportunity_status"] == "UNRESOLVED"
+    assert result["verdict"] == "UNRESOLVED"
+
+
+def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
+    pt4 = [{"hand_anon": "h1", "player_anon": "p1", "cnt_p_raise": "2"}]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "street0Aggr": "1"}]
+
+    rows, _ = compare_player_hand_rows(pt4, fpdb, {"pfr": DEFAULT_METRICS["pfr"]})
+
+    assert rows[0].pt4_event == rows[0].fpdb_event == 1
+    assert rows[0].event_status == "VERIFIED_MATCH"
+
+
+def test_semantic_compatibility_limits_a_matching_event_claim() -> None:
+    partial = compare_aggregate_counters("pfr", 2, None, 2, 12, "PARTIALLY_COMPARABLE")
+    different = compare_aggregate_counters("pfr", 2, 12, 2, 12, "DIFFERENT_DEFINITION")
+    exact = compare_aggregate_counters("3bet", 2, 12, 2, 12, "EXACT_EQUIVALENCE")
+
+    assert partial["verdict"] == "MISSING_SOURCE_DATA"
+    assert partial["pt4_percentage"] is None
+    assert different["verdict"] == "PARTIALLY_COMPARABLE"
+    assert exact["verdict"] == "VERIFIED_MATCH"
+
+
+def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -> None:
+    pt4 = [
+        {"hand_anon": "h1", "player_anon": "p1", "event": 1},
+        {"hand_anon": "h1", "player_anon": "p2", "event": 0},
+    ]
+    fpdb = [
+        {"hand_anon": "h1", "player_anon": "p1", "event": 0},
+        {"hand_anon": "h1", "player_anon": "p2", "event": 1},
+    ]
+    spec = {"event": MetricSpec("event", "event", semantic_compatibility="EXACT_EQUIVALENCE")}
+
+    rows, _ = compare_player_hand_rows(pt4, fpdb, spec)
+
+    assert sum(row["event"] for row in pt4) == sum(row["event"] for row in fpdb)
+    assert [row.verdict for row in rows] == ["UNRESOLVED", "UNRESOLVED"]
+
+
+def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
+    pt4_path = tmp_path / "pt4.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    out_csv = tmp_path / "out.csv"
+    out_md = tmp_path / "summary.md"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,1\n", encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(out_csv),
+                "--format",
+                "csv",
+                "--metrics",
+                "vpip",
+            ]
+        )
+        == 0
+    )
+    assert "hand_anon,player_anon,metric" in out_csv.read_text(encoding="utf-8")
+    assert out_csv.with_suffix(".csv.joins.csv").exists()
+
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(out_md),
+                "--format",
+                "markdown",
+                "--metrics",
+                "vpip",
+            ]
+        )
+        == 0
+    )
+    summary = out_md.read_text(encoding="utf-8")
+    assert "VPIP" not in summary
+    assert "vpip" in summary
+    assert "p," not in summary
