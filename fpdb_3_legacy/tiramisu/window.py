@@ -351,12 +351,17 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self.check_button.setEnabled(False)
         self.message.setText("Reading the folders…")
         folders, pythons = dict(self.settings.folders), dict(self.settings.interpreters)
+        known_installations = store.Settings(installations=dict(self.settings.installations))
 
         def read() -> FolderCheckResult:
-            found = {
-                slot: installs.inspect(folder, pythons.get(slot)) or installs.missing(folder)
-                for slot, folder in folders.items()
-            }
+            found = {}
+            for slot, folder in folders.items():
+                selected = installs.inspect(folder, pythons.get(slot)) or installs.missing(folder)
+                known = known_installations.find(selected.root)
+                saved_interpreter = pythons.get(slot, "") or (known.interpreter if known else "")
+                if saved_interpreter and not pythons.get(slot):
+                    selected = installs.inspect(selected.root, saved_interpreter) or selected
+                found[slot] = selected
             nearby = installs.discover(nearby_folders())
             if len(found) < len(SLOTS):
                 for slot in SLOTS:
@@ -424,8 +429,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     ) -> tuple[installs.Installation, str]:
         known = self.settings.find(selected.root)
         interpreter = self.settings.interpreters.get(slot, "") or (known.interpreter if known else "")
-        inspected = installs.inspect(selected.root, interpreter) if interpreter else None
-        return (inspected or selected), interpreter
+        return selected, interpreter
 
     def _choose_folder(self, slot: str) -> None:
         start = self.settings.folders.get(slot) or str(nearby_folders()[1])
