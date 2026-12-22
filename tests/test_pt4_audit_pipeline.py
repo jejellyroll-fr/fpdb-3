@@ -95,16 +95,29 @@ def test_disposable_import_disables_sync_and_closes_importer_on_error(tmp_path, 
             assert config.get_server_db_parameters() == {}
             self._local_first_sync = None
             self.database = FakeDatabase(config)
-            self.setCallHud = lambda value: assert_false(value)
-            self.addImportFile = lambda *_args: None
-            self.runImport = lambda: fail_import()
-            self.close = lambda: observed.update(closed=True)
+            setattr(self, "setCallHud", self.set_call_hud)
+            setattr(self, "addImportFile", self.add_import_file)
+            setattr(self, "runImport", self.run_import)
+            setattr(self, "close", self.close_importer)
+
+        @staticmethod
+        def set_call_hud(value):
+            assert value is False
+
+        @staticmethod
+        def add_import_file(*_args):
+            return None
+
+        @staticmethod
+        def run_import():
+            fail_import()
+
+        @staticmethod
+        def close_importer():
+            observed.update(closed=True)
 
         def set_progress_callbacks(self, start, update, end):
             assert all(callable(callback) for callback in (start, update, end))
-
-    def assert_false(value):
-        assert value is False
 
     def fail_import():
         raise RuntimeError("synthetic importer failure")
