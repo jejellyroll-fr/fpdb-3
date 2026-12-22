@@ -374,6 +374,13 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
     assert hero.decision_key == (77, "Hero", 2, 2, 5)
     assert hero.eligibility_reason == "raise_open"
     assert hero.rule_provenance == "fixture: fixed-limit profile"
+    assert hero.remaining_stack == Decimal("10")
+    assert hero.live_price == Decimal("0")
+    assert hero.street_commitment == Decimal("0")
+    assert hero.last_full_raise == Decimal("1")
+    assert hero.full_bets_used == 0
+    assert hero.cap == 4
+    assert hero.can_complete is None
     legacy_key_context = decision_contexts(hand, players, rows, {(2, 5): legal})
     assert next(context for context in legacy_key_context if context.player_id == "Hero").can_raise is True
     fallback = decision_contexts(hand, players, rows)[0]

@@ -278,8 +278,15 @@ class DecisionContext:
     can_call: bool | None
     can_fold: bool | None
     can_raise: bool | None
+    can_complete: bool | None
     eligibility_reason: str | None
     rule_provenance: str | None
+    remaining_stack: Decimal | None
+    live_price: Decimal | None
+    street_commitment: Decimal | None
+    last_full_raise: Decimal | None
+    full_bets_used: int | None
+    cap: int | None
     draw_number: int | None
     cards_drawn: int | None
     previous_cards_drawn: int | None
@@ -392,8 +399,15 @@ def decision_contexts(
                 can_call=getattr(legal, "can_call", None) if legal is not None else None,
                 can_fold=getattr(legal, "can_fold", None) if legal is not None else None,
                 can_raise=getattr(legal, "can_raise", None) if legal is not None else None,
+                can_complete=getattr(legal, "can_complete", None) if legal is not None else None,
                 eligibility_reason=getattr(legal, "reason", None) if legal is not None else None,
                 rule_provenance=getattr(legal, "rule_provenance", None) if legal is not None else None,
+                remaining_stack=getattr(legal, "remaining_stack", None) if legal is not None else None,
+                live_price=getattr(legal, "live_price", None) if legal is not None else None,
+                street_commitment=getattr(legal, "street_commitment", None) if legal is not None else None,
+                last_full_raise=getattr(legal, "last_full_raise", None) if legal is not None else None,
+                full_bets_used=getattr(legal, "full_bets_used", None) if legal is not None else None,
+                cap=getattr(legal, "cap", None) if legal is not None else None,
                 draw_number=draw_number,
                 cards_drawn=mine,
                 previous_cards_drawn=previous_count,

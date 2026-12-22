@@ -37,6 +37,12 @@ class FixedLimitDecision:
     responders: tuple[str, ...]
     reason: str
     rule_provenance: str | None = None
+    remaining_stack: Decimal = Decimal(0)
+    live_price: Decimal = Decimal(0)
+    street_commitment: Decimal = Decimal(0)
+    last_full_raise: Decimal | None = None
+    cap: int | None = None
+    can_complete: bool | None = None
 
 
 @dataclass
@@ -112,6 +118,11 @@ class FixedLimitRound:
             responders=responders,
             reason=reason,
             rule_provenance=rules.rule_provenance,
+            remaining_stack=self.stacks[player],
+            live_price=self.live_price,
+            street_commitment=self.commitments[player],
+            last_full_raise=rules.bet_size if rules.bet_size > 0 else None,
+            cap=rules.max_full_bets,
         )
 
     def _can_bet(
