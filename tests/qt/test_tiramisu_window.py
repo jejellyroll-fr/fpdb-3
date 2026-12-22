@@ -196,6 +196,7 @@ def test_build_manager_scan_cancel_keeps_the_previous_inventory(open_window, qtb
     entered, release = Event(), Event()
 
     def blocked_discover(_folders, *, cancelled=None):
+        assert cancelled is not None
         entered.set()
         assert release.wait(5)
         return []
@@ -293,9 +294,7 @@ def test_manager_explains_unavailable_and_missing_files_and_unreadable_roots(
     assert "cannot be read" in inspections[private_record.identifier].problems[0].message
 
 
-def test_manager_restarts_with_registered_rows_and_visibility(
-    open_window, tmp_path: Path, starter: launch.Starter
-) -> None:
+def test_manager_restarts_with_registered_rows_and_visibility(tmp_path: Path, starter: launch.Starter) -> None:
     source = make_source(tmp_path / "source")
     chosen = settings.Settings(manager_visible=True)
     record = chosen.register(source, kind=window.installs.SOURCE)
@@ -326,9 +325,7 @@ def test_added_scan_roots_keep_priority_at_the_combined_bound(open_window, tmp_p
     assert omitted == 1
 
 
-def test_manager_scan_preserves_custom_python_and_marks_removed_files(
-    open_window, starter, tmp_path: Path, qtbot
-) -> None:
+def test_manager_scan_preserves_custom_python_and_marks_removed_files(starter, tmp_path: Path, qtbot) -> None:
     inventory = tmp_path / "inventory"
     inventory.mkdir()
     source = make_source(inventory / "source")
@@ -926,7 +923,7 @@ def test_relink_uses_the_registered_kind_for_a_missing_selected_build(open_windo
     assert calls[0][0] == str(source)
 
 
-def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: Path, monkeypatch) -> None:
     lost = tmp_path / "old-source"
     moved = make_source(tmp_path / "moved-source")
     custom_python = make_environment(tmp_path / "external-python")
@@ -950,7 +947,7 @@ def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: P
     assert made._manager_inspections[record.identifier].interpreter == custom_python
 
 
-def test_manager_relink_refuses_to_change_a_running_copy(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+def test_manager_relink_refuses_to_change_a_running_copy(open_window, tmp_path: Path, monkeypatch) -> None:
     lost = tmp_path / "old-source"
     moved = make_source(tmp_path / "moved-source")
     made = open_window()
