@@ -434,6 +434,29 @@ def test_mixed_action_numbers_use_one_position_fallback_sequence() -> None:
     assert [row["actionNo"] for row in rows] == [1, 2, 3]
 
 
+def test_missing_action_no_does_not_move_a_later_fold_before_an_earlier_decision() -> None:
+    hand = SimpleNamespace(
+        handid=80,
+        sitename="test",
+        gametype={"category": "holdem", "limitType": "nl"},
+        maxseats=2,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+    )
+    players = {"Hero": {"position": 0}, "Villain": {"position": 1}}
+    rows = [
+        {"actionNo": 10, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"street": 0, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 11, "street": 0, "player": "Hero", "actionType": "checks"},
+    ]
+
+    first = decision_contexts(hand, players, rows)[0]
+
+    assert first.player_id == "Hero"
+    assert first.active_opponents == ("Villain",)
+
+
 def test_a_blind_is_never_in_position_postflop(situations) -> None:
     """The same rule, read off the corpus rather than off the seat codes."""
     for rows in situations.values():
