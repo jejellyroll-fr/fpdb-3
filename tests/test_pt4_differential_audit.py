@@ -219,6 +219,18 @@ def test_default_metrics_use_available_fpdb_opportunity_evidence() -> None:
     assert rows[0].verdict == "UNRESOLVED"
 
 
+@pytest.mark.parametrize("opportunity", [-1, 0])
+def test_default_metrics_report_invalid_available_opportunity_evidence(opportunity: int) -> None:
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_vpip": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0VPI": 1, "street0VPIChance": opportunity}],
+        {"vpip": DEFAULT_METRICS["vpip"]},
+    )
+
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
 def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
     assert DEFAULT_METRICS["vpip"].semantic_compatibility == "UNVERIFIED"
     assert DEFAULT_METRICS["pfr"].semantic_compatibility == "DIFFERENT_DEFINITION"

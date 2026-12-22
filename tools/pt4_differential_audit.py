@@ -263,7 +263,12 @@ def compare_player_hand_rows(
                     else None
                 )
                 opp_f = _counter(f.get(spec.fpdb_opportunity)) if spec.fpdb_opportunity is not None else None
-                opp_status = "UNRESOLVED"
+                available_validity = []
+                if spec.pt4_opportunity is not None:
+                    available_validity.append(_rate_validity(event_p, opp_p))
+                if spec.fpdb_opportunity is not None:
+                    available_validity.append(_rate_validity(event_f, opp_f))
+                opp_status = "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in available_validity else "UNRESOLVED"
             else:
                 opp_p = _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
                 opp_f = _counter(f.get(spec.fpdb_opportunity))
