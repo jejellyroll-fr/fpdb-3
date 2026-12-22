@@ -61,6 +61,15 @@ class BettingDecision:
     responders: tuple[str, ...]
     reason: str
     unsupported_rules: tuple[str, ...]
+    remaining_stack: Decimal = Decimal(0)
+    live_price: Decimal = Decimal(0)
+    street_commitment: Decimal = Decimal(0)
+    last_full_raise: Decimal | None = None
+    rule_provenance: str | None = None
+    can_bet: bool | None = None
+    can_complete: bool | None = None
+    full_bets_used: int | None = None
+    cap: int | None = None
 
     @property
     def voluntary_entry_seen(self) -> bool:
@@ -274,6 +283,11 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
             responders=responders,
             reason=reason,
             unsupported_rules=("fixed_limit_caps", "pot_limit_sizing", "side_pot_eligibility"),
+            remaining_stack=self.remaining[player],
+            live_price=self.live_price,
+            street_commitment=self.street_commitment[player],
+            last_full_raise=self.last_full_raise,
+            rule_provenance="PreActionBettingState:no-limit-action-tuples",
         )
 
     def next_street(self) -> None:

@@ -26,6 +26,7 @@ has to be one the HUD already displays.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -33,6 +34,7 @@ import pytest
 
 from fpdb_3_legacy import player_situations as model
 from fpdb_3_legacy.action_enum_stats import SITUATIONS
+from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules
 from fpdb_3_legacy.player_situations import (
     FORCED_ACTIONS,
     SITUATION_RULES,
@@ -327,8 +329,8 @@ def test_decision_context_is_invariant_to_later_actions(parsed) -> None:
     assert all(context.action_no < next_action for context in before)
 
 
-def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> None:
-    """A missing round stays missing and fixed-limit raise rights can be injected."""
+def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() -> None:
+    """A missing round stays missing and legal facts come from the rule engine."""
     hand = SimpleNamespace(
         handid=77,
         sitename="test",
@@ -346,9 +348,15 @@ def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> N
         {"actionNo": 4, "street": 2, "player": "Villain", "actionType": "stands pat", "numDiscarded": 0},
         {"actionNo": 5, "street": 2, "player": "Hero", "actionType": "checks", "toCall": 0},
     ]
-    legal = SimpleNamespace(can_check=True, can_call=False, can_fold=True, can_raise=False, responders=())
+    legal = FixedLimitRound(
+        stacks={"Hero": 10, "Villain": 10},
+        commitments={},
+    ).decision(
+        "Hero",
+        FixedLimitRules(Decimal("1"), max_full_bets=4, rule_provenance="fixture: fixed-limit profile"),
+    )
 
-    contexts = decision_contexts(hand, players, rows, {(2, 5): legal})
+    contexts = decision_contexts(hand, players, rows, {(77, "Hero", 2, 2, 5): legal})
     hero = next(context for context in contexts if context.player_id == "Hero")
 
     assert hero.draw_number == 3
@@ -356,12 +364,38 @@ def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> N
     assert hero.previous_cards_drawn is None  # DRAWTWO was absent
     assert hero.opponent_cards_drawn == (("Villain", 0),)
     assert hero.opponent_draw_rounds == (("Villain", 3),)
-    assert hero.can_raise is False
-    assert hero.opponents_able_to_respond == ()
-    assert decision_contexts(hand, players, rows)[0].can_raise is None
+    assert hero.can_check is True
+    assert hero.can_bet is True
+    assert hero.can_call is False
+    assert hero.can_fold is False
+    assert hero.can_raise is True
+    assert hero.opponents_able_to_respond == ("Villain",)
+    assert hero.street_action_index == 2
+    assert hero.decision_key == (77, "Hero", 2, 2, 5)
+    assert hero.eligibility_reason == "raise_open"
+    assert hero.rule_provenance == "fixture: fixed-limit profile"
+    assert hero.remaining_stack == Decimal("10")
+    assert hero.live_price == Decimal("0")
+    assert hero.street_commitment == Decimal("0")
+    assert hero.last_full_raise == Decimal("1")
+    assert hero.full_bets_used == 0
+    assert hero.cap == 4
+    assert hero.can_complete is None
+    legacy_key_context = decision_contexts(hand, players, rows, {(2, 5): legal})
+    assert next(context for context in legacy_key_context if context.player_id == "Hero").can_raise is True
     fallback = decision_contexts(hand, players, rows)[0]
+    assert fallback.can_check is None
+    assert fallback.can_bet is None
     assert fallback.can_call is None
     assert fallback.can_fold is None
+    assert fallback.can_raise is None
+
+    duplicate_action_no_rows = [
+        *rows,
+        {"actionNo": 5, "street": 2, "player": "Villain", "actionType": "checks", "toCall": 0},
+    ]
+    # An ambiguous identity cannot borrow a later row as its pre-action prefix.
+    assert decision_contexts(hand, players, duplicate_action_no_rows) == ()
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
@@ -411,9 +445,9 @@ def test_stud_folded_player_is_not_expected_to_receive_later_upcards() -> None:
     )
     players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain", "Other"))}
     rows = [
-        {"actionNo": 1, "street": 1, "player": "Hero", "actionType": "checks"},
-        {"actionNo": 2, "street": 1, "player": "Villain", "actionType": "folds"},
-        {"actionNo": 3, "street": 2, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 3, "street": 1, "player": "Hero", "actionType": "checks"},
     ]
     fourth = next(ctx for ctx in decision_contexts(hand, players, rows) if ctx.action_no == 3)
     assert ("Villain", "THIRD", ("Kh",)) in fourth.exposed_upcards
