@@ -131,6 +131,29 @@ def test_selecting_an_outer_archive_folder_saves_the_inspected_install_root(open
     assert len(restored.installations) == 1
 
 
+def test_selecting_an_outer_archive_folder_restores_known_python(qtbot, starter, tmp_path: Path) -> None:
+    root = make_source(tmp_path / "archive" / "fpdb-3")
+    custom_python = Path(sys.executable)
+    registry = settings.Settings()
+    record = registry.register(root, kind=window.installs.SOURCE, interpreter=custom_python)
+    chosen = settings.Settings(
+        folders={DEVELOPMENT: str(root.parent)},
+        installations=registry.installations,
+        selections={DEVELOPMENT: record.identifier},
+    )
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.folders[DEVELOPMENT] == str(root)
+    assert restored.installations[record.identifier].interpreter == str(custom_python)
+    assert restored.interpreters[DEVELOPMENT] == str(custom_python)
+    assert made.panels[DEVELOPMENT].installation is not None
+    assert made.panels[DEVELOPMENT].installation.interpreter == custom_python
+
+
 def test_the_data_is_named_before_the_click(open_window, tmp_path: Path) -> None:
     made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
 

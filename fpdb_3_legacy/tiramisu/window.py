@@ -395,14 +395,18 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         for slot in tuple(self.settings.folders):
             selected = found.get(slot)
             if selected is not None:
+                selected, interpreter = self._restore_selected_interpreter(slot, selected)
+                found[slot] = selected
                 # inspect() may resolve a selected archive's outer folder to a copy
                 # nested inside it. Persist the actual root so discovery and selection
                 # merge into one stable registry entry.
                 self.settings.folders[slot] = str(selected.root)
+                if interpreter:
+                    self.settings.interpreters[slot] = interpreter
                 self.settings.register(
                     selected.root,
                     kind=selected.kind,
-                    interpreter=self.settings.interpreters.get(slot, ""),
+                    interpreter=interpreter or None,
                     source_metadata=_source_metadata(selected),
                     slot=slot,
                 )
@@ -414,6 +418,14 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             panel.show_installation(found.get(slot))
         self.refresh_states()
         self._compare_with_upstream()
+
+    def _restore_selected_interpreter(
+        self, slot: str, selected: installs.Installation
+    ) -> tuple[installs.Installation, str]:
+        known = self.settings.find(selected.root)
+        interpreter = self.settings.interpreters.get(slot, "") or (known.interpreter if known else "")
+        inspected = installs.inspect(selected.root, interpreter) if interpreter else None
+        return (inspected or selected), interpreter
 
     def _choose_folder(self, slot: str) -> None:
         start = self.settings.folders.get(slot) or str(nearby_folders()[1])
