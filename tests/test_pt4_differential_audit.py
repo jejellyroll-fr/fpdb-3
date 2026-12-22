@@ -76,6 +76,11 @@ def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
     assert rows[0].event_status == "VERIFIED_MATCH"
 
 
+def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
+    assert DEFAULT_METRICS["vpip"].semantic_compatibility == "UNVERIFIED"
+    assert DEFAULT_METRICS["pfr"].semantic_compatibility == "DIFFERENT_DEFINITION"
+
+
 def test_semantic_compatibility_limits_a_matching_event_claim() -> None:
     partial = compare_aggregate_counters("pfr", 2, None, 2, 12, "PARTIALLY_COMPARABLE")
     different = compare_aggregate_counters("pfr", 2, 12, 2, 12, "DIFFERENT_DEFINITION")
@@ -89,6 +94,13 @@ def test_semantic_compatibility_limits_a_matching_event_claim() -> None:
     assert exact["verdict"] == "VERIFIED_MATCH"
     assert unverified["verdict"] == "UNVERIFIED"
     assert unavailable["verdict"] == "UNAVAILABLE"
+
+
+def test_unverified_semantics_do_not_hide_observed_counter_mismatches() -> None:
+    result = compare_aggregate_counters("vpip", 1, 10, 0, 10, "UNVERIFIED")
+
+    assert result["event_status"] == "UNRESOLVED"
+    assert result["verdict"] == "UNRESOLVED"
 
 
 def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -> None:

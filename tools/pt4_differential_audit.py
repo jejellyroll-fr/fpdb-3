@@ -61,9 +61,12 @@ class JoinFinding:
 DEFAULT_METRICS: dict[str, MetricSpec] = {
     # Event flags are comparable, but exact global parity depends on matching
     # room/variant/position and opportunity definitions supplied by the audit.
-    "vpip": MetricSpec("flg_vpip", "street0VPI", semantic_compatibility="PARTIALLY_COMPARABLE"),
+    # Event flags can still be counted, but the live PT4 schema probe did not
+    # establish VPIP's stock opportunity denominator, so do not imply rate
+    # comparability here.
+    "vpip": MetricSpec("flg_vpip", "street0VPI", semantic_compatibility="UNVERIFIED"),
     "pfr": MetricSpec(
-        "cnt_p_raise", "street0Aggr", semantic_compatibility="PARTIALLY_COMPARABLE", pt4_event_mode="positive"
+        "cnt_p_raise", "street0Aggr", semantic_compatibility="DIFFERENT_DEFINITION", pt4_event_mode="positive"
     ),
     "three_bet": MetricSpec(
         "flg_p_3bet", "street0_3BDone", "flg_p_3bet_opp", "street0_3BChance", "EQUIVALENT_WITH_FILTERS"
@@ -96,12 +99,14 @@ def _pair_status(left: int | None, right: int | None) -> str:
 
 
 def _verdict(event_status: str, opportunity_status: str, semantic_compatibility: str) -> str:
-    if semantic_compatibility in {"UNAVAILABLE", "UNVERIFIED"}:
-        return semantic_compatibility
+    if semantic_compatibility == "UNAVAILABLE":
+        return "UNAVAILABLE"
     if event_status == "UNRESOLVED" or opportunity_status == "UNRESOLVED":
         return "UNRESOLVED"
     if event_status == "MISSING_SOURCE_DATA" or opportunity_status == "MISSING_SOURCE_DATA":
         return "MISSING_SOURCE_DATA"
+    if semantic_compatibility == "UNVERIFIED":
+        return "UNVERIFIED"
     if semantic_compatibility == "EXACT_EQUIVALENCE":
         return "VERIFIED_MATCH"
     if semantic_compatibility == "DIFFERENT_DEFINITION":
