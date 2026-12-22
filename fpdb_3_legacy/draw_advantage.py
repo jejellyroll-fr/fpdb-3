@@ -133,9 +133,9 @@ def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     )
     checks = (
         (len(context.active_opponents) != 1, "not_heads_up"),
-        (to_call is None or facing_action is None, "facing_action_unknown"),
-        (to_call is not None and to_call <= 0, "not_facing_bet"),
         (action_type not in {"folds", "calls", "raises"}, "not_response"),
+        (to_call is not None and to_call <= 0, "not_facing_bet"),
+        (to_call is None or facing_action is None, "facing_action_unknown"),
         (facing_player not in context.active_opponents, "bettor_not_active"),
         (faced is None or faced < 0, "bettor_draw_unknown"),
         (faced is not None and faced != 0, "bettor_not_pat"),

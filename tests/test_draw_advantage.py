@@ -162,6 +162,18 @@ def test_missing_facing_action_is_unknown_not_an_unsupported_non_bet():
     assert result.reason == "facing_action_unknown"
 
 
+def test_opening_decisions_without_a_facing_action_are_unsupported_not_unknown():
+    opening = context(1, 0)
+    assert fold_vs_pat(opening, "checks").reason == "not_response"
+    assert fold_vs_pat(opening, "folds").reason == "not_facing_bet"
+
+    summary = summarize_heads_up_draw_decisions([(opening, "checks"), (opening, "bets")])
+    counts = summary["27_td"]["fold_vs_pat"]
+
+    assert counts == {"numerator": 0, "denominator": 0, "unknown": 0, "unsupported": 2}
+    assert estimate_draw_rate(counts).state == "unsupported"
+
+
 def test_research_summary_uses_conditional_denominators_and_variant_buckets():
     # One action per cell. Bets: D1/D2, D2/D1, D3/D4 and PAT/D1.
     matrix = [
