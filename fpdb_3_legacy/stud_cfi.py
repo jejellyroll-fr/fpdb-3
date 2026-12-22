@@ -69,7 +69,7 @@ def stud_cfi_decisions(
             return None
         action_no = action_nos[action_index] if action_nos is not None else action_index
         player, action = str(raw[0]), str(raw[1]).lower().replace(" ", "")
-        if action in {"bringin", "ante", "posts"}:
+        if action in {"bringin", "bring-in", "ante", "antes", "post", "posts"}:
             continue
         if not first_in_open:
             continue
@@ -81,7 +81,10 @@ def stud_cfi_decisions(
                 and len(raw) >= 4
                 and raw[3] is not None
                 and int(raw[3]) == small_bet
-                and any(str(prior[1]).lower().replace(" ", "") in {"bringin", "bring-in", "bringin"} for prior in actions[:action_index])
+                and any(
+                    str(prior[1]).lower().replace(" ", "") in {"bringin", "bring-in"}
+                    for prior in actions[:action_index]
+                )
             )
             completion = explicit_completion or native_completion
             key = (street_index, action_no) if street_index is not None else None

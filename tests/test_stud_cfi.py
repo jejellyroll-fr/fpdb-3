@@ -42,6 +42,17 @@ def test_stud_cfi_counts_completion_and_only_prior_folds_as_first_in():
     assert sum(d.completed for d in decisions) == 1
 
 
+def test_hyphenated_bring_in_is_forced_and_supports_native_completion_detection():
+    decisions = stud_cfi_decisions(
+        [("BringIn", "bring-in", 0, 0), ("A", "raises", 0, 1)],
+        variant="razz",
+        street_index=0,
+        small_bet=1,
+    )
+    assert decisions is not None
+    assert [(decision.player, decision.completed) for decision in decisions] == [("A", True)]
+
+
 def test_stud_cfi_keeps_unsupported_variants_distinct():
     assert stud_cfi_decisions([("A", "completes")], variant="razz") is not None
     assert stud_cfi_decisions([("A", "completes")], variant="studhilo") is not None
