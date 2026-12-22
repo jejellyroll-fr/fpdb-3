@@ -34,18 +34,25 @@ def test_multiple_final_call_rows_for_same_hand_count_once(importer, fresh_db, t
     hand_id = cursor.fetchone()[0]
     cursor.execute("SELECT id FROM Players WHERE name='Player3'")
     player_id = cursor.fetchone()[0]
-    cursor.execute("PRAGMA table_info(HandsActions)")
-    columns = [row[1] for row in cursor.fetchall() if row[1] != "id"]
     cursor.execute(
-        "SELECT " + ",".join(columns) + " FROM HandsActions WHERE handId=? AND playerId=? AND street=4 ORDER BY actionNo DESC LIMIT 1",
+        """INSERT INTO HandsActions (
+            handId, playerId, street, actionNo, streetActionNo, actionId, amount,
+            raiseTo, amountCalled, numDiscarded, cardsDiscarded, allIn, actionType,
+            toCall, potBefore, potAfter, sizingBp, position, relativePosition,
+            inPosition, effectiveStack, effectiveStackBB, sprBefore, isAggressor,
+            facingActionType, facingAmount, facingSizingBp, raiserCount,
+            callerCount, playersInHand
+        )
+        SELECT handId, playerId, street, actionNo + 1, streetActionNo + 1,
+            actionId, amount, raiseTo, amountCalled, numDiscarded, cardsDiscarded,
+            allIn, actionType, toCall, potBefore, potAfter, sizingBp, position,
+            relativePosition, inPosition, effectiveStack, effectiveStackBB, sprBefore,
+            isAggressor, facingActionType, facingAmount, facingSizingBp, raiserCount,
+            callerCount, playersInHand
+        FROM HandsActions
+        WHERE handId=? AND playerId=? AND street=4
+        ORDER BY actionNo DESC LIMIT 1""",
         (hand_id, player_id),
-    )
-    values = list(cursor.fetchone())
-    values[columns.index("actionNo")] += 1
-    values[columns.index("streetActionNo")] += 1
-    cursor.execute(
-        "INSERT INTO HandsActions (" + ",".join(columns) + ") VALUES (" + ",".join("?" for _ in columns) + ")",
-        values,
     )
     cursor.execute("SELECT COUNT(*) FROM HandsActions WHERE handId=? AND playerId=? AND street=4", (hand_id, player_id))
     assert cursor.fetchone()[0] == 3  # original call plus controlled duplicate; plus any other river event row
