@@ -1,9 +1,14 @@
-"""Research projection for draw decisions backed by imported action rows.
+"""Safe partial Research API for draw decisions backed by imported action rows.
 
 The query engine selects the same hand population as the Research browser.
 Each selected hand is reconstructed through the existing hand factory, then
 the canonical Fixed Limit timeline, DecisionContext and Draw Advantage
 classifier are run in Python. This keeps legal-action rules out of SQL.
+
+This module is a callable service API; no Research Browser tab or widget calls
+it yet. Call :func:`run_draw_advantage_research` with the same filter mapping
+accepted by ``analytics_query``; it returns a typed report or a JSON-ready
+``as_dict()`` payload. The current GUI does not expose these rows yet.
 
 Rooms and historical rule versions are not inferred from ``Gametypes``: that
 table stores bet sizes but not the raise cap policy. Callers must provide an
