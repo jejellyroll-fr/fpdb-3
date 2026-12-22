@@ -1,0 +1,285 @@
+"""Configurable, conservative fixed-limit decision eligibility.
+
+This module intentionally requires an explicit cap and street bet size. Those
+rules vary by room/game and cannot be inferred safely from ``limitType=fl``.
+It operates on normalized pre-action contributions and does not touch persisted
+stat counters.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+
+
+@dataclass(frozen=True)
+class FixedLimitRules:
+    bet_size: Decimal
+    max_full_bets: int | None
+
+
+@dataclass(frozen=True)
+class FixedLimitDecision:
+    player: str
+    to_call: Decimal
+    call_amount: Decimal
+    can_check: bool
+    can_call: bool
+    can_fold: bool
+    can_raise: bool | None
+    full_bets_used: int
+    responders: tuple[str, ...]
+    reason: str
+
+
+@dataclass
+class FixedLimitRound:
+    """Street-local state; callers provide normalized, ordered actions."""
+
+    stacks: dict[str, Decimal]
+    commitments: dict[str, Decimal]
+    live_price: Decimal = Decimal(0)
+    full_bets_used: int = 0
+    folded: set[str] | None = None
+    all_in: set[str] | None = None
+    last_faced_price: dict[str, Decimal] | None = None
+    checked_without_wager: set[str] | None = None
+    last_action_price: dict[str, Decimal] | None = None
+    acted_since_full_raise: set[str] | None = None
+    cumulative_short_raises: Decimal = Decimal(0)
+
+    def __post_init__(self) -> None:
+        self.stacks = {p: Decimal(v) for p, v in self.stacks.items()}
+        self.commitments = {p: Decimal(self.commitments.get(p, 0)) for p in self.stacks}
+        self.folded = set(self.folded or ())
+        self.all_in = set(self.all_in or ())
+        self.last_faced_price = dict(self.last_faced_price or {p: Decimal(0) for p in self.stacks})
+        self.checked_without_wager = set(self.checked_without_wager or ())
+        self.last_action_price = dict(self.last_action_price or {})
+        self.acted_since_full_raise = set(self.acted_since_full_raise or ())
+
+    def decision(self, player: str, rules: FixedLimitRules) -> FixedLimitDecision:
+        due = max(Decimal(0), self.live_price - self.commitments[player])
+        actor_can_act = player not in self.folded and player not in self.all_in
+        responders = tuple(
+            sorted(
+                p
+                for p, chips in self.stacks.items()
+                if p != player and p not in self.folded and p not in self.all_in and chips > 0
+            )
+        )
+        last_price = self.last_action_price.get(player)
+        reopened = player in self.checked_without_wager or last_price is None
+        if rules.bet_size > 0 and last_price is not None:
+            reopened = reopened or self.live_price - last_price >= rules.bet_size
+        if not actor_can_act:
+            can_raise, reason = False, "actor_cannot_act"
+        elif not responders:
+            can_raise, reason = False, "no_responsive_opponent"
+        elif self.stacks[player] <= due:
+            can_raise, reason = False, "stack_cannot_raise"
+        elif rules.bet_size <= 0 or rules.max_full_bets is None or rules.max_full_bets <= 0:
+            can_raise, reason = None, "fixed_limit_rule_unknown"
+        elif self.full_bets_used >= rules.max_full_bets:
+            can_raise, reason = False, "fixed_limit_cap"
+        elif not reopened:
+            can_raise, reason = False, "action_not_reopened"
+        else:
+            can_raise, reason = True, "raise_open"
+        return FixedLimitDecision(
+            player=player,
+            to_call=due,
+            call_amount=min(due, self.stacks[player]) if actor_can_act else Decimal(0),
+            can_check=actor_can_act and due == 0,
+            can_call=actor_can_act and due > 0 and self.stacks[player] > 0,
+            can_fold=actor_can_act and due > 0,
+            can_raise=can_raise,
+            full_bets_used=self.full_bets_used,
+            responders=responders,
+            reason=reason,
+        )
+
+    def apply(
+        self,
+        player: str,
+        kind: str,
+        amount: Decimal = Decimal(0),
+        *,
+        all_in: bool = False,
+        total_to: Decimal | None = None,
+        live_post: bool = False,
+        rules: FixedLimitRules,
+    ) -> None:
+        """Apply one normalized action after recording its pre-action decision."""
+        kind = kind.lower()
+        if kind in {"fold", "folds"}:
+            self.folded.add(player)
+            self.last_faced_price[player] = self.live_price
+            self.last_action_price[player] = self.live_price
+            self.checked_without_wager.discard(player)
+            return
+        if kind in {"check", "checks"}:
+            self.last_faced_price[player] = self.live_price
+            if self.live_price == self.commitments[player]:
+                self.checked_without_wager.add(player)
+            return
+        if kind in {"post", "posts"}:
+            self._apply_post(player, amount, live_post, all_in)
+            return
+        self._apply_voluntary_action(player, kind, amount, total_to, all_in, rules)
+
+    def _apply_post(self, player: str, amount: Decimal, live: bool, all_in: bool) -> None:
+        paid = min(max(Decimal(amount), Decimal(0)), self.stacks[player])
+        self.stacks[player] -= paid
+        if live:
+            self.commitments[player] += paid
+            self.live_price = max(self.live_price, self.commitments[player])
+        if all_in or self.stacks[player] == 0:
+            self.all_in.add(player)
+
+    def _apply_voluntary_action(
+        self,
+        player: str,
+        kind: str,
+        amount: Decimal,
+        total_to: Decimal | None,
+        all_in: bool,
+        rules: FixedLimitRules,
+    ) -> None:
+        paid = min(max(Decimal(amount), Decimal(0)), self.stacks[player])
+        self.stacks[player] -= paid
+        if all_in or self.stacks[player] == 0:
+            self.all_in.add(player)
+        self.last_faced_price[player] = self.live_price
+        self.checked_without_wager.discard(player)
+        if kind in {"bet", "bets", "raise", "raises", "complete", "completes"}:
+            target = Decimal(total_to) if total_to is not None else self.commitments[player] + paid
+            increment = max(Decimal(0), target - self.live_price)
+            self.commitments[player] = target
+            self.live_price = max(self.live_price, target)
+            if increment >= rules.bet_size:
+                self.full_bets_used += max(1, int(increment / rules.bet_size))
+                self.acted_since_full_raise.clear()
+                self.cumulative_short_raises = Decimal(0)
+            elif increment > 0:
+                self.cumulative_short_raises += increment
+                if self.cumulative_short_raises >= rules.bet_size:
+                    self.full_bets_used += 1
+                    self.acted_since_full_raise.clear()
+                    self.cumulative_short_raises = Decimal(0)
+        elif kind in {"call", "calls"}:
+            self.commitments[player] = min(self.live_price, self.commitments[player] + paid)
+        self.acted_since_full_raise.add(player)
+        self.last_action_price[player] = self.live_price
+
+
+def decision_from_prior_actions(
+    *,
+    stacks: Mapping[str, Decimal],
+    commitments: Mapping[str, Decimal],
+    live_price: Decimal,
+    full_bets_used: int,
+    actor: str,
+    rules: FixedLimitRules,
+    folded: set[str] | None = None,
+    all_in: set[str] | None = None,
+    last_action_price: Mapping[str, Decimal] | None = None,
+    checked_without_wager: set[str] | None = None,
+) -> FixedLimitDecision:
+    """Classify a single decision from an already replayed pre-action state."""
+    state = FixedLimitRound(
+        dict(stacks),
+        dict(commitments),
+        Decimal(live_price),
+        full_bets_used,
+        folded,
+        all_in,
+        None,
+        checked_without_wager,
+        dict(last_action_price or {}),
+    )
+    return state.decision(actor, rules)
+
+
+def fixed_limit_timeline(
+    actions_by_street: Mapping[str, Sequence[Sequence[object]]],
+    action_streets: Sequence[str],
+    starting_stacks: Mapping[str, Decimal],
+    bet_sizes_by_street: Mapping[int, Decimal],
+    max_full_bets: int | None,
+) -> dict[tuple[int, int], FixedLimitDecision]:
+    """Replay a parsed hand once and key pre-action decisions by street/actionNo.
+
+    ``street_index`` follows ``HandsActions.street`` (preflop is 0; the forced
+    blind/ante street is -1). ``actionNo`` is the stable one-based hand order,
+    including draw events. The map only emits betting decisions. Missing bet
+    sizes or a missing/room-dependent cap keep ``can_raise`` as UNKNOWN.
+    """
+    starting = {player: Decimal(stack) for player, stack in starting_stacks.items()}
+    folded: set[str] = set()
+    all_in: set[str] = set()
+    state = FixedLimitRound(starting, {})
+    timeline: dict[tuple[int, int], FixedLimitDecision] = {}
+    action_no = 0
+    for source_index, street_name in enumerate(action_streets):
+        street_index = source_index - 1
+        if source_index > 1:
+            state = FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in)
+        bet_size = bet_sizes_by_street.get(street_index)
+        rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
+        for action in actions_by_street.get(street_name, ()):
+            action_no += 1
+            if len(action) < 2:
+                continue
+            player, raw_kind = str(action[0]), str(action[1]).strip().lower()
+            if player not in state.stacks:
+                continue
+            if raw_kind in {"discards", "stands pat"}:
+                continue
+            if street_index == -1 and _is_forced_post(raw_kind):
+                _apply_forced_post(state, action, player, raw_kind, rules)
+                continue
+            timeline[(street_index, action_no)] = state.decision(player, rules)
+            _apply_timeline_action(state, action, player, raw_kind, rules)
+        folded = state.folded
+        all_in = state.all_in
+    return timeline
+
+
+def _is_forced_post(kind: str) -> bool:
+    return kind in {"ante", "antes", "small blind", "big blind", "bring-in", "bring in", "dead blind"}
+
+
+def _apply_forced_post(
+    state: FixedLimitRound, action: Sequence[object], player: str, kind: str, rules: FixedLimitRules
+) -> None:
+    amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
+    live = kind not in {"ante", "antes", "dead blind"}
+    state.apply(player, "post", amount, all_in=_action_all_in(action), live_post=live, rules=rules)
+
+
+def _apply_timeline_action(
+    state: FixedLimitRound,
+    action: Sequence[object],
+    player: str,
+    kind: str,
+    rules: FixedLimitRules,
+) -> None:
+    amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
+    total_to = Decimal(str(action[3])) if len(action) >= 4 and _is_number(action[3]) else None
+    if kind in {"raises", "raise"} and len(action) >= 5 and _is_number(action[4]):
+        amount += Decimal(str(action[4]))
+    state.apply(player, kind, amount, all_in=_action_all_in(action), total_to=total_to, rules=rules)
+
+
+def _is_number(value: object) -> bool:
+    try:
+        Decimal(str(value))
+    except (ArithmeticError, TypeError, ValueError):
+        return False
+    return not isinstance(value, bool)
+
+
+def _action_all_in(action: Sequence[object]) -> bool:
+    return bool(action and isinstance(action[-1], bool) and action[-1])
