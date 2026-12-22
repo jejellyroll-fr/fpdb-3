@@ -906,3 +906,32 @@ Seat 6: Other collected ($0.25)
     assert timeline.decisions is not None
     assert timeline.decisions[(hand.actionStreets[1], deep_index)].reason == "raise_open"
     assert stats.handsplayers["Deep"]["street0_3BChance"] is True
+
+
+def test_preflop_all_in_call_does_not_clear_existing_three_bet_chance_at_same_level():
+    hand, stats = _parsed_stats("""PokerStars Game #99000000015: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XV' 3-max Seat #1 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($0.30 in chips)
+Seat 3: C ($10 in chips)
+B: posts small blind $0.05
+C: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+A: raises $0.20 to $0.30
+B: calls $0.25 and is all-in
+C: folds
+B collected $0.65 from pot
+*** SUMMARY ***
+Total pot $0.65 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B collected ($0.65)
+Seat 3: C folded before Flop
+""")
+    # Model a previously recorded opportunity, then replay an all-in call at
+    # the same betting level. The all-in action must not overwrite that bit.
+    stats.handsplayers["B"]["street0_3BChance"] = True
+
+    stats.calc34BetStreet0(hand)
+
+    assert stats.handsplayers["B"]["street0_3BChance"] is True
