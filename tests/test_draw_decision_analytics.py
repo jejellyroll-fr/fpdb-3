@@ -26,6 +26,14 @@ DRAWMAHA_FIXTURE = (
     / "Draw"
     / "2-7 Drawmaha-FL-USD-60-120-202108.showdown.txt"
 )
+ALL_IN_DRAW_FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / "regression-test-files"
+    / "cash"
+    / "Merge"
+    / "Draw"
+    / "3-Draw-Limit-USD-5-10-201105.All-in.on.second.draw.txt"
+)
 
 
 def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) -> None:
@@ -115,6 +123,100 @@ def test_draw_scalar_definitions_reconcile_with_grouped_decisions(importer, fres
                 assert row.value == pytest.approx(value)
             else:
                 assert row.actions == value
+
+
+def test_draw_scalars_reconcile_four_exchange_and_unknown_fixture_counts(importer, fresh_db, tmp_path) -> None:
+    raw = FIXTURE.read_text(encoding="utf-8")
+    decisions = ("stands pat", "discards 1 card", "discards 2 cards", "discards 4 cards", "discards 2 cards")
+    paths = []
+    for index, decision in enumerate(decisions):
+        text = raw.replace("Game #35839001292:", f"Game #{35839001292 + index}:", 1)
+        text = text.replace("cypis28: discards 2 cards", f"cypis28: {decision}", 1)
+        path = tmp_path / f"draw-decision-{index}.txt"
+        path.write_text(text, encoding="utf-8")
+        paths.append(path)
+        importer.addImportFile(str(path), "PokerStars")
+
+    stored, *_ = importer.runImport()
+    assert stored == len(paths)
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Players WHERE name = ?", ("cypis28",))
+    (player_id,) = cursor.fetchone()
+    cursor.execute(
+        "DELETE FROM HandsActions WHERE playerId != ? AND actionType IN ('discards', 'stands pat')",
+        (player_id,),
+    )
+    cursor.execute(
+        "SELECT handId, actionNo FROM HandsActions "
+        "WHERE playerId = ? AND actionType = 'discards' AND numDiscarded = 2 AND street = 1 ORDER BY handId",
+        (player_id,),
+    )
+    unknown_hand, unknown_action = cursor.fetchall()[-1]
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = NULL WHERE handId = ? AND actionNo = ?",
+        (unknown_hand, unknown_action),
+    )
+
+    grouped = run_query(
+        fresh_db,
+        Query(
+            metric="opportunities",
+            filters={"draw_number": (1, 1), "action_taken": ("discards", "stands pat")},
+            group_by=("cards_drawn",),
+        ),
+    )
+    counts = {row.group["cards_drawn"]: row.opportunities for row in grouped.rows}
+    assert counts == {0: 1, 1: 1, 2: 1, 4: 1, None: 1}
+
+    registry = analytics_definitions.load_default_registry()
+    expected = {
+        "pat_1": (1, 4),
+        "d1_1": (1, 4),
+        "d2_1": (1, 4),
+        "d3p_1": (1, 4),
+        "d3_1": (0, 4),
+        "d4_1": (1, 4),
+        "d5_1": (0, 4),
+    }
+    for name, (actions, opportunities) in expected.items():
+        result = analytics_definitions.run_definition(fresh_db, registry.resolve(name))
+        assert (result.rows[0].actions, result.rows[0].opportunities) == (actions, opportunities), name
+    average = analytics_definitions.run_definition(fresh_db, registry.resolve("avg_draw_1"))
+    unknown = analytics_definitions.run_definition(fresh_db, registry.resolve("unknown_draw_1"))
+    assert average.rows[0].value == pytest.approx(1.75)
+    assert average.rows[0].opportunities == 4
+    assert unknown.rows[0].opportunities == 1
+
+
+def test_draw_scalars_keep_valid_later_round_after_all_in(importer, fresh_db) -> None:
+    importer.addImportFile(str(ALL_IN_DRAW_FIXTURE), "Merge")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+
+    grouped = run_query(
+        fresh_db,
+        Query(
+            metric="opportunities",
+            filters={"action_taken": ("discards", "stands pat")},
+            group_by=("draw_number", "cards_drawn"),
+        ),
+    )
+    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in grouped.rows} == {
+        (1, 1): 1,
+        (1, 3): 1,
+        (2, 0): 1,
+        (2, 1): 1,
+        (3, 0): 2,
+    }
+
+    registry = analytics_definitions.load_default_registry()
+    pat = analytics_definitions.run_definition(fresh_db, registry.resolve("pat_3"))
+    unknown = analytics_definitions.run_definition(fresh_db, registry.resolve("unknown_draw_3"))
+    average = analytics_definitions.run_definition(fresh_db, registry.resolve("avg_draw_3"))
+    assert (pat.rows[0].actions, pat.rows[0].opportunities) == (0, 0)
+    assert unknown.rows[0].opportunities == 2
+    assert average.rows[0].value is None
+    assert average.rows[0].opportunities == 0
 
 
 def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_db) -> None:
