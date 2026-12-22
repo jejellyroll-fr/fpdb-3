@@ -74,7 +74,7 @@ def test_a_first_start_with_nothing(open_window) -> None:
         assert panel.build_label.text() == "Not chosen yet"
         assert not panel.open_button.isEnabled()
     assert not made.both_button.isEnabled()
-    assert "release" in made.both_label.text()
+    assert "Copy A" in made.both_label.text()
 
 
 @pytest.mark.parametrize("chosen", [[RELEASE, DEVELOPMENT], [RELEASE], [DEVELOPMENT], []])
@@ -205,6 +205,144 @@ def test_opening_both_uses_two_test_profiles(open_window, starter: launch.Starte
     assert not made.reset_button.isEnabled()
 
 
+def test_registered_builds_can_fill_either_slot_and_the_same_build_can_fill_both(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    source = make_source(tmp_path / "source")
+    packaged = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=source, development=packaged)
+    source_id = made.settings.selections[RELEASE]
+    packaged_id = made.settings.selections[DEVELOPMENT]
+    panel_a, panel_b = made.panels[RELEASE], made.panels[DEVELOPMENT]
+
+    panel_a.installation_choice.setCurrentIndex(panel_a.installation_choice.findData(packaged_id))
+    qtbot.waitUntil(lambda: panel_a.installation is not None and panel_a.installation.kind == window.installs.PACKAGED)
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(source_id))
+    qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.kind == window.installs.SOURCE)
+
+    assert panel_a.installation_choice.currentData() == packaged_id
+    assert panel_b.installation_choice.currentData() == source_id
+    assert not panel_a.python_button.isVisible()
+    assert panel_b.python_button.isVisible()
+    assert panel_a.runtime_label.text().startswith("Bundled application:")
+    assert panel_b.runtime_label.text().startswith("Python:")
+
+    panel_a.installation_choice.setCurrentIndex(panel_a.installation_choice.findData(source_id))
+    qtbot.waitUntil(lambda: panel_a.installation is not None and panel_a.installation.kind == window.installs.SOURCE)
+    assert panel_a.installation.kind == panel_b.installation.kind == window.installs.SOURCE
+
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(packaged_id))
+    qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.kind == window.installs.PACKAGED)
+    assert panel_a.installation.kind == window.installs.SOURCE
+    assert panel_b.installation.kind == window.installs.PACKAGED
+
+    panel_a.installation_choice.setCurrentIndex(panel_a.installation_choice.findData(packaged_id))
+    qtbot.waitUntil(lambda: panel_a.installation is not None and panel_a.installation.kind == window.installs.PACKAGED)
+    assert made.settings.selections == {RELEASE: packaged_id, DEVELOPMENT: packaged_id}
+
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    assert [instance.plan.installation.root for instance in starter.instances.values()] == [packaged, packaged]
+    assert [instance.plan.profile for instance in starter.instances.values()] == [
+        profiles.profile(RELEASE),
+        profiles.profile(DEVELOPMENT),
+    ]
+    for instance in starter.instances.values():
+        _end(instance, 0)
+    made.refresh_states()
+
+    panel_a.installation_choice.setCurrentIndex(panel_a.installation_choice.findData(source_id))
+    qtbot.waitUntil(lambda: panel_a.installation is not None and panel_a.installation.kind == window.installs.SOURCE)
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(source_id))
+    qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.kind == window.installs.SOURCE)
+    assert panel_a.python_button.isVisible()
+    assert panel_b.python_button.isVisible()
+    assert panel_a.runtime_label.text().startswith("Python:")
+
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    assert [instance.plan.installation.root for instance in starter.instances.values()] == [source, source]
+
+
+def test_two_different_compatible_releases_can_be_compared(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    first = make_packaged(tmp_path / "release-one", describe="v3.12.0")
+    second = make_packaged(tmp_path / "release-two", describe="v3.13.0")
+    development = make_source(tmp_path / "development")
+    made = open_window(release=first, development=development)
+    second_record = made.settings.register(second, kind=window.installs.PACKAGED)
+    for slot, panel in made.panels.items():
+        panel.show_installations(made.settings.installations, made.settings.selections.get(slot))
+
+    panel_b = made.panels[DEVELOPMENT]
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(second_record.identifier))
+    qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.root == second)
+    qtbot.mouseClick(made.both_button, Qt.MouseButton.LeftButton)
+
+    assert [instance.plan.installation.root for instance in starter.instances.values()] == [first, second]
+    assert [instance.plan.profile for instance in starter.instances.values()] == [
+        profiles.profile(RELEASE),
+        profiles.profile(DEVELOPMENT),
+    ]
+
+
+def test_changing_b_does_not_change_a_running_target(
+    open_window, starter: launch.Starter, tmp_path: Path, qtbot
+) -> None:
+    first = make_source(tmp_path / "first")
+    second = make_source(tmp_path / "second")
+    third = make_packaged(tmp_path / "third", describe="v3.12.0")
+    made = open_window(release=first, development=second)
+    made.panels[RELEASE].test_profile.setChecked(True)
+    running_a = made.plan(RELEASE)
+    made.open_one(RELEASE)
+    selected = made.settings.register(third, kind=window.installs.PACKAGED)
+    panel_b = made.panels[DEVELOPMENT]
+    panel_b.show_installations(made.settings.installations, made.settings.selections.get(DEVELOPMENT))
+
+    panel_b.installation_choice.setCurrentIndex(panel_b.installation_choice.findData(selected.identifier))
+    qtbot.waitUntil(lambda: panel_b.installation is not None and panel_b.installation.root == third)
+
+    assert starter.instances[RELEASE].plan.installation.root == running_a.installation.root == first
+    assert starter.instances[RELEASE].plan.profile == running_a.profile == profiles.profile(RELEASE)
+
+
+def test_a_folder_scan_cannot_overwrite_a_newer_registered_selection(open_window, tmp_path: Path, monkeypatch) -> None:
+    first = make_source(tmp_path / "first")
+    second = make_source(tmp_path / "second")
+    made = open_window(release=first, development=second)
+    panel = made.panels[RELEASE]
+    first_id = made.settings.selections[RELEASE]
+    second_id = made.settings.selections[DEVELOPMENT]
+    callbacks = []
+    monkeypatch.setattr(made, "_run", lambda _work, callback: callbacks.append(callback))
+
+    made.check_folders()
+    panel.installation_choice.setCurrentIndex(panel.installation_choice.findData(second_id))
+    old_installation = window.installs.inspect(first)
+    assert old_installation is not None
+    callbacks[0]({RELEASE: old_installation})
+
+    assert made.settings.selections[RELEASE] == second_id
+    assert panel.installation_choice.currentData() == second_id
+    assert panel.installation is None, "the previous build cannot launch while the new selection is checked"
+    assert not panel.open_button.isEnabled()
+    assert len(callbacks) == 2
+    assert first_id != second_id
+
+
+def test_launch_rechecks_that_the_selected_build_is_still_available(open_window, tmp_path: Path) -> None:
+    packaged = make_packaged(tmp_path / "release", describe="v3.12.0")
+    made = open_window(release=packaged)
+    (packaged / "fpdb").unlink()
+
+    made.open_one(RELEASE)
+
+    assert not made.starter.instances
+    assert "no longer a usable FPDB installation" in made.message.text()
+
+
 def test_an_old_release_is_not_compared_and_says_why(
     open_window, starter: launch.Starter, tmp_path: Path, qtbot
 ) -> None:
@@ -214,6 +352,10 @@ def test_an_old_release_is_not_compared_and_says_why(
     assert not made.both_button.isEnabled()
     assert "3.11.1" in made.both_label.text()
     assert "still opens alone" in made.both_label.text()
+    assert "read and change your own fpdb" in made.panels[RELEASE].data_label.text()
+    made.open_both()
+    assert not starter.instances
+    assert "Neither copy was opened." in made.message.text()
     qtbot.mouseClick(made.panels[RELEASE].open_button, Qt.MouseButton.LeftButton)
     assert starter.instances[RELEASE].plan.profile is None
 
@@ -402,10 +544,10 @@ def test_a_click_asks_and_compares_each_copy(open_window, tmp_path: Path, qtbot,
     made = open_window(release=release, development=make_source(tmp_path / "source"))
 
     qtbot.mouseClick(made.updates_button, Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: "Release:" in made.updates_label.text())
+    qtbot.waitUntil(lambda: "Copy A:" in made.updates_label.text())
 
     assert "Release 3.13.0 is out. This copy is 3.12.0." in made.updates_label.text()
-    assert "Development: development is at aaaaaaa" in made.updates_label.text()
+    assert "Copy B: development is at aaaaaaa" in made.updates_label.text()
 
 
 def test_a_failed_question_leaves_every_start_available(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
