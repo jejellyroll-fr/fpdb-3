@@ -28,6 +28,7 @@ class FixedLimitDecision:
     to_call: Decimal
     call_amount: Decimal
     can_check: bool
+    can_bet: bool | None
     can_call: bool
     can_fold: bool
     can_raise: bool | None
@@ -95,11 +96,13 @@ class FixedLimitRound:
             can_raise, reason = False, "action_not_reopened"
         else:
             can_raise, reason = True, "raise_open"
+        can_bet = self._can_bet(player, due, actor_can_act, responders, rules)
         return FixedLimitDecision(
             player=player,
             to_call=due,
             call_amount=min(due, self.stacks[player]) if actor_can_act else Decimal(0),
             can_check=actor_can_act and due == 0,
+            can_bet=can_bet,
             can_call=actor_can_act and due > 0 and self.stacks[player] > 0,
             can_fold=actor_can_act and due > 0,
             can_raise=can_raise,
@@ -107,6 +110,22 @@ class FixedLimitRound:
             responders=responders,
             reason=reason,
         )
+
+    def _can_bet(
+        self,
+        player: str,
+        due: Decimal,
+        actor_can_act: bool,
+        responders: tuple[str, ...],
+        rules: FixedLimitRules,
+    ) -> bool | None:
+        if not actor_can_act or self.stacks[player] <= 0 or due > 0 or not responders:
+            return False
+        if self.cap_accounting_unknown:
+            return None
+        if rules.bet_size <= 0 or rules.max_full_bets is None or rules.max_full_bets <= 0:
+            return None
+        return self.full_bets_used < rules.max_full_bets
 
     def apply(
         self,

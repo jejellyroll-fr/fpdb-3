@@ -18,6 +18,48 @@ def test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in():
     assert result.reason == "no_responsive_opponent"
 
 
+def test_opening_bet_requires_a_responder_and_known_fixed_limit_rules():
+    state = FixedLimitRound(
+        stacks={"Hero": Decimal("10"), "Villain": Decimal("10")},
+        commitments={},
+    )
+    assert state.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is True
+    assert state.decision("Hero", FixedLimitRules(Decimal("0"), 4)).can_bet is None
+    assert state.decision("Hero", FixedLimitRules(Decimal("1"), None)).can_bet is None
+
+    no_responder = FixedLimitRound(
+        stacks={"Hero": Decimal("10"), "Villain": Decimal("0")},
+        commitments={},
+        all_in={"Villain"},
+    )
+    assert no_responder.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is False
+
+
+def test_bet_is_not_available_when_facing_a_price_or_after_cap():
+    facing_price = FixedLimitRound(
+        stacks={"Hero": Decimal("10"), "Villain": Decimal("10")},
+        commitments={"Hero": Decimal("0"), "Villain": Decimal("1")},
+        live_price=Decimal("1"),
+    )
+    assert facing_price.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is False
+
+    capped = FixedLimitRound(
+        stacks={"Hero": Decimal("10"), "Villain": Decimal("10")},
+        commitments={},
+        full_bets_used=4,
+    )
+    assert capped.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is False
+
+
+def test_inactive_or_broke_actor_cannot_bet():
+    inactive = FixedLimitRound(
+        stacks={"Hero": Decimal("0"), "Villain": Decimal("10")},
+        commitments={},
+        all_in={"Hero"},
+    )
+    assert inactive.decision("Hero", FixedLimitRules(Decimal("1"), 4)).can_bet is False
+
+
 def test_fixed_limit_cap_closes_raise_but_not_call_or_fold():
     state = FixedLimitRound(
         stacks={"A": Decimal("10"), "B": Decimal("10")},

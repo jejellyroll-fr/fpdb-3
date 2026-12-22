@@ -272,7 +272,8 @@ class DecisionContext:
     facing_all_in: bool
     exposed_upcards: tuple[tuple[str, str, tuple[str, ...]], ...] | None
     exposed_upcards_complete: bool | None
-    can_check: bool
+    can_check: bool | None
+    can_bet: bool | None
     can_call: bool | None
     can_fold: bool | None
     can_raise: bool | None
@@ -344,7 +345,8 @@ def decision_contexts(
                 facing_all_in=situation.facing_all_in,
                 exposed_upcards=exposed_upcards,
                 exposed_upcards_complete=exposed_complete,
-                can_check=getattr(legal, "can_check", situation.to_call == 0) if legal is not None else situation.to_call == 0,
+                can_check=getattr(legal, "can_check", None) if legal is not None else None,
+                can_bet=getattr(legal, "can_bet", None) if legal is not None else None,
                 can_call=getattr(legal, "can_call", None) if legal is not None else None,
                 can_fold=getattr(legal, "can_fold", None) if legal is not None else None,
                 can_raise=getattr(legal, "can_raise", None) if legal is not None else None,
