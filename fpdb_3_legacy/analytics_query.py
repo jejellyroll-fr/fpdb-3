@@ -359,6 +359,23 @@ _DRAW_NUMBER_CASE: Final = (
     "AND prior_draw.actionType IN ('discards', 'stands pat')) ELSE NULL END"
 )
 
+# The grouped dimension remains backward compatible. Scalar rates and means
+# use this stricter companion so a zero-valued discard is UNKNOWN, not PAT.
+_DRAW_CARDS_DRAWN_CASE: Final = (
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+    "THEN A.numDiscarded ELSE NULL END"
+)
+_DRAW_COUNT_KNOWN_CASE: Final = (
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 1 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
+    "THEN 1 ELSE 0 END"
+)
+_DRAW_COUNT_KNOWN_PREDICATE: Final = (
+    "(G.base = 'draw' AND A.actionType = 'stands pat') OR "
+    "(G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0)"
+)
+
 
 # ---------------------------------------------------------------------------
 # Filters.
@@ -489,17 +506,13 @@ FILTERS: Final[dict[str, _Filter]] = {
     # A stored zero is a known stand-pat; an absent/invalid discard count is
     # unknown (not zero). Do not impose a game-wide maximum discard count.
     "cards_drawn": _Filter(
-        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
-        "THEN A.numDiscarded ELSE NULL END",
+        _DRAW_CARDS_DRAWN_CASE,
         ("A", "G"), "range",
     ),
     # Boolean companion used by scalar draw definitions: unknown discard counts
     # stay outside the known-rate denominator and can be counted separately.
     "draw_count_known": _Filter(
-        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 1 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
-        "THEN 1 ELSE 0 END",
+        _DRAW_COUNT_KNOWN_CASE,
         ("A", "G"), "bool",
     ),
     "pot_type": _Filter("SI.potType", ("SI",), "set"),
@@ -1039,9 +1052,7 @@ DIMENSIONS: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
         ("A", "G"),
     ),
     "cards_drawn": (
-        "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
-        "THEN A.numDiscarded ELSE NULL END",
+        _DRAW_CARDS_DRAWN_CASE,
         ("A", "G"),
     ),
     "position": ("A.position", ("A",)),
@@ -1181,7 +1192,7 @@ METRICS: Final[dict[str, _Metric]] = {
         "cards",
         value_sql=(
             "AVG(CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-            "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+            "WHEN " + _DRAW_COUNT_KNOWN_PREDICATE + " AND A.actionType = 'discards' "
             "THEN A.numDiscarded ELSE NULL END)"
         ),
         aliases=("G",),

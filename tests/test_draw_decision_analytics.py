@@ -166,6 +166,23 @@ def test_zero_count_discard_is_unknown_not_implicit_pat(importer, fresh_db) -> N
     assert pat.rows[0].opportunities == 2
     assert pat.rows[0].actions == 0
     assert unknown.rows[0].opportunities == 1
+    # Keep the pre-existing grouped Research contract: zero-valued discard
+    # rows remain in its zero bucket even though scalar rates call them UNKNOWN.
+    grouped = analytics_definitions.run_definition(fresh_db, registry.resolve("draw_decision_distribution"))
+    assert any(row.group.get("cards_drawn") == 0 for row in grouped.rows)
+
+
+def test_average_draw_count_without_known_filter_excludes_zero_discard(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = 0 "
+        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+    )
+    result = run_query(fresh_db, Query(metric="average_draw_count", filters={"draw_number": (1, 1)}))
+    assert result.rows[0].value == pytest.approx(2)
 
 
 def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:

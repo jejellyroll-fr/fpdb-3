@@ -54,7 +54,7 @@ ANALYTICS_CACHE_VERSION: Final = 1
 
 # Metrics that cannot be combined from group means, and so are never cached.
 # They still run -- just not through here.
-NON_CACHEABLE_METRICS: Final[frozenset[str]] = frozenset({"average_sizing", "average_facing_sizing", "average_spr", "average_pot"})
+NON_CACHEABLE_METRICS: Final[frozenset[str]] = frozenset({"average_sizing", "average_facing_sizing", "average_spr", "average_pot", "average_draw_count"})
 
 # A per-opportunity metric is the paired *total* divided by the decision count.
 # The cache must store the raw total and divide on read, so a refresh sums the
