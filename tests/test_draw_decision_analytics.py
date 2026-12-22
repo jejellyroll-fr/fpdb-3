@@ -498,5 +498,3 @@ def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -
         (2, 1): 1,
         (3, 0): 2,
     }
-
-
