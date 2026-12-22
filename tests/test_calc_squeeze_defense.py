@@ -115,6 +115,25 @@ def test_squeeze_chance_recorded_once_per_defender():
     assert ds.handsplayers["p1"].get("street0_FoldToSqueezeDone", False) is False
 
 
+def test_fold_after_a_back_raise_is_attributed_to_the_four_bet():
+    ds = _ds(["opener", "caller", "squeezer"])
+    ds.calcSqueezeDefense(
+        _hand(
+            [
+                ("opener", "raises", 30),
+                ("caller", "calls", 30),
+                ("squeezer", "raises", 120),
+                ("opener", "raises", 300),
+                ("caller", "folds", 0),
+            ],
+        ),
+    )
+
+    assert ds.handsplayers["opener"]["street0_FoldToSqueezeChance"] is True
+    assert ds.handsplayers["opener"].get("street0_FoldToSqueezeDone", False) is False
+    assert "street0_FoldToSqueezeChance" not in ds.handsplayers["caller"]
+
+
 def test_no_handsplayers_is_noop():
     ds = DerivedStats()  # no handsplayers attribute
     ds.calcSqueezeDefense(_hand([("p1", "raises", 30)]))  # must not raise
