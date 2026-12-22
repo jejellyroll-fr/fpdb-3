@@ -33,14 +33,18 @@ def test_missing_and_duplicate_identity_joins_are_visible() -> None:
         {"hand_anon": "h1", "player_anon": "p1", "event": 0},
         {"hand_anon": "h2", "player_anon": "p2", "event": 1},
     ]
-    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "event": 1}]
+    fpdb = [
+        {"hand_anon": "h1", "player_anon": "p1", "event": 1},
+        {"hand_anon": "h3", "player_anon": "p3", "event": 1},
+    ]
     spec = {"event": MetricSpec("event", "event", semantic_compatibility="EXACT_EQUIVALENCE")}
 
     rows, findings = compare_player_hand_rows(pt4, fpdb, spec)
 
-    assert [(f.hand_anon, f.player_anon, f.verdict) for f in findings] == [
-        ("h1", "p1", "CORPUS_MISMATCH"),
-        ("h2", "p2", "CORPUS_MISMATCH"),
+    assert [(f.hand_anon, f.player_anon, f.verdict, f.source_side) for f in findings] == [
+        ("h1", "p1", "CORPUS_MISMATCH", "pt4"),
+        ("h2", "p2", "CORPUS_MISMATCH", "fpdb"),
+        ("h3", "p3", "CORPUS_MISMATCH", "pt4"),
     ]
     assert rows == []
 
@@ -57,11 +61,11 @@ def test_null_identity_values_are_rejected_before_stringification() -> None:
     rows, findings = compare_player_hand_rows(pt4, fpdb, spec)
 
     assert rows == []
-    assert [(item.hand_anon, item.player_anon, item.verdict) for item in findings] == [
-        ("", "p1", "MISSING_SOURCE_DATA"),
-        ("h2", "", "MISSING_SOURCE_DATA"),
-        ("", "p3", "MISSING_SOURCE_DATA"),
-        ("", "p1", "MISSING_SOURCE_DATA"),
+    assert [(item.hand_anon, item.player_anon, item.verdict, item.source_side) for item in findings] == [
+        ("", "p1", "MISSING_SOURCE_DATA", "pt4"),
+        ("h2", "", "MISSING_SOURCE_DATA", "pt4"),
+        ("", "p3", "MISSING_SOURCE_DATA", "pt4"),
+        ("", "p1", "MISSING_SOURCE_DATA", "fpdb"),
     ]
 
 
@@ -103,8 +107,8 @@ def test_one_sided_opportunity_remains_visible_and_cannot_pass() -> None:
         assert len(rows) == 1
         assert rows[0].pt4_opportunity == expected_pt4_opp
         assert rows[0].fpdb_opportunity == expected_fpdb_opp
-        assert rows[0].opportunity_status == "UNAVAILABLE"
-        assert rows[0].verdict == "UNAVAILABLE"
+        assert rows[0].opportunity_status == "UNRESOLVED"
+        assert rows[0].verdict == "UNRESOLVED"
 
 
 def test_integer_opportunities_are_compared_before_percentages() -> None:
@@ -138,6 +142,33 @@ def test_decimal_counters_reject_fractions_and_preserve_integral_values() -> Non
     assert integral["pt4_numerator"] == 1
     assert integral["pt4_denominator"] == 10
     assert integral["verdict"] == "VERIFIED_MATCH"
+
+
+def test_whitespace_only_counters_are_missing_source_data() -> None:
+    result = compare_aggregate_counters("m", "  ", "\t", 0, 0, "EXACT_EQUIVALENCE")
+
+    assert result["pt4_numerator"] is None
+    assert result["pt4_denominator"] is None
+    assert result["pt4_percentage"] is None
+    assert result["event_status"] == "MISSING_SOURCE_DATA"
+    assert result["verdict"] == "MISSING_SOURCE_DATA"
+
+
+def test_impossible_event_opportunity_counters_are_invalid_source_data() -> None:
+    aggregate = compare_aggregate_counters("m", 1, 0, 1, 0, "EXACT_EQUIVALENCE")
+    assert aggregate["opportunity_status"] == "INVALID_SOURCE_DATA"
+    assert aggregate["pt4_percentage"] is None
+    assert aggregate["fpdb_percentage"] is None
+    assert aggregate["verdict"] == "INVALID_SOURCE_DATA"
+
+    spec = MetricSpec("event", "event", "opp", "opp", "EXACT_EQUIVALENCE")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "event": 2, "opp": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "event": 2, "opp": 1}],
+        {"m": spec},
+    )
+    assert rows[0].opportunity_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
 
 
 def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
@@ -243,3 +274,45 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
     assert "VPIP" not in summary
     assert "vpip" in summary
     assert "p," not in summary
+
+
+def test_cli_rejects_unknown_metric_names_even_when_another_name_is_valid(tmp_path) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "--pt4-csv",
+                str(tmp_path / "pt4.csv"),
+                "--fpdb-csv",
+                str(tmp_path / "fpdb.csv"),
+                "--output",
+                str(tmp_path / "out.csv"),
+                "--metrics",
+                "vpip,three_bett",
+            ]
+        )
+    assert error.value.code == 2
+
+
+def test_cli_writes_missing_source_result_for_whitespace_counter_cell(tmp_path) -> None:
+    pt4_path = tmp_path / "pt4.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    output = tmp_path / "out.json"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,   \n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,0\n", encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output),
+                "--metrics",
+                "vpip",
+            ]
+        )
+        == 0
+    )
+    assert '"event_status": "MISSING_SOURCE_DATA"' in output.read_text(encoding="utf-8")

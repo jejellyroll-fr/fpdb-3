@@ -83,6 +83,7 @@ class JoinFinding:
     hand_anon: str
     player_anon: str
     verdict: str
+    source_side: str
 
 
 DIFFERENTIAL_FIELDS = (
@@ -122,12 +123,14 @@ DEFAULT_METRICS: dict[str, MetricSpec] = {
 
 def _counter(value: Any) -> int | None:
     """Normalize a nullable boolean/count without treating NULL as zero."""
-    if value is None or value == "":
+    if value is None:
         return None
     if isinstance(value, bool):
         value = int(value)
     elif isinstance(value, str):
         normalized = value.strip()
+        if not normalized:
+            return None
         boolean_values = {"true": 1, "True": 1, "t": 1, "yes": 1, "false": 0, "False": 0, "f": 0, "no": 0}
         if normalized in boolean_values:
             return boolean_values[normalized]
@@ -145,9 +148,11 @@ def _pair_status(left: int | None, right: int | None) -> str:
 
 
 def _verdict(event_status: str, opportunity_status: str, semantic_compatibility: str) -> str:
+    statuses = {event_status, opportunity_status}
+    if "INVALID_SOURCE_DATA" in statuses:
+        return "INVALID_SOURCE_DATA"
     if semantic_compatibility == "UNAVAILABLE" or opportunity_status == "UNAVAILABLE":
         return "UNAVAILABLE"
-    statuses = {event_status, opportunity_status}
     if "UNRESOLVED" in statuses:
         return "UNRESOLVED"
     if "MISSING_SOURCE_DATA" in statuses:
@@ -157,6 +162,14 @@ def _verdict(event_status: str, opportunity_status: str, semantic_compatibility:
         "EXACT_EQUIVALENCE": "VERIFIED_MATCH",
         "DIFFERENT_DEFINITION": "LEGITIMATE_DEFINITION_DIFFERENCE",
     }.get(semantic_compatibility, "PARTIALLY_COMPARABLE")
+
+
+def _rate_validity(event: int | None, opportunity: int | None) -> str:
+    if event is None or opportunity is None:
+        return "MISSING_SOURCE_DATA"
+    if event < 0 or opportunity < 0 or event > opportunity:
+        return "INVALID_SOURCE_DATA"
+    return "VERIFIED_MATCH"
 
 
 def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> int | None:
@@ -169,7 +182,7 @@ def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> in
 
 
 def _index_rows(
-    rows: Sequence[Mapping[str, Any]],
+    rows: Sequence[Mapping[str, Any]], side: str
 ) -> tuple[dict[tuple[str, str], Mapping[str, Any]], list[JoinFinding]]:
     indexed: dict[tuple[str, str], Mapping[str, Any]] = {}
     findings: list[JoinFinding] = []
@@ -180,17 +193,17 @@ def _index_rows(
         if raw_hand is None or raw_player is None:
             hand = "" if raw_hand is None else str(raw_hand)
             player = "" if raw_player is None else str(raw_player)
-            findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA"))
+            findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA", side))
             continue
         hand = str(raw_hand)
         player = str(raw_player)
         key = (hand, player)
         if not hand or not player:
-            findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA"))
+            findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA", side))
             continue
         if key in indexed:
             duplicate_keys.add(key)
-            findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH"))
+            findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH", side))
         else:
             indexed[key] = row
     for key in duplicate_keys:
@@ -206,8 +219,8 @@ def compare_player_hand_rows(
     """Compare rows joined by `(hand_anon, player_anon)`, never display name."""
     if metrics is None:
         metrics = DEFAULT_METRICS
-    pt4, pt4_findings = _index_rows(pt4_rows)
-    fpdb, fpdb_findings = _index_rows(fpdb_rows)
+    pt4, pt4_findings = _index_rows(pt4_rows, "pt4")
+    fpdb, fpdb_findings = _index_rows(fpdb_rows, "fpdb")
     findings = [*pt4_findings, *fpdb_findings]
     invalid_keys = {
         (finding.hand_anon, finding.player_anon) for finding in findings if finding.verdict == "CORPUS_MISMATCH"
@@ -221,7 +234,7 @@ def compare_player_hand_rows(
         p = pt4.get((hand, player))
         f = fpdb.get((hand, player))
         if p is None or f is None:
-            findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH"))
+            findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH", "pt4" if p is None else "fpdb"))
             continue
         for metric, spec in metrics.items():
             event_p = _metric_value(p, spec.pt4_event, spec.pt4_event_mode)
@@ -236,11 +249,14 @@ def compare_player_hand_rows(
                     else None
                 )
                 opp_f = _counter(f.get(spec.fpdb_opportunity)) if spec.fpdb_opportunity is not None else None
-                opp_status = "UNAVAILABLE"
+                opp_status = "UNRESOLVED"
             else:
                 opp_p = _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
                 opp_f = _counter(f.get(spec.fpdb_opportunity))
-                opp_status = _pair_status(opp_p, opp_f)
+                source_validity = (_rate_validity(event_p, opp_p), _rate_validity(event_f, opp_f))
+                opp_status = (
+                    "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in source_validity else _pair_status(opp_p, opp_f)
+                )
 
             event_status = _pair_status(event_p, event_f)
             verdict = _verdict(event_status, opp_status, spec.semantic_compatibility)
@@ -273,9 +289,13 @@ def compare_aggregate_counters(
     pn, pd = _counter(pt4_num), _counter(pt4_den)
     fn, fd = _counter(fpdb_num), _counter(fpdb_den)
     event_status = _pair_status(pn, fn)
-    opportunity_status = _pair_status(pd, fd)
-    pt4_rate = pn / pd if pn is not None and pd is not None and pd > 0 else None
-    fpdb_rate = fn / fd if fn is not None and fd is not None and fd > 0 else None
+    pt4_validity = _rate_validity(pn, pd)
+    fpdb_validity = _rate_validity(fn, fd)
+    opportunity_status = (
+        "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in (pt4_validity, fpdb_validity) else _pair_status(pd, fd)
+    )
+    pt4_rate = pn / pd if pt4_validity == "VERIFIED_MATCH" and pd > 0 else None
+    fpdb_rate = fn / fd if fpdb_validity == "VERIFIED_MATCH" and fd > 0 else None
     delta = abs(pt4_rate - fpdb_rate) if pt4_rate is not None and fpdb_rate is not None else None
     verdict = _verdict(event_status, opportunity_status, semantic_compatibility)
     return {
@@ -307,9 +327,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "csv", "markdown"), default="json")
     parser.add_argument("--metrics", default=",".join(DEFAULT_METRICS), help="comma-separated metric names")
     args = parser.parse_args(argv)
-    selected = {name: DEFAULT_METRICS[name] for name in args.metrics.split(",") if name in DEFAULT_METRICS}
-    if not selected:
-        parser.error("--metrics must name at least one supported metric")
+    requested = [name.strip() for name in args.metrics.split(",")]
+    unknown = [name or "<empty>" for name in requested if not name or name not in DEFAULT_METRICS]
+    if unknown:
+        parser.error(f"unsupported or empty metric name(s): {', '.join(unknown)}")
+    selected = {name: DEFAULT_METRICS[name] for name in dict.fromkeys(requested)}
     results, findings = compare_player_hand_rows(_read_csv(args.pt4_csv), _read_csv(args.fpdb_csv), selected)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.format == "json":
