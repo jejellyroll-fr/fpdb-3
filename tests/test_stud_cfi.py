@@ -1,6 +1,8 @@
+from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy import analytics_definitions
+from fpdb_3_legacy.fixed_limit_eligibility import fixed_limit_timeline
 from fpdb_3_legacy.stud_cfi import stud_cfi_decisions, summarize_stud_cfi
 
 
@@ -113,6 +115,35 @@ def test_short_stack_without_full_completion_right_is_excluded():
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 0, 0)
+
+
+def test_stud_cfi_does_not_infer_full_completion_from_generic_raise_right():
+    actions = [
+        ("BringIn", "bringin", Decimal("0.50")),
+        ("A", "folds", Decimal("0")),
+    ]
+    timeline = fixed_limit_timeline(
+        {"BLINDSANTES": [], "THIRD": actions},
+        ["BLINDSANTES", "THIRD"],
+        {"A": Decimal("10"), "B": Decimal("10")},
+        {0: Decimal("1")},
+        max_full_bets=4,
+    )
+    decision = timeline[(0, 2)]
+    assert decision.can_raise is True
+    assert decision.can_complete is None
+
+    ledger = stud_cfi_decisions(
+        [("BringIn", "bringin"), ("A", "folds")],
+        variant="7stud",
+        action_nos=[1, 2],
+        street_index=0,
+        full_completion_legal={(0, 2): decision.can_complete},
+    )
+    assert ledger is not None
+    assert ledger[0].opportunity is None
+    result = summarize_stud_cfi(ledger)
+    assert (result.numerator, result.denominator, result.unknown, result.value) == (0, 0, 1, None)
 
 
 def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
