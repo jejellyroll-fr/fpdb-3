@@ -14,7 +14,6 @@ import csv
 import hashlib
 import io
 import json
-import random
 import shutil
 import sqlite3
 from collections import Counter
@@ -398,7 +397,9 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
     if order == "reverse":
         files.reverse()
     elif order == "shuffle":
-        random.Random(seed).shuffle(files)
+        files.sort(
+            key=lambda path: hashlib.sha256(f"{seed}:{path.relative_to(source).as_posix()}".encode()).digest()
+        )
     disposable_dir = disposable_dir.expanduser().resolve()
     if disposable_dir == source or source in disposable_dir.parents:
         raise AuditPipelineError("disposable database directory cannot be inside the source corpus")

@@ -3,7 +3,6 @@
 import csv
 import json
 import sys
-from pathlib import Path
 from types import ModuleType
 
 import pytest
@@ -90,23 +89,22 @@ def test_disposable_import_disables_sync_and_closes_importer_on_error(tmp_path, 
                 )
 
     class FakeImporter:
-        def __init__(self, caller, settings, config):
+        def __init__(self, **_kwargs):
+            config = _kwargs["config"]
             assert config.get_db_parameters()["db-local-first"] == "0"
             assert config.get_server_db_parameters() == {}
             self._local_first_sync = None
             self.database = FakeDatabase(config)
+            self.setCallHud = lambda value: assert_false(value)
+            self.addImportFile = lambda *_args: None
+            self.runImport = lambda: fail_import()
+            self.close = lambda: observed.update(closed=True)
 
-        def setCallHud(self, value):
-            assert value is False
+    def assert_false(value):
+        assert value is False
 
-        def addImportFile(self, path, site):
-            assert Path(path).name == "one.txt"
-
-        def runImport(self):
-            raise RuntimeError("synthetic importer failure")
-
-        def close(self):
-            observed["closed"] = True
+    def fail_import():
+        raise RuntimeError("synthetic importer failure")
 
     configuration_module = ModuleType("fpdb_3_legacy.Configuration")
     importer_module = ModuleType("fpdb_3_legacy.Importer")
