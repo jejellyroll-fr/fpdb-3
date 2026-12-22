@@ -744,6 +744,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             if selected_id in affected and self.starter.running(slot)
         ]
         if active:
+            self._manager_relink_cancel = None
             self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
             return
         saved_python = Path(record.interpreter) if record.interpreter else None

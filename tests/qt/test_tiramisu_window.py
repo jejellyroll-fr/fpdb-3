@@ -997,6 +997,7 @@ def test_manager_relink_refuses_to_change_a_running_copy(open_window, tmp_path: 
 
     assert made.settings.installations[record.identifier].location == str(lost)
     assert "Close Copy B" in made.manager.status.text()
+    assert made._manager_relink_cancel is None
 
 
 def test_manager_relink_can_be_cancelled_without_changing_the_record(
