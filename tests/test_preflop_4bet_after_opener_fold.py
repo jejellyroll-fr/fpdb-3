@@ -101,6 +101,8 @@ Co: folds
     assert stats.handsplayers["Co"]["street0_FoldTo3BDone"] is True
     assert stats.handsplayers["Btn"]["street0_C4BChance"] is True
     assert stats.handsplayers["Btn"].get("street0_C4BDone", False) is expected_c4b_done
+    assert stats.handsplayers["Btn"].get("street0_FoldTo4BChance", False) is False
+    assert stats.handsplayers["Btn"].get("street0_FoldTo4BDone", False) is False
     assert stats.handsplayers["Small"].get("street0_FoldTo4BChance", False) is expected_fold_to_4b[0]
     assert stats.handsplayers["Small"].get("street0_FoldTo4BDone", False) is expected_fold_to_4b[1]
 
