@@ -12,8 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.pt4_adapter import Pt4Config, live_extract
-from tools import pt4_fresh_export
-from tools import pt4_live_pipeline
+from tools import pt4_fresh_export, pt4_live_pipeline
 from tools.pt4_live_pipeline import PipelineExitError, run_live
 
 
@@ -168,9 +167,7 @@ def test_live_cli_prompts_interactively_and_does_not_persist_password(tmp_path, 
     captured = capsys.readouterr()
     assert password not in captured.out + captured.err
     assert all(
-        password.encode() not in path.read_bytes()
-        for path in (tmp_path / "private-run").rglob("*")
-        if path.is_file()
+        password.encode() not in path.read_bytes() for path in (tmp_path / "private-run").rglob("*") if path.is_file()
     )
 
 
