@@ -1,5 +1,7 @@
 """Synthetic, PT4-independent tests for anonymous differential comparisons."""
 
+from decimal import Decimal
+
 import pytest
 
 from tools.pt4_differential_audit import (
@@ -123,6 +125,16 @@ def test_fractional_counters_are_rejected_and_integral_floats_are_preserved() ->
         compare_aggregate_counters("m", 1.9, 10.9, 1.1, 10.1, "EXACT_EQUIVALENCE")
 
     integral = compare_aggregate_counters("m", 1.0, 10.0, 1, 10, "EXACT_EQUIVALENCE")
+    assert integral["pt4_numerator"] == 1
+    assert integral["pt4_denominator"] == 10
+    assert integral["verdict"] == "VERIFIED_MATCH"
+
+
+def test_decimal_counters_reject_fractions_and_preserve_integral_values() -> None:
+    with pytest.raises(ValueError, match="counter values must be integral"):
+        compare_aggregate_counters("m", Decimal("1.9"), 10, 1, 10, "EXACT_EQUIVALENCE")
+
+    integral = compare_aggregate_counters("m", Decimal("1.0"), Decimal("10.0"), 1, 10, "EXACT_EQUIVALENCE")
     assert integral["pt4_numerator"] == 1
     assert integral["pt4_denominator"] == 10
     assert integral["verdict"] == "VERIFIED_MATCH"
