@@ -117,11 +117,39 @@ def test_draw_scalar_definitions_reconcile_with_grouped_decisions(importer, fres
 
     registry = analytics_definitions.load_default_registry()
     expected = {
-        1: {"pat_1": (0, 3), "d1_1": (1, 3), "d2_1": (2, 3), "d3p_1": (0, 3), "avg_draw_1": (5 / 3, 3)},
-        2: {"pat_2": (1, 2), "d1_2": (1, 2), "d2_2": (0, 2), "d3p_2": (0, 2), "avg_draw_2": (0.5, 2)},
-        3: {"pat_3": (2, 2), "d1_3": (0, 2), "d2_3": (0, 2), "d3p_3": (0, 2), "avg_draw_3": (0.0, 2)},
+        1: {
+            "pat_1": (0, 3),
+            "d1_1": (1, 3),
+            "d2_1": (2, 3),
+            "d3p_1": (0, 3),
+            "d3_1": (0, 3),
+            "d4_1": (0, 3),
+            "d5_1": (0, 3),
+            "avg_draw_1": (5 / 3, 3),
+        },
+        2: {
+            "pat_2": (1, 2),
+            "d1_2": (1, 2),
+            "d2_2": (0, 2),
+            "d3p_2": (0, 2),
+            "d3_2": (0, 2),
+            "d4_2": (0, 2),
+            "d5_2": (0, 2),
+            "avg_draw_2": (0.5, 2),
+        },
+        3: {
+            "pat_3": (2, 2),
+            "d1_3": (0, 2),
+            "d2_3": (0, 2),
+            "d3p_3": (0, 2),
+            "d3_3": (0, 2),
+            "d4_3": (0, 2),
+            "d5_3": (0, 2),
+            "avg_draw_3": (0.0, 2),
+        },
     }
-    for stats in expected.values():
+    for draw_number, stats in expected.items():
+        observed_counts = {}
         for name, (value, sample) in stats.items():
             result = analytics_definitions.run_definition(fresh_db, registry.resolve(name))
             assert len(result.rows) == 1
@@ -131,6 +159,17 @@ def test_draw_scalar_definitions_reconcile_with_grouped_decisions(importer, fres
                 assert row.value == pytest.approx(value)
             else:
                 assert row.actions == value
+                observed_counts[name] = row.actions
+        suffix = str(draw_number)
+        assert (
+            observed_counts[f"pat_{suffix}"]
+            + observed_counts[f"d1_{suffix}"]
+            + observed_counts[f"d2_{suffix}"]
+            + observed_counts[f"d3p_{suffix}"]
+        ) == next(iter(stats.values()))[1]
+        assert observed_counts[f"d3p_{suffix}"] == sum(
+            observed_counts[f"d{count}_{suffix}"] for count in (3, 4, 5)
+        )
 
 
 def test_draw_scalars_reconcile_four_exchange_and_unknown_fixture_counts(importer, fresh_db, tmp_path) -> None:
