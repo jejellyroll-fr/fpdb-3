@@ -247,6 +247,8 @@ class PlayerSituation:
 
 
 @dataclass(frozen=True)
+# This immutable record is a flat public API consumed by research and UI code.
+# pylint: disable=too-many-instance-attributes
 class DecisionContext:
     """Canonical pre-action slice for a mixed-game decision (#1498).
 
@@ -271,8 +273,8 @@ class DecisionContext:
     exposed_upcards: tuple[tuple[str, str, tuple[str, ...]], ...] | None
     exposed_upcards_complete: bool | None
     can_check: bool
-    can_call: bool
-    can_fold: bool
+    can_call: bool | None
+    can_fold: bool | None
     can_raise: bool | None
     draw_number: int | None
     cards_drawn: int | None
@@ -309,15 +311,23 @@ def decision_contexts(
     draw_round_by_name = {name: index + 1 for index, name in enumerate(draw_streets)}
     variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
     contexts: list[DecisionContext] = []
+    row_positions = {int(row["actionNo"]): index for index, row in enumerate(rows)}
     for situation in situations:
-        prefix = [row for row in rows if int(row.get("actionNo") or 0) < situation.action_no]
+        # A supplied actionNo is authoritative where present, but fallback IDs
+        # on legacy/mixed input shapes are only positional. Slice by the
+        # already-normalized event order so a missing ID cannot move a later
+        # fold/draw in front of this decision's strict prefix.
+        decision_position = row_positions.get(situation.action_no, len(rows))
+        prefix = rows[:decision_position]
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
         mine, previous_count, opp, opp_rounds = _draw_context_facts(prefix, situation.player, active, draw_number, draw_round_by_name, street_names, draw_streets)
         legal = (legal_decisions or {}).get((situation.street, situation.action_no))
         responders = getattr(legal, "responders", None) if legal is not None else None
-        exposed_upcards, exposed_complete = _exposed_upcards_at_prefix(hand, variant, situation.street, players)
+        exposed_upcards, exposed_complete = _exposed_upcards_at_prefix(
+            hand, variant, situation.street, players, prefix
+        )
         contexts.append(
             DecisionContext(
                 hand_id=situation.hand_id,
@@ -335,8 +345,8 @@ def decision_contexts(
                 exposed_upcards=exposed_upcards,
                 exposed_upcards_complete=exposed_complete,
                 can_check=getattr(legal, "can_check", situation.to_call == 0) if legal is not None else situation.to_call == 0,
-                can_call=getattr(legal, "can_call", situation.to_call > 0) if legal is not None else situation.to_call > 0,
-                can_fold=getattr(legal, "can_fold", True) if legal is not None else True,
+                can_call=getattr(legal, "can_call", None) if legal is not None else None,
+                can_fold=getattr(legal, "can_fold", None) if legal is not None else None,
                 can_raise=getattr(legal, "can_raise", None) if legal is not None else None,
                 draw_number=draw_number,
                 cards_drawn=mine,
@@ -378,7 +388,13 @@ def _draw_context_facts(prefix: list[dict[str, Any]], player: str, active: tuple
     return mine, previous, opponent_counts, opponent_rounds
 
 
-def _exposed_upcards_at_prefix(hand: Any, variant: str, street: int, players: dict[str, dict[str, Any]]) -> tuple[tuple[tuple[str, str, tuple[str, ...]], ...] | None, bool | None]:
+def _exposed_upcards_at_prefix(
+    hand: Any,
+    variant: str,
+    street: int,
+    players: dict[str, dict[str, Any]],
+    prefix: list[dict[str, Any]],
+) -> tuple[tuple[tuple[str, str, tuple[str, ...]], ...] | None, bool | None]:
     holecards = getattr(hand, "holecards", None)
     if not isinstance(holecards, dict) or variant not in {"studhi", "studhilo", "razz", "5_studhi"}:
         return None, None
@@ -387,12 +403,21 @@ def _exposed_upcards_at_prefix(hand: Any, variant: str, street: int, players: di
     visible = [name for index, name in enumerate(action_streets) if name not in {"BLINDSANTES", "PREFLOP"} and index <= street + 1]
     result: list[tuple[str, str, tuple[str, ...]]] = []
     complete = True
-    for street_name in visible:
+    for visible_index, street_name in enumerate(action_streets):
+        if street_name not in visible:
+            continue
         per_player = holecards.get(street_name)
         if not isinstance(per_player, dict):
             complete = False
             continue
+        folded_before = {
+            str(row.get("player"))
+            for row in prefix
+            if _word(row) == "folds" and _round_street(row.get("street")) < visible_index
+        }
         for name in players:
+            if str(name) in folded_before:
+                continue
             dealt = per_player.get(name)
             exposed = dealt[0] if isinstance(dealt, (tuple, list)) and dealt else None
             cards = tuple(card for card in exposed if isinstance(card, str) and card and card != "0x") if isinstance(exposed, (tuple, list)) else ()
@@ -1616,9 +1641,13 @@ def _ordered_rows(handsactions: Any) -> list[dict[str, Any]]:
         rows = [row for row in handsactions if isinstance(row, dict)]
     else:
         return []
-    if rows and "actionNo" not in rows[0]:
-        rows = [dict(row, actionNo=index + 1) for index, row in enumerate(rows)]
-    return rows
+    normalized = []
+    for index, row in enumerate(rows):
+        action_no = row.get("actionNo")
+        if not isinstance(action_no, int) or isinstance(action_no, bool):
+            action_no = index + 1
+        normalized.append({**row, "actionNo": action_no})
+    return normalized
 
 
 def _sort_key(key: Any) -> tuple[int, str]:
