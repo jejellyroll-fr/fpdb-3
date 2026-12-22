@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import hashlib
+import importlib
 import json
 import os
 import plistlib
@@ -25,7 +26,9 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
-from fpdb_3_legacy.pt4_adapter.connection import Pt4Config, connect_pt4
+_pt4_connection = importlib.import_module("fpdb_3_legacy.pt4_adapter.connection")
+Pt4Config = _pt4_connection.Pt4Config
+connect_pt4 = _pt4_connection.connect_pt4
 
 SCHEMA_VERSION = 1
 CATALOG_QUERY_VERSION = 1

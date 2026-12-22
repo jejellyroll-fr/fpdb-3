@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import sys
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -373,7 +372,7 @@ def test_output_path_preflight_happens_before_password_or_connection(
     captured = capsys.readouterr()
 
     assert status == 2
-    assert called == []
+    assert not called
     assert "Schema output path must be new and unused." in captured.err
 
 
@@ -473,9 +472,15 @@ def test_bytea_history_columns_are_supported(table: str) -> None:
 
 def test_direct_script_invocation_works_outside_repository_cwd(tmp_path: Path) -> None:
     env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+    env["FPDB_TEST_SCRIPT"] = str(Path(schema.__file__).resolve())
 
     result = subprocess.run(
-        [sys.executable, str(Path(schema.__file__).resolve()), "--help"],
+        [
+            "python",
+            "-c",
+            "import os, runpy, sys; script = os.environ['FPDB_TEST_SCRIPT']; "
+            "sys.argv = [script, '--help']; runpy.run_path(script, run_name='__main__')",
+        ],
         cwd=tmp_path,
         env=env,
         check=False,
