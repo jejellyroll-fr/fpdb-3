@@ -118,6 +118,32 @@ def test_sixth_street_only_call_is_not_a_final_street_call(importer, fresh_db, t
     assert result.rows == []
 
 
+def test_sixth_street_call_with_known_showdown_is_not_final_call(importer, fresh_db, tmp_path) -> None:
+    raw = FIXTURE.read_text(encoding="utf-8").replace("3234567890", "3234567899")
+    raw = raw.replace(
+        "Player3: checks\nPlayer1: bets $2.00\nPlayer3: calls $2.00\n*** SHOW DOWN ***",
+        "Player3: checks\nPlayer1: checks\n*** SHOW DOWN ***",
+        1,
+    )
+    path = tmp_path / "sixth-call-showdown-no-final-call.txt"
+    path.write_text(raw, encoding="utf-8")
+    importer.addImportFile(str(path), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored
+
+    # Control the independent outcome-coverage field so this test isolates
+    # the street boundary instead of depending on how the fixture shows cards.
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "UPDATE HandsPlayers SET sawShowdown=1 WHERE handId=(SELECT id FROM Hands "
+        "WHERE handid='3234567899') AND playerId=(SELECT id FROM Players WHERE name='Player3')"
+    )
+    definition = analytics_definitions.load_default_registry().resolve(
+        "stud7_final_street_call_win_frequency_v1",
+    )
+    assert analytics_definitions.run_definition(fresh_db, definition).rows == []
+
+
 def test_same_player_name_stays_split_by_variant(importer, fresh_db, tmp_path) -> None:
     stud = FIXTURE.read_text(encoding="utf-8").replace("3234567890", "3234567893")
     razz = RAZZ_FIXTURE.read_text(encoding="utf-8").replace("35874566077", "35874566078")
