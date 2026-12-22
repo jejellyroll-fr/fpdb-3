@@ -72,6 +72,13 @@ def _require_columns(rows: list[dict[str, str]], columns: set[str], label: str) 
         raise AuditPipelineError(f"{label} is missing required columns: {', '.join(sorted(missing))}")
 
 
+def _reject_output_aliases(inputs: Sequence[Path], outputs: Sequence[Path], message: str) -> None:
+    input_paths = {path.expanduser().resolve() for path in inputs}
+    output_paths = {path.expanduser().resolve() for path in outputs}
+    if input_paths & output_paths:
+        raise AuditPipelineError(message)
+
+
 def assess_import_accounting(return_counts: Sequence[int], persisted_hands: int) -> dict[str, bool]:
     """Keep importer return counters separate from persisted table evidence."""
     if len(return_counts) < 5:
@@ -86,6 +93,7 @@ def discover(source: Path, output: Path, suffixes: Sequence[str]) -> dict[str, A
         raise AuditPipelineError("source directory does not exist")
     allowed = {suffix.casefold() if suffix.startswith(".") else f".{suffix.casefold()}" for suffix in suffixes}
     paths = _history_files(source, allowed)
+    _reject_output_aliases(paths, [output], "manifest output must be separate from source files")
     entries = []
     for index, path in enumerate(paths, 1):
         entries.append(
@@ -126,6 +134,8 @@ def source_inventory_digest(source: Path) -> tuple[int, str]:
 
 def definitions(input_csv: Path, output_csv: Path) -> dict[str, Any]:
     """Copy a sanitized, versioned definitions catalogue and record its hash."""
+    sidecar = output_csv.with_suffix(output_csv.suffix + ".provenance.json")
+    _reject_output_aliases([input_csv], [output_csv, sidecar], "definitions output must be separate from its input")
     rows = _read_csv(input_csv)
     _require_columns(
         rows, {"category", "label", "native_value_expression", "referenced_pt4_columns"}, "definitions CSV"
@@ -138,19 +148,17 @@ def definitions(input_csv: Path, output_csv: Path) -> dict[str, Any]:
         "definition_count": len(rows),
         "live_definition_read": False,
     }
-    _write_json(output_csv.with_suffix(output_csv.suffix + ".provenance.json"), result)
+    _write_json(sidecar, result)
     return result
 
 
 def extract_snapshot(snapshot: Path, output_csv: Path) -> dict[str, Any]:
     """Validate and copy an existing sanitized snapshot; never connect to PT4."""
-    inputs = {snapshot.expanduser().resolve()}
-    generated = {
-        output_csv.expanduser().resolve(),
-        output_csv.with_suffix(output_csv.suffix + ".provenance.json").expanduser().resolve(),
-    }
-    if inputs & generated:
-        raise AuditPipelineError("extract output must be separate from its input snapshot")
+    _reject_output_aliases(
+        [snapshot],
+        [output_csv, output_csv.with_suffix(output_csv.suffix + ".provenance.json")],
+        "extract output must be separate from its input snapshot",
+    )
     rows = _read_csv(snapshot)
     if not rows:
         raise AuditPipelineError("snapshot must contain a header and at least one row")
@@ -306,6 +314,7 @@ def compare(pt4_csv: Path, fpdb_csv: Path, output: Path, output_format: str, met
 
 def investigate(residual_csv: Path, output: Path) -> dict[str, Any]:
     """Aggregate a supplied independent action-oracle ledger without IDs."""
+    _reject_output_aliases([residual_csv], [output], "investigate output must be separate from its input ledger")
     rows = _read_csv(residual_csv)
     _require_columns(rows, {"root_cause", "actual_action", "independent_legal_opportunity"}, "residual ledger")
 
@@ -353,9 +362,7 @@ def investigate(residual_csv: Path, output: Path) -> dict[str, Any]:
 
 def regression(snapshots: Sequence[Path], fields: Sequence[str], output: Path) -> dict[str, Any]:
     """Compare row-key and selected-counter stability across sanitized snapshots."""
-    inputs = {path.expanduser().resolve() for path in snapshots}
-    if output.expanduser().resolve() in inputs:
-        raise AuditPipelineError("regression output must be separate from its input snapshots")
+    _reject_output_aliases(snapshots, [output], "regression output must be separate from its input snapshots")
     if len(snapshots) < 2:
         raise AuditPipelineError("regression needs at least two snapshots")
     fields = tuple(field.strip() for field in fields if field.strip())

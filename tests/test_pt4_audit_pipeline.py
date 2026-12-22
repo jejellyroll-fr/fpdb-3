@@ -12,8 +12,10 @@ from tools.pt4_audit_pipeline import (
     AuditPipelineError,
     _run_import_files,
     assess_import_accounting,
+    definitions,
     discover,
     extract_snapshot,
+    investigate,
     main,
     reconcile,
     regression,
@@ -57,6 +59,37 @@ def test_source_inventories_reject_symlinks_outside_the_corpus(tmp_path):
     count, _digest = source_inventory_digest(source)
 
     assert manifest["file_count"] == count == 1
+
+
+def test_discover_rejects_manifest_alias_before_overwriting_source_file(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    item = source / "one.txt"
+    item.write_text("source history", encoding="utf-8")
+
+    with pytest.raises(AuditPipelineError, match="manifest output must be separate"):
+        discover(source, item, [".txt"])
+    assert item.read_text(encoding="utf-8") == "source history"
+
+
+def test_definitions_rejects_provenance_alias_before_overwriting_input(tmp_path):
+    input_csv = tmp_path / "definitions.csv.provenance.json"
+    original = "category,label,native_value_expression,referenced_pt4_columns\ncat,label,value,column\n"
+    input_csv.write_text(original, encoding="utf-8")
+
+    with pytest.raises(AuditPipelineError, match="definitions output must be separate"):
+        definitions(input_csv, tmp_path / "definitions.csv")
+    assert input_csv.read_text(encoding="utf-8") == original
+
+
+def test_investigate_rejects_output_alias_before_overwriting_ledger(tmp_path):
+    ledger = tmp_path / "ledger.csv"
+    original = "root_cause,actual_action,independent_legal_opportunity\nshort all-in,fold,true\n"
+    ledger.write_text(original, encoding="utf-8")
+
+    with pytest.raises(AuditPipelineError, match="investigate output must be separate"):
+        investigate(ledger, ledger)
+    assert ledger.read_text(encoding="utf-8") == original
 
 
 def test_disposable_import_disables_sync_and_closes_importer_on_error(tmp_path, monkeypatch):  # noqa: C901
