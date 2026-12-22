@@ -145,8 +145,6 @@ def test_fourth_street_pair_and_unknown_are_not_folded_into_brick():
 
 
 def test_hidden_cards_cannot_change_public_classification():
-    from types import SimpleNamespace
-
     from fpdb_3_legacy.player_situations import _exposed_upcards_at_prefix
 
     def hand_with(private: tuple[str, str]):
