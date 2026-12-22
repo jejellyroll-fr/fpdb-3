@@ -40,3 +40,8 @@ not evidence that the unsupported rules are correctly classified. The issue
 remains open until those rules have independent fixtures, the unsupported
 cases have a deliberate consumer policy, and stored-row/rebuild evidence is
 attached.
+
+Fixed-limit hands keep the pre-existing raise-opportunity behavior in the
+preflop and postflop fallback paths. The shared timeline does not apply its
+no-limit full-raise threshold to fixed-limit action, where reopening follows a
+different threshold.

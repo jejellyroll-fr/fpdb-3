@@ -95,6 +95,50 @@ def test_fixed_limit_fallback_keeps_the_legacy_raise_opportunity():
     assert _preflop_raise_is_open([], "A", ("A", "B"), None, "fl", None) is True
 
 
+def test_fixed_limit_postflop_fallback_keeps_legacy_raise_opportunities():
+    gametype = {"base": "hold", "limitType": "fl", "bb": "1"}
+    streets = ["BLINDSANTES", "PREFLOP", "FLOP"]
+    hand_3bet = SimpleNamespace(
+        gametype=gametype,
+        actionStreets=streets,
+        actions={
+            "BLINDSANTES": [],
+            "PREFLOP": [],
+            "FLOP": [
+                ("A", "bets", Decimal("1"), False),
+                ("C", "calls", Decimal("1"), False),
+                ("B", "raises", Decimal("0.5"), Decimal("1.5"), Decimal("0.5"), True),
+                ("C", "raises", Decimal("0.5"), Decimal("2"), Decimal("0.5"), False),
+            ],
+        },
+    )
+    hand_4bet = SimpleNamespace(
+        gametype={"base": "hold", "limitType": "fl", "bb": "1"},
+        actionStreets=streets,
+        actions={
+            "BLINDSANTES": [],
+            "PREFLOP": [],
+            "FLOP": [
+                ("A", "bets", Decimal("1"), False),
+                ("B", "raises", Decimal("1"), Decimal("2"), Decimal("1"), False),
+                ("D", "calls", Decimal("2"), False),
+                ("C", "raises", Decimal("0.5"), Decimal("2.5"), Decimal("0.5"), True),
+                ("D", "raises", Decimal("0.5"), Decimal("3"), Decimal("0.5"), False),
+            ],
+        },
+    )
+    stats = DerivedStats()
+    stats.handsplayers = {player: {} for player in ("A", "B", "C", "D")}
+
+    stats.calc3BetPostflop(hand_3bet)
+    stats.calc4BetPostflop(hand_4bet)
+
+    assert stats.handsplayers["C"]["street1_3BChance"] is True
+    assert stats.handsplayers["C"]["street1_3BDone"] is True
+    assert stats.handsplayers["D"]["street1_4BChance"] is True
+    assert stats.handsplayers["D"]["street1_4BDone"] is True
+
+
 def test_incremental_state_uses_live_posts_but_excludes_dead_money_from_call_price():
     state = PreActionBettingState(
         {"Poster": Decimal("1.00"), "Caller": Decimal("1.00")},
