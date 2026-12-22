@@ -144,6 +144,49 @@ def test_an_installation_id_cannot_be_reused_for_another_location(tmp_path: Path
         store.register(tmp_path / "second", kind="source", identifier=record.identifier)
 
 
+def test_relink_keeps_identity_when_the_old_location_is_discovered_again(tmp_path: Path) -> None:
+    original = tmp_path / "first"
+    moved = tmp_path / "moved"
+    store = settings.Settings()
+    relinked = store.register(original, kind="source", alias="daily", source_metadata={"revision": "a" * 40})
+    store.relink(relinked.identifier, moved, kind="source")
+
+    rediscovered = store.register(original, kind="source", source_metadata={"revision": "b" * 40})
+
+    assert rediscovered.identifier != relinked.identifier
+    assert store.installations[relinked.identifier].location == str(moved)
+    assert store.installations[relinked.identifier].alias == "daily"
+    assert store.installations[relinked.identifier].source_metadata == {"revision": "a" * 40}
+    assert store.installations[rediscovered.identifier].location == str(original)
+
+
+def test_invalid_utf8_settings_are_protected_readonly_defaults(tmp_path: Path) -> None:
+    path = tmp_path / "launcher.json"
+    path.write_bytes(b'{"skin":"\xff"}')
+
+    loaded = settings.load(path)
+
+    with pytest.raises(settings.SettingsStorageError):
+        settings.save(loaded, path)
+    assert path.read_bytes() == b'{"skin":"\xff"}'
+
+
+def test_saving_a_new_legacy_folder_does_not_inspect_it_on_the_ui_thread(tmp_path: Path, monkeypatch) -> None:
+    store = settings.Settings(folders={"development": str(tmp_path / "slow-checkout")})
+    monkeypatch.setattr(
+        settings,
+        "_copy_details",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("synchronous inspection")),
+    )
+
+    settings.save(store, tmp_path / "launcher.json")
+
+    loaded = settings.load(tmp_path / "launcher.json")
+    selected = loaded.installations[loaded.selections["development"]]
+    assert selected.location == str(tmp_path / "slow-checkout")
+    assert selected.kind == settings.UNKNOWN_KIND
+
+
 def test_loading_duplicate_v2_locations_collapses_alias_records(tmp_path: Path) -> None:
     location = str(tmp_path / "same-copy")
     path = tmp_path / "launcher.json"
@@ -189,7 +232,7 @@ def test_moved_installation_keeps_its_id_and_forgetting_only_changes_settings(tm
 
     assert marker.read_text(encoding="utf-8") == "untouched"
     assert restored.installations[record.identifier].alias == "daily"
-    assert settings.load(saved).installations == {}
+    assert not settings.load(saved).installations
 
 
 def test_relink_to_a_known_location_collapses_records_and_updates_selections(tmp_path: Path) -> None:

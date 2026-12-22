@@ -101,6 +101,13 @@ class Settings:
         ):
             raise ValueError("an installation ID cannot be reused for a different location")
         chosen_id = existing.identifier if existing is not None else identifier or uuid.uuid5(_ID_NAMESPACE, key).hex
+        while (
+            existing is None
+            and identifier is None
+            and chosen_id in self.installations
+            and not _same_location(self.installations[chosen_id].location, display_location)
+        ):
+            chosen_id = uuid.uuid4().hex
         current = self.installations.get(chosen_id) or existing
         record = RegisteredInstallation(
             chosen_id,
@@ -285,11 +292,14 @@ def _legacy_settings(saved: dict[str, Any]) -> Settings:
 
 
 def _from_v2(saved: dict[str, Any]) -> Settings | None:
-    if "installations" not in saved or "selections" not in saved:
-        return None
     raw_installations = saved.get("installations", {})
     raw_selections = saved.get("selections", {})
-    if not isinstance(raw_installations, dict) or not isinstance(raw_selections, dict):
+    if (
+        "installations" not in saved
+        or "selections" not in saved
+        or not isinstance(raw_installations, dict)
+        or not isinstance(raw_selections, dict)
+    ):
         return None
     normalized = Settings()
     remapped: dict[str, str] = {}
@@ -344,7 +354,7 @@ def load(path: Path | None = None) -> Settings:
         raw_text = target.read_text(encoding="utf-8")
     except FileNotFoundError:
         return Settings()
-    except OSError:
+    except (OSError, UnicodeError):
         return Settings(_read_only=True)
     try:
         saved = json.loads(raw_text)
@@ -354,7 +364,7 @@ def load(path: Path | None = None) -> Settings:
         return Settings(_read_only=True)
 
     version = saved.get("schema_version", 1)
-    if type(version) is not int or version < 1:
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
         return Settings(_read_only=True)
     if version > SCHEMA_VERSION:
         return Settings(_read_only=True)
@@ -387,7 +397,9 @@ def _sync_legacy_views(settings: Settings) -> None:
         if current is not None and _same_location(current.location, location):
             kind, metadata = current.kind, current.source_metadata
         else:
-            kind, metadata = _copy_details(location, interpreter)
+            # A save is synchronous on the UI thread. The background folder scan fills
+            # this record with detected build details once the selection is shown.
+            kind, metadata = UNKNOWN_KIND, {}
         settings.register(location, kind=kind, interpreter=interpreter, source_metadata=metadata, slot=slot)
     settings._legacy_folders = dict(settings.folders)
     settings._legacy_interpreters = dict(settings.interpreters)
