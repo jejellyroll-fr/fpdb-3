@@ -1,6 +1,7 @@
 """Synthetic tests for offline PT4 audit orchestration; no database required."""
 
 import csv
+import io
 import json
 import sys
 from pathlib import Path
@@ -13,6 +14,7 @@ from tools.pt4_audit_pipeline import (
     _run_import_files,
     assess_import_accounting,
     discover,
+    doctor,
     extract_snapshot,
     main,
     reconcile,
@@ -339,6 +341,52 @@ def test_run_snapshot_rejects_provenance_sidecar_that_aliases_an_input(tmp_path)
         run_snapshot(pt4, fpdb, bridge, output, "three_bet", "json")
 
     assert pt4.read_bytes() == before
+
+
+def test_direct_live_run_without_tty_fails_before_output_creation(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    output = tmp_path / "live-run"
+
+    with pytest.raises(SystemExit) as exc:
+        main(
+            [
+                "run",
+                "--live",
+                "--output-dir",
+                str(output),
+                "--limit",
+                "1",
+                "--sites",
+                "PokerStars",
+                "--metrics",
+                "vpip",
+            ]
+        )
+
+    assert exc.value.code == 5
+    assert "local interactive terminal" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_doctor_reports_exact_missing_component_without_traceback(monkeypatch):
+    def fake_import(module_name):
+        if module_name == "tools.pt4_live_pipeline":
+            raise ModuleNotFoundError("No module named 'tools'", name="tools")
+        return object()
+
+    monkeypatch.setattr("tools.pt4_audit_pipeline.importlib.import_module", fake_import)
+
+    result = doctor(["tools.pt4_live_pipeline"])
+
+    assert result["status"] == "blocked"
+    assert result["modules"] == [
+        {
+            "module": "tools.pt4_live_pipeline",
+            "status": "SCRIPT_MODULE_PATH_ERROR",
+            "missing_module": "tools",
+            "remediation": "Run from the FPDB-3 checkout root using `uv run python -m tools.pt4_audit_pipeline doctor`.",
+        }
+    ]
 
 
 def test_regression_detects_counter_drift_without_emitting_keys(tmp_path):

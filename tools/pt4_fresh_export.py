@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import sqlite3
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -45,18 +46,31 @@ HAND_CONTEXT = ("id", "siteHandNo", "gametypeId", "fileId", "startTime")
 SITE_QUERY = """SELECT hp.id AS fpdb_hp_id, h.id AS fpdb_hand_id,
        hp.playerId AS fpdb_player_id, hp.position, hp.seatNo,
        h.siteHandNo, h.startTime, s.name AS site_name,
-       p.name AS player_name,
+       p.name AS player_name, f.file AS source_file_path,
        {columns}
 FROM HandsPlayers AS hp
 JOIN Hands AS h ON h.id = hp.handId
 JOIN Players AS p ON p.id = hp.playerId
 JOIN Gametypes AS g ON g.id = h.gametypeId
+JOIN Files AS f ON f.id = h.fileId
 JOIN Sites AS s ON s.id = g.siteId
 ORDER BY h.id, hp.id"""
 
 
 def _columns(connection: sqlite3.Connection, table: str) -> set[str]:
     return {str(row[1]) for row in connection.execute(f'PRAGMA table_info("{table}")')}
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8-sig") as stream:
+        return list(csv.DictReader(stream))
+
+
+def _require_columns(rows: list[dict[str, str]], columns: set[str], label: str) -> None:
+    found = set(rows[0]) if rows else set()
+    missing = columns - found
+    if missing:
+        raise ValueError(f"{label} is missing required columns: {', '.join(sorted(missing))}")
 
 
 def _require_schema(connection: sqlite3.Connection, table: str, required: set[str]) -> None:
@@ -168,6 +182,169 @@ def materialize_pt4_histories(
     }
 
 
+def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
+    pt4_reference_csv: Path,
+    fpdb_rows_csv: Path,
+    source_index_csv: Path,
+    output_dir: Path,
+    *,
+    pseudonym_key: bytes,
+) -> dict[str, Any]:
+    """Reconcile a PT4 reference to fresh FPDB rows via source file + player.
+
+    The imported ``Files.file`` path is reduced to its opaque per-run filename;
+    it never leaves the private intermediate. Player names are normalized only
+    in memory and then HMACed. Any missing, duplicate, or one-sided identity
+    blocks the bridge.
+    """
+    if len(pseudonym_key) < 32:
+        raise ValueError("per-run pseudonym key must be at least 32 bytes")
+    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if output_dir.stat().st_mode & 0o077:
+        raise ValueError("live identity bridge directory must be private (mode 0700)")
+    source_rows = _read_csv(source_index_csv)
+    pt4_rows = _read_csv(pt4_reference_csv)
+    fpdb_rows = _read_csv(fpdb_rows_csv)
+    _require_columns(source_rows, {"pt4_hand_id", "filename"}, "private source index")
+    _require_columns(pt4_rows, {"pt4_hand_id", "player_name"}, "private PT4 reference")
+    _require_columns(fpdb_rows, {"source_file_path", "player_name"}, "fresh FPDB export")
+    if not pt4_rows or not fpdb_rows:
+        raise ValueError("live identity bridge requires non-empty PT4 and fresh FPDB rows")
+
+    token_by_hand: dict[str, str] = {}
+    token_by_filename: dict[str, str] = {}
+    for row in source_rows:
+        hand_id = row["pt4_hand_id"].strip()
+        filename = Path(row["filename"]).name
+        if not hand_id or filename in token_by_filename:
+            raise ValueError("private source index has empty or duplicate selected hands")
+        if not filename.startswith("hand-") or not filename.endswith(".txt"):
+            raise ValueError("private source index has an invalid opaque filename")
+        token = filename[5:-4]
+        if hand_id in token_by_hand or not token:
+            raise ValueError("private source index is not one-to-one")
+        token_by_hand[hand_id] = token
+        token_by_filename[filename] = token
+
+    def normalized_name(value: str) -> str:
+        return unicodedata.normalize("NFC", " ".join(value.split())).casefold()
+
+    def row_key(token: str, player_name: str) -> str:
+        name = normalized_name(player_name)
+        if not token or not name:
+            raise ValueError("private row has missing source or player identity")
+        payload = f"row|{token}|{name}".encode()
+        return hmac.new(pseudonym_key, payload, hashlib.sha256).hexdigest()
+
+    pt4_by_key: dict[str, dict[str, str]] = {}
+    for row in pt4_rows:
+        token = token_by_hand.get(row["pt4_hand_id"].strip())
+        if token is None:
+            raise ValueError("PT4 reference contains a hand outside the selected source set")
+        key = row_key(token, row["player_name"])
+        if key in pt4_by_key:
+            raise ValueError("PT4 selected hand/player identity is not unique")
+        hand_anon = hmac.new(pseudonym_key, f"hand|{token}".encode(), hashlib.sha256).hexdigest()
+        player_name = normalized_name(row["player_name"])
+        player_anon = hmac.new(pseudonym_key, f"player|{player_name}".encode(), hashlib.sha256).hexdigest()
+        pt4_by_key[key] = {
+            "cohort_key_hmac": key,
+            "hand_anon": f"h{hand_anon[:32]}",
+            "player_anon": f"p{player_anon[:32]}",
+            **{
+                name: value
+                for name, value in row.items()
+                if name not in {"pt4_hand_id", "pt4_player_id", "player_name"}
+            },
+        }
+
+    fpdb_by_key: dict[str, dict[str, str]] = {}
+    for row in fpdb_rows:
+        filename = Path(row["source_file_path"]).name
+        token = token_by_filename.get(filename)
+        if token is None:
+            raise ValueError("fresh FPDB row references a source outside the current live run")
+        key = row_key(token, row["player_name"])
+        if key in fpdb_by_key:
+            raise ValueError("fresh FPDB hand/player identity is not unique")
+        aliases = {
+            "vpip_done": "street0VPI",
+            "vpip_opp": "street0VPIChance",
+            "pfr_done": "street0Aggr",
+            "pfr_opp": "street0AggrChance",
+            "threebet_done": "street0_3BDone",
+            "threebet_opp": "street0_3BChance",
+            "fourbet_done": "street0_4BDone",
+            "fourbet_opp": "street0_4BChance",
+            "cold_fourbet_done": "street0_C4BDone",
+            "cold_fourbet_opp": "street0_C4BChance",
+            "squeeze_done": "street0_SqueezeDone",
+            "squeeze_opp": "street0_SqueezeChance",
+            "steal_done": "stealDone",
+            "steal_opp": "stealChance",
+        }
+        fpdb_payload = {
+            aliases.get(name, name): value
+            for name, value in row.items()
+            if name
+            not in {
+                "source_file_path",
+                "fpdb_hp_id",
+                "fpdb_hand_id",
+                "fpdb_player_id",
+                "player_name",
+                "siteHandNo",
+                "site_name",
+                "startTime",
+            }
+        }
+        fpdb_by_key[key] = {
+            "cohort_key_hmac": key,
+            **fpdb_payload,
+        }
+
+    pt4_keys, fpdb_keys = set(pt4_by_key), set(fpdb_by_key)
+    common = pt4_keys & fpdb_keys
+    if pt4_keys - fpdb_keys or fpdb_keys - pt4_keys:
+        raise ValueError("live PT4 and fresh FPDB row populations do not reconcile one-to-one")
+    if len(common) != len(pt4_rows) or len(common) != len(fpdb_rows):
+        raise ValueError("live identity bridge row counts are inconsistent")
+
+    _write_rows(
+        output_dir / "pt4-live-keyed-private.csv",
+        list(pt4_by_key.values()),
+        list(next(iter(pt4_by_key.values()))),
+    )
+    _write_rows(
+        output_dir / "fpdb-live-keyed-private.csv",
+        list(fpdb_by_key.values()),
+        list(next(iter(fpdb_by_key.values()))),
+    )
+    bridge_rows = [
+        {
+            "cohort_key_hmac": key,
+            "hand_anon": pt4_by_key[key]["hand_anon"],
+            "player_anon": pt4_by_key[key]["player_anon"],
+        }
+        for key in sorted(common)
+    ]
+    _write_rows(
+        output_dir / "live-identity-bridge-private.csv",
+        bridge_rows,
+        ["cohort_key_hmac", "hand_anon", "player_anon"],
+    )
+    return {
+        "status": "exact-live-source-identity-bridge",
+        "pt4_rows": len(pt4_rows),
+        "fpdb_rows": len(fpdb_rows),
+        "common_rows": len(common),
+        "pt4_only_rows": 0,
+        "fpdb_only_rows": 0,
+        "duplicate_rows": 0,
+        "raw_ids_or_names_emitted": False,
+    }
+
+
 def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) -> dict[str, Any]:
     """Export row counters and independent HudCache sums from a fresh SQLite DB.
 
@@ -190,6 +367,7 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
     try:
         for table, required in {
             "Hands": set(HAND_CONTEXT),
+            "Files": {"id", "file"},
             "HandsPlayers": set(ROW_CONTEXT) | set(PLAYER_COUNTERS.values()),
             "Players": {"id", "name"},
             "Gametypes": {"id", "siteId"},
@@ -211,6 +389,7 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
                 "JOIN Hands AS h ON h.id = hp.handId "
                 "JOIN Players AS p ON p.id = hp.playerId "
                 "JOIN Gametypes AS g ON g.id = h.gametypeId "
+                "JOIN Files AS f ON f.id = h.fileId "
                 "JOIN Sites AS s ON s.id = g.siteId"
             ).fetchone()[0]
         )
@@ -237,6 +416,7 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
             "position",
             "seatNo",
             "startTime",
+            "source_file_path",
         ]
         fields.extend(PLAYER_COUNTERS)
         hud_fields = ["fpdb_hudcache_id", "fpdb_player_id", "position", "gametypeId", "n", *PLAYER_COUNTERS]
@@ -258,6 +438,8 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
             "player_export_path": player_path.name,
             "hudcache_export_path": hud_path.name,
             "database_sha256": _database_sha256(database),
+            "handsplayers_sha256": hashlib.sha256(player_path.read_bytes()).hexdigest(),
+            "hudcache_sha256": hashlib.sha256(hud_path.read_bytes()).hexdigest(),
             "export_sha256": hashlib.sha256(player_path.read_bytes() + hud_path.read_bytes()).hexdigest(),
             "raw_identifiers_in_public_provenance": False,
         }

@@ -8,9 +8,17 @@ import pytest
 
 from tools.pt4_fresh_export import (
     PLAYER_COUNTERS,
+    build_live_identity_bridge,
     export_fresh_fpdb,
     materialize_pt4_histories,
 )
+
+
+def _write_csv(path, rows):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def _database(path, *, include_all_columns=True, duplicate_site=False):
@@ -18,6 +26,7 @@ def _database(path, *, include_all_columns=True, duplicate_site=False):
     connection.executescript(
         """
         CREATE TABLE Hands (id INTEGER, siteHandNo TEXT, gametypeId INTEGER, fileId INTEGER, startTime TEXT);
+        CREATE TABLE Files (id INTEGER, file TEXT);
         CREATE TABLE Players (id INTEGER, name TEXT);
         CREATE TABLE Gametypes (id INTEGER, siteId INTEGER);
         CREATE TABLE Sites (id INTEGER, name TEXT);
@@ -30,6 +39,7 @@ def _database(path, *, include_all_columns=True, duplicate_site=False):
             connection.execute(f'ALTER TABLE HandsPlayers ADD COLUMN "{column}" INTEGER')
             connection.execute(f'ALTER TABLE HudCache ADD COLUMN "{column}" INTEGER')
     connection.execute("INSERT INTO Hands VALUES (1, 'private-hand', 1, 1, '2026-01-01')")
+    connection.execute("INSERT INTO Files VALUES (1, '/private/hand-file.txt')")
     connection.execute("INSERT INTO Players VALUES (7, 'private-player')")
     connection.execute("INSERT INTO Gametypes VALUES (1, 1)")
     connection.execute("INSERT INTO Sites VALUES (1, 'private-site')")
@@ -156,3 +166,78 @@ def test_history_materializer_uses_private_opaque_paths_and_preserves_history(tm
     assert raw_files[0].read_text(encoding="utf-8").endswith("Player: Alice\n")
     assert raw_files[0].stat().st_mode & 0o777 == 0o600
     assert index.stat().st_mode & 0o777 == 0o600
+
+
+def test_live_bridge_uses_imported_source_file_and_player_alias(tmp_path):
+    key = b"z" * 32
+    histories = tmp_path / "histories.csv"
+    _write_csv(
+        histories,
+        [
+            {
+                "pt4_hand_id": "pt4-secret-id",
+                "site": "Winamax",
+                "hand_no": "private-number",
+                "history": "Winamax Hand #9\nAlice folds\n",
+            }
+        ],
+    )
+    source_dir = tmp_path / "private" / "history-files"
+    index = tmp_path / "private" / "source-index.csv"
+    materialize_pt4_histories(histories, source_dir, index_path=index, pseudonym_key=key)
+    filename = next(source_dir.iterdir()).name
+    pt4 = tmp_path / "pt4-reference.csv"
+    fpdb = tmp_path / "fpdb-export.csv"
+    _write_csv(
+        pt4,
+        [
+            {
+                "pt4_hand_id": "pt4-secret-id",
+                "pt4_player_id": "raw-player-id",
+                "player_name": "Alice",
+                "position": "BTN",
+                "flg_p_3bet": "0",
+                "flg_p_3bet_opp": "1",
+            }
+        ],
+    )
+    _write_csv(
+        fpdb,
+        [
+            {
+                "source_file_path": f"/private/import/{filename}",
+                "fpdb_hp_id": "1",
+                "fpdb_hand_id": "2",
+                "fpdb_player_id": "3",
+                "player_name": " alice ",
+                "position": "BTN",
+                "threebet_done": "0",
+                "threebet_opp": "1",
+            }
+        ],
+    )
+    output = tmp_path / "private" / "bridge"
+
+    result = build_live_identity_bridge(pt4, fpdb, index, output, pseudonym_key=key)
+
+    assert result["common_rows"] == 1
+    bridge_text = (output / "live-identity-bridge-private.csv").read_text()
+    assert "pt4-secret-id" not in bridge_text
+    assert "raw-player-id" not in bridge_text
+    assert "Alice" not in bridge_text
+
+
+def test_live_bridge_fails_closed_when_identity_is_missing(tmp_path):
+    pt4 = tmp_path / "pt4.csv"
+    fpdb = tmp_path / "fpdb.csv"
+    index = tmp_path / "source-index.csv"
+    filename = f"hand-{'a' * 64}.txt"
+    _write_csv(index, [{"pt4_hand_id": "h1", "filename": filename}])
+    _write_csv(pt4, [{"pt4_hand_id": "h1", "player_name": "Alice"}])
+    _write_csv(
+        fpdb,
+        [{"source_file_path": f"/private/{filename}", "player_name": "Bob"}],
+    )
+
+    with pytest.raises(ValueError, match="populations do not reconcile one-to-one"):
+        build_live_identity_bridge(pt4, fpdb, index, tmp_path / "private", pseudonym_key=b"k" * 32)

@@ -33,7 +33,21 @@ uv run python tools/pt4_audit_pipeline.py run \
 
 The import folder must not already exist. The importer runs only against the new local SQLite file. The report compares importer return counters with persisted `Hands`, `HandsPlayers`, and `Files` counts and marks `return_vs_persisted_mismatch` separately. The comparison still uses the supplied pre-existing FPDB snapshot; the provenance names that boundary. This optional check is not a claim that the comparison counters came from the newly imported database.
 
-The live PT4 stage remains blocked. `extract --live` fails closed; the CLI does not accept PT4 credentials, bypass the PR #1480 read-only guard, or issue SQL. To compare new live data, a separately reviewed extraction implementation must use the guarded `pt4_adapter.connection.connect_pt4` path and record a new snapshot/provenance.
+## Guarded live PT4 run
+
+The live `run --live` mode prompts for the PT4 password with non-echoing `getpass` in a local terminal. It keeps the secret in memory only, checks both read-only transaction gates before application queries, extracts a bounded keyset population and histories, imports them into a new disposable SQLite database, exports persisted counters, rebuilds HudCache, and checks that the HandsPlayers counters remain unchanged. Live mode rejects all pre-existing snapshots and external import paths.
+
+```bash
+uv run python tools/pt4_audit_pipeline.py doctor
+uv run python tools/pt4_audit_pipeline.py run --live \
+  --output-dir "$HOME/Documents/fpdb-audits/live-run-001" \
+  --limit 1182 --sites PokerStars,Winamax,iPoker \
+  --metrics vpip,pfr,3bet,4bet_plus
+```
+
+The output directory must be new. Run `doctor` first to check imports without printing a traceback or local path. For a live request, no-TTY failure occurs before output is created. Do not pass passwords in shell arguments, environment variables, or files.
+
+PT4 generic 4Bet+ counters are exported but explicitly marked uncompared because a compatible row-level mapping has not been certified. PFR is marked limited if the native `cnt_pfr_opp` component is unavailable. The CLI must not imply complete parity when requested metrics are unsupported.
 
 ## Stages
 
@@ -45,6 +59,7 @@ The live PT4 stage remains blocked. `extract --live` fails closed; the CLI does 
 - `compare`: delegates to the existing PR #1479 comparator.
 - `investigate`: aggregates a supplied independent action-oracle ledger into coarse reason/action counts without emitting keys.
 - `regression`: compares keyset digests and selected counter columns across two or more sanitized snapshots.
-- `run`: performs offline extract/reconcile/compare, with an optional isolated import check. Live extraction, automatic raw-history identity reconciliation, and fresh-DB counter export are explicitly not part of this snapshot mode.
+- `run`: performs an offline snapshot comparison or the guarded live extraction, fresh import/export and comparison pipeline.
+- `doctor`: probes project and optional live-extraction imports and reports exact missing module names with safe remediation. Unexpected import failures expose only the exception type.
 
 Per-file manifests, bridges, raw histories, PT4 IDs, names, credentials, and database files must remain in restricted local paths. Share only aggregate summaries, anonymous comparison outputs, and pipeline provenance.
