@@ -1,8 +1,8 @@
-# Expressive card concepts (#1195): Orbit, Prism and Pop!
+# Expressive card decks (#1195): Orbit, Prism and Pop!
 
-Status: **proofs for review.** No pack is selectable and the default deck is
-unchanged. The decisions below are recommendations; the project owner's accept,
-revise or defer is pending for each design.
+Status: the three designs ship as selectable packs, `orbit_4c`, `prism_4c` and
+`pop_4c`, each with a matching back. The project owner accepted all three as
+drawn on 22 December 2026. The default deck is unchanged (`simple`, back `back04`).
 
 ![Orbit, Prism and Pop! above Pro 4C: four large cards, a six-card hand at 52 percent exposure, viewer thumbnails, a seven-card Stud strip and the back](proofs/concepts-1195-comparison.png)
 
@@ -17,11 +17,11 @@ Vector proofs with the same rows on the same felt:
 
 ## Recommendations
 
-| Concept | What works | Reservation | Recommended | Owner decision |
+| Concept | What works | Reservation | Recommended | Decision |
 |---|---|---|---|---|
-| Orbit | Highest rank contrast of the three (17.87:1); each suit is a different body: moon, Mars, ringed planet, aurora. | Every rank is white, so only the pip gives the suit. The corner pip is the largest of the three for that reason. | Accept | Pending |
-| Prism | Closest to a classic deck; the facets never break a pip's silhouette. | Diamonds are violet, as the issue asks, not blue. Spades and hearts come close under simulated protanopia. | Accept | Pending |
-| Pop! | Stock, ink and burst all change with the suit, so it shows at any overlap. | The busiest of the three. Red on coral has the lowest contrast (4.73:1), and the four stocks are nearly one grey without colour. The bursts differ in shape and in the ink of their pip, but share one yellow. | Accept, review the coral | Pending |
+| Orbit | Highest rank contrast of the three (17.87:1); each suit is a different body: moon, Mars, ringed planet, aurora. | Every rank is white, so only the pip gives the suit. The corner pip is the largest of the three for that reason. | Accept | **Accepted** |
+| Prism | Closest to a classic deck; the facets never break a pip's silhouette. | Diamonds are violet, as the issue asks, not blue. Spades and hearts come close under simulated protanopia. | Accept | **Accepted** |
+| Pop! | Stock, ink and burst all change with the suit, so it shows at any overlap. | The busiest of the three. Red on coral has the lowest contrast (4.73:1), and the four stocks are nearly one grey without colour. The bursts differ in shape and in the ink of their pip, but share one yellow. | Accept, review the coral | **Accepted** as drawn |
 
 The blue diamond is used throughout Orbit; the concept image showed some in red.
 
@@ -112,19 +112,17 @@ The editable sources are `tools/deck_sources/{orbit,prism,pop}_4c.json`. All ran
 suits, bursts and backs are new geometry drawn for fpdb-3: no typeface was outlined
 and no third-party artwork was used. The licence is AGPL-3.0-only.
 
-Each source already generates its 52 faces and a back. To look at one, write it
-outside `gfx/cards`:
+Rebuild a pack and its back, or add `--check` to compare without writing:
 
 ```bash
-python tools/generate_card_decks.py tools/deck_sources/orbit_4c.json --output /tmp/gfx/cards/orbit_4c --back /tmp/gfx/cards/backs/orbit_4c.svg
+python tools/generate_card_decks.py tools/deck_sources/orbit_4c.json --output gfx/cards/orbit_4c --back gfx/cards/backs/orbit_4c.svg
 ```
+
+Redraw the comparison sheet:
 
 ```bash
-python tools/deck_review_sheet.py /tmp/sheet.png orbit_4c --graphics /tmp/gfx
+python tools/deck_review_sheet.py sheet.png orbit_4c prism_4c pop_4c pro_4c
 ```
-
-An accepted design ships by generating it into `gfx/cards`, naming it in the deck
-picker and adding it to the #1190 face matrix.
 
 ## Not verified
 

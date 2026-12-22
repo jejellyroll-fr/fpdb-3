@@ -4873,6 +4873,18 @@ msgid "Goodall"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Pop! 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Prism 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Orbit 4C"
+msgstr ""
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Tempo 4C"
 msgstr ""
 

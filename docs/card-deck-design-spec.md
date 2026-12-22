@@ -33,7 +33,7 @@ x=63 and end their corner pip lower (y=114, 116 and 118). `sundae` has a corner
 radius of 24 units, on its faces and its back. `riviera` crops its lower pip at
 the outline's inner edge; the crop is in the source path, so nothing is clipped.
 
-**Exceptions of the #1195 concepts.** `orbit`, `prism` and `pop` keep x=63 and
+**Exceptions of the #1195 packs.** `orbit`, `prism` and `pop` keep x=63 and
 end their corner pip at y=121, 120 and 121. `prism` cuts its corners straight, 15
 units along each side, on its faces and its back. `orbit` has dark stock and a light
 outline, and `pop` tints its stock per suit. `pop` also prints a keyline and an

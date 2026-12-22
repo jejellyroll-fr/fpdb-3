@@ -225,6 +225,9 @@ class TestRealArtworkAtEveryTarget:
             "riviera_4c",
             "sundae_4c",
             "tempo_4c",
+            "orbit_4c",
+            "prism_4c",
+            "pop_4c",
         ],
     )
     @pytest.mark.parametrize(("width", "height"), [(30, 42), (41, 52), (70, 90), (140, 180)])

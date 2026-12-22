@@ -217,6 +217,10 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "Riviera 4C": "Riviera 4C",
     "Sundae 4C": "Sundae 4C",
     "Tempo 4C": "Tempo 4C",
+    # #1195 card packs, likewise.
+    "Orbit 4C": "Orbit 4C",
+    "Prism 4C": "Prism 4C",
+    "Pop! 4C": "Pop! 4C",
     "Deck preferences…": "Préférences du jeu de cartes…",
     "Reset": "Réinitialiser",
     # #1118 HandShareDialog decision export: the wordings this change owns,
