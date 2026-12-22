@@ -89,10 +89,7 @@ class Settings:
             raise ValueError(f"unknown launcher slot: {slot}")
         display_location = str(Path(location).expanduser().absolute())
         key = _location_key(display_location)
-        existing = next(
-            (item for item in self.installations.values() if _same_location(item.location, display_location)),
-            None,
-        )
+        existing = self.find(display_location)
         if (
             identifier is not None
             and identifier in self.installations
@@ -121,6 +118,14 @@ class Settings:
         if slot is not None:
             self.select(slot, chosen_id)
         return record
+
+    def find(self, location: str | Path) -> RegisteredInstallation | None:
+        """Return the record for a resolved filesystem location, if it is known."""
+        display_location = str(Path(location).expanduser().absolute())
+        return next(
+            (item for item in self.installations.values() if _same_location(item.location, display_location)),
+            None,
+        )
 
     def select(self, slot: str, identifier: str) -> None:
         """Point a launcher slot at an existing registry entry."""

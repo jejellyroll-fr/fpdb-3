@@ -385,10 +385,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             discovered = tuple(result.values())
         self.message.setText("")
         for copy in discovered:
+            known = self.settings.find(copy.root)
             self.settings.register(
                 copy.root,
                 kind=copy.kind,
-                interpreter=copy.interpreter,
+                interpreter=None if known is not None else copy.interpreter,
                 source_metadata=_source_metadata(copy),
             )
         for slot in tuple(self.settings.folders):

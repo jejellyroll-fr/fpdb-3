@@ -254,6 +254,26 @@ def test_relink_keeps_a_custom_python_outside_the_moved_install(
     assert restored.interpreters[DEVELOPMENT] == str(custom_python)
 
 
+def test_scanning_an_unselected_copy_keeps_its_custom_python(qtbot, starter: launch.Starter, tmp_path: Path) -> None:
+    original = make_source(tmp_path / "empty" / "original")
+    replacement = make_source(tmp_path / "empty" / "replacement")
+    custom_python = tmp_path / "custom-python"
+    custom_python.write_text("python", encoding="utf-8")
+    chosen = settings.Settings(folders={DEVELOPMENT: str(original)}, interpreters={DEVELOPMENT: str(custom_python)})
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+    original_id = made.settings.selections[DEVELOPMENT]
+
+    made.use_folder(DEVELOPMENT, str(replacement))
+    qtbot.waitUntil(made.panels[DEVELOPMENT].open_button.isEnabled)
+
+    restored = settings.load()
+    assert restored.selections[DEVELOPMENT] != original_id
+    assert restored.installations[original_id].interpreter == str(custom_python)
+
+
 def test_a_folder_check_result_from_an_older_selection_is_ignored(open_window, tmp_path: Path, monkeypatch) -> None:
     made = open_window()
     found = window.installs.inspect(make_source(tmp_path / "source"))
