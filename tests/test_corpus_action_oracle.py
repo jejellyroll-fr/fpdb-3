@@ -266,13 +266,6 @@ def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> N
     captured: list[dict[str, object]] = []
     original = runner._stats_battery
 
-    def present_counts(rows):
-        result = {}
-        for key, first, second in rows:
-            assert first is not None and second is not None, f"missing counters for {key}: {(first, second)}"
-            result[key] = (int(first), int(second))
-        return result
-
     def done_totals(db):
         cursor = db.get_cursor()
         cursor.execute(
