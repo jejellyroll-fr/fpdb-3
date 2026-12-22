@@ -38,6 +38,7 @@ from fpdb_3_legacy.player_situations import (
     SITUATION_RULES,
     STREET_LETTERS,
     PlayerSituation,
+    decision_contexts,
     enum_fold_street,
     enum_responses,
     enumerate_situations,
@@ -302,6 +303,28 @@ def test_the_blinds_act_last_preflop_and_first_afterwards() -> None:
 
     assert model._in_position_vs(None, button, FLOP) is None
     assert model._in_position_vs(button, None, FLOP) is None
+
+
+def test_decision_context_is_invariant_to_later_actions(parsed) -> None:
+    """The context for earlier decisions is computed from its strict prefix."""
+    candidate = next(hand for hands in parsed.values() for hand in hands)
+    candidate.stats.getStats(candidate)
+    actions = dict(candidate.stats.getHandsActions())
+    players = candidate.stats.getHandsPlayers()
+    before = decision_contexts(candidate, players, actions)
+    next_action = max(int(row.get("actionNo") or 0) for row in actions.values()) + 1
+    actions[next_action] = {
+        "actionNo": next_action,
+        "street": 99,
+        "player": next(iter(players)),
+        "actionType": "stands pat",
+        "numDiscarded": 0,
+    }
+    after = decision_contexts(candidate, players, actions)
+
+    assert before == after
+    assert before
+    assert all(context.action_no < next_action for context in before)
 
 
 def test_a_blind_is_never_in_position_postflop(situations) -> None:

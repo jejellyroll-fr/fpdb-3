@@ -247,6 +247,102 @@ class PlayerSituation:
 
 
 @dataclass(frozen=True)
+class DecisionContext:
+    """Canonical pre-action slice for a mixed-game decision (#1498).
+
+    The context is assembled from normalized ordered action rows and the
+    existing situation walk. ``None`` means unavailable; in particular a
+    missing draw event is not evidence that a player stood pat. Raise rights
+    remain unknown until a rule-supported timeline supplies them.
+    """
+
+    hand_id: int
+    player_id: str
+    variant: str
+    street: int
+    action_no: int
+    active_opponents: tuple[str, ...]
+    players_in_hand: int
+    to_call: int
+    facing_action: str | None
+    facing_player: str | None
+    facing_all_in: bool
+    can_check: bool
+    can_call: bool
+    can_fold: bool
+    can_raise: bool | None
+    draw_number: int | None
+    cards_drawn: int | None
+    previous_cards_drawn: int | None
+    opponent_cards_drawn: tuple[tuple[str, int | None], ...]
+    unknown_opponent_draws: tuple[str, ...]
+
+
+def decision_contexts(
+    hand: Any,
+    handsplayers: dict[str, dict[str, Any]] | None = None,
+    handsactions: dict[Any, dict[str, Any]] | Sequence[dict[str, Any]] | None = None,
+) -> tuple[DecisionContext, ...]:
+    """Expose a decision-time view without creating a second action walker.
+
+    Betting decisions come from :func:`enumerate_situations`; normalized draw
+    events are read only from the strict action prefix before each decision.
+    Legal call/check/fold facts follow the observed price. Raise legality is
+    deliberately unknown here because it depends on the supported betting
+    rule timeline (notably fixed-limit caps and reopening).
+    """
+    situations = enumerate_situations(hand, handsplayers, handsactions)
+    if not situations:
+        return ()
+    stats = getattr(hand, "stats", None)
+    players = handsplayers if handsplayers is not None else (stats.getHandsPlayers() if stats else {})
+    actions = handsactions if handsactions is not None else (stats.getHandsActions() if stats else {})
+    rows = _ordered_rows(actions)
+    variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
+    contexts: list[DecisionContext] = []
+    for situation in situations:
+        prefix = [row for row in rows if int(row.get("actionNo") or 0) < situation.action_no]
+        folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
+        active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
+        draws: dict[str, list[int | None]] = {}
+        for row in prefix:
+            word = _word(row)
+            if word not in ("discards", "stands pat"):
+                continue
+            name = str(row.get("player") or "")
+            count = 0 if word == "stands pat" else row.get("numDiscarded")
+            draws.setdefault(name, []).append(count if isinstance(count, int) and count >= 0 else None)
+        mine = draws.get(situation.player, [])
+        opp = tuple((name, values[-1] if values else None) for name in active for values in (draws.get(name, []),))
+        round_number = len(mine) if mine else None
+        contexts.append(
+            DecisionContext(
+                hand_id=situation.hand_id,
+                player_id=situation.player,
+                variant=variant,
+                street=situation.street,
+                action_no=situation.action_no,
+                active_opponents=active,
+                players_in_hand=situation.players_in_hand,
+                to_call=situation.to_call,
+                facing_action=situation.facing_action,
+                facing_player=situation.facing_player,
+                facing_all_in=situation.facing_all_in,
+                can_check=situation.to_call == 0,
+                can_call=situation.to_call > 0,
+                can_fold=True,
+                can_raise=None,
+                draw_number=round_number,
+                cards_drawn=mine[-1] if mine else None,
+                previous_cards_drawn=mine[-2] if len(mine) > 1 else None,
+                opponent_cards_drawn=opp,
+                unknown_opponent_draws=tuple(name for name, count in opp if count is None),
+            )
+        )
+    return tuple(contexts)
+
+
+@dataclass(frozen=True)
 class SituationRule:
     """One nameable spot, expressed as a predicate over the situation context.
 
