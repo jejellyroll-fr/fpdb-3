@@ -94,14 +94,30 @@ def razz_public_board_at_decision(
         return None
 
     players_to_act = tuple(dict.fromkeys((context.player_id, *context.opponents_able_to_respond)))
-    exposed_by_player: dict[str, list[str]] = {}
     expected_exposed_count = min(context.street + 1, 4)
     if expected_exposed_count < 1:
         return None
-    visible_streets = set(_RAZZ_EXPOSED_STREETS[:expected_exposed_count])
+    expected_streets = _RAZZ_EXPOSED_STREETS[:expected_exposed_count]
+    entries_by_player: dict[str, dict[str, list[tuple[str, ...]]]] = {}
     for player, street_name, cards in context.exposed_upcards:
-        if player in players_to_act and str(street_name).upper() in visible_streets:
-            exposed_by_player.setdefault(player, []).extend(cards)
+        canonical_street = str(street_name).upper()
+        if player in players_to_act and canonical_street in expected_streets:
+            card_values = tuple(cards) if isinstance(cards, (tuple, list)) else ()
+            entries_by_player.setdefault(player, {}).setdefault(canonical_street, []).append(card_values)
+
+    # Card records may arrive in parser/DB line order, which can differ from
+    # deal order. A valid decision prefix needs exactly one public upcard for
+    # each required street; duplicate FOURTH rows cannot stand in for a
+    # missing THIRD row. Flatten only in canonical street order.
+    exposed_by_player: dict[str, list[str | None]] = {}
+    for player in players_to_act:
+        by_street = entries_by_player.get(player, {})
+        if any(len(by_street.get(street, ())) != 1 for street in expected_streets):
+            continue
+        street_cards = [by_street[street][0] for street in expected_streets]
+        if any(len(cards_for_street) != 1 for cards_for_street in street_cards):
+            continue
+        exposed_by_player[player] = [cards_for_street[0] for cards_for_street in street_cards]
     return razz_public_board(
         exposed_by_player,
         players_to_act,

@@ -55,6 +55,61 @@ def test_missing_fourth_card_is_unknown_and_future_cards_are_ignored():
     assert later.low_count_behind("Hero") == 1
 
 
+def test_decision_projection_orders_third_before_fourth_independent_of_row_order():
+    """Synthetic DecisionContext permutations cover parser line-order variance."""
+    canonical = SimpleNamespace(
+        variant="razz",
+        street=1,
+        player_id="Hero",
+        opponents_able_to_respond=("Villain",),
+        exposed_upcards=(
+            ("Hero", "THIRD", ("Qc",)),
+            ("Hero", "FOURTH", ("2d",)),
+            ("Villain", "THIRD", ("7s",)),
+            ("Villain", "FOURTH", ("Kd",)),
+        ),
+    )
+    reversed_rows = SimpleNamespace(
+        **{
+            **vars(canonical),
+            "exposed_upcards": tuple(reversed(canonical.exposed_upcards)),
+        }
+    )
+
+    canonical_board = razz_public_board_at_decision(canonical)
+    reversed_board = razz_public_board_at_decision(reversed_rows)
+
+    assert canonical_board is not None
+    assert reversed_board is not None
+    assert canonical_board.ranks("Villain") == (7, 13)
+    assert reversed_board.ranks("Villain") == (7, 13)
+    assert canonical_board.low_count_behind("Hero") == 1
+    assert reversed_board.low_count_behind("Hero") == 1
+
+
+def test_two_fourth_rows_cannot_replace_a_missing_third_card():
+    """Synthetic incomplete prefix keeps future cards from filling the THIRD gap."""
+    context = SimpleNamespace(
+        variant="razz",
+        street=1,
+        player_id="Hero",
+        opponents_able_to_respond=("Villain",),
+        exposed_upcards=(
+            ("Hero", "THIRD", ("Qc",)),
+            ("Hero", "FOURTH", ("2d",)),
+            ("Villain", "FOURTH", ("Kd",)),
+            ("Villain", "FOURTH", ("5s",)),
+            ("Villain", "FIFTH", ("3h",)),
+            ("Villain", "SEVENTH", ("Qs",)),
+        ),
+    )
+
+    board = razz_public_board_at_decision(context)
+
+    assert board is not None
+    assert board.low_count_behind("Hero") is None
+
+
 def test_unknown_active_door_prevents_complete_relative_counts():
     board = razz_public_board({"Hero": ["4s"]}, ["Hero", "Unknown"])
     assert board.higher_count_behind("Hero") is None
