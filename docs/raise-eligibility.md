@@ -24,6 +24,12 @@ unacted deep player who can still raise.
   contest the same side pot as the actor.
 - The legacy `both` blind tuple does not identify its live and dead portions.
   The timeline returns `unsupported_forced_post` instead of guessing.
+- Straddles are currently unsupported because their nominal call price and
+  reopening threshold vary by site. The timeline returns
+  `unsupported_straddle_rules` instead of applying the big blind incorrectly.
+- Sitting-out seats are excluded from responders unless the parsed hand shows
+  that they actually participated (for example, through an action or a dealt
+  card record).
 - Unknown or malformed action tuple shapes return `unsupported_action_tuple`.
 - Hands without parsed starting stacks or with another betting structure are
   explicitly unsupported by this timeline.

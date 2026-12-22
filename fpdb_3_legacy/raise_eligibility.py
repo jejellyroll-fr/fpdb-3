@@ -511,6 +511,14 @@ def _starting_stacks(hand: Any) -> tuple[dict[str, Decimal], Decimal] | None:
     return stacks, big_blind
 
 
+def _player_names(value: Any) -> set[str]:
+    if isinstance(value, dict):
+        return {str(player) for player in value}
+    if isinstance(value, (set, list, tuple)):
+        return {str(player) for player in value}
+    return set()
+
+
 def _forced_post_actions(action: Sequence[Any], players: set[str]) -> tuple[BettingAction, ...] | None:
     if len(action) < 3:
         return None
@@ -537,11 +545,17 @@ def _initialize_hand_state(
     state = PreActionBettingState(stacks)
     player_names = set(stacks)
     for action in actions_by_street.get(blind_street, ()):
+        if len(action) >= 2 and str(action[1]).strip().lower() == "straddle":
+            return None
         forced_posts = _forced_post_actions(action, player_names)
         if forced_posts is None:
             return None
         for forced_post in forced_posts:
             state.apply(forced_post)
+    # A short all-in big blind still sets the nominal price and minimum raise.
+    # The chips posted are capped by the blind poster's stack, but the amount
+    # to call is not reduced for players who can still act.
+    state.live_price = max(state.live_price, big_blind)
     state.last_full_raise = big_blind
     return state
 
@@ -587,6 +601,26 @@ def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
     if initial is None or not isinstance(actions_by_street, dict) or not streets:
         return HandDecisionTimeline(None, "invalid_hand_state")
     stacks, big_blind = initial
+    action_players = {
+        str(action[0])
+        for actions in actions_by_street.values()
+        for action in actions
+        if len(action) >= 2
+    }
+    sitout = _player_names(getattr(hand, "sitout", None))
+    participating = (
+        (set(stacks) - sitout)
+        | action_players
+        | _player_names(getattr(hand, "dealt", None))
+        | _player_names(getattr(hand, "collectees", None))
+        | _player_names(getattr(hand, "shown", None))
+    )
+    stacks = {player: stack for player, stack in stacks.items() if player in participating}
+    if not stacks:
+        return HandDecisionTimeline(None, "no_participating_players")
+    blind_actions = actions_by_street.get(streets[0], ())
+    if any(len(action) >= 2 and str(action[1]).strip().lower() == "straddle" for action in blind_actions):
+        return HandDecisionTimeline(None, "unsupported_straddle_rules")
     state = _initialize_hand_state(actions_by_street, streets[0], stacks, big_blind)
     if state is None:
         return HandDecisionTimeline(None, "unsupported_forced_post")

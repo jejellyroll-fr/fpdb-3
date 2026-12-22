@@ -459,6 +459,65 @@ def test_ambiguous_both_blind_is_marked_unsupported_instead_of_guessed():
     assert timeline.unsupported_reason == "unsupported_forced_post"
 
 
+def test_timeline_excludes_sitting_out_seats_but_keeps_actual_participants():
+    hand = SimpleNamespace(
+        gametype={"base": "hold", "limitType": "nl", "bb": "1"},
+        players=[
+            [1, "A", "10", "BTN", None],
+            [2, "B", "10", "BB", None],
+            [3, "C", "10", "SB", None],
+            [4, "D", "10", "CO", None],
+        ],
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+        actions={
+            "BLINDSANTES": [("B", "big blind", "1", False)],
+            "PREFLOP": [("A", "calls", "1", False), ("C", "folds", "0", False)],
+        },
+        sitout={"C", "D"},
+    )
+
+    timeline = hand_decision_timeline(hand)
+
+    assert timeline.decisions is not None
+    assert timeline.decisions[("PREFLOP", 0)].responders == ("B", "C")
+    assert timeline.decisions[("PREFLOP", 1)].responders == ("A", "B")
+    assert "D" not in timeline.decisions[("PREFLOP", 1)].responders
+
+
+def test_short_big_blind_keeps_nominal_preflop_call_price():
+    hand = SimpleNamespace(
+        gametype={"base": "hold", "limitType": "nl", "bb": "1"},
+        players=[[1, "A", "10", "BTN", None], [2, "BB", "0.5", "BB", None], [3, "C", "10", "SB", None]],
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+        actions={
+            "BLINDSANTES": [("BB", "big blind", "0.5", True)],
+            "PREFLOP": [("A", "calls", "1", False)],
+        },
+        sitout=set(),
+    )
+
+    timeline = hand_decision_timeline(hand)
+
+    assert timeline.decisions is not None
+    decision = timeline.decisions[("PREFLOP", 0)]
+    assert decision.to_call == Decimal("1")
+    assert decision.can_call is True
+
+
+def test_straddle_timeline_is_explicitly_unsupported():
+    hand = SimpleNamespace(
+        gametype={"base": "hold", "limitType": "nl", "bb": "1"},
+        players=[[1, "A", "10", "BTN", None]],
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+        actions={"BLINDSANTES": [("A", "straddle", "2", False)], "PREFLOP": []},
+    )
+
+    timeline = hand_decision_timeline(hand)
+
+    assert timeline.decisions is None
+    assert timeline.unsupported_reason == "unsupported_straddle_rules"
+
+
 def test_issue_99000000007_parses_short_raise_without_reopening_btn():
     hand, stats = (
         _parsed_stats("""PokerStars Game #99000000007: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
