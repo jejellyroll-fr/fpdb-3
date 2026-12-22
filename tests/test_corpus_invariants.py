@@ -37,6 +37,16 @@ def test_numerator_only_and_impossible_opportunity_fail_with_row_and_reason():
     ]
 
 
+def test_done_exceeding_eligible_is_reported_for_every_registered_metric():
+    rows = [{"id": f"fixture:{rule.name}", rule.done: 1, rule.eligible: 0} for rule in INVARIANTS]
+
+    findings = validate_rows(rows)
+
+    assert [finding.as_dict() for finding in findings] == [
+        {"id": f"fixture:{rule.name}", "invariant": rule.name, "reason": "done_exceeds_eligible"} for rule in INVARIANTS
+    ]
+
+
 def test_zero_opportunities_is_valid_and_missing_values_are_not_zero():
     assert validate_rows([{"id": "control", "street0VPI": 0, "street0VPIChance": 0}]) == []
     assert [finding.as_dict() for finding in validate_rows([{"id": "unknown", "street0VPI": 1}])] == [
