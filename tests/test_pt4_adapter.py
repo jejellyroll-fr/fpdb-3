@@ -104,9 +104,12 @@ class TestPt4Connection:
 
         conn = SimpleNamespace(cursor=lambda: Cursor(), close=lambda: statements.append("closed"))
         seen = {}
-        monkeypatch.setitem(
-            sys.modules, "psycopg", SimpleNamespace(connect=lambda **kwargs: (seen.update(kwargs), conn)[1])
-        )
+
+        def fake_connect(**kwargs):
+            seen.update(kwargs)
+            return conn
+
+        monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=fake_connect))
         result = connect_pt4(Pt4Config())
 
         assert "default_transaction_read_only=on" in seen["options"]
