@@ -117,14 +117,14 @@ def _ensure_private_dir(path: Path, label: str) -> None:
             raise ValueError(f"{label} ACL tools are unavailable")
         account = subprocess.run(
             [whoami], check=True, capture_output=True, text=True, shell=False
-        ).stdout.strip()  # nosec B603 - fixed executable, no shell, output used only as account name  # NOSONAR
+        ).stdout.strip()  # nosec B603 - fixed executable, no shell, output used only as account name  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         result = subprocess.run(
             [icacls, str(path.resolve()), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
             capture_output=True,
             text=True,
             check=False,
             shell=False,
-        )  # nosec B603 - fixed executable and argument vector, no shell  # NOSONAR
+        )  # nosec B603 - fixed executable and argument vector, no shell  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         if result.returncode:
             raise ValueError(f"{label} ACL could not be restricted to the current user")
         return
