@@ -13,9 +13,7 @@ import hmac
 import json
 import os
 import re
-import shutil
 import sqlite3
-import subprocess  # nosec B404 - fixed Windows ACL commands run without a shell
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -111,25 +109,44 @@ def _ensure_private_dir(path: Path, label: str) -> None:
     if created:
         path.mkdir(mode=0o700)
     if os.name == "nt":
-        whoami = shutil.which("whoami")
-        icacls = shutil.which("icacls")
-        if whoami is None or icacls is None:
-            raise ValueError(f"{label} ACL tools are unavailable")
-        account = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-            [whoami], check=True, capture_output=True, text=True, shell=False
-        ).stdout.strip()  # nosec B603 - fixed executable, no shell, output used only as account name  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-        result = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-            [icacls, str(path.resolve()), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
-            capture_output=True,
-            text=True,
-            check=False,
-            shell=False,
-        )  # nosec B603 - fixed executable and argument vector, no shell  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
-        if result.returncode:
+        try:
+            _apply_private_windows_dacl(path)
+        except OSError:
             raise ValueError(f"{label} ACL could not be restricted to the current user")
         return
     if path.stat().st_mode & 0o077:
         raise ValueError(f"{label} must be private (mode 0700)")
+
+
+def _apply_private_windows_dacl(path: Path) -> None:
+    """Protect a new directory and its children for the current owner only."""
+    import ctypes
+    from ctypes import wintypes
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    descriptor = wintypes.LPVOID()
+    convert = advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    convert.argtypes = (
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.LPVOID),
+        ctypes.POINTER(wintypes.DWORD),
+    )
+    convert.restype = wintypes.BOOL
+    if not convert("D:P(A;OICI;FA;;;OW)", 1, ctypes.byref(descriptor), None):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        set_security = advapi32.SetFileSecurityW
+        set_security.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.LPVOID)
+        set_security.restype = wintypes.BOOL
+        dacl_security_information = 0x00000004 | 0x80000000
+        if not set_security(str(path.resolve()), dacl_security_information, descriptor):
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        kernel32.LocalFree.argtypes = (wintypes.HLOCAL,)
+        kernel32.LocalFree.restype = wintypes.HLOCAL
+        kernel32.LocalFree(descriptor)
 
 
 def _read_pt4_histories(path: Path) -> list[dict[str, str]]:
