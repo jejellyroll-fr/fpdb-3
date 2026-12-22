@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -165,7 +166,11 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     conn = FakeConnection()
     result = schema.discover_schema(conn)
 
-    assert result["supported"] is True
+    assert result["catalog_inventory_complete"] is True
+    assert result["catalog_inventory_status"] == "complete"
+    assert result["native_metric_support"] == {
+        metric: "unverified_pending_join_validation" for metric in schema.DEFAULT_METRICS
+    }
     assert result["source_mode"] == "live_pt4_catalog_only"
     assert len(result["tables"]) == len(schema.RELEVANT_TABLES)
     assert result["schema_fingerprint"]
@@ -200,7 +205,7 @@ def test_missing_table_and_required_column_are_reported() -> None:
     catalog["columns"] = [row for row in catalog["columns"] if not (row[1] == "player" and row[2] == "id_player")]
     result = schema.discover_schema(FakeConnection(catalog))
 
-    assert result["supported"] is False
+    assert result["catalog_inventory_complete"] is False
     assert "cash_hand_histories" in result["missing_tables"]
     assert result["missing_required_columns"] == {"player": ["id_player"]}
 
@@ -218,7 +223,7 @@ def test_unsupported_or_ambiguous_schema_fails_closed(table_rows: list[tuple[str
     conn = FakeConnection(catalog)
     result = schema.discover_schema(conn)
 
-    assert result["supported"] is False
+    assert result["catalog_inventory_complete"] is False
     assert result["errors"]
     assert not any("pt4-schema:columns" in query for query in conn.queries)
 
@@ -231,7 +236,7 @@ def test_unexpected_required_column_type_is_reported() -> None:
     ]
     result = schema.discover_schema(FakeConnection(catalog))
 
-    assert result["supported"] is False
+    assert result["catalog_inventory_complete"] is False
     assert result["unexpected_required_column_types"] == [
         {
             "table": "player",
@@ -315,6 +320,42 @@ def test_live_cli_keeps_password_out_of_output_and_manifest(
     assert status == 0
     assert secret not in captured.out + captured.err
     assert all(secret not in path.read_text(encoding="utf-8") for path in out.iterdir() if path.is_file())
+    output = json.loads(captured.out)
+    assert "supported" not in output
+    assert output["catalog_inventory_complete"] is True
+    assert all(value == "unverified_pending_join_validation" for value in output["native_metric_support"].values())
+
+
+def test_output_path_preflight_happens_before_password_or_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    existing = tmp_path / "already-there"
+    existing.mkdir()
+    called = []
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: called.append("password") or "unused")
+    monkeypatch.setattr(schema, "connect_pt4", lambda _config: called.append("connect"))
+
+    status = schema.main(["--live", "--metrics", "vpip,pfr", "--output-dir", str(existing)])
+    captured = capsys.readouterr()
+
+    assert status == 2
+    assert called == []
+    assert "Schema output path must be new and unused." in captured.err
+
+
+def test_broken_symlink_is_rejected_by_output_preflight(tmp_path: Path) -> None:
+    broken_link = tmp_path / "dangling-output"
+    broken_link.symlink_to(tmp_path / "missing-target")
+
+    with pytest.raises(FileExistsError):
+        schema._preflight_output_dir(broken_link)
 
 
 def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() -> None:

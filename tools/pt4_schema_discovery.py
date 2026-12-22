@@ -26,6 +26,7 @@ SCHEMA_VERSION = 1
 CATALOG_QUERY_VERSION = 1
 STATEMENT_TIMEOUT = "10s"
 SUPPORTED_SCHEMA = "public"
+DEFAULT_METRICS = ("vpip", "pfr", "3bet", "4bet_plus")
 RELEVANT_TABLES = (
     "cash_hand_player_statistics",
     "cash_hand_summary",
@@ -354,7 +355,7 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
     }
 
 
-def discover_schema(conn: Any) -> dict[str, Any]:
+def discover_schema(conn: Any, requested_metrics: tuple[str, ...] = DEFAULT_METRICS) -> dict[str, Any]:
     """Return a bounded catalog manifest for the allowlisted PT4 tables.
 
     The query discovers duplicate table names across user schemas before it
@@ -444,6 +445,8 @@ def discover_schema(conn: Any) -> dict[str, Any]:
         "detail_inventory_status": "complete" if details_available else "blocked_by_schema_name_or_kind",
     }
     pt4_definition_fingerprint, pt4_application_version = _installed_pt4_metadata()
+    catalog_complete = not errors and not missing_tables and not missing_columns
+    native_metric_support = {metric: "unverified_pending_join_validation" for metric in requested_metrics}
     return {
         "schema_version": SCHEMA_VERSION,
         "source_mode": "live_pt4_catalog_only",
@@ -458,14 +461,25 @@ def discover_schema(conn: Any) -> dict[str, Any]:
         "pt4_definition_provenance": (
             "local_installed_stock_resource_sha256" if pt4_definition_fingerprint else "unavailable"
         ),
-        "supported": not errors and not missing_tables and not missing_columns,
+        "catalog_inventory_complete": catalog_complete,
+        "catalog_inventory_status": "complete" if catalog_complete else "incomplete",
+        "native_metric_support": native_metric_support,
         "errors": errors,
         "schema_fingerprint": _sha256(_as_json_bytes(schema_payload)),
         **schema_payload,
     }
 
 
+def _preflight_output_dir(output_dir: Path) -> None:
+    """Reject pre-existing outputs, including broken symlinks, before PT4 access."""
+    if output_dir.exists() or output_dir.is_symlink():
+        raise FileExistsError("schema output path must not already exist")
+    if output_dir.parent.exists() and not output_dir.parent.is_dir():
+        raise NotADirectoryError("schema output parent is not a directory")
+
+
 def _write_manifest(output_dir: Path, manifest: dict[str, Any]) -> Path:
+    _preflight_output_dir(output_dir)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(mode=stat.S_IRWXU, exist_ok=False)
     path = output_dir / "pt4-schema-manifest.json"
@@ -493,14 +507,20 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("unsupported or empty metrics list")
     if args.schema != SUPPORTED_SCHEMA:
         raise SystemExit(f"unsupported PT4 schema: {args.schema}")
+    try:
+        _preflight_output_dir(args.output_dir)
+    except OSError:
+        print("Schema output path must be new and unused.", file=sys.stderr)
+        return 2
     if not sys.stdin.isatty():
         raise SystemExit("interactive TTY required for secure PT4 password prompt")
     try:
         config = Pt4Config.from_env()
         config.password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
+        _preflight_output_dir(args.output_dir)
         conn = connect_pt4(config)
         try:
-            manifest = discover_schema(conn)
+            manifest = discover_schema(conn, metrics)
         finally:
             conn.close()
         manifest["requested_metrics"] = list(metrics)
@@ -511,13 +531,15 @@ def main(argv: list[str] | None = None) -> int:
     print(
         json.dumps(
             {
-                "supported": manifest["supported"],
+                "catalog_inventory_complete": manifest["catalog_inventory_complete"],
+                "catalog_inventory_status": manifest["catalog_inventory_status"],
+                "native_metric_support": manifest["native_metric_support"],
                 "schema_fingerprint": manifest["schema_fingerprint"],
                 "manifest": str(path),
             }
         )
     )
-    return 0 if manifest["supported"] else 2
+    return 0 if manifest["catalog_inventory_complete"] else 2
 
 
 if __name__ == "__main__":
