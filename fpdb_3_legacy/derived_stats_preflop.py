@@ -320,7 +320,6 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     elif act == "folds":
                         log.debug("calc34BetStreet0: Setting fold to 3B done for original aggressor %s", pname)
                         player_stats["street0_FoldTo3BDone"] = True
-                        break
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
                     player_stats["street0_C4BChance"] = raise_chance
