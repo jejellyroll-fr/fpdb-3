@@ -30,6 +30,57 @@ from tests.test_corpus_stats import _raw_unopened_call_decisions
 REPO = Path(__file__).resolve().parent.parent
 OPEN_LIMP_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
 SQUEEZE_BACKRAISE_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200912.Allin-pre.txt"
+ORDINARY_SQUEEZE_RESPONSE = """PokerStars Hand #261999999990:  Hold'em No Limit (€0.01/€0.02 EUR) - 2026/06/07 18:00:00 CET
+Table 'Squeeze Fold' 6-max Seat #3 is the button
+Seat 1: OpenRaiser (€2.00 in chips)
+Seat 2: ColdCaller (€2.00 in chips)
+Seat 3: Squeezer (€2.00 in chips)
+OpenRaiser: posts small blind €0.01
+ColdCaller: posts big blind €0.02
+*** HOLE CARDS ***
+Dealt to OpenRaiser [7s 2c]
+OpenRaiser: raises €0.05 to €0.06
+ColdCaller: calls €0.05
+Squeezer: raises €0.18 to €0.24
+OpenRaiser: folds
+ColdCaller: calls €0.18
+*** FLOP *** [9h Kd 9d]
+ColdCaller: checks
+Squeezer: bets €0.30
+ColdCaller: folds
+*** SUMMARY ***
+Total pot €0.68 | Rake €0.03
+Board [9h Kd 9d]
+Seat 1: OpenRaiser folded before Flop
+Seat 2: ColdCaller folded on the Flop
+Seat 3: Squeezer collected €0.65
+"""
+COLD_FOUR_BET_RESPONSE = """PokerStars Game #99000000010:  Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($10 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: raises $0.20 to $0.30
+Btn: calls $0.30
+Small: raises $0.90 to $1
+Big: raises $1.40 to $2.40
+Co: folds
+Btn: folds
+Small: folds
+Uncalled bet ($1.40) returned to Big
+Big collected $2.60 from pot
+*** SUMMARY ***
+Total pot $2.60 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small folded before Flop
+Seat 4: Big collected ($2.60)
+"""
 
 # Cash Hold'em and 5 card Omaha on PokerStars, and an iPoker Twister SNG.
 FILES = (
@@ -331,10 +382,112 @@ def test_fold_after_squeeze_backraise_persists_as_a_four_bet_response(tmp_path: 
         ).fetchone()
 
     assert hud_counters() == (0, 0, 1, 0, 0)
+    def all_player_hud_counters():
+        rows = cursor.execute(
+            """SELECT p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                      hp.enum_p_4bet_action,
+                      sum(hc.street0_FoldToSqueezeChance), sum(hc.street0_FoldToSqueezeDone),
+                      sum(hc.cnt_p_face_4bet), sum(hc.cnt_p_call_4bet), sum(hc.cnt_p_raise_4bet)
+               FROM HandsPlayers hp
+               JOIN Hands h ON h.id = hp.handId
+               JOIN Players p ON p.id = hp.playerId
+               LEFT JOIN HudCache hc ON hc.playerId = hp.playerId
+               WHERE h.siteHandNo = ?
+               GROUP BY p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                        hp.enum_p_4bet_action""",
+            ("37165169101",),
+        ).fetchall()
+        return {
+            name: (
+                bool(chance), bool(done), action,
+                tuple(int(value or 0) for value in hud_values),
+            )
+            for name, chance, done, action, *hud_values in rows
+        }
+
+    def assert_all_player_hud_counters():
+        counters = all_player_hud_counters()
+        for name in counters:
+            assert counters[name][:2] == counters[name][3][:2]
+        assert counters["bys7"][:2] == (False, False)
+        assert counters["AAALISAAAA"][:2] == (False, False)
+        assert counters["bys7"][3][2:] == (1, 0, 0)
+        assert counters["AAALISAAAA"][3][2:] == (1, 0, 1)
+
+    assert_all_player_hud_counters()
     database.rebuild_cache(None, None, "HudCache")
     assert {name: stored_player_rows()[name] for name in expected} == expected
     assert hud_counters() == (0, 0, 1, 0, 0)
+    assert_all_player_hud_counters()
     database.disconnect()
+
+
+def test_squeeze_and_four_bet_responses_match_hud_cache_after_rebuild(tmp_path: Path) -> None:
+    """Ordinary squeeze responses and a cold 4-bet survive persistence and rebuild."""
+    scenarios = (
+        ("ordinary-squeeze-response", "261999999990", ORDINARY_SQUEEZE_RESPONSE),
+        ("cold-four-bet", "99000000010", COLD_FOUR_BET_RESPONSE),
+    )
+    for label, hand_id, hand_text in scenarios:
+        directory = tmp_path / label
+        directory.mkdir()
+        hand_path = directory / "hand.txt"
+        hand_path.write_text(hand_text, encoding="utf-8")
+        config = _config(directory)
+        database = Database(config)
+        database.recreate_tables()
+        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+        importer.database = database
+        importer.addImportFile(str(hand_path), "PokerStars")
+        importer.runImport()
+
+        cursor = database.get_cursor()
+        rows = cursor.execute(
+            """SELECT p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                      hp.enum_p_squeeze_action, hp.enum_p_4bet_action,
+                      sum(hc.street0_FoldToSqueezeChance), sum(hc.street0_FoldToSqueezeDone),
+                      sum(hc.cnt_p_face_4bet), sum(hc.cnt_p_call_4bet), sum(hc.cnt_p_raise_4bet)
+               FROM HandsPlayers hp
+               JOIN Hands h ON h.id = hp.handId
+               JOIN Players p ON p.id = hp.playerId
+               LEFT JOIN HudCache hc ON hc.playerId = hp.playerId
+               WHERE h.siteHandNo = ?
+               GROUP BY p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                        hp.enum_p_squeeze_action, hp.enum_p_4bet_action""",
+            (hand_id,),
+        ).fetchall()
+
+        def compact_rows(result_rows):
+            result = {}
+            for name, squeeze_chance, squeeze_done, squeeze_action, four_bet_action, *hud in result_rows:
+                result[name] = (
+                    bool(squeeze_chance), bool(squeeze_done), squeeze_action, four_bet_action,
+                    tuple(int(value or 0) for value in hud),
+                )
+            return result
+
+        imported = compact_rows(rows)
+        assert imported
+        for value in imported.values():
+            assert value[0:2] == value[4][0:2]
+        database.rebuild_cache(None, None, "HudCache")
+        rebuilt_rows = cursor.execute(
+            """SELECT p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                      hp.enum_p_squeeze_action, hp.enum_p_4bet_action,
+                      sum(hc.street0_FoldToSqueezeChance), sum(hc.street0_FoldToSqueezeDone),
+                      sum(hc.cnt_p_face_4bet), sum(hc.cnt_p_call_4bet), sum(hc.cnt_p_raise_4bet)
+               FROM HandsPlayers hp
+               JOIN Hands h ON h.id = hp.handId
+               JOIN Players p ON p.id = hp.playerId
+               LEFT JOIN HudCache hc ON hc.playerId = hp.playerId
+               WHERE h.siteHandNo = ?
+               GROUP BY p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                        hp.enum_p_squeeze_action, hp.enum_p_4bet_action""",
+            (hand_id,),
+        ).fetchall()
+        rebuilt = compact_rows(rebuilt_rows)
+        assert rebuilt == imported
+        database.disconnect()
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])

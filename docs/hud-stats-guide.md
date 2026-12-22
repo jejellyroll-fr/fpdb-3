@@ -341,7 +341,7 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Hold'em / Omaha (flop games)**: yes, preflop
 - **Stud / Razz**: no data (its columns stay empty on all 406 Stud / Razz test hands)
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: no data (its columns stay empty on all 435 Draw test hands)
-- **PT4 derivation tests**: `test_calc_squeeze_defense.py`
+- **PT4 derivation tests**: `test_calc_squeeze_defense.py`, `test_derived_stats_action_enums.py`
 
 ### Fold to Preflop 4-Bet — `fold_vs_4bet`
 
