@@ -1480,7 +1480,7 @@ def _stud_door_card(hand, player: str) -> str | None:
     if not isinstance(holecards, dict):
         return None
     dealt = holecards.get(street, {}).get(player)
-    if not dealt or not isinstance(dealt, (tuple, list)) or not dealt:
+    if not dealt or not isinstance(dealt, (tuple, list)):
         return None
     exposed = dealt[0]
     if not isinstance(exposed, (tuple, list)) or not exposed:

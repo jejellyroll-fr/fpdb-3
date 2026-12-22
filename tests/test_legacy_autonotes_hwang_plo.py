@@ -1373,10 +1373,49 @@ def test_stud_door_card_is_first_exposed_card_through_later_streets(category):
         category=category,
     )
 
-    for street in ("FOURTH", "FIFTH"):
+    for street in ("FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
         assert _stud_door_card(legacy_hand, "Hero") == "As"
         assert _stud_door_card(legacy_hand, "Villain") == "Kh"
         del legacy_hand.holecards[street]
+
+
+def test_stud_door_card_ignores_shared_seventh_and_hidden_down_cards():
+    legacy_hand = stud_hand(
+        ["Hero", "Villain"],
+        {"Hero": ["2c", "3d", "As", "9h"], "Villain": ["4c", "5d", "Kh", "Jc"]},
+        [],
+        {"Hero": 0, "Villain": 1},
+    )
+    legacy_hand.holecards["THIRD"]["Hero"] = (["As"], ["2c", "3d"])
+    legacy_hand.holecards["SEVENTH"] = {"Hero": ([], ["7c"]), "Villain": ([], ["8s"])}
+
+    assert _stud_door_card(legacy_hand, "Hero") == "As"
+    assert _stud_door_card(legacy_hand, "Villain") == "Kh"
+
+
+@pytest.mark.parametrize("street", ["FOURTH", "FIFTH", "SIXTH", "SEVENTH"])
+def test_stud_first_street_notes_survive_later_street_truncation(street):
+    legacy_hand = stud_hand(
+        ["Seat1", "Seat2", "Seat3"],
+        {
+            "Seat1": ["2c", "7d", "Kc", "9s"],
+            "Seat2": ["3c", "4d", "8s", "Th"],
+            "Seat3": ["5h", "6h", "9d", "Jc"],
+        },
+        [("Seat1", "bringin", 1), ("Seat2", "completes", 2), ("Seat3", "calls", 2)],
+        {"Seat1": 2, "Seat2": 1, "Seat3": 0},
+    )
+    config = config_from_xml(
+        '<FreePokerToolsConfig><autonotes enabled="True">'
+        '<ruleset name="stud_draw_first_street" enabled="True"/>'
+        "</autonotes></FreePokerToolsConfig>",
+    )
+    del legacy_hand.holecards[street]
+
+    notes = generate_for_hand(legacy_hand, config=config)
+
+    assert [note.rule_id for note in notes] == ["stud_draw_001", "stud_draw_002"]
+    assert [note.evidence["door_card"] for note in notes] == ["8s", "9d"]
 
 
 def test_stud_door_card_unknown_for_missing_or_placeholder_upcard():
