@@ -1395,7 +1395,11 @@ def test_stud_door_card_ignores_shared_seventh_and_hidden_down_cards():
     assert _stud_door_card(legacy_hand, "Villain") == "Kh"
 
 
-@pytest.mark.parametrize("street", ["FOURTH", "FIFTH", "SIXTH", "SEVENTH"])
+@pytest.mark.parametrize(
+    "street",
+    ["FOURTH", "FIFTH", "SIXTH", "SEVENTH"],
+    ids=["truncated-fourth", "truncated-fifth", "truncated-sixth", "truncated-seventh"],
+)
 def test_stud_first_street_notes_survive_later_street_truncation(street):
     legacy_hand = stud_hand(
         ["Seat1", "Seat2", "Seat3"],
@@ -1418,6 +1422,12 @@ def test_stud_first_street_notes_survive_later_street_truncation(street):
 
     assert [note.rule_id for note in notes] == ["stud_draw_001", "stud_draw_002"]
     assert [note.evidence["door_card"] for note in notes] == ["8s", "9d"]
+
+
+def test_stud_door_card_does_not_apply_to_draw_control():
+    legacy_hand = draw_hand(["Hero"], {"Hero": ["2c", "3d", "4h", "7s", "8c"]}, [], {"Hero": 0})
+
+    assert _stud_door_card(legacy_hand, "Hero") is None
 
 
 def test_stud_door_card_unknown_for_missing_or_placeholder_upcard():
