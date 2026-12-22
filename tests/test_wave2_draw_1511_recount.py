@@ -6,6 +6,8 @@ the oracle does not call calcCheckCallRaise or the analytics definitions.
 
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/hands/pokerstars/draw/5card_draw.txt"
 NATIVE_DRAW_FIXTURES = (
@@ -124,3 +126,41 @@ def test_native_draw_pattern_matrix_preserves_supported_and_missing_cases(import
     # intervening raise before rumble1111 folds; it must not become a raise-done
     # for the checker. The all-in call-only trace is also correctly outside the
     # check-call-raise counters because its caller did not check first.
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "hand_id", "expected"),
+    [
+        ("check_raise_short_all_in_after_check.txt", "999999999991", (0, 0)),
+        ("check_raise_normal_bet_after_check.txt", "999999999992", (1, 0)),
+        ("check_raise_through_after_check.txt", "999999999993", (0, 0)),
+        ("check_raise_after_check.txt", "999999999994", (1, 1)),
+        ("check_raise_multiway_all_in_with_responder.txt", "999999999995", (1, 0)),
+    ],
+)
+def test_native_check_raise_v2_persists_and_rebuilds(importer, fresh_db, fixture_name, hand_id, expected):
+    """The versioned legal denominator survives import and cache rebuild."""
+    fixture = ROOT / "tests/fixtures/hands/pokerstars/holdem" / fixture_name
+    importer.addImportFile(str(fixture), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "SELECT HP.street1CheckRaiseChanceV2, HP.street1CheckRaiseDoneV2 "
+        "FROM Hands H JOIN HandsPlayers HP ON HP.handId = H.id "
+        "JOIN Players P ON P.id = HP.playerId "
+        f"WHERE H.siteHandNo = {hand_id} AND P.name = 'Hero'"
+    )
+    assert cursor.fetchall() == [expected]
+
+    def hud_ledger():
+        cursor.execute(
+            "SELECT SUM(HC.street1CheckRaiseChanceV2), SUM(HC.street1CheckRaiseDoneV2) "
+            "FROM HudCache HC JOIN Players P ON P.id = HC.playerId WHERE P.name = 'Hero'"
+        )
+        return cursor.fetchall()
+
+    assert hud_ledger() == [expected]
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert hud_ledger() == [expected]

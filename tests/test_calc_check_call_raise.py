@@ -5,11 +5,14 @@ This module tests the calcCheckCallRaise functionality which calculates
 check-call and check-raise statistics for players based on hand actions.
 """
 
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
+from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import MIN_ACTIONS_FOR_CHECK_CALL_RAISE, DerivedStats
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 class TestCalcCheckCallRaise:
@@ -19,6 +22,13 @@ class TestCalcCheckCallRaise:
         """Set up test fixtures."""
         self.derived_stats = DerivedStats()
         self.derived_stats.handsplayers = {}
+
+    @staticmethod
+    def parse_native_fixture(name: str):
+        fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "holdem" / name
+        hands = PokerStars(config=Config(), in_path=str(fixture), autostart=True).getProcessedHands()
+        assert len(hands) == 1, f"expected one hand in synthetic native fixture {name}"
+        return hands[0]
 
     def create_mock_hand(self, action_streets=None, actions=None):
         """Create a mock hand object with specified actions."""
@@ -35,6 +45,44 @@ class TestCalcCheckCallRaise:
 
         # Should return without error
         derived_stats.calcCheckCallRaise(hand)
+
+    @pytest.mark.parametrize(
+        ("fixture", "expected_chance", "expected_done"),
+        [
+            ("check_raise_short_all_in_after_check.txt", 0, 0),
+            ("check_raise_multiway_all_in_with_responder.txt", 1, 0),
+            ("check_raise_normal_bet_after_check.txt", 1, 0),
+            ("check_raise_through_after_check.txt", 0, 0),
+            ("check_raise_after_check.txt", 1, 1),
+        ],
+    )
+    def test_native_decision_timeline_check_raise_v2(self, fixture, expected_chance, expected_done) -> None:
+        """Synthetic PokerStars histories exercise parser → legal timeline → stat."""
+        hand = self.parse_native_fixture(fixture)
+        self.derived_stats.handsplayers = {player[1]: {} for player in hand.players}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        hero = self.derived_stats.handsplayers["Hero"]
+        assert hero["street1CheckRaiseChanceV2"] == expected_chance
+        assert hero["street1CheckRaiseDoneV2"] == expected_done
+        if fixture == "check_raise_short_all_in_after_check.txt":
+            # Keep the legacy combined counters unchanged for old consumers.
+            assert hero["street1CheckCallRaiseChance"] is True
+            assert hero["street1CheckCallDone"] is True
+            assert hero["street1CheckRaiseDone"] is False
+
+    def test_native_call_with_unknown_raise_rights_is_excluded_from_v2(self) -> None:
+        hand = self.parse_native_fixture("check_raise_normal_bet_after_check.txt")
+        hand.players = []  # Make the producer timeline unavailable while preserving the parsed actions.
+        self.derived_stats.handsplayers = {"Hero": {}, "Short": {}}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        hero = self.derived_stats.handsplayers["Hero"]
+        assert hero["street1CheckRaiseChanceV2"] == 0
+        assert hero["street1CheckRaiseDoneV2"] == 0
+        assert hero["street1CheckCallDone"] is True
 
     def test_no_actions_for_player(self):
         """Test that no stats are set if player has no actions on street."""

@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 from fpdb_3_legacy.database_hud_stats import DatabaseHudStatsMixin
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_hud_aggregated_stats import hud_aggregated_stats_queries
+from fpdb_3_legacy.sql_queries_hud_current_stats import hud_current_stats_queries
 
 
 def test_hud_aggregated_stats_query_is_installed_with_sqlite_placeholders() -> None:
@@ -35,6 +36,17 @@ def test_hud_aggregated_stats_keeps_hero_and_opponent_scopes() -> None:
     assert query.count("hc.styleKey > %s") == 2
     assert "GROUP BY hc.PlayerId, p.name" in query
     assert "ORDER BY hc.PlayerId, p.name" in query
+
+
+def test_current_and_aggregated_check_raise_stats_use_v2_legal_opportunities() -> None:
+    for query in (
+        hud_current_stats_queries()["get_stats_from_hand"],
+        hud_aggregated_stats_queries()["get_stats_from_hand_aggregated"],
+    ):
+        for street in range(1, 5):
+            assert f"street{street}CheckRaiseChanceV2" in query
+            assert f"street{street}CheckRaiseDoneV2" in query
+            assert f"street{street}CheckCallRaiseChance" not in query
 
 
 def _rewritten_for_players(backend: str, placeholder: str, player_count: int = 3) -> str:
