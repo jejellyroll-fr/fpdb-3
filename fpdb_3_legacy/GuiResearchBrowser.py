@@ -78,6 +78,7 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.research_draw_advantage import DrawAdvantageResearchReport, run_draw_advantage_research
 from fpdb_3_legacy.research_worker_db import WorkerDatabase, worker_database
 from fpdb_3_legacy.responsive_layout import (
     PaneSwitcher,
@@ -91,6 +92,7 @@ from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.work_priority import interactive_work
 
 log = get_logger("gui_research_browser")
+_DRAW_ADVANTAGE_METRIC = "draw_advantage"
 
 # The three values a boolean filter can hold. ``None`` is *Any* -- the value the
 # engine skips -- and it is the default, which is the whole point of #329.
@@ -1240,6 +1242,7 @@ texture*. The label already existed; nothing called it. Technical names
             self.metric_combo.clear()
             for name in KNOWN_METRICS:
                 self.metric_combo.addItem(name if self._expert else rlabels.metric_label(name), name)
+            self.metric_combo.addItem(_("Draw Advantage (rule coverage)"), _DRAW_ADVANTAGE_METRIC)
             if current is not None:
                 self.set_metric(current)
         finally:
@@ -1330,6 +1333,7 @@ texture*. The label already existed; nothing called it. Technical names
 
     def run_query(self) -> None:
         preset = self.current_preset()
+        is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
         group_by = preset["group_by"]
         unknown = [name for name in group_by if name not in DIMENSIONS]
         if unknown:
@@ -1342,7 +1346,13 @@ texture*. The label already existed; nothing called it. Technical names
             )
             return
         try:
-            rb.validate_preset(preset)
+            rb.validate_preset(
+                {**preset, "metric": "opportunities", "numerator": {}} if is_draw_advantage else preset
+            )
+            if is_draw_advantage and group_by:
+                raise ValueError(_("Draw Advantage uses per-variant rows; clear group-by."))
+            if is_draw_advantage and self.compare_check.isChecked():
+                raise ValueError(_("Draw Advantage does not support population comparison."))
         except ValueError as exc:
             QMessageBox.warning(self, _("Research browser"), str(exc))
             return
@@ -1351,7 +1361,11 @@ texture*. The label already existed; nothing called it. Technical names
         # decide the population they run over. Remembering the population here
         # -- once, off the event loop's critical path -- is what lets a grid
         # cell or a result row drill into the same hands the answer counted.
-        if spec is None or spec.kind == rviews.TABLE:
+        if is_draw_advantage:
+            self._current_query = rb.preset_to_query(
+                {**preset, "metric": "opportunities", "group_by": (), "numerator": {}}
+            )
+        elif spec is None or spec.kind == rviews.TABLE:
             self._current_query = rb.preset_to_query(preset)
         else:
             # ``replace_filters``: the builder was filled from the view and is
@@ -1370,6 +1384,8 @@ texture*. The label already existed; nothing called it. Technical names
         """The work the active view needs, as one callable for the worker."""
         spec = self._active_view
         filters = dict(preset["filters"])
+        if preset["metric"] == _DRAW_ADVANTAGE_METRIC:
+            return lambda db: run_draw_advantage_research(db, filters)
         if self.compare_check.isChecked():
             # A comparison is the same question asked of two populations, so it
             # replaces the view rather than decorating one: the grid, the
@@ -1523,6 +1539,9 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _render(self, result: Any) -> None:
         """Draw a finished task in the presentation its view asks for."""
+        if isinstance(result, DrawAdvantageResearchReport):
+            self._render_draw_advantage(result)
+            return
         if isinstance(result, rb.Comparison):
             self._render_comparison(result)
             return
@@ -1540,6 +1559,50 @@ texture*. The label already existed; nothing called it. Technical names
             self._render_result(result)
             if spec is not None:
                 self._show_view_summary(spec)
+
+    def _render_draw_advantage(self, report: DrawAdvantageResearchReport) -> None:
+        """Render draw rates with their eligibility and evidence coverage."""
+        self.result_stack.setCurrentIndex(0)
+        self._last_result = report
+        self._has_run = True
+        self.empty_state.setVisible(False)
+        self.sample_label.setText(
+            _("{count} candidate hands; {known} known opportunities; {unknown} unknown").format(
+                count=report.coverage.get("candidate_hands", 0),
+                known=report.coverage.get("opening_advantage_known", 0),
+                unknown=report.coverage.get("opening_advantage_unknown", 0),
+            )
+        )
+        self.elapsed_label.setText("")
+        headers = (
+            _("Variant"), _("Measure"), _("State"), _("Rate"),
+            _("Bet / opportunities"), _("Unknown"), _("Unsupported"),
+        )
+        self.result_table.setRowCount(len(report.rates))
+        self.result_table.setColumnCount(len(headers))
+        self.result_table.setHorizontalHeaderLabels(headers)
+        sorting_enabled = self.result_table.isSortingEnabled()
+        self.result_table.setSortingEnabled(False)
+        for row_index, rate in enumerate(report.rates):
+            cells = (
+                rate.variant,
+                rate.metric.replace("_", " "),
+                rate.state.upper(),
+                "—" if rate.rate is None else f"{rate.rate * 100:.1f}%",
+                f"{rate.numerator} / {rate.denominator}",
+                str(rate.unknown),
+                str(rate.unsupported),
+            )
+            for column_index, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if column_index >= 3:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.result_table.setItem(row_index, column_index, item)
+        self.result_table.setSortingEnabled(sorting_enabled)
+        self.result_table.resizeColumnsToContents()
+        self.result_note.setText(
+            _("Rates require proven legal opening opportunities. Missing room/cap rules remain UNKNOWN; an em dash is not 0%.")
+        )
 
     def _render_comparison(self, comparison: Any) -> None:
         """Your number beside the field's, and the gap between them (#357).

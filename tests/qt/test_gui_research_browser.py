@@ -903,3 +903,42 @@ def test_the_sizing_reference_view_shows_the_measured_rate_and_the_arithmetic(br
         for row in range(browser.result_table.rowCount())
     ]
     assert any(cell for cell in reference_cells)
+
+
+def test_native_draw_fixture_renders_unknown_without_a_cap_profile(browser, browser_db, qtbot, tmp_path) -> None:
+    """The normal Research worker and table show UNKNOWN, never a fake 0%."""
+    import shutil
+
+    from fpdb_3_legacy.Importer import Importer
+
+    fixture = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw/5card_draw.txt"
+    copied = tmp_path / fixture.name
+    shutil.copy(fixture, copied)
+    importer = Importer(
+        caller=None,
+        settings={"testData": False, "threads": 1},
+        config=browser_db.config,
+        sql=None,
+    )
+    importer.database = browser_db
+    importer.addImportFile(str(copied), "PokerStars")
+    assert importer.runImport()[0] == 1
+
+    browser.set_metric("draw_advantage")
+    browser.run_query()
+    qtbot.waitUntil(lambda: browser._worker is None, timeout=15000)
+    get_qapp().processEvents()
+
+    headers = [browser.result_table.horizontalHeaderItem(i).text() for i in range(browser.result_table.columnCount())]
+    assert browser.result_table.rowCount(), (browser.result_note.text(), getattr(browser, "_last_result", None))
+    state_column = headers.index("State")
+    rate_column = headers.index("Rate")
+    advantage_row = next(
+        row
+        for row in range(browser.result_table.rowCount())
+        if browser.result_table.item(row, 1).text() == "bet draw advantage"
+    )
+    assert browser.result_table.item(advantage_row, state_column).text() == "UNKNOWN"
+    assert browser.result_table.item(advantage_row, rate_column).text() == "—"
+    assert "unknown" in browser.sample_label.text()
+    assert "not 0%" in browser.result_note.text()

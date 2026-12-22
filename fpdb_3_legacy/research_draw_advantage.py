@@ -37,6 +37,10 @@ DRAW_METRICS: Final = (
     "bet_pat_vs_draw",
     "fold_vs_pat",
 )
+DRAW_GAME_CATEGORIES: Final = (
+    "27_1draw", "a5_1draw", "fivedraw", "27_3draw", "a5_3draw",
+    "badugi", "badacey", "badeucey",
+)
 
 
 @dataclass(frozen=True)
@@ -285,7 +289,10 @@ def run_draw_advantage_research(
     ``hand_factory`` and passed to the existing Python rule and context models.
     No decision or legal-right SQL is added here.
     """
-    candidate_ids = run_hand_ids(db, Query(metric="opportunities", filters=dict(filters)))
+    effective_filters = dict(filters)
+    if "game" not in effective_filters:
+        effective_filters["game"] = DRAW_GAME_CATEGORIES
+    candidate_ids = run_hand_ids(db, Query(metric="opportunities", filters=effective_filters))
     loader = load_hand or _default_hand_loader(db)
     hands: dict[int, Any] = {}
     unavailable = 0
@@ -299,7 +306,7 @@ def run_draw_advantage_research(
         hands[hand_id] = hand
     report = analyze_draw_advantage_hands(
         hands,
-        filters=filters,
+        filters=effective_filters,
         rule_profile_for_hand=rule_profile_for_hand,
         min_sample=min_sample,
     )
@@ -319,6 +326,7 @@ def run_draw_advantage_research(
 
 __all__ = [
     "DRAW_METRICS",
+    "DRAW_GAME_CATEGORIES",
     "RESEARCH_SCHEMA",
     "RESEARCH_SCHEMA_VERSION",
     "DrawAdvantageResearchReport",
