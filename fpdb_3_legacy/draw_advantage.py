@@ -1,0 +1,78 @@
+"""Decision-time draw comparisons for #1500.
+
+This module classifies a single decision from the #1498 pre-action context.
+It deliberately returns no comparison for unknown exchange counts or multiway
+states; callers must retain those observations as UNKNOWN/UNSUPPORTED.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+DrawCell = Literal["advantage", "disadvantage", "equal"]
+
+
+@dataclass(frozen=True)
+class DrawDecisionResult:
+    eligible: bool
+    cell: DrawCell | None
+    bet: bool
+    pat_vs_draw: bool = False
+    reason: str | None = None
+
+
+def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
+    """Classify one heads-up open-bet/check decision using exact counts.
+
+    A player is in the denominator only when they can check and are not
+    facing a wager. Missing counts remain unknown; a multiway relation is not
+    collapsed into a heads-up result.
+    """
+    if context.to_call != 0 or context.facing_action is not None or not context.can_check:
+        return DrawDecisionResult(False, None, False, reason="facing_wager")
+    if len(context.active_opponents) != 1:
+        return DrawDecisionResult(False, None, False, reason="not_heads_up")
+    if context.cards_drawn is None:
+        return DrawDecisionResult(False, None, False, reason="own_draw_unknown")
+    own_round = context.draw_number
+    opponent_rounds = dict(getattr(context, "opponent_draw_numbers", ()))
+    if own_round is None:
+        return DrawDecisionResult(False, None, False, reason="own_round_unknown")
+    opponent, opponent_count = context.opponent_cards_drawn[0]
+    if opponent_count is None:
+        return DrawDecisionResult(False, None, False, reason="opponent_draw_unknown")
+    if opponent_rounds.get(opponent) != own_round:
+        return DrawDecisionResult(False, None, False, reason="opponent_round_unknown_or_mismatched")
+    if action_type not in {"bets", "checks"}:
+        return DrawDecisionResult(False, None, False, reason="not_open_bet_choice")
+    own = context.cards_drawn
+    pat_vs_draw = own == 0 and opponent_count > 0
+    if own < opponent_count:
+        cell = "advantage"
+    elif own > opponent_count:
+        cell = "disadvantage"
+    else:
+        cell = "equal"
+    return DrawDecisionResult(True, cell, action_type == "bets", pat_vs_draw=pat_vs_draw)
+
+
+def fold_vs_pat(context, action_type: str) -> DrawDecisionResult:
+    """Recognize a fold facing a known pat bettor, without guessing missing draws."""
+    if context.to_call <= 0 or context.facing_action is None:
+        return DrawDecisionResult(False, None, False, reason="not_facing_bet")
+    if action_type not in {"folds", "calls", "raises"}:
+        return DrawDecisionResult(False, None, False, reason="not_response")
+    faced = next(
+        (count for name, count in context.opponent_cards_drawn if name == context.facing_player),
+        None,
+    )
+    if faced is None:
+        return DrawDecisionResult(False, None, False, reason="bettor_draw_unknown")
+    if faced != 0:
+        return DrawDecisionResult(False, None, False, reason="bettor_not_pat")
+    if getattr(context, "draw_number", None) is None or dict(
+        getattr(context, "opponent_draw_numbers", ())
+    ).get(context.facing_player) != context.draw_number:
+        return DrawDecisionResult(False, None, False, reason="bettor_round_unknown_or_mismatched")
+    return DrawDecisionResult(True, None, action_type == "folds")
