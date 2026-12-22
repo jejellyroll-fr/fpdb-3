@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.pt4_adapter import Pt4Config, live_extract
+from tools.pt4_live_pipeline import PipelineExitError, run_live
 
 
 class FakeCursor:
@@ -102,6 +103,25 @@ def test_request_validation_fails_closed_for_unsupported_or_unbounded_filters() 
         _request(stakes="NL50").validate()
     with pytest.raises(ValueError, match="resume"):
         _request(resume=True).validate()
+
+
+def test_invalid_live_options_fail_before_terminal_or_output_setup(tmp_path) -> None:
+    output_dir = tmp_path / "not-created"
+
+    with pytest.raises(PipelineExitError, match="variant/stakes"):
+        run_live(
+            output_dir,
+            limit=1,
+            sites=("PokerStars",),
+            variant="holdem",
+            stakes=None,
+            date_from=None,
+            date_to=None,
+            seed=0,
+            metrics=("pfr",),
+        )
+
+    assert not output_dir.exists()
 
 
 @pytest.mark.parametrize(("tx_gate", "default_gate"), [("off", "on"), ("on", "off")])
@@ -199,7 +219,7 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     assert manifest["unsupported_rooms"] == ["Unknown Room"]
 
 
-def test_missing_aggregate_pfr_opportunity_does_not_block_other_metrics(tmp_path, monkeypatch) -> None:
+def test_missing_aggregate_pfr_opportunity_keeps_pfr_comparable(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
     conn.reference_rows = [(10, 4, "BTN", "Player1", 1, True, False)]
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
@@ -209,8 +229,6 @@ def test_missing_aggregate_pfr_opportunity_does_not_block_other_metrics(tmp_path
 
     assert result.selected_hand_count == 1
     assert not result.missing_fields
-    assert result.unsupported_metrics == ("pfr",)
+    assert result.unsupported_metrics == ()
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
-    assert manifest["optional_missing_fields"] == [
-        "cash_hand_player_statistics.cnt_pfr_opp (aggregate expression, no stored column)",
-    ]
+    assert manifest["optional_missing_fields"] == []

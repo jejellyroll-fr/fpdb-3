@@ -3,9 +3,11 @@
 import csv
 import json
 import sqlite3
+import subprocess
 
 import pytest
 
+import tools.pt4_fresh_export as fresh_export
 from tools.pt4_fresh_export import (
     PLAYER_COUNTERS,
     _quote_identifier,
@@ -131,6 +133,28 @@ def test_export_rejects_non_private_output_directory(tmp_path):
 
     with pytest.raises(ValueError, match="directory must be private"):
         export_fresh_fpdb(database, output, expected_hands=1)
+
+
+def test_private_directory_uses_restricted_windows_acl(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        if command[0] == "whoami":
+            return subprocess.CompletedProcess(command, 0, stdout="DOMAIN\\sample-user\n")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(fresh_export.os, "name", "nt")
+    monkeypatch.setattr(fresh_export.subprocess, "run", fake_run)
+    output = tmp_path / "private"
+    output.mkdir()
+
+    fresh_export._ensure_private_dir(output, "live output directory")
+
+    assert calls == [
+        ["whoami"],
+        ["icacls", str(output), "/inheritance:r", "/grant:r", "DOMAIN\\sample-user:(OI)(CI)F"],
+    ]
 
 
 def test_counter_mutation_changes_export_fingerprint(tmp_path):

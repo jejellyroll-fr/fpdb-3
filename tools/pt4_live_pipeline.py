@@ -6,6 +6,7 @@ import csv
 import json
 import os
 import secrets
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -60,8 +61,31 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
     """
     from fpdb_3_legacy.pt4_adapter.connection import Pt4Config
     from fpdb_3_legacy.pt4_adapter.live_extract import LiveExtractRequest, extract_live_bundle
-    from tools.pt4_fresh_export import build_live_identity_bridge, export_fresh_fpdb, materialize_pt4_histories
+    from tools.pt4_fresh_export import (
+        _ensure_private_dir,
+        build_live_identity_bridge,
+        export_fresh_fpdb,
+        materialize_pt4_histories,
+    )
 
+    output_dir = output_dir.expanduser().resolve()
+    requested_metrics = plan_live_metrics(metrics, ())[0]
+    request = LiveExtractRequest(
+        limit=limit,
+        sites=tuple(sites),
+        variant=variant,
+        stakes=stakes,
+        date_from=date_from,
+        date_to=date_to,
+        seed=seed,
+        metrics=tuple(requested_metrics),
+    )
+    try:
+        request.validate()
+    except ValueError as exc:
+        raise PipelineExitError(str(exc), 2) from exc
+    if output_dir.exists():
+        raise PipelineExitError("live output must be a new empty private directory", 3)
     if not sys.stdin.isatty():
         raise PipelineExitError(
             "live mode requires a local interactive terminal for secure password entry; run this command locally: uv run python tools/pt4_audit_pipeline.py run --live --output-dir /secure/path/live-audit-001 --limit 1000 --sites PokerStars,Winamax,iPoker --metrics vpip,pfr,3bet,4bet_plus",
@@ -77,27 +101,20 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
         password=password,
         database=os.environ.get("PT4_DATABASE", "PT4 DB"),
     )
-    output_dir = output_dir.expanduser().resolve()
     try:
         output_dir.mkdir(parents=True, mode=448, exist_ok=False)
     except FileExistsError as exc:
         raise PipelineExitError("live output must be a new empty private directory", 3) from exc
-    if output_dir.stat().st_mode & 63:
-        raise PipelineExitError("live output directory must be private (mode 0700)", 5)
+    try:
+        _ensure_private_dir(output_dir, "live output directory")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise PipelineExitError("live output directory permissions could not be restricted", 5) from exc
     private_dir = output_dir / "private"
     private_dir.mkdir(mode=448)
-    private_dir.chmod(448)
-    requested_metrics = plan_live_metrics(metrics, ())[0]
-    request = LiveExtractRequest(
-        limit=limit,
-        sites=tuple(sites),
-        variant=variant,
-        stakes=stakes,
-        date_from=date_from,
-        date_to=date_to,
-        seed=seed,
-        metrics=tuple(requested_metrics),
-    )
+    try:
+        _ensure_private_dir(private_dir, "live private directory")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise PipelineExitError("live private directory permissions could not be restricted", 5) from exc
     key = secrets.token_bytes(32)
     key_path = private_dir / "pseudonym.key"
     key_path.write_bytes(key)
@@ -238,13 +255,13 @@ def run_live(  # noqa: C901, PLR0912, PLR0915
         "pt4_player_rows": extraction.pt4_player_row_count,
         "fpdb_hands": import_summary["persisted_hands"],
         "fpdb_player_rows": export_summary["handsplayers_rows"],
-        "hudcache_rows": export_summary["hudcache_rows"],
+        "hudcache_rows": rebuilt_export_summary["hudcache_rows"],
         "source_fingerprint": extraction.source_fingerprint,
         "history_fingerprint": extraction.history_fingerprint,
         "reference_fingerprint": extraction.reference_fingerprint,
         "definition_fingerprint": extraction.definition_fingerprint,
-        "fresh_database_sha256": export_summary["database_sha256"],
-        "fresh_export_sha256": export_summary["export_sha256"],
+        "fresh_database_sha256": rebuilt_export_summary["database_sha256"],
+        "fresh_export_sha256": rebuilt_export_summary["export_sha256"],
         "request_fingerprint": extraction.request_fingerprint,
         "fresh_database_for_current_run": True,
         "preexisting_fpdb_snapshot_consumed": False,

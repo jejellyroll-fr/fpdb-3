@@ -11,8 +11,10 @@ import csv
 import hashlib
 import hmac
 import json
+import os
 import re
 import sqlite3
+import subprocess
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -104,8 +106,20 @@ def _database_sha256(path: Path) -> str:
 
 
 def _ensure_private_dir(path: Path, label: str) -> None:
-    if not path.exists():
+    created = not path.exists()
+    if created:
         path.mkdir(mode=0o700)
+    if os.name == "nt":
+        account = subprocess.run(["whoami"], check=True, capture_output=True, text=True).stdout.strip()
+        result = subprocess.run(
+            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode:
+            raise ValueError(f"{label} ACL could not be restricted to the current user")
+        return
     if path.stat().st_mode & 0o077:
         raise ValueError(f"{label} must be private (mode 0700)")
 
@@ -207,9 +221,7 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
     """
     if len(pseudonym_key) < 32:
         raise ValueError("per-run pseudonym key must be at least 32 bytes")
-    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if output_dir.stat().st_mode & 0o077:
-        raise ValueError("live identity bridge directory must be private (mode 0700)")
+    _ensure_private_dir(output_dir, "live identity bridge directory")
     source_rows = _read_csv(source_index_csv)
     pt4_rows = _read_csv(pt4_reference_csv)
     fpdb_rows = _read_csv(fpdb_rows_csv)
@@ -366,9 +378,7 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
     coerced to zero.
     """
     database = database.resolve()
-    output_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if output_dir.stat().st_mode & 0o077:
-        raise ValueError("fresh FPDB export directory must be private (mode 0700)")
+    _ensure_private_dir(output_dir, "fresh FPDB export directory")
     if not database.is_file():
         raise ValueError("fresh FPDB database does not exist")
     uri = f"file:{database.as_posix()}?mode=ro"

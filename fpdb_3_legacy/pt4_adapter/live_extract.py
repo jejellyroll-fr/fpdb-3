@@ -183,7 +183,7 @@ def _installed_pt4_definitions() -> tuple[str | None, str | None]:
 
 
 def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tuple[str, ...]) -> list[int]:
-    """Select a reproducible cohort with bounded, keyset-paginated reads."""
+    """Select one reproducible, bounded cohort with a single ordered scan."""
     selection_sql = (
         "SELECT h.id_hand, md5(h.id_hand::text || %s) AS sample_key FROM cash_hand_summary h "
         "JOIN cash_hand_histories x ON x.id_hand = h.id_hand "
@@ -191,41 +191,22 @@ def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tup
         "WHERE site.site_name = ANY(%s) "
         "AND (%s::date IS NULL OR h.date_played >= %s::date) "
         "AND (%s::date IS NULL OR h.date_played < (%s::date + INTERVAL '1 day')) "
-        "AND (%s::text IS NULL OR md5(h.id_hand::text || %s) > %s "
-        "OR (md5(h.id_hand::text || %s) = %s AND h.id_hand > %s)) "
         "ORDER BY sample_key, h.id_hand LIMIT %s"
     )
     seed = str(request.seed)
-    selected: list[int] = []
-    cursor_key: str | None = None
-    cursor_id: int | None = None
-    while len(selected) < request.limit:
-        page_size = min(1000, request.limit - len(selected))
-        page_params = (
+    cur.execute(
+        selection_sql,
+        (
             seed,
             list(supported_sites),
             request.date_from,
             request.date_from,
             request.date_to,
             request.date_to,
-            cursor_key,
-            seed,
-            cursor_key,
-            seed,
-            cursor_key,
-            cursor_id,
-            page_size,
-        )
-        cur.execute(selection_sql, page_params)
-        page = cur.fetchall()
-        if not page:
-            break
-        selected.extend(int(row[0]) for row in page)
-        cursor_id = int(page[-1][0])
-        cursor_key = str(page[-1][1])
-        if len(page) < page_size:
-            break
-    return selected
+            request.limit,
+        ),
+    )
+    return [int(row[0]) for row in cur.fetchall()]
 
 
 def _fetch_population(
@@ -286,12 +267,6 @@ def _metric_projection(metrics: tuple[str, ...], available_columns: set[str]) ->
     projection = list(dict.fromkeys(column for metric in metrics for column in SUPPORTED_METRICS[metric]))
     unsupported: list[str] = []
     optional_missing: list[str] = []
-    if "pfr" in metrics:
-        if "cnt_pfr_opp" in available_columns:
-            projection.append("cnt_pfr_opp")
-        else:
-            unsupported.append("pfr")
-            optional_missing.append("cash_hand_player_statistics.cnt_pfr_opp (aggregate expression, no stored column)")
     return list(dict.fromkeys(projection)), unsupported, optional_missing
 
 
