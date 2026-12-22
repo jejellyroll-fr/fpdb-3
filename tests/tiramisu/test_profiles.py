@@ -6,11 +6,12 @@ import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.tiramisu import profiles
+from fpdb_3_legacy.tiramisu import installs, launch, profiles
 
 posix_only = pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need a privilege on Windows")
 
@@ -176,6 +177,103 @@ def test_two_profiles_are_apart_and_one_is_not_apart_from_itself(tmp_path: Path)
 
     assert not profiles.shared(one, other)
     assert profiles.shared(one, one) == ["settings", "logs", "database"]
+
+
+def test_real_children_resolve_and_write_distinct_fpdb_paths(tmp_path: Path, monkeypatch) -> None:
+    """Use fpdb's Configuration in two child processes, both from the same source build."""
+    user_home = tmp_path / "user-home"
+    user_data = user_home / ".fpdb"
+    user_data.mkdir(parents=True)
+    (user_data / "user-sentinel").write_text("leave alone", encoding="utf-8")
+    before = {path.relative_to(user_home): path.read_bytes() for path in user_home.rglob("*") if path.is_file()}
+    monkeypatch.setenv("HOME", str(user_home))
+    monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
+
+    source = Path(__file__).resolve().parents[2]
+    installation = installs.inspect(source)
+    assert installation is not None
+    profiles_to_check = [profiles.profile(slot, tmp_path / "launcher") for slot in ("release", "development")]
+    plans = [launch.plan(own.name, installation, own) for own in profiles_to_check]
+    child_script = r"""
+import json, os, tempfile, time
+from pathlib import Path
+from fpdb_3_legacy.Configuration import Config
+
+config = Config()
+paths = {
+    "config": Path(config.file).parent,
+    "data": Path(config.config_path),
+    "database": Path(config.dir_database),
+    "logs": Path(config.dir_log),
+    "home": Path(config.appdata_path),
+    "temp": Path(tempfile.gettempdir()),
+}
+for name, value in (
+    ("results", getattr(config.imp, "ResultsDirectory", "")),
+    ("bulk", getattr(config.imp, "hhBulkPath", "")),
+    ("backups", config.get_backup_dir()),
+):
+    if value:
+        paths[name] = Path(os.path.expanduser(value))
+profile_root = Path(os.environ["FPDB_DATA_DIR"]).parent
+resolved = {name: str(path.resolve()) for name, path in paths.items()}
+if any(Path(path) != profile_root and profile_root not in Path(path).parents for path in resolved.values()):
+    raise RuntimeError(f"fpdb resolved a writable path outside its profile: {resolved}")
+for name, path in paths.items():
+    path.mkdir(parents=True, exist_ok=True)
+    (path / f"child-write-{name}").write_text(name, encoding="utf-8")
+probe = Path(os.environ["FPDB_DATA_DIR"]) / "child-paths.json"
+probe.write_text(json.dumps(resolved), encoding="utf-8")
+while not (probe.parent / "stop-child").exists():
+    time.sleep(0.02)
+"""
+    children = [
+        launch.Starter(),
+        launch.Starter(),
+    ]
+    started = []
+    try:
+        for starter, plan in zip(children, plans, strict=True):
+            child_plan = launch.Plan(
+                plan.slot,
+                plan.installation,
+                plan.profile,
+                (str(installation.interpreter), "-c", child_script),
+                plan.folder,
+                plan.environment,
+                tmp_path / f"{plan.slot}.log",
+            )
+            started.append(starter.start(child_plan))
+
+        reports = []
+        for instance in started:
+            profile = instance.plan.profile
+            assert profile is not None
+            probe = profile.data / "child-paths.json"
+            deadline = time.monotonic() + 15
+            while not probe.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert probe.is_file(), instance.plan.log.read_text(encoding="utf-8")
+            reports.append(json.loads(probe.read_text(encoding="utf-8")))
+        first, second = reports
+        assert first.keys() == second.keys()
+        for name in first:
+            assert first[name] != second[name], name
+        assert all(
+            Path(path).is_relative_to(profiles_to_check[index].root)
+            for index, report in enumerate(reports)
+            for path in report.values()
+        )
+        assert all((Path(path) / f"child-write-{name}").is_file() for name, path in first.items())
+        assert all((Path(path) / f"child-write-{name}").is_file() for name, path in second.items())
+    finally:
+        for instance in started:
+            assert instance.plan.profile is not None
+            (instance.plan.profile.data / "stop-child").touch()
+            instance.process.wait(15)
+
+    after = {path.relative_to(user_home): path.read_bytes() for path in user_home.rglob("*") if path.is_file()}
+    assert after == before
 
 
 def test_one_server_under_two_names() -> None:
