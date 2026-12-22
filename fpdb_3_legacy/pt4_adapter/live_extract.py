@@ -264,10 +264,18 @@ def _write_bundle_files(
 
 
 def _metric_projection(metrics: tuple[str, ...], available_columns: set[str]) -> tuple[list[str], list[str], list[str]]:
-    projection = list(dict.fromkeys(column for metric in metrics for column in SUPPORTED_METRICS[metric]))
+    projection: list[str] = []
     unsupported: list[str] = []
     optional_missing: list[str] = []
-    return list(dict.fromkeys(projection)), unsupported, optional_missing
+    for metric in metrics:
+        columns = SUPPORTED_METRICS[metric]
+        missing = [column for column in columns if column not in available_columns]
+        if missing:
+            unsupported.append(metric)
+            optional_missing.extend(missing)
+        else:
+            projection.extend(columns)
+    return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing))
 
 
 def extract_live_bundle(

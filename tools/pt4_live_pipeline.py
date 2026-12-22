@@ -6,7 +6,7 @@ import csv
 import json
 import os
 import secrets
-import subprocess
+import subprocess  # nosec B404 - catches errors from fixed Windows ACL helper calls
 import sys
 from collections import Counter
 from collections.abc import Sequence

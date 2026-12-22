@@ -140,20 +140,31 @@ def test_private_directory_uses_restricted_windows_acl(tmp_path, monkeypatch):
 
     def fake_run(command, **kwargs):
         calls.append(command)
-        if command[0] == "whoami":
-            return subprocess.CompletedProcess(command, 0, stdout="DOMAIN\\sample-user\n")
-        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+        if command[0].endswith("whoami.exe"):
+            return subprocess.CompletedProcess(["whoami"], 0, stdout="DOMAIN\\sample-user\n")
+        return subprocess.CompletedProcess(["icacls"], 0, stdout="", stderr="")
 
     monkeypatch.setattr(fresh_export.os, "name", "nt")
     monkeypatch.setattr(fresh_export.subprocess, "run", fake_run)
+    monkeypatch.setattr(
+        fresh_export.shutil,
+        "which",
+        lambda command: f"C:\\Windows\\System32\\{command}.exe",
+    )
     output = tmp_path / "private"
     output.mkdir()
 
     fresh_export._ensure_private_dir(output, "live output directory")
 
     assert calls == [
-        ["whoami"],
-        ["icacls", str(output), "/inheritance:r", "/grant:r", "DOMAIN\\sample-user:(OI)(CI)F"],
+        ["C:\\Windows\\System32\\whoami.exe"],
+        [
+            "C:\\Windows\\System32\\icacls.exe",
+            str(output.resolve()),
+            "/inheritance:r",
+            "/grant:r",
+            "DOMAIN\\sample-user:(OI)(CI)F",
+        ],
     ]
 
 

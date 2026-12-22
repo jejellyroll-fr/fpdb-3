@@ -183,25 +183,27 @@ def _discrepancy(
 ) -> tuple[str, bool | None]:
     """Separate unequal counters from unavailable or unverified evidence."""
     statuses = {event.status, opportunity.status}
-    if "INVALID_SOURCE_DATA" in statuses:
-        return "INVALID_SOURCE_DATA", None
-    if event.pt4 is not None and event.fpdb is not None and event.pt4 != event.fpdb:
-        return "EVENT_COUNTER_MISMATCH", True
-    if opportunity.pt4 is not None and opportunity.fpdb is not None and opportunity.pt4 != opportunity.fpdb:
-        return "OPPORTUNITY_COUNTER_MISMATCH", True
-    if not opportunity_configured:
-        return "MISSING_NATIVE_COMPONENT_PROJECTION", None
-    if "MISSING_SOURCE_DATA" in statuses:
-        return "MISSING_SOURCE_DATA", None
-    if semantic_compatibility == "UNAVAILABLE":
-        return "UNAVAILABLE", None
-    if semantic_compatibility == "DIFFERENT_DEFINITION":
-        return "LEGITIMATE_DEFINITION_DIFFERENCE", None
-    if semantic_compatibility not in {"EXACT_EQUIVALENCE", "EQUIVALENT_WITH_FILTERS"}:
-        return "SEMANTICS_UNVERIFIED", None
-    if "UNRESOLVED" in statuses:
-        return "INCOMPLETE_COMPARISON", None
-    return "NO_RAW_COUNTER_DISCREPANCY", False
+    outcomes = (
+        ("INVALID_SOURCE_DATA" in statuses, ("INVALID_SOURCE_DATA", None)),
+        (
+            event.pt4 is not None and event.fpdb is not None and event.pt4 != event.fpdb,
+            ("EVENT_COUNTER_MISMATCH", True),
+        ),
+        (
+            opportunity.pt4 is not None and opportunity.fpdb is not None and opportunity.pt4 != opportunity.fpdb,
+            ("OPPORTUNITY_COUNTER_MISMATCH", True),
+        ),
+        (not opportunity_configured, ("MISSING_NATIVE_COMPONENT_PROJECTION", None)),
+        ("MISSING_SOURCE_DATA" in statuses, ("MISSING_SOURCE_DATA", None)),
+        (semantic_compatibility == "UNAVAILABLE", ("UNAVAILABLE", None)),
+        (semantic_compatibility == "DIFFERENT_DEFINITION", ("LEGITIMATE_DEFINITION_DIFFERENCE", None)),
+        (
+            semantic_compatibility not in {"EXACT_EQUIVALENCE", "EQUIVALENT_WITH_FILTERS"},
+            ("SEMANTICS_UNVERIFIED", None),
+        ),
+        ("UNRESOLVED" in statuses, ("INCOMPLETE_COMPARISON", None)),
+    )
+    return next((outcome for matches, outcome in outcomes if matches), ("NO_RAW_COUNTER_DISCREPANCY", False))
 
 
 def _rate_validity(event: int | None, opportunity: int | None) -> str:

@@ -13,8 +13,9 @@ import hmac
 import json
 import os
 import re
+import shutil
 import sqlite3
-import subprocess
+import subprocess  # nosec B404 - fixed Windows ACL commands run without a shell
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -110,13 +111,20 @@ def _ensure_private_dir(path: Path, label: str) -> None:
     if created:
         path.mkdir(mode=0o700)
     if os.name == "nt":
-        account = subprocess.run(["whoami"], check=True, capture_output=True, text=True).stdout.strip()
+        whoami = shutil.which("whoami")
+        icacls = shutil.which("icacls")
+        if whoami is None or icacls is None:
+            raise ValueError(f"{label} ACL tools are unavailable")
+        account = subprocess.run(
+            [whoami], check=True, capture_output=True, text=True, shell=False
+        ).stdout.strip()  # nosec B603 - fixed executable, no shell, output used only as account name
         result = subprocess.run(
-            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
+            [icacls, str(path.resolve()), "/inheritance:r", "/grant:r", f"{account}:(OI)(CI)F"],
             capture_output=True,
             text=True,
             check=False,
-        )
+            shell=False,
+        )  # nosec B603 - fixed executable and argument vector, no shell
         if result.returncode:
             raise ValueError(f"{label} ACL could not be restricted to the current user")
         return

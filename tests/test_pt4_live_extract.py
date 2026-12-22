@@ -139,7 +139,7 @@ def test_live_extraction_refuses_either_non_read_only_gate(tmp_path, monkeypatch
 
 def test_schema_failure_closes_without_exporting_rows(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
-    conn.columns["cash_hand_player_statistics"].discard("flg_p_3bet_opp")
+    conn.columns["cash_hand_player_statistics"].discard("id_player")
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
 
     with pytest.raises(RuntimeError, match="schema does not support"):
@@ -243,3 +243,18 @@ def test_missing_aggregate_pfr_opportunity_keeps_pfr_comparable(tmp_path, monkey
     assert result.unsupported_metrics == ()
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["optional_missing_fields"] == []
+
+
+def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    conn.columns["cash_hand_player_statistics"].remove("flg_p_3bet_opp")
+    conn.reference_rows = [(10, 4, "BTN", "Player1")]
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("3bet",)), tmp_path / "private")
+
+    assert result.unsupported_metrics == ("3bet",)
+    manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
+    assert manifest["unsupported_metrics"] == ["3bet"]
+    assert manifest["optional_missing_fields"] == ["flg_p_3bet_opp"]
