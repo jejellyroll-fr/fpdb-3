@@ -72,6 +72,7 @@ def hud_aggregated_stats_queries() -> dict[str, str]:
                    sum(hc.cnt_gp_2x)                  AS gp_2x,
                    sum(hc.cnt_gp_os)                  AS gp_os,
                    sum(hc.cnt_gp_limp)                AS gp_limp,
+                   sum(hc.street0OpenLimpChance)      AS gp_limp_opp,
                    sum(hc.flg_blind_ds)                AS blind_ds,
                    sum(hc.flg_blind_db)                AS blind_db,
                    sum(hc.flg_blind_k)                 AS straddle_done,

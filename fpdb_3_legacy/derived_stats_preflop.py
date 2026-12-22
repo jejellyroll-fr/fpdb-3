@@ -352,12 +352,16 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if a[1] == "raises" and a[0] not in first_rt and len(a) > 3:
                 first_rt[a[0]] = _to_decimal(a[3])
 
-        # Limp = first voluntary action is a call while the pot is still unraised.
+        # Limp = first voluntary action is a positive call while the pot is
+        # still unraised. A free option check is not voluntary entry and must
+        # not consume the player's first-action status.
         limpers: set[str] = set()
         raised = False
         acted: set[str] = set()
         for a in preflop:
             pname, act = a[0], a[1]
+            if act == "checks":
+                continue
             if pname not in acted:
                 acted.add(pname)
                 if not raised and act in ("calls", "completes"):
@@ -376,7 +380,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     ps["cnt_gp_os"] = 1
                 else:
                     ps["cnt_gp_2x"] = 1
-            if pname in limpers:
+            if pname in limpers and ps.get("street0OpenLimpChance"):
                 ps["cnt_gp_limp"] = 1
 
     def calcSqueezeDefense(self, hand: Any) -> None:
@@ -450,8 +454,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             log.debug("calcLimpStreet0: No preflop actions, returning")
             return
 
-        # Track if anyone has limped yet (for open vs over-limp distinction)
-        someone_limped = False
+        # A limp is the first voluntary call into an unopened pot. Track the
+        # pot state across all actions: a call after any raise is never a limp,
+        # and later actions must not overwrite a player's first-in decision.
+        pot_opened = False
 
         for action in preflop_actions:
             player_name = action[0]
@@ -461,29 +467,19 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calcLimpStreet0: Player %s not found in handsplayers", player_name)
                 continue
 
-            log.debug(
-                "calcLimpStreet0: Processing %s action %s, someone_limped=%s", player_name, action_type, someone_limped
-            )
+            log.debug("calcLimpStreet0: Processing %s action %s, pot_opened=%s", player_name, action_type, pot_opened)
 
-            # Check if this is a limp (call without raise)
-            if action_type == "calls":
-                if not someone_limped:
-                    # This is an open limp (first to limp)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: open_limp_done = True
-                    log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = True
-                    someone_limped = True
-                else:
-                    # This is an over-limp (limping after someone else)
-                    # Legacy: street0Limp = False (PT4 doesn't track limps)
-                    # Modern: limp_done = True
-                    log.debug("calcLimpStreet0: Setting over-limp for %s", player_name)
-                    player_stats["street0Limp"] = False
-                    player_stats["street0OpenLimp"] = False
-            else:
-                log.debug("calcLimpStreet0: Action %s is not a call, skipping limp calculation", action_type)
+            if action_type == "calls" and not pot_opened:
+                # The first voluntary entry is a call into an unopened pot.
+                # Do not let a later isolation raise / call sequence erase it.
+                log.debug("calcLimpStreet0: Setting open limp for %s", player_name)
+                player_stats["street0Limp"] = False
+                player_stats["street0OpenLimp"] = True
+
+            # Calls, raises, bets, and completions all make the pot no longer
+            # unopened. Folds and checks leave it open for the next player.
+            if action_type in ("calls", "raises", "bets", "completes"):
+                pot_opened = True
 
         log.debug("calcLimpStreet0: Completed calcLimpStreet0 for hand ID: %s", hand.handid)
 
@@ -533,6 +529,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         else:
             steal_positions = (1, 0, "S")
         log.debug("calcSteals: Steal positions: %s", steal_positions)
+
+        live_big_blind_posters = {
+            action[0]
+            for action in hand.actions.get("BLINDSANTES", [])
+            if len(action) > 1 and action[1] in ("big blind", "both")
+        }
 
         pot_opened = False
         first_raise_seen = False
@@ -605,12 +607,21 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not pot_opened:
                 log.debug("calcSteals: Pot is UNOPENED for %s", pname)
                 player_stats["raiseFirstInChance"] = True
-                player_stats["street0OpenLimpChance"] = True
+                # RFI includes the big blind's free option. Open Limp requires
+                # a positive amount owed, so the BB has no limp opportunity
+                # whenever action reaches them with the pot still unopened,
+                # whether they check or raise that option.
+                if pname not in live_big_blind_posters:
+                    player_stats["street0OpenLimpChance"] = True
                 if posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True
 
-                if act in ("bets", "raises", "calls", "completes", "checks"):
+                # A check (notably the BB option) does not enter chips into the
+                # pot and leaves it unopened for the next player's RFI/limp
+                # decision. A prior voluntary call is already covered by the
+                # `calls` branch above.
+                if act in ("bets", "raises", "calls", "completes"):
                     log.debug("calcSteals: Pot OPENED by %s with %s", pname, act)
                     pot_opened = True
 

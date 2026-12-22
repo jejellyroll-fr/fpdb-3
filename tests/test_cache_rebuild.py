@@ -10,6 +10,7 @@ each cache and require the rows the import wrote.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -17,13 +18,14 @@ import pytz
 
 from fpdb_3_legacy import hud_day
 from fpdb_3_legacy.action_enum_stats import CACHE_KEYS as ACTION_ENUM_CACHE_KEYS
-from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns
+from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns, stat_expressions
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS, SESSION_CACHE_KEYS
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 
 REPO = Path(__file__).resolve().parent.parent
+OPEN_LIMP_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
 
 # Cash Hold'em and 5 card Omaha on PokerStars, and an iPoker Twister SNG.
 FILES = (
@@ -84,6 +86,25 @@ def database(imported, tmp_path) -> Database:
     return Database(_config(target))
 
 
+@pytest.fixture(scope="module")
+def open_limp_imported(tmp_path_factory) -> Path:
+    directory = tmp_path_factory.mktemp("openlimp-rebuild")
+    config = _config(directory)
+    Database(config).recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = Database(config)
+    importer.addImportFile(str(OPEN_LIMP_FILE), "auto")
+    importer.runImport()
+    return directory
+
+
+@pytest.fixture
+def open_limp_database(open_limp_imported, tmp_path) -> Database:
+    target = tmp_path / "openlimp-db"
+    shutil.copytree(open_limp_imported, target)
+    return Database(_config(target))
+
+
 def _rows(db: Database, table: str) -> dict[tuple, dict]:
     cursor = db.get_cursor()
     cursor.execute(SELECT_ROWS[table])
@@ -124,10 +145,55 @@ def test_the_hud_counters_survive_a_rebuild(database) -> None:
     database.rebuild_cache(None, None, "HudCache")
     rebuilt = _rows(database, "HudCache")
 
-    for column in ("street0FaceRaise", "amt_blind", "cnt_f_spr", "showdownWinnings"):
+    for column in (
+        "street0FaceRaise",
+        "amt_blind",
+        "cnt_f_spr",
+        "showdownWinnings",
+        "street0OpenLimpChance",
+        "street0OpenLimp",
+    ):
         total = sum(row[column] or 0 for row in imported.values())
         assert total, column
         assert sum(row[column] or 0 for row in rebuilt.values()) == total
+
+
+def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None:
+    """The first-in limp totals survive import, persistence and cache rebuild."""
+    cursor = open_limp_database.get_cursor()
+    hand_totals = cursor.execute(
+        "SELECT sum(street0OpenLimp), sum(street0OpenLimpChance), sum(raiseFirstInChance) FROM HandsPlayers",
+    ).fetchone()
+    assert hand_totals == (32, 230, 235)
+
+    imported = _rows(open_limp_database, "HudCache")
+    assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
+    assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 230
+    sb_hand_seats = (35824248670, 35824327130, 35824379534, 35824510640)
+    sb_player_ids = {
+        cursor.execute(
+            """SELECT hp.playerId FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId
+               WHERE h.siteHandNo = ? AND hp.position = 'S'""",
+            (hand_id,),
+        ).fetchone()[0]
+        for hand_id in sb_hand_seats
+    }
+    assert len(sb_player_ids) == 1
+    identified_sb = next(iter(sb_player_ids))
+    sb_totals = cursor.execute(
+        """SELECT sum(street0OpenLimp), sum(street0OpenLimpChance)
+           FROM HandsPlayers WHERE playerId = ? AND position = 'S'""",
+        (identified_sb,),
+    ).fetchone()
+    assert sb_totals == (4, 4)
+
+    open_limp_database.rebuild_cache(None, None, "HudCache")
+    rebuilt = _rows(open_limp_database, "HudCache")
+    _assert_same_rows(rebuilt, imported)
+    assert sum(row["street0OpenLimp"] or 0 for row in rebuilt.values()) == 32
+    assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
+    open_limp_database.rebuild_cache(None, None, "HudCache")
+    _assert_same_rows(_rows(open_limp_database, "HudCache"), imported)
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])
@@ -155,6 +221,37 @@ def test_the_action_enum_counters_follow_the_import() -> None:
     _insert, select = rebuild_stat_columns("sqlite", [faced])
 
     assert "in ('F', 'C', 'R')" in select
+
+
+def test_unknown_historical_limp_rows_are_excluded_from_both_sides_of_rebuild() -> None:
+    keys = ["street0OpenLimp", "street0OpenLimpChance", "cnt_gp_limp"]
+    expressions = stat_expressions("sqlite", keys)
+    assert expressions == [
+        "sum(case when hp.street0OpenLimpChance is not null then hp.street0OpenLimp else 0 end)",
+        "sum(hp.street0OpenLimpChance)",
+        "sum(case when hp.street0OpenLimpChance is not null then hp.cnt_gp_limp else 0 end)",
+    ]
+    connection = sqlite3.connect(":memory:")
+    connection.execute(
+        "CREATE TABLE HandsPlayers (street0OpenLimp INT, street0OpenLimpChance INT, cnt_gp_limp INT)",
+    )
+    # A legacy hand has numerator values but no denominator. Two new hands have
+    # known opportunities; only their numerator and denominator may be summed.
+    connection.executemany(
+        "INSERT INTO HandsPlayers VALUES (?, ?, ?)",
+        [(1, None, 1), (0, 1, 0), (1, 1, 1)],
+    )
+    query = (
+        "SELECT sum(case when hp.street0OpenLimpChance is not null then hp.street0OpenLimp else 0 end), "
+        "sum(hp.street0OpenLimpChance), "
+        "sum(case when hp.street0OpenLimpChance is not null then hp.cnt_gp_limp else 0 end) "
+        "FROM HandsPlayers hp"
+    )
+    assert connection.execute(query).fetchone() == (1, 2, 1)
+
+    connection.execute("UPDATE HandsPlayers SET street0OpenLimpChance = NULL")
+    assert connection.execute(query).fetchone() == (0, None, 0)
+    connection.close()
 
 
 TWISTER_DAYS = "SELECT DISTINCT styleKey FROM HudCache WHERE tourneyTypeId IS NOT NULL ORDER BY styleKey"
@@ -199,8 +296,6 @@ _COUNT_QUERIES = {
 
 def _committed_count(db: Database, table: str) -> int:
     """Rows another connection sees, i.e. what is committed to the file."""
-    import sqlite3
-
     other = sqlite3.connect(db.db_path)
     try:
         return other.execute(_COUNT_QUERIES[table]).fetchone()[0]
