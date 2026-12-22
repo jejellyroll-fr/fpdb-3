@@ -145,7 +145,11 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
     assert "A.actionType IN (?, ?)" in compiled.sql
     assert "completes" in compiled.params
     assert "third" in compiled.params
-    assert definition.display.label["en"] and definition.display.label["fr"]
+    assert definition.display.label == {
+        "en": "Observed first-in Stud completions",
+        "fr": "Complétions Stud first-in observées",
+    }
+    assert "frequency" not in definition.display.label["en"].lower()
 
 
 def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_db):
