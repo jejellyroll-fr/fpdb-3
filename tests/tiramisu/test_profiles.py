@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -134,6 +136,17 @@ def test_the_default_database_is_the_one_looked_at(own: profiles.Profile) -> Non
     assert profiles.effective_targets(own.data, own.home).server == "postgresql://localhost:default/other"
 
 
+@posix_only
+def test_a_database_symlink_cannot_alias_another_profile(own: profiles.Profile, tmp_path: Path) -> None:
+    other = profiles.profile("development", tmp_path / "launcher")
+    other.create()
+    alias = own.data / "database-alias"
+    alias.symlink_to(other.data, target_is_directory=True)
+    _settings(own, f'db_server="sqlite" db_name="fpdb.db3" db_path="{alias}"')
+
+    assert "outside its folder: database" in profiles.escapes(own)[0]
+
+
 @pytest.mark.parametrize(
     ("extra", "label"),
     [
@@ -179,7 +192,7 @@ def test_two_profiles_are_apart_and_one_is_not_apart_from_itself(tmp_path: Path)
     assert profiles.shared(one, one) == ["settings", "logs", "database"]
 
 
-def test_real_children_resolve_and_write_distinct_fpdb_paths(tmp_path: Path, monkeypatch) -> None:
+def test_real_children_resolve_and_write_distinct_fpdb_paths(tmp_path: Path, monkeypatch) -> None:  # noqa: C901, PLR0915
     """Use fpdb's Configuration in two child processes, both from the same source build."""
     user_home = tmp_path / "user-home"
     user_data = user_home / ".fpdb"
@@ -187,43 +200,69 @@ def test_real_children_resolve_and_write_distinct_fpdb_paths(tmp_path: Path, mon
     (user_data / "user-sentinel").write_text("leave alone", encoding="utf-8")
     before = {path.relative_to(user_home): path.read_bytes() for path in user_home.rglob("*") if path.is_file()}
     monkeypatch.setenv("HOME", str(user_home))
-    monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
+    monkeypatch.setenv("FPDB_DATA_DIR", str(user_data))
 
     source = Path(__file__).resolve().parents[2]
     installation = installs.inspect(source, sys.executable)
     assert installation is not None
     profiles_to_check = [profiles.profile(slot, tmp_path / "launcher") for slot in ("release", "development")]
     plans = [launch.plan(own.name, installation, own) for own in profiles_to_check]
+    assert [plan.environment["FPDB_DATA_DIR"] for plan in plans] == [str(own.data) for own in profiles_to_check]
     child_script = r"""
-import json, os, tempfile, time
+import json, os, sys, tempfile, time
 from pathlib import Path
-from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.startup_paths import apply_data_dir, parse_startup_paths
 
-config = Config()
+config_file, data_dir = parse_startup_paths(sys.argv[1:])
+apply_data_dir(data_dir)
+from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.Database import Database
+
+config = Config(file=config_file)
+profile_root = Path(os.environ["FPDB_DATA_DIR"]).parent
+config.dir_database = str(profile_root / "data" / "explicit-database")
+config.get_backup_dir = lambda: str(profile_root / "data" / "backups")
+config.imp.hhBulkPath = str(profile_root / "data" / "bulk")
+config.save()
+database = Database(config)
+database.connection.execute("CREATE TABLE IF NOT EXISTS profile_probe (value TEXT NOT NULL)")
+database.connection.execute("INSERT INTO profile_probe (value) VALUES (?)", (profile_root.name,))
+database.connection.commit()
 paths = {
     "config": Path(config.file).parent,
     "data": Path(config.config_path),
-    "database": Path(config.dir_database),
+    "database": Path(database.db_path),
     "logs": Path(config.dir_log),
     "home": Path(config.appdata_path),
     "temp": Path(tempfile.gettempdir()),
+    "results": Path(config.get_import_parameters()["ResultsDirectory"]).expanduser(),
+    "bulk": Path(config.imp.hhBulkPath).expanduser(),
+    "backups": Path(config.get_backup_dir()).expanduser(),
+    "auto-import": Path(config.appdata_path),
+    "live-hud": Path(config.appdata_path),
 }
-for name, value in (
-    ("results", getattr(config.imp, "ResultsDirectory", "")),
-    ("bulk", getattr(config.imp, "hhBulkPath", "")),
-    ("backups", config.get_backup_dir()),
-):
-    if value:
-        paths[name] = Path(os.path.expanduser(value))
 profile_root = Path(os.environ["FPDB_DATA_DIR"]).parent
 resolved = {name: str(path.resolve()) for name, path in paths.items()}
 if any(Path(path) != profile_root and profile_root not in Path(path).parents for path in resolved.values()):
     raise RuntimeError(f"fpdb resolved a writable path outside its profile: {resolved}")
 for name, path in paths.items():
-    path.mkdir(parents=True, exist_ok=True)
-    (path / f"child-write-{name}").write_text(name, encoding="utf-8")
+    if name != "database":
+        path.mkdir(parents=True, exist_ok=True)
+        (path / f"child-write-{name}").write_text(name, encoding="utf-8")
+cursor = database.connection.execute("SELECT value FROM profile_probe")
+if cursor.fetchone()[0] != profile_root.name:
+    raise RuntimeError("fpdb's selected SQLite database did not keep this child's write")
 probe = Path(os.environ["FPDB_DATA_DIR"]) / "child-paths.json"
-probe.write_text(json.dumps(resolved), encoding="utf-8")
+probe.write_text(
+    json.dumps(
+        {
+            "paths": resolved,
+            "auto_import_active": "fpdb_3_legacy.GuiAutoImport" in sys.modules,
+            "live_hud_active": "fpdb_3_legacy.HUD_main" in sys.modules,
+        }
+    ),
+    encoding="utf-8",
+)
 while not (probe.parent / "stop-child").exists():
     time.sleep(0.02)
 """
@@ -243,6 +282,21 @@ while not (probe.parent / "stop-child").exists():
                 plan.environment,
                 tmp_path / f"{plan.slot}.log",
             )
+            child_plan = launch.Plan(
+                child_plan.slot,
+                child_plan.installation,
+                child_plan.profile,
+                (
+                    *child_plan.command,
+                    "--configFile",
+                    str(child_plan.profile.data / profiles.CONFIG_NAME),
+                    "--data-dir",
+                    str(child_plan.profile.data),
+                ),
+                child_plan.folder,
+                child_plan.environment,
+                child_plan.log,
+            )
             started.append(starter.start(child_plan))
 
         reports = []
@@ -256,21 +310,62 @@ while not (probe.parent / "stop-child").exists():
             assert probe.is_file(), instance.plan.log.read_text(encoding="utf-8")
             reports.append(json.loads(probe.read_text(encoding="utf-8")))
         first, second = reports
-        assert first.keys() == second.keys()
-        for name in first:
-            assert first[name] != second[name], name
+        assert first["paths"].keys() == second["paths"].keys()
+        assert not first["auto_import_active"] and not second["auto_import_active"]
+        assert not first["live_hud_active"] and not second["live_hud_active"]
+        for name in first["paths"]:
+            assert first["paths"][name] != second["paths"][name], name
         assert all(
             Path(path).is_relative_to(profiles_to_check[index].root)
             for index, report in enumerate(reports)
-            for path in report.values()
+            for path in report["paths"].values()
         )
-        assert all((Path(path) / f"child-write-{name}").is_file() for name, path in first.items())
-        assert all((Path(path) / f"child-write-{name}").is_file() for name, path in second.items())
+        assert all(
+            (Path(path) / f"child-write-{name}").is_file()
+            for name, path in first["paths"].items()
+            if name not in {"database", "auto-import", "live-hud"}
+        )
+        assert all(
+            (Path(path) / f"child-write-{name}").is_file()
+            for name, path in second["paths"].items()
+            if name not in {"database", "auto-import", "live-hud"}
+        )
+        for instance, report in zip(started, reports, strict=True):
+            database_path = Path(report["paths"]["database"])
+            connection = sqlite3.connect(database_path)
+            try:
+                assert connection.execute("SELECT value FROM profile_probe").fetchall()
+            finally:
+                connection.close()
+        first_instance = started[0]
+        first_profile = first_instance.plan.profile
+        assert first_profile is not None
+        (first_profile.data / "stop-child").touch()
+        first_instance.process.wait(15)
+        (first_profile.data / "stop-child").unlink(missing_ok=True)
+        (first_profile.data / "child-paths.json").unlink(missing_ok=True)
+        restarted = children[0].start(first_instance.plan)
+        restarted_probe = first_profile.data / "child-paths.json"
+        deadline = time.monotonic() + 15
+        while not restarted_probe.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert restarted_probe.is_file(), restarted.plan.log.read_text(encoding="utf-8")
+        assert started[1].process.poll() is None, "the other profile keeps running during a restart"
+        started[0] = restarted
     finally:
         for instance in started:
             assert instance.plan.profile is not None
             (instance.plan.profile.data / "stop-child").touch()
-            instance.process.wait(15)
+        for instance in started:
+            try:
+                instance.process.wait(15)
+            except subprocess.TimeoutExpired:
+                instance.process.terminate()
+                try:
+                    instance.process.wait(5)
+                except subprocess.TimeoutExpired:
+                    instance.process.kill()
+                    instance.process.wait()
 
     after = {path.relative_to(user_home): path.read_bytes() for path in user_home.rglob("*") if path.is_file()}
     assert after == before
