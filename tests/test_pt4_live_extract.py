@@ -6,6 +6,7 @@ import csv
 import json
 import stat
 from contextlib import nullcontext
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -361,25 +362,104 @@ def test_native_projection_plans_only_resolver_leaves_at_player_hand_grain() -> 
 
 
 def test_native_pfr_opportunity_uses_only_whitelisted_python_predicate() -> None:
-    component = SimpleNamespace(evaluator_key="pfr_opportunity", physical_inputs=())
+    component = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=(
+            "cash_hand_player_statistics.amt_ante",
+            "cash_hand_player_statistics.amt_before",
+            "cash_hand_player_statistics.amt_blind",
+            "cash_hand_player_statistics.amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cash_hand_player_statistics.cnt_p_face_limpers",
+            "cash_hand_player_statistics.flg_p_3bet_opp",
+            "cash_hand_player_statistics.flg_p_4bet_opp",
+            "cash_hand_player_statistics.flg_p_open_opp",
+            "lookup_actions_p.action",
+        ),
+    )
     leaves = {
-        "action": "r",
-        "amt_ante": 1,
-        "amt_before": 12,
-        "amt_blind": 1,
-        "amt_p_raise_facing": 0,
+        "lookup_actions_p.action": "r",
+        "cash_hand_player_statistics.amt_ante": 1,
+        "cash_hand_player_statistics.amt_before": 12,
+        "cash_hand_player_statistics.amt_blind": 1,
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
         "cash_limit.amt_bb": 2,
-        "cnt_p_face_limpers": 0,
-        "flg_p_open_opp": True,
-        "flg_p_3bet_opp": False,
-        "flg_p_4bet_opp": False,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
     }
 
     assert live_extract.evaluate_native_component(component, leaves) == 1
-    assert live_extract.evaluate_native_component(component, {**leaves, "action": "c"}) == 1
-    assert live_extract.evaluate_native_component(component, {**leaves, "action": "cc"}) == 1
-    assert live_extract.evaluate_native_component(component, {**leaves, "action": ""}) == 0
-    assert live_extract.evaluate_native_component(component, {**leaves, "action": "c", "flg_p_open_opp": False}) == 0
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": "c"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": "cc"}) == 1
+    assert live_extract.evaluate_native_component(component, {**leaves, "lookup_actions_p.action": ""}) == 0
+    assert (
+        live_extract.evaluate_native_component(
+            component, {**leaves, "lookup_actions_p.action": "c", "cash_hand_player_statistics.flg_p_open_opp": False}
+        )
+        == 0
+    )
+
+
+def test_native_leaf_lookup_distinguishes_missing_from_sql_null() -> None:
+    with pytest.raises(KeyError, match="missing native leaf"):
+        live_extract._native_leaf_value({}, "lookup_actions_p.action")
+
+    assert live_extract._native_leaf_value({"lookup_actions_p.action": None}, "lookup_actions_p.action") is None
+
+
+def test_native_leaf_lookup_never_substitutes_another_qualified_table() -> None:
+    row = {"tourney_blinds.amt_bb": 2}
+
+    with pytest.raises(KeyError, match="cash_limit.amt_bb"):
+        live_extract._native_leaf_value(row, "cash_limit.amt_bb")
+
+
+def test_native_pfr_action_null_is_unavailable_not_empty_action() -> None:
+    component = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=("cash_limit.amt_bb",),
+    )
+
+    with pytest.raises(ValueError, match="action is SQL NULL"):
+        live_extract.evaluate_native_component(component, {"lookup_actions_p.action": None})
+
+
+@pytest.mark.parametrize("value", ["0", "1", "false", "true", None, 2, -1, 0.5])
+def test_native_boolean_sum_rejects_unreviewed_values(value) -> None:
+    component = SimpleNamespace(
+        evaluator_key="boolean_sum",
+        physical_inputs=("cash_hand_player_statistics.flg_vpip",),
+    )
+
+    with pytest.raises((TypeError, ValueError)):
+        live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.flg_vpip": value})
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(False, 0), (True, 1), (0, 0), (1, 1), (Decimal("0"), 0), (Decimal("1"), 1)]
+)
+def test_native_boolean_sum_accepts_only_reviewed_boolean_or_zero_one(value, expected) -> None:
+    component = SimpleNamespace(
+        evaluator_key="boolean_sum",
+        physical_inputs=("cash_hand_player_statistics.flg_vpip",),
+    )
+
+    assert (
+        live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.flg_vpip": value}) == expected
+    )
+
+
+def test_native_numeric_components_reject_strings_and_null() -> None:
+    component = SimpleNamespace(
+        evaluator_key="positive_raise_count",
+        physical_inputs=("cash_hand_player_statistics.cnt_p_raise",),
+    )
+
+    for value, error in (("3", TypeError), (None, ValueError)):
+        with pytest.raises(error):
+            live_extract.evaluate_native_component(component, {"cash_hand_player_statistics.cnt_p_raise": value})
 
 
 def test_native_evaluators_accept_qualified_resolver_leaf_names() -> None:

@@ -10,12 +10,14 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import os
 import plistlib
 import re
 import stat
 from dataclasses import asdict, dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -55,69 +57,119 @@ def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
     """
     key = getattr(component.evaluator_key, "value", component.evaluator_key)
     if key == "boolean_sum":
-        value = int(bool(_native_leaf_value(row, component.physical_inputs[0])))
+        value = int(_native_boolean(_native_leaf_value(row, component.physical_inputs[0])))
     elif key == "positive_hand_id_count":
-        hand_id = _native_leaf_value(row, component.physical_inputs[0])
-        value = int(hand_id is not None and hand_id > 0)
+        hand_id = _native_number(_native_leaf_value(row, component.physical_inputs[0]), component.physical_inputs[0])
+        value = int(hand_id > 0)
     elif key == "cash_walk_count":
-        players_f = _native_leaf_value(row, "cash_hand_summary.cnt_players_f")
-        value = int(
-            _native_leaf_value(row, "lookup_actions_p.action") == "" and players_f is not None and players_f < 2
+        action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
+        if action != "":
+            return 0
+        players_f = _native_number(
+            _native_leaf_value(row, "cash_hand_summary.cnt_players_f"), "cash_hand_summary.cnt_players_f"
         )
+        value = int(players_f < 2)
     elif key == "cash_no_action_count":
-        players_f = _native_leaf_value(row, "cash_hand_summary.cnt_players_f")
-        value = int(
-            _native_leaf_value(row, "lookup_actions_p.action") == "" and players_f is not None and players_f >= 2
+        action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
+        if action != "":
+            return 0
+        players_f = _native_number(
+            _native_leaf_value(row, "cash_hand_summary.cnt_players_f"), "cash_hand_summary.cnt_players_f"
         )
+        value = int(players_f >= 2)
     elif key == "tournament_walk_count":
-        value = int(_native_leaf_value(row, "lookup_actions_p.action") == "")
+        value = int(_native_action(_native_leaf_value(row, "lookup_actions_p.action")) == "")
     elif key == "positive_raise_count":
-        amount = _native_leaf_value(row, component.physical_inputs[0])
-        value = int(amount is not None and amount > 0)
+        amount = _native_number(_native_leaf_value(row, component.physical_inputs[0]), component.physical_inputs[0])
+        value = int(amount > 0)
     elif key == "pfr_opportunity":
-        value = _evaluate_pfr_opportunity(row)
+        value = _evaluate_pfr_opportunity(row, component)
     else:
         raise ValueError("unsupported native component evaluator")
     return value
 
 
 def _native_leaf_value(row: dict[str, Any], name: str) -> Any:
-    """Resolve a reviewed qualified leaf in a projected row."""
+    """Resolve only the exact reviewed name in a projected row.
+
+    A missing key raises KeyError. A present key whose value is SQL NULL
+    returns None, preserving the distinction for the evaluator.
+    """
     if name in row:
         return row[name]
-    short_name = name.rsplit(".", 1)[-1]
-    matches = [value for leaf, value in row.items() if leaf.rsplit(".", 1)[-1] == short_name]
-    if len(matches) == 1:
-        return matches[0]
-    if not matches:
-        return None
-    raise ValueError(f"ambiguous native leaf: {short_name}")
+    raise KeyError(f"missing native leaf: {name}")
 
 
-def _evaluate_pfr_opportunity(row: dict[str, Any]) -> int:
-    action = _native_leaf_value(row, "lookup_actions_p.action") or ""
+def _native_action(value: Any) -> str:
+    if value is None:
+        raise ValueError("native action is SQL NULL; opportunity is unavailable")
+    if not isinstance(value, str):
+        raise TypeError("native action must be text")
+    return value
+
+
+def _native_number(value: Any, name: str) -> int | float | Decimal:
+    if value is None:
+        raise ValueError(f"native numeric leaf is SQL NULL: {name}")
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise TypeError(f"native numeric leaf has unsupported type: {name}")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f"native numeric leaf is not finite: {name}")
+    if isinstance(value, Decimal) and not value.is_finite():
+        raise ValueError(f"native numeric leaf is not finite: {name}")
+    return value
+
+
+def _native_boolean(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("native boolean numeric value is not finite")
+        if isinstance(value, Decimal) and not value.is_finite():
+            raise ValueError("native boolean numeric value is not finite")
+        if value == 0:
+            return False
+        if value == 1:
+            return True
+    raise TypeError("native boolean leaf must be a boolean or numeric 0/1")
+
+
+def _evaluate_pfr_opportunity(row: dict[str, Any], component: Any) -> int:
+    action = _native_action(_native_leaf_value(row, "lookup_actions_p.action"))
     if len(action) >= 2:
         return 1
     if len(action) != 1:
         return 0
-    limit_bb = _native_leaf_value(row, "cash_limit.amt_bb")
-    if limit_bb is None:
-        limit_bb = _native_leaf_value(row, "tourney_blinds.amt_bb")
-    ante = _native_leaf_value(row, "amt_ante")
-    amount_before = _native_leaf_value(row, "amt_before")
-    blind = _native_leaf_value(row, "amt_blind")
-    raise_facing = _native_leaf_value(row, "amt_p_raise_facing")
-    if any(value is None for value in (limit_bb, ante, amount_before, blind, raise_facing)):
-        return 0
+    limit_inputs = [
+        name for name in component.physical_inputs if name in {"cash_limit.amt_bb", "tourney_blinds.amt_bb"}
+    ]
+    if len(limit_inputs) != 1:
+        raise ValueError("PFR opportunity requires exactly one reviewed limit leaf")
+    limit_name = limit_inputs[0]
+    limit_bb = _native_number(_native_leaf_value(row, limit_name), limit_name)
+    prefix = limit_name.rsplit(".", 1)[0]
+    stat_prefix = "cash_hand_player_statistics" if prefix == "cash_limit" else "tourney_hand_player_statistics"
+    ante_name = f"{stat_prefix}.amt_ante"
+    amount_name = f"{stat_prefix}.amt_before"
+    blind_name = f"{stat_prefix}.amt_blind"
+    facing_name = f"{stat_prefix}.amt_p_raise_facing"
+    ante = _native_number(_native_leaf_value(row, ante_name), ante_name)
+    amount_before = _native_number(_native_leaf_value(row, amount_name), amount_name)
+    blind = _native_number(_native_leaf_value(row, blind_name), blind_name)
+    raise_facing = _native_number(_native_leaf_value(row, facing_name), facing_name)
+    open_name = f"{stat_prefix}.flg_p_open_opp"
+    threebet_name = f"{stat_prefix}.flg_p_3bet_opp"
+    fourbet_name = f"{stat_prefix}.flg_p_4bet_opp"
+    limpers_name = f"{stat_prefix}.cnt_p_face_limpers"
+    can_open = _native_boolean(_native_leaf_value(row, open_name))
+    can_threebet = _native_boolean(_native_leaf_value(row, threebet_name))
+    can_fourbet = _native_boolean(_native_leaf_value(row, fourbet_name))
+    limpers = _native_number(_native_leaf_value(row, limpers_name), limpers_name)
     can_raise = (
         amount_before > limit_bb + ante
         and raise_facing < amount_before - (blind + ante)
-        and (
-            _native_leaf_value(row, "flg_p_open_opp")
-            or (_native_leaf_value(row, "cnt_p_face_limpers") or 0) > 0
-            or _native_leaf_value(row, "flg_p_3bet_opp")
-            or _native_leaf_value(row, "flg_p_4bet_opp")
-        )
+        and (can_open or limpers > 0 or can_threebet or can_fourbet)
     )
     return int(can_raise)
 
