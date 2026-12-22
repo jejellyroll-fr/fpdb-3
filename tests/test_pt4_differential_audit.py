@@ -19,6 +19,7 @@ def test_rows_join_by_opaque_hand_and_player_keys_not_display_names() -> None:
     assert findings == []
     assert len(rows) == 1
     assert rows[0].event_status == "VERIFIED_MATCH"
+    assert rows[0].opportunity_status == "NOT_CONFIGURED"
     assert rows[0].verdict == "VERIFIED_MATCH"
 
 
@@ -40,6 +41,26 @@ def test_missing_and_duplicate_identity_joins_are_visible() -> None:
     assert rows == []
 
 
+def test_null_identity_values_are_rejected_before_stringification() -> None:
+    pt4 = [
+        {"hand_anon": None, "player_anon": "p1", "event": 1},
+        {"hand_anon": "h2", "player_anon": None, "event": 1},
+        {"player_anon": "p3", "event": 1},  # DictReader shape for a truncated row.
+    ]
+    fpdb = [{"hand_anon": None, "player_anon": "p1", "event": 1}]
+    spec = {"event": MetricSpec("event", "event", semantic_compatibility="EXACT_EQUIVALENCE")}
+
+    rows, findings = compare_player_hand_rows(pt4, fpdb, spec)
+
+    assert rows == []
+    assert [(item.hand_anon, item.player_anon, item.verdict) for item in findings] == [
+        ("", "p1", "MISSING_SOURCE_DATA"),
+        ("h2", "", "MISSING_SOURCE_DATA"),
+        ("", "p3", "MISSING_SOURCE_DATA"),
+        ("", "p1", "MISSING_SOURCE_DATA"),
+    ]
+
+
 def test_null_is_missing_source_data_and_never_coerced_to_zero() -> None:
     pt4 = [{"hand_anon": "h1", "player_anon": "p1", "event": None, "opp": None}]
     fpdb = [{"hand_anon": "h1", "player_anon": "p1", "event": 0, "opp": 0}]
@@ -51,6 +72,35 @@ def test_null_is_missing_source_data_and_never_coerced_to_zero() -> None:
     assert rows[0].event_status == "MISSING_SOURCE_DATA"
     assert rows[0].opportunity_status == "MISSING_SOURCE_DATA"
     assert rows[0].verdict == "MISSING_SOURCE_DATA"
+
+
+def test_one_sided_opportunity_remains_visible_and_cannot_pass() -> None:
+    cases = (
+        (
+            MetricSpec("event", "event", pt4_opportunity="pt4_opp", semantic_compatibility="EXACT_EQUIVALENCE"),
+            {"hand_anon": "h1", "player_anon": "p1", "event": 1, "pt4_opp": 5},
+            {"hand_anon": "h1", "player_anon": "p1", "event": 1},
+            5,
+            None,
+        ),
+        (
+            MetricSpec("event", "event", fpdb_opportunity="fpdb_opp", semantic_compatibility="EXACT_EQUIVALENCE"),
+            {"hand_anon": "h1", "player_anon": "p1", "event": 1},
+            {"hand_anon": "h1", "player_anon": "p1", "event": 1, "fpdb_opp": 7},
+            None,
+            7,
+        ),
+    )
+
+    for spec, pt4_row, fpdb_row, expected_pt4_opp, expected_fpdb_opp in cases:
+        rows, findings = compare_player_hand_rows([pt4_row], [fpdb_row], {"event": spec})
+
+        assert findings == []
+        assert len(rows) == 1
+        assert rows[0].pt4_opportunity == expected_pt4_opp
+        assert rows[0].fpdb_opportunity == expected_fpdb_opp
+        assert rows[0].opportunity_status == "UNAVAILABLE"
+        assert rows[0].verdict == "UNAVAILABLE"
 
 
 def test_integer_opportunities_are_compared_before_percentages() -> None:

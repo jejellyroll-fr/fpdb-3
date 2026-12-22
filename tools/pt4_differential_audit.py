@@ -101,6 +101,8 @@ def _pair_status(left: int | None, right: int | None) -> str:
 def _verdict(event_status: str, opportunity_status: str, semantic_compatibility: str) -> str:
     if semantic_compatibility == "UNAVAILABLE":
         return "UNAVAILABLE"
+    if opportunity_status == "UNAVAILABLE":
+        return "UNAVAILABLE"
     if event_status == "UNRESOLVED" or opportunity_status == "UNRESOLVED":
         return "UNRESOLVED"
     if event_status == "MISSING_SOURCE_DATA" or opportunity_status == "MISSING_SOURCE_DATA":
@@ -130,11 +132,19 @@ def _index_rows(
     findings: list[JoinFinding] = []
     duplicate_keys: set[tuple[str, str]] = set()
     for row in rows:
-        hand = str(row.get("hand_anon", ""))
-        player = str(row.get("player_anon", ""))
+        raw_hand = row.get("hand_anon")
+        raw_player = row.get("player_anon")
+        if raw_hand is None or raw_player is None:
+            hand = "" if raw_hand is None else str(raw_hand)
+            player = "" if raw_player is None else str(raw_player)
+            findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA"))
+            continue
+        hand = str(raw_hand)
+        player = str(raw_player)
         key = (hand, player)
         if not hand or not player:
             findings.append(JoinFinding(hand, player, "MISSING_SOURCE_DATA"))
+            continue
         elif key in indexed:
             duplicate_keys.add(key)
             findings.append(JoinFinding(hand, player, "CORPUS_MISMATCH"))
@@ -171,8 +181,16 @@ def compare_player_hand_rows(
         for metric, spec in metrics.items():
             event_p = _metric_value(p, spec.pt4_event, spec.pt4_event_mode)
             event_f = _counter(f.get(spec.fpdb_event))
-            if spec.pt4_opportunity is None or spec.fpdb_opportunity is None:
+            if spec.pt4_opportunity is None and spec.fpdb_opportunity is None:
                 opp_p = opp_f = None
+                opp_status = "NOT_CONFIGURED"
+            elif spec.pt4_opportunity is None or spec.fpdb_opportunity is None:
+                opp_p = (
+                    _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
+                    if spec.pt4_opportunity is not None
+                    else None
+                )
+                opp_f = _counter(f.get(spec.fpdb_opportunity)) if spec.fpdb_opportunity is not None else None
                 opp_status = "UNAVAILABLE"
             else:
                 opp_p = _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
