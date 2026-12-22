@@ -47,6 +47,30 @@
       "tags": ["rule:v1", "stud7"]
     },
     {
+      "name": "stud7_final_street_call_showdown_coverage_v1",
+      "metric": "hand_frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "game": ["studhi", "studhilo", "razz"],
+        "street_index": [4, 4],
+        "action_taken": ["calls"]
+      },
+      "numerator": {"showdown_seen": true},
+      "group_by": ["player"],
+      "label": {
+        "en": "Seventh-street call showdown coverage",
+        "fr": "Couverture showdown des calls de septième street"
+      },
+      "description": {
+        "en": "Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency.",
+        "fr": "Mains distinctes avec call final et résultat de showdown enregistré, divisées par toutes les mains distinctes avec call final. Cette mesure décrit la couverture des données, pas la fréquence de gain après call."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud decisions",
+      "tags": ["rule:v1", "stud7", "coverage"]
+    },
+    {
       "name": "fold_to_3bet_preflop",
       "metric": "fold_frequency",
       "fragments": ["preflop", "facing_3bet"],
