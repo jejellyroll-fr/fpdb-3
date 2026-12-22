@@ -396,6 +396,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.refresh_states()
 
     def check_folders(self) -> None:
+        for slot in SLOTS:
+            self._selection_generation[slot] += 1
         self._folder_check_generation += 1
         generation = self._folder_check_generation
         self.check_button.setEnabled(False)

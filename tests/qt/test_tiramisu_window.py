@@ -402,6 +402,20 @@ def test_prelaunch_result_is_discarded_after_the_data_choice_changes(open_window
     assert "data choice" in made.message.text()
 
 
+def test_prelaunch_result_is_discarded_after_a_folder_rescan_starts(open_window, tmp_path: Path) -> None:
+    made = open_window(development=make_source(tmp_path / "source"))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(DEVELOPMENT)
+    plan = pending[0][0]()
+    made.check_folders()
+    pending[0][1](plan)
+
+    assert not made.starter.instances
+    assert "changed while it was checked" in made.message.text()
+
+
 def test_changed_build_inspection_updates_the_panel_on_the_gui_callback(
     open_window, tmp_path: Path, monkeypatch
 ) -> None:
