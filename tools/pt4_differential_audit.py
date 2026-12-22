@@ -52,6 +52,8 @@ class DifferentialRow:
     opportunity: CounterComparison
     semantic_compatibility: str
     verdict: str
+    discrepancy_class: str
+    statistical_discrepancy: bool | None
 
     @property
     def pt4_event(self) -> int | None:
@@ -98,6 +100,8 @@ DIFFERENTIAL_FIELDS = (
     "opportunity_status",
     "semantic_compatibility",
     "verdict",
+    "discrepancy_class",
+    "statistical_discrepancy",
 )
 
 
@@ -170,6 +174,36 @@ def _verdict(event_status: str, opportunity_status: str, semantic_compatibility:
     }.get(semantic_compatibility, "PARTIALLY_COMPARABLE")
 
 
+def _discrepancy(
+    event: CounterComparison,
+    opportunity: CounterComparison,
+    semantic_compatibility: str,
+    *,
+    opportunity_configured: bool = True,
+) -> tuple[str, bool | None]:
+    """Separate unequal counters from unavailable or unverified evidence."""
+    statuses = {event.status, opportunity.status}
+    if "INVALID_SOURCE_DATA" in statuses:
+        return "INVALID_SOURCE_DATA", None
+    if event.pt4 is not None and event.fpdb is not None and event.pt4 != event.fpdb:
+        return "EVENT_COUNTER_MISMATCH", True
+    if opportunity.pt4 is not None and opportunity.fpdb is not None and opportunity.pt4 != opportunity.fpdb:
+        return "OPPORTUNITY_COUNTER_MISMATCH", True
+    if not opportunity_configured:
+        return "MISSING_NATIVE_COMPONENT_PROJECTION", None
+    if "MISSING_SOURCE_DATA" in statuses:
+        return "MISSING_SOURCE_DATA", None
+    if semantic_compatibility == "UNAVAILABLE":
+        return "UNAVAILABLE", None
+    if semantic_compatibility == "DIFFERENT_DEFINITION":
+        return "LEGITIMATE_DEFINITION_DIFFERENCE", None
+    if semantic_compatibility not in {"EXACT_EQUIVALENCE", "EQUIVALENT_WITH_FILTERS"}:
+        return "SEMANTICS_UNVERIFIED", None
+    if "UNRESOLVED" in statuses:
+        return "INCOMPLETE_COMPARISON", None
+    return "NO_RAW_COUNTER_DISCREPANCY", False
+
+
 def _rate_validity(event: int | None, opportunity: int | None) -> str:
     if (event is not None and event < 0) or (opportunity is not None and opportunity < 0):
         return "INVALID_SOURCE_DATA"
@@ -195,6 +229,38 @@ def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> in
             return value
         return int(value > 0)
     raise ValueError(f"unknown metric normalization mode: {mode}")
+
+
+def _opportunity_comparison(
+    pt4_row: Mapping[str, Any],
+    fpdb_row: Mapping[str, Any],
+    spec: MetricSpec,
+    pt4_event: int | None,
+    fpdb_event: int | None,
+) -> CounterComparison:
+    if spec.pt4_opportunity is None and spec.fpdb_opportunity is None:
+        return CounterComparison(None, None, "NOT_CONFIGURED")
+    pt4_opportunity = (
+        _metric_value(pt4_row, spec.pt4_opportunity, spec.pt4_opportunity_mode)
+        if spec.pt4_opportunity is not None
+        else None
+    )
+    fpdb_opportunity = _counter(fpdb_row.get(spec.fpdb_opportunity)) if spec.fpdb_opportunity is not None else None
+    if spec.pt4_opportunity is None or spec.fpdb_opportunity is None:
+        validity = []
+        if spec.pt4_opportunity is not None:
+            validity.append(_rate_validity(pt4_event, pt4_opportunity))
+        if spec.fpdb_opportunity is not None:
+            validity.append(_rate_validity(fpdb_event, fpdb_opportunity))
+        status = "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in validity else "UNRESOLVED"
+    else:
+        validity = (_rate_validity(pt4_event, pt4_opportunity), _rate_validity(fpdb_event, fpdb_opportunity))
+        status = (
+            "INVALID_SOURCE_DATA"
+            if "INVALID_SOURCE_DATA" in validity
+            else _pair_status(pt4_opportunity, fpdb_opportunity)
+        )
+    return CounterComparison(pt4_opportunity, fpdb_opportunity, status)
 
 
 def _index_rows(
@@ -255,42 +321,32 @@ def compare_player_hand_rows(
         for metric, spec in metrics.items():
             event_p = _metric_value(p, spec.pt4_event, spec.pt4_event_mode)
             event_f = _counter(f.get(spec.fpdb_event))
-            if spec.pt4_opportunity is None and spec.fpdb_opportunity is None:
-                opp_p = opp_f = None
-                opp_status = "NOT_CONFIGURED"
-            elif spec.pt4_opportunity is None or spec.fpdb_opportunity is None:
-                opp_p = (
-                    _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
-                    if spec.pt4_opportunity is not None
-                    else None
-                )
-                opp_f = _counter(f.get(spec.fpdb_opportunity)) if spec.fpdb_opportunity is not None else None
-                available_validity = []
-                if spec.pt4_opportunity is not None:
-                    available_validity.append(_rate_validity(event_p, opp_p))
-                if spec.fpdb_opportunity is not None:
-                    available_validity.append(_rate_validity(event_f, opp_f))
-                opp_status = "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in available_validity else "UNRESOLVED"
-            else:
-                opp_p = _metric_value(p, spec.pt4_opportunity, spec.pt4_opportunity_mode)
-                opp_f = _counter(f.get(spec.fpdb_opportunity))
-                source_validity = (_rate_validity(event_p, opp_p), _rate_validity(event_f, opp_f))
-                opp_status = (
-                    "INVALID_SOURCE_DATA" if "INVALID_SOURCE_DATA" in source_validity else _pair_status(opp_p, opp_f)
-                )
-
             event_status = _event_status(event_p, event_f)
-            verdict = _verdict(event_status, opp_status, spec.semantic_compatibility)
+            event = CounterComparison(event_p, event_f, event_status)
+            opportunity = _opportunity_comparison(p, f, spec, event_p, event_f)
+            discrepancy_class, statistical_discrepancy = _discrepancy(
+                event,
+                opportunity,
+                spec.semantic_compatibility,
+                opportunity_configured=spec.pt4_opportunity is not None and spec.fpdb_opportunity is not None,
+            )
+            verdict = _verdict(event_status, opportunity.status, spec.semantic_compatibility)
+            if discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION":
+                verdict = discrepancy_class
+            elif discrepancy_class in {"EVENT_COUNTER_MISMATCH", "OPPORTUNITY_COUNTER_MISMATCH"}:
+                verdict = "COUNTER_MISMATCH"
 
             results.append(
                 DifferentialRow(
                     hand,
                     player,
                     metric,
-                    CounterComparison(event_p, event_f, event_status),
-                    CounterComparison(opp_p, opp_f, opp_status),
+                    event,
+                    opportunity,
                     spec.semantic_compatibility,
                     verdict,
+                    discrepancy_class,
+                    statistical_discrepancy,
                 )
             )
     return results, findings
@@ -319,6 +375,13 @@ def compare_aggregate_counters(
     fpdb_rate = fn / fd if fpdb_validity == "VERIFIED_MATCH" and fd > 0 else None
     delta = abs(pt4_rate - fpdb_rate) if pt4_rate is not None and fpdb_rate is not None else None
     verdict = _verdict(event_status, opportunity_status, semantic_compatibility)
+    discrepancy_class, statistical_discrepancy = _discrepancy(
+        CounterComparison(pn, fn, event_status),
+        CounterComparison(pd, fd, opportunity_status),
+        semantic_compatibility,
+    )
+    if discrepancy_class in {"EVENT_COUNTER_MISMATCH", "OPPORTUNITY_COUNTER_MISMATCH"}:
+        verdict = "COUNTER_MISMATCH"
     return {
         "metric": metric,
         "pt4_numerator": pn,
@@ -332,6 +395,8 @@ def compare_aggregate_counters(
         "opportunity_status": opportunity_status,
         "semantic_compatibility": semantic_compatibility,
         "verdict": verdict,
+        "discrepancy_class": discrepancy_class,
+        "statistical_discrepancy": statistical_discrepancy,
     }
 
 
@@ -390,19 +455,31 @@ def main(argv: Sequence[str] | None = None) -> int:
             writer.writerows(asdict(row) for row in findings)
     else:
         counts: dict[str, dict[str, int]] = {}
+        discrepancy_counts: dict[str, dict[str, int]] = {}
         for row in results:
             bucket = counts.setdefault(row.metric, {})
-            bucket[row.verdict] = bucket.get(row.verdict, 0) + 1
+            bucket[row.discrepancy_class] = bucket.get(row.discrepancy_class, 0) + 1
+            flag = (
+                "true"
+                if row.statistical_discrepancy is True
+                else "false"
+                if row.statistical_discrepancy is False
+                else "unknown"
+            )
+            flags = discrepancy_counts.setdefault(row.metric, {})
+            flags[flag] = flags.get(flag, 0) + 1
         lines = [
             "# PT4–FPDB differential summary",
             "",
             "No display player names are emitted.",
             "",
-            "| Metric | Verdict counts |",
-            "|---|---|",
+            "| Metric | Discrepancy classes | Statistical discrepancy (true / false / unknown) |",
+            "|---|---|---|",
         ]
         lines.extend(
-            f"| {metric} | {', '.join(f'{key}: {value}' for key, value in sorted(values.items()))} |"
+            f"| {metric} | {', '.join(f'{key}: {value}' for key, value in sorted(values.items()))} | "
+            f"{discrepancy_counts[metric].get('true', 0)} / {discrepancy_counts[metric].get('false', 0)} / "
+            f"{discrepancy_counts[metric].get('unknown', 0)} |"
             for metric, values in sorted(counts.items())
         )
         lines.extend(["", f"Join findings: {len(findings)}", ""])
