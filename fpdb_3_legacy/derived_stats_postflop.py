@@ -188,10 +188,16 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             street_actions = hand.actions.get(street_name, [])
 
             for player in self.handsplayers:
+                # Draw actions share the street action list with betting
+                # actions.  They are not betting decisions: in draw games a
+                # discard or stand-pat may precede the player's first check.
+                # Keep the original ordered list for response attribution,
+                # while finding the first betting action independently.
                 player_actions = [act for act in street_actions if act[0] == player]
+                betting_actions = [act for act in player_actions if act[1] not in ("discards", "stands pat")]
 
-                if len(player_actions) >= MIN_ACTIONS_FOR_CHECK_CALL_RAISE:
-                    first_action = player_actions[0]
+                if len(betting_actions) >= MIN_ACTIONS_FOR_CHECK_CALL_RAISE:
+                    first_action = betting_actions[0]
                     if first_action[1] == "checks":
                         # Initialize street stats if they don't exist (for run-it-twice scenarios)
                         if f"street{i}CheckCallRaiseChance" not in self.handsplayers[player]:
@@ -204,7 +210,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         self.handsplayers[player][f"street{i}CheckCallRaiseChance"] = True
 
                         # Look for subsequent action
-                        for subsequent_action in player_actions[1:]:
+                        for subsequent_action in betting_actions[1:]:
                             if subsequent_action[1] == "calls":
                                 self.handsplayers[player][f"street{i}CheckCallDone"] = True
                                 break

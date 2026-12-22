@@ -145,6 +145,41 @@ class TestCalcCheckCallRaise:
         assert self.derived_stats.handsplayers["player1"]["street1CheckCallDone"] is False
         assert self.derived_stats.handsplayers["player1"]["street1CheckRaiseDone"] is True
 
+    @pytest.mark.parametrize("draw_action", ["stands pat", "discards"])
+    @pytest.mark.parametrize("response,expected_key", [("calls", "street1CheckCallDone"), ("raises", "street1CheckRaiseDone")])
+    def test_draw_action_before_first_betting_check(self, draw_action, response, expected_key):
+        """Draw choices must not hide the first betting check."""
+        self.derived_stats.handsplayers = {"player1": {}}
+        flop_actions = [
+            ("player1", draw_action, None, None, False),
+            ("player1", "checks", None, None, False),
+            ("opponent", "bets", 100, None, False),
+            ("player1", response, 200 if response == "raises" else 100, None, False),
+        ]
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAW1"], actions={"PREFLOP": [], "DRAW1": flop_actions}
+        )
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        player_stats = self.derived_stats.handsplayers["player1"]
+        assert player_stats["street1CheckCallRaiseChance"] is True
+        assert player_stats[expected_key] is True
+
+    def test_draw_action_then_check_through_has_no_response_done(self):
+        self.derived_stats.handsplayers = {"player1": {}}
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAW1"],
+            actions={"PREFLOP": [], "DRAW1": [("player1", "stands pat", None, None, False), ("player1", "checks", None, None, False)]},
+        )
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        player_stats = self.derived_stats.handsplayers["player1"]
+        assert "street1CheckCallRaiseChance" not in player_stats
+        assert "street1CheckCallDone" not in player_stats
+        assert "street1CheckRaiseDone" not in player_stats
+
     def test_check_then_multiple_actions(self):
         """Test that only the first subsequent action after check is considered."""
         self.derived_stats.handsplayers = {"player1": {}}
