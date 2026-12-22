@@ -320,7 +320,6 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     elif act == "folds":
                         log.debug("calc34BetStreet0: Setting fold to 3B done for original aggressor %s", pname)
                         player_stats["street0_FoldTo3BDone"] = True
-                        break
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
                     player_stats["street0_C4BChance"] = raise_chance
@@ -337,6 +336,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 if act == "folds":
                     log.debug("calc34BetStreet0: Setting fold to 4B done for %s", pname)
                     player_stats["street0_FoldTo4BDone"] = True
+                if aggr:
+                    # A 5-bet supersedes the 4-bet. Later folds answer that
+                    # raise and must not inflate fold-to-4-bet statistics.
+                    bet_level += 1
 
         log.debug("calc34BetStreet0: Completed calc34BetStreet0 for hand ID: %s", hand.handid)
 
