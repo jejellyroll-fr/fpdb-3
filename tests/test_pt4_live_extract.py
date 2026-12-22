@@ -69,6 +69,7 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
                 "id_player",
                 "position",
                 "cnt_p_raise",
+                "cnt_pfr_opp",
                 "flg_p_3bet",
                 "flg_p_3bet_opp",
             },
@@ -230,9 +231,10 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     assert manifest["unsupported_rooms"] == ["Unknown Room"]
 
 
-def test_missing_aggregate_pfr_opportunity_keeps_pfr_comparable(tmp_path, monkeypatch) -> None:
+def test_missing_aggregate_pfr_opportunity_marks_pfr_unsupported(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
-    conn.reference_rows = [(10, 4, "BTN", "Player1", 1, True, False)]
+    conn.columns["cash_hand_player_statistics"].remove("cnt_pfr_opp")
+    conn.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
     monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
 
@@ -240,9 +242,9 @@ def test_missing_aggregate_pfr_opportunity_keeps_pfr_comparable(tmp_path, monkey
 
     assert result.selected_hand_count == 1
     assert not result.missing_fields
-    assert not result.unsupported_metrics
+    assert result.unsupported_metrics == ("pfr",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
-    assert manifest["optional_missing_fields"] == []
+    assert manifest["optional_missing_fields"] == ["cnt_pfr_opp"]
 
 
 def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatch) -> None:

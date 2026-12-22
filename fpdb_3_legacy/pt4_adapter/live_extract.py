@@ -24,7 +24,8 @@ from .connection import Pt4Config, connect_pt4
 SCHEMA_VERSION = 1
 SUPPORTED_METRICS = {
     "vpip": ("flg_vpip",),
-    "pfr": ("cnt_p_raise",),
+    # PT4's native aggregate PFR rate is cnt_p_raise / cnt_pfr_opp.
+    "pfr": ("cnt_p_raise", "cnt_pfr_opp"),
     "3bet": ("flg_p_3bet", "flg_p_3bet_opp"),
     "4bet": ("flg_p_4bet", "flg_p_4bet_opp"),
     "c4bet": ("flg_p_4bet", "flg_p_4bet_opp", "flg_p_3bet_def_opp"),

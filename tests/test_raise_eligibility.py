@@ -909,7 +909,8 @@ Seat 6: Other collected ($0.25)
 
 
 def test_preflop_all_in_call_does_not_clear_existing_three_bet_chance_at_same_level():
-    hand, stats = _parsed_stats("""PokerStars Game #99000000015: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    hand, stats = (
+        _parsed_stats("""PokerStars Game #99000000015: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test XV' 3-max Seat #1 is the button
 Seat 1: A ($10 in chips)
 Seat 2: B ($0.30 in chips)
@@ -928,6 +929,7 @@ Seat 1: A folded before Flop
 Seat 2: B collected ($0.65)
 Seat 3: C folded before Flop
 """)
+    )
     # Model a previously recorded opportunity, then replay an all-in call at
     # the same betting level. The all-in action must not overwrite that bit.
     stats.handsplayers["B"]["street0_3BChance"] = True
