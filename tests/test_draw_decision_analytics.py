@@ -381,6 +381,69 @@ def test_drawmaha_exchange_is_numbered_as_its_first_draw(importer, fresh_db) -> 
     }
 
 
+def test_single_draw_variant_does_not_expose_later_decisions(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    fresh_db.get_cursor().execute("UPDATE Gametypes SET category = '27_1draw'")
+
+    result = run_query(
+        fresh_db,
+        Query(
+            metric="opportunities",
+            filters={"action_taken": ["discards", "stands pat"]},
+            group_by=("draw_number", "cards_drawn"),
+        ),
+    )
+    assert result.rows
+    assert {row.group["draw_number"] for row in result.rows if row.group["draw_number"] is not None} == {1}
+    registry = analytics_definitions.load_default_registry()
+    later_pat = analytics_definitions.run_definition(fresh_db, registry.resolve("pat_2"))
+    later_average = analytics_definitions.run_definition(fresh_db, registry.resolve("avg_draw_3"))
+    assert not later_pat.rows or later_pat.rows[0].opportunities == 0
+    assert not later_average.rows or later_average.rows[0].opportunities == 0
+
+
+def test_badugi_rejects_exchange_counts_above_its_four_card_hand(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("UPDATE Gametypes SET category = 'badugi'")
+    cursor.execute(
+        "SELECT handId, actionNo FROM HandsActions "
+        "WHERE actionType = 'discards' AND numDiscarded > 0 ORDER BY actionNo LIMIT 2",
+    )
+    first, second = cursor.fetchall()
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = 4 WHERE handId = ? AND actionNo = ?",
+        first,
+    )
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = 5 WHERE handId = ? AND actionNo = ?",
+        second,
+    )
+
+    grouped = run_query(
+        fresh_db,
+        Query(
+            metric="opportunities",
+            filters={"draw_number": [1, 1], "action_taken": ["discards", "stands pat"]},
+            group_by=("cards_drawn",),
+        ),
+    )
+    counts = {row.group["cards_drawn"]: row.opportunities for row in grouped.rows}
+    assert counts.get(4) == 1
+    assert counts.get(5, 0) == 0
+    assert counts.get(None) == 1
+
+    registry = analytics_definitions.load_default_registry()
+    d4 = analytics_definitions.run_definition(fresh_db, registry.resolve("d4_1"))
+    assert len(d4.rows) == 1 and d4.rows[0].actions == 1
+    d5 = analytics_definitions.run_definition(fresh_db, registry.resolve("d5_1"))
+    assert len(d5.rows) == 1 and d5.rows[0].actions == 0
+
+
 def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -> None:
     importer.addImportFile(str(MERGE_FIXTURE), "Merge")
     stored, *_ = importer.runImport()

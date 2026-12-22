@@ -13,21 +13,25 @@ denominator is an explicit draw decision in round n with a known exchange
 count. The numerator is respectively 0, 1, 2, 3 or more, exactly 3, exactly 4,
 or exactly 5 exchanged cards. `d3p_n` includes every known legal count from 3
 through 5. The buckets PAT, D1, D2 and D3+ are disjoint and exhaustive for
-known counts from 0 through 5.
+known counts within the variant's exchange limit.
 
 `avg_draw_n` is the arithmetic mean of known exchanged-card counts in the
 round. PAT contributes zero. `unknown_draw_n` counts explicit decisions whose
 exchange count is absent or invalid; it is not included in the frequency or
 mean denominator. No decision row means no result (N/A), while a returned
 frequency with no numerator events is zero percent. The grouped
-`draw_decision_distribution` definition remains unchanged and is the source
-for replay drill-down and grouped research views.
+`draw_decision_distribution` keeps its count contract and the same category
+capabilities, so replay drill-down and grouped research views do not show
+illegal rounds or exchange counts.
 
-Compatible games are those stored with `G.base = 'draw'` and an explicit
-draw action stream. Rounds without action rows return no result; this means
-single-draw games do not produce second/third-round observations. The query
-does not yet encode per-variant maximum exchange or exact round capability in
-the catalog, and no new custom-pack or live HUD integration test is claimed.
+The capability map is fail-closed. `27_1draw`, `a5_1draw` and `fivedraw` allow
+one round and up to five exchanges. `27_3draw`, `a5_3draw`, Badacey, Badeucey,
+Badugi, and Drawmaha variants allow three rounds; Badugi, Badacey and Badeucey
+cap exchanges at four, while the other listed variants cap at five. Categories
+outside this verified map produce no legal draw round or exchange count until
+their capability is established. A draw action beyond a game's round limit is
+grouped with an unknown round; an exchange count above the variant cap is
+unknown and cannot contribute to PAT, D1–D5, D3+, or the mean.
 
 Example: for known PAT, D1, D2 and D4 plus one unknown decision in a game
 allowing four-card exchanges, PAT/D1/D2/D3+ are each 1/4, mean is 1.75, and
@@ -48,16 +52,21 @@ first-draw decisions reconcile as PAT 0, D1 1, D2 2, D3+ 0, mean 5/3 and
 three known decisions. The second round is PAT 1, D1 1, mean 0.5 over two
 decisions; the third is PAT 2 and mean 0 over two. Tests also change a discard
 count to missing and zero, and check unknown coverage, an absent round, a
-non-draw control, and the unchanged grouped zero bucket. A HUD integration test
+non-draw control, and the grouped zero bucket. A HUD integration test
 selects `avg_draw_1`, computes 2 cards over one decision, and checks that a
 minimum sample of two returns the no-data state. These tests run against the
 SQLite backend. PostgreSQL and other backend execution, a live HUD session,
-custom packs, import/cache recovery and per-variant round limits are not
-certified by this change.
+custom packs and import/cache recovery are not certified by this change.
 
 A five-hand manifest variant of the pinned fixture gives one first-draw
 decision each for PAT, D1, D2, D4 and unknown. Expected and observed groups are
-`{0: 1, 1: 1, 2: 1, 4: 1, unknown: 1}`; known scalar denominator is 4, PAT/D1/D2/D3+/D4/D5 counts are 1/1/1/1/1/0, mean is 1.75 and unknown coverage is 1. The Merge all-in-on-second-draw fixture also confirms that round-three zero discard counts stay unknown (two unknown decisions, zero known PAT decisions).
+`{0: 1, 1: 1, 2: 1, 4: 1, unknown: 1}`; known scalar denominator is 4,
+PAT/D1/D2/D3+/D4/D5 counts are 1/1/1/1/1/0, mean is 1.75 and unknown
+coverage is 1. A single-draw category excludes decisions in rounds two and
+three; Badugi includes legal four-card exchanges and excludes five-card
+exchanges. The Merge all-in-on-second-draw fixture also confirms that
+round-three zero discard counts stay unknown (two unknown decisions, zero
+known PAT decisions).
 
 ## Documentation française
 
@@ -73,22 +82,27 @@ Pour `pat_n`, `d1_n`, `d2_n`, `d3p_n`, `d3_n`, `d4_n` et `d5_n`, le dénominateu
 est une décision explicite de la manche n dont le nombre d’échanges est connu.
 Le numérateur correspond respectivement à 0, 1, 2, 3 ou plus, exactement 3,
 exactement 4 ou exactement 5 cartes échangées. PAT, D1, D2 et D3+ sont des
-classes disjointes et exhaustives pour les comptes connus de 0 à 5.
+classes disjointes et exhaustives dans la limite d’échange de la variante.
 
 `avg_draw_n` est la moyenne arithmétique des comptes connus de cartes
 échangées; PAT vaut zéro. `unknown_draw_n` compte les décisions explicites dont
 le compte est absent ou invalide; elles ne figurent ni dans le dénominateur des
 fréquences ni dans celui de la moyenne. Sans ligne de décision, le résultat est
 N/A; une fréquence observée sans événement au numérateur vaut 0 %. La
-distribution groupée `draw_decision_distribution` conserve son contrat et
-alimente les vues groupées et le détail de relecture.
+distribution groupée `draw_decision_distribution` conserve son contrat de
+comptage et les mêmes capacités par catégorie, pour ne pas afficher de manches
+ou d’échanges illégaux dans les vues groupées et le détail de relecture.
 
-Les jeux compatibles sont ceux stockés avec `G.base = 'draw'` et des actions
-de tirage explicites. Une manche sans action ne produit pas de résultat. Le
-catalogue n’encode pas encore les limites de manche et d’échange propres à
-chaque variante. Les preuves ci-dessus couvrent SQLite; PostgreSQL, les packs
-personnalisés, la reprise cache/historique et une session HUD réelle restent
-non vérifiés dans cette livraison.
+La table des capacités est fermée par défaut. `27_1draw`, `a5_1draw` et
+`fivedraw` autorisent une manche et cinq échanges au plus. `27_3draw`,
+`a5_3draw`, Badacey, Badeucey, Badugi et Drawmaha autorisent trois manches;
+Badugi, Badacey et Badeucey sont limités à quatre échanges, les autres jeux
+listés à cinq. Les catégories non vérifiées ne produisent aucune manche ni
+aucun compte légal. Les décisions après la limite de manches sont regroupées
+avec une manche inconnue; un compte supérieur à la limite du jeu devient
+inconnu et ne contribue ni aux fréquences PAT/D1–D5/D3+ ni à la moyenne.
+Les preuves ci-dessus couvrent SQLite; PostgreSQL, les packs personnalisés,
+la reprise cache/historique et une session HUD réelle restent non vérifiés.
 
 ### Résultats de la fixture
 
@@ -108,4 +122,7 @@ pour PAT, D1, D2, D4 et un compte inconnu. Les groupes attendus et observés son
 comptes PAT/D1/D2/D3+/D4/D5 valent 1/1/1/1/1/0, la moyenne vaut 1,75 et la
 couverture inconnue vaut 1. La fixture Merge « all-in au deuxième tirage »
 confirme aussi que deux comptes nuls au troisième tirage restent inconnus et
-ne deviennent pas des décisions PAT.
+ne deviennent pas des décisions PAT. Le contrôle `27_1draw` ne produit aucun
+résultat pour les deuxième et troisième tirages; le contrôle Badugi conserve
+les échanges de quatre cartes et classe un échange de cinq cartes comme
+inconnu.

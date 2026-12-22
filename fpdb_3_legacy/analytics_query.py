@@ -351,29 +351,79 @@ def _to_bp(values: Any) -> list[int]:
     return out
 
 
-_DRAW_NUMBER_CASE: Final = (
-    "CASE WHEN G.base = 'draw' AND A.actionType IN ('discards', 'stands pat') "
-    "THEN (SELECT COUNT(*) + 1 FROM HandsActions AS prior_draw "
+_SINGLE_DRAW_CATEGORIES: Final = ("27_1draw", "a5_1draw", "fivedraw")
+_TRIPLE_DRAW_CATEGORIES: Final = (
+    "27_3draw",
+    "a5_3draw",
+    "badugi",
+    "badacey",
+    "badeucey",
+    # Drawmaha deals a board alongside each of its three draw rounds.
+    "drawmaha",
+    "drawmaha_high",
+)
+_FOUR_CARD_DRAW_CATEGORIES: Final = ("badugi", "badacey", "badeucey")
+_FIVE_CARD_DRAW_CATEGORIES: Final = tuple(
+    category
+    for category in _SINGLE_DRAW_CATEGORIES + _TRIPLE_DRAW_CATEGORIES
+    if category not in _FOUR_CARD_DRAW_CATEGORIES
+)
+
+
+def _sql_values(values: tuple[str, ...]) -> str:
+    """Render the fixed game-category constants used by draw capability guards."""
+    return ", ".join("'" + value.replace("'", "''") + "'" for value in values)
+
+
+_DRAW_ORDINAL: Final = (
+    "(SELECT COUNT(*) + 1 FROM HandsActions AS prior_draw "
     "WHERE prior_draw.handId = A.handId AND prior_draw.playerId = A.playerId "
     "AND prior_draw.actionNo < A.actionNo "
-    "AND prior_draw.actionType IN ('discards', 'stands pat')) ELSE NULL END"
+    "AND prior_draw.actionType IN ('discards', 'stands pat'))"
+)
+_DRAW_LEGAL_ROUND_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_SINGLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} = 1) OR "
+    f"(G.category IN ({_sql_values(_TRIPLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} BETWEEN 1 AND 3))"
+)
+_DRAW_NUMBER_CASE: Final = (
+    "CASE WHEN G.base = 'draw' AND A.actionType IN ('discards', 'stands pat') "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN {_DRAW_ORDINAL} ELSE NULL END"
+)
+
+_DRAW_LEGAL_EXCHANGE_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_FOUR_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 1 AND 4) OR "
+    f"(G.category IN ({_sql_values(_FIVE_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 1 AND 5))"
+)
+_DRAW_RECORDED_EXCHANGE_PREDICATE: Final = (
+    f"((G.category IN ({_sql_values(_FOUR_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 0 AND 4) OR "
+    f"(G.category IN ({_sql_values(_FIVE_CARD_DRAW_CATEGORIES)}) "
+    "AND A.numDiscarded BETWEEN 0 AND 5))"
 )
 
 # The grouped dimension remains backward compatible. Scalar rates and means
 # use this stricter companion so a zero-valued discard is UNKNOWN, not PAT.
 _DRAW_CARDS_DRAWN_CASE: Final = (
-    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-    "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN 0 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_RECORDED_EXCHANGE_PREDICATE} "
     "THEN A.numDiscarded ELSE NULL END"
 )
 _DRAW_COUNT_KNOWN_CASE: Final = (
-    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 1 "
-    "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN 1 "
+    "WHEN G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_LEGAL_EXCHANGE_PREDICATE} "
     "THEN 1 ELSE 0 END"
 )
 _DRAW_COUNT_KNOWN_PREDICATE: Final = (
-    "(G.base = 'draw' AND A.actionType = 'stands pat') OR "
-    "(G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0)"
+    "(G.base = 'draw' AND A.actionType = 'stands pat' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE}) OR "
+    "(G.base = 'draw' AND A.actionType = 'discards' "
+    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_LEGAL_EXCHANGE_PREDICATE})"
 )
 
 
