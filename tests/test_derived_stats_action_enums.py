@@ -84,6 +84,35 @@ Seat 2: ColdCaller folded on the Flop
 Seat 3: Squeezer collected €0.65
 """
 
+# A blind cold 4-bets after a squeeze; the opener, caller and squeezer all
+# fold to that newer aggression. None of those folds is a fold-to-squeeze.
+STARS_COLD_FOUR_BET = """PokerStars Game #99000000010:  Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($10 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: raises $0.20 to $0.30
+Btn: calls $0.30
+Small: raises $0.90 to $1
+Big: raises $1.40 to $2.40
+Co: folds
+Btn: folds
+Small: folds
+Uncalled bet ($1.40) returned to Big
+Big collected $2.60 from pot
+*** SUMMARY ***
+Total pot $2.60 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small folded before Flop
+Seat 4: Big collected ($2.60)
+"""
+
 # Aggressor chain: PFA c-bets the flop, villain raises, PFA calls, villain fires
 # the turn. That turn barrel is the villain's own c-bet as the new flop
 # aggressor, not a donk bet.
@@ -172,6 +201,11 @@ def squeeze_fold_stats():
 
 
 @pytest.fixture()
+def cold_four_bet_stats():
+    return _build_stats(STARS_COLD_FOUR_BET)
+
+
+@pytest.fixture()
 def raise_chain_stats():
     return _build_stats(STARS_RAISE_CHAIN)
 
@@ -254,6 +288,19 @@ def test_squeeze_cold_caller_calls_is_recorded_as_C(squeeze_fold_stats):
 def test_squeezer_does_not_face_own_3bet(squeeze_fold_stats):
     assert squeeze_fold_stats["Squeezer"]["enum_p_3bet_action"] == "N"
     assert squeeze_fold_stats["Squeezer"]["enum_p_squeeze_action"] == "N"
+
+
+def test_folds_after_a_cold_four_bet_are_not_squeeze_folds(cold_four_bet_stats):
+    for player in ("Co", "Btn"):
+        assert cold_four_bet_stats[player]["street0_FoldToSqueezeChance"] is False
+        assert cold_four_bet_stats[player]["street0_FoldToSqueezeDone"] is False
+        assert cold_four_bet_stats[player]["enum_p_squeeze_action"] == "N"
+        assert cold_four_bet_stats[player]["enum_p_4bet_action"] == "F"
+
+    # The squeezer itself also answers the cold 4-bet, not its own squeeze.
+    assert cold_four_bet_stats["Small"]["street0_FoldToSqueezeChance"] is False
+    assert cold_four_bet_stats["Small"]["street0_FoldToSqueezeDone"] is False
+    assert cold_four_bet_stats["Small"]["enum_p_4bet_action"] == "F"
 
 
 # ---------------------------------------------------------------------------
