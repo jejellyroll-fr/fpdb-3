@@ -61,28 +61,35 @@ def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) 
     assert distribution(2) == {0: 1, 1: 1}
     assert distribution(3) == {0: 2}
 
-    # Some parsers map several draw phases to the same stored street (as the
-    # KingsClub Drawmaha parser does). The ordinal comes from each player's
-    # prior draw decisions, not from that street value.
+
+
+def test_missing_middle_draw_does_not_renumber_later_street(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "UPDATE HandsActions SET street = 2 WHERE actionType IN ('discards', 'stands pat')",
+        "SELECT H.id, A.playerId FROM HandsActions A JOIN Hands H ON H.id = A.handId "
+        "WHERE A.actionType IN ('discards', 'stands pat') "
+        "GROUP BY H.id, A.playerId HAVING COUNT(DISTINCT A.street) = 3 LIMIT 1",
+    )
+    hand_id, player_id = cursor.fetchone()
+    cursor.execute(
+        "DELETE FROM HandsActions WHERE handId = ? AND playerId = ? AND street = 2 "
+        "AND actionType IN ('discards', 'stands pat')",
+        (hand_id, player_id),
     )
     result = run_query(
         fresh_db,
         Query(
             metric="opportunities",
             filters={"action_taken": ["discards", "stands pat"]},
-            group_by=("draw_number", "cards_drawn"),
+            group_by=("player", "draw_number"),
         ),
     )
-    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows} == {
-        (1, 1): 1,
-        (1, 2): 2,
-        (2, 0): 1,
-        (2, 1): 1,
-        (3, 0): 2,
-    }
+    (player_name,) = cursor.execute("SELECT name FROM Players WHERE id = ?", (player_id,)).fetchone()
+    observed_rounds = {row.group["draw_number"] for row in result.rows if row.group["player"] == player_name}
+    assert observed_rounds == {1, 3}
 
 
 def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_db) -> None:
@@ -362,7 +369,7 @@ def test_draw_definition_excludes_non_draw_discard_actions(importer, fresh_db) -
     }
 
 
-def test_drawmaha_exchange_is_numbered_as_its_first_draw(importer, fresh_db) -> None:
+def test_drawmaha_round_without_structural_street_is_unknown(importer, fresh_db) -> None:
     importer.addImportFile(str(DRAWMAHA_FIXTURE), "KingsClub")
     stored, *_ = importer.runImport()
     assert stored == 1
@@ -371,13 +378,13 @@ def test_drawmaha_exchange_is_numbered_as_its_first_draw(importer, fresh_db) -> 
         fresh_db,
         Query(
             metric="opportunities",
-            filters={"draw_number": [1, 1]},
+            filters={"action_taken": ["discards", "stands pat"]},
             group_by=("draw_number", "cards_drawn"),
         ),
     )
     assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows} == {
-        (1, 1): 1,
-        (1, 2): 1,
+        (None, 1): 1,
+        (None, 2): 1,
     }
 
 
@@ -404,12 +411,13 @@ def test_single_draw_variant_does_not_expose_later_decisions(importer, fresh_db)
     assert not later_average.rows or later_average.rows[0].opportunities == 0
 
 
-def test_badugi_rejects_exchange_counts_above_its_four_card_hand(importer, fresh_db) -> None:
+@pytest.mark.parametrize("category, max_exchange", [("badugi", 4), ("badacey", 5), ("badeucey", 5)])
+def test_draw_exchange_limit_uses_variant_hand_size(importer, fresh_db, category, max_exchange) -> None:
     importer.addImportFile(str(FIXTURE), "PokerStars")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
-    cursor.execute("UPDATE Gametypes SET category = 'badugi'")
+    cursor.execute("UPDATE Gametypes SET category = ?", (category,))
     cursor.execute(
         "SELECT handId, actionNo FROM HandsActions "
         "WHERE actionType = 'discards' AND numDiscarded > 0 ORDER BY actionNo LIMIT 2",
@@ -434,14 +442,14 @@ def test_badugi_rejects_exchange_counts_above_its_four_card_hand(importer, fresh
     )
     counts = {row.group["cards_drawn"]: row.opportunities for row in grouped.rows}
     assert counts.get(4) == 1
-    assert counts.get(5, 0) == 0
-    assert counts.get(None) == 1
+    assert counts.get(5, 0) == (1 if max_exchange == 5 else 0)
+    assert counts.get(None, 0) == (1 if max_exchange == 4 else 0)
 
     registry = analytics_definitions.load_default_registry()
     d4 = analytics_definitions.run_definition(fresh_db, registry.resolve("d4_1"))
     assert len(d4.rows) == 1 and d4.rows[0].actions == 1
     d5 = analytics_definitions.run_definition(fresh_db, registry.resolve("d5_1"))
-    assert len(d5.rows) == 1 and d5.rows[0].actions == 0
+    assert len(d5.rows) == 1 and d5.rows[0].actions == (1 if max_exchange == 5 else 0)
 
 
 def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -> None:
@@ -490,3 +498,5 @@ def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -
         (2, 1): 1,
         (3, 0): 2,
     }
+
+

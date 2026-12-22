@@ -25,13 +25,16 @@ capabilities, so replay drill-down and grouped research views do not show
 illegal rounds or exchange counts.
 
 The capability map is fail-closed. `27_1draw`, `a5_1draw` and `fivedraw` allow
-one round and up to five exchanges. `27_3draw`, `a5_3draw`, Badacey, Badeucey,
-Badugi, and Drawmaha variants allow three rounds; Badugi, Badacey and Badeucey
-cap exchanges at four, while the other listed variants cap at five. Categories
-outside this verified map produce no legal draw round or exchange count until
-their capability is established. A draw action beyond a game's round limit is
-grouped with an unknown round; an exchange count above the variant cap is
-unknown and cannot contribute to PAT, D1–D5, D3+, or the mean.
+one round and up to five exchanges. `27_3draw`, `a5_3draw`, Badacey and
+Badeucey allow three rounds and up to five exchanges; Badugi allows three
+rounds and up to four exchanges. The five-card limit for Badacey/Badeucey
+matches `Card.games` and the `Hand.join_holecards` hand size; SQL does not
+confuse a five-card hand with Badugi's four-card hand. Categories outside this
+verified map produce no legal draw round or exchange count until capability is
+established. Drawmaha decisions currently lack a distinct persisted draw-street
+index in analytics rows, so their round is UNKNOWN rather than inferred by
+counting earlier decisions. An exchange count above the variant cap is unknown
+and cannot contribute to PAT, D1–D5, D3+, or the mean.
 
 Example: for known PAT, D1, D2 and D4 plus one unknown decision in a game
 allowing four-card exchanges, PAT/D1/D2/D3+ are each 1/4, mean is 1.75, and
@@ -95,12 +98,16 @@ ou d’échanges illégaux dans les vues groupées et le détail de relecture.
 
 La table des capacités est fermée par défaut. `27_1draw`, `a5_1draw` et
 `fivedraw` autorisent une manche et cinq échanges au plus. `27_3draw`,
-`a5_3draw`, Badacey, Badeucey, Badugi et Drawmaha autorisent trois manches;
-Badugi, Badacey et Badeucey sont limités à quatre échanges, les autres jeux
-listés à cinq. Les catégories non vérifiées ne produisent aucune manche ni
-aucun compte légal. Les décisions après la limite de manches sont regroupées
-avec une manche inconnue; un compte supérieur à la limite du jeu devient
-inconnu et ne contribue ni aux fréquences PAT/D1–D5/D3+ ni à la moyenne.
+`a5_3draw`, Badacey et Badeucey autorisent trois manches et cinq échanges au
+plus; Badugi autorise trois manches et quatre échanges au plus. Cette limite
+correspond à `Card.games` et à la taille de main de `Hand.join_holecards`.
+Les décisions Drawmaha n'ont pas encore d'index de street distinct persistant
+dans les lignes analytics; leur manche reste UNKNOWN au lieu d'être déduite en
+comptant les décisions précédentes. Les catégories non vérifiées ne produisent
+aucune manche ni aucun compte légal. Les décisions après la limite de manches
+sont regroupées avec une manche inconnue; un compte supérieur à la limite du
+jeu devient inconnu et ne contribue ni aux fréquences PAT/D1–D5/D3+ ni à la
+moyenne.
 Les preuves ci-dessus couvrent SQLite; PostgreSQL, les packs personnalisés,
 la reprise cache/historique et une session HUD réelle restent non vérifiés.
 

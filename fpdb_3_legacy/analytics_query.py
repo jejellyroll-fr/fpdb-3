@@ -358,16 +358,13 @@ _TRIPLE_DRAW_CATEGORIES: Final = (
     "badugi",
     "badacey",
     "badeucey",
-    # Drawmaha deals a board alongside each of its three draw rounds.
-    "drawmaha",
-    "drawmaha_high",
 )
-_FOUR_CARD_DRAW_CATEGORIES: Final = ("badugi", "badacey", "badeucey")
+_FOUR_CARD_DRAW_CATEGORIES: Final = ("badugi",)
 _FIVE_CARD_DRAW_CATEGORIES: Final = tuple(
     category
     for category in _SINGLE_DRAW_CATEGORIES + _TRIPLE_DRAW_CATEGORIES
     if category not in _FOUR_CARD_DRAW_CATEGORIES
-)
+) + ("drawmaha", "drawmaha_high")
 
 
 def _sql_values(values: tuple[str, ...]) -> str:
@@ -375,12 +372,12 @@ def _sql_values(values: tuple[str, ...]) -> str:
     return ", ".join("'" + value.replace("'", "''") + "'" for value in values)
 
 
-_DRAW_ORDINAL: Final = (
-    "(SELECT COUNT(*) + 1 FROM HandsActions AS prior_draw "
-    "WHERE prior_draw.handId = A.handId AND prior_draw.playerId = A.playerId "
-    "AND prior_draw.actionNo < A.actionNo "
-    "AND prior_draw.actionType IN ('discards', 'stands pat'))"
-)
+# HandActions.street preserves the structural draw round for supported draw
+# parsers (DRAWONE=1, DRAWTWO=2, DRAWTHREE=3). Counting prior player events
+# silently renumbers a later round when an intermediate round is missing.
+# Drawmaha parsers currently persist draw decisions without a reliable distinct
+# street index, so those rows deliberately remain UNKNOWN in this SQL catalog.
+_DRAW_ORDINAL: Final = "A.street"
 _DRAW_LEGAL_ROUND_PREDICATE: Final = (
     f"((G.category IN ({_sql_values(_SINGLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} = 1) OR "
     f"(G.category IN ({_sql_values(_TRIPLE_DRAW_CATEGORIES)}) AND {_DRAW_ORDINAL} BETWEEN 1 AND 3))"
@@ -406,10 +403,9 @@ _DRAW_RECORDED_EXCHANGE_PREDICATE: Final = (
 # The grouped dimension remains backward compatible. Scalar rates and means
 # use this stricter companion so a zero-valued discard is UNKNOWN, not PAT.
 _DRAW_CARDS_DRAWN_CASE: Final = (
-    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' "
-    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} THEN 0 "
+    "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
     "WHEN G.base = 'draw' AND A.actionType = 'discards' "
-    f"AND {_DRAW_LEGAL_ROUND_PREDICATE} AND {_DRAW_RECORDED_EXCHANGE_PREDICATE} "
+    f"AND {_DRAW_RECORDED_EXCHANGE_PREDICATE} "
     "THEN A.numDiscarded ELSE NULL END"
 )
 _DRAW_COUNT_KNOWN_CASE: Final = (
