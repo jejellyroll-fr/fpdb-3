@@ -661,6 +661,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
         preflop_actions = hand.actions[hand.actionStreets[1]]
         positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
+        decision_timeline = hand_decision_timeline(hand)
+        decisions = decision_timeline.decisions
+        preflop_street = hand.actionStreets[1]
         pot_opened = False
         first_raise_seen = False
         for action_index, action in enumerate(preflop_actions):
@@ -675,6 +678,8 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calcSteals: Player %s is sitting out, skipping", pname)
                 continue
 
+            decision = decisions.get((preflop_street, action_index)) if decisions else None
+
             if posn == "B":
                 # NOTE: Stud games will never hit this section
                 # The BB may still have an open-limp decision when facing a
@@ -685,9 +690,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 if steal_attempt:
                     log.debug("calcSteals: Setting BB steal stats for %s", pname)
                     player_stats["foldBbToStealChance"] = True
-                    player_stats["raiseToStealChance"] = True
+                    player_stats["raiseToStealChance"] = decision.can_raise if decision else True
                     player_stats["foldedBbToSteal"] = act == "folds"
-                    player_stats["raiseToStealDone"] = act == "raises"
+                    player_stats["raiseToStealDone"] = act == "raises" and (
+                        decision.can_raise if decision else True
+                    )
                     if stealer:
                         success = act == "folds"
                         log.debug("calcSteals: Setting steal success for %s: %s", stealer, success)
@@ -700,10 +707,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if posn == "S":
                 log.debug("calcSteals: Setting SB steal stats for %s, steal_attempt=%s", pname, steal_attempt)
-                player_stats["raiseToStealChance"] = steal_attempt
+                player_stats["raiseToStealChance"] = steal_attempt and (
+                    decision.can_raise if decision else True
+                )
                 player_stats["foldSbToStealChance"] = steal_attempt
                 player_stats["foldedSbToSteal"] = steal_attempt and act == "folds"
-                player_stats["raiseToStealDone"] = steal_attempt and act == "raises"
+                player_stats["raiseToStealDone"] = steal_attempt and act == "raises" and (
+                    decision.can_raise if decision else True
+                )
                 if steal_attempt and stealer:
                     success = act == "folds" and hand.gametype["base"] == "stud"
                     log.debug("calcSteals: Setting steal success for %s (stud): %s", stealer, success)
@@ -726,11 +737,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not first_raise_seen:
                 if act in ("bets", "raises", "completes"):
                     log.debug("calcSteals: Player %s made the FIRST RAISE", pname)
-                    if not pot_opened:
+                    raise_open = decision.can_raise if decision else True
+                    if not pot_opened and raise_open:
                         player_stats["raisedFirstIn"] = True
                     first_raise_seen = True
                     # Also set stealDone if it's an RFI from steal position
-                    if not pot_opened and posn in steal_positions:
+                    if not pot_opened and raise_open and posn in steal_positions:
                         log.debug("calcSteals: Steal done by %s", pname)
                         player_stats["stealDone"] = True
                         steal_attempt = True
@@ -744,13 +756,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 # positive-call Open Limp opportunity below, but do not claim
                 # that it had an RFI option.
                 all_in_call = act == "calls" and bool(action[-1]) if action else False
-                if not all_in_call:
+                raise_open = decision.can_raise if decision else not all_in_call
+                if raise_open:
                     player_stats["raiseFirstInChance"] = True
                 # RFI includes a free raise option. Open Limp is available
                 # only when the player owes a positive amount to call.
                 if positive_call_decisions[action_index]:
                     player_stats["street0OpenLimpChance"] = True
-                if posn in steal_positions:
+                if raise_open and posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True
 

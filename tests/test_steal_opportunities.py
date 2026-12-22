@@ -114,3 +114,68 @@ def test_each_player_s_steal_opportunity_and_answer(importer, fresh_db, tmp_path
     assert len(rows) == 6
     seen = {column: {row[0] for row in rows if row[i]} for i, column in enumerate(COLUMNS, start=1)}
     assert seen == expected
+
+
+def test_short_all_in_big_blind_cannot_raise_first_in_or_steal(importer, fresh_db) -> None:
+    fixture = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/cash/Bovada/Flop/NLHE-USD-ZONE - $0.02-$0.05 - 201411.Allin.blind.txt"
+    )
+    importer.addBulkImportImportFileOrDir(str(fixture))
+    importer.runImport()
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        """
+        SELECT p.name, hp.position, hp.raiseFirstInChance, hp.stealChance,
+               hp.foldSbToStealChance, hp.foldBbToStealChance
+        FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId
+        """
+    )
+    rows = cursor.fetchall()
+    small_blind = [row[2:] for row in rows if row[1] == "S"]
+
+    assert small_blind == [(False, False, False, False)]
+
+
+def test_all_in_stealer_leaves_big_blind_fold_chance_without_raise_chance(importer, fresh_db, tmp_path) -> None:
+    hand = """PokerStars Game #99000000012: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test IV' 6-max Seat #2 is the button
+Seat 1: Co ($10 in chips)
+Seat 2: Btn ($10 in chips)
+Seat 3: Small ($1 in chips)
+Seat 4: Big ($10 in chips)
+Small: posts small blind $0.05
+Big: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Big [4c 8h]
+Co: folds
+Btn: folds
+Small: raises $0.90 to $1 and is all-in
+Big: folds
+Uncalled bet ($0.90) returned to Small
+Small collected $0.25 from pot
+*** SUMMARY ***
+Total pot $0.25 | Rake $0
+Seat 1: Co folded before Flop
+Seat 2: Btn folded before Flop
+Seat 3: Small collected ($0.25)
+Seat 4: Big folded before Flop
+"""
+    path = tmp_path / "short_all_in_steal.txt"
+    path.write_text(hand, encoding="utf-8")
+    importer.addBulkImportImportFileOrDir(str(path))
+    importer.runImport()
+
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        """
+        SELECT p.name, hp.stealChance, hp.stealDone, hp.foldBbToStealChance,
+               hp.foldedBbToSteal, hp.raiseToStealChance, hp.raiseToStealDone
+        FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId
+        """
+    )
+    rows = {row[0]: row[1:] for row in cursor.fetchall()}
+
+    assert rows["Small"] == (True, True, False, False, False, False)
+    assert rows["Big"] == (False, False, True, True, False, False)
