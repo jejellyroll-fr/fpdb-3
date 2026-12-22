@@ -60,6 +60,14 @@ def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
     assert result.value == 0
 
 
+def test_stud_cfi_unknown_legal_choices_do_not_enter_known_denominator():
+    decisions = stud_cfi_decisions(
+        [("BringIn", "bringin"), ("A", "folds"), ("B", "completes")], variant="7stud"
+    )
+    result = summarize_stud_cfi(decisions)
+    assert (result.numerator, result.denominator, result.unknown) == (1, 1, 1)
+
+
 def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
     # Independent action ledger: forced bring-in, one fold, then completion;
     # the later call belongs to the after-limper population.
@@ -77,9 +85,11 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
 
     definition = analytics_definitions.load_default_registry().resolve("stud_cfi")
     compiled = analytics_definitions.compile_definition(definition, placeholder="?", backend="sqlite")
-    assert compiled.metric == "frequency"
+    assert compiled.metric == "opportunities"
     assert "NOT EXISTS (SELECT 1 FROM HandsActions prior" in compiled.sql
     assert "A.actionType <> 'bringin'" in compiled.sql
+    assert "A.actionType = ?" in compiled.sql
+    assert "completes" in compiled.params
     assert "third" in compiled.params
     assert definition.display.label["en"] and definition.display.label["fr"]
 
@@ -110,5 +120,4 @@ def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_d
         fresh_db, analytics_definitions.load_default_registry().resolve("stud_cfi")
     )
     row = result.rows[0]
-    assert (row.actions, row.opportunities) == (ledger.numerator, ledger.denominator)
-    assert (row.actions, row.opportunities) == (0, 1)
+    assert row.opportunities == ledger.numerator == 0

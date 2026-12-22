@@ -3,22 +3,22 @@
   "stats": [
     {
       "name": "stud_cfi",
-      "metric": "frequency",
+      "metric": "opportunities",
       "filters": {
         "game_base": ["stud"],
         "street": ["third"],
-        "stud_first_in": true
+        "stud_first_in": true,
+        "action_taken": ["completes"]
       },
-      "numerator": {"action_taken": ["completes"]},
       "label": {
-        "en": "Stud first-in completion frequency",
-        "fr": "Fréquence de complétion Stud first-in"
+        "en": "Observed first-in Stud completions",
+        "fr": "Complétions Stud first-in observées"
       },
       "description": {
-        "en": "Voluntary completions before any voluntary call or completion, divided by observed first-in decisions on third street. Forced bring-ins are excluded; earlier folds keep the window open.",
-        "fr": "Complétions volontaires avant tout call ou completion volontaire, divisées par les décisions first-in observées à la troisième rue. Les bring-ins forcés sont exclus; les folds précédents laissent la fenêtre ouverte."
+        "en": "Count of recorded third-street completions before any prior voluntary call or completion. Forced bring-ins are excluded and earlier folds keep the first-in window open. This is an event count, not a frequency: legal completion opportunities cannot yet be established by the SQL context.",
+        "fr": "Nombre de complétions enregistrées à la troisième rue avant tout call ou completion volontaire antérieur. Les bring-ins forcés sont exclus et les folds précédents laissent la fenêtre first-in ouverte. Il s'agit d'un compte d'événements, pas d'une fréquence : le contexte SQL ne permet pas encore d'établir les occasions légales de completion."
       },
-      "format": "percentage",
+      "format": "count",
       "min_sample": 1,
       "category": "Stud"
     }
