@@ -2077,7 +2077,8 @@ class PokerStars(HandHistoryConverter):
 
     def _studCumulativeStreetCards(self, hand: Hand, street: str, text: str) -> dict[str, tuple[list[str], list[str]]]:
         """Normalize cumulative PokerStars Stud deal lines into street-local cards."""
-        if hand.gametype.get("base") != "stud":
+        gametype = getattr(hand, "gametype", None)
+        if not isinstance(gametype, dict) or gametype.get("base") != "stud":
             return {}
         is_final_stud_street = street in {"SEVENTH", "RIVER"}
         cumulative_re = re.compile(
@@ -2099,7 +2100,9 @@ class PokerStars(HandHistoryConverter):
                 # Keep only that new card in this street's private slot; the
                 # cumulative bracket repeats earlier cards and must not be
                 # copied into SEVENTH or they are lost/duplicated downstream.
-                closed = [new_card] if new_card and re.fullmatch(r"[2-9TJQKA][cdhs]", new_card) else []
+                closed = [new_card] if new_card and new_card in {"0x", "Xx", "X", "Null", "null"} else []
+                if new_card and re.fullmatch(r"[2-9TJQKA][cdhs]", new_card):
+                    closed = [new_card]
             else:
                 prior = hand.holecards.get("THIRD", {}).get(player)
                 closed = list(prior[1]) if isinstance(prior, (tuple, list)) and len(prior) > 1 else []

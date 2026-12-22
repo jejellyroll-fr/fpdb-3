@@ -3441,6 +3441,23 @@ class StudHand(Hand):
 
         if street == "SEVENTH" and player != self.hero:
             return None  # only write 7th st line for hero, LDO
+        if street == "SEVENTH":
+            prior_cards = []
+            for prior_street in self.holeStreets:
+                if prior_street == "SEVENTH":
+                    break
+                if player not in self.holecards[prior_street]:
+                    continue
+                open_cards, closed_cards = self.holecards[prior_street][player]
+                if (self.gametype["category"] == "5_studhi" and prior_street == "SECOND") or (
+                    self.gametype["category"] != "5_studhi" and prior_street == "THIRD"
+                ):
+                    prior_cards.extend(closed_cards + open_cards)
+                else:
+                    prior_cards.extend(open_cards)
+            all_cards = self.join_holecards(player, asList=True)
+            seventh_cards = all_cards[len(prior_cards) :]
+            return hc + " ".join(prior_cards) + "] [" + " ".join(seventh_cards) + "]"
         return (
             hc + " ".join(self.holecards[street][player][1]) + "] [" + " ".join(self.holecards[street][player][0]) + "]"
         )
@@ -3463,7 +3480,7 @@ class StudHand(Hand):
                     # and cumulative histories can repeat prior cards here.
                     # Conserve the new card once without promoting it public.
                     for card in self.holecards[street][player][1] + self.holecards[street][player][0]:
-                        if card not in holecards:
+                        if card == "0x" or card not in holecards:
                             holecards.append(card)
                 else:
                     holecards = holecards + self.holecards[street][player][0]
