@@ -233,10 +233,16 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 2 and pname != raiser:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = decision.can_raise if decision else (
-                        True
-                        if hand.gametype.get("limitType") == "fl"
-                        else classify_raise_eligibility(street_actions[:action_index], pname, street_players).can_raise
+                    can_raise = (
+                        decision.can_raise
+                        if decision
+                        else (
+                            True
+                            if hand.gametype.get("limitType") == "fl"
+                            else classify_raise_eligibility(
+                                street_actions[:action_index], pname, street_players
+                            ).can_raise
+                        )
                     )
                     if decision is not None:
                         log.debug("Postflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -285,10 +291,16 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 if bet_level == 3 and pname != three_bettor:
                     decisions = decision_timeline.decisions
                     decision = decisions.get((street, action_index)) if decisions else None
-                    can_raise = decision.can_raise if decision else (
-                        True
-                        if hand.gametype.get("limitType") == "fl"
-                        else classify_raise_eligibility(street_actions[:action_index], pname, street_players).can_raise
+                    can_raise = (
+                        decision.can_raise
+                        if decision
+                        else (
+                            True
+                            if hand.gametype.get("limitType") == "fl"
+                            else classify_raise_eligibility(
+                                street_actions[:action_index], pname, street_players
+                            ).can_raise
+                        )
                     )
                     if decision is not None:
                         log.debug("Postflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)

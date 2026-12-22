@@ -498,9 +498,7 @@ def _normalize_hand_action(action: Sequence[Any]) -> BettingAction | None:
     if kind in {"calls", "call", "bets", "bet"}:
         amount = _action_amount(action[2]) if len(action) >= 3 else None
         return (
-            BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
-            if amount is not None
-            else None
+            BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action)) if amount is not None else None
         )
     if kind in {"raises", "raise", "completes", "complete"}:
         return _normalize_raise_action(action, player, kind)
@@ -639,10 +637,7 @@ def _hand_timeline_context(
         else:
             stacks, big_blind = initial
             action_players = {
-                str(action[0])
-                for actions in actions_by_street.values()
-                for action in actions
-                if len(action) >= 2
+                str(action[0]) for actions in actions_by_street.values() for action in actions if len(action) >= 2
             }
             sitout = _player_names(getattr(hand, "sitout", None))
             participating = (

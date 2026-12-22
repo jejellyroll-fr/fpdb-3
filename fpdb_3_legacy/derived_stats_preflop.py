@@ -242,9 +242,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         parsed_big_blind = _to_decimal(hand.gametype.get("bb"))
         initial_full_raise = (
             parsed_big_blind
-            if hand.gametype["base"] == "hold"
-            and hand.gametype["limitType"] in {"nl", "pl"}
-            and parsed_big_blind > 0
+            if hand.gametype["base"] == "hold" and hand.gametype["limitType"] in {"nl", "pl"} and parsed_big_blind > 0
             else None
         )
         p0_in = {x[0] for x in hand.actions[hand.actionStreets[0]] if not x[-1]}
@@ -692,9 +690,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     player_stats["foldBbToStealChance"] = True
                     player_stats["raiseToStealChance"] = decision.can_raise if decision else True
                     player_stats["foldedBbToSteal"] = act == "folds"
-                    player_stats["raiseToStealDone"] = act == "raises" and (
-                        decision.can_raise if decision else True
-                    )
+                    player_stats["raiseToStealDone"] = act == "raises" and (decision.can_raise if decision else True)
                     if stealer:
                         success = act == "folds"
                         log.debug("calcSteals: Setting steal success for %s: %s", stealer, success)
@@ -707,13 +703,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if posn == "S":
                 log.debug("calcSteals: Setting SB steal stats for %s, steal_attempt=%s", pname, steal_attempt)
-                player_stats["raiseToStealChance"] = steal_attempt and (
-                    decision.can_raise if decision else True
-                )
+                player_stats["raiseToStealChance"] = steal_attempt and (decision.can_raise if decision else True)
                 player_stats["foldSbToStealChance"] = steal_attempt
                 player_stats["foldedSbToSteal"] = steal_attempt and act == "folds"
-                player_stats["raiseToStealDone"] = steal_attempt and act == "raises" and (
-                    decision.can_raise if decision else True
+                player_stats["raiseToStealDone"] = (
+                    steal_attempt and act == "raises" and (decision.can_raise if decision else True)
                 )
                 if steal_attempt and stealer:
                     success = act == "folds" and hand.gametype["base"] == "stud"
