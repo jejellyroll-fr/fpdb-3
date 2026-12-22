@@ -352,6 +352,55 @@ def test_launch_rechecks_that_the_selected_build_is_still_available(open_window,
     assert "no longer a usable FPDB installation" in made.message.text()
 
 
+def test_launch_refuses_a_build_that_changed_since_it_was_checked(open_window, tmp_path: Path, monkeypatch) -> None:
+    original = make_source(tmp_path / "original")
+    replacement = make_source(tmp_path / "replacement")
+    made = open_window(development=original)
+    replacement_installation = window.installs.inspect(replacement)
+    assert replacement_installation is not None
+    monkeypatch.setattr(window.installs, "inspect", lambda *_args: replacement_installation)
+
+    with pytest.raises(launch.LaunchRefusedError, match="changed since it was checked"):
+        made.plan(DEVELOPMENT)
+
+
+def test_prelaunch_result_is_discarded_after_the_selected_build_changes(open_window, tmp_path: Path) -> None:
+    first = make_source(tmp_path / "first")
+    second = make_packaged(tmp_path / "second", describe="v3.12.0")
+    made = open_window(development=first)
+    second_record = made.settings.register(second, kind=window.installs.PACKAGED)
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+
+    made.open_one(DEVELOPMENT)
+    plan = pending[0][0]()
+    panel = made.panels[DEVELOPMENT]
+    panel.show_installations(made.settings.installations, made.settings.selections.get(DEVELOPMENT))
+    panel.installation_choice.setCurrentIndex(panel.installation_choice.findData(second_record.identifier))
+    pending[0][1](plan)
+
+    assert not made.starter.instances
+    assert "changed while it was checked" in made.message.text()
+
+
+def test_relink_result_is_discarded_after_the_selected_build_changes(open_window, tmp_path: Path, monkeypatch) -> None:
+    first = make_source(tmp_path / "first")
+    second = make_packaged(tmp_path / "second", describe="v3.12.0")
+    made = open_window(development=first)
+    second_record = made.settings.register(second, kind=window.installs.PACKAGED)
+    panel = made.panels[DEVELOPMENT]
+    panel.show_installation(window.installs.missing(first))
+    pending = []
+    made._run = lambda work, callback: pending.append((work, callback))
+    monkeypatch.setattr(window.QInputDialog, "getItem", lambda *_args: pytest.fail("stale result was offered"))
+
+    made._find_moved(DEVELOPMENT)
+    made.settings.select(DEVELOPMENT, second_record.identifier)
+    pending[0][1](pending[0][0]())
+
+    assert made.settings.installations[second_record.identifier].location == str(second)
+
+
 def test_an_old_release_is_not_compared_and_says_why(
     open_window, starter: launch.Starter, tmp_path: Path, qtbot
 ) -> None:

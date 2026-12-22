@@ -262,6 +262,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._signals = _Signals(self)
         self._signals.done.connect(lambda callback, result: callback(result))
         self._folder_check_generation = 0
+        self._selection_generation = dict.fromkeys(SLOTS, 0)
 
         self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
         for slot, panel in self.panels.items():
@@ -493,6 +494,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         identifier = panel.installation_choice.currentData()
         if not isinstance(identifier, str) or identifier == self.settings.selections.get(slot):
             return
+        self._selection_generation[slot] += 1
         if self.starter.running(slot):
             panel.show_installations(self.settings.installations, self.settings.selections.get(slot))
             self.message.setText(f"Close {TITLES[slot]} before changing its installation.")
@@ -549,20 +551,36 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         selected = self.panels[slot].installation
         identifier = self.settings.selections.get(slot)
         record = self.settings.installations.get(identifier) if identifier else None
+        if identifier is None:
+            self.message.setText(f"Choose an installation for {TITLES[slot]} first.")
+            return
         kind = record.kind if record is not None else (selected.kind if selected is not None else KINDS[slot])
         if kind == installs.UNKNOWN:
             kind = KINDS[slot]
-        self._run(lambda: installs.relink(lost, kind, around), lambda found: self._offer_moved(slot, found))
+        generation = self._selection_generation[slot]
 
-    def _offer_moved(self, slot: str, found: list[installs.Installation] | Exception) -> None:
+        def found(candidates: list[installs.Installation] | Exception) -> None:
+            if (
+                self.settings.selections.get(slot) != identifier
+                or self._selection_generation[slot] != generation
+                or self.starter.running(slot)
+            ):
+                return
+            self._offer_moved(slot, identifier, candidates)
+
+        self._run(lambda: installs.relink(lost, kind, around), found)
+
+    def _offer_moved(self, slot: str, identifier: str, found: list[installs.Installation] | Exception) -> None:
+        if self.settings.selections.get(slot) != identifier or self.starter.running(slot):
+            return
         self.message.setText("")
         if isinstance(found, Exception) or not found:
             self.message.setText(f"Nothing that looks like {TITLES[slot]}. Choose its folder.")
             return
         folders = [str(copy.root) for copy in found]
         folder, chosen = QInputDialog.getItem(self, "Found", "Use this folder from now on?", folders, 0, False)
-        if chosen:
-            self.use_folder(slot, folder, relink_identifier=self.settings.selections.get(slot))
+        if chosen and self.settings.selections.get(slot) == identifier and not self.starter.running(slot):
+            self.use_folder(slot, folder, relink_identifier=identifier)
 
     def _remember(self, **changes: Any) -> None:
         for name, value in changes.items():
@@ -665,15 +683,39 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             raise launch.LaunchRefusedError(
                 [f"{TITLES[slot]} is no longer a usable FPDB installation. Check the folders."]
             )
+        old_identity = (
+            selected.root.resolve(),
+            selected.kind,
+            selected.entry.resolve(),
+            selected.interpreter.resolve() if selected.interpreter is not None else None,
+            selected.identity,
+            selected.revision,
+        )
+        new_identity = (
+            inspected.root.resolve(),
+            inspected.kind,
+            inspected.entry.resolve(),
+            inspected.interpreter.resolve() if inspected.interpreter is not None else None,
+            inspected.identity,
+            inspected.revision,
+        )
+        if new_identity != old_identity:
+            raise launch.LaunchRefusedError(
+                [f"{TITLES[slot]} changed since it was checked. Check the folders before opening it."]
+            )
         wanted = panel.wants_profile() if test_profile is None else test_profile
         return launch.plan(slot, inspected, profiles.profile(slot) if wanted else None)
 
     def open_one(self, slot: str) -> None:
         button = self.panels[slot].open_button
+        generation = self._selection_generation[slot]
         button.setEnabled(False)
 
         def prepared(plan: launch.Plan | Exception) -> None:
             button.setEnabled(True)
+            if generation != self._selection_generation[slot]:
+                self.message.setText(f"{TITLES[slot]} changed while it was checked. Open the selected build again.")
+                return
             if isinstance(plan, Exception):
                 self._show_launch_error(plan)
                 return
@@ -688,6 +730,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
     def open_both(self) -> None:
         """Two copies, always in test profiles: the panels' own choice is for opening one."""
+        generations = dict(self._selection_generation)
         self.both_button.setEnabled(False)
 
         def prepare() -> tuple[launch.Plan, launch.Plan]:
@@ -696,6 +739,9 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
 
         def prepared(plans: tuple[launch.Plan, launch.Plan] | Exception) -> None:
             self.both_button.setEnabled(True)
+            if generations != self._selection_generation:
+                self.message.setText("An installation changed while the comparison was checked. Try again.")
+                return
             if isinstance(plans, Exception):
                 reasons = self._launch_reasons(plans)
                 self.message.setText("\n".join(["Neither copy was opened.", *reasons]))
