@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from threading import Event
 
 import pytest
 from PySide6.QtCore import Qt
@@ -118,6 +119,93 @@ def test_every_nearby_copy_is_saved_without_changing_the_two_selections(open_win
     assert sum(copy.kind == window.installs.SOURCE for copy in restored.installations.values()) == 5
     assert sum(copy.kind == window.installs.PACKAGED for copy in restored.installations.values()) == 1
     assert made.settings.selections == restored.selections == {}
+
+
+def test_build_manager_lists_all_local_copies_and_assignment_never_launches(
+    qtbot, starter: launch.Starter, tmp_path: Path
+) -> None:
+    inventory = tmp_path / "inventory"
+    inventory.mkdir()
+    sources = [make_source(inventory / f"source-{number}", environment=number != 3) for number in range(4)]
+    packaged = make_packaged(inventory / "release", describe="v3.12.0")
+    marker = tmp_path / "discovered-code-ran"
+    (sources[0] / "fpdb_3_legacy" / "__init__.py").write_text(
+        f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n__version__ = '3.11.1'\n",
+        encoding="utf-8",
+    )
+    missing = tmp_path / "moved-source"
+    chosen = settings.Settings(manager_roots=[str(inventory)])
+    selected_source = chosen.register(sources[0], kind=window.installs.SOURCE, slot=DEVELOPMENT)
+    selected_release = chosen.register(packaged, kind=window.installs.PACKAGED, slot=RELEASE)
+    missing_record = chosen.register(missing, kind=window.installs.SOURCE)
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    assert made.manager.source_list.count() == 5
+    assert made.manager.packaged_list.count() == 1
+    assert made.settings.selections == {DEVELOPMENT: selected_source.identifier, RELEASE: selected_release.identifier}
+    assert "Needs attention" in made.manager._items[made.settings.find(sources[3]).identifier].text()
+    assert "Unavailable" in made.manager._items[missing_record.identifier].text()
+    assert not marker.exists(), "a discovered installation must never be imported or executed"
+
+    chosen_copy = made.settings.find(sources[1])
+    assert chosen_copy is not None
+    item = made.manager._items[chosen_copy.identifier]
+    item.listWidget().setCurrentItem(item)
+    qtbot.mouseClick(made.manager.use_a_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: made.panels[RELEASE].installation is not None and made.panels[RELEASE].installation.root == sources[1]
+    )
+
+    assert made.settings.selections[RELEASE] == chosen_copy.identifier
+    assert not starter.instances, "assigning a build must never launch it"
+    made.manager.toggle.click()
+    assert made.settings.manager_visible
+    assert settings.load().manager_visible
+
+
+def test_build_manager_scan_cancel_keeps_the_previous_inventory(
+    open_window, tmp_path: Path, qtbot, monkeypatch
+) -> None:
+    made = open_window()
+    entered, release = Event(), Event()
+
+    def blocked_discover(folders):
+        entered.set()
+        assert release.wait(5)
+        return []
+
+    monkeypatch.setattr(window.installs, "discover", blocked_discover)
+    made._rescan_manager()
+    qtbot.waitUntil(entered.is_set)
+    made.manager.cancel_button.click()
+    release.set()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan cancelled"))
+
+    assert not made.settings.installations
+
+
+def test_build_manager_enter_shows_target_without_starting_a_build(
+    open_window, tmp_path: Path, qtbot, starter: launch.Starter
+) -> None:
+    source = make_source(tmp_path / "inventory" / "source")
+    made = open_window(development=source)
+    identifier = made.settings.selections[DEVELOPMENT]
+    made.manager.toggle.click()
+    item = made.manager._items[identifier]
+    item.listWidget().setCurrentItem(item)
+    item.listWidget().setFocus()
+
+    QTest.keyClick(item.listWidget(), Qt.Key.Key_Return)
+
+    assert "Target:" in made.message.text()
+    assert str(source) in made.message.text()
+    assert not starter.instances
 
 
 def test_selecting_an_outer_archive_folder_saves_the_inspected_install_root(open_window, tmp_path: Path) -> None:
