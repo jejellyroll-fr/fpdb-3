@@ -232,9 +232,12 @@ def test_manager_empty_state_duplicate_paths_and_long_inventory(qtbot, tmp_path:
     started = time.perf_counter()
     made.set_records(chosen.installations, {}, chosen.selections)
     elapsed = time.perf_counter() - started
+    made.source_list.setFixedHeight(100)
+    QApplication.processEvents()
 
     assert made.source_list.count() == 201
     assert len(made._items) == 201
+    assert made.source_list.verticalScrollBar().maximum() > 0
     assert elapsed < 1.0
 
 
