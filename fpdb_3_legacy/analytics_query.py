@@ -490,7 +490,7 @@ FILTERS: Final[dict[str, _Filter]] = {
     # unknown (not zero). Do not impose a game-wide maximum discard count.
     "cards_drawn": _Filter(
         "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 0 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
         "THEN A.numDiscarded ELSE NULL END",
         ("A", "G"), "range",
     ),
@@ -498,7 +498,7 @@ FILTERS: Final[dict[str, _Filter]] = {
     # stay outside the known-rate denominator and can be counted separately.
     "draw_count_known": _Filter(
         "CASE WHEN G.base = 'draw' AND A.actionType = 'stands pat' THEN 1 "
-        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded >= 0 "
+        "WHEN G.base = 'draw' AND A.actionType = 'discards' AND A.numDiscarded > 0 "
         "THEN 1 ELSE 0 END",
         ("A", "G"), "bool",
     ),

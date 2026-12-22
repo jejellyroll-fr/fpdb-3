@@ -151,6 +151,23 @@ def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_
     assert unknown.rows[0].opportunities == 1
 
 
+def test_zero_count_discard_is_unknown_not_implicit_pat(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute(
+        "UPDATE HandsActions SET numDiscarded = 0 "
+        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+    )
+    registry = analytics_definitions.load_default_registry()
+    pat = analytics_definitions.run_definition(fresh_db, registry.resolve("pat_1"))
+    unknown = analytics_definitions.run_definition(fresh_db, registry.resolve("unknown_draw_1"))
+    assert pat.rows[0].opportunities == 2
+    assert pat.rows[0].actions == 0
+    assert unknown.rows[0].opportunities == 1
+
+
 def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:
     registry = analytics_definitions.load_default_registry()
     for name in (

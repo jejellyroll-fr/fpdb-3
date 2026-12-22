@@ -34,7 +34,9 @@ allowing four-card exchanges, PAT/D1/D2/D3+ are each 1/4, mean is 1.75, and
 unknown coverage is one. Counterexample: an absent second-draw row is not PAT
 and does not enter a second-round denominator.
 
-The values are read from imported `HandsActions` rows and the existing draw
+Only an explicit `stands pat` row supplies PAT. A `discards` row with a zero,
+negative, absent or invalid count is unknown; zero is never promoted to PAT
+from a count field. The values are read from imported `HandsActions` rows and the existing draw
 ordinal. No historical columns or migrations are added. Existing data with a
 missing `numDiscarded` remains unknown; these definitions do not infer PAT
 from an absent or zero default outside the explicit stand-pat action.
