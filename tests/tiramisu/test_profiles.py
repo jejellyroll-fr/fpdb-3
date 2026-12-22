@@ -253,7 +253,8 @@ cursor = database.connection.execute("SELECT value FROM profile_probe")
 if cursor.fetchone()[0] != profile_root.name:
     raise RuntimeError("fpdb's selected SQLite database did not keep this child's write")
 probe = Path(os.environ["FPDB_DATA_DIR"]) / "child-paths.json"
-probe.write_text(
+temporary_probe = probe.with_name(f"{probe.name}.{os.getpid()}.tmp")
+temporary_probe.write_text(
     json.dumps(
         {
             "paths": resolved,
@@ -263,6 +264,7 @@ probe.write_text(
     ),
     encoding="utf-8",
 )
+os.replace(temporary_probe, probe)
 while not (probe.parent / "stop-child").exists():
     time.sleep(0.02)
 """
