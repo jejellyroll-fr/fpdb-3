@@ -205,6 +205,17 @@ def test_empty_selection_fails_closed(tmp_path, monkeypatch) -> None:
     assert conn.closed
 
 
+def test_large_deterministic_selection_uses_one_population_query() -> None:
+    conn = FakeConn(selected_ids=range(100_000))
+    request = _request(limit=100_000)
+
+    selected = live_extract._select_hand_ids(conn.cursor(), request, ("PokerStars",))
+
+    selection_queries = [query for query, _params in conn.statements if query.startswith("SELECT h.id_hand, md5")]
+    assert len(selected) == 100_000
+    assert len(selection_queries) == 1
+
+
 def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
