@@ -3,12 +3,14 @@
 import csv
 import json
 import sys
+from pathlib import Path
 from types import ModuleType
 
 import pytest
 
 from tools.pt4_audit_pipeline import (
     AuditPipelineError,
+    _run_import_files,
     assess_import_accounting,
     discover,
     main,
@@ -154,6 +156,41 @@ def test_reconcile_joins_hmac_to_unique_anonymous_keys(tmp_path):
         row = next(csv.DictReader(stream))
     assert row["hand_anon"] == "h1"
     assert row["street0_3BDone"] == row["street0_3BChance"] == "1"
+
+
+@pytest.mark.parametrize("filename", ["pt4-reconciled.csv", "fpdb-reconciled.csv", "reconcile-summary.json"])
+def test_reconcile_rejects_output_aliases_before_overwriting_inputs(tmp_path, filename):
+    output = tmp_path / "out"
+    output.mkdir()
+    pt4 = output / filename
+    fpdb = tmp_path / "fpdb.csv"
+    bridge = tmp_path / "bridge.csv"
+    original = "cohort_key_hmac,flg_p_3bet\nk1,1\n"
+    pt4.write_text(original, encoding="utf-8")
+    _write_csv(fpdb, [{"hand_anon": "h1", "player_anon": "p1"}])
+    _write_csv(bridge, [{"cohort_key_hmac": "k1", "hand_anon": "h1", "player_anon": "p1"}])
+
+    with pytest.raises(AuditPipelineError, match="output must be separate"):
+        reconcile(pt4, fpdb, bridge, output)
+    assert pt4.read_text(encoding="utf-8") == original
+
+
+def test_import_files_reports_rejected_inputs():
+    class FakeImporter:
+        def __init__(self):
+            setattr(self, "addImportFile", self.add_import_file)
+            setattr(self, "runImport", self.run_import)
+
+        def add_import_file(self, path, _site):
+            return Path(path).name == "accepted.txt"
+
+        def run_import(self):
+            return [0, 0, 0, 1, 0]
+
+    counters, rejected = _run_import_files(FakeImporter(), [Path("accepted.txt"), Path("rejected.txt")], "auto")
+
+    assert counters == [0, 0, 0, 1, 0]
+    assert rejected == 1
 
 
 def test_reconcile_rejects_non_one_to_one_bridge(tmp_path):

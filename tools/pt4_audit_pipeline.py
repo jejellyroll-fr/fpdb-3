@@ -247,6 +247,14 @@ def reconcile(
     output_dir: Path,
 ) -> dict[str, Any]:
     """Join an HMAC-keyed PT4 snapshot through an approved anonymous bridge."""
+    inputs = {path.expanduser().resolve() for path in (pt4_snapshot, fpdb_snapshot, bridge_path)}
+    generated = {
+        (output_dir / "pt4-reconciled.csv").resolve(),
+        (output_dir / "fpdb-reconciled.csv").resolve(),
+        (output_dir / "reconcile-summary.json").resolve(),
+    }
+    if inputs & generated:
+        raise AuditPipelineError("reconcile output must be separate from input snapshots and bridge")
     pt4_rows, fpdb_rows = _read_csv(pt4_snapshot), _read_csv(fpdb_snapshot)
     _require_columns(pt4_rows, {"cohort_key_hmac"}, "PT4 snapshot")
     if not fpdb_rows:
@@ -417,15 +425,16 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
         importer.database.recreate_tables()
         importer.setCallHud(False)
         importer.set_progress_callbacks(lambda _total: None, lambda _name, _count: None, lambda: None)
-        first = _run_import_files(importer, files, site)
+        first, rejected_file_count = _run_import_files(importer, files, site)
     finally:
         importer.close()
 
     hands, hands_players, file_rows, foreign_key_violations = _read_disposable_counts(disposable_dir / "fpdb.sqlite3")
     accounting = assess_import_accounting(first, hands)
     result = {
-        "status": "imported-into-disposable-sqlite",
+        "status": "incomplete-file-coverage" if rejected_file_count else "imported-into-disposable-sqlite",
         "source_file_count": len(files),
+        "rejected_file_count": rejected_file_count,
         "order": order,
         "seed": seed if order == "shuffle" else None,
         "import_return": {
@@ -471,12 +480,14 @@ def _create_disposable_importer(disposable_dir: Path) -> Any:
     return Importer(caller=None, settings={"testData": False, "threads": 1}, config=config)
 
 
-def _run_import_files(importer: Any, files: Sequence[Path], site: str) -> Sequence[int]:
+def _run_import_files(importer: Any, files: Sequence[Path], site: str) -> tuple[Sequence[int], int]:
     sink = io.StringIO()
+    rejected_file_count = 0
     with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
         for path in files:
-            importer.addImportFile(str(path), site)
-        return importer.runImport()
+            if not importer.addImportFile(str(path), site):
+                rejected_file_count += 1
+        return importer.runImport(), rejected_file_count
 
 
 def _read_disposable_counts(path: Path) -> tuple[int, int, int, int]:
@@ -607,7 +618,9 @@ def run_snapshot(
             "definitions": "not_run",
             "extract": extracted["status"],
             "import": (
-                "completed_with_accounting_mismatch"
+                "incomplete_file_coverage"
+                if import_result and import_result["rejected_file_count"]
+                else "completed_with_accounting_mismatch"
                 if import_result and import_result["return_vs_persisted_mismatch"]
                 else "completed_and_persisted_counts_checked"
                 if import_result
