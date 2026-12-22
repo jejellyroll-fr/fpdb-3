@@ -1488,6 +1488,19 @@ def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, exp
     observed = {player: _stud_door_card(native_hand, player) for player in expected}
     assert observed == expected
 
+    if fixture_name == "razz.txt":
+        # PokerStars prints prior cards cumulatively inside brackets and the
+        # newly exposed fourth-sixth street card after the bracket. Only the
+        # original private cards stay closed; later public cards stay local to
+        # their street. The river card is private and must not enter the board.
+        assert native_hand.holecards["THIRD"]["Player1"] == [["7s"], ["2h", "3d"]]
+        assert native_hand.holecards["FOURTH"]["Player1"] == [["4c"], ["2h", "3d"]]
+        assert native_hand.holecards["FIFTH"]["Player1"] == [["6s"], ["2h", "3d"]]
+        assert native_hand.holecards["SIXTH"]["Player1"] == [["9h"], ["2h", "3d"]]
+        final_street = native_hand.holecards.get("SEVENTH", native_hand.holecards.get("RIVER", {}))
+        assert final_street["Player1"] == [[], ["2h", "3d"]]
+        assert native_hand.holecards["FOURTH"]["Player2"] == [["Kd"], ["Ah", "5c"]]
+
 
 def test_stud_draw_first_street_generates_draw_open_and_call_notes():
     legacy_hand = draw_hand(

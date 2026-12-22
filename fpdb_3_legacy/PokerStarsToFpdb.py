@@ -2027,23 +2027,14 @@ class PokerStars(HandHistoryConverter):
             if not text or street in ("PREFLOP", "DEAL"):
                 continue  # already done these
 
-            # PokerStars Razz writes third-street downcards in brackets and
-            # the door card after the closing bracket (``[Ah 5c] 8d``). The
-            # generic card regex sees only the bracketed cards, which would
-            # otherwise make the downcards look exposed in ``holecards``.
-            # Capture only this street's explicit trailing card; never infer
-            # it from a later street or showdown.
-            third_street_open_cards = {}
-            if street == "THIRD" and hand.gametype.get("base") == "stud":
-                razz_door_re = re.compile(
-                    r"^Dealt to (?P<PNAME>.+?) \[(?P<CLOSED>[^\]]*)\] "
-                    r"(?P<OPEN>[2-9TJQKA][cdhs])\s*$",
-                    re.MULTILINE,
-                )
-                third_street_open_cards = {
-                    match.group("PNAME"): match.group("OPEN")
-                    for match in razz_door_re.finditer(text)
-                }
+            # PokerStars Stud/Razz prints the cumulative cards already dealt
+            # in brackets, then (on FOURTH–SIXTH) the newly exposed card after
+            # the bracket, e.g. ``[2h 3d 7s] 4c``. Those bracketed cards are
+            # not all public. Preserve only this street's explicit upcard and
+            # the original downcards. SEVENTH is private unless the parser has
+            # an explicit shared-card representation; never promote its token
+            # to an upcard here.
+            stud_street_cards = self._studCumulativeStreetCards(hand, street, text)
 
             m = self.re_hero_cards.finditer(hand.streets[street])
             for found in m:
@@ -2051,40 +2042,64 @@ class PokerStars(HandHistoryConverter):
                 newcards = [] if found.group("NEWCARDS") is None else found.group("NEWCARDS").split(" ")
                 oldcards = [] if found.group("OLDCARDS") is None else found.group("OLDCARDS").split(" ")
 
-                if street == "THIRD" and player in third_street_open_cards:
-                    hand.addHoleCards(
-                        street,
-                        player,
-                        open=[third_street_open_cards[player]],
-                        closed=newcards,
-                        shown=False,
-                        mucked=False,
-                        dealt=False,
-                    )
+                if self._addStudStreetCards(hand, street, player, newcards, stud_street_cards):
                     continue
+                hand.addHoleCards(
+                    street,
+                    player,
+                    open=newcards,
+                    closed=oldcards,
+                    shown=False,
+                    mucked=False,
+                    dealt=False,
+                )
 
-                if street == "THIRD" and len(newcards) == STUD_HOLE_CARDS_COUNT:  # hero in stud game
-                    hand.hero = player
-                    hand.dealt.add(player)  # need this for stud??
-                    hand.addHoleCards(
-                        street,
-                        player,
-                        closed=newcards[:2],
-                        open=[newcards[2]],
-                        shown=False,
-                        mucked=False,
-                        dealt=False,
-                    )
-                else:
-                    hand.addHoleCards(
-                        street,
-                        player,
-                        open=newcards,
-                        closed=oldcards,
-                        shown=False,
-                        mucked=False,
-                        dealt=False,
-                    )
+    def _addStudStreetCards(self, hand, street, player, newcards, cumulative_cards) -> bool:
+        """Store Stud cards with the street-local visibility from the source line."""
+        if player in cumulative_cards:
+            opened, closed = cumulative_cards[player]
+            hand.addHoleCards(street, player, open=opened, closed=closed, shown=False, mucked=False, dealt=False)
+            return True
+        if street == "THIRD" and len(newcards) == STUD_HOLE_CARDS_COUNT:
+            hand.hero = player
+            hand.dealt.add(player)
+            hand.addHoleCards(
+                street,
+                player,
+                closed=newcards[:2],
+                open=[newcards[2]],
+                shown=False,
+                mucked=False,
+                dealt=False,
+            )
+            return True
+        return False
+
+    def _studCumulativeStreetCards(self, hand: Hand, street: str, text: str) -> dict[str, tuple[list[str], list[str]]]:
+        """Normalize cumulative PokerStars Stud deal lines into street-local cards."""
+        if hand.gametype.get("base") != "stud":
+            return {}
+        is_final_stud_street = street in {"SEVENTH", "RIVER"}
+        cumulative_re = re.compile(
+            r"^Dealt to (?P<PNAME>.+?) \[(?P<CUMULATIVE>[^\]]*)\]"
+            r"(?: (?P<NEW>[2-9TJQKA][cdhs]))?\s*$",
+            re.MULTILINE,
+        )
+        result: dict[str, tuple[list[str], list[str]]] = {}
+        for match in cumulative_re.finditer(text):
+            player = match.group("PNAME")
+            new_card = match.group("NEW")
+            # Single-bracket THIRD lines already have established semantics.
+            if new_card is None and not is_final_stud_street:
+                continue
+            if street == "THIRD":
+                closed = match.group("CUMULATIVE").split()
+            else:
+                prior = hand.holecards.get("THIRD", {}).get(player)
+                closed = list(prior[1]) if isinstance(prior, (tuple, list)) and len(prior) > 1 else []
+            opened = [new_card] if new_card and not is_final_stud_street else []
+            result[player] = (opened, closed)
+        return result
 
     def _processAction(self, action: re.Match, hand: Hand, street: str) -> None:
         """Processes a single betting action and updates the hand object.
