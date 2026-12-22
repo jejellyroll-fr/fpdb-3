@@ -108,10 +108,10 @@ DIFFERENTIAL_FIELDS = (
 )
 
 
-def _differential_dict(row: DifferentialRow) -> dict[str, Any]:
+def _differential_dict(row: DifferentialRow, redact_keys: bool = False) -> dict[str, Any]:
     values = {field: getattr(row, field) for field in DIFFERENTIAL_FIELDS}
-    if row.experimental:
-        # Experimental aggregate review does not emit even anonymous join keys.
+    if redact_keys:
+        # A mixed report must not link ordinary rows to experimental rows.
         values["hand_anon"] = ""
         values["player_anon"] = ""
     return values
@@ -245,6 +245,15 @@ def _discrepancy(
     statuses = {event.status, opportunity.status}
     outcomes = (
         ("INVALID_SOURCE_DATA" in statuses, ("INVALID_SOURCE_DATA", None)),
+        ("MISSING_SOURCE_DATA" in statuses, ("MISSING_SOURCE_DATA", None)),
+        (
+            event.pt4 is None
+            or event.fpdb is None
+            or (opportunity_configured and (opportunity.pt4 is None or opportunity.fpdb is None)),
+            ("MISSING_SOURCE_DATA", None),
+        ),
+        (semantic_compatibility == "UNAVAILABLE", ("UNAVAILABLE", None)),
+        (semantic_compatibility == "DIFFERENT_DEFINITION", ("LEGITIMATE_DEFINITION_DIFFERENCE", None)),
         (
             event.pt4 is not None and event.fpdb is not None and event.pt4 != event.fpdb,
             ("EVENT_COUNTER_MISMATCH", True),
@@ -254,9 +263,6 @@ def _discrepancy(
             ("OPPORTUNITY_COUNTER_MISMATCH", True),
         ),
         (not opportunity_configured, ("MISSING_NATIVE_COMPONENT_PROJECTION", None)),
-        ("MISSING_SOURCE_DATA" in statuses, ("MISSING_SOURCE_DATA", None)),
-        (semantic_compatibility == "UNAVAILABLE", ("UNAVAILABLE", None)),
-        (semantic_compatibility == "DIFFERENT_DEFINITION", ("LEGITIMATE_DEFINITION_DIFFERENCE", None)),
         (
             semantic_compatibility not in {"EXACT_EQUIVALENCE", "EQUIVALENT_WITH_FILTERS"},
             ("SEMANTICS_UNVERIFIED", None),
@@ -401,6 +407,8 @@ def compare_player_hand_rows(
                 verdict = "EXPERIMENTAL_UNCERTIFIED"
             elif discrepancy_class == "MISSING_NATIVE_COMPONENT_PROJECTION":
                 verdict = discrepancy_class
+            elif discrepancy_class == "LEGITIMATE_DEFINITION_DIFFERENCE":
+                verdict = discrepancy_class
             elif discrepancy_class in {"EVENT_COUNTER_MISMATCH", "OPPORTUNITY_COUNTER_MISMATCH"}:
                 verdict = "COUNTER_MISMATCH"
 
@@ -506,7 +514,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.output.write_text(
             json.dumps(
                 {
-                    "comparisons": [_differential_dict(row) for row in results],
+                    "comparisons": [_differential_dict(row, redact_join_keys) for row in results],
                     "join_findings": [_join_finding_dict(row, redact_join_keys) for row in findings],
                     "experimental_metrics": [name for name, spec in selected.items() if spec.experimental],
                 },
@@ -518,7 +526,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with args.output.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=DIFFERENTIAL_FIELDS)
             writer.writeheader()
-            writer.writerows(_differential_dict(row) for row in results)
+            writer.writerows(_differential_dict(row, redact_join_keys) for row in results)
         joins_path = args.output.with_suffix(args.output.suffix + ".joins.csv")
         with joins_path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(JoinFinding)])

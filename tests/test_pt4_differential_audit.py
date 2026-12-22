@@ -304,6 +304,65 @@ def test_generic_4bet_plus_cli_redacts_keys_in_join_findings(tmp_path) -> None:
     assert "private-p" not in output_path.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("output_format", ["json", "csv"])
+def test_mixed_experimental_report_redacts_keys_from_all_comparisons(tmp_path, output_format) -> None:
+    pt4_path, fpdb_path = tmp_path / "pt4.csv", tmp_path / "fpdb.csv"
+    output_path = tmp_path / f"out.{output_format}"
+    pt4_path.write_text(
+        "hand_anon,player_anon,flg_vpip,street0VPIChance,flg_p_4bet,flg_p_4bet_opp\n"
+        "private-h,private-p,1,1,1,1\n",
+        encoding="utf-8",
+    )
+    fpdb_path.write_text(
+        "hand_anon,player_anon,street0VPI,street0VPIChance,fpdb_fourbet_plus_done,fpdb_fourbet_plus_opp\n"
+        "private-h,private-p,1,1,1,1\n",
+        encoding="utf-8",
+    )
+
+    assert main(
+        [
+            "--pt4-csv", str(pt4_path), "--fpdb-csv", str(fpdb_path), "--output", str(output_path),
+            "--format", output_format, "--metrics", "vpip,4bet_plus",
+        ]
+    ) == 0
+
+    output = output_path.read_text(encoding="utf-8")
+    assert "private-h" not in output
+    assert "private-p" not in output
+    if output_format == "json":
+        document = json.loads(output)
+        assert len(document["comparisons"]) == 2
+        assert all(not row["hand_anon"] and not row["player_anon"] for row in document["comparisons"])
+    else:
+        assert output.count(",,") >= 2
+
+
+def test_missing_event_or_one_sided_opportunity_is_missing_source_data() -> None:
+    spec = MetricSpec("event", "event", "pt4_opp", "fpdb_opp", "EXACT_EQUIVALENCE")
+    cases = (
+        ({"event": None, "pt4_opp": 1}, {"event": 0, "fpdb_opp": 1}),
+        ({"event": 0, "pt4_opp": 1}, {"event": 0}),
+    )
+    for pt4_fields, fpdb_fields in cases:
+        pt4 = {"hand_anon": "h", "player_anon": "p", **pt4_fields}
+        fpdb = {"hand_anon": "h", "player_anon": "p", **fpdb_fields}
+        rows, _ = compare_player_hand_rows([pt4], [fpdb], {"m": spec})
+        assert rows[0].discrepancy_class == "MISSING_SOURCE_DATA"
+        assert rows[0].verdict == "MISSING_SOURCE_DATA"
+
+
+def test_different_definition_counters_are_not_statistical_mismatches() -> None:
+    spec = MetricSpec("event", "event", "opp", "opp", "DIFFERENT_DEFINITION")
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h", "player_anon": "p", "event": 1, "opp": 2}],
+        [{"hand_anon": "h", "player_anon": "p", "event": 0, "opp": 3}],
+        {"m": spec},
+    )
+    assert rows[0].discrepancy_class == "LEGITIMATE_DEFINITION_DIFFERENCE"
+    assert rows[0].verdict == "LEGITIMATE_DEFINITION_DIFFERENCE"
+    assert rows[0].statistical_discrepancy is None
+
+
 def test_historical_fourbet_oracle_remains_separate_from_comparator() -> None:
     from tools.pt4_differential_audit import summarize_fourbet_legal_evidence
 
