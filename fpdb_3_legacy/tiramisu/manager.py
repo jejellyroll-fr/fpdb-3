@@ -61,6 +61,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self._inspections: dict[str, installs.Installation] = {}
         self._assignments: dict[str, tuple[str, ...]] = {}
         self._items: dict[str, QListWidgetItem] = {}
+        self._active_list: QListWidget | None = None
 
         self.toggle = QToolButton()
         self.toggle.setText("System Build Manager")
@@ -77,6 +78,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self.filter.setAccessibleName("Filter registered installations")
         self.source_list = self._list("Source installations")
         self.packaged_list = self._list("Packaged releases")
+        self.source_empty = QLabel("No source installations found.")
+        self.packaged_empty = QLabel("No packaged releases found.")
         self.details = QLabel("Choose an installation to see its location and status.")
         self.details.setWordWrap(True)
         self.details.setTextFormat(Qt.TextFormat.PlainText)
@@ -99,8 +102,8 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
 
     def _build_ui(self, visible: bool) -> None:
         columns = QHBoxLayout()
-        columns.addWidget(self._section("Source installations", self.source_list), 1)
-        columns.addWidget(self._section("Packaged releases", self.packaged_list), 1)
+        columns.addWidget(self._section("Source installations", self.source_list, self.source_empty), 1)
+        columns.addWidget(self._section("Packaged releases", self.packaged_list, self.packaged_empty), 1)
         actions = QHBoxLayout()
         for button in (
             self.add_root_button,
@@ -128,8 +131,12 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
 
         self.toggle.toggled.connect(self._visibility_toggled)
         self.filter.textChanged.connect(self._apply_filter)
-        self.source_list.currentItemChanged.connect(self._selection_changed)
-        self.packaged_list.currentItemChanged.connect(self._selection_changed)
+        self.source_list.currentItemChanged.connect(
+            lambda item, _previous: self._list_selection_changed(self.source_list, item)
+        )
+        self.packaged_list.currentItemChanged.connect(
+            lambda item, _previous: self._list_selection_changed(self.packaged_list, item)
+        )
         self.source_list.itemActivated.connect(self._item_activated)
         self.packaged_list.itemActivated.connect(self._item_activated)
         self.source_list.enter_pressed.connect(self._item_activated)
@@ -154,13 +161,16 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         return result
 
     @staticmethod
-    def _section(title: str, contents: QWidget) -> QWidget:
+    def _section(title: str, contents: QWidget, empty: QLabel) -> QWidget:
         section = QWidget()
         layout = QVBoxLayout(section)
         layout.setContentsMargins(0, 0, 0, 0)
         heading = QLabel(title)
         heading.setStyleSheet("font-weight: 600;")
         layout.addWidget(heading)
+        empty.setTextFormat(Qt.TextFormat.PlainText)
+        empty.setStyleSheet("color: palette(mid); padding: 4px;")
+        layout.addWidget(empty)
         layout.addWidget(contents, 1)
         return section
 
@@ -186,8 +196,11 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         self._items.clear()
         for widget in (self.source_list, self.packaged_list):
             widget.blockSignals(True)
+            widget.setUpdatesEnabled(False)
             widget.clear()
+            widget.setUpdatesEnabled(True)
             widget.blockSignals(False)
+        self._active_list = None
         ordered = sorted(
             records.values(), key=lambda record: (self._name(record).casefold(), record.location.casefold())
         )
@@ -216,13 +229,14 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         return Path(record.location).name or record.location
 
     def _status(self, record: RegisteredInstallation) -> str:
-        if not Path(record.location).is_dir():
-            return "Unavailable"
         found = self._inspections.get(record.identifier)
         if found is None:
             return "Not checked"
+        if found.kind == installs.UNKNOWN:
+            message = " ".join(check.message for check in found.problems).casefold()
+            return "Unavailable" if "folder is not there" in message or "cannot be read" in message else "Missing files"
         if not found.launchable:
-            return "Needs attention"
+            return "Broken environment" if found.kind == installs.SOURCE else "Needs attention"
         return "Ready"
 
     def _item_text(self, record: RegisteredInstallation) -> str:
@@ -243,15 +257,41 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
             record = self._records[identifier]
             searchable = " ".join((item.text(), record.location, record.alias, record.kind)).casefold()
             item.setHidden(bool(needle and needle not in searchable))
+        self._empty_state(self.source_list, self.source_empty, "source installations", needle)
+        self._empty_state(self.packaged_list, self.packaged_empty, "packaged releases", needle)
+        if self._active_list is not None:
+            current = self._active_list.currentItem()
+            if current is not None and current.isHidden():
+                self._active_list.blockSignals(True)
+                self._active_list.setCurrentItem(None)
+                self._active_list.blockSignals(False)
+                self._active_list = None
+        self._selection_changed()
+
+    @staticmethod
+    def _empty_state(widget: QListWidget, label: QLabel, category: str, needle: str) -> None:
+        visible = any(not widget.item(index).isHidden() for index in range(widget.count()))
+        label.setVisible(not visible)
+        if not visible:
+            label.setText(f"No installations match “{needle}”." if needle else f"No {category} found.")
+
+    def _list_selection_changed(self, widget: QListWidget, item: QListWidgetItem | None) -> None:
+        if item is not None:
+            self._active_list = widget
+            other = self.packaged_list if widget is self.source_list else self.source_list
+            other.blockSignals(True)
+            other.setCurrentItem(None)
+            other.blockSignals(False)
+        elif widget is self._active_list:
+            self._active_list = None
         self._selection_changed()
 
     def selected_identifier(self) -> str | None:
-        for widget in (self.source_list, self.packaged_list):
-            item = widget.currentItem()
-            if item is not None:
-                identifier = item.data(_IDENTIFIER_ROLE)
-                return identifier if isinstance(identifier, str) else None
-        return None
+        item = self._active_list.currentItem() if self._active_list is not None else None
+        if item is None or item.isHidden():
+            return None
+        identifier = item.data(_IDENTIFIER_ROLE)
+        return identifier if isinstance(identifier, str) else None
 
     def _selection_changed(self, *_args: object) -> None:
         identifier = self.selected_identifier()
@@ -259,7 +299,7 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         enabled = record is not None
         self.use_a_button.setEnabled(enabled)
         self.use_b_button.setEnabled(enabled)
-        self.open_button.setEnabled(enabled and Path(record.location).is_dir())
+        self.open_button.setEnabled(enabled and self._status(record) != "Unavailable")
         self.relink_button.setEnabled(enabled and self._status(record) == "Unavailable")
         if record is None:
             self.details.setText("Choose an installation to see its location and status.")
@@ -268,7 +308,15 @@ class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
         details = self._item_text(record)
         if found is not None:
             details += "\n" + "\n".join(f"{check.state}: {check.message}" for check in found.checks)
-        self.details.setText(f"{details}\nLocation: {record.location}")
+        next_step = {
+            "Ready": "Ready to open; assign it to Copy A or Copy B when you want to use it.",
+            "Unavailable": "The folder is unavailable. Use Relink missing installation… to find its new location.",
+            "Not checked": "Rescan nearby and added folders to inspect this installation.",
+            "Broken environment": "Create or repair its Python environment, or choose another Python.",
+            "Missing files": "No FPDB application files were found here. Relink it or choose another folder.",
+            "Needs attention": "Review the checks below and follow the repair instruction shown there.",
+        }.get(self._status(record), "Review the checks below.")
+        self.details.setText(f"{details}\nNext step: {next_step}\nLocation: {record.location}")
 
     def _assign(self, slot: str) -> None:
         identifier = self.selected_identifier()

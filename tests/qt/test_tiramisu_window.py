@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+import time
 from pathlib import Path
 from threading import Event
 
@@ -14,7 +15,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from fpdb_3_legacy.tiramisu import launch, profiles, settings, updates, window
 from fpdb_3_legacy.tiramisu.settings import DEVELOPMENT, RELEASE
-from tests.helpers.tiramisu_copies import make_packaged, make_source
+from tests.helpers.tiramisu_copies import make_environment, make_packaged, make_source
 
 pytestmark = [
     pytest.mark.qt,
@@ -150,12 +151,25 @@ def test_build_manager_lists_all_local_copies_and_assignment_never_launches(
     assert made.manager.source_list.count() == 5
     assert made.manager.packaged_list.count() == 1
     assert made.settings.selections == {DEVELOPMENT: selected_source.identifier, RELEASE: selected_release.identifier}
-    assert "Needs attention" in made.manager._items[made.settings.find(sources[3]).identifier].text()
+    assert "Broken environment" in made.manager._items[made.settings.find(sources[3]).identifier].text()
     assert "Unavailable" in made.manager._items[missing_record.identifier].text()
     assert not marker.exists(), "a discovered installation must never be imported or executed"
 
+    source_item = made.manager._items[selected_source.identifier]
+    release_item = made.manager._items[selected_release.identifier]
+    source_item.listWidget().setCurrentItem(source_item)
+    release_item.listWidget().setCurrentItem(release_item)
+    assert made.manager.selected_identifier() == selected_release.identifier
+    qtbot.mouseClick(made.manager.use_b_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(
+        lambda: (
+            made.panels[DEVELOPMENT].installation is not None and made.panels[DEVELOPMENT].installation.root == packaged
+        )
+    )
+
     shutil.rmtree(sources[1])
-    made._refresh_manager()
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
     missing_item = made.manager._items[made.settings.find(sources[1]).identifier]
     missing_item.listWidget().setCurrentItem(missing_item)
     assert "Unavailable" in missing_item.text()
@@ -181,7 +195,7 @@ def test_build_manager_scan_cancel_keeps_the_previous_inventory(open_window, qtb
     made = open_window()
     entered, release = Event(), Event()
 
-    def blocked_discover(_folders):
+    def blocked_discover(_folders, *, cancelled=None):
         entered.set()
         assert release.wait(5)
         return []
@@ -194,6 +208,166 @@ def test_build_manager_scan_cancel_keeps_the_previous_inventory(open_window, qtb
     qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan cancelled"))
 
     assert not made.settings.installations
+
+
+def test_manager_empty_state_duplicate_paths_and_long_inventory(qtbot, tmp_path: Path) -> None:
+    made = window.BuildManager(True)
+    qtbot.addWidget(made)
+    made.resize(900, 600)
+    made.show()
+    qtbot.waitExposed(made)
+    chosen = settings.Settings()
+
+    made.set_records({}, {}, {})
+
+    assert made.source_empty.text() == "No source installations found."
+    assert made.packaged_empty.text() == "No packaged releases found."
+    assert made.source_empty.isVisible()
+    first = chosen.register(tmp_path / "same-copy", kind=window.installs.SOURCE)
+    duplicate = chosen.register(tmp_path / "same-copy", kind=window.installs.SOURCE)
+    assert first.identifier == duplicate.identifier
+    for number in range(200):
+        chosen.register(tmp_path / f"copy-{number:03}", kind=window.installs.SOURCE)
+
+    started = time.perf_counter()
+    made.set_records(chosen.installations, {}, chosen.selections)
+    elapsed = time.perf_counter() - started
+
+    assert made.source_list.count() == 201
+    assert len(made._items) == 201
+    assert elapsed < 1.0
+
+
+def test_manager_filter_clears_a_hidden_active_target(qtbot, tmp_path: Path) -> None:
+    chosen = settings.Settings()
+    source = make_source(tmp_path / "source")
+    record = chosen.register(source, kind=window.installs.SOURCE)
+    made = window.BuildManager(True)
+    qtbot.addWidget(made)
+    made.set_records(chosen.installations, {}, chosen.selections)
+    item = made._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    assert made.selected_identifier() == record.identifier
+
+    made.filter.setText("does not match")
+
+    assert made.selected_identifier() is None
+    assert not made.use_a_button.isEnabled()
+    assert not made.open_button.isEnabled()
+    assert made.source_empty.text() == "No installations match “does not match”."
+
+
+def test_manager_explains_unavailable_and_missing_files_and_unreadable_roots(
+    qtbot, tmp_path: Path, monkeypatch
+) -> None:
+    unavailable = tmp_path / "moved-away"
+    empty = tmp_path / "empty"
+    empty.mkdir(exist_ok=True)
+    unreadable = tmp_path / "unreadable"
+    unreadable.mkdir()
+    original_access = window.installs.os.access
+    monkeypatch.setattr(
+        window.installs.os,
+        "access",
+        lambda path, mode: False if Path(path) == unreadable else original_access(path, mode),
+    )
+    chosen = settings.Settings()
+    gone_record = chosen.register(unavailable, kind=window.installs.SOURCE)
+    empty_record = chosen.register(empty, kind=window.installs.SOURCE)
+    private_record = chosen.register(unreadable, kind=window.installs.SOURCE)
+    inspections = {
+        gone_record.identifier: window.installs.missing(unavailable),
+        empty_record.identifier: window.installs.missing(empty),
+        private_record.identifier: window.installs.missing(unreadable),
+    }
+    made = window.BuildManager(True)
+    qtbot.addWidget(made)
+    made.set_records(chosen.installations, inspections, chosen.selections)
+
+    assert "Unavailable" in made._items[gone_record.identifier].text()
+    assert "Choose the folder again." in inspections[gone_record.identifier].problems[0].repair
+    assert "Missing files" in made._items[empty_record.identifier].text()
+    assert "cannot be read" in inspections[private_record.identifier].problems[0].message
+
+
+def test_manager_restarts_with_registered_rows_and_visibility(
+    open_window, tmp_path: Path, starter: launch.Starter
+) -> None:
+    source = make_source(tmp_path / "source")
+    chosen = settings.Settings(manager_visible=True)
+    record = chosen.register(source, kind=window.installs.SOURCE)
+    settings.save(chosen)
+
+    first = window.LauncherWindow(settings.load(), starter)
+    first.show()
+    first.close()
+    reopened = window.LauncherWindow(settings.load(), starter)
+    reopened.show()
+
+    assert reopened.settings.manager_visible
+    assert reopened.manager.content.isVisible()
+    assert reopened.manager.source_list.count() == 1
+    assert reopened.manager._items[record.identifier].text().startswith("source · Source")
+
+
+def test_added_scan_roots_keep_priority_at_the_combined_bound(open_window, tmp_path: Path, monkeypatch) -> None:
+    nearby = tmp_path / "nearby"
+    monkeypatch.setattr(window, "nearby_folders", lambda: [nearby])
+    made = open_window()
+    added = [tmp_path / f"added-{number}" for number in range(window._MAX_MANAGER_ROOTS)]
+    made.settings.manager_roots = [str(path) for path in added]
+
+    roots, omitted = made._manager_roots()
+
+    assert roots == added
+    assert omitted == 1
+
+
+def test_manager_scan_preserves_custom_python_and_marks_removed_files(
+    open_window, starter, tmp_path: Path, qtbot
+) -> None:
+    inventory = tmp_path / "inventory"
+    inventory.mkdir()
+    source = make_source(inventory / "source")
+    empty = inventory / "removed-build"
+    empty.mkdir()
+    custom_python = make_environment(tmp_path / "chosen-python")
+    chosen = settings.Settings(manager_roots=[str(inventory)])
+    record = chosen.register(source, kind=window.installs.SOURCE, interpreter=custom_python)
+    missing_record = chosen.register(empty, kind=window.installs.SOURCE)
+    made = window.LauncherWindow(chosen, starter)
+    qtbot.addWidget(made)
+    made.show()
+    qtbot.waitUntil(made.check_button.isEnabled)
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    saved = made.settings.installations[record.identifier]
+    inspected = made._manager_inspections[record.identifier]
+    assert saved.interpreter == str(custom_python)
+    assert inspected.interpreter == custom_python
+    assert "Ready" in made.manager._items[record.identifier].text()
+    assert "Missing files" in made.manager._items[missing_record.identifier].text()
+
+
+def test_manager_keeps_distinct_case_sensitive_installations(open_window, tmp_path: Path, qtbot) -> None:
+    inventory = tmp_path / "inventory"
+    inventory.mkdir()
+    upper = make_source(inventory / "FPDB")
+    lower = inventory / "fpdb"
+    if lower.exists():
+        pytest.skip("the test volume is case-insensitive")
+    make_source(lower)
+    made = open_window()
+    made.settings.manager_roots = [str(inventory)]
+
+    made._rescan_manager()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Scan complete"))
+
+    roots = {Path(record.location) for record in made.settings.installations.values()}
+    assert upper in roots
+    assert lower in roots
 
 
 def test_build_manager_enter_shows_target_without_starting_a_build(
@@ -736,13 +910,90 @@ def test_relink_uses_the_registered_kind_for_a_missing_selected_build(open_windo
     panel = made.panels[DEVELOPMENT]
     panel.show_installation(window.installs.missing(source))
     calls = []
-    monkeypatch.setattr(window.installs, "relink", lambda lost, kind, around: calls.append((lost, kind, around)) or [])
+    monkeypatch.setattr(
+        window.installs,
+        "relink",
+        lambda lost, kind, around, *, cancelled=None: calls.append((lost, kind, around)) or [],
+    )
     monkeypatch.setattr(made, "_run", lambda work, _callback: work())
 
     made._find_moved(DEVELOPMENT)
 
     assert calls[0][1] == window.installs.SOURCE
     assert calls[0][0] == str(source)
+
+
+def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    lost = tmp_path / "old-source"
+    moved = make_source(tmp_path / "moved-source")
+    custom_python = make_environment(tmp_path / "external-python")
+    made = open_window()
+    record = made.settings.register(lost, kind=window.installs.SOURCE, interpreter=custom_python, slot=DEVELOPMENT)
+    made._manager_inspections[record.identifier] = window.installs.missing(lost)
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    monkeypatch.setattr(window.installs, "relink", lambda *_args, **_kwargs: [window.installs.inspect(moved)])
+    monkeypatch.setattr(
+        window.QInputDialog, "getItem", lambda _parent, _title, _label, choices, *_args: (choices[0], True)
+    )
+    monkeypatch.setattr(made, "_run", lambda work, callback: callback(work()))
+
+    made._relink_manager_installation(record.identifier)
+
+    updated = made.settings.installations[record.identifier]
+    assert updated.location == str(moved)
+    assert updated.interpreter == str(custom_python)
+    assert made._manager_inspections[record.identifier].interpreter == custom_python
+
+
+def test_manager_relink_refuses_to_change_a_running_copy(open_window, tmp_path: Path, qtbot, monkeypatch) -> None:
+    lost = tmp_path / "old-source"
+    moved = make_source(tmp_path / "moved-source")
+    made = open_window()
+    record = made.settings.register(lost, kind=window.installs.SOURCE, slot=DEVELOPMENT)
+    made._manager_inspections[record.identifier] = window.installs.missing(lost)
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    monkeypatch.setattr(window.installs, "relink", lambda *_args, **_kwargs: [window.installs.inspect(moved)])
+    monkeypatch.setattr(
+        window.QInputDialog, "getItem", lambda _parent, _title, _label, choices, *_args: (choices[0], True)
+    )
+    monkeypatch.setattr(made, "_run", lambda work, callback: callback(work()))
+    monkeypatch.setattr(made.starter, "running", lambda slot: slot == DEVELOPMENT)
+
+    made._relink_manager_installation(record.identifier)
+
+    assert made.settings.installations[record.identifier].location == str(lost)
+    assert "Close Copy B" in made.manager.status.text()
+
+
+def test_manager_relink_can_be_cancelled_without_changing_the_record(
+    open_window, tmp_path: Path, qtbot, monkeypatch
+) -> None:
+    lost = tmp_path / "old-source"
+    made = open_window()
+    record = made.settings.register(lost, kind=window.installs.SOURCE)
+    made._manager_inspections[record.identifier] = window.installs.missing(lost)
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    entered = Event()
+
+    def blocked_relink(_lost, _kind, _roots, *, cancelled=None):
+        entered.set()
+        while cancelled is not None and not cancelled():
+            time.sleep(0.01)
+        return []
+
+    monkeypatch.setattr(window.installs, "relink", blocked_relink)
+    made._relink_manager_installation(record.identifier)
+    qtbot.waitUntil(entered.is_set)
+    made.manager.cancel_button.click()
+    qtbot.waitUntil(lambda: made.manager.status.text().startswith("Relink search cancelled"))
+
+    assert made.settings.installations[record.identifier].location == str(lost)
 
 
 def test_a_folder_name_is_text_not_markup(open_window, tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ here, on the window's own thread.
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -125,6 +126,8 @@ class ManagerScanResult:
     discovered: tuple[installs.Installation, ...] = ()
     cancelled: bool = False
     omitted_roots: int = 0
+    registered: tuple[tuple[str, installs.Installation, str | None], ...] = ()
+    omitted_installations: int = 0
 
 
 _MAX_MANAGER_ROOTS = 64
@@ -279,6 +282,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._selection_generation = dict.fromkeys(SLOTS, 0)
         self._manager_scan_generation = 0
         self._manager_cancel: Event | None = None
+        self._manager_relink_cancel: Event | None = None
         self._manager_inspections: dict[str, installs.Installation] = {}
 
         self.panels = {slot: CopyPanel(slot) for slot in SLOTS}
@@ -521,13 +525,13 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._remember(manager_visible=visible)
 
     def _manager_roots(self) -> tuple[list[Path], int]:
-        candidates = [*nearby_folders(), *(Path(folder) for folder in self.settings.manager_roots)]
+        candidates = [*(Path(folder) for folder in self.settings.manager_roots), *nearby_folders()]
         candidates.extend(Path(record.location) for record in self.settings.installations.values())
         roots: list[Path] = []
         seen: set[str] = set()
         for folder in candidates:
             path = Path(folder).expanduser().absolute()
-            key = str(path).casefold()
+            key = os.path.normcase(os.path.realpath(path))
             if key not in seen:
                 seen.add(key)
                 roots.append(path)
@@ -538,7 +542,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if not folder:
             return
         path = str(Path(folder).expanduser().absolute())
-        if any(Path(saved).expanduser().absolute() == Path(path) for saved in self.settings.manager_roots):
+        key = os.path.normcase(os.path.realpath(path))
+        if any(
+            os.path.normcase(os.path.realpath(Path(saved).expanduser().absolute())) == key
+            for saved in self.settings.manager_roots
+        ):
             self.manager.status.setText("That folder is already in the scan list.")
             return
         if len(self.settings.manager_roots) >= _MAX_MANAGER_ROOTS:
@@ -548,10 +556,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         self._rescan_manager()
 
     def _rescan_manager(self) -> None:
-        if self._manager_cancel is not None:
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
             self.manager.status.setText("A folder scan is already running.")
             return
         roots, omitted_roots = self._manager_roots()
+        known_records = tuple(self.settings.installations.items())
         cancel = Event()
         self._manager_cancel = cancel
         self._manager_scan_generation += 1
@@ -563,18 +572,30 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             for root in roots:
                 if cancel.is_set():
                     return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
-                for found in installs.discover((root,)):
-                    key = str(found.root.expanduser().absolute()).casefold()
+                for found in installs.discover((root,), cancelled=cancel.is_set):
+                    key = os.path.normcase(os.path.realpath(found.root))
                     discovered.setdefault(key, found)
+            registered = []
+            for identifier, record in known_records:
+                if cancel.is_set():
+                    return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
+                interpreter = record.interpreter if record.interpreter and Path(record.interpreter).is_file() else None
+                found = installs.inspect(record.location, interpreter) or installs.missing(record.location)
+                registered.append((identifier, found, str(interpreter) if interpreter else None))
             if cancel.is_set():
                 return ManagerScanResult(cancelled=True, omitted_roots=omitted_roots)
-            return ManagerScanResult(tuple(discovered.values()), omitted_roots=omitted_roots)
+            return ManagerScanResult(
+                tuple(discovered.values()), omitted_roots=omitted_roots, registered=tuple(registered)
+            )
 
         self._run(scan, lambda result: self._manager_scan_finished(result, generation))
 
     def _cancel_manager_scan(self) -> None:
         if self._manager_cancel is not None:
             self._manager_cancel.set()
+        if self._manager_relink_cancel is not None:
+            self._manager_relink_cancel.set()
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
             self.manager.set_scanning(True, "Cancellation requested; waiting for the current folder check to finish.")
 
     def _manager_scan_finished(self, result: ManagerScanResult | Exception, generation: int) -> None:
@@ -587,14 +608,26 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         if result.cancelled:
             self.manager.set_scanning(False, "Scan cancelled. The previous inventory and assignments were kept.")
             return
+        registered_by_path = {
+            os.path.normcase(os.path.realpath(found.root)): (identifier, found, interpreter)
+            for identifier, found, interpreter in result.registered
+        }
         for found in result.discovered:
+            known = self.settings.find(found.root)
+            scanned = registered_by_path.get(os.path.normcase(os.path.realpath(found.root)))
+            interpreter = scanned[2] if scanned is not None else (known.interpreter if known else found.interpreter)
+            if scanned is not None:
+                found = scanned[1]
             record = self.settings.register(
                 found.root,
                 kind=found.kind,
-                interpreter=found.interpreter,
+                interpreter=interpreter,
                 source_metadata=_source_metadata(found),
             )
             self._manager_inspections[record.identifier] = found
+        for identifier, found, _interpreter in result.registered:
+            if identifier in self.settings.installations:
+                self._manager_inspections[identifier] = found
         try:
             store.save(self.settings)
         except OSError as exc:
@@ -638,34 +671,78 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             )
 
     def _relink_manager_installation(self, identifier: str) -> None:
+        if self._manager_cancel is not None or self._manager_relink_cancel is not None:
+            self.manager.status.setText("Wait for the current folder operation to finish first.")
+            return
         record = self.settings.installations.get(identifier)
         if record is None or record.kind == installs.UNKNOWN:
             self.manager.status.setText("This installation has no known type. Choose its folder to identify it.")
             return
         roots, _omitted = self._manager_roots()
         generation = self._manager_scan_generation
+        cancel = Event()
+        self._manager_relink_cancel = cancel
+        self.manager.set_scanning(True, "Searching nearby, registered and added folders for this installation…")
 
         def offer(found: list[installs.Installation] | Exception) -> None:
-            if generation != self._manager_scan_generation or self.manager.selected_identifier() != identifier:
-                return
-            if isinstance(found, Exception) or not found:
-                self.manager.status.setText("No matching installation was found in the nearby or added folders.")
-                return
-            choices = [f"{item.root.name} — {item.root}" for item in found]
-            choice, accepted = QInputDialog.getItem(self, "Relink installation", "Use this folder?", choices, 0, False)
-            if not accepted:
-                return
-            selected = found[choices.index(choice)]
-            self.settings.relink(identifier, selected.root, kind=selected.kind, interpreter=selected.interpreter)
-            self._manager_inspections[identifier] = selected
-            try:
-                store.save(self.settings)
-            except OSError as exc:
-                self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
-            self._refresh_manager()
-            self.check_folders()
+            self._finish_manager_relink(identifier, record, found, cancel, generation)
 
-        self._run(lambda: installs.relink(record.location, record.kind, roots), offer)
+        self._run(lambda: installs.relink(record.location, record.kind, roots, cancelled=cancel.is_set), offer)
+
+    def _finish_manager_relink(
+        self,
+        identifier: str,
+        record: store.InstallationRecord,
+        found: list[installs.Installation] | Exception,
+        cancel: Event,
+        generation: int,
+    ) -> None:
+        if generation != self._manager_scan_generation:
+            return
+        self._manager_relink_cancel = None
+        if cancel.is_set():
+            self.manager.set_scanning(False, "Relink search cancelled. No installation was changed.")
+            return
+        self.manager.set_scanning(False, "Relink search complete.")
+        if self.manager.selected_identifier() != identifier:
+            return
+        if isinstance(found, Exception) or not found:
+            self.manager.status.setText("No matching installation was found in the nearby or added folders.")
+            return
+        choices = [f"{item.root.name} — {item.root}" for item in found]
+        choice, accepted = QInputDialog.getItem(self, "Relink installation", "Use this folder?", choices, 0, False)
+        if accepted:
+            self._apply_manager_relink(identifier, record, found[choices.index(choice)])
+
+    def _apply_manager_relink(
+        self, identifier: str, record: store.InstallationRecord, selected: installs.Installation
+    ) -> None:
+        destination = self.settings.find(selected.root)
+        affected = {identifier} | ({destination.identifier} if destination is not None else set())
+        active = [
+            TITLES[slot]
+            for slot, selected_id in self.settings.selections.items()
+            if selected_id in affected and self.starter.running(slot)
+        ]
+        if active:
+            self.manager.status.setText(f"Close {' and '.join(active)} before relinking this installation.")
+            return
+        saved_python = Path(record.interpreter) if record.interpreter else None
+        if record.kind == installs.SOURCE and saved_python is not None and saved_python.is_file():
+            selected = installs.inspect(selected.root, saved_python) or selected
+            interpreter = saved_python
+        else:
+            interpreter = selected.interpreter
+        self.settings.relink(identifier, selected.root, kind=selected.kind, interpreter=interpreter)
+        if destination is not None and destination.identifier != identifier:
+            self._manager_inspections.pop(destination.identifier, None)
+        self._manager_inspections[identifier] = selected
+        try:
+            store.save(self.settings)
+        except OSError as exc:
+            self.message.setText(f"The launcher's settings could not be saved: {exc.strerror or str(exc)}.")
+        self._refresh_manager()
+        self.check_folders()
 
     def _restore_selected_interpreter(
         self, slot: str, selected: installs.Installation
