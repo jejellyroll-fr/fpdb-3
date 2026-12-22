@@ -31,6 +31,7 @@ from fpdb_3_legacy.derived_stats_base import (
     _to_decimal,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
 
 log = get_logger("derived_stats")
 
@@ -82,6 +83,28 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
         if kind == "calls":
             price = max(price, commitments.get(player, committed))
     return decisions
+
+
+def _preflop_raise_is_open(
+    prior_actions: list[tuple],
+    actor: str,
+    players: tuple[str, ...],
+    initial_full_raise: Decimal | None,
+    limit_type: str,
+    decision: Any,
+) -> bool:
+    if decision is not None:
+        return decision.can_raise
+    # Fixed-limit hands use the established opportunity calculation until
+    # their limit-specific reopening threshold is modelled by the timeline.
+    if limit_type == "fl":
+        return True
+    return classify_raise_eligibility(
+        prior_actions,
+        actor,
+        players,
+        initial_full_raise=initial_full_raise,
+    ).can_raise
 
 
 # The preflop actions that put money in the pot voluntarily.
@@ -216,6 +239,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("calc34BetStreet0: Initial bet_level: %s (game base: %s)", bet_level, hand.gametype["base"])
 
         squeeze_chance, raise_chance, action_cnt, first_agressor = False, True, {}, None
+        parsed_big_blind = _to_decimal(hand.gametype.get("bb"))
+        initial_full_raise = (
+            parsed_big_blind
+            if hand.gametype["base"] == "hold" and hand.gametype["limitType"] in {"nl", "pl"} and parsed_big_blind > 0
+            else None
+        )
         p0_in = {x[0] for x in hand.actions[hand.actionStreets[0]] if not x[-1]}
         p1_in = {x[0] for x in hand.actions[hand.actionStreets[1]]}
         p_in = p1_in.union(p0_in)
@@ -225,7 +254,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             action_cnt[p] = 0
 
         log.debug("calc34BetStreet0: Processing preflop actions")
-        for action in hand.actions[hand.actionStreets[1]]:
+        street_actions = hand.actions[hand.actionStreets[1]]
+        decision_timeline = hand_decision_timeline(hand)
+        for action_index, action in enumerate(street_actions):
+            prior_actions = street_actions[:action_index]
             pname, act = action[0], action[1]
             # For Stud, 'completes' is an aggressive action like 'raises' and 'bets'
             aggr = act in ("raises", "bets", "completes")
@@ -284,7 +316,24 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if bet_level == THREE_BET_LEVEL:
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
-                player_stats["street0_3BChance"] = raise_chance
+                decisions = decision_timeline.decisions
+                decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
+                can_raise = _preflop_raise_is_open(
+                    prior_actions,
+                    pname,
+                    tuple(p_in),
+                    initial_full_raise,
+                    hand.gametype["limitType"],
+                    decision,
+                )
+                if decision is not None:
+                    log.debug("Preflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                else:
+                    log.debug(
+                        "Preflop 3-bet uses legacy eligibility path: %s",
+                        decision_timeline.unsupported_reason,
+                    )
+                player_stats["street0_3BChance"] = raise_chance and can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
                 if pname == first_agressor:
@@ -299,7 +348,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     continue
                 if aggr:
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
-                    player_stats["street0_3BDone"] = True
+                    player_stats["street0_3BDone"] = can_raise
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
                     player_stats["street0_SqueezeDone"] = squeeze_chance
                     bet_level += 1
@@ -307,14 +356,31 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 continue
 
             if bet_level == FOUR_BET_LEVEL:
+                decisions = decision_timeline.decisions
+                decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
+                can_raise = _preflop_raise_is_open(
+                    prior_actions,
+                    pname,
+                    tuple(p_in),
+                    initial_full_raise,
+                    hand.gametype["limitType"],
+                    decision,
+                )
+                if decision is not None:
+                    log.debug("Preflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                else:
+                    log.debug(
+                        "Preflop 4-bet uses legacy eligibility path: %s",
+                        decision_timeline.unsupported_reason,
+                    )
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting 4B chance for original aggressor %s: %s", pname, raise_chance)
-                    player_stats["street0_4BChance"] = raise_chance
+                    player_stats["street0_4BChance"] = raise_chance and can_raise
                     log.debug("calc34BetStreet0: Setting fold to 3B chance for original aggressor %s", pname)
                     player_stats["street0_FoldTo3BChance"] = True
                     if aggr:
                         log.debug("calc34BetStreet0: Setting 4B done for original aggressor %s", pname)
-                        player_stats["street0_4BDone"] = raise_chance
+                        player_stats["street0_4BDone"] = raise_chance and can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                     elif act == "folds":
@@ -322,10 +388,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         player_stats["street0_FoldTo3BDone"] = True
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
-                    player_stats["street0_C4BChance"] = raise_chance
+                    player_stats["street0_C4BChance"] = raise_chance and can_raise
                     if aggr:
                         log.debug("calc34BetStreet0: Setting C4B done for %s", pname)
-                        player_stats["street0_C4BDone"] = raise_chance
+                        player_stats["street0_C4BDone"] = raise_chance and can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue
@@ -593,6 +659,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
         preflop_actions = hand.actions[hand.actionStreets[1]]
         positive_call_decisions = _positive_preflop_call_decisions(hand, preflop_actions)
+        decision_timeline = hand_decision_timeline(hand)
+        decisions = decision_timeline.decisions
+        preflop_street = hand.actionStreets[1]
         pot_opened = False
         first_raise_seen = False
         for action_index, action in enumerate(preflop_actions):
@@ -607,6 +676,8 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calcSteals: Player %s is sitting out, skipping", pname)
                 continue
 
+            decision = decisions.get((preflop_street, action_index)) if decisions else None
+
             if posn == "B":
                 # NOTE: Stud games will never hit this section
                 # The BB may still have an open-limp decision when facing a
@@ -617,9 +688,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 if steal_attempt:
                     log.debug("calcSteals: Setting BB steal stats for %s", pname)
                     player_stats["foldBbToStealChance"] = True
-                    player_stats["raiseToStealChance"] = True
+                    player_stats["raiseToStealChance"] = decision.can_raise if decision else True
                     player_stats["foldedBbToSteal"] = act == "folds"
-                    player_stats["raiseToStealDone"] = act == "raises"
+                    player_stats["raiseToStealDone"] = act == "raises" and (decision.can_raise if decision else True)
                     if stealer:
                         success = act == "folds"
                         log.debug("calcSteals: Setting steal success for %s: %s", stealer, success)
@@ -632,10 +703,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if posn == "S":
                 log.debug("calcSteals: Setting SB steal stats for %s, steal_attempt=%s", pname, steal_attempt)
-                player_stats["raiseToStealChance"] = steal_attempt
+                player_stats["raiseToStealChance"] = steal_attempt and (decision.can_raise if decision else True)
                 player_stats["foldSbToStealChance"] = steal_attempt
                 player_stats["foldedSbToSteal"] = steal_attempt and act == "folds"
-                player_stats["raiseToStealDone"] = steal_attempt and act == "raises"
+                player_stats["raiseToStealDone"] = (
+                    steal_attempt and act == "raises" and (decision.can_raise if decision else True)
+                )
                 if steal_attempt and stealer:
                     success = act == "folds" and hand.gametype["base"] == "stud"
                     log.debug("calcSteals: Setting steal success for %s (stud): %s", stealer, success)
@@ -658,11 +731,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if not first_raise_seen:
                 if act in ("bets", "raises", "completes"):
                     log.debug("calcSteals: Player %s made the FIRST RAISE", pname)
-                    if not pot_opened:
+                    raise_open = decision.can_raise if decision else True
+                    if not pot_opened and raise_open:
                         player_stats["raisedFirstIn"] = True
                     first_raise_seen = True
                     # Also set stealDone if it's an RFI from steal position
-                    if not pot_opened and posn in steal_positions:
+                    if not pot_opened and raise_open and posn in steal_positions:
                         log.debug("calcSteals: Steal done by %s", pname)
                         player_stats["stealDone"] = True
                         steal_attempt = True
@@ -676,13 +750,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 # positive-call Open Limp opportunity below, but do not claim
                 # that it had an RFI option.
                 all_in_call = act == "calls" and bool(action[-1]) if action else False
-                if not all_in_call:
+                raise_open = decision.can_raise if decision else not all_in_call
+                if raise_open:
                     player_stats["raiseFirstInChance"] = True
                 # RFI includes a free raise option. Open Limp is available
                 # only when the player owes a positive amount to call.
                 if positive_call_decisions[action_index]:
                     player_stats["street0OpenLimpChance"] = True
-                if posn in steal_positions:
+                if raise_open and posn in steal_positions:
                     log.debug("calcSteals: Setting stealChance for %s (position %s)", pname, posn)
                     player_stats["stealChance"] = True
 

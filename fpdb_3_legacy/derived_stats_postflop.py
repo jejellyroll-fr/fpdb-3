@@ -17,6 +17,7 @@ and the flop, turn and river stat families."""
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fpdb_3_legacy.derived_stats_base import (
@@ -24,8 +25,20 @@ from fpdb_3_legacy.derived_stats_base import (
     DerivedStatsBase,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
 
 log = get_logger("derived_stats")
+
+
+def _postflop_minimum_raise(hand: Any) -> Decimal | None:
+    gametype = getattr(hand, "gametype", None)
+    if not isinstance(gametype, dict):
+        return None
+    try:
+        big_blind = Decimal(str(gametype.get("bb")))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return big_blind if big_blind > 0 else None
 
 
 class DerivedStatsPostflopMixin(DerivedStatsBase):
@@ -216,10 +229,14 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
         # actionStreets: [BLINDSANTES, PREFLOP, FLOP, TURN, RIVER] for hold'em.
+        decision_timeline = hand_decision_timeline(hand)
+        minimum_raise = _postflop_minimum_raise(hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             raiser = None  # player who pushed bet_level to 2 (the "raise")
-            for action in hand.actions.get(street, []):
+            street_actions = hand.actions.get(street, [])
+            street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
+            for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
                 if ps is None:
@@ -227,9 +244,33 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                 aggr = act in ("bets", "raises", "completes")
                 # Facing a raise after a bet: this player can re-raise (3-bet).
                 if bet_level == 2 and pname != raiser:
-                    ps[f"street{idx}_3BChance"] = True
+                    decisions = decision_timeline.decisions
+                    decision = decisions.get((street, action_index)) if decisions else None
+                    can_raise = (
+                        decision.can_raise
+                        if decision
+                        else (
+                            True
+                            if hand.gametype.get("limitType") == "fl"
+                            else classify_raise_eligibility(
+                                street_actions[:action_index],
+                                pname,
+                                street_players,
+                                initial_full_raise=minimum_raise,
+                                initial_live_price=Decimal(0),
+                            ).can_raise
+                        )
+                    )
+                    if decision is not None:
+                        log.debug("Postflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                    else:
+                        log.debug(
+                            "Postflop 3-bet uses legacy eligibility path: %s",
+                            decision_timeline.unsupported_reason,
+                        )
+                    ps[f"street{idx}_3BChance"] = can_raise
                     if aggr:
-                        ps[f"street{idx}_3BDone"] = True
+                        ps[f"street{idx}_3BDone"] = can_raise
                 # The level-2 raiser, once a 3-bet has landed, faces fold-to-3bet.
                 if bet_level >= 3 and pname == raiser:
                     ps[f"street{idx}_FoldTo3BChance"] = True
@@ -251,10 +292,14 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
 
+        decision_timeline = hand_decision_timeline(hand)
+        minimum_raise = _postflop_minimum_raise(hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             three_bettor = None
-            for action in hand.actions.get(street, []):
+            street_actions = hand.actions.get(street, [])
+            street_players = tuple({str(action[0]) for action in street_actions if len(action) >= 2})
+            for action_index, action in enumerate(street_actions):
                 pname, act = action[0], action[1]
                 ps = self.handsplayers.get(pname)
                 if ps is None:
@@ -262,9 +307,33 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
 
                 aggr = act in ("bets", "raises", "completes")
                 if bet_level == 3 and pname != three_bettor:
-                    ps[f"street{idx}_4BChance"] = True
+                    decisions = decision_timeline.decisions
+                    decision = decisions.get((street, action_index)) if decisions else None
+                    can_raise = (
+                        decision.can_raise
+                        if decision
+                        else (
+                            True
+                            if hand.gametype.get("limitType") == "fl"
+                            else classify_raise_eligibility(
+                                street_actions[:action_index],
+                                pname,
+                                street_players,
+                                initial_full_raise=minimum_raise,
+                                initial_live_price=Decimal(0),
+                            ).can_raise
+                        )
+                    )
+                    if decision is not None:
+                        log.debug("Postflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                    else:
+                        log.debug(
+                            "Postflop 4-bet uses legacy eligibility path: %s",
+                            decision_timeline.unsupported_reason,
+                        )
+                    ps[f"street{idx}_4BChance"] = can_raise
                     if aggr:
-                        ps[f"street{idx}_4BDone"] = True
+                        ps[f"street{idx}_4BDone"] = can_raise
                 if bet_level >= 4 and pname == three_bettor:
                     ps[f"street{idx}_FoldTo4BChance"] = True
                     if act == "folds":
