@@ -710,23 +710,31 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
     ) -> None:
         if generation != self._manager_scan_generation:
             return
-        self._manager_relink_cancel = None
         if cancel.is_set():
+            self._manager_relink_cancel = None
             self.manager.set_scanning(False, "Relink search cancelled. No installation was changed.")
             return
         self.manager.set_scanning(False, "Relink search complete.")
         if self.manager.selected_identifier() != identifier:
+            self._manager_relink_cancel = None
             return
         if isinstance(found, Exception) or not found:
+            self._manager_relink_cancel = None
             self.manager.status.setText("No matching installation was found in the nearby or added folders.")
             return
         choices = [f"{item.root.name} — {item.root}" for item in found]
         choice, accepted = QInputDialog.getItem(self, "Relink installation", "Use this folder?", choices, 0, False)
         if accepted:
-            self._apply_manager_relink(identifier, record, found[choices.index(choice)])
+            self._apply_manager_relink(identifier, record, found[choices.index(choice)], cancel)
+        else:
+            self._manager_relink_cancel = None
 
     def _apply_manager_relink(
-        self, identifier: str, record: store.InstallationRecord, selected: installs.Installation
+        self,
+        identifier: str,
+        record: store.InstallationRecord,
+        selected: installs.Installation,
+        cancel: Event,
     ) -> None:
         destination = self.settings.find(selected.root)
         affected = {identifier} | ({destination.identifier} if destination is not None else set())
@@ -743,6 +751,10 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             candidate = selected
 
             def reinspect(result: installs.Installation | Exception) -> None:
+                self._manager_relink_cancel = None
+                if cancel.is_set():
+                    self.manager.set_scanning(False, "Relink check cancelled. No installation was changed.")
+                    return
                 self.manager.set_scanning(False, "Relink check complete.")
                 if isinstance(result, Exception):
                     self.manager.status.setText(
@@ -754,6 +766,7 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             self.manager.set_scanning(True, "Checking the moved installation with its saved Python…")
             self._run(lambda: installs.inspect(candidate.root, saved_python) or candidate, reinspect)
             return
+        self._manager_relink_cancel = None
         self._commit_manager_relink(identifier, selected, selected.interpreter)
 
     def _commit_manager_relink(
