@@ -40,3 +40,60 @@ from a count field. The values are read from imported `HandsActions` rows and th
 ordinal. No historical columns or migrations are added. Existing data with a
 missing `numDiscarded` remains unknown; these definitions do not infer PAT
 from an absent or zero default outside the explicit stand-pat action.
+
+## Validation evidence
+
+The pinned `triple_draw.txt` fixture is imported into a fresh database. Its
+first-draw decisions reconcile as PAT 0, D1 1, D2 2, D3+ 0, mean 5/3 and
+three known decisions. The second round is PAT 1, D1 1, mean 0.5 over two
+decisions; the third is PAT 2 and mean 0 over two. Tests also change a discard
+count to missing and zero, and check unknown coverage, an absent round, a
+non-draw control, and the unchanged grouped zero bucket. A HUD integration test
+selects `avg_draw_1`, computes 2 cards over one decision, and checks that a
+minimum sample of two returns the no-data state. These tests run against the
+SQLite backend. PostgreSQL and other backend execution, a live HUD session,
+custom packs, import/cache recovery and per-variant round limits are not
+certified by this change.
+
+## Documentation française
+
+### Règle `draw_exchange_count_v1`
+
+Les définitions `pat_n`, `d1_n`, `d2_n`, `d3p_n`, `d3_n`, `d4_n`, `d5_n`,
+`avg_draw_n` et `unknown_draw_n` utilisent les lignes explicites `stands pat`
+et `discards` des jeux Draw, ordonnées avec la dimension `draw_number`. Le
+suffixe `n` désigne la manche de tirage; le préfixe D désigne le nombre de
+cartes échangées.
+
+Pour `pat_n`, `d1_n`, `d2_n`, `d3p_n`, `d3_n`, `d4_n` et `d5_n`, le dénominateur
+est une décision explicite de la manche n dont le nombre d’échanges est connu.
+Le numérateur correspond respectivement à 0, 1, 2, 3 ou plus, exactement 3,
+exactement 4 ou exactement 5 cartes échangées. PAT, D1, D2 et D3+ sont des
+classes disjointes et exhaustives pour les comptes connus de 0 à 5.
+
+`avg_draw_n` est la moyenne arithmétique des comptes connus de cartes
+échangées; PAT vaut zéro. `unknown_draw_n` compte les décisions explicites dont
+le compte est absent ou invalide; elles ne figurent ni dans le dénominateur des
+fréquences ni dans celui de la moyenne. Sans ligne de décision, le résultat est
+N/A; une fréquence observée sans événement au numérateur vaut 0 %. La
+distribution groupée `draw_decision_distribution` conserve son contrat et
+alimente les vues groupées et le détail de relecture.
+
+Les jeux compatibles sont ceux stockés avec `G.base = 'draw'` et des actions
+de tirage explicites. Une manche sans action ne produit pas de résultat. Le
+catalogue n’encode pas encore les limites de manche et d’échange propres à
+chaque variante. Les preuves ci-dessus couvrent SQLite; PostgreSQL, les packs
+personnalisés, la reprise cache/historique et une session HUD réelle restent
+non vérifiés dans cette livraison.
+
+### Résultats de la fixture
+
+La fixture `triple_draw.txt`, importée dans une base neuve, donne au premier
+tirage PAT 0, D1 1, D2 2, D3+ 0, moyenne 5/3 sur trois décisions connues. Au
+deuxième tirage, PAT vaut 1, D1 vaut 1 et la moyenne est 0,5 sur deux décisions.
+Au troisième, PAT vaut 2 et la moyenne vaut 0 sur deux décisions. Les tests
+vérifient aussi un compte absent ou égal à zéro, la couverture inconnue, une
+manche absente, un contrôle hors Draw et le groupe historique des comptes nuls.
+Le test d’intégration HUD sélectionne `avg_draw_1`, calcule 2 cartes sur une
+décision et retourne l’état sans données quand le minimum d’échantillon vaut
+deux.

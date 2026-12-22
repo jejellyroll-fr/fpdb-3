@@ -6,17 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy import analytics_definitions
+from fpdb_3_legacy import analytics_definitions, hud_analytics_stats, hud_panel_editor
 from fpdb_3_legacy.analytics_query import Query, run_query
 
-FIXTURE = (
-    Path(__file__).resolve().parent
-    / "fixtures"
-    / "hands"
-    / "pokerstars"
-    / "draw"
-    / "triple_draw.txt"
-)
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "hands" / "pokerstars" / "draw" / "triple_draw.txt"
 MERGE_FIXTURE = (
     Path(__file__).resolve().parents[1]
     / "regression-test-files"
@@ -65,8 +58,7 @@ def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) 
     # prior draw decisions, not from that street value.
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "UPDATE HandsActions SET street = 2 "
-        "WHERE actionType IN ('discards', 'stands pat')",
+        "UPDATE HandsActions SET street = 2 WHERE actionType IN ('discards', 'stands pat')",
     )
     result = run_query(
         fresh_db,
@@ -76,10 +68,7 @@ def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) 
             group_by=("draw_number", "cards_drawn"),
         ),
     )
-    assert {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in result.rows
-    } == {
+    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows} == {
         (1, 1): 1,
         (1, 2): 2,
         (2, 0): 1,
@@ -95,10 +84,7 @@ def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_
 
     definition = analytics_definitions.load_default_registry().resolve("draw_decision_distribution")
     result = analytics_definitions.run_definition(fresh_db, definition)
-    grouped = {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in result.rows
-    }
+    grouped = {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows}
     assert grouped == {
         (1, 1): 1,
         (1, 2): 2,
@@ -137,8 +123,7 @@ def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_
     assert stored == 1
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "UPDATE HandsActions SET numDiscarded = NULL "
-        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+        "UPDATE HandsActions SET numDiscarded = NULL WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
     )
     definition = analytics_definitions.load_default_registry().resolve("d2_1")
     result = analytics_definitions.run_definition(fresh_db, definition)
@@ -157,8 +142,7 @@ def test_zero_count_discard_is_unknown_not_implicit_pat(importer, fresh_db) -> N
     assert stored == 1
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "UPDATE HandsActions SET numDiscarded = 0 "
-        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+        "UPDATE HandsActions SET numDiscarded = 0 WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
     )
     registry = analytics_definitions.load_default_registry()
     pat = analytics_definitions.run_definition(fresh_db, registry.resolve("pat_1"))
@@ -178,8 +162,7 @@ def test_average_draw_count_without_known_filter_excludes_zero_discard(importer,
     assert stored == 1
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "UPDATE HandsActions SET numDiscarded = 0 "
-        "WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
+        "UPDATE HandsActions SET numDiscarded = 0 WHERE actionType = 'discards' AND numDiscarded = 1 AND street = 1",
     )
     result = run_query(fresh_db, Query(metric="average_draw_count", filters={"draw_number": (1, 1)}))
     assert result.rows[0].value == pytest.approx(2)
@@ -188,13 +171,63 @@ def test_average_draw_count_without_known_filter_excludes_zero_discard(importer,
 def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:
     registry = analytics_definitions.load_default_registry()
     for name in (
-        "pat_1", "d1_1", "d2_1", "d3p_1", "d3_1", "d4_1", "d5_1", "avg_draw_1", "unknown_draw_1",
-        "pat_2", "d1_2", "d2_2", "d3p_2", "d3_2", "d4_2", "d5_2", "avg_draw_2", "unknown_draw_2",
-        "pat_3", "d1_3", "d2_3", "d3p_3", "d3_3", "d4_3", "d5_3", "avg_draw_3", "unknown_draw_3",
+        "pat_1",
+        "d1_1",
+        "d2_1",
+        "d3p_1",
+        "d3_1",
+        "d4_1",
+        "d5_1",
+        "avg_draw_1",
+        "unknown_draw_1",
+        "pat_2",
+        "d1_2",
+        "d2_2",
+        "d3p_2",
+        "d3_2",
+        "d4_2",
+        "d5_2",
+        "avg_draw_2",
+        "unknown_draw_2",
+        "pat_3",
+        "d1_3",
+        "d2_3",
+        "d3p_3",
+        "d3_3",
+        "d4_3",
+        "d5_3",
+        "avg_draw_3",
+        "unknown_draw_3",
     ):
         display = registry.resolve(name).display
         assert display.label["en"]
         assert display.label["fr"]
+
+
+def test_draw_scalar_can_be_selected_and_computed_in_a_hud_cell(importer, fresh_db) -> None:
+    importer.addImportFile(str(FIXTURE), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored == 1
+
+    choices = hud_panel_editor.stat_choices()
+    assert any(choice.source == "analytics" and choice.name == "avg_draw_1" for choice in choices)
+    provider = hud_analytics_stats.AnalyticsStatProvider(
+        registry=analytics_definitions.load_default_registry(),
+    )
+    binding = hud_analytics_stats.AnalyticsStatBinding(stat_name="avg_draw_1", definition="avg_draw_1")
+    player = hud_analytics_stats.PlayerScope(alias="cypis28")
+
+    value = provider.compute(fresh_db, binding, player)
+    below_sample = provider.compute(
+        fresh_db,
+        hud_analytics_stats.AnalyticsStatBinding(stat_name="avg_draw_1", definition="avg_draw_1", min_sample=2),
+        player,
+    )
+
+    assert value.state == hud_analytics_stats.STATE_OK
+    assert value.raw == pytest.approx(2)
+    assert value.sample == 1
+    assert below_sample.state == hud_analytics_stats.STATE_BELOW_SAMPLE
 
 
 def test_draw_definition_excludes_non_draw_discard_actions(importer, fresh_db) -> None:
@@ -221,10 +254,9 @@ def test_draw_definition_excludes_non_draw_discard_actions(importer, fresh_db) -
             group_by=("draw_number", "cards_drawn"),
         ),
     )
-    assert {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in unscoped.rows
-    } == {(None, None): 7}
+    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in unscoped.rows} == {
+        (None, None): 7
+    }
 
 
 def test_drawmaha_exchange_is_numbered_as_its_first_draw(importer, fresh_db) -> None:
@@ -240,10 +272,10 @@ def test_drawmaha_exchange_is_numbered_as_its_first_draw(importer, fresh_db) -> 
             group_by=("draw_number", "cards_drawn"),
         ),
     )
-    assert {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in result.rows
-    } == {(1, 1): 1, (1, 2): 1}
+    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows} == {
+        (1, 1): 1,
+        (1, 2): 1,
+    }
 
 
 def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -> None:
@@ -259,10 +291,7 @@ def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -
             group_by=("draw_number", "cards_drawn"),
         ),
     )
-    grouped = {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in result.rows
-    }
+    grouped = {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in result.rows}
     assert grouped == {
         (1, 1): 1,
         (1, 2): 1,
@@ -273,8 +302,7 @@ def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -
 
     cursor = fresh_db.get_cursor()
     cursor.execute(
-        "SELECT handId, actionNo FROM HandsActions "
-        "WHERE actionType = 'discards' AND numDiscarded = 1 LIMIT 1",
+        "SELECT handId, actionNo FROM HandsActions WHERE actionType = 'discards' AND numDiscarded = 1 LIMIT 1",
     )
     hand_id, action_no = cursor.fetchone()
     cursor.execute(
@@ -289,10 +317,7 @@ def test_merge_zero_discard_events_are_stand_pat_decisions(importer, fresh_db) -
             group_by=("draw_number", "cards_drawn"),
         ),
     )
-    assert {
-        (row.group["draw_number"], row.group["cards_drawn"]): row.opportunities
-        for row in unknown.rows
-    } == {
+    assert {(row.group["draw_number"], row.group["cards_drawn"]): row.opportunities for row in unknown.rows} == {
         (1, 2): 1,
         (1, None): 1,
         (2, 0): 1,
