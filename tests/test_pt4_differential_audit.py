@@ -196,6 +196,29 @@ def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
     assert rows[0].event_status == "VERIFIED_MATCH"
 
 
+def test_pfr_negative_count_is_invalid_before_positive_normalization() -> None:
+    pt4 = [{"hand_anon": "h1", "player_anon": "p1", "cnt_p_raise": "-1"}]
+    fpdb = [{"hand_anon": "h1", "player_anon": "p1", "street0Aggr": "0"}]
+
+    rows, _ = compare_player_hand_rows(pt4, fpdb, {"pfr": DEFAULT_METRICS["pfr"]})
+
+    assert rows[0].pt4_event == -1
+    assert rows[0].event_status == "INVALID_SOURCE_DATA"
+    assert rows[0].verdict == "INVALID_SOURCE_DATA"
+
+
+def test_default_metrics_use_available_fpdb_opportunity_evidence() -> None:
+    assert DEFAULT_METRICS["vpip"].fpdb_opportunity == "street0VPIChance"
+    assert DEFAULT_METRICS["pfr"].fpdb_opportunity == "street0AggrChance"
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_vpip": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0VPI": 1, "street0VPIChance": 4}],
+        {"vpip": DEFAULT_METRICS["vpip"]},
+    )
+    assert rows[0].opportunity_status == "UNRESOLVED"
+    assert rows[0].verdict == "UNRESOLVED"
+
+
 def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
     assert DEFAULT_METRICS["vpip"].semantic_compatibility == "UNVERIFIED"
     assert DEFAULT_METRICS["pfr"].semantic_compatibility == "DIFFERENT_DEFINITION"
@@ -289,6 +312,31 @@ def test_cli_writes_anonymous_csv_and_markdown_outputs(tmp_path) -> None:
     assert "VPIP" not in summary
     assert "vpip" in summary
     assert "p," not in summary
+
+
+def test_cli_rejects_output_aliasing_an_input_snapshot(tmp_path) -> None:
+    pt4_path = tmp_path / "pt4.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,1\n", encoding="utf-8")
+    before = pt4_path.read_bytes()
+
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(pt4_path),
+                "--metrics",
+                "vpip",
+            ]
+        )
+
+    assert error.value.code == 2
+    assert pt4_path.read_bytes() == before
 
 
 def test_cli_rejects_unknown_metric_names_even_when_another_name_is_valid(tmp_path) -> None:

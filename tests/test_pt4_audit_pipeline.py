@@ -2,10 +2,21 @@
 
 import csv
 import json
+import sys
+from pathlib import Path
+from types import ModuleType
 
 import pytest
 
-from tools.pt4_audit_pipeline import AuditPipelineError, assess_import_accounting, discover, main, reconcile, regression, run_snapshot
+from tools.pt4_audit_pipeline import (
+    AuditPipelineError,
+    assess_import_accounting,
+    discover,
+    main,
+    reconcile,
+    regression,
+    run_snapshot,
+)
 
 
 def _write_csv(path, rows):
@@ -29,6 +40,85 @@ def test_discover_manifest_is_content_addressed_and_contains_no_paths(tmp_path):
     serialized = output.read_text(encoding="utf-8")
     assert "sensitive-player-name" not in serialized
     assert len(result["files"][0]["sha256"]) == 64
+
+
+def test_source_inventories_reject_symlinks_outside_the_corpus(tmp_path):
+    from tools.pt4_audit_pipeline import source_inventory_digest
+
+    source, outside = tmp_path / "source", tmp_path / "private.hh"
+    source.mkdir()
+    (source / "inside.hh").write_text("inside", encoding="utf-8")
+    outside.write_text("outside", encoding="utf-8")
+    (source / "linked.hh").symlink_to(outside)
+
+    manifest = discover(source, tmp_path / "manifest.json", [".hh"])
+    count, _digest = source_inventory_digest(source)
+
+    assert manifest["file_count"] == count == 1
+
+
+def test_disposable_import_disables_sync_and_closes_importer_on_error(tmp_path, monkeypatch):  # noqa: C901
+    import sqlite3
+
+    from tools.pt4_audit_pipeline import import_disposable
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "one.txt").write_text("synthetic", encoding="utf-8")
+    observed = {"closed": False}
+
+    class FakeConfig:
+        def __init__(self, file):
+            self.file = file
+
+        def get_db_parameters(self):
+            return {"db-local-first": "1"}
+
+        def get_server_db_parameters(self):
+            return {"db-host": "private-host"}
+
+    class FakeDatabase:
+        def __init__(self, config):
+            self.path = config.get_db_parameters()["db-databaseName"]
+
+        def recreate_tables(self):
+            with sqlite3.connect(self.path) as connection:
+                connection.executescript(
+                    "CREATE TABLE Hands (id INTEGER);"
+                    "CREATE TABLE HandsPlayers (id INTEGER);"
+                    "CREATE TABLE Files (id INTEGER);"
+                )
+
+    class FakeImporter:
+        def __init__(self, caller, settings, config):
+            assert config.get_db_parameters()["db-local-first"] == "0"
+            assert config.get_server_db_parameters() == {}
+            self._local_first_sync = None
+            self.database = FakeDatabase(config)
+
+        def setCallHud(self, value):
+            assert value is False
+
+        def addImportFile(self, path, site):
+            assert Path(path).name == "one.txt"
+
+        def runImport(self):
+            raise RuntimeError("synthetic importer failure")
+
+        def close(self):
+            observed["closed"] = True
+
+    configuration_module = ModuleType("fpdb_3_legacy.Configuration")
+    importer_module = ModuleType("fpdb_3_legacy.Importer")
+    configuration_module.Config = FakeConfig
+    importer_module.Importer = FakeImporter
+    monkeypatch.setitem(sys.modules, "fpdb_3_legacy.Configuration", configuration_module)
+    monkeypatch.setitem(sys.modules, "fpdb_3_legacy.Importer", importer_module)
+
+    with pytest.raises(RuntimeError, match="synthetic importer failure"):
+        import_disposable(source, tmp_path / "disposable", "auto", "original", 1)
+
+    assert observed["closed"] is True
 
 
 def test_reconcile_joins_hmac_to_unique_anonymous_keys(tmp_path):
@@ -97,10 +187,15 @@ def test_live_extraction_fails_closed_without_using_a_connection(tmp_path, capsy
 
 
 def test_import_return_counters_cannot_override_persisted_table_counts():
-    result = assess_import_accounting([0, 859, 0, 0, 0], input_files=859, persisted_hands=859)
+    result = assess_import_accounting([0, 859, 0, 0, 0], persisted_hands=859)
 
     assert result["return_vs_persisted_mismatch"] is True
-    assert result["counter_partition_mismatch"] is False
+
+
+def test_import_accounting_does_not_compare_hand_counts_to_file_counts():
+    result = assess_import_accounting([2, 0, 0, 0, 0], persisted_hands=2)
+
+    assert result["return_vs_persisted_mismatch"] is False
 
 
 def test_run_snapshot_labels_old_snapshot_and_comparator_result(tmp_path):
@@ -133,6 +228,39 @@ def test_run_snapshot_labels_old_snapshot_and_comparator_result(tmp_path):
     assert comparison["comparisons"][0]["verdict"] == "PARTIALLY_COMPARABLE"
 
 
+@pytest.mark.parametrize("output_format", ["csv", "markdown"])
+def test_run_snapshot_records_join_counts_for_every_format(tmp_path, output_format):
+    pt4, fpdb, bridge = (tmp_path / name for name in ("pt4.csv", "fpdb.csv", "bridge.csv"))
+    _write_csv(pt4, [{"cohort_key_hmac": "k1", "flg_p_3bet": "1", "flg_p_3bet_opp": "1"}])
+    _write_csv(fpdb, [{"cohort_key_hmac": "k1", "fpdb_3BDone": "1", "fpdb_3BChance": "1"}])
+    _write_csv(bridge, [{"cohort_key_hmac": "k1", "hand_anon": "h1", "player_anon": "p1"}])
+    output = tmp_path / "run"
+
+    provenance = run_snapshot(pt4, fpdb, bridge, output, "three_bet", output_format)
+
+    assert provenance["comparison_rows"] == 1
+    assert provenance["join_finding_count"] == 0
+    assert provenance["stages"]["compare"] == "completed"
+    assert (output / f"comparison.{output_format}").is_file()
+
+
+def test_run_snapshot_rejects_output_path_that_aliases_an_input(tmp_path):
+    pt4, fpdb, bridge = (tmp_path / name for name in ("pt4.csv", "fpdb.csv", "bridge.csv"))
+    _write_csv(pt4, [{"cohort_key_hmac": "k1", "flg_p_3bet": "1"}])
+    _write_csv(fpdb, [{"cohort_key_hmac": "k1", "fpdb_3BDone": "1"}])
+    _write_csv(bridge, [{"cohort_key_hmac": "k1", "hand_anon": "h1", "player_anon": "p1"}])
+    output = tmp_path / "run"
+    output.mkdir()
+    expected = output / "pt4-snapshot.csv"
+    pt4.replace(expected)
+    before = expected.read_bytes()
+
+    with pytest.raises(AuditPipelineError, match="output must be separate"):
+        run_snapshot(expected, fpdb, bridge, output, "three_bet", "json")
+
+    assert expected.read_bytes() == before
+
+
 def test_regression_detects_counter_drift_without_emitting_keys(tmp_path):
     first, second, output = tmp_path / "first.csv", tmp_path / "second.csv", tmp_path / "report.json"
     _write_csv(first, [{"hand_anon": "h1", "player_anon": "p1", "counter": "1"}])
@@ -144,3 +272,30 @@ def test_regression_detects_counter_drift_without_emitting_keys(tmp_path):
     assert report["snapshots"][1]["changed_counter_rows_vs_first"] == 1
     assert report["identity_keys_emitted"] is False
     assert "h1" not in output.read_text(encoding="utf-8")
+
+
+def test_regression_rejects_empty_counter_selection(tmp_path):
+    first, second = tmp_path / "first.csv", tmp_path / "second.csv"
+    _write_csv(first, [{"hand_anon": "h1", "player_anon": "p1", "counter": "1"}])
+    _write_csv(second, [{"hand_anon": "h1", "player_anon": "p1", "counter": "2"}])
+
+    with pytest.raises(AuditPipelineError, match="at least one counter field"):
+        regression([first, second], ["", "  "], tmp_path / "report.json")
+
+
+def test_investigate_buckets_free_text_legal_opportunity_values(tmp_path):
+    from tools.pt4_audit_pipeline import investigate
+
+    source, output = tmp_path / "ledger.csv", tmp_path / "summary.json"
+    _write_csv(
+        source,
+        [
+            {"root_cause": "misc", "actual_action": "raise", "independent_legal_opportunity": "True"},
+            {"root_cause": "misc", "actual_action": "raise", "independent_legal_opportunity": "private note"},
+        ],
+    )
+
+    result = investigate(source, output)
+
+    assert result["independent_legal_counts"] == {"OTHER": 1, "TRUE": 1}
+    assert "private note" not in output.read_text(encoding="utf-8")

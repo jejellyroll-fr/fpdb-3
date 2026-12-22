@@ -111,9 +111,15 @@ DEFAULT_METRICS: dict[str, MetricSpec] = {
     # Event flags can still be counted, but the live PT4 schema probe did not
     # establish VPIP's stock opportunity denominator, so do not imply rate
     # comparability here.
-    "vpip": MetricSpec("flg_vpip", "street0VPI", semantic_compatibility="UNVERIFIED"),
+    "vpip": MetricSpec(
+        "flg_vpip", "street0VPI", fpdb_opportunity="street0VPIChance", semantic_compatibility="UNVERIFIED"
+    ),
     "pfr": MetricSpec(
-        "cnt_p_raise", "street0Aggr", semantic_compatibility="DIFFERENT_DEFINITION", pt4_event_mode="positive"
+        "cnt_p_raise",
+        "street0Aggr",
+        fpdb_opportunity="street0AggrChance",
+        semantic_compatibility="DIFFERENT_DEFINITION",
+        pt4_event_mode="positive",
     ),
     "three_bet": MetricSpec(
         "flg_p_3bet", "street0_3BDone", "flg_p_3bet_opp", "street0_3BChance", "EQUIVALENT_WITH_FILTERS"
@@ -183,6 +189,8 @@ def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> in
     if value is None or mode == "value":
         return value
     if mode == "positive":
+        if value < 0:
+            return value
         return int(value > 0)
     raise ValueError(f"unknown metric normalization mode: {mode}")
 
@@ -338,6 +346,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if unknown:
         parser.error(f"unsupported or empty metric name(s): {', '.join(unknown)}")
     selected = {name: DEFAULT_METRICS[name] for name in dict.fromkeys(requested)}
+    if args.output.expanduser().resolve() in {
+        args.pt4_csv.expanduser().resolve(),
+        args.fpdb_csv.expanduser().resolve(),
+    }:
+        parser.error("comparison output must be separate from both input snapshots")
     results, findings = compare_player_hand_rows(_read_csv(args.pt4_csv), _read_csv(args.fpdb_csv), selected)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.format == "json":
