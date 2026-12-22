@@ -111,6 +111,13 @@ def _source_metadata(copy: installs.Installation) -> dict[str, str]:
     return metadata
 
 
+def _registered_inspection(copy: installs.Installation, interpreter: str | None) -> installs.Installation:
+    """Use a registered build's chosen Python when inspecting nearby discoveries."""
+    if not interpreter:
+        return copy
+    return installs.inspect(copy.root, interpreter) or installs.missing(copy.root)
+
+
 @dataclass(frozen=True)
 class FolderCheckResult:
     """The selected slots to display and every nearby copy to remember."""
@@ -476,13 +483,14 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         inspections = dict(self._manager_inspections)
         for copy in discovered:
             known = self.settings.find(copy.root)
+            inspected = _registered_inspection(copy, known.interpreter if known is not None else None)
             record = self.settings.register(
                 copy.root,
                 kind=copy.kind,
                 interpreter=None if known is not None else copy.interpreter,
                 source_metadata=_source_metadata(copy),
             )
-            inspections[record.identifier] = copy
+            inspections[record.identifier] = inspected
         for slot in tuple(self.settings.folders):
             selected = found.get(slot)
             if selected is not None:
