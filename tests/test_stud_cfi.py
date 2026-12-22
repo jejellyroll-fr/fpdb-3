@@ -1,4 +1,4 @@
-from fpdb_3_legacy.stud_cfi import stud_cfi_decisions
+from fpdb_3_legacy.stud_cfi import stud_cfi_decisions, summarize_stud_cfi
 
 
 def test_stud_cfi_skips_forced_bringin_and_stops_after_first_caller():
@@ -39,4 +39,14 @@ def test_stud_cfi_keeps_unsupported_variants_distinct():
 
 
 def test_stud_cfi_returns_unknown_for_malformed_action_prefix():
-    assert stud_cfi_decisions([("A",)], variant="7stud") is None
+    result = summarize_stud_cfi(stud_cfi_decisions([("A",)], variant="7stud"))
+    assert (result.numerator, result.denominator, result.unknown, result.value) == (0, 0, 1, None)
+
+
+def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
+    decisions = stud_cfi_decisions(
+        [("BringIn", "bringin"), ("A", "folds"), ("B", "calls")], variant="7stud"
+    )
+    result = summarize_stud_cfi(decisions)
+    assert (result.numerator, result.denominator, result.unknown) == (0, 2, 0)
+    assert result.value == 0

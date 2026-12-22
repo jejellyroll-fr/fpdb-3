@@ -22,6 +22,17 @@ class StudCFIDecision:
     reason: str
 
 
+@dataclass(frozen=True)
+class StudCFIRate:
+    numerator: int
+    denominator: int
+    unknown: int
+
+    @property
+    def value(self) -> float | None:
+        return self.numerator / self.denominator if self.denominator else None
+
+
 def stud_cfi_decisions(
     actions: Sequence[Sequence[Any]], *, variant: str
 ) -> tuple[StudCFIDecision, ...] | None:
@@ -62,3 +73,14 @@ def stud_cfi_decisions(
             if action in {"call", "calls", "complete", "completes"}:
                 first_in_open = False
     return tuple(result)
+
+
+def summarize_stud_cfi(decisions: Sequence[StudCFIDecision] | None) -> StudCFIRate:
+    """Reconcile a first-in ledger without turning unknown into zero."""
+    if decisions is None:
+        return StudCFIRate(0, 0, 1)
+    return StudCFIRate(
+        numerator=sum(decision.completed for decision in decisions if decision.opportunity),
+        denominator=sum(decision.opportunity for decision in decisions),
+        unknown=0,
+    )
