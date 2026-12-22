@@ -59,48 +59,67 @@ def evaluate_native_component(component: Any, row: dict[str, Any]) -> int:
     """
     key = getattr(component.evaluator_key, "value", component.evaluator_key)
     if key == "boolean_sum":
-        return int(bool(row[component.physical_inputs[0]]))
+        return int(bool(_native_leaf_value(row, component.physical_inputs[0])))
     if key == "positive_hand_id_count":
-        return int(row["id_hand"] is not None and row["id_hand"] > 0)
+        hand_id = _native_leaf_value(row, component.physical_inputs[0])
+        return int(hand_id is not None and hand_id > 0)
     if key == "cash_walk_count":
-        players_f = row["cash_hand_summary.cnt_players_f"]
-        return int(row["lookup_actions_p.action"] == "" and players_f is not None and players_f < 2)
+        players_f = _native_leaf_value(row, "cash_hand_summary.cnt_players_f")
+        return int(_native_leaf_value(row, "lookup_actions_p.action") == "" and players_f is not None and players_f < 2)
     if key == "cash_no_action_count":
-        players_f = row["cash_hand_summary.cnt_players_f"]
-        return int(row["lookup_actions_p.action"] == "" and players_f is not None and players_f >= 2)
+        players_f = _native_leaf_value(row, "cash_hand_summary.cnt_players_f")
+        return int(
+            _native_leaf_value(row, "lookup_actions_p.action") == "" and players_f is not None and players_f >= 2
+        )
     if key == "tournament_walk_count":
-        return int(row["action"] == "")
+        return int(_native_leaf_value(row, "lookup_actions_p.action") == "")
     if key == "positive_raise_count":
-        amount = row[component.physical_inputs[0]]
+        amount = _native_leaf_value(row, component.physical_inputs[0])
         return int(amount is not None and amount > 0)
     if key == "pfr_opportunity":
-        action = row.get("action", row.get("lookup_actions_p.action")) or ""
-        if len(action) >= 2:
-            return 1
-        if len(action) != 1:
-            return 0
-        limit_bb = row.get("cash_limit.amt_bb", row.get("tourney_blinds.amt_bb"))
-        required = (
-            limit_bb,
-            row.get("amt_ante"),
-            row.get("amt_before"),
-            row.get("amt_blind"),
-            row.get("amt_p_raise_facing"),
-        )
-        if any(value is None for value in required):
-            return 0
-        can_raise = (
-            row["amt_before"] > limit_bb + row["amt_ante"]
-            and row["amt_p_raise_facing"] < row["amt_before"] - (row["amt_blind"] + row["amt_ante"])
-            and (
-                row["flg_p_open_opp"]
-                or row["cnt_p_face_limpers"] > 0
-                or row["flg_p_3bet_opp"]
-                or row["flg_p_4bet_opp"]
-            )
-        )
-        return int(can_raise)
+        return _evaluate_pfr_opportunity(row)
     raise ValueError("unsupported native component evaluator")
+
+
+def _native_leaf_value(row: dict[str, Any], name: str) -> Any:
+    """Resolve a reviewed qualified leaf in a projected row."""
+    if name in row:
+        return row[name]
+    short_name = name.rsplit(".", 1)[-1]
+    matches = [value for leaf, value in row.items() if leaf.rsplit(".", 1)[-1] == short_name]
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        return None
+    raise ValueError(f"ambiguous native leaf: {short_name}")
+
+
+def _evaluate_pfr_opportunity(row: dict[str, Any]) -> int:
+    action = _native_leaf_value(row, "lookup_actions_p.action") or ""
+    if len(action) >= 2:
+        return 1
+    if len(action) != 1:
+        return 0
+    limit_bb = _native_leaf_value(row, "cash_limit.amt_bb")
+    if limit_bb is None:
+        limit_bb = _native_leaf_value(row, "tourney_blinds.amt_bb")
+    ante = _native_leaf_value(row, "amt_ante")
+    amount_before = _native_leaf_value(row, "amt_before")
+    blind = _native_leaf_value(row, "amt_blind")
+    raise_facing = _native_leaf_value(row, "amt_p_raise_facing")
+    if any(value is None for value in (limit_bb, ante, amount_before, blind, raise_facing)):
+        return 0
+    can_raise = (
+        amount_before > limit_bb + ante
+        and raise_facing < amount_before - (blind + ante)
+        and (
+            _native_leaf_value(row, "flg_p_open_opp")
+            or (_native_leaf_value(row, "cnt_p_face_limpers") or 0) > 0
+            or _native_leaf_value(row, "flg_p_3bet_opp")
+            or _native_leaf_value(row, "flg_p_4bet_opp")
+        )
+    )
+    return int(can_raise)
 
 
 def _native_projection_plan(
@@ -118,54 +137,60 @@ def _native_projection_plan(
     """
     if not resolved or any(item.status.value != "supported" for item in resolved):
         raise ValueError("native projection requires supported resolved metrics")
+    leaves = tuple(sorted({leaf for item in resolved for leaf in item.physical_inputs}))
+    if any(leaf.startswith(("tourney_hand_player_statistics.", "tourney_blinds.")) for leaf in leaves):
+        raise RuntimeError("tournament native projection requires reviewed tourney table bindings")
     if joins is None or leaf_sql is None:
         raise RuntimeError("native projection requires explicitly reviewed PT4 join bindings")
-
-    leaves = tuple(sorted({leaf for item in resolved for leaf in item.physical_inputs}))
-    missing: list[str] = []
-    absent_bindings = [leaf for leaf in leaves if leaf not in leaf_sql]
-    if absent_bindings:
-        raise RuntimeError("reviewed PT4 bindings are missing native leaves: " + ", ".join(absent_bindings))
-
-    # Bindings are only fixed, reviewed SQL fragments; identifiers are checked
-    # here so malformed or user-provided SQL cannot enter the projection.
-    for leaf, expression in leaf_sql.items():
-        if leaf not in leaves or not re.fullmatch(r"(?:s|h|a|cl)\.[A-Za-z_][A-Za-z0-9_]*", expression):
-            raise ValueError("unsupported native leaf binding")
-    binding_tables = {
-        "s": "cash_hand_player_statistics",
-        "h": "cash_hand_summary",
-        "a": "lookup_actions_p",
-        "cl": "cash_limit",
-    }
-    for leaf in leaves:
-        alias, column = leaf_sql[leaf].split(".", 1)
-        if column not in observed_columns.get(binding_tables[alias], set()):
-            missing.append(leaf)
-    if missing:
-        raise RuntimeError("PT4 schema does not support native leaves: " + ", ".join(missing))
-    joined_aliases: set[str] = set()
-    for join in joins:
-        match = re.fullmatch(
-            r"LEFT JOIN (lookup_actions_p a|cash_limit cl) ON "
-            r"(a|cl)\.[A-Za-z_][A-Za-z0-9_]* = (s|h)\.[A-Za-z_][A-Za-z0-9_]*"
-            r"(?: AND (a|cl)\.[A-Za-z_][A-Za-z0-9_]* = (s|h)\.[A-Za-z_][A-Za-z0-9_]*)?",
-            join,
-        )
-        if not match or match[1].split()[-1] != match[2] or (match[4] and match[4] != match[2]):
-            raise ValueError("unsupported native join binding")
-        joined_aliases.add(match[2])
-    required_aliases = {leaf_sql[leaf].split(".", 1)[0] for leaf in leaves} - {"s", "h"}
-    if not required_aliases.issubset(joined_aliases):
-        raise RuntimeError("reviewed PT4 bindings are missing required joins")
+    _validate_native_leaf_bindings(leaves, leaf_sql, observed_columns)
+    _validate_native_joins(leaves, leaf_sql, joins)
     projection = [f'{leaf_sql[leaf]} AS "native_leaf_{index}"' for index, leaf in enumerate(leaves)]
     sql = (
-        "SELECT s.id_hand, s.id_player, " + ", ".join(projection)
+        "SELECT s.id_hand, s.id_player, "
+        + ", ".join(projection)
         + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "
-        + "JOIN cash_hand_summary h ON h.id_hand = s.id_hand " + " ".join(joins)
+        + "JOIN cash_hand_summary h ON h.id_hand = s.id_hand "
+        + " ".join(joins)
         + " WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
     return NativeProjectionPlan(sql, leaves, tuple(f"native_leaf_{index}" for index in range(len(leaves))))
+
+
+def _validate_native_leaf_bindings(
+    leaves: tuple[str, ...], leaf_sql: dict[str, str], observed_columns: dict[str, set[str]]
+) -> None:
+    absent = [leaf for leaf in leaves if leaf not in leaf_sql]
+    if absent:
+        raise RuntimeError("reviewed PT4 bindings are missing native leaves: " + ", ".join(absent))
+    tables = {"s": "cash_hand_player_statistics", "h": "cash_hand_summary", "a": "lookup_actions_p", "cl": "cash_limit"}
+    for leaf, expression in leaf_sql.items():
+        if leaf not in leaves or not re.fullmatch(r"(?:s|h|a|cl)\.[A-Za-z_][A-Za-z0-9_]*", expression):
+            raise ValueError("unsupported native leaf binding")
+    missing = [
+        leaf
+        for leaf in leaves
+        if (alias := leaf_sql[leaf].split(".", 1)[0])
+        and leaf_sql[leaf].split(".", 1)[1] not in observed_columns.get(tables[alias], set())
+    ]
+    if missing:
+        raise RuntimeError("PT4 schema does not support native leaves: " + ", ".join(missing))
+
+
+def _validate_native_joins(leaves: tuple[str, ...], leaf_sql: dict[str, str], joins: tuple[str, ...]) -> None:
+    joined: set[str] = set()
+    pattern = re.compile(
+        r"LEFT JOIN (lookup_actions_p a|cash_limit cl) ON "
+        r"(a|cl)\.[A-Za-z_][A-Za-z0-9_]* = (s|h)\.[A-Za-z_][A-Za-z0-9_]*"
+        r"(?: AND (a|cl)\.[A-Za-z_][A-Za-z0-9_]* = (s|h)\.[A-Za-z_][A-Za-z0-9_]*)?"
+    )
+    for join in joins:
+        match = pattern.fullmatch(join)
+        if not match or match[1].split()[-1] != match[2] or (match[4] and match[4] != match[2]):
+            raise ValueError("unsupported native join binding")
+        joined.add(match[2])
+    required = {leaf_sql[leaf].split(".", 1)[0] for leaf in leaves} - {"s", "h"}
+    if not required.issubset(joined):
+        raise RuntimeError("reviewed PT4 bindings are missing required joins")
 
 
 def fetch_native_projection_rows(

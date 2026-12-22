@@ -266,22 +266,46 @@ def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatc
 def _native_plan_fixture():
     # Test-only mock of Agent2's supported resolver result. These candidate
     # relation bindings are not verified against a retained PT4 schema source.
-    vpip = SimpleNamespace(status=SimpleNamespace(value="supported"), physical_inputs=(
-        "cash_hand_player_statistics.flg_vpip",
-        "cash_hand_summary.cnt_players_f",
-        "id_hand",
-        "lookup_actions_p.action",
-    ))
-    pfr = SimpleNamespace(status=SimpleNamespace(value="supported"), physical_inputs=(
-        "action", "amt_ante", "amt_before", "amt_blind", "amt_p_raise_facing",
-        "cash_limit.amt_bb", "cnt_p_face_limpers", "cnt_p_raise", "flg_p_3bet_opp",
-        "flg_p_4bet_opp", "flg_p_open_opp",
-    ))
+    vpip = SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        physical_inputs=(
+            "cash_hand_player_statistics.flg_vpip",
+            "cash_hand_summary.cnt_players_f",
+            "id_hand",
+            "lookup_actions_p.action",
+        ),
+    )
+    pfr = SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        physical_inputs=(
+            "action",
+            "amt_ante",
+            "amt_before",
+            "amt_blind",
+            "amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cnt_p_face_limpers",
+            "cnt_p_raise",
+            "flg_p_3bet_opp",
+            "flg_p_4bet_opp",
+            "flg_p_open_opp",
+        ),
+    )
     columns = {
         "cash_hand_player_statistics": {
-            "id_hand", "id_player", "amt_ante", "amt_before", "amt_blind",
-            "amt_p_raise_facing", "cnt_p_face_limpers", "cnt_p_raise",
-            "flg_p_3bet_opp", "flg_p_4bet_opp", "flg_p_open_opp", "flg_vpip", "id_limit",
+            "id_hand",
+            "id_player",
+            "amt_ante",
+            "amt_before",
+            "amt_blind",
+            "amt_p_raise_facing",
+            "cnt_p_face_limpers",
+            "cnt_p_raise",
+            "flg_p_3bet_opp",
+            "flg_p_4bet_opp",
+            "flg_p_open_opp",
+            "flg_vpip",
+            "id_limit",
         },
         "cash_hand_summary": {"id_hand", "cnt_players_f"},
         "lookup_actions_p": {"action"},
@@ -315,12 +339,10 @@ def _native_plan_fixture():
 def test_native_projection_plans_only_resolver_leaves_at_player_hand_grain() -> None:
     resolved, columns, leaf_sql, candidate_joins = _native_plan_fixture()
 
-    plan = live_extract._native_projection_plan(
-        resolved, columns, joins=candidate_joins, leaf_sql=leaf_sql
-    )
+    plan = live_extract._native_projection_plan(resolved, columns, joins=candidate_joins, leaf_sql=leaf_sql)
 
-    assert 'SELECT s.id_hand, s.id_player' in plan.sql
-    assert 'ORDER BY s.id_hand, s.id_player' in plan.sql
+    assert "SELECT s.id_hand, s.id_player" in plan.sql
+    assert "ORDER BY s.id_hand, s.id_player" in plan.sql
     assert "cnt_pfr_opp" not in plan.physical_inputs
     assert "cnt_pfr_opp" not in plan.sql
     assert "cash_limit.amt_bb" in plan.physical_inputs
@@ -347,6 +369,60 @@ def test_native_pfr_opportunity_uses_only_whitelisted_python_predicate() -> None
     assert live_extract.evaluate_native_component(component, {**leaves, "action": "cc"}) == 1
     assert live_extract.evaluate_native_component(component, {**leaves, "action": ""}) == 0
     assert live_extract.evaluate_native_component(component, {**leaves, "action": "c", "flg_p_open_opp": False}) == 0
+
+
+def test_native_evaluators_accept_qualified_resolver_leaf_names() -> None:
+    hand_count = SimpleNamespace(
+        evaluator_key="positive_hand_id_count",
+        physical_inputs=("cash_hand_player_statistics.id_hand",),
+    )
+    walk_count = SimpleNamespace(
+        evaluator_key="cash_walk_count",
+        physical_inputs=("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+    )
+    pfr_opp = SimpleNamespace(
+        evaluator_key="pfr_opportunity",
+        physical_inputs=(
+            "cash_hand_player_statistics.amt_ante",
+            "cash_hand_player_statistics.amt_before",
+            "cash_hand_player_statistics.amt_blind",
+            "cash_hand_player_statistics.amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cash_hand_player_statistics.cnt_p_face_limpers",
+            "cash_hand_player_statistics.flg_p_3bet_opp",
+            "cash_hand_player_statistics.flg_p_4bet_opp",
+            "cash_hand_player_statistics.flg_p_open_opp",
+            "lookup_actions_p.action",
+        ),
+    )
+    qualified = {
+        "cash_hand_player_statistics.id_hand": 7,
+        "cash_hand_summary.cnt_players_f": 5,
+        "lookup_actions_p.action": "",
+        "cash_hand_player_statistics.amt_ante": 1,
+        "cash_hand_player_statistics.amt_before": 12,
+        "cash_hand_player_statistics.amt_blind": 1,
+        "cash_hand_player_statistics.amt_p_raise_facing": 0,
+        "cash_limit.amt_bb": 2,
+        "cash_hand_player_statistics.cnt_p_face_limpers": 0,
+        "cash_hand_player_statistics.flg_p_3bet_opp": False,
+        "cash_hand_player_statistics.flg_p_4bet_opp": False,
+        "cash_hand_player_statistics.flg_p_open_opp": True,
+    }
+
+    assert live_extract.evaluate_native_component(hand_count, qualified) == 1
+    assert live_extract.evaluate_native_component(walk_count, qualified) == 0
+    assert live_extract.evaluate_native_component(pfr_opp, {**qualified, "lookup_actions_p.action": "r"}) == 1
+
+
+def test_native_projection_rejects_tournament_without_tournament_bindings() -> None:
+    tournament_pfr = SimpleNamespace(
+        status=SimpleNamespace(value="supported"),
+        physical_inputs=("tourney_hand_player_statistics.cnt_p_raise",),
+    )
+
+    with pytest.raises(RuntimeError, match="tournament native projection requires reviewed tourney table bindings"):
+        live_extract._native_projection_plan((tournament_pfr,), {})
 
 
 def test_native_projection_fails_closed_without_reviewed_joins() -> None:
