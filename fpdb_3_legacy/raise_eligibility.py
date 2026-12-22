@@ -10,7 +10,7 @@ are not inferred here.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -111,6 +111,7 @@ class _PlayerState:
 class _BettingRoundState:
     acted_since_full_raise: set[str]
     last_action_price: dict[str, Decimal]
+    checked_without_wager: set[str] = field(default_factory=set)
     last_full_raise: Decimal = Decimal(0)
     cumulative_short_raises: Decimal = Decimal(0)
     live_price: Decimal = Decimal(0)
@@ -242,7 +243,11 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         )
         can_act = player not in self.folded and player not in self.all_in
         last_action_price = self.last_action_price.get(player)
-        reopened = last_action_price is None or self.live_price - last_action_price >= self.last_full_raise
+        reopened = (
+            player in self._round.checked_without_wager
+            or last_action_price is None
+            or self.live_price - last_action_price >= self.last_full_raise
+        )
         can_raise = can_act and bool(responders) and reopened and self.remaining[player] > due
         reason = (
             "actor_cannot_act"
@@ -279,23 +284,48 @@ class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
         self.cumulative_short_raises = Decimal(0)
         self.acted_since_full_raise.clear()
         self.last_action_price.clear()
+        self._round.checked_without_wager.clear()
+
+    def _apply_check(self, player: str) -> None:
+        self.last_faced_price[player] = self.live_price
+        if self.live_price == self.street_commitment[player]:
+            self._round.checked_without_wager.add(player)
+
+    def _apply_fold(self, player: str) -> None:
+        self.last_faced_price[player] = self.live_price
+        self.folded.add(player)
+        self._round.checked_without_wager.discard(player)
+        self.acted_since_full_raise.add(player)
+        self.last_action_price[player] = self.live_price
+
+    def _apply_post_action(self, action: BettingAction) -> None:
+        self._post(action.player, action.amount_added, live=action.live_post)
 
     def apply(self, action: BettingAction) -> None:
         player = action.player
         kind = action.kind.lower()
         if kind in {"fold", "folds"}:
-            self.last_faced_price[player] = self.live_price
-            self.folded.add(player)
-            self.acted_since_full_raise.add(player)
-            self.last_action_price[player] = self.live_price
+            self._apply_fold(player)
+            return
+        if kind in {"check", "checks"}:
+            self._apply_check(player)
             return
         if kind in {"post", "posts"}:
-            self._post(player, action.amount_added, live=action.live_post)
+            self._apply_post_action(action)
             return
-        if kind in {"call", "calls", "bet", "bets", "raise", "raises", "complete", "completes"}:
-            self.voluntary_entry_seen = True
+        self.voluntary_entry_seen = self.voluntary_entry_seen or kind in {
+            "call",
+            "calls",
+            "bet",
+            "bets",
+            "raise",
+            "raises",
+            "complete",
+            "completes",
+        }
         amount = max(Decimal(0), action.amount_added)
         self.last_faced_price[player] = self.live_price
+        self._round.checked_without_wager.discard(player)
         paid = min(amount, self.remaining[player])
         self.remaining[player] -= paid
         effective_all_in = action.all_in or self.remaining[player] == 0

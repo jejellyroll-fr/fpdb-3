@@ -238,6 +238,23 @@ def test_free_checker_can_raise_but_has_no_positive_call_or_limp_price():
     assert state.decision("Deep").pot_unopened is False
 
 
+def test_checker_keeps_raise_rights_after_short_all_in_bets():
+    state = PreActionBettingState(
+        {"A": Decimal("10"), "B": Decimal("0.20"), "C": Decimal("0.40"), "D": Decimal("10")},
+        minimum_raise=Decimal("1"),
+    )
+    state.next_street()
+    state.apply(BettingAction("A", "check"))
+    state.apply(BettingAction("B", "bet", Decimal("0.20"), Decimal("0.20"), all_in=True))
+    state.apply(BettingAction("C", "raise", Decimal("0.20"), Decimal("0.40"), all_in=True))
+    state.apply(BettingAction("D", "call", Decimal("0.40")))
+
+    decision = state.decision("A")
+    assert decision.to_call == Decimal("0.40")
+    assert decision.can_raise is True
+    assert decision.reason == "raise_open"
+
+
 def test_additional_bb_steal_positions_keep_legal_raise_options_from_parsed_fixture():
     """The eight changed steal opportunities still have a legal raise and responders.
 
