@@ -362,6 +362,7 @@ def test_launch_refuses_a_build_that_changed_since_it_was_checked(open_window, t
 
     with pytest.raises(launch.LaunchRefusedError, match="changed since it was checked"):
         made.plan(DEVELOPMENT)
+    assert made.panels[DEVELOPMENT].installation == replacement_installation
 
 
 def test_prelaunch_result_is_discarded_after_the_selected_build_changes(open_window, tmp_path: Path) -> None:

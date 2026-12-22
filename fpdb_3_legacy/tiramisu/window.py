@@ -168,13 +168,6 @@ class CopyPanel(QGroupBox):  # pylint: disable=too-many-instance-attributes  # t
                 self.installation_choice.count() - 1, record.location, Qt.ItemDataRole.ToolTipRole
             )
         index = self.installation_choice.findData(selected)
-        if index < 0 and selected:
-            record = records.get(selected)
-            if record is not None:
-                self.installation_choice.addItem(
-                    f"{record.alias or Path(record.location).name} · {record.kind.capitalize()}", selected
-                )
-                index = self.installation_choice.count() - 1
         self.installation_choice.setCurrentIndex(index)
         self.installation_choice.blockSignals(False)
         self.installation_choice.setEnabled(self.installation_choice.count() > 0)
@@ -700,6 +693,8 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             inspected.revision,
         )
         if new_identity != old_identity:
+            panel.show_installation(inspected)
+            self.refresh_states()
             raise launch.LaunchRefusedError(
                 [f"{TITLES[slot]} changed since it was checked. Check the folders before opening it."]
             )
