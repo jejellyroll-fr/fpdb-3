@@ -736,6 +736,12 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
         selected: installs.Installation,
         cancel: Event,
     ) -> None:
+        current_record = self.settings.installations.get(identifier)
+        if current_record is None:
+            self._manager_relink_cancel = None
+            self.manager.status.setText("This installation is no longer registered; scan again before relinking.")
+            return
+        record = current_record
         destination = self.settings.find(selected.root)
         affected = {identifier} | ({destination.identifier} if destination is not None else set())
         active = [
@@ -755,6 +761,11 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 self._manager_relink_cancel = None
                 if cancel.is_set():
                     self.manager.set_scanning(False, "Relink check cancelled. No installation was changed.")
+                    return
+                latest_record = self.settings.installations.get(identifier)
+                latest_python = Path(latest_record.interpreter) if latest_record and latest_record.interpreter else None
+                if latest_python != saved_python:
+                    self.manager.set_scanning(False, "Python changed during the relink check. Run relink again.")
                     return
                 self.manager.set_scanning(False, "Relink check complete.")
                 if isinstance(result, Exception):

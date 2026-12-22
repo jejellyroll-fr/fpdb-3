@@ -977,6 +977,41 @@ def test_manager_relink_preserves_a_valid_custom_python(open_window, tmp_path: P
     assert made._manager_inspections[record.identifier].interpreter == custom_python
 
 
+def test_manager_relink_does_not_restore_python_changed_during_inspection(
+    open_window, tmp_path: Path, monkeypatch
+) -> None:
+    lost = tmp_path / "old-source"
+    moved = make_source(tmp_path / "moved-source")
+    saved_python = make_environment(tmp_path / "saved-python")
+    changed_python = make_environment(tmp_path / "changed-python")
+    made = open_window()
+    record = made.settings.register(lost, kind=window.installs.SOURCE, interpreter=saved_python, slot=DEVELOPMENT)
+    made._manager_inspections[record.identifier] = window.installs.missing(lost)
+    made._refresh_manager()
+    item = made.manager._items[record.identifier]
+    item.listWidget().setCurrentItem(item)
+    pending = []
+    monkeypatch.setattr(window.installs, "relink", lambda *_args, **_kwargs: [window.installs.inspect(moved)])
+    monkeypatch.setattr(
+        window.QInputDialog, "getItem", lambda _parent, _title, _label, choices, *_args: (choices[0], True)
+    )
+    monkeypatch.setattr(made, "_run", lambda work, callback: pending.append((work, callback)))
+
+    made._relink_manager_installation(record.identifier)
+    search_work, finish_search = pending.pop(0)
+    finish_search(search_work())
+    inspect_work, finish_inspection = pending[0]
+    monkeypatch.setattr(window.QFileDialog, "getOpenFileName", lambda *_args: (str(changed_python), ""))
+
+    made._choose_python(DEVELOPMENT)
+    finish_inspection(inspect_work())
+
+    updated = made.settings.installations[record.identifier]
+    assert updated.location == str(lost)
+    assert updated.interpreter == str(changed_python)
+    assert "Python changed during the relink check" in made.manager.status.text()
+
+
 def test_manager_relink_refuses_to_change_a_running_copy(open_window, tmp_path: Path, monkeypatch) -> None:
     lost = tmp_path / "old-source"
     moved = make_source(tmp_path / "moved-source")
