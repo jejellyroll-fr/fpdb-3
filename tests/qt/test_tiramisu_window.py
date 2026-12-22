@@ -177,13 +177,11 @@ def test_build_manager_lists_all_local_copies_and_assignment_never_launches(
     assert settings.load().manager_visible
 
 
-def test_build_manager_scan_cancel_keeps_the_previous_inventory(
-    open_window, tmp_path: Path, qtbot, monkeypatch
-) -> None:
+def test_build_manager_scan_cancel_keeps_the_previous_inventory(open_window, qtbot, monkeypatch) -> None:
     made = open_window()
     entered, release = Event(), Event()
 
-    def blocked_discover(folders):
+    def blocked_discover(_folders):
         entered.set()
         assert release.wait(5)
         return []
@@ -199,7 +197,7 @@ def test_build_manager_scan_cancel_keeps_the_previous_inventory(
 
 
 def test_build_manager_enter_shows_target_without_starting_a_build(
-    open_window, tmp_path: Path, qtbot, starter: launch.Starter
+    open_window, tmp_path: Path, starter: launch.Starter
 ) -> None:
     source = make_source(tmp_path / "inventory" / "source")
     made = open_window(development=source)

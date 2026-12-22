@@ -33,7 +33,7 @@ class _InstallationList(QListWidget):
 
     enter_pressed = Signal(object)
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt API
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt API  # pylint: disable=invalid-name
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             item = self.currentItem()
             if item is not None:
@@ -43,7 +43,7 @@ class _InstallationList(QListWidget):
         super().keyPressEvent(event)
 
 
-class BuildManager(QWidget):
+class BuildManager(QWidget):  # pylint: disable=too-many-instance-attributes
     """Filter and explicitly act on the known source and packaged copies."""
 
     add_root_requested = Signal()
