@@ -42,6 +42,7 @@ def test_fourth_street_brick_and_reverse_catch_classifications():
 
 def test_fourth_street_pair_and_unknown_are_not_folded_into_brick():
     assert fourth_street_catch(["4s"], "4d") == "PAIRED"
+    assert fourth_street_catch([], "Kd") == "UNKNOWN"
     assert fourth_street_catch(["4s", "0x"], "Kd") == "UNKNOWN"
     assert fourth_street_response_context("PAIRED", "LOW", facing_bet=True) == "PAIRED_SEPARATE"
 

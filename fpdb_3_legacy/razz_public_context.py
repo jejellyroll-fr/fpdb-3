@@ -40,7 +40,11 @@ class RazzPublicBoard:
         return None if ranks is None else len(set(ranks)) < len(ranks)
 
     def low_count_behind(self, player: str) -> int | None:
-        if player in self.unknown_players or any(name != player for name in self.unknown_players):
+        if (
+            self.ranks(player) is None
+            or player in self.unknown_players
+            or any(name != player for name in self.unknown_players)
+        ):
             return None
         return sum(rank <= self.low_cutoff for name, ranks in self.ranks_by_player if name != player for rank in ranks[-1:])
 
@@ -66,6 +70,8 @@ def razz_public_board(
     players who remain eligible to act. Missing upcards stay UNKNOWN instead
     of being borrowed from a later street or a folded player's final cards.
     """
+    if not 1 <= low_cutoff <= 13:
+        raise ValueError("low_cutoff must be between Ace (1) and King (13)")
     ranks_by_player: list[tuple[str, tuple[int, ...]]] = []
     unknown: list[str] = []
     for player in players_to_act:
@@ -94,7 +100,7 @@ def fourth_street_catch(
     """
     ranks = [public_rank(card) for card in previous_exposed]
     new_rank = public_rank(fourth_card)
-    if new_rank is None or any(rank is None for rank in ranks):
+    if not previous_exposed or new_rank is None or any(rank is None for rank in ranks):
         return "UNKNOWN"
     if new_rank in ranks:
         return "PAIRED"
