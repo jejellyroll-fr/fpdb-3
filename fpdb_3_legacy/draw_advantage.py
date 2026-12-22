@@ -23,6 +23,22 @@ class DrawDecisionResult:
     reason: str | None = None
 
 
+def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None:
+    own_round = context.draw_number
+    opponent_rounds = dict(getattr(context, "opponent_draw_rounds", ()))
+    opponent, opponent_count = context.opponent_cards_drawn[0] if len(context.active_opponents) == 1 else (None, None)
+    checks = (
+        (context.to_call != 0 or context.facing_action is not None or not context.can_check, "facing_wager"),
+        (len(context.active_opponents) != 1, "not_heads_up"),
+        (context.cards_drawn is None, "own_draw_unknown"),
+        (own_round is None, "own_round_unknown"),
+        (opponent_count is None, "opponent_draw_unknown"),
+        (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
+        (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
+    )
+    return next((reason for rejected, reason in checks if rejected), None)
+
+
 def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
     """Classify one heads-up open-bet/check decision using exact counts.
 
@@ -30,24 +46,14 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
     facing a wager. Missing counts remain unknown; a multiway relation is not
     collapsed into a heads-up result.
     """
-    if context.to_call != 0 or context.facing_action is not None or not context.can_check:
-        return DrawDecisionResult(False, None, False, reason="facing_wager")
-    if len(context.active_opponents) != 1:
-        return DrawDecisionResult(False, None, False, reason="not_heads_up")
-    if context.cards_drawn is None:
-        return DrawDecisionResult(False, None, False, reason="own_draw_unknown")
+    reason = _heads_up_draw_bet_rejection_reason(context, action_type)
+    if reason is not None:
+        return DrawDecisionResult(False, None, False, reason=reason)
     own_round = context.draw_number
-    opponent_rounds = dict(getattr(context, "opponent_draw_rounds", ()))
-    if own_round is None:
-        return DrawDecisionResult(False, None, False, reason="own_round_unknown")
     opponent, opponent_count = context.opponent_cards_drawn[0]
-    if opponent_count is None:
-        return DrawDecisionResult(False, None, False, reason="opponent_draw_unknown")
-    if opponent_rounds.get(opponent) != own_round:
-        return DrawDecisionResult(False, None, False, reason="opponent_round_unknown_or_mismatched")
-    if action_type not in {"bets", "checks"}:
-        return DrawDecisionResult(False, None, False, reason="not_open_bet_choice")
     own = context.cards_drawn
+    assert own is not None and own_round is not None
+    assert opponent_count is not None
     pat_vs_draw = own == 0 and opponent_count > 0
     if own < opponent_count:
         cell = "advantage"
