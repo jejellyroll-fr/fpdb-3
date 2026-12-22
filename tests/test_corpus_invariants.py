@@ -55,6 +55,22 @@ def test_zero_opportunities_is_valid_and_missing_values_are_not_zero():
     assert validate_rows([{"id": "no-data", "street0VPI": 0}]) == []
 
 
+def test_zero_opportunity_is_valid_for_every_registered_metric():
+    rows = [{"id": f"zero:{rule.name}", rule.done: 0, rule.eligible: 0} for rule in INVARIANTS]
+
+    assert validate_rows(rows) == []
+
+
+def test_positive_event_requires_eligible_counter_for_every_metric():
+    rows = [{"id": f"missing:{rule.name}", rule.done: 1} for rule in INVARIANTS]
+
+    findings = validate_rows(rows)
+
+    assert [finding.as_dict() for finding in findings] == [
+        {"id": f"missing:{rule.name}", "invariant": rule.name, "reason": "missing_eligible"} for rule in INVARIANTS
+    ]
+
+
 def test_opportunity_is_validated_when_numerator_is_missing():
     findings = validate_rows(
         [
