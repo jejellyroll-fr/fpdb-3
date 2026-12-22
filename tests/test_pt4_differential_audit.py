@@ -1,5 +1,6 @@
 """Synthetic, PT4-independent tests for anonymous differential comparisons."""
 
+import json
 from decimal import Decimal
 
 import pytest
@@ -199,6 +200,111 @@ def test_pfr_event_uses_pt4_raise_count_as_positive_event_flag() -> None:
 def test_default_semantics_do_not_overstate_rate_compatibility() -> None:
     assert DEFAULT_METRICS["vpip"].semantic_compatibility == "UNVERIFIED"
     assert DEFAULT_METRICS["pfr"].semantic_compatibility == "DIFFERENT_DEFINITION"
+
+
+def test_generic_4bet_plus_comparator_is_explicitly_experimental() -> None:
+    pt4 = [
+        {"hand_anon": "h1", "player_anon": "p1", "flg_p_4bet": 1, "flg_p_4bet_opp": 1},
+        {"hand_anon": "h2", "player_anon": "p2", "flg_p_4bet": 0, "flg_p_4bet_opp": 1},
+    ]
+    fpdb = [
+        {"hand_anon": "h1", "player_anon": "p1", "fpdb_fourbet_plus_done": 1, "fpdb_fourbet_plus_opp": 1},
+        {"hand_anon": "h2", "player_anon": "p2", "fpdb_fourbet_plus_done": 1, "fpdb_fourbet_plus_opp": 1},
+    ]
+
+    rows, findings = compare_player_hand_rows(pt4, fpdb, {"4bet_plus": DEFAULT_METRICS["4bet_plus"]})
+
+    assert findings == []
+    assert DEFAULT_METRICS["4bet_plus"].experimental is True
+    assert DEFAULT_METRICS["4bet_plus"].semantic_compatibility == "UNVERIFIED"
+    assert rows[0].experimental is True
+    assert rows[0].event_status == rows[0].opportunity_status == "VERIFIED_MATCH"
+    assert rows[0].verdict == "UNVERIFIED"
+    assert rows[1].event_status == "UNRESOLVED"
+    assert rows[1].opportunity_status == "VERIFIED_MATCH"
+    assert rows[1].verdict == "EXPERIMENTAL_UNCERTIFIED"
+    assert rows[1].discrepancy_class == "EXPERIMENTAL_COUNTER_DIFFERENCE"
+    assert rows[1].statistical_discrepancy is None
+
+
+def test_generic_4bet_plus_does_not_fall_back_to_narrow_fpdb_counters() -> None:
+    rows, _ = compare_player_hand_rows(
+        [{"hand_anon": "h1", "player_anon": "p1", "flg_p_4bet": 1, "flg_p_4bet_opp": 1}],
+        [{"hand_anon": "h1", "player_anon": "p1", "street0_4BDone": 1, "street0_C4BDone": 0}],
+        {"4bet_plus": DEFAULT_METRICS["4bet_plus"]},
+    )
+
+    assert rows[0].experimental is True
+    assert rows[0].event_status == rows[0].opportunity_status == "MISSING_SOURCE_DATA"
+    assert rows[0].verdict == "MISSING_SOURCE_DATA"
+    assert rows[0].statistical_discrepancy is None
+
+
+def test_generic_4bet_plus_cli_reports_experimental_metric_without_private_keys(tmp_path) -> None:
+    pt4_path, fpdb_path, output_path = (tmp_path / name for name in ("pt4.csv", "fpdb.csv", "out.json"))
+    pt4_path.write_text("hand_anon,player_anon,flg_p_4bet,flg_p_4bet_opp\nh,p,1,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0_4BDone,street0_C4BDone\nh,p,1,0\n", encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output_path),
+                "--metrics",
+                "4bet_plus",
+            ]
+        )
+        == 0
+    )
+    output = output_path.read_text(encoding="utf-8")
+    document = json.loads(output)
+    assert document["experimental_metrics"] == ["4bet_plus"]
+    assert document["comparisons"][0]["experimental"] is True
+    assert document["comparisons"][0]["verdict"] == "MISSING_SOURCE_DATA"
+    assert "street0_4BDone" not in output
+    assert "street0_C4BDone" not in output
+    assert document["comparisons"][0]["hand_anon"] == ""
+    assert document["comparisons"][0]["player_anon"] == ""
+
+
+def test_historical_fourbet_oracle_remains_separate_from_comparator() -> None:
+    from tools.pt4_differential_audit import summarize_fourbet_legal_evidence
+
+    evidence = (
+        [{"alignment_status": "aligned", "legal_state": "full_raise_available"} for _ in range(16)]
+        + [{"alignment_status": "aligned", "legal_state": "short_all_in_only"} for _ in range(2)]
+        + [
+            {"alignment_status": "aligned", "legal_state": "no_responsive_opponent"},
+            {"alignment_status": "aligned", "legal_state": "not_reopened"},
+        ]
+        + [{"alignment_status": "unresolved", "legal_state": None} for _ in range(3)]
+    )
+
+    summary = summarize_fourbet_legal_evidence(evidence)
+
+    assert summary == {
+        "decision_count": 23,
+        "numerically_aligned_count": 20,
+        "unresolved_alignment_count": 3,
+        "legal_state_counts": {
+            "full_raise_available": 16,
+            "short_all_in_only": 2,
+            "no_responsive_opponent": 1,
+            "not_reopened": 1,
+        },
+        "pt4_opportunity_is_legal_verdict": False,
+    }
+
+
+def test_historical_fourbet_oracle_rejects_legal_verdict_for_unresolved_alignment() -> None:
+    from tools.pt4_differential_audit import summarize_fourbet_legal_evidence
+
+    with pytest.raises(ValueError, match="unresolved alignment cannot carry a legal state"):
+        summarize_fourbet_legal_evidence([{"alignment_status": "unresolved", "legal_state": "full_raise_available"}])
 
 
 def test_semantic_compatibility_limits_a_matching_event_claim() -> None:
