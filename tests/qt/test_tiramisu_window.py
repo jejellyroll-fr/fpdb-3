@@ -120,6 +120,17 @@ def test_every_nearby_copy_is_saved_without_changing_the_two_selections(open_win
     assert made.settings.selections == restored.selections == {}
 
 
+def test_selecting_an_outer_archive_folder_saves_the_inspected_install_root(open_window, tmp_path: Path) -> None:
+    root = make_packaged(tmp_path / "archive" / "fpdb-3", describe="v3.12.0")
+
+    open_window(release=root.parent)
+    restored = settings.load()
+
+    assert restored.folders[RELEASE] == str(root)
+    assert restored.installations[restored.selections[RELEASE]].location == str(root)
+    assert len(restored.installations) == 1
+
+
 def test_the_data_is_named_before_the_click(open_window, tmp_path: Path) -> None:
     made = open_window(release=make_packaged(tmp_path / "build"), development=make_source(tmp_path / "source"))
 

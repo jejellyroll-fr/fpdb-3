@@ -390,11 +390,17 @@ def _sync_legacy_views(settings: Settings) -> None:
         slot for slot in SLOTS if settings.interpreters.get(slot, "") != settings._legacy_interpreters.get(slot, "")
     }
     for identifier in set(settings.selections.values()):
-        slots = [slot for slot in SLOTS if settings.selections.get(slot) == identifier and slot in settings.folders]
+        record = settings.installations.get(identifier)
+        slots = [
+            slot
+            for slot in SLOTS
+            if settings.selections.get(slot) == identifier
+            and slot in settings.folders
+            and (record is None or _same_location(record.location, settings.folders[slot]))
+        ]
         if len(slots) < 2:
             continue
         edited = [slot for slot in slots if slot in changed_interpreters]
-        record = settings.installations.get(identifier)
         interpreter = settings.interpreters.get(edited[-1], "") if edited else (record.interpreter if record else "")
         for slot in slots:
             if interpreter:

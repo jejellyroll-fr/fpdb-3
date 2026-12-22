@@ -391,11 +391,15 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
                 interpreter=copy.interpreter,
                 source_metadata=_source_metadata(copy),
             )
-        for slot, folder in tuple(self.settings.folders.items()):
+        for slot in tuple(self.settings.folders):
             selected = found.get(slot)
             if selected is not None:
+                # inspect() may resolve a selected archive's outer folder to a copy
+                # nested inside it. Persist the actual root so discovery and selection
+                # merge into one stable registry entry.
+                self.settings.folders[slot] = str(selected.root)
                 self.settings.register(
-                    folder,
+                    selected.root,
                     kind=selected.kind,
                     interpreter=self.settings.interpreters.get(slot, ""),
                     source_metadata=_source_metadata(selected),
