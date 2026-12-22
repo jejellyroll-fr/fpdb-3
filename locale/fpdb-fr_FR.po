@@ -4426,6 +4426,18 @@ msgid "Goodall"
 msgstr "Goodall"
 
 #: fpdb_3_legacy/deck_picker.py
+msgid "Rodeo 4C"
+msgstr "Rodeo 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Vitrail 4C"
+msgstr "Vitrail 4C"
+
+#: fpdb_3_legacy/deck_picker.py
+msgid "Kyoto 4C"
+msgstr "Kyoto 4C"
+
+#: fpdb_3_legacy/deck_picker.py
 msgid "Tempo 4C"
 msgstr "Tempo 4C"
 
