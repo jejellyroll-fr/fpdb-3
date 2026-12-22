@@ -48,7 +48,7 @@ def stud_cfi_decisions(
     rule timeline. Missing raise legality remains UNKNOWN, not a zero chance.
     ``None`` means unsupported variant or malformed action input.
     """
-    if variant.lower() not in {"7stud", "studhi", "stud_high"}:
+    if variant.lower() not in {"7stud", "studhi", "stud_high", "studhilo", "stud8", "razz"}:
         return None
     if not actions:
         return None

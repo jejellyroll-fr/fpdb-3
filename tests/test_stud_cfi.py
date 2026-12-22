@@ -1,3 +1,4 @@
+from fpdb_3_legacy import analytics_definitions
 from fpdb_3_legacy.stud_cfi import stud_cfi_decisions, summarize_stud_cfi
 
 
@@ -36,8 +37,9 @@ def test_stud_cfi_counts_completion_and_only_prior_folds_as_first_in():
 
 
 def test_stud_cfi_keeps_unsupported_variants_distinct():
-    assert stud_cfi_decisions([("A", "completes")], variant="razz") is None
-    assert stud_cfi_decisions([("A", "completes")], variant="studhilo") is None
+    assert stud_cfi_decisions([("A", "completes")], variant="razz") is not None
+    assert stud_cfi_decisions([("A", "completes")], variant="studhilo") is not None
+    assert stud_cfi_decisions([("A", "completes")], variant="27_3draw") is None
 
 
 def test_stud_cfi_returns_unknown_for_malformed_action_prefix():
@@ -54,3 +56,27 @@ def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 2, 0)
     assert result.value == 0
+
+
+def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
+    # Independent action ledger: forced bring-in, one fold, then completion;
+    # the later call belongs to the after-limper population.
+    raw_actions = [
+        ("BringIn", "bringin", 1),
+        ("Folded", "folds", 0),
+        ("Opener", "completes", 2),
+        ("Caller", "calls", 2),
+    ]
+    result = summarize_stud_cfi(
+        stud_cfi_decisions(raw_actions, variant="7stud", legal_decisions={1: True})
+    )
+    assert (result.numerator, result.denominator, result.unknown) == (1, 2, 0)
+    assert result.value == 0.5
+
+    definition = analytics_definitions.load_default_registry().resolve("stud_cfi")
+    compiled = analytics_definitions.compile_definition(definition, placeholder="?", backend="sqlite")
+    assert compiled.metric == "frequency"
+    assert "NOT EXISTS (SELECT 1 FROM HandsActions prior" in compiled.sql
+    assert "A.actionType <> 'bringin'" in compiled.sql
+    assert "THIRD" in compiled.params
+    assert definition.display.label["en"] and definition.display.label["fr"]

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "stats": [
+    {
+      "name": "stud_cfi",
+      "metric": "frequency",
+      "filters": {
+        "game_base": ["stud"],
+        "street": ["THIRD"],
+        "stud_first_in": true
+      },
+      "numerator": {"action_taken": ["completes"]},
+      "label": {
+        "en": "Stud first-in completion frequency",
+        "fr": "Fréquence de complétion Stud first-in"
+      },
+      "description": {
+        "en": "Voluntary completions before any voluntary call or completion, divided by observed first-in decisions on third street. Forced bring-ins are excluded; earlier folds keep the window open.",
+        "fr": "Complétions volontaires avant tout call ou completion volontaire, divisées par les décisions first-in observées à la troisième rue. Les bring-ins forcés sont exclus; les folds précédents laissent la fenêtre ouverte."
+      },
+      "format": "percentage",
+      "min_sample": 1,
+      "category": "Stud"
+    }
+  ]
+}
