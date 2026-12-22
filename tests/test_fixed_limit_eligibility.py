@@ -1,6 +1,11 @@
 from decimal import Decimal
 
-from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules, fixed_limit_timeline
+from fpdb_3_legacy.fixed_limit_eligibility import (
+    FixedLimitRound,
+    FixedLimitRules,
+    _apply_forced_post,
+    fixed_limit_timeline,
+)
 
 
 def test_call_is_legal_but_raise_is_not_when_only_opponent_is_all_in():
@@ -277,6 +282,22 @@ def test_full_live_big_blind_consumes_one_fixed_limit_bet():
         max_full_bets=4,
     )
     assert timeline[(0, 2)].full_bets_used == 1
+
+
+def test_dead_and_both_blinds_keep_dead_money_out_of_live_commitments():
+    state = FixedLimitRound(
+        stacks={"Both": Decimal("10"), "SecondSB": Decimal("10")},
+        commitments={},
+    )
+    rules = FixedLimitRules(Decimal("1"), max_full_bets=4)
+
+    _apply_forced_post(state, ("Both", "both", Decimal("1.5")), "Both", "both", rules)
+    _apply_forced_post(state, ("SecondSB", "secondsb", Decimal("0.5")), "SecondSB", "secondsb", rules)
+
+    assert state.stacks == {"Both": Decimal("8.5"), "SecondSB": Decimal("9.5")}
+    assert state.commitments == {"Both": Decimal("1"), "SecondSB": Decimal("0")}
+    assert state.live_price == Decimal("1")
+    assert state.full_bets_used == 1
 
 
 def test_short_all_in_does_not_reopen_after_check_and_cashout_is_not_decision():

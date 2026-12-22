@@ -422,9 +422,9 @@ def test_stud_folded_player_is_not_expected_to_receive_later_upcards() -> None:
     )
     players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain", "Other"))}
     rows = [
-        {"actionNo": 1, "street": 1, "player": "Hero", "actionType": "checks"},
-        {"actionNo": 2, "street": 1, "player": "Villain", "actionType": "folds"},
-        {"actionNo": 3, "street": 2, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 1, "street": 0, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 2, "street": 0, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 3, "street": 1, "player": "Hero", "actionType": "checks"},
     ]
     fourth = next(ctx for ctx in decision_contexts(hand, players, rows) if ctx.action_no == 3)
     assert ("Villain", "THIRD", ("Kh",)) in fourth.exposed_upcards

@@ -136,6 +136,7 @@ class FixedLimitRound:
         all_in: bool = False,
         total_to: Decimal | None = None,
         live_post: bool = False,
+        live_amount: Decimal | None = None,
         rules: FixedLimitRules,
     ) -> None:
         """Apply one normalized action after recording its pre-action decision."""
@@ -153,15 +154,18 @@ class FixedLimitRound:
                 self.checked_without_wager.add(player)
             return
         if kind in {"post", "posts"}:
-            self._apply_post(player, amount, live_post, all_in)
+            self._apply_post(player, amount, live_post, all_in, live_amount)
             return
         self._apply_voluntary_action(player, kind, amount, total_to, all_in, rules)
 
-    def _apply_post(self, player: str, amount: Decimal, live: bool, all_in: bool) -> None:
+    def _apply_post(
+        self, player: str, amount: Decimal, live: bool, all_in: bool, live_amount: Decimal | None = None
+    ) -> None:
         paid = min(max(Decimal(amount), Decimal(0)), self.stacks[player])
         self.stacks[player] -= paid
         if live:
-            self.commitments[player] += paid
+            live_paid = paid if live_amount is None else min(paid, max(Decimal(live_amount), Decimal(0)))
+            self.commitments[player] += live_paid
             self.live_price = max(self.live_price, self.commitments[player])
         if all_in or self.stacks[player] == 0:
             self.all_in.add(player)
@@ -351,9 +355,23 @@ def _apply_forced_post(
     state: FixedLimitRound, action: Sequence[object], player: str, kind: str, rules: FixedLimitRules
 ) -> None:
     amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
-    live = kind not in {"ante", "antes", "dead blind"}
-    state.apply(player, "post", amount, all_in=_action_all_in(action), live_post=live, rules=rules)
-    if kind in {"big blind", "both"} and rules.bet_size > 0 and live and amount >= rules.bet_size:
+    live_amount = Decimal(0) if kind in {"ante", "antes", "dead blind", "secondsb"} else amount
+    if kind == "both":
+        if rules.bet_size > 0:
+            live_amount = min(amount, rules.bet_size)
+        else:
+            live_amount = Decimal(0)
+            state.cap_accounting_unknown = True
+    state.apply(
+        player,
+        "post",
+        amount,
+        all_in=_action_all_in(action),
+        live_post=live_amount > 0,
+        live_amount=live_amount,
+        rules=rules,
+    )
+    if kind in {"big blind", "both"} and rules.bet_size > 0 and live_amount >= rules.bet_size:
         state.full_bets_used += 1
 
 

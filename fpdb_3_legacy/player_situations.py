@@ -415,7 +415,7 @@ def _exposed_upcards_at_prefix(
         folded_before = {
             str(row.get("player"))
             for row in prefix
-            if _word(row) == "folds" and _round_street(row.get("street")) < visible_index
+            if _word(row) == "folds" and _round_street(row.get("street")) < visible_index - 1
         }
         for name in players:
             if str(name) in folded_before:
