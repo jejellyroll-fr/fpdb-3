@@ -117,6 +117,8 @@ class FakeCursor:
 
     def execute(self, query: str, params: Any = None) -> None:
         self.conn.queries.append(query)
+        if "pt4-schema:" in query and self.conn.catalog_error:
+            raise self.conn.catalog_error
         if query.startswith("SHOW transaction_read_only"):
             self.rows = [(self.conn.transaction_read_only,)]
         elif query.startswith("SHOW default_transaction_read_only"):
@@ -137,14 +139,22 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self, catalog: dict[str, list[tuple[Any, ...]]] | None = None) -> None:
+    def __init__(
+        self,
+        catalog: dict[str, list[tuple[Any, ...]]] | None = None,
+        catalog_error: Exception | None = None,
+    ) -> None:
         self.catalog = catalog or _catalog()
+        self.catalog_error = catalog_error
         self.transaction_read_only = "on"
         self.default_transaction_read_only = "on"
         self.queries: list[str] = []
 
     def cursor(self) -> FakeCursor:
         return FakeCursor(self)
+
+    def close(self) -> None:
+        return None
 
     @contextmanager
     def transaction(self):
@@ -238,19 +248,73 @@ def test_manifest_output_is_private_and_never_overwrites(tmp_path: Path) -> None
 
     assert out.stat().st_mode & 0o777 == 0o700
     assert path.stat().st_mode & 0o777 == 0o600
-    with pytest.raises(FileExistsError, match="new or empty"):
+    with pytest.raises(FileExistsError):
         schema._write_manifest(out, {"schema_version": 1})
 
 
 def test_manifest_writer_does_not_share_existing_directory(tmp_path: Path) -> None:
     out = tmp_path / "existing"
     out.mkdir()
+    out.chmod(0o750)
     (out / "keep.txt").write_text("preserve", encoding="utf-8")
+    mode_before = out.stat().st_mode & 0o777
 
-    with pytest.raises(FileExistsError, match="new or empty"):
+    with pytest.raises(FileExistsError):
         schema._write_manifest(out, {"schema_version": 1})
 
     assert (out / "keep.txt").read_text(encoding="utf-8") == "preserve"
+    assert out.stat().st_mode & 0o777 == mode_before
+
+
+def test_catalog_permission_error_is_sanitized_by_live_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    secret = "synthetic-password-never-print"
+    private_connection_text = "permission denied for role local_user at host private-host password=" + secret
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: secret)
+    monkeypatch.setattr(
+        schema, "connect_pt4", lambda _config: FakeConnection(catalog_error=PermissionError(private_connection_text))
+    )
+    destination = tmp_path / "private-catalog"
+
+    status = schema.main(["--live", "--metrics", "vpip,pfr", "--output-dir", str(destination)])
+    captured = capsys.readouterr()
+
+    assert status == 2
+    assert "PT4 schema discovery failed" in captured.err
+    assert private_connection_text not in captured.err
+    assert secret not in captured.out + captured.err
+    assert not destination.exists()
+
+
+def test_live_cli_keeps_password_out_of_output_and_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    secret = "synthetic-password-never-print"
+
+    class InteractiveInput:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
+    monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: secret)
+    monkeypatch.setattr(schema, "connect_pt4", lambda _config: FakeConnection())
+    out = tmp_path / "safe-catalog"
+
+    status = schema.main(["--live", "--metrics", "vpip,pfr", "--output-dir", str(out)])
+    captured = capsys.readouterr()
+
+    assert status == 0
+    assert secret not in captured.out + captured.err
+    assert all(secret not in path.read_text(encoding="utf-8") for path in out.iterdir() if path.is_file())
 
 
 def test_same_constraint_name_on_different_tables_keeps_fk_targets_separate() -> None:
@@ -314,3 +378,5 @@ def test_view_with_relevant_name_is_reported_not_called_missing() -> None:
 
     assert "lookup_actions_p" not in result["missing_tables"]
     assert {"schema": "public", "table": "lookup_actions_p", "kind": "VIEW"} in result["unsupported_object_kinds"]
+    assert result["missing_required_columns"] == {}
+    assert result["detail_inventory_status"] == "blocked_by_schema_name_or_kind"

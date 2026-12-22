@@ -387,10 +387,12 @@ def discover_schema(conn: Any) -> dict[str, Any]:
                 "constraint_links": [],
                 "indexes": [],
             }
+            details_available = False
             # Do not resolve same-name objects by search_path or inspect a table
             # in an unreviewed schema. Any duplicate relevant name fails closed.
             if not ambiguous and not unsupported and not unsupported_kinds:
                 details = _catalog_details(cur, public_names)
+                details_available = True
 
     columns = details["columns"]
 
@@ -402,7 +404,7 @@ def discover_schema(conn: Any) -> dict[str, Any]:
     missing_columns = {
         table: [column for column in required if column not in columns_by_table.get(table, set())]
         for table, required in REQUIRED_COLUMNS.items()
-        if (SUPPORTED_SCHEMA, table) in discovered
+        if (SUPPORTED_SCHEMA, table) in discovered and details_available
     }
     missing_columns = {table: missing for table, missing in missing_columns.items() if missing}
     unexpected_types = []
@@ -439,6 +441,7 @@ def discover_schema(conn: Any) -> dict[str, Any]:
         "ambiguous_tables": ambiguous,
         "unsupported_schema_tables": unsupported,
         "unsupported_object_kinds": unsupported_kinds,
+        "detail_inventory_status": "complete" if details_available else "blocked_by_schema_name_or_kind",
     }
     pt4_definition_fingerprint, pt4_application_version = _installed_pt4_metadata()
     return {
@@ -463,13 +466,9 @@ def discover_schema(conn: Any) -> dict[str, Any]:
 
 
 def _write_manifest(output_dir: Path, manifest: dict[str, Any]) -> Path:
-    output_dir.mkdir(parents=True, exist_ok=True, mode=stat.S_IRWXU)
-    os.chmod(output_dir, stat.S_IRWXU)
-    if any(output_dir.iterdir()):
-        raise FileExistsError("schema output directory must be new or empty")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(mode=stat.S_IRWXU, exist_ok=False)
     path = output_dir / "pt4-schema-manifest.json"
-    if path.exists():
-        raise FileExistsError("schema output directory already contains a manifest")
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
     os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
     return path
@@ -496,15 +495,19 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"unsupported PT4 schema: {args.schema}")
     if not sys.stdin.isatty():
         raise SystemExit("interactive TTY required for secure PT4 password prompt")
-    config = Pt4Config.from_env()
-    config.password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
-    conn = connect_pt4(config)
     try:
-        manifest = discover_schema(conn)
-    finally:
-        conn.close()
-    manifest["requested_metrics"] = list(metrics)
-    path = _write_manifest(args.output_dir, manifest)
+        config = Pt4Config.from_env()
+        config.password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
+        conn = connect_pt4(config)
+        try:
+            manifest = discover_schema(conn)
+        finally:
+            conn.close()
+        manifest["requested_metrics"] = list(metrics)
+        path = _write_manifest(args.output_dir, manifest)
+    except Exception:
+        print("PT4 schema discovery failed; no credential or database details were written.", file=sys.stderr)
+        return 2
     print(
         json.dumps(
             {
