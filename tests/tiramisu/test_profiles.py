@@ -190,7 +190,7 @@ def test_real_children_resolve_and_write_distinct_fpdb_paths(tmp_path: Path, mon
     monkeypatch.delenv("FPDB_DATA_DIR", raising=False)
 
     source = Path(__file__).resolve().parents[2]
-    installation = installs.inspect(source)
+    installation = installs.inspect(source, sys.executable)
     assert installation is not None
     profiles_to_check = [profiles.profile(slot, tmp_path / "launcher") for slot in ("release", "development")]
     plans = [launch.plan(own.name, installation, own) for own in profiles_to_check]
