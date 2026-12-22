@@ -32,3 +32,19 @@ def test_native_five_card_draw_discard_check_call_recount(importer, fresh_db):
     # so the old implementation recorded 0/0/0 over this one-hand manifest.
     # The corrected implementation records 1/1/0. Player1 remains 0/0/0.
     assert tuple(sum(row[index] for row in rows) for index in (1, 2, 3)) == (1, 1, 0)
+
+    def hud_ledger():
+        cursor.execute(
+            "SELECT P.name, SUM(HC.street1CheckCallRaiseChance), "
+            "SUM(HC.street1CheckCallDone), SUM(HC.street1CheckRaiseDone) "
+            "FROM HudCache HC JOIN Players P ON P.id = HC.playerId "
+            "GROUP BY P.name ORDER BY P.name"
+        )
+        return cursor.fetchall()
+
+    expected_hud = [("Player1", 0, 0, 0), ("Player2", 1, 1, 0)]
+    # Import writes the persisted stat row into the live HUD cache as well.
+    assert hud_ledger() == expected_hud
+    # A full rebuild must preserve the same independent raw-history ledger.
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert hud_ledger() == expected_hud
