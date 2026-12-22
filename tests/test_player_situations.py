@@ -351,9 +351,12 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
     legal = FixedLimitRound(
         stacks={"Hero": 10, "Villain": 10},
         commitments={},
-    ).decision("Hero", FixedLimitRules(Decimal("1"), max_full_bets=4))
+    ).decision(
+        "Hero",
+        FixedLimitRules(Decimal("1"), max_full_bets=4, rule_provenance="fixture: fixed-limit profile"),
+    )
 
-    contexts = decision_contexts(hand, players, rows, {(2, 5): legal})
+    contexts = decision_contexts(hand, players, rows, {(77, "Hero", 2, 2, 5): legal})
     hero = next(context for context in contexts if context.player_id == "Hero")
 
     assert hero.draw_number == 3
@@ -367,12 +370,25 @@ def test_decision_context_keeps_draw_round_identity_and_uses_real_legal_state() 
     assert hero.can_fold is False
     assert hero.can_raise is True
     assert hero.opponents_able_to_respond == ("Villain",)
+    assert hero.street_action_index == 2
+    assert hero.decision_key == (77, "Hero", 2, 2, 5)
+    assert hero.eligibility_reason == "raise_open"
+    assert hero.rule_provenance == "fixture: fixed-limit profile"
+    legacy_key_context = decision_contexts(hand, players, rows, {(2, 5): legal})
+    assert next(context for context in legacy_key_context if context.player_id == "Hero").can_raise is True
     fallback = decision_contexts(hand, players, rows)[0]
     assert fallback.can_check is None
     assert fallback.can_bet is None
     assert fallback.can_call is None
     assert fallback.can_fold is None
     assert fallback.can_raise is None
+
+    duplicate_action_no_rows = [
+        *rows,
+        {"actionNo": 5, "street": 2, "player": "Villain", "actionType": "checks", "toCall": 0},
+    ]
+    # An ambiguous identity cannot borrow a later row as its pre-action prefix.
+    assert decision_contexts(hand, players, duplicate_action_no_rows) == ()
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:

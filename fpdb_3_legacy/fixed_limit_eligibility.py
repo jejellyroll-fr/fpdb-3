@@ -18,6 +18,7 @@ class FixedLimitRules:
     bet_size: Decimal
     max_full_bets: int | None
     all_in_full_bet_fraction: Decimal | None = None
+    rule_provenance: str | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class FixedLimitDecision:
     full_bets_used: int
     responders: tuple[str, ...]
     reason: str
+    rule_provenance: str | None = None
 
 
 @dataclass
@@ -109,6 +111,7 @@ class FixedLimitRound:
             full_bets_used=self.full_bets_used,
             responders=responders,
             reason=reason,
+            rule_provenance=rules.rule_provenance,
         )
 
     def _can_bet(

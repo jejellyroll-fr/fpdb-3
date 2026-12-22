@@ -263,6 +263,7 @@ class DecisionContext:
     variant: str
     street: int
     action_no: int
+    street_action_index: int
     active_opponents: tuple[str, ...]
     opponents_able_to_respond: tuple[str, ...] | None
     players_in_hand: int
@@ -277,6 +278,8 @@ class DecisionContext:
     can_call: bool | None
     can_fold: bool | None
     can_raise: bool | None
+    eligibility_reason: str | None
+    rule_provenance: str | None
     draw_number: int | None
     cards_drawn: int | None
     previous_cards_drawn: int | None
@@ -284,12 +287,22 @@ class DecisionContext:
     opponent_draw_rounds: tuple[tuple[str, int | None], ...]
     unknown_opponent_draws: tuple[str, ...]
 
+    @property
+    def decision_key(self) -> tuple[int, str, int, int, int]:
+        """Stable identity for the strict pre-action prefix of this decision.
+
+        ``action_no`` is the global normalized event number. The street-local
+        index is included because older event stores can contain reused or
+        reconstructed global numbers; consumers should still verify both.
+        """
+        return (self.hand_id, self.player_id, self.street, self.street_action_index, self.action_no)
+
 
 def decision_contexts(
     hand: Any,
     handsplayers: dict[str, dict[str, Any]] | None = None,
     handsactions: dict[Any, dict[str, Any]] | Sequence[dict[str, Any]] | None = None,
-    legal_decisions: dict[tuple[int, int], Any] | None = None,
+    legal_decisions: dict[tuple[Any, ...], Any] | None = None,
 ) -> tuple[DecisionContext, ...]:
     """Expose a decision-time view without creating a second action walker.
 
@@ -312,19 +325,47 @@ def decision_contexts(
     draw_round_by_name = {name: index + 1 for index, name in enumerate(draw_streets)}
     variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
     contexts: list[DecisionContext] = []
-    row_positions = {int(row["actionNo"]): index for index, row in enumerate(rows)}
+    row_positions: dict[int, list[int]] = {}
+    for index, row in enumerate(rows):
+        row_positions.setdefault(int(row["actionNo"]), []).append(index)
     for situation in situations:
         # A supplied actionNo is authoritative where present, but fallback IDs
         # on legacy/mixed input shapes are only positional. Slice by the
         # already-normalized event order so a missing ID cannot move a later
         # fold/draw in front of this decision's strict prefix.
-        decision_position = row_positions.get(situation.action_no, len(rows))
+        positions = row_positions.get(situation.action_no, [])
+        # A missing or duplicated global ID cannot identify a strict prefix.
+        # Do not silently use the end of the hand (which would expose future
+        # events) or whichever duplicate happened to win a dict assignment.
+        if len(positions) != 1:
+            continue
+        decision_position = positions[0]
         prefix = rows[:decision_position]
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
         mine, previous_count, opp, opp_rounds = _draw_context_facts(prefix, situation.player, active, draw_number, draw_round_by_name, street_names, draw_streets)
-        legal = (legal_decisions or {}).get((situation.street, situation.action_no))
+        raw_street = rows[decision_position].get("street")
+        street_action_index = sum(
+            1 for row in rows[:decision_position] if row.get("street") == raw_street
+        )
+        decision_key = (
+            situation.hand_id,
+            situation.player,
+            situation.street,
+            street_action_index,
+            situation.action_no,
+        )
+        legal = None
+        if legal_decisions:
+            # Prefer the canonical identity. Keep both historical key shapes
+            # accepted while the analytics consumers migrate incrementally.
+            legal = (
+                legal_decisions.get(decision_key)
+                or legal_decisions.get((situation.street, street_action_index, situation.action_no))
+                or legal_decisions.get((situation.street, situation.action_no))
+                or legal_decisions.get((situation.player, situation.action_no))
+            )
         responders = getattr(legal, "responders", None) if legal is not None else None
         exposed_upcards, exposed_complete = _exposed_upcards_at_prefix(
             hand, variant, situation.street, players, prefix
@@ -336,6 +377,7 @@ def decision_contexts(
                 variant=variant,
                 street=situation.street,
                 action_no=situation.action_no,
+                street_action_index=street_action_index,
                 active_opponents=active,
                 opponents_able_to_respond=tuple(responders) if responders is not None else None,
                 players_in_hand=situation.players_in_hand,
@@ -350,6 +392,8 @@ def decision_contexts(
                 can_call=getattr(legal, "can_call", None) if legal is not None else None,
                 can_fold=getattr(legal, "can_fold", None) if legal is not None else None,
                 can_raise=getattr(legal, "can_raise", None) if legal is not None else None,
+                eligibility_reason=getattr(legal, "reason", None) if legal is not None else None,
+                rule_provenance=getattr(legal, "rule_provenance", None) if legal is not None else None,
                 draw_number=draw_number,
                 cards_drawn=mine,
                 previous_cards_drawn=previous_count,
