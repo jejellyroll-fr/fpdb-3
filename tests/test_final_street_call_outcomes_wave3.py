@@ -1,7 +1,7 @@
 """Independent outcome edge cases for distinct final-street call rates (#1497)."""
 from pathlib import Path
 
-from fpdb_3_legacy import analytics_definitions
+from fpdb_3_legacy import analytics_definitions, hud_analytics_stats
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "7stud.txt"
 WIN = "stud7_final_street_call_win_frequency_v1"
@@ -90,3 +90,28 @@ def test_non_stud_category_is_excluded_from_final_street_metric(importer, fresh_
     cursor.execute("UPDATE Gametypes SET base='hold', category='holdem'")
     assert _rows(fresh_db, WIN) == {}
     assert _rows(fresh_db, COVERAGE) == {}
+
+
+def test_native_holdem_fixture_is_excluded_from_stud_call_metrics(importer, fresh_db):
+    holdem_fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "holdem" / "cash_nl_6max.txt"
+    importer.addImportFile(str(holdem_fixture), "PokerStars")
+    stored, *_ = importer.runImport()
+    assert stored
+    assert _rows(fresh_db, WIN) == {}
+    assert _rows(fresh_db, COVERAGE) == {}
+
+    binding = hud_analytics_stats.AnalyticsStatBinding.from_attributes(
+        {
+            "_stat_name": "stud_call_win",
+            "data_source": "analytics",
+            "data_definition": WIN,
+        }
+    )
+    assert binding is not None
+    provider = hud_analytics_stats.AnalyticsStatProvider()
+    scope = hud_analytics_stats.PlayerScope(alias="Player1", site="PokerStars")
+    hud_value = provider.compute(fresh_db, binding, scope)
+    report_value = provider.report_entry(fresh_db, binding, scope)
+    assert hud_value.state == hud_analytics_stats.STATE_UNSUPPORTED
+    assert "grouped by site, game, player" in hud_value.reason
+    assert report_value["name"] == WIN
