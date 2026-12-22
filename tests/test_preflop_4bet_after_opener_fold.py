@@ -30,9 +30,18 @@ class _Config:
 
 
 @pytest.mark.parametrize(
-    ("later_actions", "expected_c4b_done", "expected_fold_to_4b", "summary"),
+    ("hand_id", "later_actions", "expected_c4b_done", "expected_fold_to_4b", "summary"),
     [
         (
+            "99000000003",
+            "Btn: folds\nUncalled bet ($0.70) returned to Small\nSmall collected $1.00 from pot",
+            False,
+            (False, False),
+            "Total pot $1.00 | Rake $0\nSeat 1: Co folded before Flop\nSeat 2: Btn folded before Flop\n"
+            "Seat 3: Small collected ($1.00)\nSeat 4: Big folded before Flop",
+        ),
+        (
+            "99000000013",
             "Btn: raises $1.40 to $2.40\nSmall: folds\nUncalled bet ($1.40) returned to Btn\nBtn collected $2.40 from pot",
             True,
             (True, True),
@@ -40,6 +49,7 @@ class _Config:
             "Seat 3: Small folded before Flop\nSeat 4: Big folded before Flop",
         ),
         (
+            "99000000013",
             "Btn: folds\nSmall collected $1.75 from pot",
             False,
             (False, False),
@@ -47,6 +57,7 @@ class _Config:
             "Seat 3: Small collected ($1.75)\nSeat 4: Big folded before Flop",
         ),
         (
+            "99000000013",
             "Btn: calls $0.70\n*** FLOP *** [9h Kd 9d]\nSmall: bets $0.30 to $0.30\nBtn: folds\n"
             "Uncalled bet ($0.30) returned to Small\nSmall collected $2.40 from pot",
             False,
@@ -55,6 +66,7 @@ class _Config:
             "Seat 2: Btn folded on the Flop\nSeat 3: Small collected ($2.40)\nSeat 4: Big folded before Flop",
         ),
         (
+            "99000000013",
             "Btn: raises $1.40 to $2.40\nSmall: raises $1.60 to $4.00\nBtn: folds\n"
             "Uncalled bet ($1.60) returned to Small\nSmall collected $5.20 from pot",
             True,
@@ -63,13 +75,19 @@ class _Config:
             "Seat 3: Small collected ($5.20)\nSeat 4: Big folded before Flop",
         ),
     ],
-    ids=["caller-4bets-then-squeezer-folds", "caller-folds-after-opener", "caller-calls-squeeze", "squeezer-5bets"],
+    ids=[
+        "no-further-action-negative-control",
+        "caller-4bets-then-squeezer-folds",
+        "caller-folds-after-opener",
+        "caller-calls-squeeze",
+        "squeezer-5bets",
+    ],
 )
 def test_squeeze_actions_continue_after_opener_folds(
-    later_actions, expected_c4b_done, expected_fold_to_4b, summary
+    hand_id, later_actions, expected_c4b_done, expected_fold_to_4b, summary
 ):
     parser = PokerStars(config=_Config())
-    parser.obs = f"""PokerStars Game #99000000013: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+    parser.obs = f"""PokerStars Game #{hand_id}: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Test IV' 6-max Seat #2 is the button
 Seat 1: Co ($10 in chips)
 Seat 2: Btn ($10 in chips)
