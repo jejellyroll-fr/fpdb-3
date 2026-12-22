@@ -362,8 +362,6 @@ def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> N
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
-    from types import SimpleNamespace
-
     hand = SimpleNamespace(
         handid=78,
         sitename="test",
