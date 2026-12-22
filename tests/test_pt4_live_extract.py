@@ -277,7 +277,7 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     assert manifest["unsupported_rooms"] == ["Unknown Room"]
 
 
-def test_missing_aggregate_pfr_opportunity_marks_pfr_unsupported(tmp_path, monkeypatch) -> None:
+def test_pfr_does_not_require_derived_counter_as_physical_column(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
     conn.columns["cash_hand_player_statistics"].remove("cnt_pfr_opp")
     conn.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
@@ -290,7 +290,10 @@ def test_missing_aggregate_pfr_opportunity_marks_pfr_unsupported(tmp_path, monke
     assert not result.missing_fields
     assert result.unsupported_metrics == ("pfr",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
-    assert manifest["optional_missing_fields"] == ["cnt_pfr_opp"]
+    assert manifest["optional_missing_fields"] == []
+    assert manifest["native_metric_status"] == {"pfr": "unavailable_unverified_action_and_limit_joins"}
+    assert "cnt_pfr_opp" not in manifest["optional_missing_fields"]
+    assert not any("cnt_pfr_opp" in query for query, _params in conn.statements)
 
 
 def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatch) -> None:

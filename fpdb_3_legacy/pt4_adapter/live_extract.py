@@ -24,8 +24,10 @@ from .connection import Pt4Config, connect_pt4
 SCHEMA_VERSION = 1
 SUPPORTED_METRICS = {
     "vpip": ("flg_vpip",),
-    # PT4's native aggregate PFR rate is cnt_p_raise / cnt_pfr_opp.
-    "pfr": ("cnt_p_raise", "cnt_pfr_opp"),
+    # PFR's exact native opportunity counter is a derived expression. Its
+    # physical leaves are resolved separately and cannot be extracted until
+    # the PT4 action/limit joins have reviewed bindings.
+    "pfr": (),
     "3bet": ("flg_p_3bet", "flg_p_3bet_opp"),
     "4bet": ("flg_p_4bet", "flg_p_4bet_opp"),
     "c4bet": ("flg_p_4bet", "flg_p_4bet_opp", "flg_p_3bet_def_opp"),
@@ -456,19 +458,28 @@ def _write_bundle_files(
     return history_path, reference_path, history_path.read_bytes(), reference_path.read_bytes()
 
 
-def _metric_projection(metrics: tuple[str, ...], available_columns: set[str]) -> tuple[list[str], list[str], list[str]]:
+def _metric_projection(
+    metrics: tuple[str, ...], available_columns: set[str]
+) -> tuple[list[str], list[str], list[str], dict[str, str]]:
     projection: list[str] = []
     unsupported: list[str] = []
     optional_missing: list[str] = []
+    native_status: dict[str, str] = {}
     for metric in metrics:
         columns = SUPPORTED_METRICS[metric]
+        if metric == "pfr":
+            unsupported.append(metric)
+            native_status[metric] = "unavailable_unverified_action_and_limit_joins"
+            continue
         missing = [column for column in columns if column not in available_columns]
         if missing:
             unsupported.append(metric)
             optional_missing.extend(missing)
         else:
             projection.extend(columns)
-    return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing))
+            if metric == "vpip":
+                native_status[metric] = "event_numerator_only_denominator_unavailable_unverified_action_join"
+    return list(dict.fromkeys(projection)), unsupported, list(dict.fromkeys(optional_missing)), native_status
 
 
 def extract_live_bundle(
@@ -499,7 +510,9 @@ def extract_live_bundle(
         site_cols = _columns(conn, "lookup_sites")
         stat_cols = _columns(conn, "cash_hand_player_statistics")
         player_cols = _columns(conn, "player")
-        stat_columns, unsupported_metrics, optional_missing_fields = _metric_projection(metrics, stat_cols)
+        stat_columns, unsupported_metrics, optional_missing_fields, native_metric_status = _metric_projection(
+            metrics, stat_cols
+        )
         reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
         required = {
             "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
@@ -565,6 +578,7 @@ def extract_live_bundle(
             "missing_fields": [],
             "optional_missing_fields": optional_missing_fields,
             "unsupported_metrics": unsupported_metrics,
+            "native_metric_status": native_metric_status,
             "history_file": history_path.name,
             "reference_file": reference_path.name,
         }
