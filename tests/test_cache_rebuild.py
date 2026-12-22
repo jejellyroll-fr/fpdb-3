@@ -166,6 +166,18 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     ).fetchone()
     assert hand_totals == (32, 230, 236)
 
+    named_hands = cursor.execute(
+        """SELECT h.siteHandNo, sum(coalesce(hp.street0OpenLimp, 0)),
+                  sum(coalesce(hp.street0OpenLimpChance, 0))
+           FROM Hands h JOIN HandsPlayers hp ON hp.handId = h.id
+           WHERE h.siteHandNo IN (?, ?)
+           GROUP BY h.siteHandNo""",
+        ("35824166461", "35824262964"),
+    ).fetchall()
+    stored_by_hand = {str(hand_id): (limps, opportunities) for hand_id, limps, opportunities in named_hands}
+    assert stored_by_hand["35824166461"][0] == 0  # cold calls after a raise are not open limps
+    assert stored_by_hand["35824262964"][0] == 1  # the original limper remains credited after the raise
+
     imported = _rows(open_limp_database, "HudCache")
     assert sum(row["street0OpenLimp"] or 0 for row in imported.values()) == 32
     assert sum(row["street0OpenLimpChance"] or 0 for row in imported.values()) == 230
