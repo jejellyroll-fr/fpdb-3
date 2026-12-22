@@ -32,10 +32,18 @@ class Pt4Config:
         )
 
 
-def connect_pt4(config: Pt4Config) -> psycopg.Connection:
+def connect_pt4(
+    config: Pt4Config,
+    *,
+    connect_timeout: int | None = None,
+    statement_timeout: str | None = None,
+) -> psycopg.Connection:
     """Connect to PT4 and verify both session and transaction read-only gates."""
     import psycopg  # deferred: only needed to actually connect, not to import the adapter
 
+    options = ["-c default_transaction_read_only=on"]
+    if statement_timeout is not None:
+        options.append(f"-c statement_timeout={statement_timeout}")
     conn = psycopg.connect(
         host=config.host,
         port=config.port,
@@ -43,7 +51,8 @@ def connect_pt4(config: Pt4Config) -> psycopg.Connection:
         password=config.password,
         dbname=config.database,
         autocommit=True,
-        options="-c default_transaction_read_only=on",
+        options=" ".join(options),
+        **({"connect_timeout": connect_timeout} if connect_timeout is not None else {}),
     )
     try:
         with conn.cursor() as cur:

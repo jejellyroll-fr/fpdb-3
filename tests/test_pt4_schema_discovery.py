@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -180,6 +183,21 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     assert result["constraint_links"][0]["referenced_table"] == "cash_hand_summary"
     assert result["constraint_links"][0]["columns"] == ["id_hand"]
     assert result["constraint_links"][0]["referenced_columns"] == ["id_hand"]
+    assert result["constraint_targets"] == [
+        {
+            "schema": "public",
+            "table": "cash_hand_summary",
+            "constraint_name": "cash_stats_hand_fk",
+            "column": "id_hand",
+            "ordinal_position": 1,
+        }
+    ]
+    foreign_key = next(item for item in result["constraints"] if item["type"] == "FOREIGN KEY")
+    assert (foreign_key["update_rule"], foreign_key["delete_rule"], foreign_key["match_option"]) == (
+        "NO ACTION",
+        "NO ACTION",
+        "NONE",
+    )
     assert result["referential_constraint_metadata"][0]["source_table_qualified"] is False
     assert result["unqualified_column_collisions"]["amt_bb"] == ["cash_limit", "tourney_blinds"]
     assert result["indexes"][0]["name"] == "cash_stats_idx"
@@ -292,7 +310,9 @@ def test_catalog_permission_error_is_sanitized_by_live_cli(
     monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
     monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: secret)
     monkeypatch.setattr(
-        schema, "connect_pt4", lambda _config: FakeConnection(catalog_error=PermissionError(private_connection_text))
+        schema,
+        "connect_pt4",
+        lambda _config, **_kwargs: FakeConnection(catalog_error=PermissionError(private_connection_text)),
     )
     destination = tmp_path / "private-catalog"
 
@@ -318,7 +338,7 @@ def test_live_cli_keeps_password_out_of_output_and_manifest(
 
     monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
     monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: secret)
-    monkeypatch.setattr(schema, "connect_pt4", lambda _config: FakeConnection())
+    monkeypatch.setattr(schema, "connect_pt4", lambda _config, **_kwargs: FakeConnection())
     out = tmp_path / "safe-catalog"
 
     status = schema.main(["--live", "--metrics", "vpip,pfr", "--output-dir", str(out)])
@@ -347,7 +367,7 @@ def test_output_path_preflight_happens_before_password_or_connection(
 
     monkeypatch.setattr(schema.sys, "stdin", InteractiveInput())
     monkeypatch.setattr(schema.getpass, "getpass", lambda _prompt: called.append("password") or "unused")
-    monkeypatch.setattr(schema, "connect_pt4", lambda _config: called.append("connect"))
+    monkeypatch.setattr(schema, "connect_pt4", lambda _config, **_kwargs: called.append("connect"))
 
     status = schema.main(["--live", "--metrics", "vpip,pfr", "--output-dir", str(existing)])
     captured = capsys.readouterr()
@@ -417,6 +437,54 @@ def test_missing_constraint_metadata_is_explicitly_empty() -> None:
     assert result["constraints"] == []
     assert result["constraint_links"] == []
     assert result["referential_constraint_metadata"] == []
+
+
+def test_missing_tournament_export_dependencies_are_reported() -> None:
+    catalog = _catalog()
+    catalog["tables"] = [row for row in catalog["tables"] if row[1] != "tourney_summary"]
+    catalog["columns"] = [
+        row
+        for row in catalog["columns"]
+        if not (row[1] == "tourney_hand_summary" and row[2] == "id_tourney")
+    ]
+
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert result["catalog_inventory_complete"] is False
+    assert "tourney_summary" in result["missing_tables"]
+    assert result["missing_required_columns"] == {"tourney_hand_summary": ["id_tourney"]}
+
+
+@pytest.mark.parametrize("table", ["cash_hand_histories", "tourney_hand_histories"])
+def test_bytea_history_columns_are_supported(table: str) -> None:
+    catalog = _catalog()
+    catalog["columns"] = [
+        (row[0], row[1], row[2], row[3], "bytea", *row[5:])
+        if row[1] == table and row[2] == "history"
+        else row
+        for row in catalog["columns"]
+    ]
+
+    result = schema.discover_schema(FakeConnection(catalog))
+
+    assert result["unexpected_required_column_types"] == []
+    assert result["catalog_inventory_complete"] is True
+
+
+def test_direct_script_invocation_works_outside_repository_cwd(tmp_path: Path) -> None:
+    env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+
+    result = subprocess.run(
+        [sys.executable, str(Path(schema.__file__).resolve()), "--help"],
+        cwd=tmp_path,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0
+    assert "--output-dir" in result.stdout
 
 
 def test_view_with_relevant_name_is_reported_not_called_missing() -> None:

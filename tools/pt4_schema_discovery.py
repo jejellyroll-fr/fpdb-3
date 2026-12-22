@@ -20,6 +20,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+# Direct script invocation sets sys.path[0] to tools/, not the repository root.
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
+
 from fpdb_3_legacy.pt4_adapter.connection import Pt4Config, connect_pt4
 
 SCHEMA_VERSION = 1
@@ -38,6 +43,7 @@ RELEVANT_TABLES = (
     "tourney_hand_player_statistics",
     "tourney_hand_summary",
     "tourney_hand_histories",
+    "tourney_summary",
     "tourney_blinds",
 )
 
@@ -51,8 +57,9 @@ REQUIRED_COLUMNS: dict[str, tuple[str, ...]] = {
     "lookup_sites": ("id_site", "site_name"),
     "player": ("id_player", "player_name"),
     "tourney_hand_player_statistics": ("id_hand", "id_player"),
-    "tourney_hand_summary": ("id_hand",),
+    "tourney_hand_summary": ("id_hand", "id_site", "id_tourney"),
     "tourney_hand_histories": ("id_hand", "history"),
+    "tourney_summary": ("id_tourney", "id_site", "tourney_no", "summary"),
 }
 EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("cash_hand_player_statistics", "id_hand"): ("smallint", "integer", "bigint"),
@@ -62,7 +69,7 @@ EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("cash_hand_summary", "hand_no"): ("text", "character varying", "character"),
     ("cash_hand_summary", "date_played"): ("date", "timestamp without time zone", "timestamp with time zone"),
     ("cash_hand_histories", "id_hand"): ("smallint", "integer", "bigint"),
-    ("cash_hand_histories", "history"): ("text", "character varying", "character"),
+    ("cash_hand_histories", "history"): ("text", "character varying", "character", "bytea"),
     ("lookup_sites", "id_site"): ("smallint", "integer", "bigint"),
     ("lookup_sites", "site_name"): ("text", "character varying", "character"),
     ("player", "id_player"): ("smallint", "integer", "bigint"),
@@ -71,7 +78,7 @@ EXPECTED_TYPES: dict[tuple[str, str], tuple[str, ...]] = {
     ("tourney_hand_player_statistics", "id_player"): ("smallint", "integer", "bigint"),
     ("tourney_hand_summary", "id_hand"): ("smallint", "integer", "bigint"),
     ("tourney_hand_histories", "id_hand"): ("smallint", "integer", "bigint"),
-    ("tourney_hand_histories", "history"): ("text", "character varying", "character"),
+    ("tourney_hand_histories", "history"): ("text", "character varying", "character", "bytea"),
 }
 
 _USER_TABLES_SQL = """/* pt4-schema:tables */
@@ -93,8 +100,11 @@ ORDER BY table_schema, table_name, ordinal_position
 
 _CONSTRAINTS_SQL = """/* pt4-schema:constraints */
 SELECT tc.table_schema, tc.table_name, tc.constraint_name,
-       tc.constraint_type, NULL::text, NULL::text, NULL::text
+       tc.constraint_type, rc.update_rule, rc.delete_rule, rc.match_option
 FROM information_schema.table_constraints tc
+LEFT JOIN information_schema.referential_constraints rc
+  ON rc.constraint_schema = tc.constraint_schema
+ AND rc.constraint_name = tc.constraint_name
 WHERE tc.table_schema = %s AND tc.table_name = ANY(%s)
 ORDER BY tc.table_schema, tc.table_name, tc.constraint_name
 """
@@ -103,14 +113,6 @@ _KEY_COLUMNS_SQL = """/* pt4-schema:key-columns */
 SELECT table_schema, table_name, constraint_name, column_name,
        ordinal_position, position_in_unique_constraint
 FROM information_schema.key_column_usage
-WHERE table_schema = %s AND table_name = ANY(%s)
-ORDER BY table_schema, table_name, constraint_name, ordinal_position
-"""
-
-_CONSTRAINT_TARGETS_SQL = """/* pt4-schema:constraint-targets */
-SELECT table_schema, table_name, constraint_name, column_name,
-       ordinal_position
-FROM information_schema.constraint_column_usage
 WHERE table_schema = %s AND table_name = ANY(%s)
 ORDER BY table_schema, table_name, constraint_name, ordinal_position
 """
@@ -200,6 +202,7 @@ def _cursor(conn: Any) -> Iterator[Any]:
 def _read_only_gate(conn: Any) -> tuple[str, str, str | None]:
     """Verify both server-enforced read-only settings before catalog reads."""
     with _cursor(conn) as cur:
+        cur.execute("SELECT pg_catalog.set_config('statement_timeout', %s, false)", (STATEMENT_TIMEOUT,))
         cur.execute("SHOW transaction_read_only")
         tx = cur.fetchone()
         cur.execute("SHOW default_transaction_read_only")
@@ -296,17 +299,6 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
     ]
     constraint_rows = _fetch(cur, _CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
     key_rows = _fetch(cur, _KEY_COLUMNS_SQL, (SUPPORTED_SCHEMA, table_names))
-    target_rows = _fetch(cur, _CONSTRAINT_TARGETS_SQL, (SUPPORTED_SCHEMA, table_names))
-    constraint_targets = [
-        {
-            "schema": str(row[0]),
-            "table": str(row[1]),
-            "constraint_name": str(row[2]),
-            "column": str(row[3]),
-            "ordinal_position": int(row[4]),
-        }
-        for row in target_rows
-    ]
     constraints = _assemble_constraints(constraint_rows, key_rows)
     referential_rows = _fetch(cur, _REFERENTIAL_CONSTRAINTS_SQL, (SUPPORTED_SCHEMA, table_names))
     referential_metadata = [
@@ -328,6 +320,18 @@ def _catalog_details(cur: Any, table_names: list[str]) -> dict[str, Any]:
         for row in index_rows
     ]
     link_rows = _fetch(cur, _CONSTRAINT_LINKS_SQL, (SUPPORTED_SCHEMA, table_names))
+    constraint_targets = [
+        {
+            "schema": str(row[5]),
+            "table": str(row[6]),
+            "constraint_name": str(row[2]),
+            "column": str(column),
+            "ordinal_position": position,
+        }
+        for row in link_rows
+        if row[6] is not None
+        for position, column in enumerate(row[7] or [], start=1)
+    ]
     constraint_links = [
         {
             "schema": str(row[0]),
@@ -521,7 +525,7 @@ def main(argv: list[str] | None = None) -> int:
         config = Pt4Config.from_env()
         config.password = getpass.getpass("PokerTracker 4 PostgreSQL password: ")
         _preflight_output_dir(args.output_dir)
-        conn = connect_pt4(config)
+        conn = connect_pt4(config, connect_timeout=10, statement_timeout=STATEMENT_TIMEOUT)
         try:
             manifest = discover_schema(conn, metrics)
         finally:
