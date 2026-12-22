@@ -80,11 +80,15 @@ def test_semantic_compatibility_limits_a_matching_event_claim() -> None:
     partial = compare_aggregate_counters("pfr", 2, None, 2, 12, "PARTIALLY_COMPARABLE")
     different = compare_aggregate_counters("pfr", 2, 12, 2, 12, "DIFFERENT_DEFINITION")
     exact = compare_aggregate_counters("3bet", 2, 12, 2, 12, "EXACT_EQUIVALENCE")
+    unverified = compare_aggregate_counters("rfi", 2, 12, 2, 12, "UNVERIFIED")
+    unavailable = compare_aggregate_counters("f3b", None, None, 0, 0, "UNAVAILABLE")
 
     assert partial["verdict"] == "MISSING_SOURCE_DATA"
     assert partial["pt4_percentage"] is None
-    assert different["verdict"] == "PARTIALLY_COMPARABLE"
+    assert different["verdict"] == "LEGITIMATE_DEFINITION_DIFFERENCE"
     assert exact["verdict"] == "VERIFIED_MATCH"
+    assert unverified["verdict"] == "UNVERIFIED"
+    assert unavailable["verdict"] == "UNAVAILABLE"
 
 
 def test_duplicate_aggregate_totals_with_different_player_events_do_not_pass() -> None:

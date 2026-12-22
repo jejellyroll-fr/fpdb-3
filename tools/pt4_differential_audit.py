@@ -95,6 +95,20 @@ def _pair_status(left: int | None, right: int | None) -> str:
     return "VERIFIED_MATCH" if left == right else "UNRESOLVED"
 
 
+def _verdict(event_status: str, opportunity_status: str, semantic_compatibility: str) -> str:
+    if semantic_compatibility in {"UNAVAILABLE", "UNVERIFIED"}:
+        return semantic_compatibility
+    if event_status == "UNRESOLVED" or opportunity_status == "UNRESOLVED":
+        return "UNRESOLVED"
+    if event_status == "MISSING_SOURCE_DATA" or opportunity_status == "MISSING_SOURCE_DATA":
+        return "MISSING_SOURCE_DATA"
+    if semantic_compatibility == "EXACT_EQUIVALENCE":
+        return "VERIFIED_MATCH"
+    if semantic_compatibility == "DIFFERENT_DEFINITION":
+        return "LEGITIMATE_DEFINITION_DIFFERENCE"
+    return "PARTIALLY_COMPARABLE"
+
+
 def _metric_value(row: Mapping[str, Any], field: str, mode: str = "value") -> int | None:
     value = _counter(row.get(field))
     if value is None or mode == "value":
@@ -161,14 +175,7 @@ def compare_player_hand_rows(
                 opp_status = _pair_status(opp_p, opp_f)
 
             event_status = _pair_status(event_p, event_f)
-            if event_status == "UNRESOLVED" or opp_status == "UNRESOLVED":
-                verdict = "UNRESOLVED"
-            elif event_status == "MISSING_SOURCE_DATA" or opp_status == "MISSING_SOURCE_DATA":
-                verdict = "MISSING_SOURCE_DATA"
-            elif spec.semantic_compatibility == "EXACT_EQUIVALENCE":
-                verdict = "VERIFIED_MATCH"
-            else:
-                verdict = "PARTIALLY_COMPARABLE"
+            verdict = _verdict(event_status, opp_status, spec.semantic_compatibility)
 
             results.append(
                 DifferentialRow(
@@ -206,16 +213,7 @@ def compare_aggregate_counters(
     pt4_rate = pn / pd if pn is not None and pd is not None and pd > 0 else None
     fpdb_rate = fn / fd if fn is not None and fd is not None and fd > 0 else None
     delta = abs(pt4_rate - fpdb_rate) if pt4_rate is not None and fpdb_rate is not None else None
-    if event_status == "UNRESOLVED" or opportunity_status == "UNRESOLVED":
-        verdict = "UNRESOLVED"
-    elif event_status == "MISSING_SOURCE_DATA" or opportunity_status == "MISSING_SOURCE_DATA":
-        verdict = "MISSING_SOURCE_DATA"
-    elif semantic_compatibility == "EXACT_EQUIVALENCE":
-        verdict = "VERIFIED_MATCH"
-    elif semantic_compatibility in {"UNAVAILABLE", "UNVERIFIED"}:
-        verdict = semantic_compatibility
-    else:
-        verdict = "PARTIALLY_COMPARABLE"
+    verdict = _verdict(event_status, opportunity_status, semantic_compatibility)
     return {
         "metric": metric,
         "pt4_numerator": pn,
