@@ -62,6 +62,7 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
             "cash_hand_summary": {"id_hand", "hand_no", "date_played", "id_site"},
             "cash_hand_histories": {"id_hand", "history"},
             "lookup_sites": {"id_site", "site_name"},
+            "player": {"id_player", "player_name"},
             "cash_hand_player_statistics": {
                 "id_hand",
                 "id_player",
@@ -72,9 +73,9 @@ class FakeConn:  # pylint: disable=too-many-instance-attributes
             },
         }
         self.histories = [(10, "PokerStars", "masked", "PokerStars Hand #synthetic\nSeat 1: sample (100 in chips)")]
-        self.reference_rows = [(10, 4, "BTN", True, False)]
+        self.reference_rows = [(10, 4, "BTN", "Player1", True, False)]
         if duplicate_reference:
-            self.reference_rows.append((10, 4, "BTN", True, False))
+            self.reference_rows.append((10, 4, "BTN", "Player1", True, False))
 
     def cursor(self):
         return FakeCursor(self)
@@ -155,6 +156,9 @@ def test_bundle_uses_one_selected_population_and_writes_private_provenance(tmp_p
         history = next(csv.DictReader(handle))
     assert history["hand_no"] == "masked"
     assert "synthetic" in history["history"]
+    with Path(result.reference_rows_path).open(encoding="utf-8", newline="") as handle:
+        reference = next(csv.DictReader(handle))
+    assert reference["player_name"] == "Player1"
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["source_mode"] == "live_pt4"
     assert "pt4_hand_id" not in manifest
@@ -197,7 +201,7 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
 
 def test_missing_aggregate_pfr_opportunity_does_not_block_other_metrics(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
-    conn.reference_rows = [(10, 4, "BTN", 1, True, False)]
+    conn.reference_rows = [(10, 4, "BTN", "Player1", 1, True, False)]
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
     monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
 

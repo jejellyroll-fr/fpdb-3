@@ -240,9 +240,13 @@ def _fetch_population(
         "JOIN lookup_sites site ON site.id_site = h.id_site "
         "WHERE h.id_hand = ANY(%s) ORDER BY h.id_hand"
     )
-    quoted_stats = ", ".join(f"s.{_quote_identifier(column)}" for column in reference_columns)
+    quoted_stats = ", ".join(
+        ["s." + _quote_identifier(column) for column in reference_columns[: len(_BASE_REFERENCE_COLUMNS)]]
+        + ["p." + _quote_identifier("player_name")]
+        + ["s." + _quote_identifier(column) for column in reference_columns[len(_BASE_REFERENCE_COLUMNS) :]]
+    )
     stats_sql = (
-        "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s "
+        "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s JOIN player p ON p.id_player = s.id_player "
         "WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
     with conn.transaction():
@@ -317,6 +321,7 @@ def extract_live_bundle(
         history_cols = _columns(conn, "cash_hand_histories")
         site_cols = _columns(conn, "lookup_sites")
         stat_cols = _columns(conn, "cash_hand_player_statistics")
+        player_cols = _columns(conn, "player")
         stat_columns, unsupported_metrics, optional_missing_fields = _metric_projection(metrics, stat_cols)
         reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
         required = {
@@ -324,12 +329,14 @@ def extract_live_bundle(
             "cash_hand_histories": {"id_hand", "history"},
             "lookup_sites": {"id_site", "site_name"},
             "cash_hand_player_statistics": set(reference_columns),
+            "player": {"id_player", "player_name"},
         }
         observed = {
             "cash_hand_summary": summary_cols,
             "cash_hand_histories": history_cols,
             "lookup_sites": site_cols,
             "cash_hand_player_statistics": stat_cols,
+            "player": player_cols,
         }
         missing = tuple(
             f"{table}.{column}" for table, names in required.items() for column in sorted(names - observed[table])
@@ -353,7 +360,7 @@ def extract_live_bundle(
             {"pt4_hand_id": row[0], "site": row[1], "hand_no": row[2], "history": _history_text(row[3])}
             for row in history_data
         ]
-        ref_names = ["pt4_hand_id", "pt4_player_id", "position", *stat_columns]
+        ref_names = ["pt4_hand_id", "pt4_player_id", "position", "player_name", *stat_columns]
         reference_rows = [dict(zip(ref_names, row, strict=True)) for row in reference_data]
         history_path, reference_path, history_bytes, reference_bytes = _write_bundle_files(
             root, history_rows, reference_rows, ref_names
