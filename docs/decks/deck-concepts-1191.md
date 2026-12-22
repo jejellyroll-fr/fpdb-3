@@ -52,14 +52,14 @@ Drawn by the production `Deck` loader at DPR 2. The columns are A K Q J at
 70 × 95, the six-card hand at 52% exposed width (52 × 70), the same cards at
 30 × 42 apart and overlapped, a Stud strip at 36 × 50, and the back.
 
-| Pack | What changed from the concept | Proposed decision |
+| Pack | What changed from the concept | Decision |
 |---|---|---|
 | Pro 4C | Taller condensed rank, corner pip enlarged, lower-right pip in full ink instead of a tint. | **Accept, and first candidate for a future default.** |
 | Solid 4C | Hearts, diamonds and clubs darkened for contrast. The lower corner carries a mirrored index. A light edge separates the cards. | **Accept** as the alternative for players who want coloured faces. |
 | Jumbo 4C | Rank about 1.5 times as tall as Pro's; the watermark is a flat pale tint cut at the face edge, clear of the index. | **Accept.** Its index is the largest of the three in Stud and PLO6. |
 
-These are proposals. The project owner's approval of each design is still to be
-recorded here, and nothing switches the default.
+The project owner approved all three designs on 22 December 2026. The default
+stays `simple`; changing it is a separate decision.
 
 **Against the existing packs.** Overlapped at 52%, `simple_flat_4color` loses
 most of its suit mark, and `colour` cuts its ranks and never draws a suit.
