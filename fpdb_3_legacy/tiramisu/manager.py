@@ -216,9 +216,11 @@ class BuildManager(QWidget):
         return Path(record.location).name or record.location
 
     def _status(self, record: RegisteredInstallation) -> str:
+        if not Path(record.location).is_dir():
+            return "Unavailable"
         found = self._inspections.get(record.identifier)
         if found is None:
-            return "Unavailable" if not Path(record.location).exists() else "Not checked"
+            return "Not checked"
         if not found.launchable:
             return "Needs attention"
         return "Ready"

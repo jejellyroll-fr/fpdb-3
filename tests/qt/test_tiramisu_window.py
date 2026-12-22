@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
 from threading import Event
@@ -153,13 +154,20 @@ def test_build_manager_lists_all_local_copies_and_assignment_never_launches(
     assert "Unavailable" in made.manager._items[missing_record.identifier].text()
     assert not marker.exists(), "a discovered installation must never be imported or executed"
 
-    chosen_copy = made.settings.find(sources[1])
+    shutil.rmtree(sources[1])
+    made._refresh_manager()
+    missing_item = made.manager._items[made.settings.find(sources[1]).identifier]
+    missing_item.listWidget().setCurrentItem(missing_item)
+    assert "Unavailable" in missing_item.text()
+    assert made.manager.relink_button.isEnabled()
+
+    chosen_copy = made.settings.find(sources[2])
     assert chosen_copy is not None
     item = made.manager._items[chosen_copy.identifier]
     item.listWidget().setCurrentItem(item)
     qtbot.mouseClick(made.manager.use_a_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(
-        lambda: made.panels[RELEASE].installation is not None and made.panels[RELEASE].installation.root == sources[1]
+        lambda: made.panels[RELEASE].installation is not None and made.panels[RELEASE].installation.root == sources[2]
     )
 
     assert made.settings.selections[RELEASE] == chosen_copy.identifier
