@@ -296,6 +296,17 @@ def test_pfr_does_not_require_derived_counter_as_physical_column(tmp_path, monke
     assert not any("cnt_pfr_opp" in query for query, _params in conn.statements)
 
 
+def test_pfr_remains_unsupported_even_if_derived_name_appears_in_schema() -> None:
+    projection, unsupported, optional_missing, native_status = live_extract._metric_projection(
+        ("pfr",), {"cnt_p_raise", "cnt_pfr_opp"}
+    )
+
+    assert projection == []
+    assert unsupported == ["pfr"]
+    assert optional_missing == []
+    assert native_status["pfr"] == "unavailable_unverified_action_and_limit_joins"
+
+
 def test_missing_metric_columns_are_recorded_as_unsupported(tmp_path, monkeypatch) -> None:
     conn = FakeConn()
     conn.columns["cash_hand_player_statistics"].remove("flg_p_3bet_opp")
