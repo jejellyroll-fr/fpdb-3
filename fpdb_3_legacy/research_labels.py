@@ -137,6 +137,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "street_index": N_("Street number"),
     "draw_number": N_("Draw number"),
     "cards_drawn": N_("Cards drawn"),
+    "draw_count_known": N_("Draw count known"),
     "pot_type": N_("Pot type"),
     "pot_before": N_("Pot before the action"),
     "to_call": N_("Amount to call"),
@@ -257,6 +258,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "street_index": N_("The street as a number, preflop being zero."),
     "draw_number": N_("Which draw round the player reached; only recorded discard or stand-pat actions count."),
     "cards_drawn": N_("Cards discarded at the draw; zero means stand pat and unknown discard counts stay unclassified."),
+    "draw_count_known": N_("Whether the number of cards discarded is known; zero is a known stand-pat count."),
     "pot_type": N_("The shape of the pot: unopened, limped, single-raised, 3-bet, 4-bet."),
     "pot_before": N_("The pot size before the action, in chips."),
     "to_call": N_("How much the actor had to call."),
@@ -765,6 +767,7 @@ METRIC_LABELS: Final[dict[str, str]] = {
     "average_facing_sizing": N_("average bet size faced (basis points of the pot)"),
     "average_spr": N_("average SPR"),
     "average_pot": N_("average pot size"),
+    "average_draw_count": N_("average cards discarded"),
     "total_profit": N_("realized profit"),
     "profit_per_opportunity": N_("realized profit per decision"),
     # #1061: the rake attributed to the population's hand-player pairs, an
