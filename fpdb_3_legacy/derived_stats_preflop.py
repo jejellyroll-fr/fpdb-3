@@ -85,6 +85,28 @@ def _positive_preflop_call_decisions(hand: Any, actions: list[tuple]) -> list[bo
     return decisions
 
 
+def _preflop_raise_is_open(
+    prior_actions: list[tuple],
+    actor: str,
+    players: tuple[str, ...],
+    initial_full_raise: Decimal | None,
+    limit_type: str,
+    decision: Any,
+) -> bool:
+    if decision is not None:
+        return decision.can_raise
+    # Fixed-limit hands use the established opportunity calculation until
+    # their limit-specific reopening threshold is modelled by the timeline.
+    if limit_type == "fl":
+        return True
+    return classify_raise_eligibility(
+        prior_actions,
+        actor,
+        players,
+        initial_full_raise=initial_full_raise,
+    ).can_raise
+
+
 # The preflop actions that put money in the pot voluntarily.
 VPIP_ACTIONS = ("calls", "raises", "bets", "completes")
 
@@ -217,9 +239,12 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         log.debug("calc34BetStreet0: Initial bet_level: %s (game base: %s)", bet_level, hand.gametype["base"])
 
         squeeze_chance, raise_chance, action_cnt, first_agressor = False, True, {}, None
+        parsed_big_blind = _to_decimal(hand.gametype.get("bb"))
         initial_full_raise = (
-            Decimal(str(hand.gametype["bb"]))
-            if hand.gametype["base"] == "hold" and hand.gametype["limitType"] in {"nl", "pl"}
+            parsed_big_blind
+            if hand.gametype["base"] == "hold"
+            and hand.gametype["limitType"] in {"nl", "pl"}
+            and parsed_big_blind > 0
             else None
         )
         p0_in = {x[0] for x in hand.actions[hand.actionStreets[0]] if not x[-1]}
@@ -295,12 +320,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
                 decisions = decision_timeline.decisions
                 decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
-                can_raise = decision.can_raise if decision else classify_raise_eligibility(
+                can_raise = _preflop_raise_is_open(
                     prior_actions,
                     pname,
                     tuple(p_in),
-                    initial_full_raise=initial_full_raise,
-                ).can_raise
+                    initial_full_raise,
+                    hand.gametype["limitType"],
+                    decision,
+                )
                 if decision is not None:
                     log.debug("Preflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
                 else:
@@ -333,12 +360,14 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
             if bet_level == FOUR_BET_LEVEL:
                 decisions = decision_timeline.decisions
                 decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
-                can_raise = decision.can_raise if decision else classify_raise_eligibility(
+                can_raise = _preflop_raise_is_open(
                     prior_actions,
                     pname,
                     tuple(p_in),
-                    initial_full_raise=initial_full_raise,
-                ).can_raise
+                    initial_full_raise,
+                    hand.gametype["limitType"],
+                    decision,
+                )
                 if decision is not None:
                     log.debug("Preflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
                 else:

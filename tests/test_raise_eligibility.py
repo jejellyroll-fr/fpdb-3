@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
+from fpdb_3_legacy.derived_stats_preflop import _preflop_raise_is_open
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.raise_eligibility import (
@@ -53,6 +54,45 @@ def test_shove_with_no_responsive_opponent_cannot_be_raised():
     ]
     result = classify_raise_eligibility(prior, "Big", ["Co", "Btn", "Small", "Big"])
     assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_missing_big_blind_keeps_preflop_statistics_on_fallback_path():
+    hand, _ = _parsed_stats("""PokerStars Game #99000000009: Hold'em No Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
+Table 'Test VI' 6-max Seat #2 is the button
+Seat 1: A ($10 in chips)
+Seat 2: B ($10 in chips)
+Seat 3: C ($10 in chips)
+Seat 4: D ($10 in chips)
+A: posts small blind $0.05
+B: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to A [4c 8h]
+C: raises $0.20 to $0.30
+D: raises $0.30 to $0.60
+A: calls $0.55
+B: folds
+C: raises $0.60 to $1.20
+D: folds
+A: folds
+Uncalled bet ($0.60) returned to C
+C collected $1.25 from pot
+*** SUMMARY ***
+Total pot $1.25 | Rake $0
+Seat 1: A folded before Flop
+Seat 2: B folded before Flop
+Seat 3: C collected ($1.25)
+Seat 4: D folded before Flop
+""")
+    hand.gametype["bb"] = None
+
+    stats = DerivedStats()
+    stats.getStats(hand)
+
+    assert stats.handsplayers["C"].get("street0_3BChance") is not None
+
+
+def test_fixed_limit_fallback_keeps_the_legacy_raise_opportunity():
+    assert _preflop_raise_is_open([], "A", ("A", "B"), None, "fl", None) is True
 
 
 def test_incremental_state_uses_live_posts_but_excludes_dead_money_from_call_price():
