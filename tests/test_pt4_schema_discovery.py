@@ -116,8 +116,9 @@ class FakeCursor:
     def __exit__(self, *_args: Any) -> None:
         return None
 
-    def execute(self, query: str, params: Any = None) -> None:
+    def execute(self, query: str, _params: Any = None) -> None:
         self.conn.queries.append(query)
+        self.conn.executions.append((query, _params))
         if "pt4-schema:" in query and self.conn.catalog_error:
             raise self.conn.catalog_error
         if query.startswith("SHOW transaction_read_only"):
@@ -150,6 +151,7 @@ class FakeConnection:
         self.transaction_read_only = "on"
         self.default_transaction_read_only = "on"
         self.queries: list[str] = []
+        self.executions: list[tuple[str, Any]] = []
 
     def cursor(self) -> FakeCursor:
         return FakeCursor(self)
@@ -184,6 +186,11 @@ def test_discovers_only_allowlisted_catalog_and_builds_manifest() -> None:
     assert result["postgres_server_version"] == "16.4"
     assert result["catalog_query_version"] == schema.CATALOG_QUERY_VERSION
     assert result["pt4_definition_provenance"] in {"local_installed_stock_resource_sha256", "unavailable"}
+    timeout_query, timeout_params = next(
+        (query, params) for query, params in conn.executions if "set_config('statement_timeout'" in query
+    )
+    assert "%s" in timeout_query
+    assert timeout_params == (schema.STATEMENT_TIMEOUT,)
     table_query = next(query for query in conn.queries if "pt4-schema:tables" in query)
     assert "table_name = ANY(%s)" in table_query
     assert not any("SELECT *" in query.upper() for query in conn.queries)

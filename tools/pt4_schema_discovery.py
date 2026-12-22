@@ -366,7 +366,10 @@ def discover_schema(conn: Any, requested_metrics: tuple[str, ...] = DEFAULT_METR
     with conn.transaction():
         with _cursor(conn) as cur:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            cur.execute(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'")
+            cur.execute(
+                "SELECT pg_catalog.set_config('statement_timeout', %s, true)",
+                (STATEMENT_TIMEOUT,),
+            )
             table_rows = _fetch(cur, _USER_TABLES_SQL, (list(RELEVANT_TABLES),))
             tables = _table_records(table_rows)
             by_name: dict[str, list[str]] = {}
