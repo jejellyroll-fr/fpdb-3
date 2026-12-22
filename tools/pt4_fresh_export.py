@@ -111,8 +111,8 @@ def _ensure_private_dir(path: Path, label: str) -> None:
     if os.name == "nt":
         try:
             _apply_private_windows_dacl(path)
-        except OSError:
-            raise ValueError(f"{label} ACL could not be restricted to the current user")
+        except OSError as exc:
+            raise ValueError(f"{label} ACL could not be restricted to the current user") from exc
         return
     if path.stat().st_mode & 0o077:
         raise ValueError(f"{label} must be private (mode 0700)")
