@@ -459,12 +459,12 @@ def _normalize_hand_action(action: Sequence[Any]) -> BettingAction | None:
     if kind in {"fold", "folds", "check", "checks"}:
         return BettingAction(player, kind)
     if kind in {"calls", "call", "bets", "bet"}:
-        if len(action) < 3:
-            return None
-        amount = _action_amount(action[2])
-        if amount is None:
-            return None
-        return BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
+        amount = _action_amount(action[2]) if len(action) >= 3 else None
+        return (
+            BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
+            if amount is not None
+            else None
+        )
     if kind in {"raises", "raise", "completes", "complete"}:
         return _normalize_raise_action(action, player, kind)
     return None
