@@ -3,7 +3,7 @@
 import sqlite3
 
 from tools.corpus import run
-from tools.corpus.invariants import Invariant, validate_rows
+from tools.corpus.invariants import Invariant, compare_attribution, validate_rows
 
 
 def test_swapped_sql_expressions_are_detected_after_extraction() -> None:
@@ -57,3 +57,34 @@ def test_swapped_sql_expressions_are_detected_after_extraction() -> None:
     [row] = run._fetch_handsplayer_invariant_rows(SwappedCursor(db.cursor()))
     findings = validate_rows((row,), (Invariant("gp_limp", "cnt_gp_limp", "street0OpenLimpChance"),))
     assert [(finding.invariant, finding.reason) for finding in findings] == [("gp_limp", "done_exceeds_eligible")]
+
+
+def test_missing_sql_projection_is_not_treated_as_historical_null() -> None:
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE sample (street0VPI INTEGER)")
+    db.execute("INSERT INTO sample VALUES (1)")
+    cursor = db.execute("SELECT street0VPI FROM sample")
+
+    try:
+        run._named_projection_rows(cursor, ("street0VPI", "street0VPIChance"))
+    except RuntimeError as error:
+        assert str(error) == "invariant SQL projection missing columns: street0VPIChance"
+    else:
+        raise AssertionError("an omitted denominator projection must fail certification")
+
+
+def test_compensating_player_errors_do_not_pass_aggregate_attribution() -> None:
+    # Totals match (one event on each side), but the event moved from player A to B.
+    detail = [
+        {"id": "row-a", "group": "A", "event": 1, "eligible": 1},
+        {"id": "row-b", "group": "B", "event": 0, "eligible": 1},
+    ]
+    cache = [
+        {"id": "cache-a", "group": "A", "event": 0, "eligible": 1},
+        {"id": "cache-b", "group": "B", "event": 1, "eligible": 1},
+    ]
+    assert sum(row["event"] for row in detail) == sum(row["event"] for row in cache)
+
+    findings = compare_attribution(detail, cache, (("event", "event", "eligible", "event", "eligible"),))
+
+    assert [finding.reason for finding in findings] == ["missing_attribution", "duplicate_attribution"]

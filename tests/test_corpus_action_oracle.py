@@ -106,3 +106,22 @@ def test_all_417_persisted_rows_match_raw_action_open_limp_oracle(monkeypatch) -
         assert done_actual == done_expected, key
         assert gp_done_actual == done_expected, key
     assert len(report["cases"]) == 78
+
+
+def test_raw_free_bb_check_remains_an_rfi_opportunity() -> None:
+    """The third seat's free check leaves Hero an independently legal raise."""
+    source = FIXTURE.read_text(encoding="utf-8")
+    segment = source.split("PokerStars Game #35825152132:", 1)[1].split("PokerStars Game #", 1)[0]
+    body = "PokerStars Game #35825152132:" + segment
+    actions = [
+        line for line in body.split("*** HOLE CARDS ***", 1)[1].split("*** FLOP ***", 1)[0].splitlines() if ": " in line
+    ]
+
+    # Before Hero's decision, all earlier voluntary actions are folds or a
+    # check; neither puts in a raise or removes the live, stack-backed caller.
+    hero_index = next(i for i, line in enumerate(actions) if line.startswith("Hero: checks"))
+    prior = actions[:hero_index]
+    assert [line.split(": ", 1)[1].split()[0] for line in prior] == ["folds", "folds", "checks", "folds", "folds"]
+    assert "Seat 6: Hero ($24.25 in chips)" in body
+    assert "Seat 3: Andrey_UKRNA ($6 in chips)" in body
+    assert not any(line.split(": ", 1)[1].startswith(("calls ", "raises ", "bets ")) for line in prior)
