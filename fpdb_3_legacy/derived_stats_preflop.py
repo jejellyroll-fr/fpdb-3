@@ -600,6 +600,11 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if posn == "B":
                 # NOTE: Stud games will never hit this section
+                # The BB may still have an open-limp decision when facing a
+                # live straddle. Record that opportunity before the steal-only
+                # processing stops at the big blind.
+                if not pot_opened and positive_call_decisions[action_index]:
+                    player_stats["street0OpenLimpChance"] = True
                 if steal_attempt:
                     log.debug("calcSteals: Setting BB steal stats for %s", pname)
                     player_stats["foldBbToStealChance"] = True
