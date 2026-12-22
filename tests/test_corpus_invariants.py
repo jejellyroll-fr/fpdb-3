@@ -4,6 +4,7 @@ from tools.corpus.invariants import (
     ATTRIBUTION_INVARIANTS,
     HANDSPLAYER_INVARIANTS,
     INVARIANTS,
+    Invariant,
     compare_attribution,
     validate_rows,
 )
@@ -19,11 +20,11 @@ def test_registry_covers_subset_metrics_with_declared_denominators():
 def test_handsplayers_keeps_open_limp_and_rfi_denominators_distinct():
     pairs = {name: (done, eligible) for name, done, eligible in HANDSPLAYER_INVARIANTS}
     assert pairs["rfi"] == ("raisedFirstIn", "raiseFirstInChance")
-    assert pairs["open_limp"] == ("street0OpenLimp", "raiseFirstInChance")
+    assert pairs["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
     assert pairs["gp_limp"] == ("cnt_gp_limp", "street0OpenLimpChance")
 
 
-def test_open_limp_uses_source_specific_persisted_opportunity_counters():
+def test_open_limp_uses_persisted_positive_call_opportunity_counters():
     cache = {rule.name: (rule.done, rule.eligible) for rule in INVARIANTS}
     attribution = {
         name: (detail_done, detail_eligible, cache_done, cache_eligible)
@@ -33,9 +34,21 @@ def test_open_limp_uses_source_specific_persisted_opportunity_counters():
     assert cache["open_limp"] == ("street0OpenLimp", "street0OpenLimpChance")
     assert attribution["open_limp"] == (
         "street0OpenLimp",
-        "raiseFirstInChance",
+        "street0OpenLimpChance",
         "street0OpenLimp",
         "street0OpenLimpChance",
+    )
+
+
+def test_call_only_open_limp_does_not_require_rfi_opportunity():
+    open_limp = next(rule for rule in HANDSPLAYER_INVARIANTS if rule[0] == "open_limp")
+
+    assert (
+        validate_rows(
+            [{"id": "call-only", "street0OpenLimp": 1, "street0OpenLimpChance": 1, "raiseFirstInChance": 0}],
+            (Invariant(*open_limp),),
+        )
+        == []
     )
 
 
@@ -170,12 +183,14 @@ def test_opportunity_attribution_mismatch_is_reported():
     ]
 
 
-def test_open_limp_event_attribution_allows_source_specific_denominators():
-    detail = [{"id": "private-hand", "group": 41, "street0OpenLimp": 1, "raiseFirstInChance": 2}]
+def test_open_limp_eligibility_attribution_is_checked_across_stores():
+    detail = [{"id": "private-hand", "group": 41, "street0OpenLimp": 1, "street0OpenLimpChance": 2}]
     cache = [{"id": "private-cache", "group": 41, "street0OpenLimp": 1, "street0OpenLimpChance": 3}]
     open_limp = next(mapping for mapping in ATTRIBUTION_INVARIANTS if mapping[0] == "open_limp")
 
-    assert compare_attribution(detail, cache, (open_limp,)) == []
+    assert [finding.as_dict() for finding in compare_attribution(detail, cache, (open_limp,))] == [
+        {"id": "1", "invariant": "open_limp_opportunity", "reason": "duplicate_attribution"}
+    ]
 
 
 def test_gp_limp_opportunity_attribution_uses_its_persisted_counter():

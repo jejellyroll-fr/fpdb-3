@@ -21,10 +21,9 @@ class Invariant:
     eligible: str
 
 
-# HudCache persists its call-eligible Open Limp denominator separately.
-# HandsPlayers validates Open Limp against raise-first-in opportunities, as the
-# ticket requires, while HudCache validates it against positive-call chances.
-# GP Limp is a positive-call metric in both tables.
+# Open Limp and GP Limp both use the persisted positive-call opportunity count.
+# RFI remains a separate raise-eligibility metric; an all-in call can be a
+# valid Open Limp without a raise opportunity.
 INVARIANTS = (
     Invariant("vpip", "street0VPI", "street0VPIChance"),
     Invariant("pfr", "street0Aggr", "street0AggrChance"),
@@ -42,7 +41,7 @@ HANDSPLAYER_INVARIANTS = (
     ("pfr", "street0Aggr", "street0AggrChance"),
     ("rfi", "raisedFirstIn", "raiseFirstInChance"),
     ("steal", "stealDone", "stealChance"),
-    ("open_limp", "street0OpenLimp", "raiseFirstInChance"),
+    ("open_limp", "street0OpenLimp", "street0OpenLimpChance"),
     ("gp_limp", "cnt_gp_limp", "street0OpenLimpChance"),
     ("three_bet", "street0_3BDone", "street0_3BChance"),
     ("four_bet", "street0_4BDone", "street0_4BChance"),
@@ -54,14 +53,12 @@ ATTRIBUTION_INVARIANTS = (
     ("pfr", "street0Aggr", "street0AggrChance", "street0Aggr", "street0AggrChance"),
     ("rfi", "raisedFirstIn", "raiseFirstInChance", "raisedFirstIn", "raiseFirstInChance"),
     ("steal", "stealDone", "stealChance", "stealDone", "stealChance"),
-    ("open_limp", "street0OpenLimp", "raiseFirstInChance", "street0OpenLimp", "street0OpenLimpChance"),
+    ("open_limp", "street0OpenLimp", "street0OpenLimpChance", "street0OpenLimp", "street0OpenLimpChance"),
     ("gp_limp", "cnt_gp_limp", "street0OpenLimpChance", "cnt_gp_limp", "street0OpenLimpChance"),
     ("three_bet", "street0_3BDone", "street0_3BChance", "street0_3BDone", "street0_3BChance"),
     ("four_bet", "street0_4BDone", "street0_4BChance", "street0_4BDone", "street0_4BChance"),
     ("squeeze", "street0_SqueezeDone", "street0_SqueezeChance", "street0_SqueezeDone", "street0_SqueezeChance"),
 )
-
-ATTRIBUTION_DONE_ONLY = frozenset({"open_limp"})
 
 
 @dataclass(frozen=True)
@@ -133,10 +130,10 @@ def compare_attribution(detail_rows, cache_rows, mappings=ATTRIBUTION_INVARIANTS
     findings = []
     for mapping in mappings:
         metric, detail_done, detail_eligible, cache_done, cache_eligible = _attribution_mapping(mapping)
-        columns = [("", detail_done, cache_done)]
-        if metric not in ATTRIBUTION_DONE_ONLY:
-            columns.append(("_opportunity", detail_eligible, cache_eligible))
-        for suffix, detail_column, cache_column in columns:
+        for suffix, detail_column, cache_column in (
+            ("", detail_done, cache_done),
+            ("_opportunity", detail_eligible, cache_eligible),
+        ):
             name = metric + suffix
             detail_totals = _attribution_totals(detail_rows, detail_column, name, findings)
             cache_totals = _attribution_totals(cache_rows, cache_column, name, findings)
