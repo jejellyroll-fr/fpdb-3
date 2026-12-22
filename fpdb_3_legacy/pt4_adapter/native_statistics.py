@@ -1,0 +1,284 @@
+"""Reviewed PT4 native statistical component registry.
+
+This module describes a small, version-pinned subset of PT4 4.19.1. It
+validates parsed stock definitions and returns explicit leaf-input/evaluator
+plans. It never evaluates or turns a PT4 SQL expression into executable SQL.
+Only evaluator keys declared by :class:`EvaluatorKey` are exposed to callers.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from enum import StrEnum
+
+from fpdb_3_legacy.pt4_import import DecodedStat
+
+PT4_4191_VERSION = "4.19.1"
+PT4_4191_DEFINITION_SHA256 = "1964d62d2cae046afb6902fabdac1f920c2a13a6a06e3cee5dd8407f502843cf"
+
+
+class ResolutionStatus(StrEnum):
+    """Fail-closed result of comparing a request to the reviewed registry."""
+
+    SUPPORTED = "supported"
+    UNSUPPORTED_METRIC = "unsupported_metric"
+    UNSUPPORTED_DEFINITION_RESOURCE = "unsupported_definition_resource"
+    DEFINITION_NOT_FOUND = "definition_not_found"
+    AMBIGUOUS_DEFINITION = "ambiguous_definition"
+    UNSUPPORTED_COMPONENT_EXPRESSION = "unsupported_component_expression"
+    MISSING_DEFINITION_COMPONENT = "missing_definition_component"
+
+
+class EvaluatorKey(StrEnum):
+    """Names of reviewed counter evaluators; these are not dynamic expressions."""
+
+    BOOLEAN_SUM = "boolean_sum"
+    POSITIVE_HAND_ID_COUNT = "positive_hand_id_count"
+    CASH_WALK_COUNT = "cash_walk_count"
+    CASH_NO_ACTION_COUNT = "cash_no_action_count"
+    TOURNAMENT_WALK_COUNT = "tournament_walk_count"
+    POSITIVE_RAISE_COUNT = "positive_raise_count"
+    PFR_OPPORTUNITY = "pfr_opportunity"
+
+
+@dataclass(frozen=True)
+class NativeComponentSpec:
+    """One named PT4 aggregate counter and its reviewed physical leaves."""
+
+    name: str
+    native_expression: str
+    physical_inputs: tuple[str, ...]
+    evaluator_key: EvaluatorKey
+    source_kind: str = "derived"
+
+
+@dataclass(frozen=True)
+class NativeMetricSpec:
+    """One installed PT4 player statistic and its ordered components."""
+
+    name: str
+    category: str
+    label: str
+    formula: str
+    component_names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ResolvedNativeMetric:
+    """Validated definition plus the explicit component dependency plan."""
+
+    status: ResolutionStatus
+    metric: NativeMetricSpec | None = None
+    components: tuple[NativeComponentSpec, ...] = ()
+
+    @property
+    def physical_inputs(self) -> tuple[str, ...]:
+        """Sorted physical leaf names needed by the reviewed derived counters."""
+        return tuple(sorted({name for component in self.components for name in component.physical_inputs}))
+
+
+def _component(
+    name: str, expression: str, physical_inputs: Iterable[str], evaluator_key: EvaluatorKey
+) -> NativeComponentSpec:
+    return NativeComponentSpec(name, expression, tuple(physical_inputs), evaluator_key)
+
+
+_CASH_VPIP_COMPONENTS = (
+    _component(
+        "cnt_vpip",
+        "sum(if[cash_hand_player_statistics.flg_vpip, 1, 0])",
+        ("cash_hand_player_statistics.flg_vpip",),
+        EvaluatorKey.BOOLEAN_SUM,
+    ),
+    _component(
+        "cnt_hands",
+        "sum(if[cash_hand_player_statistics.id_hand > 0, 1, 0])",
+        ("cash_hand_player_statistics.id_hand",),
+        EvaluatorKey.POSITIVE_HAND_ID_COUNT,
+    ),
+    _component(
+        "cnt_walks",
+        "sum(if[lookup_actions_p.action = '' AND cash_hand_summary.cnt_players_f < 2, 1, 0])",
+        ("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+        EvaluatorKey.CASH_WALK_COUNT,
+    ),
+    _component(
+        "cnt_p_no_action",
+        "sum(if[lookup_actions_p.action = '' AND cash_hand_summary.cnt_players_f >= 2, 1, 0])",
+        ("cash_hand_summary.cnt_players_f", "lookup_actions_p.action"),
+        EvaluatorKey.CASH_NO_ACTION_COUNT,
+    ),
+)
+
+_TOURNAMENT_VPIP_COMPONENTS = (
+    _component(
+        "cnt_vpip",
+        "sum(if[tourney_hand_player_statistics.flg_vpip, 1, 0])",
+        ("tourney_hand_player_statistics.flg_vpip",),
+        EvaluatorKey.BOOLEAN_SUM,
+    ),
+    _component(
+        "cnt_hands",
+        "sum(if[tourney_hand_player_statistics.id_hand > 0, 1, 0])",
+        ("tourney_hand_player_statistics.id_hand",),
+        EvaluatorKey.POSITIVE_HAND_ID_COUNT,
+    ),
+    _component(
+        "cnt_walks",
+        "sum(if[lookup_actions_p.action = '', 1, 0])",
+        ("lookup_actions_p.action",),
+        EvaluatorKey.TOURNAMENT_WALK_COUNT,
+    ),
+)
+
+_CASH_PFR_COMPONENTS = (
+    _component(
+        "cnt_pfr",
+        "sum(if[cash_hand_player_statistics.cnt_p_raise > 0, 1, 0])",
+        ("cash_hand_player_statistics.cnt_p_raise",),
+        EvaluatorKey.POSITIVE_RAISE_COUNT,
+    ),
+    _component(
+        "cnt_pfr_opp",
+        "sum(if[ lookup_actions_p.action LIKE '__%' OR (lookup_actions_p.action LIKE '_' AND "
+        "(cash_hand_player_statistics.amt_before > (cash_limit.amt_bb + cash_hand_player_statistics.amt_ante)) "
+        "AND (cash_hand_player_statistics.amt_p_raise_facing < (cash_hand_player_statistics.amt_before - "
+        "(cash_hand_player_statistics.amt_blind + cash_hand_player_statistics.amt_ante))) AND "
+        "(cash_hand_player_statistics.flg_p_open_opp OR cash_hand_player_statistics.cnt_p_face_limpers > 0 OR "
+        "cash_hand_player_statistics.flg_p_3bet_opp OR cash_hand_player_statistics.flg_p_4bet_opp) ), 1, 0])",
+        (
+            "cash_hand_player_statistics.amt_ante",
+            "cash_hand_player_statistics.amt_before",
+            "cash_hand_player_statistics.amt_blind",
+            "cash_hand_player_statistics.amt_p_raise_facing",
+            "cash_limit.amt_bb",
+            "cash_hand_player_statistics.cnt_p_face_limpers",
+            "cash_hand_player_statistics.flg_p_3bet_opp",
+            "cash_hand_player_statistics.flg_p_4bet_opp",
+            "cash_hand_player_statistics.flg_p_open_opp",
+            "lookup_actions_p.action",
+        ),
+        EvaluatorKey.PFR_OPPORTUNITY,
+    ),
+)
+
+_TOURNAMENT_PFR_COMPONENTS = (
+    _component(
+        "cnt_pfr",
+        "sum(if[tourney_hand_player_statistics.cnt_p_raise > 0, 1, 0])",
+        ("tourney_hand_player_statistics.cnt_p_raise",),
+        EvaluatorKey.POSITIVE_RAISE_COUNT,
+    ),
+    _component(
+        "cnt_pfr_opp",
+        "sum(if[ lookup_actions_p.action LIKE '__%' OR (lookup_actions_p.action LIKE '_' AND "
+        "(tourney_hand_player_statistics.amt_before > (tourney_blinds.amt_bb + tourney_hand_player_statistics.amt_ante)) "
+        "AND (tourney_hand_player_statistics.amt_p_raise_facing < (tourney_hand_player_statistics.amt_before - "
+        "(tourney_hand_player_statistics.amt_blind + tourney_hand_player_statistics.amt_ante))) AND "
+        "(tourney_hand_player_statistics.flg_p_open_opp OR tourney_hand_player_statistics.cnt_p_face_limpers > 0 OR "
+        "tourney_hand_player_statistics.flg_p_3bet_opp OR tourney_hand_player_statistics.flg_p_4bet_opp) ), 1, 0])",
+        (
+            "lookup_actions_p.action",
+            "tourney_hand_player_statistics.amt_ante",
+            "tourney_hand_player_statistics.amt_before",
+            "tourney_hand_player_statistics.amt_blind",
+            "tourney_hand_player_statistics.amt_p_raise_facing",
+            "tourney_hand_player_statistics.cnt_p_face_limpers",
+            "tourney_blinds.amt_bb",
+            "tourney_hand_player_statistics.flg_p_3bet_opp",
+            "tourney_hand_player_statistics.flg_p_4bet_opp",
+            "tourney_hand_player_statistics.flg_p_open_opp",
+        ),
+        EvaluatorKey.PFR_OPPORTUNITY,
+    ),
+)
+
+_METRICS = {
+    ("Cash Player", "vpip"): NativeMetricSpec(
+        "vpip",
+        "Cash Player",
+        "VPIP",
+        "(cnt_vpip / (cnt_hands - cnt_walks - cnt_p_no_action)) * 100",
+        tuple(component.name for component in _CASH_VPIP_COMPONENTS),
+    ),
+    ("Tournament Player", "vpip"): NativeMetricSpec(
+        "vpip",
+        "Tournament Player",
+        "VPIP",
+        "(cnt_vpip / (cnt_hands - cnt_walks)) * 100",
+        tuple(component.name for component in _TOURNAMENT_VPIP_COMPONENTS),
+    ),
+    ("Cash Player", "pfr"): NativeMetricSpec(
+        "pfr",
+        "Cash Player",
+        "PFR",
+        "(cnt_pfr / cnt_pfr_opp) * 100",
+        tuple(component.name for component in _CASH_PFR_COMPONENTS),
+    ),
+    ("Tournament Player", "pfr"): NativeMetricSpec(
+        "pfr",
+        "Tournament Player",
+        "PFR",
+        "(cnt_pfr / cnt_pfr_opp) * 100",
+        tuple(component.name for component in _TOURNAMENT_PFR_COMPONENTS),
+    ),
+}
+_COMPONENTS = {
+    (category, metric): {component.name: component for component in components}
+    for (category, metric), components in {
+        ("Cash Player", "vpip"): _CASH_VPIP_COMPONENTS,
+        ("Tournament Player", "vpip"): _TOURNAMENT_VPIP_COMPONENTS,
+        ("Cash Player", "pfr"): _CASH_PFR_COMPONENTS,
+        ("Tournament Player", "pfr"): _TOURNAMENT_PFR_COMPONENTS,
+    }.items()
+}
+
+
+def _normalize_signature(expression: str) -> str:
+    """Ignore case and whitespace only; preserve operators and literals."""
+    return re.sub(r"\s+", "", expression).casefold()
+
+
+def resolve_native_metric(
+    metric: str,
+    *,
+    definitions: Iterable[DecodedStat],
+    pt4_version: str | None,
+    definition_sha256: str | None,
+    category: str,
+) -> ResolvedNativeMetric:
+    """Resolve one metric only for the exact reviewed PT4 4.19.1 resource.
+
+    The PT4 parser's strings are treated strictly as signatures. They are never
+    used to construct SQL or passed to an evaluator. Physical leaf columns and
+    evaluator names come from this module's reviewed registry only.
+    """
+    if not any(spec.name == metric for spec in _METRICS.values()):
+        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_METRIC)
+    if pt4_version != PT4_4191_VERSION or definition_sha256 != PT4_4191_DEFINITION_SHA256:
+        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_DEFINITION_RESOURCE)
+    spec = _METRICS.get((category, metric))
+    if spec is None:
+        return ResolvedNativeMetric(ResolutionStatus.DEFINITION_NOT_FOUND)
+    candidates = [stat for stat in definitions if stat.category == spec.category and stat.label == spec.label]
+    if not candidates:
+        return ResolvedNativeMetric(ResolutionStatus.DEFINITION_NOT_FOUND)
+    if len(candidates) != 1:
+        return ResolvedNativeMetric(ResolutionStatus.AMBIGUOUS_DEFINITION)
+    stat = candidates[0]
+    if _normalize_signature(stat.value_expr) != _normalize_signature(spec.formula):
+        return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION)
+
+    expected_components = _COMPONENTS[(category, metric)]
+    resolved_components: list[NativeComponentSpec] = []
+    for name in spec.component_names:
+        expected = expected_components[name]
+        observed = stat.columns.get(name)
+        if observed is None:
+            return ResolvedNativeMetric(ResolutionStatus.MISSING_DEFINITION_COMPONENT)
+        if _normalize_signature(observed) != _normalize_signature(expected.native_expression):
+            return ResolvedNativeMetric(ResolutionStatus.UNSUPPORTED_COMPONENT_EXPRESSION)
+        resolved_components.append(expected)
+    return ResolvedNativeMetric(ResolutionStatus.SUPPORTED, spec, tuple(resolved_components))
