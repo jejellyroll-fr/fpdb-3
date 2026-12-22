@@ -745,19 +745,20 @@ class LauncherWindow(QWidget):  # pylint: disable=too-many-instance-attributes  
             def reinspect(result: installs.Installation | Exception) -> None:
                 self.manager.set_scanning(False, "Relink check complete.")
                 if isinstance(result, Exception):
-                    self.manager.status.setText(f"The moved installation could not be checked: {type(result).__name__}.")
+                    self.manager.status.setText(
+                        f"The moved installation could not be checked: {type(result).__name__}."
+                    )
                     return
-                self._commit_manager_relink(identifier, record, result or candidate, saved_python)
+                self._commit_manager_relink(identifier, result or candidate, saved_python)
 
             self.manager.set_scanning(True, "Checking the moved installation with its saved Python…")
             self._run(lambda: installs.inspect(candidate.root, saved_python) or candidate, reinspect)
             return
-        self._commit_manager_relink(identifier, record, selected, selected.interpreter)
+        self._commit_manager_relink(identifier, selected, selected.interpreter)
 
     def _commit_manager_relink(
         self,
         identifier: str,
-        record: store.InstallationRecord,
         selected: installs.Installation,
         interpreter: str | Path | None,
     ) -> None:
