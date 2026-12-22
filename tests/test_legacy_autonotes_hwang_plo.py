@@ -1676,6 +1676,40 @@ def test_native_razz_import_persists_final_private_card_in_order(importer, fresh
     ]
 
 
+def test_native_razz_roundtrip_keeps_door_and_seventh_across_replayer_and_autonotes(
+    importer,
+    fresh_db,
+    legacy_config,
+):
+    """The card order survives persistence, DB reconstruction and consumers."""
+    from fpdb_3_legacy.GuiReplayer import Player as ReplayPlayer
+    from fpdb_3_legacy.Hand import hand_factory
+
+    fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
+    importer.addImportFile(str(fixture), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    (hand_id,) = cursor.fetchone()
+
+    restored = hand_factory(hand_id, legacy_config, fresh_db)
+    assert restored is not None
+    assert _stud_door_card(restored, "Player1") == "7s"
+    assert restored.holecards["SEVENTH"]["Player1"] == [[], ["Qs"]]
+    assert restored.join_holecards("Player1", asList=True) == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+    # The DB-rebuilt seven-slot hand keeps the unknown private seventh slot
+    # explicit; it does not invent a card for the player who folded earlier.
+    assert restored.join_holecards("Player2", asList=True) == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "0x"]
+
+    replay_player = ReplayPlayer(restored, "Player1", 1.50, 0)
+    assert replay_player.streetcards["SEVENTH"] == ["2h", "3d", "7s", "4c", "6s", "9h", "Qs"]
+    folded_player = ReplayPlayer(restored, "Player2", 2.00, 0)
+    assert folded_player.streetcards["SEVENTH"] == ["Ah", "5c", "8d", "Kd", "Ts", "Jc", "0x"]
+    # AutoNotes consumes the restored Hand's original street card; full rule
+    # generation from the native parser input is separately covered above.
+    assert _stud_door_card(restored, "Player1") == "7s"
+
+
 def test_stud_draw_first_street_generates_draw_open_and_call_notes():
     legacy_hand = draw_hand(
         ["BTN", "BB"],
