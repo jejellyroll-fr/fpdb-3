@@ -72,27 +72,30 @@ def classify_heads_up_draw_bet(context, action_type: str) -> DrawDecisionResult:
 
 def fold_vs_pat(context, action_type: str) -> DrawDecisionResult:
     """Recognize a fold facing a known pat bettor, without guessing missing draws."""
-    if len(context.active_opponents) != 1:
-        return DrawDecisionResult(False, None, False, reason="not_heads_up")
-    if context.to_call <= 0 or context.facing_action is None:
-        return DrawDecisionResult(False, None, False, reason="not_facing_bet")
-    if action_type not in {"folds", "calls", "raises"}:
-        return DrawDecisionResult(False, None, False, reason="not_response")
-    if getattr(context, "facing_player", None) not in context.active_opponents:
-        return DrawDecisionResult(False, None, False, reason="bettor_not_active")
+    reason = _fold_vs_pat_rejection_reason(context, action_type)
+    return DrawDecisionResult(reason is None, None, reason is None and action_type == "folds", reason=reason)
+
+
+def _fold_vs_pat_rejection_reason(context, action_type: str) -> str | None:
     faced = next(
         (count for name, count in context.opponent_cards_drawn if name == context.facing_player),
         None,
     )
-    if faced is None:
-        return DrawDecisionResult(False, None, False, reason="bettor_draw_unknown")
-    if faced != 0:
-        return DrawDecisionResult(False, None, False, reason="bettor_not_pat")
-    if getattr(context, "draw_number", None) is None or dict(
-        getattr(context, "opponent_draw_rounds", ())
-    ).get(context.facing_player) != context.draw_number:
-        return DrawDecisionResult(False, None, False, reason="bettor_round_unknown_or_mismatched")
-    return DrawDecisionResult(True, None, action_type == "folds")
+    checks = (
+        (len(context.active_opponents) != 1, "not_heads_up"),
+        (context.to_call <= 0 or context.facing_action is None, "not_facing_bet"),
+        (action_type not in {"folds", "calls", "raises"}, "not_response"),
+        (getattr(context, "facing_player", None) not in context.active_opponents, "bettor_not_active"),
+        (faced is None, "bettor_draw_unknown"),
+        (faced is not None and faced != 0, "bettor_not_pat"),
+        (
+            getattr(context, "draw_number", None) is None
+            or dict(getattr(context, "opponent_draw_rounds", ())).get(context.facing_player)
+            != context.draw_number,
+            "bettor_round_unknown_or_mismatched",
+        ),
+    )
+    return next((reason for rejected, reason in checks if rejected), None)
 
 
 def _opening_evidence_unknown(reason: str | None) -> bool:
