@@ -10,6 +10,7 @@ def test_stud_cfi_skips_forced_bringin_and_stops_after_first_caller():
             ("C", "completes", 2),
         ],
         variant="7stud",
+        legal_decisions={1: True, 2: True},
     )
     assert decisions is not None
     assert [(d.player, d.action, d.completed) for d in decisions] == [
@@ -27,6 +28,7 @@ def test_stud_cfi_counts_completion_and_only_prior_folds_as_first_in():
             ("C", "raises", 4),
         ],
         variant="studhi",
+        legal_decisions={1: True},
     )
     assert decisions is not None
     assert len(decisions) == 2
@@ -45,7 +47,9 @@ def test_stud_cfi_returns_unknown_for_malformed_action_prefix():
 
 def test_stud_cfi_rate_reports_known_zero_and_opportunity_denominator():
     decisions = stud_cfi_decisions(
-        [("BringIn", "bringin"), ("A", "folds"), ("B", "calls")], variant="7stud"
+        [("BringIn", "bringin"), ("A", "folds"), ("B", "calls")],
+        variant="7stud",
+        legal_decisions={1: True, 2: True},
     )
     result = summarize_stud_cfi(decisions)
     assert (result.numerator, result.denominator, result.unknown) == (0, 2, 0)

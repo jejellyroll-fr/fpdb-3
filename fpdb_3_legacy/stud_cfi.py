@@ -7,7 +7,7 @@ door-rank conditioning and full HUD aggregation are separate consumers.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,7 +17,7 @@ class StudCFIDecision:
     player: str
     action_index: int
     action: str
-    opportunity: bool
+    opportunity: bool | None
     completed: bool
     reason: str
 
@@ -34,14 +34,19 @@ class StudCFIRate:
 
 
 def stud_cfi_decisions(
-    actions: Sequence[Sequence[Any]], *, variant: str
+    actions: Sequence[Sequence[Any]],
+    *,
+    variant: str,
+    legal_decisions: Mapping[int, Any] | None = None,
 ) -> tuple[StudCFIDecision, ...] | None:
     """Return first-in completion choices from one ordered THIRD-street list.
 
     A forced ``bringin`` is not a voluntary decision. Fold choices leave the
     first-in window open; the first voluntary call or completion closes it, so
-    later completions after a limper are excluded. ``None`` means unsupported
-    variant or incomplete action input, not zero opportunities.
+    later completions after a limper are excluded. An observed completion
+    proves the actor had an opportunity; other choices require the optional
+    rule timeline. Missing raise legality remains UNKNOWN, not a zero chance.
+    ``None`` means unsupported variant or malformed action input.
     """
     if variant.lower() not in {"7stud", "studhi", "stud_high"}:
         return None
@@ -60,12 +65,15 @@ def stud_cfi_decisions(
             continue
         if action in {"fold", "folds", "call", "calls", "complete", "completes", "raise", "raises"}:
             completion = action in {"complete", "completes"}
+            legal = (legal_decisions or {}).get(action_index)
+            can_complete = legal if isinstance(legal, bool) else getattr(legal, "can_raise", None)
+            opportunity = True if completion else can_complete
             result.append(
                 StudCFIDecision(
                     player=player,
                     action_index=action_index,
                     action=action,
-                    opportunity=True,
+                    opportunity=opportunity,
                     completed=completion,
                     reason="first_in_completion_choice",
                 )
@@ -80,7 +88,7 @@ def summarize_stud_cfi(decisions: Sequence[StudCFIDecision] | None) -> StudCFIRa
     if decisions is None:
         return StudCFIRate(0, 0, 1)
     return StudCFIRate(
-        numerator=sum(decision.completed for decision in decisions if decision.opportunity),
-        denominator=sum(decision.opportunity for decision in decisions),
-        unknown=0,
+        numerator=sum(decision.completed for decision in decisions if decision.opportunity is True),
+        denominator=sum(decision.opportunity is True for decision in decisions),
+        unknown=sum(decision.opportunity is None for decision in decisions),
     )
