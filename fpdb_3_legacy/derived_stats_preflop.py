@@ -31,7 +31,7 @@ from fpdb_3_legacy.derived_stats_base import (
     _to_decimal,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility
+from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
 
 log = get_logger("derived_stats")
 
@@ -232,6 +232,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
         log.debug("calc34BetStreet0: Processing preflop actions")
         street_actions = hand.actions[hand.actionStreets[1]]
+        decision_timeline = hand_decision_timeline(hand)
         for action_index, action in enumerate(street_actions):
             prior_actions = street_actions[:action_index]
             pname, act = action[0], action[1]
@@ -292,13 +293,22 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
             if bet_level == THREE_BET_LEVEL:
                 log.debug("calc34BetStreet0: Setting 3B chance for %s: %s", pname, raise_chance)
-                eligibility = classify_raise_eligibility(
+                decisions = decision_timeline.decisions
+                decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
+                can_raise = decision.can_raise if decision else classify_raise_eligibility(
                     prior_actions,
                     pname,
                     tuple(p_in),
                     initial_full_raise=initial_full_raise,
-                )
-                player_stats["street0_3BChance"] = raise_chance and eligibility.can_raise
+                ).can_raise
+                if decision is not None:
+                    log.debug("Preflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                else:
+                    log.debug(
+                        "Preflop 3-bet uses legacy eligibility path: %s",
+                        decision_timeline.unsupported_reason,
+                    )
+                player_stats["street0_3BChance"] = raise_chance and can_raise
                 log.debug("calc34BetStreet0: Setting squeeze chance for %s: %s", pname, squeeze_chance)
                 player_stats["street0_SqueezeChance"] = squeeze_chance
                 if pname == first_agressor:
@@ -313,7 +323,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     continue
                 if aggr:
                     log.debug("calc34BetStreet0: Setting 3B done for %s", pname)
-                    player_stats["street0_3BDone"] = eligibility.can_raise
+                    player_stats["street0_3BDone"] = can_raise
                     log.debug("calc34BetStreet0: Setting squeeze done for %s: %s", pname, squeeze_chance)
                     player_stats["street0_SqueezeDone"] = squeeze_chance
                     bet_level += 1
@@ -321,20 +331,29 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                 continue
 
             if bet_level == FOUR_BET_LEVEL:
-                eligibility = classify_raise_eligibility(
+                decisions = decision_timeline.decisions
+                decision = decisions.get((hand.actionStreets[1], action_index)) if decisions else None
+                can_raise = decision.can_raise if decision else classify_raise_eligibility(
                     prior_actions,
                     pname,
                     tuple(p_in),
                     initial_full_raise=initial_full_raise,
-                )
+                ).can_raise
+                if decision is not None:
+                    log.debug("Preflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
+                else:
+                    log.debug(
+                        "Preflop 4-bet uses legacy eligibility path: %s",
+                        decision_timeline.unsupported_reason,
+                    )
                 if pname == first_agressor:
                     log.debug("calc34BetStreet0: Setting 4B chance for original aggressor %s: %s", pname, raise_chance)
-                    player_stats["street0_4BChance"] = raise_chance and eligibility.can_raise
+                    player_stats["street0_4BChance"] = raise_chance and can_raise
                     log.debug("calc34BetStreet0: Setting fold to 3B chance for original aggressor %s", pname)
                     player_stats["street0_FoldTo3BChance"] = True
                     if aggr:
                         log.debug("calc34BetStreet0: Setting 4B done for original aggressor %s", pname)
-                        player_stats["street0_4BDone"] = raise_chance and eligibility.can_raise
+                        player_stats["street0_4BDone"] = raise_chance and can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                     elif act == "folds":
@@ -342,10 +361,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                         player_stats["street0_FoldTo3BDone"] = True
                 else:
                     log.debug("calc34BetStreet0: Setting C4B chance for %s: %s", pname, raise_chance)
-                    player_stats["street0_C4BChance"] = raise_chance and eligibility.can_raise
+                    player_stats["street0_C4BChance"] = raise_chance and can_raise
                     if aggr:
                         log.debug("calc34BetStreet0: Setting C4B done for %s", pname)
-                        player_stats["street0_C4BDone"] = raise_chance and eligibility.can_raise
+                        player_stats["street0_C4BDone"] = raise_chance and can_raise
                         bet_level += 1
                         log.debug("calc34BetStreet0: Bet level increased to %s", bet_level)
                 continue

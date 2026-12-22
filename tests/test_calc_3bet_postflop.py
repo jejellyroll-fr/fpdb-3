@@ -9,6 +9,7 @@ and river (street3).
 
 from __future__ import annotations
 
+from decimal import Decimal
 from unittest.mock import Mock
 
 from fpdb_3_legacy.DerivedStats import DerivedStats
@@ -125,3 +126,30 @@ def test_turn_and_river_independent():
 def test_no_handsplayers_is_noop():
     ds = DerivedStats()  # no handsplayers attribute
     ds.calc3BetPostflop(_hand({"FLOP": [("p1", "bets", 10, None, False)]}))  # must not raise
+
+
+def test_real_hand_stacks_feed_incremental_short_raise_reopening():
+    ds = _ds(["p1", "p2", "p3"])
+    hand = _hand(
+        {
+            "FLOP": [
+                ("p1", "bets", Decimal("1.00"), False),
+                ("p2", "raises", Decimal("0.50"), Decimal("1.50"), Decimal("1.00"), True),
+                ("p3", "calls", Decimal("1.50"), False),
+                ("p1", "calls", Decimal("0.50"), False),
+            ],
+        },
+    )
+    hand.gametype = {"base": "hold", "limitType": "nl", "bb": Decimal("1.00")}
+    hand.players = [
+        [1, "p1", "10.00", "BTN", None],
+        [2, "p2", "1.50", "SB", None],
+        [3, "p3", "10.00", "BB", None],
+    ]
+
+    ds.calc3BetPostflop(hand)
+
+    # p2's short all-in raise does not reopen p1's raise option, while p3
+    # remains a deep responsive opponent. This exercises the real Hand tuple
+    # adapter and the same incremental state used by preflop stats.
+    assert ds.handsplayers["p1"]["street1_3BChance"] is False

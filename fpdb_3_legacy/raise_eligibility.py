@@ -91,6 +91,12 @@ class BettingDecision:
         return self.actions.can_raise
 
 
+@dataclass(frozen=True)
+class HandDecisionTimeline:
+    decisions: dict[tuple[str, int], BettingDecision] | None
+    unsupported_reason: str | None = None
+
+
 @dataclass
 class _PlayerState:
     remaining: dict[str, Decimal]
@@ -436,3 +442,155 @@ def classify_raise_eligibility(
     responders.difference_update(folded | all_in | {actor})
     reason = _decision_reason(actor, folded, all_in, responders, last_action_prices, live_price, last_full_raise)
     return RaiseEligibility(reason == "raise_open", reason)
+
+
+def _action_amount(value: Any) -> Decimal | None:
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
+def _normalize_hand_action(action: Sequence[Any]) -> BettingAction | None:
+    """Normalize a parsed Hand action tuple without consulting storage."""
+    if len(action) < 2:
+        return None
+    player, kind = str(action[0]), str(action[1]).lower()
+    if kind in {"fold", "folds", "check", "checks"}:
+        return BettingAction(player, kind)
+    if kind in {"calls", "call", "bets", "bet"}:
+        if len(action) < 3:
+            return None
+        amount = _action_amount(action[2])
+        if amount is None:
+            return None
+        return BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
+    if kind in {"raises", "raise", "completes", "complete"}:
+        return _normalize_raise_action(action, player, kind)
+    return None
+
+
+def _normalize_raise_action(action: Sequence[Any], player: str, kind: str) -> BettingAction | None:
+    if len(action) >= 6:
+        raise_by = _action_amount(action[2])
+        total_to = _action_amount(action[3])
+        called = _action_amount(action[4])
+        if raise_by is None or total_to is None or called is None:
+            return None
+        return BettingAction(
+            player,
+            kind,
+            amount_added=raise_by + called,
+            total_to=total_to,
+            all_in=_is_all_in(action),
+        )
+    if len(action) < 3:
+        return None
+    amount = _action_amount(action[2])
+    if amount is None:
+        return None
+    # Some parser paths store a four-element all-in tuple with only the chips
+    # added and no total-to value.
+    return BettingAction(player, kind, amount_added=amount, all_in=_is_all_in(action))
+
+
+def _starting_stacks(hand: Any) -> tuple[dict[str, Decimal], Decimal] | None:
+    gametype = getattr(hand, "gametype", None)
+    players = getattr(hand, "players", None)
+    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
+        return None
+    if not players:
+        return None
+    try:
+        stacks = {str(player[1]): Decimal(str(player[2]).replace(",", "")) for player in players}
+        big_blind = Decimal(str(gametype["bb"]))
+    except (ArithmeticError, KeyError, TypeError, ValueError):
+        return None
+    if not stacks or big_blind <= 0:
+        return None
+    return stacks, big_blind
+
+
+def _forced_post_actions(action: Sequence[Any], players: set[str]) -> tuple[BettingAction, ...] | None:
+    if len(action) < 3:
+        return None
+    player, raw_kind = str(action[0]), str(action[1]).strip().lower()
+    amount = _action_amount(action[2])
+    if player not in players or amount is None or amount < 0:
+        return None
+    all_in = _is_all_in(action)
+    if "ante" in raw_kind or raw_kind in {"secondsb", "dead blind", "dead small blind"}:
+        return (BettingAction(player, "post", amount, all_in=all_in),)
+    if raw_kind in {"small blind", "sb", "big blind", "bb", "straddle", "button blind"}:
+        return (BettingAction(player, "post", amount, all_in=all_in, live_post=True),)
+    # The legacy `both` tuple does not encode the split between the live big
+    # blind and dead small blind. Do not guess from the total.
+    return None
+
+
+def _initialize_hand_state(
+    actions_by_street: dict[str, Sequence[Sequence[Any]]],
+    blind_street: str,
+    stacks: dict[str, Decimal],
+    big_blind: Decimal,
+) -> PreActionBettingState | None:
+    state = PreActionBettingState(stacks)
+    player_names = set(stacks)
+    for action in actions_by_street.get(blind_street, ()):
+        forced_posts = _forced_post_actions(action, player_names)
+        if forced_posts is None:
+            return None
+        for forced_post in forced_posts:
+            state.apply(forced_post)
+    state.last_full_raise = big_blind
+    return state
+
+
+def _collect_hand_decisions(
+    state: PreActionBettingState,
+    streets: Sequence[str],
+    actions_by_street: dict[str, Sequence[Sequence[Any]]],
+    players: set[str],
+) -> dict[tuple[str, int], BettingDecision] | None:
+    timeline: dict[tuple[str, int], BettingDecision] = {}
+    for street_index, street in enumerate(streets):
+        if street_index == 0:
+            continue
+        if street_index > 1:
+            state.next_street()
+        for action_index, raw_action in enumerate(actions_by_street.get(street, ())):
+            normalized = _normalize_hand_action(raw_action)
+            if normalized is None or normalized.player not in players:
+                return None
+            timeline[(street, action_index)] = state.decision(normalized.player)
+            state.apply(normalized)
+    return timeline
+
+
+def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
+    """Build pre-action decisions in one pass for supported no-limit Hold'em hands.
+
+    The timeline is reconstructed entirely from the already parsed Hand: player
+    starting stacks, forced posts and ordered action tuples. It performs no DB
+    reads. Other betting structures and ambiguous forced-post encodings return
+    an explicit ``unsupported_reason`` so callers can retain their existing
+    handling without claiming that this state model covered them.
+    """
+    gametype = getattr(hand, "gametype", None)
+    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
+        return HandDecisionTimeline(None, "unsupported_betting_structure")
+    if not getattr(hand, "players", None):
+        return HandDecisionTimeline(None, "missing_starting_stacks")
+    initial = _starting_stacks(hand)
+    actions_by_street = getattr(hand, "actions", None)
+    streets = getattr(hand, "actionStreets", None)
+    if initial is None or not isinstance(actions_by_street, dict) or not streets:
+        return HandDecisionTimeline(None, "invalid_hand_state")
+    stacks, big_blind = initial
+    state = _initialize_hand_state(actions_by_street, streets[0], stacks, big_blind)
+    if state is None:
+        return HandDecisionTimeline(None, "unsupported_forced_post")
+    timeline = _collect_hand_decisions(state, streets, actions_by_street, set(stacks))
+    if timeline is None:
+        return HandDecisionTimeline(None, "unsupported_action_tuple")
+    return HandDecisionTimeline(timeline)

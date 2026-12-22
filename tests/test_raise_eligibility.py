@@ -2,10 +2,16 @@
 
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.raise_eligibility import BettingAction, PreActionBettingState, classify_raise_eligibility
+from fpdb_3_legacy.raise_eligibility import (
+    BettingAction,
+    PreActionBettingState,
+    classify_raise_eligibility,
+    hand_decision_timeline,
+)
 
 
 class _Config:
@@ -428,9 +434,29 @@ Seat 4: Big folded before Flop
     )
     assert hand.handid == "99000000001"
     assert stats.handsplayers["Big"]["street0_3BChance"] is False
+    timeline = hand_decision_timeline(hand)
+    assert timeline.decisions is not None
+    big_fold_index = next(
+        index for index, action in enumerate(hand.actions[hand.actionStreets[1]]) if action[:2] == ("Big", "folds")
+    )
+    assert timeline.decisions[(hand.actionStreets[1], big_fold_index)].reason == "no_responsive_opponent"
     actions = hand.actions[hand.actionStreets[1]]
     result = classify_raise_eligibility(actions[:3], "Big", tuple(stats.handsplayers))
     assert (result.can_raise, result.reason) == (False, "no_responsive_opponent")
+
+
+def test_ambiguous_both_blind_is_marked_unsupported_instead_of_guessed():
+    hand = SimpleNamespace(
+        gametype={"base": "hold", "limitType": "nl", "bb": "0.10"},
+        players=[[1, "A", "10.00", "BTN", None]],
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+        actions={"BLINDSANTES": [("A", "both", Decimal("0.15"), False)], "PREFLOP": []},
+    )
+
+    timeline = hand_decision_timeline(hand)
+
+    assert timeline.decisions is None
+    assert timeline.unsupported_reason == "unsupported_forced_post"
 
 
 def test_issue_99000000007_parses_short_raise_without_reopening_btn():
@@ -466,6 +492,9 @@ Seat 4: Big collected ($0.90)
     decision_index = next(i for i, action in enumerate(actions) if action[0] == "Btn" and action[1] == "folds")
     result = classify_raise_eligibility(actions[:decision_index], "Btn", tuple(stats.handsplayers))
     assert (result.can_raise, result.reason) == (False, "action_not_reopened")
+    timeline = hand_decision_timeline(hand)
+    assert timeline.decisions is not None
+    assert timeline.decisions[(hand.actionStreets[1], decision_index)].reason == "action_not_reopened"
     assert stats.handsplayers["Btn"]["street0_3BChance"] is False
     assert stats.handsplayers["Btn"].get("street0_3BDone", False) is False
 
@@ -507,4 +536,7 @@ Seat 6: Other collected ($0.25)
     deep_index = next(i for i, action in enumerate(actions) if action[0] == "Deep" and action[1] == "folds")
     result = classify_raise_eligibility(actions[:deep_index], "Deep", tuple(stats.handsplayers))
     assert (result.can_raise, result.reason) == (True, "raise_open")
+    timeline = hand_decision_timeline(hand)
+    assert timeline.decisions is not None
+    assert timeline.decisions[(hand.actionStreets[1], deep_index)].reason == "raise_open"
     assert stats.handsplayers["Deep"]["street0_3BChance"] is True
