@@ -1445,7 +1445,14 @@ def test_five_card_stud_door_card_comes_from_second_street():
     assert _stud_door_card(legacy_hand, "Hero") == "As"
 
 
-def test_native_stud_fixture_door_cards_match_raw_third_street():
+@pytest.mark.parametrize(
+    ("fixture_name", "expected"),
+    [
+        ("7stud.txt", {"Player1": "2d", "Player2": "3d", "Player3": "7s"}),
+        ("razz.txt", {"Player1": "7s", "Player2": "8d"}),
+    ],
+)
+def test_native_stud_fixture_door_cards_match_raw_third_street(fixture_name, expected):
     """Cross-check AutoNotes against actual PokerStars parser Hand objects."""
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
@@ -1470,7 +1477,7 @@ def test_native_stud_fixture_door_cards_match_raw_third_street():
         / "hands"
         / "pokerstars"
         / "stud"
-        / "7stud.txt"
+        / fixture_name
     )
     parser = PokerStars(NativeStudConfig(), in_path=str(fixture), autostart=False)
     hand_texts = parser.allHandsAsList()
@@ -1478,7 +1485,6 @@ def test_native_stud_fixture_door_cards_match_raw_third_street():
     native_hand = parser.processHand(hand_texts[0])
 
     # Independently transcribed from the raw *** 3rd STREET *** section.
-    expected = {"Player1": "2d", "Player2": "3d", "Player3": "7s"}
     observed = {player: _stud_door_card(native_hand, player) for player in expected}
     assert observed == expected
 

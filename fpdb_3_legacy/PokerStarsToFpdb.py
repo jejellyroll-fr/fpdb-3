@@ -2027,11 +2027,41 @@ class PokerStars(HandHistoryConverter):
             if not text or street in ("PREFLOP", "DEAL"):
                 continue  # already done these
 
+            # PokerStars Razz writes third-street downcards in brackets and
+            # the door card after the closing bracket (``[Ah 5c] 8d``). The
+            # generic card regex sees only the bracketed cards, which would
+            # otherwise make the downcards look exposed in ``holecards``.
+            # Capture only this street's explicit trailing card; never infer
+            # it from a later street or showdown.
+            third_street_open_cards = {}
+            if street == "THIRD" and hand.gametype.get("base") == "stud":
+                razz_door_re = re.compile(
+                    r"^Dealt to (?P<PNAME>.+?) \[(?P<CLOSED>[^\]]*)\] "
+                    r"(?P<OPEN>[2-9TJQKA][cdhs])\s*$",
+                    re.MULTILINE,
+                )
+                third_street_open_cards = {
+                    match.group("PNAME"): match.group("OPEN")
+                    for match in razz_door_re.finditer(text)
+                }
+
             m = self.re_hero_cards.finditer(hand.streets[street])
             for found in m:
                 player = found.group("PNAME")
                 newcards = [] if found.group("NEWCARDS") is None else found.group("NEWCARDS").split(" ")
                 oldcards = [] if found.group("OLDCARDS") is None else found.group("OLDCARDS").split(" ")
+
+                if street == "THIRD" and player in third_street_open_cards:
+                    hand.addHoleCards(
+                        street,
+                        player,
+                        open=[third_street_open_cards[player]],
+                        closed=newcards,
+                        shown=False,
+                        mucked=False,
+                        dealt=False,
+                    )
+                    continue
 
                 if street == "THIRD" and len(newcards) == STUD_HOLE_CARDS_COUNT:  # hero in stud game
                     hand.hero = player
