@@ -224,6 +224,29 @@ def test_changing_one_shared_slot_does_not_clear_the_other_interpreters(tmp_path
     assert loaded.interpreters["development"] == str(interpreter)
 
 
+def test_reselecting_a_known_copy_restores_its_custom_interpreter(tmp_path: Path) -> None:
+    original = tmp_path / "original-source"
+    replacement = tmp_path / "replacement-source"
+    interpreter = tmp_path / "custom-python"
+    store = settings.Settings()
+    record = store.register(original, kind="source", interpreter=interpreter, slot="release")
+    store.register(replacement, kind="source")
+    store._legacy_folders = dict(store.folders)
+    store._legacy_interpreters = dict(store.interpreters)
+    path = tmp_path / "launcher.json"
+
+    store.folders["release"] = str(replacement)
+    store.interpreters.pop("release")
+    settings.save(store, path)
+    store.folders["release"] = str(original)
+    settings.save(store, path)
+    loaded = settings.load(path)
+
+    assert loaded.selections["release"] == record.identifier
+    assert loaded.installations[record.identifier].interpreter == str(interpreter)
+    assert loaded.interpreters["release"] == str(interpreter)
+
+
 def test_loading_duplicate_v2_locations_collapses_alias_records(tmp_path: Path) -> None:
     location = str(tmp_path / "same-copy")
     path = tmp_path / "launcher.json"

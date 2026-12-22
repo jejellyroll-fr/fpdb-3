@@ -420,8 +420,12 @@ def _sync_legacy_views(settings: Settings) -> None:
         interpreter = settings.interpreters.get(slot, "")
         current_id = settings.selections.get(slot)
         current = settings.installations.get(current_id or "")
+        existing = settings.find(location)
         if current is not None and _same_location(current.location, location):
             kind, metadata = current.kind, current.source_metadata
+        elif existing is not None:
+            kind, metadata = existing.kind, existing.source_metadata
+            interpreter = interpreter or existing.interpreter
         else:
             # A save is synchronous on the UI thread. The background folder scan fills
             # this record with detected build details once the selection is shown.
