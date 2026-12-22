@@ -6,7 +6,7 @@
       "metric": "frequency",
       "filters": {
         "game_base": ["stud"],
-        "street": ["THIRD"],
+        "street": ["third"],
         "stud_first_in": true
       },
       "numerator": {"action_taken": ["completes"]},
