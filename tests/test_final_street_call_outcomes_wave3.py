@@ -1,8 +1,8 @@
 """Independent outcome edge cases for distinct final-street call rates (#1497)."""
 from pathlib import Path
 from types import SimpleNamespace
-from xml.dom import minidom
 
+from defusedxml.minidom import parseString
 from PySide6.QtWidgets import QApplication, QLabel
 
 from fpdb_3_legacy import analytics_definitions, hud_analytics_stats
@@ -138,7 +138,7 @@ def test_stud_call_definition_reaches_a_rendered_hud_cell(importer, fresh_db):
     assert stored
 
     config = SimpleNamespace(
-        doc=minidom.parseString(
+        doc=parseString(
             f'<stat_set><stat _stat_name="stud_call_win" data_source="analytics" data_definition="{WIN}"/></stat_set>'
         )
     )
@@ -157,7 +157,7 @@ def test_stud_call_definition_reaches_a_rendered_hud_cell(importer, fresh_db):
     binding = service._analytics()[1][0]
     session = hud_analytics_stats.AnalyticsStatSession(bindings=[binding], values=prepared.analytics_values)
     aw = SimpleNamespace(
-        aw_class_label=lambda text: QLabel(text),
+        aw_class_label=QLabel,
         hud=SimpleNamespace(layout=SimpleNamespace(hh_seats={1: 1}), hand_instance=None),
         aux_params={"font_size": 8},
         analytics_session=lambda: session,
