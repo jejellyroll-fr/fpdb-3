@@ -20,7 +20,7 @@ Vector proofs with the same rows on the same felt:
 | Concept | What works | Reservation | Recommended | Owner decision |
 |---|---|---|---|---|
 | Riviera | Serif ranks that hold at 30 px; the cropped pip is the largest suit mark of the three. | Lightest strokes of the three; at 20 px the serifs merge into the stem. | Accept | Pending |
-| Sundae | Suit colour covers the whole card, so it shows at any overlap. | Lavender and periwinkle are close, and nearly the same under simulated protanopia and deuteranopia. The inks still differ. | Accept, review the lavender | Pending |
+| Sundae | Suit colour covers the whole card, so it shows at any overlap. | Lavender and periwinkle are close, and nearly the same under simulated protanopia and deuteranopia. The inks still differ there, but the heart and club inks come close under simulated deuteranopia (14, against 24 for Pro 4C). | Accept, review the lavender | Pending |
 | Tempo | Heaviest ranks; the poster shapes stay in the part an overlap hides. | Tomato has the lowest rank contrast (4.70:1). The shapes blur when the replayer shrinks a card. | Accept | Pending |
 
 ## Thin serifs at 30 pixels
@@ -32,7 +32,9 @@ in the hand viewers. The second is drawn at 70 × 90 and scaled down, as the
 replayer does for small Open Face boards.
 
 One pixel is 4.7 card units at this width. Riviera's thinnest strokes are drawn at
-4.8 units for that reason, so no hairline disappears. A test checks the foot of the ace.
+4.8 units for that reason, so no hairline disappears. Measured on the foot of
+the ace at 30 × 42 and DPR 1, clear of the leg above it, the lowest contrast is 3.58:1;
+a test keeps it above 3:1 in the four suits.
 
 ## Contrast
 
@@ -52,14 +54,15 @@ reach the preferred 7:1. Vermilion and tomato were darkened to pass 4.5:1.
 
 ## Separation between overlapping cards
 
-Two cards of the same suit, so that only the outline separates them. Highest
-contrast between the edge and the stock, on the straight part of the edge:
+Two cards of the same suit, so that only the outline separates them. Strongest
+contrast of the edge against the stock, on its straight part and away from any rank or
+pip, for the weakest of the four suits:
 
 | Size | Riviera | Sundae | Tempo | Pro 4C |
 |---|---:|---:|---:|---:|
-| 30 × 42, DPR 1 | 3.29 | 3.26 | 3.54 | 3.26 |
-| 30 × 42, DPR 2 | 10.41 | 9.83 | 11.27 | 10.14 |
-| 52 × 70, DPR 1 | 8.88 | 8.56 | 9.76 | 8.56 |
+| 30 × 42, DPR 1 | 3.29 | 3.32 | 3.54 | 3.26 |
+| 30 × 42, DPR 2 | 10.41 | 9.85 | 11.27 | 10.14 |
+| 52 × 70, DPR 1 | 8.88 | 8.61 | 9.76 | 8.56 |
 
 The ivory and cream cards separate as well as Pro 4C. In Sundae's large corners
 the thin outline falls to about 2.8:1 at 30 × 42 and DPR 1.
@@ -68,8 +71,8 @@ the thin outline falls to about 2.8:1 at 30 × 42 and DPR 1.
 
 The double rule, waves and paper shapes are in the one group that `Deck` leaves
 out below 36 logical pixels (#1192). They keep at least 4 units from the rank and
-corner pip, and never touch the outline; tests check both for every face and for
-the T variant. Riviera's cropped pip and the lower pips are not decoration and stay.
+corner pip, which a test checks for every face and for the T variant. They never touch
+the outline, which a test checks in each suit. Riviera's cropped pip and the lower pips are not decoration and stay.
 
 The ordinary replayer table never draws a card narrow enough to lose its decoration
 (#1192), so the rule, waves and shapes are reduced there, down to about 38 pixels

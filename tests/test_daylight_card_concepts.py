@@ -138,9 +138,10 @@ def test_the_index_is_inside_the_exposed_strip_and_clear_of_the_decoration(pack:
 def test_decoration_never_reaches_the_outline(pack: str) -> None:
     """The outline separates overlapped cards, so it is the same with and without decoration."""
     source = _source(pack)
-    standard = _render(GENERATOR._card_svg(source, "s", "7"))  # noqa: SLF001
-    compact = _render(GENERATOR._card_svg(source, "s", "7", compact=True))  # noqa: SLF001
-    assert not [(x, y) for x, y in _changed(standard, compact) if not (4 <= x < 136 and 4 <= y < 186)]
+    for suit in Deck.SUITS:
+        standard = _render(GENERATOR._card_svg(source, suit, "7"))  # noqa: SLF001
+        compact = _render(GENERATOR._card_svg(source, suit, "7", compact=True))  # noqa: SLF001
+        assert not [(x, y) for x, y in _changed(standard, compact) if not (4 <= x < 136 and 4 <= y < 186)]
 
 
 @pytest.mark.parametrize("pack", PACKS)
@@ -155,30 +156,40 @@ def test_the_marks_contrast_with_what_can_be_under_them(pack: str) -> None:
         assert all(contrast_ratio(palette["suits"][suit], palette[token][suit]) >= 3 for token in lower)
 
 
+@pytest.mark.parametrize("suit", Deck.SUITS)
 @pytest.mark.parametrize("pack", PACKS)
-def test_an_edge_shows_between_overlapped_viewer_cards(graphics: Path, pack: str) -> None:
+def test_an_edge_shows_between_overlapped_viewer_cards(graphics: Path, pack: str, suit: str) -> None:
     """Two cards of one suit, 52% exposed at 30x42 and DPR 1: only the outline separates them."""
     deck = _deck(graphics, pack, 30, 42)
     image = QImage(60, 42, QImage.Format.Format_RGB32)
     image.fill(QColor(GENERATOR.REVIEW_FELT))
     painter = QPainter(image)
-    painter.drawPixmap(QPointF(0, 0), deck.card("s", 7))
-    painter.drawPixmap(QPointF(16, 0), deck.card("s", 9))
+    painter.drawPixmap(QPointF(0, 0), deck.card(suit, 7))
+    painter.drawPixmap(QPointF(16, 0), deck.card(suit, 9))
     painter.end()
-    stock = GENERATOR._colour(_source(pack)["palette"], "face", "s")  # noqa: SLF001
-    # Below the index and above Sundae's large corner, where the edge starts to curve away.
-    for y in range(28, 34):
-        assert max(contrast_ratio(image.pixelColor(x, y).name(), stock) for x in range(14, 19)) >= 3, y
+    stock = GENERATOR._colour(_source(pack)["palette"], "face", suit)  # noqa: SLF001
+    # Rows and columns that hold no rank or pip of either card.
+    for y in range(18, 22):
+        assert max(contrast_ratio(image.pixelColor(x, y).name(), stock) for x in range(15, 18)) >= 3, y
 
 
-def test_a_serif_survives_at_the_viewer_size(graphics: Path) -> None:
-    """The foot of Riviera's ace is its thinnest stroke; it still contrasts 3:1 at 30x42 and DPR 1."""
-    source = _source("riviera_4c")
-    image = _deck(graphics, "riviera_4c", 30, 42).card("s", 14).toImage()
-    face = source["palette"]["face"]
-    # The left foot spans card units 10..25; its row is around y=69 of 190.
-    row = max(contrast_ratio(image.pixelColor(3, y).name(), face) for y in range(13, 18))
-    assert row >= 3
+@pytest.mark.parametrize("suit", Deck.SUITS)
+def test_a_serif_survives_at_the_viewer_size(graphics: Path, suit: str) -> None:
+    """The foot of Riviera's ace is one of its thinnest strokes; it still contrasts 3:1 at 30x42 and DPR 1."""
+    face = _source("riviera_4c")["palette"]["face"]
+    image = _deck(graphics, "riviera_4c", 30, 42).card(suit, 14).toImage()
+    # Column 2 is card units 9 to 14: the foot starts at 10, and the leg above it only at 14.
+    assert max(contrast_ratio(image.pixelColor(2, y).name(), face) for y in range(13, 18)) >= 3
+
+
+@pytest.mark.parametrize("pack", PACKS)
+def test_the_back_does_not_show_which_way_up_the_card_is(graphics: Path, pack: str) -> None:
+    upright = _render((graphics / "cards" / "backs" / f"{pack}.svg").read_bytes())
+    for y in range(190):
+        for x in range(140):
+            one, other = upright.pixelColor(x, y).getRgb(), upright.pixelColor(139 - x, 189 - y).getRgb()
+            # Qt smooths the rounded outer corners slightly differently: up to 12 on Sundae's.
+            assert max(abs(a - b) for a, b in zip(one, other, strict=True)) <= 16, (x, y)
 
 
 def test_only_sundae_has_large_corners_and_its_back_matches() -> None:
