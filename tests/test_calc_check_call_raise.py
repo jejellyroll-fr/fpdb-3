@@ -145,9 +145,10 @@ class TestCalcCheckCallRaise:
         assert self.derived_stats.handsplayers["player1"]["street1CheckCallDone"] is False
         assert self.derived_stats.handsplayers["player1"]["street1CheckRaiseDone"] is True
 
+    @pytest.mark.parametrize("street,street_index", [("DRAWONE", 1), ("DRAWTWO", 2), ("DRAWTHREE", 3)])
     @pytest.mark.parametrize("draw_action", ["stands pat", "discards"])
-    @pytest.mark.parametrize("response,expected_key", [("calls", "street1CheckCallDone"), ("raises", "street1CheckRaiseDone")])
-    def test_draw_action_before_first_betting_check(self, draw_action, response, expected_key):
+    @pytest.mark.parametrize("response,expected_suffix", [("calls", "CheckCallDone"), ("raises", "CheckRaiseDone")])
+    def test_draw_action_before_first_betting_check(self, street, street_index, draw_action, response, expected_suffix):
         """Draw choices must not hide the first betting check."""
         self.derived_stats.handsplayers = {"player1": {}}
         flop_actions = [
@@ -156,15 +157,17 @@ class TestCalcCheckCallRaise:
             ("opponent", "bets", 100, None, False),
             ("player1", response, 200 if response == "raises" else 100, None, False),
         ]
+        draw_streets = ["DRAWONE", "DRAWTWO", "DRAWTHREE"][:street_index]
+        action_streets = ["BLINDSANTES", "PREFLOP", *draw_streets]
         hand = self.create_mock_hand(
-            action_streets=["BLINDSANTES", "PREFLOP", "DRAW1"], actions={"PREFLOP": [], "DRAW1": flop_actions}
+            action_streets=action_streets, actions={"PREFLOP": [], street: flop_actions}
         )
 
         self.derived_stats.calcCheckCallRaise(hand)
 
         player_stats = self.derived_stats.handsplayers["player1"]
-        assert player_stats["street1CheckCallRaiseChance"] is True
-        assert player_stats[expected_key] is True
+        assert player_stats[f"street{street_index}CheckCallRaiseChance"] is True
+        assert player_stats[f"street{street_index}{expected_suffix}"] is True
 
     def test_draw_action_then_check_through_has_no_response_done(self):
         self.derived_stats.handsplayers = {"player1": {}}
@@ -179,6 +182,17 @@ class TestCalcCheckCallRaise:
         assert "street1CheckCallRaiseChance" not in player_stats
         assert "street1CheckCallDone" not in player_stats
         assert "street1CheckRaiseDone" not in player_stats
+
+    def test_missing_draw_street_actions_do_not_create_opportunities(self):
+        self.derived_stats.handsplayers = {"player1": {}}
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE", "DRAWTWO", "DRAWTHREE"],
+            actions={"PREFLOP": [], "DRAWONE": [], "DRAWTHREE": [("player1", "stands pat", None, None, False)]},
+        )
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        assert all(not key.endswith("CheckCallRaiseChance") for key in self.derived_stats.handsplayers["player1"])
 
     def test_check_then_multiple_actions(self):
         """Test that only the first subsequent action after check is considered."""
