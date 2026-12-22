@@ -129,8 +129,25 @@ def applies_override(name: str, origin: str) -> dict | None:
     """Applicability of the stats that do not read HudCache columns; None for the measured ones."""
     rules: tuple[_Rule, ...] = ()
     if origin == "analytics":
-        variants = {"hold": "", "stud": "", "draw": "yes"} if name == "draw_decision_distribution" else _ALL
-        rules = ((lambda _n: True, [CASH, TOURNAMENTS], variants),)
+        if name == "draw_decision_distribution":
+            rules = ((lambda _n: True, [CASH, TOURNAMENTS], {"hold": "", "stud": "", "draw": "yes"}),)
+        elif name in {
+            "stud7_final_street_call_win_frequency_v1",
+            "stud7_final_street_call_showdown_coverage_v1",
+        }:
+            rules = (
+                (
+                    lambda _n: True,
+                    [CASH, TOURNAMENTS],
+                    {
+                        "hold": "",
+                        "stud": "yes, on 7th street: Seven Card Stud High, Seven Card Stud Hi/Lo, or Razz; excludes Five Card Stud",
+                        "draw": "",
+                    },
+                ),
+            )
+        else:
+            rules = ((lambda _n: True, [CASH, TOURNAMENTS], _ALL),)
     elif origin == "native":
         rules = _NATIVE_RULES
     found = next((rule for rule in rules if rule[0](name)), None)
