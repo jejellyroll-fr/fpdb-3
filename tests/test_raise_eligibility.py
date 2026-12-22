@@ -511,6 +511,82 @@ Seat 3: C collected ($2.00)
     assert stats.handsplayers["C"]["street0_3BChance"] is False
 
 
+def test_preflop_all_in_call_preserves_prior_three_bet_event_and_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000013: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XIII' 6-max Seat #1 is the button
+Seat 1: P1 ($200 in chips)
+Seat 2: P2 ($200 in chips)
+Seat 3: P3 ($32 in chips)
+Seat 4: P4 ($200 in chips)
+Seat 5: P5 ($200 in chips)
+Seat 6: P6 ($200 in chips)
+P5: posts small blind $0.50
+P6: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to P1 [4c 8h]
+P1: raises $2.00 to $3.00
+P2: calls $3.00
+P3: raises $10.50 to $13.50
+P4: folds
+P5: raises $34.00 to $47.50
+P6: folds
+P1: folds
+P2: folds
+P3: calls $18.50 and is all-in
+P3 collected $100.00 from pot
+*** SUMMARY ***
+Total pot $100.00 | Rake $0
+Seat 1: P1 folded before Flop
+Seat 2: P2 folded before Flop
+Seat 3: P3 collected ($100.00)
+Seat 4: P4 folded before Flop
+Seat 5: P5 folded before Flop
+Seat 6: P6 folded before Flop
+""")
+    assert stats.handsplayers["P3"]["street0_3BChance"] is True
+    assert stats.handsplayers["P3"]["street0_3BDone"] is True
+
+
+def test_preflop_later_all_in_call_preserves_earlier_three_bet_opportunity():
+    _, stats = _parsed_stats("""PokerStars Game #99000000014: Hold'em No Limit ($0.50/$1.00 USD) - 2009/11/25 6:21:05 ET
+Table 'Test XIV' 6-max Seat #1 is the button
+Seat 1: P1 ($200 in chips)
+Seat 2: P2 ($200 in chips)
+Seat 3: P3 ($200 in chips)
+Seat 4: P4 ($200 in chips)
+Seat 5: P5 ($200 in chips)
+Seat 6: P6 ($25 in chips)
+P5: posts small blind $0.50
+P6: posts big blind $1.00
+*** HOLE CARDS ***
+Dealt to P1 [4c 8h]
+P1: calls $1.00
+P2: calls $1.00
+P3: raises $4.50 to $5.50
+P4: folds
+P5: folds
+P6: calls $4.50
+P1: calls $4.50
+P2: raises $22.50 to $28.00
+P3: raises $67.50 to $95.50
+P6: calls $19.50 and is all-in
+P1: folds
+P2: folds
+P3: folds
+P6 collected $100.00 from pot
+*** SUMMARY ***
+Total pot $100.00 | Rake $0
+Seat 1: P1 folded before Flop
+Seat 2: P2 folded before Flop
+Seat 3: P3 folded before Flop
+Seat 4: P4 folded before Flop
+Seat 5: P5 folded before Flop
+Seat 6: P6 collected ($100.00)
+""")
+    assert stats.handsplayers["P6"]["street0_3BChance"] is True
+    assert stats.handsplayers["P6"].get("street0_3BDone", False) is False
+
+
 def test_all_in_call_tuple_does_not_count_as_a_responsive_opponent():
     prior = [("Short", "calls", 25, True)]
     result = classify_raise_eligibility(prior, "Deep", ["Deep", "Short"])
