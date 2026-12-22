@@ -81,8 +81,11 @@ def _heads_up_draw_bet_rejection_reason(context, action_type: str) -> str | None
         (opponent_count is None or opponent_count < 0, "opponent_draw_unknown"),
         (opponent_rounds.get(opponent) != own_round, "opponent_round_unknown_or_mismatched"),
         (action_type not in {"bets", "checks"}, "not_open_bet_choice"),
-        (action_type == "checks" and getattr(context, "can_bet", None) is None, "bet_eligibility_unknown"),
-        (action_type == "checks" and getattr(context, "can_bet", None) is False, "cannot_bet"),
+        # A check and an opening bet are the two outcomes of one pre-action
+        # choice. Apply the same legal opening-bet gate to both outcomes so a
+        # check cannot disappear from the denominator while a bet remains.
+        (getattr(context, "can_bet", None) is None, "bet_eligibility_unknown"),
+        (getattr(context, "can_bet", None) is False, "cannot_bet"),
     )
     return next((reason for rejected, reason in checks if rejected), None)
 

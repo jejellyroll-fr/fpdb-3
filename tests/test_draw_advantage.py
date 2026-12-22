@@ -44,6 +44,21 @@ def test_checked_to_choice_counts_bet_and_check_in_denominator():
     assert classify_heads_up_draw_bet(context(1, 2), "checks").bet is False
 
 
+@pytest.mark.parametrize("action_type", ["bets", "checks"])
+@pytest.mark.parametrize(
+    ("can_bet", "eligible", "reason"),
+    [(True, True, None), (False, False, "cannot_bet"), (None, False, "bet_eligibility_unknown")],
+)
+def test_opening_bet_and_check_share_the_pre_action_bet_gate(action_type, can_bet, eligible, reason):
+    ctx = context(1, 2)
+    ctx = SimpleNamespace(**{**ctx.__dict__, "can_bet": can_bet})
+
+    result = classify_heads_up_draw_bet(ctx, action_type)
+
+    assert result.eligible is eligible
+    assert result.reason == reason
+
+
 @pytest.mark.parametrize("count", [None])
 def test_unknown_opponent_count_is_excluded(count):
     result = classify_heads_up_draw_bet(context(1, count), "bets")
@@ -168,6 +183,29 @@ def test_research_summary_uses_conditional_denominators_and_variant_buckets():
         "bet_pat_vs_draw": {"numerator": 1, "denominator": 1, "unknown": 1, "unsupported": 0},
     }
     assert {name: summary["27_td"][name] for name in expected} == expected
+
+
+def test_unknown_opening_right_excludes_bets_and_checks_symmetrically():
+    known_bet = context(1, 2)
+    unknown_check = SimpleNamespace(**{**context(1, 2).__dict__, "can_bet": None})
+    unknown_bet = SimpleNamespace(**{**context(2, 1).__dict__, "can_bet": None})
+
+    summary = summarize_heads_up_draw_decisions(
+        [(known_bet, "bets"), (unknown_check, "checks"), (unknown_bet, "bets")]
+    )
+
+    assert summary["27_td"]["bet_draw_advantage"] == {
+        "numerator": 1,
+        "denominator": 1,
+        "unknown": 2,
+        "unsupported": 0,
+    }
+    assert summary["27_td"]["bet_draw_disadvantage"] == {
+        "numerator": 0,
+        "denominator": 0,
+        "unknown": 2,
+        "unsupported": 0,
+    }
 
 
 def test_summary_never_pools_variants():
