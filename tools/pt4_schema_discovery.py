@@ -7,6 +7,7 @@ rows, and it fails closed if the connection's read-only gates are not enabled.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import getpass
 import hashlib
 import importlib
@@ -495,25 +496,23 @@ def _safe_sqlstate(exc: Exception) -> str | None:
 
 
 def _failure_category(stage: str, exc: Exception, sqlstate: str | None) -> str:
-    if stage == "connect":
-        if sqlstate == "28P01":
-            return "authentication_failed"
-        if isinstance(exc, (RuntimeError, SchemaDiscoveryError)):
-            return "read_only_gate"
-        return "connection_failed"
-    if stage == "catalog":
-        if isinstance(exc, SchemaDiscoveryError):
-            return "read_only_gate"
-        if sqlstate == "42501":
-            return "catalog_permission"
-        if sqlstate == "57014" or isinstance(exc, TimeoutError):
-            return "catalog_timeout"
-        return "catalog_query"
-    if stage == "connection_close":
-        return "connection_close"
-    if stage == "credential_prompt":
-        return "credential_prompt"
-    return "manifest_output"
+    stage_categories = {
+        "connect": "connection_failed",
+        "catalog": "catalog_query",
+        "connection_close": "connection_close",
+        "credential_prompt": "credential_prompt",
+    }
+    if stage == "connect" and sqlstate == "28P01":
+        stage_categories[stage] = "authentication_failed"
+    elif stage == "connect" and isinstance(exc, (RuntimeError, SchemaDiscoveryError)):
+        stage_categories[stage] = "read_only_gate"
+    elif stage == "catalog" and isinstance(exc, SchemaDiscoveryError):
+        stage_categories[stage] = "read_only_gate"
+    elif stage == "catalog" and sqlstate == "42501":
+        stage_categories[stage] = "catalog_permission"
+    elif stage == "catalog" and (sqlstate == "57014" or isinstance(exc, TimeoutError)):
+        stage_categories[stage] = "catalog_timeout"
+    return stage_categories.get(stage, "manifest_output")
 
 
 def _write_manifest(output_dir: Path, manifest: dict[str, Any]) -> Path:
@@ -564,10 +563,8 @@ def main(argv: list[str] | None = None) -> int:
             stage = "catalog"
             manifest = discover_schema(conn, metrics)
         except Exception:
-            try:
+            with contextlib.suppress(Exception):
                 conn.close()
-            except Exception:
-                pass
             raise
         stage = "connection_close"
         conn.close()
