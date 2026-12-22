@@ -81,7 +81,12 @@ The importer must stream rather than load a whole table, since 1,000,000 hands i
 ### Credentials and connection defaults
 
 `fpdb_3_legacy/pt4_adapter/connection.py` stays the connection: `localhost`, `5432`, database
-`PT4 DB`, user `postgres`, and `default_transaction_read_only=on`, so the server refuses any write.
+`PT4 DB`, user `postgres`, and `default_transaction_read_only=on`. On every connection, the adapter's
+first SQL statement is `SHOW transaction_read_only;`; it requires `on`, then requires
+`SHOW default_transaction_read_only;` to return `on` before returning the connection to callers. A
+failed gate closes the connection and raises an error. This verifies session protection in addition
+to the startup default; deployments should still prefer a PostgreSQL role with SELECT-only rights
+for a hard privilege boundary.
 Its `dbpass` default is a placeholder: the database measured here did not accept it. The importer
 should pre-fill host, port, database and user, ask for the password, and keep it in memory only. It
 must never read the password from PT4's settings. `default_transaction_read_only` protects against
