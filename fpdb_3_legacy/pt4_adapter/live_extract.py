@@ -12,6 +12,8 @@ import hashlib
 import json
 import os
 import plistlib
+import re
+import stat
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
@@ -34,7 +36,7 @@ _BASE_REFERENCE_COLUMNS = ("id_hand", "id_player", "position")
 _HAND_COLUMNS = ("id_hand", "hand_no", "date_played")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True)  # pylint: disable=too-many-instance-attributes
 class LiveExtractRequest:
     """Validated selection parameters for one bounded extraction."""
 
@@ -67,7 +69,7 @@ class LiveExtractRequest:
             raise ValueError("resume is not supported until a signed, immutable manifest is supplied")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True)  # pylint: disable=too-many-instance-attributes
 class LiveExtractResult:
     """Private file locations plus sanitized provenance returned to the CLI."""
 
@@ -119,6 +121,12 @@ def _columns(conn: Any, table: str) -> set[str]:
             (table,),
         )
         return {str(row[0]) for row in cur.fetchall()}
+
+
+def _quote_identifier(identifier: str) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", identifier):
+        raise ValueError("unsupported SQL identifier")
+    return f'"{identifier}"'
 
 
 def _gate(conn: Any) -> tuple[str, str]:
@@ -176,20 +184,16 @@ def _installed_pt4_definitions() -> tuple[str | None, str | None]:
 
 def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tuple[str, ...]) -> list[int]:
     """Select a reproducible cohort with bounded, keyset-paginated reads."""
-    date_parts: list[str] = []
-    date_params: list[Any] = []
-    if request.date_from:
-        date_parts.append("AND h.date_played >= %s")
-        date_params.append(request.date_from)
-    if request.date_to:
-        date_parts.append("AND h.date_played < (%s::date + INTERVAL '1 day')")
-        date_params.append(request.date_to)
-    selection_base = (
+    selection_sql = (
         "SELECT h.id_hand, md5(h.id_hand::text || %s) AS sample_key FROM cash_hand_summary h "
         "JOIN cash_hand_histories x ON x.id_hand = h.id_hand "
         "JOIN lookup_sites site ON site.id_site = h.id_site "
         "WHERE site.site_name = ANY(%s) "
-        + " ".join(date_parts)
+        "AND (%s::date IS NULL OR h.date_played >= %s::date) "
+        "AND (%s::date IS NULL OR h.date_played < (%s::date + INTERVAL '1 day')) "
+        "AND (%s::text IS NULL OR md5(h.id_hand::text || %s) > %s "
+        "OR (md5(h.id_hand::text || %s) = %s AND h.id_hand > %s)) "
+        "ORDER BY sample_key, h.id_hand LIMIT %s"
     )
     seed = str(request.seed)
     selected: list[int] = []
@@ -197,14 +201,22 @@ def _select_hand_ids(cur: Any, request: LiveExtractRequest, supported_sites: tup
     cursor_id: int | None = None
     while len(selected) < request.limit:
         page_size = min(1000, request.limit - len(selected))
-        page_sql = selection_base
-        page_params: list[Any] = [seed, list(supported_sites), *date_params]
-        if cursor_key is not None and cursor_id is not None:
-            page_sql += " AND (md5(h.id_hand::text || %s) > %s OR (md5(h.id_hand::text || %s) = %s AND h.id_hand > %s))"
-            page_params.extend([seed, cursor_key, seed, cursor_key, cursor_id])
-        page_sql += " ORDER BY sample_key, h.id_hand LIMIT %s"
-        page_params.append(page_size)
-        cur.execute(page_sql, tuple(page_params))
+        page_params = (
+            seed,
+            list(supported_sites),
+            request.date_from,
+            request.date_from,
+            request.date_to,
+            request.date_to,
+            cursor_key,
+            seed,
+            cursor_key,
+            seed,
+            cursor_key,
+            cursor_id,
+            page_size,
+        )
+        cur.execute(selection_sql, page_params)
         page = cur.fetchall()
         if not page:
             break
@@ -228,9 +240,9 @@ def _fetch_population(
         "JOIN lookup_sites site ON site.id_site = h.id_site "
         "WHERE h.id_hand = ANY(%s) ORDER BY h.id_hand"
     )
-    quoted_stats = ", ".join(f"s.{column}" for column in reference_columns)
+    quoted_stats = ", ".join(f"s.{_quote_identifier(column)}" for column in reference_columns)
     stats_sql = (
-        f"SELECT {quoted_stats} FROM cash_hand_player_statistics s "
+        "SELECT " + quoted_stats + " FROM cash_hand_player_statistics s "
         "WHERE s.id_hand = ANY(%s) ORDER BY s.id_hand, s.id_player"
     )
     with conn.transaction():
@@ -255,7 +267,9 @@ def _fetch_population(
     return selected, history_data, reference_data, unsupported_sites
 
 
-def _write_bundle_files(root: Path, history_rows: list[dict[str, Any]], reference_rows: list[dict[str, Any]], ref_names: list[str]) -> tuple[Path, Path, bytes, bytes]:
+def _write_bundle_files(
+    root: Path, history_rows: list[dict[str, Any]], reference_rows: list[dict[str, Any]], ref_names: list[str]
+) -> tuple[Path, Path, bytes, bytes]:
     history_path = root / "pt4-histories.csv"
     reference_path = root / "pt4-reference.csv"
     _write_rows(history_path, list(history_rows[0]), history_rows)
@@ -289,8 +303,8 @@ def extract_live_bundle(
     """
     request.validate()
     root = Path(output_dir)
-    root.mkdir(parents=True, exist_ok=True, mode=0o700)
-    os.chmod(root, 0o700)
+    root.mkdir(parents=True, exist_ok=True, mode=stat.S_IRWXU)
+    os.chmod(root, stat.S_IRWXU)
     if any(root.iterdir()):
         raise FileExistsError("live extraction output directory must be empty")
 
@@ -318,9 +332,7 @@ def extract_live_bundle(
             "cash_hand_player_statistics": stat_cols,
         }
         missing = tuple(
-            f"{table}.{column}"
-            for table, names in required.items()
-            for column in sorted(names - observed[table])
+            f"{table}.{column}" for table, names in required.items() for column in sorted(names - observed[table])
         )
         if missing:
             raise RuntimeError("PT4 schema does not support requested fields: " + ", ".join(missing))
@@ -332,7 +344,9 @@ def extract_live_bundle(
         if history_ids != sorted(selected) or len(history_ids) != len(set(history_ids)):
             raise RuntimeError("PT4 history extraction does not match the selected hand population")
         reference_ids = [int(row[0]) for row in reference_data]
-        if set(reference_ids) != set(selected) or len(reference_ids) != len(set((row[0], row[1]) for row in reference_data)):
+        if set(reference_ids) != set(selected) or len(reference_ids) != len(
+            set((row[0], row[1]) for row in reference_data)
+        ):
             raise RuntimeError("PT4 reference extraction is incomplete or has duplicate player-hand keys")
 
         history_rows = [

@@ -11,6 +11,7 @@ import csv
 import hashlib
 import hmac
 import json
+import re
 import sqlite3
 import unicodedata
 from pathlib import Path
@@ -58,7 +59,14 @@ ORDER BY h.id, hp.id"""
 
 
 def _columns(connection: sqlite3.Connection, table: str) -> set[str]:
-    return {str(row[1]) for row in connection.execute(f'PRAGMA table_info("{table}")')}
+    return {str(row[0]) for row in connection.execute("SELECT name FROM pragma_table_info(?)", (table,))}
+
+
+def _quote_identifier(identifier: str) -> str:
+    """Quote a schema identifier after restricting it to SQLite's simple names."""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", identifier):
+        raise ValueError("unsupported SQL identifier")
+    return f'"{identifier}"'
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -380,7 +388,9 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
         if db_hand_count != int(expected_hands):
             raise ValueError("fresh FPDB database hand count differs from the current import")
 
-        projection = [f'hp."{column}" AS "{name}"' for name, column in PLAYER_COUNTERS.items()]
+        projection = [
+            f"hp.{_quote_identifier(column)} AS {_quote_identifier(name)}" for name, column in PLAYER_COUNTERS.items()
+        ]
         query = SITE_QUERY.format(columns=",\n       ".join(projection))
         rows = [dict(row) for row in connection.execute(query)]
         distinct_rows = int(
@@ -396,7 +406,9 @@ def export_fresh_fpdb(database: Path, output_dir: Path, *, expected_hands: int) 
         if distinct_rows != len(rows) or len({row["fpdb_hp_id"] for row in rows}) != len(rows):
             raise ValueError("fresh FPDB export join multiplied or duplicated player-hand rows")
 
-        hud_projection = [f'hc."{column}" AS "{name}"' for name, column in PLAYER_COUNTERS.items()]
+        hud_projection = [
+            f"hc.{_quote_identifier(column)} AS {_quote_identifier(name)}" for name, column in PLAYER_COUNTERS.items()
+        ]
         hud_query = (
             "SELECT hc.id AS fpdb_hudcache_id, hc.playerId AS fpdb_player_id, "
             "hc.position, hc.gametypeId, hc.n, " + ", ".join(hud_projection) + " FROM HudCache AS hc ORDER BY hc.id"

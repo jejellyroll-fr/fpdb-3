@@ -40,7 +40,7 @@ class FakeCursor:
             self.rows = [(hand_id, f"{hand_id:032x}") for hand_id in self.conn.selected_ids]
         elif query.startswith("SELECT h.id_hand, site.site_name"):
             self.rows = list(self.conn.histories)
-        elif query.startswith("SELECT s.id_hand"):
+        elif query.startswith('SELECT s."id_hand"'):
             self.rows = list(self.conn.reference_rows)
 
     def fetchone(self):
@@ -50,7 +50,7 @@ class FakeCursor:
         return list(self.rows)
 
 
-class FakeConn:
+class FakeConn:  # pylint: disable=too-many-instance-attributes
     def __init__(self, *, tx_gate="on", default_gate="on", duplicate_reference=False, selected_ids=(10,)):
         self.tx_gate = tx_gate
         self.default_gate = default_gate
@@ -62,7 +62,14 @@ class FakeConn:
             "cash_hand_summary": {"id_hand", "hand_no", "date_played", "id_site"},
             "cash_hand_histories": {"id_hand", "history"},
             "lookup_sites": {"id_site", "site_name"},
-            "cash_hand_player_statistics": {"id_hand", "id_player", "position", "cnt_p_raise", "flg_p_3bet", "flg_p_3bet_opp"},
+            "cash_hand_player_statistics": {
+                "id_hand",
+                "id_player",
+                "position",
+                "cnt_p_raise",
+                "flg_p_3bet",
+                "flg_p_3bet_opp",
+            },
         }
         self.histories = [(10, "PokerStars", "masked", "PokerStars Hand #synthetic\nSeat 1: sample (100 in chips)")]
         self.reference_rows = [(10, 4, "BTN", True, False)]
@@ -141,7 +148,9 @@ def test_bundle_uses_one_selected_population_and_writes_private_provenance(tmp_p
         "SHOW transaction_read_only;",
         "SHOW default_transaction_read_only;",
     ]
-    assert any("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY" in query for query, _params in conn.statements)
+    assert any(
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY" in query for query, _params in conn.statements
+    )
     with Path(result.histories_path).open(encoding="utf-8", newline="") as handle:
         history = next(csv.DictReader(handle))
     assert history["hand_no"] == "masked"
@@ -177,7 +186,9 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
     monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
 
-    result = live_extract.extract_live_bundle(Pt4Config(), _request(sites=("PokerStars", "Unknown Room")), tmp_path / "private")
+    result = live_extract.extract_live_bundle(
+        Pt4Config(), _request(sites=("PokerStars", "Unknown Room")), tmp_path / "private"
+    )
 
     assert result.unsupported_rooms == ("Unknown Room",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
@@ -193,7 +204,7 @@ def test_missing_aggregate_pfr_opportunity_does_not_block_other_metrics(tmp_path
     result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("pfr", "3bet")), tmp_path / "private")
 
     assert result.selected_hand_count == 1
-    assert result.missing_fields == ()
+    assert not result.missing_fields
     assert result.unsupported_metrics == ("pfr",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["optional_missing_fields"] == [
