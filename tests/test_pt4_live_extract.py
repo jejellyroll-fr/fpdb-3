@@ -62,7 +62,7 @@ class FakeConn:
             "cash_hand_summary": {"id_hand", "hand_no", "date_played", "id_site"},
             "cash_hand_histories": {"id_hand", "history"},
             "lookup_sites": {"id_site", "site_name"},
-            "cash_hand_player_statistics": {"id_hand", "id_player", "position", "flg_p_3bet", "flg_p_3bet_opp"},
+            "cash_hand_player_statistics": {"id_hand", "id_player", "position", "cnt_p_raise", "flg_p_3bet", "flg_p_3bet_opp"},
         }
         self.histories = [(10, "PokerStars", "masked", "PokerStars Hand #synthetic\nSeat 1: sample (100 in chips)")]
         self.reference_rows = [(10, 4, "BTN", True, False)]
@@ -182,3 +182,20 @@ def test_unsupported_requested_room_is_reported_without_mixing_populations(tmp_p
     assert result.unsupported_rooms == ("Unknown Room",)
     manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
     assert manifest["unsupported_rooms"] == ["Unknown Room"]
+
+
+def test_missing_aggregate_pfr_opportunity_does_not_block_other_metrics(tmp_path, monkeypatch) -> None:
+    conn = FakeConn()
+    conn.reference_rows = [(10, 4, "BTN", 1, True, False)]
+    monkeypatch.setattr(live_extract, "connect_pt4", lambda _config: conn)
+    monkeypatch.setattr(live_extract, "_installed_pt4_definitions", lambda: (None, None))
+
+    result = live_extract.extract_live_bundle(Pt4Config(), _request(metrics=("pfr", "3bet")), tmp_path / "private")
+
+    assert result.selected_hand_count == 1
+    assert result.missing_fields == ()
+    assert result.unsupported_metrics == ("pfr",)
+    manifest = json.loads(Path(result.manifest_path).read_text(encoding="utf-8"))
+    assert manifest["optional_missing_fields"] == [
+        "cash_hand_player_statistics.cnt_pfr_opp (aggregate expression, no stored column)",
+    ]

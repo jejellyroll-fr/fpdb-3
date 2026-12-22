@@ -22,7 +22,7 @@ from .connection import Pt4Config, connect_pt4
 SCHEMA_VERSION = 1
 SUPPORTED_METRICS = {
     "vpip": ("flg_vpip",),
-    "pfr": ("cnt_p_raise", "cnt_pfr_opp"),
+    "pfr": ("cnt_p_raise",),
     "3bet": ("flg_p_3bet", "flg_p_3bet_opp"),
     "4bet": ("flg_p_4bet", "flg_p_4bet_opp"),
     "c4bet": ("flg_p_4bet", "flg_p_4bet_opp", "flg_p_3bet_def_opp"),
@@ -89,6 +89,7 @@ class LiveExtractResult:
     default_transaction_read_only: str
     unsupported_rooms: tuple[str, ...] = ()
     missing_fields: tuple[str, ...] = ()
+    unsupported_metrics: tuple[str, ...] = ()
 
 
 def _sha256(data: bytes) -> str:
@@ -262,6 +263,19 @@ def _write_bundle_files(root: Path, history_rows: list[dict[str, Any]], referenc
     return history_path, reference_path, history_path.read_bytes(), reference_path.read_bytes()
 
 
+def _metric_projection(metrics: tuple[str, ...], available_columns: set[str]) -> tuple[list[str], list[str], list[str]]:
+    projection = list(dict.fromkeys(column for metric in metrics for column in SUPPORTED_METRICS[metric]))
+    unsupported: list[str] = []
+    optional_missing: list[str] = []
+    if "pfr" in metrics:
+        if "cnt_pfr_opp" in available_columns:
+            projection.append("cnt_pfr_opp")
+        else:
+            unsupported.append("pfr")
+            optional_missing.append("cash_hand_player_statistics.cnt_pfr_opp (aggregate expression, no stored column)")
+    return list(dict.fromkeys(projection)), unsupported, optional_missing
+
+
 def extract_live_bundle(
     config: Pt4Config,
     request: LiveExtractRequest,
@@ -281,8 +295,6 @@ def extract_live_bundle(
         raise FileExistsError("live extraction output directory must be empty")
 
     metrics = tuple(dict.fromkeys(request.metrics))
-    stat_columns = tuple(dict.fromkeys(column for metric in metrics for column in SUPPORTED_METRICS[metric]))
-    reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
     conn = connect_pt4(config)
     try:
         tx_gate, default_gate = _gate(conn)
@@ -291,6 +303,8 @@ def extract_live_bundle(
         history_cols = _columns(conn, "cash_hand_histories")
         site_cols = _columns(conn, "lookup_sites")
         stat_cols = _columns(conn, "cash_hand_player_statistics")
+        stat_columns, unsupported_metrics, optional_missing_fields = _metric_projection(metrics, stat_cols)
+        reference_columns = (*_BASE_REFERENCE_COLUMNS, *stat_columns)
         required = {
             "cash_hand_summary": set(_HAND_COLUMNS) | {"id_site"},
             "cash_hand_histories": {"id_hand", "history"},
@@ -351,6 +365,8 @@ def extract_live_bundle(
             "default_transaction_read_only": default_gate,
             "unsupported_rooms": list(unsupported_rooms),
             "missing_fields": [],
+            "optional_missing_fields": optional_missing_fields,
+            "unsupported_metrics": unsupported_metrics,
             "history_file": history_path.name,
             "reference_file": reference_path.name,
         }
@@ -375,6 +391,7 @@ def extract_live_bundle(
             default_transaction_read_only=default_gate,
             unsupported_rooms=unsupported_rooms,
             missing_fields=(),
+            unsupported_metrics=tuple(unsupported_metrics),
         )
     finally:
         conn.close()
