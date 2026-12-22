@@ -6900,7 +6900,63 @@ GUIDE: dict[str, Any] = {'categories': {'player': 'Player',
             'pt4_tests': [],
             'applies': {'games': ['Cash games',
                                   'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
-                        'variants': {'hold': '', 'stud': '', 'draw': 'yes'}}}],
+                        'variants': {'hold': '', 'stud': '', 'draw': 'yes'}}},
+           {'name': 'stud7_final_street_call_showdown_coverage_v1',
+            'origin': 'analytics',
+            'abbr': 'Seventh-street call showdown coverage',
+            'detail_label': 'Seventh-street call showdown coverage',
+            'description': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                           'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'formula': "decisions matching the numerator {'showdown_seen': True} / decisions matching the filters × "
+                       '100',
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls']}; grouped by "
+                   'site, game, player',
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                     'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'detail': 'Distinct final-street call hands with a recorded showdown outcome divided by all distinct '
+                      'final-street call hands. This reports source coverage and is not the call win frequency.',
+            'formula_words': '',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': 'yes', 'stud': 'yes', 'draw': 'yes'}}},
+           {'name': 'stud7_final_street_call_win_frequency_v1',
+            'origin': 'analytics',
+            'abbr': 'Seven-card Stud final-street call win frequency',
+            'detail_label': 'Seven-card Stud final-street call win frequency',
+            'description': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                           'betting round and a positive showdown share. Only hands reaching showdown have known '
+                           'outcome coverage; monetary efficiency is not measured.',
+            'formula': "decisions matching the numerator {'showdown_win': True} / decisions matching the filters × 100",
+            'sql': "analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': "
+                   "['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls'], "
+                   "'showdown_seen': True}; grouped by site, game, player",
+            'note': 'Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes '
+                    'the editor writes.',
+            'status': 'active',
+            'xml_titles': [],
+            'category': 'other',
+            'title': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                     'betting round and a positive showdown share. Only hands reaching showdown have known outcome '
+                     'coverage; monetary efficiency is not measured.',
+            'detail': 'Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street '
+                      'betting round and a positive showdown share. Only hands reaching showdown have known outcome '
+                      'coverage; monetary efficiency is not measured.',
+            'formula_words': '',
+            'alias_of': '',
+            'pt4': {},
+            'pt4_tests': [],
+            'applies': {'games': ['Cash games',
+                                  'Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)'],
+                        'variants': {'hold': 'yes', 'stud': 'yes', 'draw': 'yes'}}}],
  'ring_columns': [{'col_name': 'game', 'xml_title': 'Game', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'hand', 'xml_title': 'Hand', 'sql': '', 'description': '', 'hud_stat': ''},
                   {'col_name': 'plposition',

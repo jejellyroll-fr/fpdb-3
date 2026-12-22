@@ -4190,6 +4190,30 @@ it reads get a value there. The corpus: 178 ring draw, 2692 ring hold, 171 ring 
 - **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
 - **Note**: Analytics definition (metric opportunities): a HUD cell shows it only with the data_* attributes the editor writes.
 
+### Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency. — `stud7_final_street_call_showdown_coverage_v1`
+
+- **HUD abbreviation**: `Seventh-street call showdown coverage`
+- **Description**: Distinct final-street call hands with a recorded showdown outcome divided by all distinct final-street call hands. This reports source coverage and is not the call win frequency.
+- **Formula (code)**: `decisions matching the numerator {'showdown_seen': True} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls']}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: yes
+- **Stud / Razz**: yes
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
+### Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street betting round and a positive showdown share. Only hands reaching showdown have known outcome coverage; monetary efficiency is not measured. — `stud7_final_street_call_win_frequency_v1`
+
+- **HUD abbreviation**: `Seven-card Stud final-street call win frequency`
+- **Description**: Share of distinct seven-card Stud, Stud8, or Razz hands with a call on the seventh-street betting round and a positive showdown share. Only hands reaching showdown have known outcome coverage; monetary efficiency is not measured.
+- **Formula (code)**: `decisions matching the numerator {'showdown_win': True} / decisions matching the filters × 100`
+- **SQL database field / logic**: analytics engine over the action events (analytics_query): filters {'game_base': ['stud'], 'game': ['studhi', 'studhilo', 'razz'], 'street_index': [4, 4], 'action_taken': ['calls'], 'showdown_seen': True}; grouped by site, game, player
+- **Games**: Cash games; Tournaments (MTT and SnG alike: the HUD reads one tournament game type for both)
+- **Hold'em / Omaha (flop games)**: yes
+- **Stud / Razz**: yes
+- **Draw (2-7, A-5, Badugi, 5-card draw...)**: yes
+- **Note**: Analytics definition (metric hand_frequency): a HUD cell shows it only with the data_* attributes the editor writes.
+
 ## Legacy Ring Player Stats columns
 
 | Column | XML title | SQL logic |
