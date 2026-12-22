@@ -211,7 +211,8 @@ def test_live_bridge_uses_imported_source_file_and_player_alias(tmp_path):
         fpdb,
         [
             {
-                "source_file_path": f"/private/import/{filename}",
+                # Importer.addFileToList stores the private file without .txt.
+                "source_file_path": f"/private/import/{filename.removesuffix('.txt')}",
                 "fpdb_hp_id": "1",
                 "fpdb_hand_id": "2",
                 "fpdb_player_id": "3",

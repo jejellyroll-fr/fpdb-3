@@ -224,15 +224,16 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
     for row in source_rows:
         hand_id = row["pt4_hand_id"].strip()
         filename = Path(row["filename"]).name
-        if not hand_id or filename in token_by_filename:
+        filename_stem = Path(filename).stem
+        if not hand_id or filename_stem in token_by_filename:
             raise ValueError("private source index has empty or duplicate selected hands")
         if not filename.startswith("hand-") or not filename.endswith(".txt"):
             raise ValueError("private source index has an invalid opaque filename")
-        token = filename[5:-4]
+        token = filename_stem[5:]
         if hand_id in token_by_hand or not token:
             raise ValueError("private source index is not one-to-one")
         token_by_hand[hand_id] = token
-        token_by_filename[filename] = token
+        token_by_filename[filename_stem] = token
 
     def normalized_name(value: str) -> str:
         return unicodedata.normalize("NFC", " ".join(value.split())).casefold()
@@ -268,7 +269,8 @@ def build_live_identity_bridge(  # noqa: C901, PLR0912, PLR0915
 
     fpdb_by_key: dict[str, dict[str, str]] = {}
     for row in fpdb_rows:
-        filename = Path(row["source_file_path"]).name
+        # Importer.addFileToList stores Files.file without its extension.
+        filename = Path(row["source_file_path"]).stem
         token = token_by_filename.get(filename)
         if token is None:
             raise ValueError("fresh FPDB row references a source outside the current live run")
