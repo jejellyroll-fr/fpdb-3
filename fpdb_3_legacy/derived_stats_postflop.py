@@ -17,6 +17,7 @@ and the flop, turn and river stat families."""
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fpdb_3_legacy.derived_stats_base import (
@@ -27,6 +28,17 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
 
 log = get_logger("derived_stats")
+
+
+def _postflop_minimum_raise(hand: Any) -> Decimal | None:
+    gametype = getattr(hand, "gametype", None)
+    if not isinstance(gametype, dict):
+        return None
+    try:
+        big_blind = Decimal(str(gametype.get("bb")))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return big_blind if big_blind > 0 else None
 
 
 class DerivedStatsPostflopMixin(DerivedStatsBase):
@@ -218,6 +230,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             return
         # actionStreets: [BLINDSANTES, PREFLOP, FLOP, TURN, RIVER] for hold'em.
         decision_timeline = hand_decision_timeline(hand)
+        minimum_raise = _postflop_minimum_raise(hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             raiser = None  # player who pushed bet_level to 2 (the "raise")
@@ -240,7 +253,11 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             True
                             if hand.gametype.get("limitType") == "fl"
                             else classify_raise_eligibility(
-                                street_actions[:action_index], pname, street_players
+                                street_actions[:action_index],
+                                pname,
+                                street_players,
+                                initial_full_raise=minimum_raise,
+                                initial_live_price=Decimal(0),
                             ).can_raise
                         )
                     )
@@ -276,6 +293,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
             return
 
         decision_timeline = hand_decision_timeline(hand)
+        minimum_raise = _postflop_minimum_raise(hand)
         for idx, street in enumerate(hand.actionStreets[2:], start=1):
             bet_level = 0
             three_bettor = None
@@ -298,7 +316,11 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                             True
                             if hand.gametype.get("limitType") == "fl"
                             else classify_raise_eligibility(
-                                street_actions[:action_index], pname, street_players
+                                street_actions[:action_index],
+                                pname,
+                                street_players,
+                                initial_full_raise=minimum_raise,
+                                initial_live_price=Decimal(0),
                             ).can_raise
                         )
                     )

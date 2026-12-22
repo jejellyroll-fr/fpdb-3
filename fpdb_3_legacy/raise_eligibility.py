@@ -372,7 +372,7 @@ def _raise_size(action: Sequence[Any]) -> Decimal | None:
 
 
 def _is_short_all_in(action: Sequence[Any], last_full_raise: Decimal | None) -> bool:
-    if not _is_all_in(action) or last_full_raise is None or action[1] != "raises":
+    if not _is_all_in(action) or last_full_raise is None or action[1] not in {"bets", "raises"}:
         return False
     size = _raise_size(action)
     return size is None or size < last_full_raise
@@ -448,6 +448,7 @@ def classify_raise_eligibility(
     players: Sequence[str] = (),
     *,
     initial_full_raise: Decimal | None = None,
+    initial_live_price: Decimal | None = None,
 ) -> RaiseEligibility:
     """Classify a raise option immediately before the action by ``actor``.
 
@@ -463,7 +464,8 @@ def classify_raise_eligibility(
     # baseline, a first short all-in opening raise is mistaken for a full raise.
     last_full_raise = initial_full_raise
     cumulative_short_raises = Decimal(0)
-    live_price = initial_full_raise or Decimal(0)
+    live_price = initial_full_raise if initial_live_price is None else initial_live_price
+    live_price = live_price or Decimal(0)
     for action in actions:
         live_price, last_full_raise, cumulative_short_raises = _record_action(
             action,
