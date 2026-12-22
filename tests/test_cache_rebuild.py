@@ -29,6 +29,7 @@ from tests.test_corpus_stats import _raw_unopened_call_decisions
 
 REPO = Path(__file__).resolve().parent.parent
 OPEN_LIMP_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
+SQUEEZE_BACKRAISE_FILE = REPO / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200912.Allin-pre.txt"
 
 # Cash Hold'em and 5 card Omaha on PokerStars, and an iPoker Twister SNG.
 FILES = (
@@ -283,6 +284,57 @@ def test_open_limp_persistence_matches_after_rebuild(open_limp_database) -> None
     assert sum(row["street0OpenLimpChance"] or 0 for row in rebuilt.values()) == 230
     open_limp_database.rebuild_cache(None, None, "HudCache")
     _assert_same_rows(_rows(open_limp_database, "HudCache"), imported)
+
+
+def test_fold_after_squeeze_backraise_persists_as_a_four_bet_response(tmp_path: Path) -> None:
+    """The cold caller's fold is to the 4-bet, not to the earlier squeeze."""
+    directory = tmp_path / "squeeze-backraise"
+    directory.mkdir()
+    config = _config(directory)
+    database = Database(config)
+    database.recreate_tables()
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.database = database
+    importer.addImportFile(str(SQUEEZE_BACKRAISE_FILE), "PokerStars")
+    importer.runImport()
+
+    cursor = database.get_cursor()
+
+    def stored_player_rows():
+        cursor.execute(
+            """SELECT p.name, hp.street0_FoldToSqueezeChance, hp.street0_FoldToSqueezeDone,
+                      hp.enum_p_squeeze_action, hp.enum_p_4bet_action
+               FROM HandsPlayers hp
+               JOIN Hands h ON h.id = hp.handId
+               JOIN Players p ON p.id = hp.playerId
+               WHERE h.siteHandNo = ?""",
+            ("37165169101",),
+        )
+        return {name: (squeeze_chance, squeeze_done, squeeze_action, four_bet_action)
+                for name, squeeze_chance, squeeze_done, squeeze_action, four_bet_action in cursor.fetchall()}
+
+    expected = {
+        "Hero": (True, False, "R", "N"),
+        "bys7": (False, False, "N", "F"),
+        "AAALISAAAA": (False, False, "N", "R"),
+    }
+    assert {name: stored_player_rows()[name] for name in expected} == expected
+
+    bys7_id = cursor.execute("SELECT id FROM Players WHERE name = ?", ("bys7",)).fetchone()[0]
+
+    def hud_counters():
+        return cursor.execute(
+            """SELECT sum(street0_FoldToSqueezeChance), sum(street0_FoldToSqueezeDone),
+                      sum(cnt_p_face_4bet), sum(cnt_p_call_4bet), sum(cnt_p_raise_4bet)
+               FROM HudCache WHERE playerId = ?""",
+            (bys7_id,),
+        ).fetchone()
+
+    assert hud_counters() == (0, 0, 1, 0, 0)
+    database.rebuild_cache(None, None, "HudCache")
+    assert {name: stored_player_rows()[name] for name in expected} == expected
+    assert hud_counters() == (0, 0, 1, 0, 0)
+    database.disconnect()
 
 
 @pytest.mark.parametrize("server", ["sqlite", "postgresql", "mysql"])
