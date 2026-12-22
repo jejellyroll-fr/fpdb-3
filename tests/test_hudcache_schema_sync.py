@@ -14,6 +14,7 @@ The structural tests below catch any future drift between ``CACHE_KEYS``,
 import re
 import sqlite3
 from contextlib import closing
+from decimal import Decimal as D
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,11 +22,19 @@ import pytest
 
 import fpdb_3_legacy.Database as Database
 import fpdb_3_legacy.SQL as SQL
+from fpdb_3_legacy.derived_stats_preflop import _positive_preflop_call_decisions
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.sql_schema_hand_player import hand_player_schema_queries
 
 KEY_COLUMNS = 6  # gametypeId, playerId, seats, position, tourneyTypeId, styleKey
+
+
+def test_stud_bring_in_sets_positive_call_price_for_following_actions():
+    hand = SimpleNamespace(gametype={}, actions={"BLINDSANTES": []})
+    actions = [("bring-in", "bringin", D("0.02")), ("caller", "calls", D("0.02"))]
+
+    assert _positive_preflop_call_decisions(hand, actions) == [False, True]
 
 
 class MockConfig:
@@ -118,11 +127,11 @@ class TestDerivedStatsOpenLimpChance:
         }
         hand = SimpleNamespace(
             handid="both-blinds",
-            gametype={"base": "hold"},
+            gametype={"base": "hold", "bb": D("1.0")},
             actionStreets=("BLINDSANTES", "PREFLOP"),
             actions={
-                "BLINDSANTES": [("BB", "both", 1.0)],
-                "PREFLOP": [("BB", "checks"), ("UTG", "calls")],
+                "BLINDSANTES": [("BB", "both", D("1.0"), False)],
+                "PREFLOP": [("BB", "checks"), ("UTG", "calls", D("1.0"), False)],
             },
         )
 
@@ -268,7 +277,9 @@ class TestDerivedStatsOpenLimpChance:
             totals[group]["opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
             totals[group]["raise_first_in"] += sum(bool(player.get("raiseFirstInChance")) for player in hp.values())
             totals[group]["done"] += sum(bool(player.get("street0OpenLimp")) for player in hp.values())
-            totals[group]["gp_limp_opportunities"] += sum(bool(player.get("street0OpenLimpChance")) for player in hp.values())
+            totals[group]["gp_limp_opportunities"] += sum(
+                bool(player.get("street0OpenLimpChance")) for player in hp.values()
+            )
             totals[group]["gp_open_opportunities"] += sum(bool(player.get("cnt_gp_open_opp")) for player in hp.values())
             totals[group]["gp_done"] += sum(bool(player.get("cnt_gp_limp")) for player in hp.values())
             parsed_by_id[str(hand.handid)] = (hand, hp)
@@ -285,10 +296,10 @@ class TestDerivedStatsOpenLimpChance:
         assert totals["additional_bb"] == {
             "hands": 6,
             "opportunities": 14,
-            "raise_first_in": 19,
+            "raise_first_in": 20,
             "done": 4,
             "gp_limp_opportunities": 14,
-            "gp_open_opportunities": 19,
+            "gp_open_opportunities": 20,
             "gp_done": 4,
         }
 
