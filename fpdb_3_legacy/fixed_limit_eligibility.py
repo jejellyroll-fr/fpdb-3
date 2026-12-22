@@ -74,9 +74,9 @@ class FixedLimitRound:
             )
         )
         last_price = self.last_action_price.get(player)
-        reopened = player in self.checked_without_wager or last_price is None
-        if rules.bet_size > 0 and last_price is not None:
-            reopened = reopened or self.live_price - last_price >= rules.bet_size
+        reopened = last_price is None or (
+            rules.bet_size > 0 and self.live_price - last_price >= rules.bet_size
+        )
         if not actor_can_act:
             can_raise, reason = False, "actor_cannot_act"
         elif not responders:
@@ -125,6 +125,7 @@ class FixedLimitRound:
             return
         if kind in {"check", "checks"}:
             self.last_faced_price[player] = self.live_price
+            self.last_action_price[player] = self.live_price
             if self.live_price == self.commitments[player]:
                 self.checked_without_wager.add(player)
             return
@@ -162,7 +163,10 @@ class FixedLimitRound:
             increment = max(Decimal(0), target - self.live_price)
             self.commitments[player] = target
             self.live_price = max(self.live_price, target)
-            if increment >= rules.bet_size:
+            if rules.bet_size <= 0:
+                # Missing room/variant sizing cannot produce cap information.
+                pass
+            elif increment >= rules.bet_size:
                 self.full_bets_used += max(1, int(increment / rules.bet_size))
                 self.acted_since_full_raise.clear()
                 self.cumulative_short_raises = Decimal(0)
@@ -247,6 +251,8 @@ def fixed_limit_timeline(
             if _is_forced_post(raw_kind):
                 _apply_forced_post(state, action, player, raw_kind, rules)
                 continue
+            if raw_kind in {"cashout", "cash out", "uncalled", "uncalled bet", "rake", "collect"}:
+                continue
             timeline[(street_index, action_no)] = state.decision(player, rules)
             _apply_timeline_action(state, action, player, raw_kind, rules)
         folded = state.folded
@@ -259,10 +265,14 @@ def _is_forced_post(kind: str) -> bool:
         "ante",
         "antes",
         "small blind",
+        "secondsb",
         "big blind",
+        "both",
         "bring-in",
         "bring in",
         "bringin",
+        "straddle",
+        "button blind",
         "dead blind",
     }
 
@@ -273,6 +283,8 @@ def _apply_forced_post(
     amount = Decimal(str(action[2])) if len(action) > 2 and _is_number(action[2]) else Decimal(0)
     live = kind not in {"ante", "antes", "dead blind"}
     state.apply(player, "post", amount, all_in=_action_all_in(action), live_post=live, rules=rules)
+    if kind in {"big blind", "both"} and rules.bet_size > 0 and live and amount >= rules.bet_size:
+        state.full_bets_used += 1
 
 
 def _apply_timeline_action(
