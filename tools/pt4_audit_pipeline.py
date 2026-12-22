@@ -16,10 +16,14 @@ import io
 import json
 import shutil
 import sqlite3
+import sys
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 try:  # package import when called from tests or an installed project
     from tools.pt4_differential_audit import main as compare_main
@@ -397,9 +401,7 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
     if order == "reverse":
         files.reverse()
     elif order == "shuffle":
-        files.sort(
-            key=lambda path: hashlib.sha256(f"{seed}:{path.relative_to(source).as_posix()}".encode()).digest()
-        )
+        files.sort(key=lambda path: hashlib.sha256(f"{seed}:{path.relative_to(source).as_posix()}".encode()).digest())
     disposable_dir = disposable_dir.expanduser().resolve()
     if disposable_dir == source or source in disposable_dir.parents:
         raise AuditPipelineError("disposable database directory cannot be inside the source corpus")
@@ -414,6 +416,7 @@ def import_disposable(source: Path, disposable_dir: Path, site: str, order: str,
             raise AuditPipelineError("local-first synchronization is disabled for disposable imports")
         importer.database.recreate_tables()
         importer.setCallHud(False)
+        importer.set_progress_callbacks(lambda _total: None, lambda _name, _count: None, lambda: None)
         first = _run_import_files(importer, files, site)
     finally:
         importer.close()
@@ -488,6 +491,23 @@ def _read_disposable_counts(path: Path) -> tuple[int, int, int, int]:
         connection.close()
 
 
+def _validate_run_output_paths(output_dir: Path, output_format: str, inputs: set[Path]) -> None:
+    generated = [
+        output_dir / "pt4-snapshot.csv",
+        output_dir / "pt4-snapshot.csv.provenance.json",
+        output_dir / "reconciled" / "pt4-reconciled.csv",
+        output_dir / "reconciled" / "fpdb-reconciled.csv",
+        output_dir / "reconciled" / "reconcile-summary.json",
+        output_dir / "comparison.json",
+        output_dir / f"comparison.{output_format}",
+        output_dir / "pipeline-provenance.json",
+    ]
+    if output_format == "csv":
+        generated.append(output_dir / f"comparison.{output_format}.joins.csv")
+    if any(path.resolve() in inputs for path in generated):
+        raise AuditPipelineError("pipeline output must be separate from input snapshots and bridge")
+
+
 def run_snapshot(
     pt4_snapshot: Path,
     fpdb_snapshot: Path,
@@ -503,16 +523,7 @@ def run_snapshot(
     """One-command offline run over pre-existing snapshots, with provenance."""
     output_dir.mkdir(parents=True, exist_ok=True)
     frozen_inputs = {path.expanduser().resolve() for path in (pt4_snapshot, fpdb_snapshot, bridge)}
-    generated = (
-        output_dir / "pt4-snapshot.csv",
-        output_dir / "reconciled" / "pt4-reconciled.csv",
-        output_dir / "reconciled" / "fpdb-reconciled.csv",
-        output_dir / "comparison.json",
-        output_dir / f"comparison.{output_format}",
-        output_dir / "pipeline-provenance.json",
-    )
-    if any(path.resolve() in frozen_inputs for path in generated):
-        raise AuditPipelineError("pipeline output must be separate from input snapshots and bridge")
+    _validate_run_output_paths(output_dir, output_format, frozen_inputs)
     input_hashes = {
         "pt4_snapshot_sha256": _sha256(pt4_snapshot),
         "fpdb_snapshot_sha256": _sha256(fpdb_snapshot),

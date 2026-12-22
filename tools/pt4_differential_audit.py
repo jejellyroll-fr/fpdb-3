@@ -346,11 +346,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if unknown:
         parser.error(f"unsupported or empty metric name(s): {', '.join(unknown)}")
     selected = {name: DEFAULT_METRICS[name] for name in dict.fromkeys(requested)}
-    if args.output.expanduser().resolve() in {
-        args.pt4_csv.expanduser().resolve(),
-        args.fpdb_csv.expanduser().resolve(),
-    }:
-        parser.error("comparison output must be separate from both input snapshots")
+    output_paths = [args.output]
+    if args.format == "csv":
+        output_paths.append(args.output.with_suffix(args.output.suffix + ".joins.csv"))
+    if any(
+        path.expanduser().resolve()
+        in {
+            args.pt4_csv.expanduser().resolve(),
+            args.fpdb_csv.expanduser().resolve(),
+        }
+        for path in output_paths
+    ):
+        parser.error("comparison output and sidecars must be separate from both input snapshots")
     results, findings = compare_player_hand_rows(_read_csv(args.pt4_csv), _read_csv(args.fpdb_csv), selected)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.format == "json":

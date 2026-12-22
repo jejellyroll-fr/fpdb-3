@@ -100,6 +100,9 @@ def test_disposable_import_disables_sync_and_closes_importer_on_error(tmp_path, 
             self.runImport = lambda: fail_import()
             self.close = lambda: observed.update(closed=True)
 
+        def set_progress_callbacks(self, start, update, end):
+            assert all(callable(callback) for callback in (start, update, end))
+
     def assert_false(value):
         assert value is False
 
@@ -257,6 +260,22 @@ def test_run_snapshot_rejects_output_path_that_aliases_an_input(tmp_path):
         run_snapshot(expected, fpdb, bridge, output, "three_bet", "json")
 
     assert expected.read_bytes() == before
+
+
+def test_run_snapshot_rejects_provenance_sidecar_that_aliases_an_input(tmp_path):
+    output = tmp_path / "run"
+    output.mkdir()
+    pt4 = output / "pt4-snapshot.csv.provenance.json"
+    fpdb, bridge = tmp_path / "fpdb.csv", tmp_path / "bridge.csv"
+    _write_csv(pt4, [{"hand_anon": "h1", "player_anon": "p1"}])
+    _write_csv(fpdb, [{"hand_anon": "h1", "player_anon": "p1"}])
+    _write_csv(bridge, [{"cohort_key_hmac": "k1", "hand_anon": "h1", "player_anon": "p1"}])
+    before = pt4.read_bytes()
+
+    with pytest.raises(AuditPipelineError, match="output must be separate"):
+        run_snapshot(pt4, fpdb, bridge, output, "three_bet", "json")
+
+    assert pt4.read_bytes() == before
 
 
 def test_regression_detects_counter_drift_without_emitting_keys(tmp_path):

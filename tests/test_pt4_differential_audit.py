@@ -339,6 +339,34 @@ def test_cli_rejects_output_aliasing_an_input_snapshot(tmp_path) -> None:
     assert pt4_path.read_bytes() == before
 
 
+def test_cli_rejects_csv_joins_sidecar_aliasing_an_input_snapshot(tmp_path) -> None:
+    pt4_path = tmp_path / "out.csv.joins.csv"
+    fpdb_path = tmp_path / "fpdb.csv"
+    output = tmp_path / "out.csv"
+    pt4_path.write_text("hand_anon,player_anon,flg_vpip\nh,p,1\n", encoding="utf-8")
+    fpdb_path.write_text("hand_anon,player_anon,street0VPI\nh,p,1\n", encoding="utf-8")
+    before = pt4_path.read_bytes()
+
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "--pt4-csv",
+                str(pt4_path),
+                "--fpdb-csv",
+                str(fpdb_path),
+                "--output",
+                str(output),
+                "--format",
+                "csv",
+                "--metrics",
+                "vpip",
+            ]
+        )
+
+    assert error.value.code == 2
+    assert pt4_path.read_bytes() == before
+
+
 def test_cli_rejects_unknown_metric_names_even_when_another_name_is_valid(tmp_path) -> None:
     with pytest.raises(SystemExit) as error:
         main(
