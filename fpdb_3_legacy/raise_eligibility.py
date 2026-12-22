@@ -581,6 +581,55 @@ def _collect_hand_decisions(
     return timeline
 
 
+def _hand_timeline_context(
+    hand: Any,
+) -> tuple[PreActionBettingState | None, Sequence[str], dict[str, Sequence[Sequence[Any]]], set[str], str | None]:
+    gametype = getattr(hand, "gametype", None)
+    actions_by_street = getattr(hand, "actions", None)
+    streets = getattr(hand, "actionStreets", None)
+    state: PreActionBettingState | None = None
+    players: set[str] = set()
+    unsupported_reason = None
+
+    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
+        unsupported_reason = "unsupported_betting_structure"
+    elif not getattr(hand, "players", None):
+        unsupported_reason = "missing_starting_stacks"
+    else:
+        initial = _starting_stacks(hand)
+        if initial is None or not isinstance(actions_by_street, dict) or not streets:
+            unsupported_reason = "invalid_hand_state"
+        else:
+            stacks, big_blind = initial
+            action_players = {
+                str(action[0])
+                for actions in actions_by_street.values()
+                for action in actions
+                if len(action) >= 2
+            }
+            sitout = _player_names(getattr(hand, "sitout", None))
+            participating = (
+                (set(stacks) - sitout)
+                | action_players
+                | _player_names(getattr(hand, "dealt", None))
+                | _player_names(getattr(hand, "collectees", None))
+                | _player_names(getattr(hand, "shown", None))
+            )
+            stacks = {player: stack for player, stack in stacks.items() if player in participating}
+            players = set(stacks)
+            blind_actions = actions_by_street.get(streets[0], ())
+            if not stacks:
+                unsupported_reason = "no_participating_players"
+            elif any(len(action) >= 2 and str(action[1]).strip().lower() == "straddle" for action in blind_actions):
+                unsupported_reason = "unsupported_straddle_rules"
+            else:
+                state = _initialize_hand_state(actions_by_street, streets[0], stacks, big_blind)
+                if state is None:
+                    unsupported_reason = "unsupported_forced_post"
+
+    return state, streets or (), actions_by_street or {}, players, unsupported_reason
+
+
 def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
     """Build pre-action decisions in one pass for supported no-limit Hold'em hands.
 
@@ -590,41 +639,8 @@ def hand_decision_timeline(hand: Any) -> HandDecisionTimeline:
     an explicit ``unsupported_reason`` so callers can retain their existing
     handling without claiming that this state model covered them.
     """
-    gametype = getattr(hand, "gametype", None)
-    if not isinstance(gametype, dict) or gametype.get("base") != "hold" or gametype.get("limitType") != "nl":
-        return HandDecisionTimeline(None, "unsupported_betting_structure")
-    if not getattr(hand, "players", None):
-        return HandDecisionTimeline(None, "missing_starting_stacks")
-    initial = _starting_stacks(hand)
-    actions_by_street = getattr(hand, "actions", None)
-    streets = getattr(hand, "actionStreets", None)
-    if initial is None or not isinstance(actions_by_street, dict) or not streets:
-        return HandDecisionTimeline(None, "invalid_hand_state")
-    stacks, big_blind = initial
-    action_players = {
-        str(action[0])
-        for actions in actions_by_street.values()
-        for action in actions
-        if len(action) >= 2
-    }
-    sitout = _player_names(getattr(hand, "sitout", None))
-    participating = (
-        (set(stacks) - sitout)
-        | action_players
-        | _player_names(getattr(hand, "dealt", None))
-        | _player_names(getattr(hand, "collectees", None))
-        | _player_names(getattr(hand, "shown", None))
-    )
-    stacks = {player: stack for player, stack in stacks.items() if player in participating}
-    if not stacks:
-        return HandDecisionTimeline(None, "no_participating_players")
-    blind_actions = actions_by_street.get(streets[0], ())
-    if any(len(action) >= 2 and str(action[1]).strip().lower() == "straddle" for action in blind_actions):
-        return HandDecisionTimeline(None, "unsupported_straddle_rules")
-    state = _initialize_hand_state(actions_by_street, streets[0], stacks, big_blind)
-    if state is None:
-        return HandDecisionTimeline(None, "unsupported_forced_post")
-    timeline = _collect_hand_decisions(state, streets, actions_by_street, set(stacks))
-    if timeline is None:
-        return HandDecisionTimeline(None, "unsupported_action_tuple")
-    return HandDecisionTimeline(timeline)
+    state, streets, actions_by_street, players, unsupported_reason = _hand_timeline_context(hand)
+    if unsupported_reason is not None or state is None:
+        return HandDecisionTimeline(None, unsupported_reason or "invalid_hand_state")
+    timeline = _collect_hand_decisions(state, streets, actions_by_street, players)
+    return HandDecisionTimeline(timeline, None if timeline is not None else "unsupported_action_tuple")
