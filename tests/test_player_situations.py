@@ -329,8 +329,6 @@ def test_decision_context_is_invariant_to_later_actions(parsed) -> None:
 
 def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> None:
     """A missing round stays missing and fixed-limit raise rights can be injected."""
-    from types import SimpleNamespace
-
     hand = SimpleNamespace(
         handid=77,
         sitename="test",
@@ -361,11 +359,12 @@ def test_decision_context_keeps_draw_round_identity_and_legal_raise_state() -> N
     assert hero.can_raise is False
     assert hero.opponents_able_to_respond == ()
     assert decision_contexts(hand, players, rows)[0].can_raise is None
+    fallback = decision_contexts(hand, players, rows)[0]
+    assert fallback.can_call is None
+    assert fallback.can_fold is None
 
 
 def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None:
-    from types import SimpleNamespace
-
     hand = SimpleNamespace(
         handid=78,
         sitename="test",
@@ -390,6 +389,49 @@ def test_stud_context_excludes_upcards_dealt_after_the_decision_prefix() -> None
 
     assert context.exposed_upcards == (("Hero", "THIRD", ("As",)), ("Villain", "THIRD", ("Kh",)), ("Hero", "FOURTH", ("9h",)), ("Villain", "FOURTH", ("Jc",)))
     assert context.exposed_upcards_complete is True
+
+
+def test_stud_folded_player_is_not_expected_to_receive_later_upcards() -> None:
+    hand = SimpleNamespace(
+        handid=79,
+        sitename="test",
+        gametype={"category": "studhi", "limitType": "fl"},
+        maxseats=3,
+        hero="Hero",
+        board={},
+        actionStreets=["BLINDSANTES", "THIRD", "FOURTH"],
+        holecards={
+            "THIRD": {
+                "Hero": (["As"], ["2c", "3d"]),
+                "Villain": (["Kh"], ["4c", "5d"]),
+                "Other": (["Qh"], ["6c", "7d"]),
+            },
+            "FOURTH": {"Hero": (["9h"], []), "Other": (["Jc"], [])},
+        },
+    )
+    players = {name: {"position": index} for index, name in enumerate(("Hero", "Villain", "Other"))}
+    rows = [
+        {"actionNo": 1, "street": 1, "player": "Hero", "actionType": "checks"},
+        {"actionNo": 2, "street": 1, "player": "Villain", "actionType": "folds"},
+        {"actionNo": 3, "street": 2, "player": "Hero", "actionType": "checks"},
+    ]
+    fourth = next(ctx for ctx in decision_contexts(hand, players, rows) if ctx.action_no == 3)
+    assert ("Villain", "THIRD", ("Kh",)) in fourth.exposed_upcards
+    assert all(name != "Villain" for name, card_street, _cards in fourth.exposed_upcards if card_street == "FOURTH")
+    assert fourth.exposed_upcards_complete is True
+
+
+def test_mixed_action_numbers_use_one_position_fallback_sequence() -> None:
+    from fpdb_3_legacy.player_situations import _ordered_rows
+
+    rows = _ordered_rows(
+        [
+            {"actionNo": 1, "player": "Hero", "actionType": "checks"},
+            {"player": "Villain", "actionType": "folds"},
+            {"actionNo": 3, "player": "Other", "actionType": "bets"},
+        ]
+    )
+    assert [row["actionNo"] for row in rows] == [1, 2, 3]
 
 
 def test_a_blind_is_never_in_position_postflop(situations) -> None:
