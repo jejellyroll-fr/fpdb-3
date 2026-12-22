@@ -116,6 +116,39 @@ def test_restart_keeps_five_source_copies_one_release_and_both_selections(tmp_pa
     assert restarted.test_profiles == ["development"]
 
 
+def test_manager_visibility_and_explicit_scan_roots_survive_restart(tmp_path: Path) -> None:
+    root = tmp_path / "chosen folder"
+    store = settings.Settings(manager_visible=True, manager_roots=[str(root)])
+    path = tmp_path / "launcher.json"
+
+    settings.save(store, path)
+    restarted = settings.load(path)
+
+    assert restarted.manager_visible
+    assert restarted.manager_roots == [str(root)]
+
+
+def test_invalid_manager_scan_roots_are_not_loaded(tmp_path: Path) -> None:
+    path = tmp_path / "launcher.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": settings.SCHEMA_VERSION,
+                "installations": {},
+                "selections": {},
+                "manager_roots": ["valid", 7],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = settings.load(path)
+
+    assert loaded._read_only
+    with pytest.raises(settings.SettingsStorageError):
+        settings.save(loaded, path)
+
+
 def test_symlink_aliases_merge_when_the_filesystem_resolves_them(tmp_path: Path) -> None:
     root = make_source(tmp_path / "source")
     alias = tmp_path / "source-alias"

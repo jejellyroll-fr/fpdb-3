@@ -49,6 +49,8 @@ class Settings:
     skin: str = ""
     check_on_start: bool = True
     updates_on_start: bool = False
+    manager_visible: bool = False
+    manager_roots: list[str] = field(default_factory=list)
     installations: dict[str, RegisteredInstallation] = field(default_factory=dict)
     selections: dict[str, str] = field(default_factory=dict)
     schema_version: int = SCHEMA_VERSION
@@ -276,11 +278,22 @@ def _valid_legacy(name: str, value: Any) -> bool:
         return isinstance(value, dict) and all(slot in SLOTS and isinstance(path, str) for slot, path in value.items())
     if name == "test_profiles":
         return isinstance(value, list) and all(slot in SLOTS for slot in value)
+    if name == "manager_roots":
+        return isinstance(value, list) and len(value) <= 64 and all(isinstance(path, str) for path in value)
     return isinstance(value, str if name == "skin" else bool)
 
 
 def _legacy_settings(saved: dict[str, Any]) -> Settings:
-    allowed = ("folders", "interpreters", "test_profiles", "skin", "check_on_start", "updates_on_start")
+    allowed = (
+        "folders",
+        "interpreters",
+        "test_profiles",
+        "skin",
+        "check_on_start",
+        "updates_on_start",
+        "manager_visible",
+        "manager_roots",
+    )
     data = {name: saved[name] for name in allowed if name in saved and _valid_legacy(name, saved[name])}
     result = Settings(**data)
     for slot, location in result.folders.items():
@@ -332,18 +345,28 @@ def _from_v2(saved: dict[str, Any]) -> Settings | None:
         selections[slot] = remapped[identifier]
     scalar = {
         name: saved[name]
-        for name in ("test_profiles", "skin", "check_on_start", "updates_on_start")
+        for name in ("test_profiles", "skin", "check_on_start", "updates_on_start", "manager_visible", "manager_roots")
         if name in saved and _valid_legacy(name, saved[name])
     }
     if any(
-        name in saved and name not in scalar for name in ("test_profiles", "skin", "check_on_start", "updates_on_start")
+        name in saved and name not in scalar
+        for name in ("test_profiles", "skin", "check_on_start", "updates_on_start", "manager_visible", "manager_roots")
     ):
         return None
     return Settings(installations=normalized.installations, selections=selections, **scalar)
 
 
 def _migrate_legacy(saved: dict[str, Any], target: Path) -> Settings:
-    known = ("folders", "interpreters", "test_profiles", "skin", "check_on_start", "updates_on_start")
+    known = (
+        "folders",
+        "interpreters",
+        "test_profiles",
+        "skin",
+        "check_on_start",
+        "updates_on_start",
+        "manager_visible",
+        "manager_roots",
+    )
     if any(name in saved and not _valid_legacy(name, saved[name]) for name in known):
         return Settings(_read_only=True)
     migrated = _legacy_settings(saved)
@@ -454,6 +477,8 @@ def save(settings: Settings, path: Path | None = None) -> None:
         "skin": settings.skin,
         "check_on_start": settings.check_on_start,
         "updates_on_start": settings.updates_on_start,
+        "manager_visible": settings.manager_visible,
+        "manager_roots": list(settings.manager_roots),
     }
     draft = target.with_name(f"{target.name}.{uuid.uuid4().hex}")
     try:
