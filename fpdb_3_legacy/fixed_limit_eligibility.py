@@ -263,14 +263,10 @@ def fixed_limit_timeline(
     action_no = 0
     for source_index, street_name in enumerate(action_streets):
         street_index = source_index - 1
+        state = _start_timeline_street(
+            state, source_index, street_index, bet_sizes_by_street, folded, all_in
+        )
         bet_size = bet_sizes_by_street.get(street_index)
-        if source_index > 1:
-            state = FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in)
-        elif source_index == 1 and bet_size is not None and Decimal(bet_size) > 0:
-            # The live big blind is the first full preflop bet for cap
-            # accounting, even though its forced post happened on street -1.
-            if state.live_price >= Decimal(bet_size) and state.full_bets_used == 0:
-                state.full_bets_used = 1
         rules = FixedLimitRules(Decimal(bet_size) if bet_size is not None else Decimal(0), max_full_bets)
         for action in actions_by_street.get(street_name, ()):
             action_no += 1
@@ -294,6 +290,25 @@ def fixed_limit_timeline(
         folded = state.folded
         all_in = state.all_in
     return timeline
+
+
+def _start_timeline_street(
+    state: FixedLimitRound,
+    source_index: int,
+    street_index: int,
+    bet_sizes_by_street: Mapping[int, Decimal],
+    folded: set[str],
+    all_in: set[str],
+) -> FixedLimitRound:
+    if source_index > 1:
+        return FixedLimitRound(state.stacks, {}, folded=folded, all_in=all_in)
+    bet_size = bet_sizes_by_street.get(street_index)
+    if source_index == 1 and bet_size is not None and Decimal(bet_size) > 0:
+        # The live big blind is the first full preflop bet for cap accounting,
+        # although its forced post happened on street -1.
+        if state.live_price >= Decimal(bet_size) and state.full_bets_used == 0:
+            state.full_bets_used = 1
+    return state
 
 
 def _is_forced_post(kind: str) -> bool:

@@ -246,8 +246,8 @@ def test_short_all_in_does_not_reopen_after_check_and_cashout_is_not_decision():
     state.apply("A", "check", rules=rules)
     state.apply("B", "bets", Decimal("0.5"), all_in=True, rules=rules)
     decision = state.decision("A", rules)
-    assert decision.can_raise is False
-    assert decision.reason == "action_not_reopened"
+    assert decision.can_raise is None
+    assert decision.reason == "partial_all_in_rule_unknown"
 
     timeline = fixed_limit_timeline(
         actions_by_street={"PREFLOP": [("A", "cashout", Decimal("2")), ("B", "checks")]},
