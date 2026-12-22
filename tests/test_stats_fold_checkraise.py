@@ -475,6 +475,11 @@ class TestFoldCheckRaiseRegressionTests:
         # Missing 'ccr_opp_1' should be treated as 0, so no opportunities
         assert result_cr[1] == "-"
 
+    def test_unknown_check_raise_opportunity_is_not_a_measured_zero(self) -> None:
+        result = cr1({"player1": {"cr_1": None, "ccr_opp_1": None}}, "player1")
+        assert result[1] == "-"
+        assert result[4] == "(-/-)"
+
 
 if __name__ == "__main__":
     # Run tests with pytest

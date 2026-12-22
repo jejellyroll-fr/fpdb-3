@@ -243,13 +243,22 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     if action_player == player:
                         if not wager_seen:
                             continue
-                        if action_type == "raises":
-                            self.handsplayers[player][chance_key] = 1
-                            self.handsplayers[player][done_key] = 1
-                            break
                         decision = decisions.get((street_name, action_index)) if decisions else None
-                        if decision is not None and decision.can_raise:
+                        if decision is None:
+                            # Eligibility is unknown for this response. Keep it
+                            # NULL so an observed raise cannot selectively prove
+                            # its own denominator, and calls/folds do not become
+                            # measured non-opportunities.
+                            self.handsplayers[player][chance_key] = None
+                            self.handsplayers[player][done_key] = None
+                        elif decision.can_raise:
                             self.handsplayers[player][chance_key] = 1
+                            self.handsplayers[player][done_key] = int(action_type == "raises")
+                        elif action_type == "raises":
+                            # Contradictory action history and legal state is not
+                            # a certifiable opportunity either.
+                            self.handsplayers[player][chance_key] = None
+                            self.handsplayers[player][done_key] = None
                         break
                     if action_type in ("bets", "raises", "completes"):
                         wager_seen = True

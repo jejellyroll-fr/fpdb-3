@@ -6,10 +6,12 @@ check-call and check-raise statistics for players based on hand actions.
 """
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
+from fpdb_3_legacy import derived_stats_postflop as derived_stats_postflop_module
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.DerivedStats import MIN_ACTIONS_FOR_CHECK_CALL_RAISE, DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -72,7 +74,7 @@ class TestCalcCheckCallRaise:
             assert hero["street1CheckCallDone"] is True
             assert hero["street1CheckRaiseDone"] is False
 
-    def test_native_call_with_unknown_raise_rights_is_excluded_from_v2(self) -> None:
+    def test_native_call_with_unknown_raise_rights_is_not_recorded_as_false(self) -> None:
         hand = self.parse_native_fixture("check_raise_normal_bet_after_check.txt")
         hand.players = []  # Make the producer timeline unavailable while preserving the parsed actions.
         self.derived_stats.handsplayers = {"Hero": {}, "Short": {}}
@@ -80,9 +82,78 @@ class TestCalcCheckCallRaise:
         self.derived_stats.calcCheckCallRaise(hand)
 
         hero = self.derived_stats.handsplayers["Hero"]
-        assert hero["street1CheckRaiseChanceV2"] == 0
-        assert hero["street1CheckRaiseDoneV2"] == 0
+        assert hero["street1CheckRaiseChanceV2"] is None
+        assert hero["street1CheckRaiseDoneV2"] is None
         assert hero["street1CheckCallDone"] is True
+
+    @pytest.mark.parametrize("response", ["calls", "folds", "raises"])
+    def test_unknown_fixed_limit_draw_rights_are_outcome_independent(self, response) -> None:
+        """Unknown check-raise rights cannot be inferred from the response.
+
+        This reproduces the Wave 5 selection bias: the existing NL Hold'em-only
+        timeline cannot classify this Triple Draw Fixed Limit decision. All
+        three identical pre-action prefixes must remain unknown until a rule
+        profile supplies legal rights, regardless of the eventual action.
+        """
+        hand = self.create_mock_hand(
+            action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE"],
+            actions={
+                "PREFLOP": [],
+                "DRAWONE": [
+                    ("checker", "discards", None, None, False),
+                    ("checker", "checks", None, None, False),
+                    ("opponent", "bets", 2, None, False),
+                    ("checker", response, 4 if response == "raises" else 2, None, False),
+                ],
+            },
+        )
+        hand.gametype = {"base": "draw", "category": "27_3draw", "limitType": "fl"}
+        self.derived_stats.handsplayers = {"checker": {}, "opponent": {}}
+
+        self.derived_stats.calcCheckCallRaise(hand)
+
+        checker = self.derived_stats.handsplayers["checker"]
+        assert checker["street1CheckRaiseChanceV2"] is None
+        assert checker["street1CheckRaiseDoneV2"] is None
+
+    def test_known_fixed_limit_draw_outcomes_aggregate_to_one_of_three(self, monkeypatch) -> None:
+        """Synthetic canonical decision snapshots produce the 1/3 frequency.
+
+        The legal TRUE snapshot is supplied as a stub here; the separate
+        fixed-limit eligibility tests own rule replay and provenance.
+        """
+        monkeypatch.setattr(
+            derived_stats_postflop_module,
+            "hand_decision_timeline",
+            lambda hand: SimpleNamespace(
+                decisions={("DRAWONE", 3): SimpleNamespace(can_raise=True)},
+                unsupported_reason=None,
+            ),
+        )
+        totals = {"opportunities": 0, "raises": 0}
+        for response in ("calls", "folds", "raises"):
+            hand = self.create_mock_hand(
+                action_streets=["BLINDSANTES", "PREFLOP", "DRAWONE"],
+                actions={
+                    "PREFLOP": [],
+                    "DRAWONE": [
+                        ("checker", "discards", None, None, False),
+                        ("checker", "checks", None, None, False),
+                        ("opponent", "bets", 2, None, False),
+                        ("checker", response, 4 if response == "raises" else 2, None, False),
+                    ],
+                },
+            )
+            self.derived_stats.handsplayers = {"checker": {}, "opponent": {}}
+
+            self.derived_stats.calcCheckCallRaise(hand)
+
+            checker = self.derived_stats.handsplayers["checker"]
+            totals["opportunities"] += checker["street1CheckRaiseChanceV2"]
+            totals["raises"] += checker["street1CheckRaiseDoneV2"]
+
+        assert totals == {"opportunities": 3, "raises": 1}
+        assert totals["raises"] / totals["opportunities"] == pytest.approx(1 / 3)
 
     def test_no_actions_for_player(self):
         """Test that no stats are set if player has no actions on street."""

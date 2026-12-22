@@ -31,6 +31,14 @@ def test_hud_cache_write_keeps_position_and_turn_extension_columns() -> None:
         assert "styleKey = %s" in queries[key]
 
 
+def test_v2_check_raise_cache_addition_treats_unknown_nulls_as_unmeasured() -> None:
+    update = hud_cache_write_queries()["update_hudcache"]
+    for street in range(1, 5):
+        for field in ("Chance", "Done"):
+            column = f"street{street}CheckRaise{field}V2"
+            assert f"{column}=COALESCE({column}, 0)+COALESCE(%s, 0)" in update
+
+
 def test_hud_cache_bulk_lookups_cover_both_families_in_one_statement() -> None:
     """The bulk lookups exist so a remote database is asked once per family (#680)."""
     queries = hud_cache_write_queries()
