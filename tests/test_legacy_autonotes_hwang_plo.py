@@ -17,6 +17,7 @@ from fpdb_3_legacy.AutoNoteRules import PreflopContext
 from fpdb_3_legacy.AutoNotes import (
     AutoNoteRule,
     GeneratedAutoNote,
+    _stud_door_card,
     autonotes_enabled,
     available_rule_id_to_rule_set_id,
     available_rule_ids,
@@ -40,7 +41,6 @@ from fpdb_3_legacy.AutoNotes import (
     set_rule_set_enabled,
     summarize_generated_notes,
     summarize_generated_notes_by_rule_set,
-    _stud_door_card,
 )
 from fpdb_3_legacy.backfill_autonotes import (
     _add_rule_counts,
@@ -72,6 +72,7 @@ class LegacyHandStub:
     handid: str = "site-hand-1"
     dbid_hands: int = 100
     actionStreets: list[str] = field(default_factory=lambda: ["BLINDSANTES", "PREFLOP", "FLOP"])
+    holecards: dict[str, dict[str, tuple[list[str], list[str]]]] = field(default_factory=dict)
     gametype: dict[str, object] = field(
         default_factory=lambda: {
             "base": "hold",
@@ -191,7 +192,7 @@ def stud_hand(players, cards, actions, positions, category="razz"):
     )
     # Model the native per-street Stud layout used by Hand.join_holecards:
     # tuple[0] contains exposed cards and tuple[1] contains down cards.
-    legacy_hand.holecards = {street: {} for street in ("SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")}
+    legacy_hand.holecards.update({street: {} for street in ("SECOND", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")})
     first_street = "SECOND" if category == "5_studhi" else "THIRD"
     for player, player_cards in cards.items():
         if first_street == "THIRD":
@@ -1386,9 +1387,7 @@ def test_stud_door_card_unknown_for_missing_or_placeholder_upcard():
 
 
 def test_five_card_stud_door_card_comes_from_second_street():
-    legacy_hand = stud_hand(
-        ["Hero"], {"Hero": ["As", "9h", "6d"]}, [], {"Hero": 0}, category="5_studhi"
-    )
+    legacy_hand = stud_hand(["Hero"], {"Hero": ["As", "9h", "6d"]}, [], {"Hero": 0}, category="5_studhi")
     assert _stud_door_card(legacy_hand, "Hero") == "As"
     legacy_hand.holecards["FIFTH"]["Hero"] = (["Kd"], [])
     assert _stud_door_card(legacy_hand, "Hero") == "As"
