@@ -289,7 +289,9 @@ def _legacy_settings(saved: dict[str, Any]) -> Settings:
         result.register(
             location,
             kind=kind,
-            interpreter=interpreter,
+            # Multiple legacy slots may point at one copy. An empty later slot
+            # must not erase a custom interpreter stored by an earlier slot.
+            interpreter=interpreter or None,
             source_metadata=metadata,
             slot=slot,
         )

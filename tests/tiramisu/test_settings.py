@@ -49,6 +49,27 @@ def test_legacy_settings_migrate_once_and_keep_choices(tmp_path: Path) -> None:
     assert len(loaded_again.installations) == 2
 
 
+def test_legacy_migration_preserves_interpreter_for_shared_installation(tmp_path: Path) -> None:
+    source = make_source(tmp_path / "shared-source")
+    custom_python = str(tmp_path / "custom-python")
+    path = tmp_path / "launcher.json"
+    path.write_text(
+        json.dumps(
+            {
+                "folders": {"release": str(source), "development": str(source)},
+                "interpreters": {"release": custom_python},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    migrated = settings.load(path)
+
+    assert migrated.selections["release"] == migrated.selections["development"]
+    assert migrated.installations[migrated.selections["release"]].interpreter == custom_python
+    assert migrated.interpreters == {"release": custom_python, "development": custom_python}
+
+
 def test_registry_merges_resolved_aliases_but_keeps_distinct_copies(tmp_path: Path) -> None:
     first = make_source(tmp_path / "copies" / "first")
     same_revision = make_source(tmp_path / "copies" / "second")
