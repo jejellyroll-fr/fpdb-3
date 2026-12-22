@@ -102,7 +102,8 @@ def test_hidden_cards_cannot_change_public_classification():
             actionStreets=("BLINDSANTES", "THIRD", "FOURTH"),
         )
 
-    first = _exposed_upcards_at_prefix(hand_with(("2h", "3d")), "razz", 0, {"Hero": {}, "Villain": {}})
-    changed = _exposed_upcards_at_prefix(hand_with(("As", "Kh")), "razz", 0, {"Hero": {}, "Villain": {}})
+    players = {"Hero": {}, "Villain": {}}
+    first = _exposed_upcards_at_prefix(hand_with(("2h", "3d")), "razz", 0, players, [])
+    changed = _exposed_upcards_at_prefix(hand_with(("As", "Kh")), "razz", 0, players, [])
     assert first == changed
     assert first[0] == (("Hero", "THIRD", ("7s",)), ("Villain", "THIRD", ("8d",)))
