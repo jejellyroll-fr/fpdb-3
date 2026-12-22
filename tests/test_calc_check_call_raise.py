@@ -159,9 +159,7 @@ class TestCalcCheckCallRaise:
         ]
         draw_streets = ["DRAWONE", "DRAWTWO", "DRAWTHREE"][:street_index]
         action_streets = ["BLINDSANTES", "PREFLOP", *draw_streets]
-        hand = self.create_mock_hand(
-            action_streets=action_streets, actions={"PREFLOP": [], street: flop_actions}
-        )
+        hand = self.create_mock_hand(action_streets=action_streets, actions={"PREFLOP": [], street: flop_actions})
 
         self.derived_stats.calcCheckCallRaise(hand)
 
@@ -173,7 +171,10 @@ class TestCalcCheckCallRaise:
         self.derived_stats.handsplayers = {"player1": {}}
         hand = self.create_mock_hand(
             action_streets=["BLINDSANTES", "PREFLOP", "DRAW1"],
-            actions={"PREFLOP": [], "DRAW1": [("player1", "stands pat", None, None, False), ("player1", "checks", None, None, False)]},
+            actions={
+                "PREFLOP": [],
+                "DRAW1": [("player1", "stands pat", None, None, False), ("player1", "checks", None, None, False)],
+            },
         )
 
         self.derived_stats.calcCheckCallRaise(hand)
